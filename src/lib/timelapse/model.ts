@@ -814,7 +814,11 @@ function positive(v: unknown, path: string): number {
 /** Spec 4.10: the market model. `today.all` and `.private` must reproduce ln(observed / implied). */
 function checkMarket(v: unknown): void {
   const m = record(v, 'market');
-  exactKeys(m, 'market', ['today', 'crossCheck', 'slope']);
+  for (const k of ['today', 'crossCheck', 'slope']) {
+    if (m[k] === undefined) fail(`market.${k}`, 'missing');
+  }
+  // Task 2 checks `persistence` and `fromResidual`; until then the keys are let through.
+  checkKeys(m, 'market', ['today', 'crossCheck', 'persistence', 'slope']);
 
   const t = record(m.today, 'market.today');
   exactKeys(t, 'market.today', ['all', 'private', 'years', 'observed', 'implied', 'provenance']);
@@ -864,7 +868,15 @@ function checkMarket(v: unknown): void {
   positive(s.perCostShare, 'market.slope.perCostShare');
   checkProvenance(s.provenance, 'market.slope.provenance');
   const x = record(s.crossChecks, 'market.slope.crossChecks');
-  exactKeys(x, 'market.slope.crossChecks', ['costCoefficient', 'priceCoefficient', 'provenance']);
+  for (const k of ['costCoefficient', 'priceCoefficient', 'provenance']) {
+    if (x[k] === undefined) fail(`market.slope.crossChecks.${k}`, 'missing');
+  }
+  checkKeys(x, 'market.slope.crossChecks', [
+    'costCoefficient',
+    'priceCoefficient',
+    'fromResidual',
+    'provenance'
+  ]);
   finite(x.costCoefficient, 'market.slope.crossChecks.costCoefficient');
   finite(x.priceCoefficient, 'market.slope.crossChecks.priceCoefficient');
   checkProvenance(x.provenance, 'market.slope.crossChecks.provenance');

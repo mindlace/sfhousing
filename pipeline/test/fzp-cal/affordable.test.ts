@@ -278,6 +278,8 @@ describe('siteChoice', () => {
     kind: 'logit-monthly',
     intercept: -6,
     terms: [{ feature: 'potentialRatio', bins: [0, 1, 2], coef: [0, 0.5, 1.5] }],
+    valueLagMonths: 0,
+    keptFalls: [],
     provenance: { tier: 4, label: 'test', sources: [], method: 'm' }
   };
   const feats = (potentialRatio: number): Record<FeatureId, number> => ({

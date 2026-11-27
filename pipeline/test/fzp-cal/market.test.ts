@@ -13,6 +13,7 @@ import type { BuildingType } from '../../../src/lib/sim/choice/types';
 import { datasf } from '../../lib/fzp-cal/provenance';
 import { sig6 } from '../../lib/fzp-cal/tail';
 import { CalibrationError } from '../../lib/fzp-cal/types';
+import { PERSISTENCE_HELD } from '../../../src/lib/timelapse/types';
 
 const MARKET_JSON_PATH = resolve(__dirname, '../../enrichment/market.json');
 const marketFile = parseMarketFile(
@@ -411,6 +412,13 @@ describe('marketModel: the weights and the slope', () => {
     expect(market.slope.perCostShare).toBe(
       sig6(-market.today.private / report.typicalUncoveredShare)
     );
+    expect(market.persistence).toEqual({
+      yearly: 1,
+      standardError: 0,
+      years: 0,
+      provenance: PERSISTENCE_HELD
+    });
+    expect(market.slope.crossChecks.fromResidual).toBe(market.slope.perCostShare);
     const [A, B, , , E] = PROTOTYPES;
     const value = (p: Prototype) => p.costPerHome / (p.costPerHome - p.shortfallPerHome);
     expect(report.typicalCostOverValue).toBeCloseTo(
@@ -578,11 +586,12 @@ describe('marketModel: shapes, tiers and counts', () => {
   it('emits market and slope keys in declaration order with the live tiers', () => {
     const { market, report } = marketModel(input());
     expect(report.mode).toBe('fit');
-    expect(Object.keys(market)).toEqual(['today', 'crossCheck', 'slope']);
+    expect(Object.keys(market)).toEqual(['today', 'crossCheck', 'persistence', 'slope']);
     expect(Object.keys(market.slope)).toEqual(['perCostShare', 'provenance', 'crossChecks']);
     expect(Object.keys(market.slope.crossChecks)).toEqual([
       'costCoefficient',
       'priceCoefficient',
+      'fromResidual',
       'provenance'
     ]);
     expect(market.today.provenance.tier).toBe(2);

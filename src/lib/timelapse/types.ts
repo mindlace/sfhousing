@@ -5,7 +5,7 @@
 import type { ParcelId } from '../data/parcel';
 import type { Day } from './time';
 import type { CarModel } from '../sim/cars/types';
-import type { ChoiceModel, HeightTimeModel } from '../sim/choice/types';
+import type { BonusModel, ChoiceModel, HeightTimeModel, OutlookSet } from '../sim/choice/types';
 
 export type { Day } from './time';
 
@@ -97,11 +97,7 @@ export interface Calibration {
     pools: Pool[];
     programmes: Programme[];
     provenance: Provenance[];
-    check: {
-      impliedHomesPerYear: number;
-      observedHomesPerYear: number;
-      provenance: Provenance;
-    };
+    check: FundingCheck;
   };
   /** The car-ownership model (`src/lib/sim/cars`); absent means no car model. */
   cars?: CarModel;
@@ -109,6 +105,10 @@ export interface Calibration {
   choice?: ChoiceModel;
   /** Construction-time multipliers and months by height band; optional until written. */
   heightTime?: HeightTimeModel;
+  /** K2: the named outlooks the world setting picks from; absent means none. */
+  outlooks?: OutlookSet;
+  /** B1: the bonus room by law and the take-up by records; absent means no bonus. */
+  bonus?: BonusModel;
 }
 
 // T4a: initiation.
@@ -124,6 +124,14 @@ export type FeatureId =
   | 'landUseClass' // categorical: residential, mixed, commercial, pdr, vacant, other
   | 'choiceMargin'; // best allowed option's residual ÷ (meanOptionHomes × meanOptionCost), choose.ts
 
+/** A feature's bin whose fitted fall was kept, with its standard error. */
+export interface KeptFall {
+  feature: FeatureId;
+  atBin: number;
+  fall: number;
+  standardError: number;
+}
+
 export interface InitiationModel {
   kind: 'logit-monthly';
   intercept: number;
@@ -132,6 +140,9 @@ export interface InitiationModel {
     bins: number[]; // ascending edges; categorical features use category index
     coef: number[]; // one per bin
   }[];
+  /** Months the value term lags the start; 0 until fitted. */
+  valueLagMonths: 0 | 12 | 24;
+  keptFalls: KeptFall[];
   provenance: Provenance;
 }
 
@@ -201,6 +212,22 @@ export interface MarketStep {
   logOdds: number;
 }
 
+/** How much of today's residual persists from one year to the next. */
+export interface MarketPersistence {
+  yearly: number;
+  standardError: number;
+  years: number;
+  provenance: Provenance;
+}
+
+/** Today's residual held for the whole window; the neutral persistence. */
+export const PERSISTENCE_HELD: Provenance = {
+  tier: 4,
+  label: 'held: not fitted (invented)',
+  sources: [],
+  method: "Today's residual held for the whole window until persistence is fitted."
+};
+
 export interface MarketModel {
   today: {
     /** natural log of observed starts over implied starts in the last three panel years */
@@ -215,12 +242,18 @@ export interface MarketModel {
   };
   /** the Controller's coefficients on its own indices: reported, never applied */
   crossCheck: { logOdds: number; provenance: Provenance };
+  persistence: MarketPersistence;
   slope: {
     /** log-odds shift for public money equal to 100% of a project's construction cost */
     perCostShare: number;
     provenance: Provenance;
     /** the same quantity from the Controller's cost and price coefficients: reported, never applied */
-    crossChecks: { costCoefficient: number; priceCoefficient: number; provenance: Provenance };
+    crossChecks: {
+      costCoefficient: number;
+      priceCoefficient: number;
+      fromResidual: number;
+      provenance: Provenance;
+    };
   };
 }
 
@@ -247,6 +280,23 @@ export interface Pool {
   debt: { rate: number; termYears: number } | null;
   /** dollars a pool may have committed or out per dollar received: 1 for every kind but `bank` */
   leverage: number;
+  /** Unspent, uncommitted money is lost on each arrival date of the pool's yearly inflow. */
+  lapse?: 'yearly';
+}
+
+/** The federal homes per year and the stock waiting for money, as records give them. */
+export interface FundingRecord {
+  federalHomesPerYear: number;
+  federalHomesThreeYearRange: [number, number];
+  waitingHomes: { homes: number; projects: number; asOf: string }[];
+  provenance: Provenance[];
+}
+
+export interface FundingCheck {
+  impliedHomesPerYear: number;
+  observedHomesPerYear: number;
+  record?: FundingRecord;
+  provenance: Provenance;
 }
 
 // F6: programmes.

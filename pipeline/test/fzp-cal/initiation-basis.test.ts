@@ -308,6 +308,10 @@ const NO_CTX = { permitOnlyPre2015: { fired: 0, of: 0 } };
 describe('fitInitiation', () => {
   const panel = simPanel(30_000);
   const { model, report } = fitInitiation(panel, LIVE_CAL, fzpApp, NO_CTX);
+  it('fitted: the value lag is 0 and no falls are kept', () => {
+    expect(model.valueLagMonths).toBe(0);
+    expect(model.keptFalls).toEqual([]);
+  });
   const term = (f: FeatureId) => {
     const t = model.terms.find((x) => x.feature === f);
     if (!t) throw new Error(`no term ${f}`);
@@ -315,7 +319,14 @@ describe('fitInitiation', () => {
   };
 
   it('publishes intercept and bin coefficients only: the basis coefficient is not shipped', () => {
-    expect(Object.keys(model)).toEqual(['kind', 'intercept', 'terms', 'provenance']);
+    expect(Object.keys(model)).toEqual([
+      'kind',
+      'intercept',
+      'terms',
+      'valueLagMonths',
+      'keptFalls',
+      'provenance'
+    ]);
     expect(model.terms.map((t) => t.feature)).toEqual(TERM_ORDER);
     for (const t of model.terms) expect(Object.keys(t)).toEqual(['feature', 'bins', 'coef']);
     expect(model.provenance.tier).toBe(2);
@@ -433,6 +444,8 @@ describe('fitInitiation', () => {
     const { model: fm, report: fr } = fitInitiation(small, FIXTURE_CAL, fzpApp, NO_CTX);
     expect(fm.kind).toBe('logit-monthly');
     expect(fm.terms).toEqual([]);
+    expect(fm.valueLagMonths).toBe(0);
+    expect(fm.keptFalls).toEqual([]);
     expect(fm.intercept).toBe(Number(log(0.05 / 0.95).toPrecision(6)));
     expect(fm.provenance.tier).toBe(4);
     expect(fm.provenance.label).toBe(

@@ -13,7 +13,7 @@ import {
   choiceFeatures,
   type ChoiceCtx
 } from '../../../src/lib/sim/choice/choose';
-import type { ChoiceModel } from '../../../src/lib/sim/choice/types';
+import { NEUTRAL_COST_PARTS, type ChoiceModel } from '../../../src/lib/sim/choice/types';
 import type { CarModel } from '../../../src/lib/sim/cars';
 import { featureValue } from '../../../src/lib/data/scenario-codec';
 import { CalibrationFormatError, parseCalibration } from '../../../src/lib/timelapse/model';
@@ -295,6 +295,7 @@ export function choiceModelOf(
       };
   return {
     prices: [{ from: asOf, value: step.prices }],
+    parts: NEUTRAL_COST_PARTS,
     choiceSpread: fitted ? spread.choiceSpread : FALLBACK_CHOICE_SPREAD,
     affordableRule: aff.rule,
     provenance: {

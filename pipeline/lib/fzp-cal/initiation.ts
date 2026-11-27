@@ -349,6 +349,8 @@ export function fitInitiation(
       kind: 'logit-monthly',
       intercept: sig6(log(FIXTURE_HAZARD / (1 - FIXTURE_HAZARD))),
       terms: [],
+      valueLagMonths: 0,
+      keptFalls: [],
       provenance: {
         tier: 4,
         label: FIXTURE_LABEL,
@@ -367,6 +369,8 @@ export function fitInitiation(
         bins: [...merges[t].edges],
         coef: f.coef[t].map(sig6)
       })),
+      valueLagMonths: 0,
+      keptFalls: [],
       // set below from the report (basis coefficient, extrapolation share)
       provenance: { tier: 2, label: '', sources: [], method: '' }
     };

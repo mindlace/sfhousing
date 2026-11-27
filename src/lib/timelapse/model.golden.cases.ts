@@ -127,6 +127,8 @@ function syntheticCalibration(): Calibration {
       { feature: 'rentControlLikely', bins: [0, 1], coef: [0.09, -0.37] },
       { feature: 'storiesGap', bins: [-2, 0, 1, 3], coef: [-0.2, 0.05, 0.28, 0.44] }
     ],
+    valueLagMonths: 0,
+    keptFalls: [],
     provenance: cal.initiation.provenance
   };
   return parseCalibration(cal);
