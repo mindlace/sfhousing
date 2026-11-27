@@ -706,9 +706,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -1005,6 +1006,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>A problems hook returns one sentence per broken rule. <code>invariants.ts</code> fails the build when any hook returns a sentence.</li>
         <li>Every hook returns an empty list here.</li>
         <li><code>CalOutput</code> carries each new fit's result, so a hook reads what its fit wrote.</li>
+        <li>For the funding dates it carries two fields: <code>fundingDates: Record&lt;string, SourceDates&gt;</code>, what <code>fundingDatesOf</code> returned, and <code>fundingBounds: Record&lt;string, Bound&gt;</code>, each live source's bound as the funding data gives it, by source id. <code>fundingDatesReport</code> and <code>fundingDatesProblems</code> read both.</li>
       </ul>
     </section>
 
@@ -1091,7 +1093,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
         <li><code>pipeline/steps/projects.ts</code> reads <code>refiles.json</code> when it exists and passes the reviews to <code>deriveProjects</code>, which ignores them here.</li>
         <li><code>buildSimInput</code> takes its market steps from <code>residualPath</code>.</li>
-        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>, but for one deletion: <code>start-response</code> removes the report lines on the margin's correlation with the slope, and the code that serves only them, from <code>calibrate.ts</code> and <code>report.ts</code>.</li>
+        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>, but for two changes: <code>start-response</code> removes the report lines on the margin's correlation with the slope, and the code that serves only them, from <code>calibrate.ts</code> and <code>report.ts</code>; and <code>money-limited-record</code> adds one call in <code>pipeline/steps/calibration.ts</code> that, on a live build, fails the build with the sentence <code>ctcacLockProblem</code> returns when the pinned awards workbook and the committed transcription differ.</li>
       </ul>
     </section>
 
@@ -1101,6 +1103,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>boundInflows</code> is complete here: a yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date; a finite total is paid on the same dates; an opening amount above 0 is one inflow on the dataset date and does not reduce a total.</li>
         <li>Its caller takes each source's <code>arrives</code> and opening dollars from <code>fundingDatesOf</code>, and for a source with no entry passes the dataset date's month and day and 0.</li>
         <li>With no funding-dates file every source has no entry, and every inflow is today's.</li>
+        <li>The pools' inflow provenance in <code>pipeline/lib/fzp-cal/funding.ts</code> states this rule: each source's first inflow is on its arrival date on or after the dataset date, then yearly on that date, and an opening amount arrives on the dataset date.</li>
       </ul>
     </section>
 
