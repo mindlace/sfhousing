@@ -151,7 +151,9 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
@@ -176,6 +178,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
   <section id="sec-if-r1">

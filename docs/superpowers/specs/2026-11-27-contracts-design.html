@@ -444,7 +444,9 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
@@ -469,6 +471,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
   <section id="sec-if-b2">
@@ -955,6 +958,7 @@ editable: boolean
           <tr><th scope="row"><code>fitStartResponse</code></th><td><code>pipeline/lib/fzp-cal/initiation.ts</code></td><td>Today's single fit at the shipped prices: a lag of 0, no kept fall.</td></tr>
           <tr><th scope="row"><code>marketModel</code></th><td><code>pipeline/lib/fzp-cal/market.ts</code></td><td>Today's result, with a persistence of 1 and <code>fromResidual</code> equal to the slope.</td></tr>
           <tr><th scope="row"><code>RecordTargets.overLimit</code></th><td><code>pipeline/lib/building-records.ts</code></td><td>An empty list.</td></tr>
+          <tr><th scope="row"><code>overLimitTargets</code></th><td><code>pipeline/lib/building-records.ts</code></td><td>Returns an empty list.</td></tr>
           <tr><th scope="row"><code>auditOf</code>, <code>auditExit</code></th><td><code>scripts/lib/effect-audit.ts</code></td><td>Throw.</td></tr>
           <tr><th scope="row"><code>VERDICTS</code></th><td><code>scripts/effect-audit-verdicts.ts</code></td><td>An empty list.</td></tr>
           <tr><th scope="row"><code>CITY_GAP_CEILING</code>, <code>WAIT_EXPIRY_MONTHS</code></th><td><code>src/lib/sim/finance/instruments.ts</code></td><td>490,000 and 24, each with its provenance; nothing reads them.</td></tr>
@@ -1065,7 +1069,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <ul>
         <li><code>pipeline/steps/calibration.ts</code> reads <code>cost-parts.json</code>, <code>outlooks.json</code>, <code>bonus-law.json</code> and <code>funding-dates.json</code> from <code>pipeline/enrichment/</code> when each exists, and passes the parsed JSON, or undefined, in <code>CalInput</code>.</li>
         <li><code>calibrate.ts</code> calls <code>fitCostParts</code>, <code>buildOutlooks</code>, <code>fitBonus</code>, <code>fundingRecord</code> and <code>fundingDatesOf</code>, and writes their results under <code>choice.parts</code>, <code>outlooks</code>, <code>bonus</code> and <code>baselineFunding.check.record</code>, and into the baseline's inflows.</li>
-        <li>It calls <code>fitBonus</code> after <code>choiceRecords</code>, passing the records it returns, before the choice-spread fit drops the ones over their limit.</li>
+        <li>It calls <code>fitBonus</code> after <code>choiceRecords</code>, passing the records it returns, before the choice-spread fit drops the ones over their limit, and sets the record targets' <code>overLimit</code> to <code>overLimitTargets</code> of the same records.</li>
         <li>It calls <code>fitStartResponse</code> once for everything from the panel's choice features to the start model, and passes its result to <code>marketModel</code>, to the site-choice fit and to the hooks.</li>
         <li>Here <code>fitStartResponse</code> fills the panel through <code>withChoiceFeatures</code> with a <code>stepOfYear</code> that returns step 0 for every year, and fits once.</li>
         <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
