@@ -126,7 +126,12 @@ bonus?: BonusModel;
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+raw: unknown,
+input: CalInput,
+cal: CalProfile,
+records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -146,13 +151,16 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
@@ -161,7 +169,7 @@ overLimit: OverLimitTarget[];
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
       <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
       <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
       <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -170,6 +178,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
   <section id="sec-if-r1">
@@ -281,6 +290,8 @@ sizes?: RecordedSize[];
         <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
         <li>While <code>localProgramStacks</code> is true, every lot can take it.</li>
         <li>The owner of a lot's limit is read with <code>limitsAt</code> of the frame in use.</li>
+        <li>The world reads the dataset's column from <code>Statics.localProgram</code>, which <code>staticsOf</code> sets from <code>input.parcels.localProgram</code>.</li>
+        <li>A frame built from a compiled frame, as the funding closing and the parking step build theirs, answers <code>limitsAt</code> as the frame it was built from: <code>policy/limits.ts</code> exports <code>copyAttribution(from: PolicyFrame, to: PolicyFrame): void</code>, and both builders call it on the frame they return.</li>
       </ul>
     </section>
 
@@ -379,6 +390,7 @@ sizes?: RecordedSize[];
     <ul>
       <li><code>src/lib/sim/choice/bonus.ts</code> and its spec.</li>
       <li><code>src/lib/sim/world/world.ts</code> (the start), <code>src/lib/sim/world/pipeline.ts</code> (seeding, and copying <code>sizes</code>), <code>src/lib/sim/world/columns.ts</code> (the row's bonus fields), <code>src/lib/sim/world/funding/clocks.ts</code> (<code>sizeIn</code>).</li>
+      <li><code>src/lib/sim/world/statics.ts</code> (<code>localProgram</code>), <code>src/lib/sim/world/policy/limits.ts</code> (<code>copyAttribution</code>), and its one call each in <code>src/lib/sim/world/funding/closing.ts</code> and <code>src/lib/sim/world/cars/parking.ts</code>.</li>
       <li><code>src/lib/sim/world/score/project-card.ts</code> and <code>finance.ts</code>.</li>
       <li><code>src/lib/fzp/card.ts</code> and <code>ProjectCardPanel.svelte</code>.</li>
       <li><code>scripts/record-check.ts</code>.</li>
