@@ -62,6 +62,8 @@
       <h3>The report</h3>
       <ul>
         <li><code>heightTimeReportExtra</code> prints, per band and stage, the completed and unfinished counts, the completed-only median and the fitted median, and the bands after merging.</li>
+        <li>The hook reads these from the model it reports on. <code>height-time.ts</code> exports <code>heightTimeDiagnostics(model: HeightTimeModel): HeightTimeDiagnostics | undefined</code>, a <code>WeakMap</code> lookup keyed by the model object: <code>fitHeightTime</code> records its per-band and per-stage figures there for the model it returns. That object is the one the calibration ships as <code>heightTime</code>, so the hook calls <code>heightTimeDiagnostics(out.calibration.heightTime)</code>. This needs no field in <code>CalOutput</code> and no edit outside <code>height-time.ts</code>.</li>
+        <li>For a model with no recorded figures, the hook prints the merged bands and their months from the model itself and one line saying the per-band figures are not available.</li>
         <li>It prints one outside line: Terner Labs' simulator assumes 14, 18 and 24 months for low, mid and high-rise. It is tier 3 and nothing reads it.</li>
         <li>If the fitted construction medians do not rise from the lowest merged band to the highest, the report says so in one line. Nothing is adjusted.</li>
       </ul>
@@ -86,6 +88,7 @@
       <li>A stage whose pooled estimate never reaches 0.5 gets one band at multiplier 1.</li>
       <li>An exit at 5 months counts as unfinished at 5 months, not as a completion.</li>
       <li>The merging rule and the fallback with no completed spell behave as before.</li>
+      <li>The hook: on a calibration output whose <code>heightTime</code> is the model <code>fitHeightTime</code> returned, its lines carry each band's counts and both medians; on a model built by hand, its lines carry the merged bands and the one line saying the figures are not available.</li>
       <li>The record check's stage targets are byte-identical on the fixture before and after.</li>
     </ul>
   </section>
