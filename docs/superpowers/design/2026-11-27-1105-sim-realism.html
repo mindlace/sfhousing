@@ -340,6 +340,7 @@
         <li>Each baseline source states the date in the year its money becomes available, with a cite. Its yearly inflow arrives on that date.</li>
         <li>Money on hand on the dataset date is an opening amount, and only a figure a City record gives counts: the housing bonds' proceeds issued and not yet spent. A source with no such record has nothing until its first arrival.</li>
         <li>Each source states why it ends when it does, or that its law sets no end, with a cite.</li>
+        <li>Where a source's bound in the funding data disagrees with its law, the bound is corrected to what the law says, with the law's cite.</li>
         <li>Each funding preset states the earliest it could start: the next scheduled election that could carry it or the next budget, plus the lag past measures of its kind showed between approval and first money.</li>
         <li>In the game a money policy's span starts in that month. Zoning and permitting policies still start in month 1.</li>
       </ul>
@@ -392,7 +393,7 @@
       <dt><code>money-limited</code></dt>
       <dd>P1 to P6 and the plan's record checks, in the world engine, with the federal level from the pinned workbook and the expiry measurement. Waits for no row. Produces F1.</dd>
       <dt><code>funding-dates</code></dt>
-      <dd>Each baseline source's arrival date, recorded opening amount and the basis of its end, the earliest start of each preset, and the game's money policies starting in that month. Builds against F1. Waits for no row. Produces F2.</dd>
+      <dd>Each baseline source's arrival date, recorded opening amount and the basis of its end, the correction of any bound its law contradicts, the earliest start of each preset, and the game's money policies starting in that month. Builds against F1. Waits for no row. Produces F2.</dd>
       <dt><code>effect-audit</code></dt>
       <dd>The per-project classes, the flags, the verdict list and the script that fails on a flag with no verdict. Builds against K3, S1. Waits for no row. Produces A1.</dd>
       <dt><code>outlook-ui</code></dt>
@@ -1191,7 +1192,9 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
         <li>A yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date. A finite total is paid on the same dates.</li>
         <li>An opening amount is one inflow on the dataset date. It is money already issued, so it does not reduce a finite total.</li>
         <li>Only an amount a City record gives is an opening amount. No source's opening is estimated.</li>
-        <li>Every live source has an entry, and its <code>ends</code> agrees with the bound the funding data gives it. The pipeline fails when one is missing or disagrees.</li>
+        <li>Every live source has an entry, and its <code>ends</code> states the basis its law gives, with that law's cite.</li>
+        <li>Where the bound the funding data gives a source disagrees with its law, <code>funding-dates</code> corrects that bound in <code>pipeline/enrichment/funding.json</code> to what the law says, with the law's cite, so the entry and the bound agree.</li>
+        <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
         <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
         <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
         <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
@@ -1354,7 +1357,7 @@ export function outlookViewOf(
         <tr><th scope="row"><code>bonus-fit</code></th><td><code>pipeline/lib/fzp-cal/bonus.ts</code>; <code>pipeline/enrichment/bonus-law.json</code> and its schema; <code>pipeline/lib/building-records.ts</code>.</td></tr>
         <tr><th scope="row"><code>bonus-engine</code></th><td><code>src/lib/sim/choice/bonus.ts</code>; <code>src/lib/sim/world/world.ts</code>, <code>pipeline.ts</code>, <code>columns.ts</code>; <code>src/lib/sim/world/funding/clocks.ts</code>; <code>src/lib/sim/world/score/finance.ts</code>, <code>project-card.ts</code>; <code>src/lib/fzp/card.ts</code>, <code>ProjectCardPanel.svelte</code>; <code>scripts/record-check.ts</code>.</td></tr>
         <tr><th scope="row"><code>money-limited</code></th><td><code>src/lib/sim/finance/instruments.ts</code>; <code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec; <code>src/lib/sim/world/rules/funding.ts</code>; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code>; <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>pipeline/sources.lock.json</code>, <code>pipeline/steps/fetch.ts</code>; <code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>; <code>pipeline/lib/fzp-cal/funding.ts</code>; <code>scripts/lib/funding-checks.ts</code>, <code>scripts/expiry-measure.ts</code>; <code>src/lib/sim-page/funding-presets.ts</code>; <code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code>.</td></tr>
-        <tr><th scope="row"><code>funding-dates</code></th><td><code>pipeline/enrichment/funding-dates.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding-dates.ts</code>; <code>src/lib/sim-page/funding-sources.ts</code>; <code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code>.</td></tr>
+        <tr><th scope="row"><code>funding-dates</code></th><td><code>pipeline/enrichment/funding-dates.json</code> and its schema; the <code>bound</code> of a source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it; <code>pipeline/lib/fzp-cal/funding-dates.ts</code>; <code>src/lib/sim-page/funding-sources.ts</code>; <code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code>.</td></tr>
         <tr><th scope="row"><code>effect-audit</code></th><td><code>scripts/effect-audit.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>.</td></tr>
         <tr><th scope="row"><code>outlook-ui</code></th><td><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code>, <code>OutlookDetails.svelte</code>; <code>src/lib/timeline/sim-doc4.ts</code>, <code>Timeline.svelte</code>, <code>TimelineMode.svelte</code>, <code>rows.ts</code>, <code>Inspector.svelte</code>, <code>session.svelte.ts</code>; <code>src/lib/sim-page/SimPage.svelte</code>, <code>policy-store.svelte.ts</code>; <code>src/lib/about/</code>; <code>src/lib/attribution.ts</code>.</td></tr>
         <tr><th scope="row"><code>closing</code></th><td><code>docs/dev/</code>; <code>CLAUDE.md</code>; the verdict list's entries; <code>scripts/record-check-accepted.ts</code>; the reviews in <code>pipeline/enrichment/refiles.json</code>; <code>e2e/</code> and the fixture amount of a game journey that moved; <code>src/lib/game/catalogue/</code> only on a ruling that changes the catalogue.</td></tr>
@@ -1375,7 +1378,7 @@ export function outlookViewOf(
     <ul>
       <li>A unit puts its new tests in a test file it creates. A test file that exists is edited only by the unit that owns the code it tests, and by <code>contracts</code> before it.</li>
       <li>Each subsystem also writes the spec files beside the files it writes.</li>
-      <li>A file <code>contracts</code> writes and a later unit also writes is written by <code>contracts</code> first. No two other units write the same file.</li>
+      <li>A file <code>contracts</code> writes and a later unit also writes is written by <code>contracts</code> first. No two other units write the same file, with one exception: <code>pipeline/enrichment/funding.json</code> is written by <code>money-limited</code> (the federal level, the award rows and the federal pool's lapse) and by <code>funding-dates</code> (only the <code>bound</code> of a source its law contradicts). Each changes only its own fields and reformats nothing, and the unit that merges second rebases on the first.</li>
       <li><code>fixture-0</code>, the goldens, the pipeline's mini-fixture goldens under <code>pipeline/test/fixtures/mini/golden/</code> and the end-to-end map snapshots are generated. A unit that changes what generates them regenerates them with the documented command, and a unit that merges after another regenerates them on the merged tree. Nobody merges them by hand.</li>
       <li><code>closing</code> runs after every other unit, so the files it shares with them are never written at the same time.</li>
     </ul>
@@ -1421,7 +1424,7 @@ export function outlookViewOf(
         <tr><th scope="row">How cost relates to what gets built</th><td>Request, item 1</td><td>S1</td></tr>
         <tr><th scope="row">Structures going over the limit</th><td>Request, item 2</td><td>B1, B2</td></tr>
         <tr><th scope="row">Funding starts immediately</th><td>Request, item 3</td><td>F2</td></tr>
-        <tr><th scope="row">Funding lasts indefinitely</th><td>Request, item 3</td><td>F2: each source states the basis of its end, or that its law sets none, with a cite. Narrowed: it was true of four baseline pools only, and unpassed measures stay out by <a href="#rul-p9">ruling 9</a></td></tr>
+        <tr><th scope="row">Funding lasts indefinitely</th><td>Request, item 3</td><td>F2: each source states the basis of its end, or that its law sets none, with a cite, and a bound its law contradicts is corrected to the law. Narrowed: it was true of four baseline pools only, and unpassed measures stay out by <a href="#rul-p9">ruling 9</a></td></tr>
         <tr><th scope="row">Policies with no or negative effect: real or artifact</th><td>Request, item 4</td><td>A1; F1 for the funding cases; S1 for the limit case</td></tr>
         <tr><th scope="row">Tree-balance check fails in 8 of 12 plays</th><td>Carried follow-up</td><td>Dropped by <a href="#rul-p2">ruling 2</a></td></tr>
         <tr><th scope="row">Money-monotone reports 200 drops on 64 edges</th><td>Carried follow-up</td><td>A1: each drop is a flag; a real one gets a verdict and an artifact is fixed</td></tr>
