@@ -706,9 +706,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -840,6 +841,7 @@ export interface AuditProject {
 id: string;
 first: Day;
 homes: number;
+existing: number;
 stories: number | null;
 type: BuildingType | null;
 kind: ProjectKind;
@@ -873,13 +875,16 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
       <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
       <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
-      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
-      <dt><code>AuditRun.series</code></dt><dd>Net completed, funded and affordable homes and homes waiting for money, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+      <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
+      <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
       <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
     <ul>
       <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+      <li>A project's part of net completed homes at a month is minus <code>existing</code> from its construction day, then <code>homes</code> in all from its completion day. The parts of a run's projects sum to its <code>series.net</code> in every month, and a class's homes are its projects' parts in the plan less the comparison's.</li>
       <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
       <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
       <li><code>money-drop</code>: each drop the monotone report finds.</li>
@@ -948,7 +953,7 @@ editable: boolean
     <section id="sec-design-order">
       <h3>Order</h3>
       <ol>
-        <li>Branch after every other unit is merged. Regenerate <code>fixture-0</code> and the goldens on that tree and run the unit tests.</li>
+        <li>Branch after every other unit is merged. Regenerate on that tree, each with its documented command, <code>fixture-0</code>, the pipeline's mini golden, every golden (the world, funded, model, math, generator and manifest goldens) and the end-to-end map snapshots; read each diff against the units merged; and run the unit tests. A golden whose change no merged unit explains is reported with the unit that owns its generator.</li>
         <li>Label the live build's re-file candidates and commit the reviews.</li>
         <li>Build the dataset with <code>npm run pipeline -- build</code> and read the calibration report's new sections.</li>
         <li>Run the record check. It must exit 0.</li>
@@ -1024,6 +1029,7 @@ editable: boolean
         <li>New: <code>docs/dev/outlook.md</code> (cost parts, outlooks, the world setting, applying it, the page), <code>docs/dev/bonus.md</code> (the room, the take-up, a bonus project, re-filed projects, the card's lines), <code>docs/dev/policy-effects.md</code>.</li>
         <li>Rewritten where this package changed what they say: <code>building-choice.md</code> (the start features, the known misses, the live figures), <code>market.md</code> (the residual, persistence, the slope), <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code> (the award rule, the lapse, expiry, real dates, the bonus on a funded size and its income tiers), <code>world-core.md</code> (the start's bonus draw, the row's bonus columns, the Local Program column in the statics, derived frames' limits), <code>world-score.md</code> (the card's upsized, re-filed and resized lines), <code>sim-funding.md</code>, <code>game.md</code>, <code>policy-timeline.md</code>, <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>, <code>pipeline.md</code>, <code>testing.md</code>, <code>about.md</code>, <code>cars.md</code> (parking's price step).</li>
         <li>Each doc states what the system does now. None says what it did before.</li>
+        <li><code>pipeline.md</code>'s section on finishing a branch that changes the dataset says that in a multi-unit build the closing unit uploads and verifies the package's one dataset, and the conductor then runs signoff, opens the pull request and merges.</li>
         <li>The doc errors the surveys found are fixed in passing where the file is already being rewritten: the schema 4 switch-over and the stale production note in <code>policy-timeline.md</code>, the fixed policy's controls in <code>game.md</code>, the slope "unused" in <code>market.md</code>, the record check's inputs in <code>testing.md</code>.</li>
         <li><code>CLAUDE.md</code>: the new docs in the scoped list; the effect audit and the re-files command in the commands table; the upload rule as record check, effect audit, reach check.</li>
         <li>The building-choice spec's decision on the density bonus is not edited: specs are history. The new docs say what holds.</li>
@@ -1036,7 +1042,8 @@ editable: boolean
         <li>Current law's homes at 2040 and the window's end, and its goal month, under the default outlook and under "Today's costs hold", from the cap report's and the reach check's <code>--outlook</code>.</li>
         <li>The expiry measurement's two runs.</li>
         <li>The cap report, beside the earlier dataset's.</li>
-        <li>The opening fill's time and the worker's peak memory with the default outlook, beside <code>main</code>'s, on a quiet machine. Peak memory above 1.5 times <code>main</code>'s is reported, with the per-step figures, for a ruling; no outlook is coarsened to avoid it.</li>
+        <li>The opening fill's time and the worker's peak memory with the default outlook, beside <code>main</code>'s, on a quiet machine. Both are taken with <code>scripts/ensemble-measure.ts --case host</code>, one after the other in one session: the branch's on its built dataset, <code>main</code>'s with <code>main</code>'s code, from a checkout of <code>main</code> the conductor provides, on <code>main</code>'s published dataset fetched by its version. Peak memory above 1.5 times <code>main</code>'s is reported, with the per-step figures, for a ruling; no outlook is coarsened to avoid it.</li>
+        <li>When no <code>main</code> checkout is provided, the branch's figures are printed beside the host figures recorded in <code>docs/dev/ensemble-runner.md</code>, named with their dataset and machine and marked ballpark, and the 1.5 times rule is not applied; the report says the like-for-like comparison is owed.</li>
         <li>The map bench, run by this unit, only if a map file changed.</li>
       </ul>
     </section>
@@ -1048,7 +1055,7 @@ editable: boolean
       <li><code>docs/dev/</code>, <code>CLAUDE.md</code>.</li>
       <li><code>scripts/effect-audit-verdicts.ts</code>; <code>scripts/record-check-accepted.ts</code>; <code>pipeline/enrichment/refiles.json</code> (the reviews).</li>
       <li><code>e2e/</code> and the fixture amount where a journey moved.</li>
-      <li>Generated: <code>fixture-0</code>, the goldens.</li>
+      <li>Generated: <code>fixture-0</code>, the mini golden, every golden named in the design's write-set rules (the funded golden among them), and the end-to-end map snapshots.</li>
       <li>The dataset under <code>pipeline/out/</code>, uploaded, never committed.</li>
     </ul>
   </section>
@@ -1073,7 +1080,7 @@ editable: boolean
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>
