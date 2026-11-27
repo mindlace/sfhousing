@@ -179,6 +179,8 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <ul>
         <li>The fixture build writes the room from the same file, <code>localProgramStacks</code> from the same file, and a take-up of 0 in one band for both cohorts, labelled the fixture's, so the fixture's forecasts are what they were.</li>
         <li><code>bonusReport</code> gives the calibration report a section "Building over the limit": the room, the Local Program finding with its quote, the bands with counts and shares by cohort, and the share over the limit by five-year band of first recorded day.</li>
+        <li>The hook reads these from the model it reports on. <code>bonus.ts</code> exports <code>bonusDiagnostics(model: BonusModel): BonusDiagnostics | undefined</code>, a <code>WeakMap</code> lookup keyed by the model object: <code>fitBonus</code> records there, for the model it returns, each band's counts by cohort, the Local Program finding's section and quote, the share over the limit by five-year band, and the count of Local Program lots where the bonus would allow more. The calibration writes that same object as <code>bonus</code>, so the hook calls <code>bonusDiagnostics(out.calibration.bonus)</code>. <code>CalOutput</code> gains no field.</li>
+        <li>For an absent model the section says no bonus model was written. For a model with no recorded figures, such as one parsed from JSON, it prints the room, the bands and shares and the finding from the model itself and one line saying the counts are not available.</li>
         <li><code>bonusProblems</code> checks B1's ranges and that a live build's take-up has at least one band above 0.</li>
         <li><code>fitBonus(undefined, …)</code> returns undefined.</li>
       </ul>
@@ -208,6 +210,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>The targets: a bucket of 40 counted records with 16 over has share 0.4 and a tolerance of twice the binomial error; its ratio is the median of those 16 records' ratios and is not checked, having 16; a bucket of 20 has an unchecked share.</li>
       <li>A record on a lot with no option above its limit counts toward no band and no share.</li>
       <li>The fixture's model has take-up 0 and parses.</li>
+      <li>The report hook: on a calibration output whose <code>bonus</code> is the model <code>fitBonus</code> returned, its lines carry each band's counts, the quote, the five-year shares and the Local Program lot count; on a model built by hand, its lines carry the model's figures and the one line saying the counts are not available.</li>
     </ul>
   </section>
 
