@@ -17,7 +17,7 @@
       <dt>Spec</dt>
       <dd><code>docs/superpowers/specs/2026-11-27-effect-audit-design.html</code> (in the package worktree <code>.claude/worktrees/sim-realism</code>), with rows A1, K3 and S1, the stub table <code>tbl-stubs</code> and <code>sec-design-more-seams</code> of <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code>. Ruling effect-audit-1: <code>AuditProject</code>, <code>AuditRun</code> and <code>AuditRuns</code> are part of A1, written by the contracts unit.</dd>
     </dl>
-    <aside data-kind="warning"><strong>Prerequisite</strong> The contracts unit lands first. It writes all of A1 in <code>scripts/lib/effect-audit.ts</code> (types including <code>AuditProject</code>, <code>AuditRun</code>, <code>AuditRuns</code>; throwing <code>auditOf</code>/<code>auditExit</code>), <code>scripts/effect-audit-verdicts.ts</code> with <code>VERDICTS = []</code>, <code>KeptFall</code> and <code>InitiationModel.keptFalls</code> in <code>src/lib/timelapse/types.ts</code>, and <code>openWorlds(dir, { warn, doc?, world? })</code> building through <code>applyOutlook</code>. This plan writes over the two stubs, builds and reads the contract types exactly as declared, and never changes a declaration.</aside>
+    <aside data-kind="warning"><strong>Prerequisite</strong> The contracts unit lands first. It writes all of A1 in <code>scripts/lib/effect-audit.ts</code> (types including <code>AuditProject</code>, <code>AuditRun</code>, <code>AuditRuns</code>; throwing <code>auditOf</code>/<code>auditExit</code>), <code>scripts/effect-audit-verdicts.ts</code> with <code>VERDICTS = []</code>, <code>KeptFall</code> and <code>InitiationModel.keptFalls</code> in <code>src/lib/timelapse/types.ts</code>, and <code>openWorlds(dir, { warn, world? })</code> building through <code>applyOutlook</code> (no document option: the document stays the argument of <code>Worlds.run(doc, …)</code>). This plan writes over the two stubs, builds and reads the contract types exactly as declared, and never changes a declaration.</aside>
   </section>
 
   <section id="sec-global-constraints">
@@ -562,7 +562,7 @@ export function runAudit(
             <li><code>affordable</code> and <code>waiting</code> are sampled from the engine runner's view at the calendar month holding each model month's last day, clamped to <code>view.lastIndex</code>. They are read as <code>money-monotone.ts:99-104</code> reads the view: <code>affordable = veryLow + low + moderate</code>, and <code>waiting = waitingMoney?.[i] ?? 0</code>.</li>
             <li>Reason: <code>Worlds.run</code> returns only calendar <code>MonthRow</code>s (<code>record-check.ts:100-106, 286-292</code>), and the tier and waiting figures exist only in the view (<code>score/types.ts:219-238</code>). Building <code>net</code> from the rows is what makes the class-sum check exact.</li>
           </ul></li>
-        <li><strong>One <code>openWorlds</code>, the document per run.</strong> Open once with <code>{ warn }</code>, giving no document and no world setting, so the default outlook applies. Then call <code>worlds.run(doc)</code> for each document, over <code>WINDOW_MONTHS</code>. Reason: loading the dataset 22 times gives the same result more slowly. If the contracts unit makes the document option the only way in, open one <code>Worlds</code> per document instead; nothing else changes.</li>
+        <li><strong>One <code>openWorlds</code>, the document per run.</strong> Open once with <code>{ warn }</code>, giving no document and no world setting, so the default outlook applies. Then call <code>worlds.run(doc)</code> for each document, over <code>WINDOW_MONTHS</code>. Reason: loading the dataset 22 times gives the same result more slowly.</li>
         <li><strong>Limits.</strong>
           <ul>
             <li>A policy alone: <code>runnable(catalogueDoc(cal, [key]), roundLimits(entry.round))</code>.</li>
@@ -850,7 +850,6 @@ git commit -m "feat(effect-audit): report lines and the command"</code></pre>
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <ul>
-      <li><strong>Whether <code>openWorlds</code>' document option replaces <code>Worlds.run(doc)</code></strong> (Task 2). Recommendation: keep <code>run(doc)</code>, with the option setting only the default. Either answer changes one line of Task 2.</li>
       <li>No question on <code>money-monotone.ts</code>: <code>runMonotone</code>, <code>offenders</code> and <code>offeredPresets</code> are already exported (<code>money-monotone.ts:52, 112, 139</code>), and <code>auditOf</code> orders money subjects from the catalogue itself, so nothing there changes.</li>
     </ul>
   </section>
