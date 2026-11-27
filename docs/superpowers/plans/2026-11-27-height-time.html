@@ -1,0 +1,219 @@
+<article>
+  <header>
+    <h1>Construction time by height, with unfinished buildings counted: implementation plan</h1>
+    <p>Implements the <code>height-time</code> unit of the simulation-realism package.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> fit each height band's stage median by Kaplan-Meier, counting open, exited and purge-censored spells as unfinished, and report the fit beside the completed-only one and Terner's outside defaults.</p>
+    <p><strong>Architecture:</strong> one pure median function and one spell selector are added to <code>pipeline/lib/fzp-cal/height-time.ts</code>; <code>fitHeightTime</code> keeps its bands, merge rule, one step and signature, takes its medians from them and returns per-band diagnostics beside the model. <code>completedByBand</code>, which the record check's targets read, is left byte-for-byte as it is. The report hook <code>heightTimeReportExtra</code> lives in the same file.</p>
+    <p><strong>Tech stack:</strong> TypeScript, Vitest (pipeline project), the <code>npm run pipeline</code> CLI.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-height-time-design.html</code>, read from the package worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/sim-realism</code>. Design: <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code> there.</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>The unit's interface rows, copied from the build graph:</p>
+    <ul>
+      <li>Implements: <code>height-time</code> §sec-design-median (Kaplan-Meier median counting open, exited and purge-censored spells as unfinished; no median merges as thin; a pooled estimate never at 0.5 gives one band at multiplier 1), §sec-design-merge (edges 4, 7, 12, 20, 999; merging on completed spells; one step from the dataset date; the provenance's counts), §sec-design-targets (the record check's stage targets unchanged), §sec-design-report (<code>heightTimeReportExtra</code>, Terner's 14, 18 and 24 months at tier 3, the one line when medians do not rise), §sec-files, §sec-tests.</li>
+      <li>Writes: <code>pipeline/lib/fzp-cal/height-time.ts</code> and its spec; generated: <code>fixture-0</code> and the goldens if the fixture's medians move, regenerated on the merged tree, never merged by hand.</li>
+      <li>Needs rows: the <code>heightTimeReportExtra</code> hook (<code>contracts</code>); no row.</li>
+      <li>Produces rows others wait on: none (<code>closing</code> is admitted after it merges).</li>
+    </ul>
+    <p>The design's global constraints, verbatim:</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>Ties: an event and an unfinished spell at the same length. Events at a length leave the risk set before unfinished spells at that length do (the usual convention); a test pins it (task 1).</li>
+      <li>An unfinished spell whose stage entry the records do not hold is left out; one whose next-stage entry is absent (because it never finished) is kept (task 2).</li>
+      <li>A band with enough completed spells but no fitted median in one stage merges like a thin band, and the merge message names it (task 2).</li>
+      <li>The record check's targets: <code>completedByBand</code> must not change; a regression test runs it on a set with unfinished spells and gets only completed lengths (task 2), and the regenerated <code>record-targets.json</code> on the fixture is byte-identical (task 4).</li>
+      <li>A zero-day pooled fitted median still gives multiplier 1, not a division by zero (task 2).</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/height-time.ts</code> (the median, the selector, the fit, the hook).</li>
+      <li>Modify: <code>pipeline/test/height-time.test.ts</code> (its test).</li>
+      <li>Generated in task 4 only, on the merged tree: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, and the world and funded event goldens if they move.</li>
+    </ul>
+    <aside data-kind="question"><strong>Open questions</strong> <code>height-time-1</code> (where the hook reads the fit's diagnostics; holds task 3) and <code>height-time-2</code> (what a pooled estimate that never reaches 0.5 ships; holds one step of task 2) are filed with the conductor.</aside>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Kaplan-Meier median and the spell selector</h2>
+    <p><strong>Files:</strong> modify <code>pipeline/lib/fzp-cal/height-time.ts</code>, <code>pipeline/test/height-time.test.ts</code>.</p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <code>export interface TimedSpell { x: number; done: boolean }</code> (length in days; <code>done</code> true for an <code>advance</code>).</li>
+      <li>Produces: <code>export function survivalMedian(spells: readonly TimedSpell[]): number | null</code>: the first event length at which the Kaplan-Meier estimate of still being in the stage is 0.5 or less; <code>null</code> when it never is (including no spell or no event).</li>
+      <li>Produces: <code>export function spellsByBand(spells: readonly Spell[], histories: ReadonlyMap&lt;string, StoriedHistory&gt;, stage: 'permitIssued' | 'construction', edges: readonly number[], window: readonly [Day, Day]): TimedSpell[][]</code>: every spell of <code>stage</code> entered in the window by a storied history. An <code>advance</code> is <code>done: true</code> and kept only when the history holds both <code>entered[stage]</code> and <code>entered[NEXT[stage]]</code> (as <code>completedByBand</code>). Any other outcome (<code>'censored'</code>, which covers open and purge-censored spells, or an exit reason) is <code>done: false</code> at its length <code>x</code>, kept when the history holds <code>entered[stage]</code>.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in a new <code>describe('survivalMedian')</code> and <code>describe('spellsByBand')</code>, with the spec's values:
+        <pre><code data-lang="ts">const ev = (x: number, n: number) => Array.from({ length: n }, () => ({ x, done: true }));
+const open = (x: number, n: number) => Array.from({ length: n }, () => ({ x, done: false }));
+it('six of 20, six of 40 and eight open at 30 give 40', () => {
+  expect(survivalMedian([...ev(20, 6), ...ev(40, 6), ...open(30, 8)])).toBe(40);
+  expect(median([...Array(6).fill(20), ...Array(6).fill(40)])).toBe(30);
+});
+it('ten of 20 and ten open at 30 give 20: exactly 0.5', () => {
+  expect(survivalMedian([...ev(20, 10), ...open(30, 10)])).toBe(20);
+});
+it('nine of 20 and eleven open at 30 never reach 0.5', () => {
+  expect(survivalMedian([...ev(20, 9), ...open(30, 11)])).toBeNull();
+});
+it('with nothing unfinished and an odd count it is the completed median', () => {
+  const xs = [10, 50, 20, 40, 30];
+  expect(survivalMedian(xs.map((x) => ({ x, done: true })))).toBe(median(xs));
+});
+it('removes events before unfinished spells at the same length', () => {
+  // at 20: 2 of 4 at risk finish -> 0.5
+  expect(survivalMedian([...ev(20, 2), ...open(20, 1), ...ev(30, 1)])).toBe(20);
+});
+it('gives null with no spell or no event', () => {
+  expect(survivalMedian([])).toBeNull();
+  expect(survivalMedian(open(30, 3))).toBeNull();
+});
+// spellsByBand: an exit ('withdrawn') at 5 days is { x: 5, done: false }, not a completion;
+// a 'censored' spell is unfinished; a censored spell whose history lacks entered[stage] is left out;
+// an unfinished spell whose history lacks entered[NEXT[stage]] is kept.</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/height-time.test.ts</code></pre>
+        Expected: FAIL, <code>survivalMedian</code> and <code>spellsByBand</code> not exported.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>survivalMedian</code> and <code>spellsByBand</code> in <code>height-time.ts</code>. The median sorts by length, walks distinct event lengths with the risk set at each length counting every spell of that length or longer, multiplies the survival by <code>1 - events / atRisk</code>, and returns the first length where survival is at or below 0.5 (compare with a tolerance of 1e-12 so 0.5 exactly counts). Leave <code>completedByBand</code> unchanged.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the tests and see them pass (same command); the existing <code>fitHeightTime</code> tests still pass.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/height-time.ts pipeline/test/height-time.test.ts
+git commit -m "feat(height-time): Kaplan-Meier median with unfinished spells"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: the fit on fitted medians</h2>
+    <p><strong>Files:</strong> modify <code>pipeline/lib/fzp-cal/height-time.ts</code>, <code>pipeline/test/height-time.test.ts</code>.</p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>survivalMedian</code>, <code>spellsByBand</code>, <code>TimedSpell</code> (task 1).</li>
+      <li>Produces: <code>export interface HeightBandFit { upTo: number; stage: 'permitIssued' | 'construction'; completed: number; unfinished: number; completedMedianMonths: number | null; fittedMedianMonths: number | null }</code>, one per edge of <code>HEIGHT_BANDS</code> and stage, before merging, months rounded to 2 places.</li>
+      <li>Produces: <code>fitHeightTime</code>'s signature unchanged; its return gains <code>bands: HeightBandFit[]</code> (raw bands) and <code>merged: { upTo: number; stage: 'permitIssued' | 'construction'; completed: number; unfinished: number; completedMedianMonths: number | null; fittedMedianMonths: number | null }[]</code> (the shipped bands after merging, per stage). Existing fields keep their meaning; <code>filedToIssued</code> stays on completed spells (the permit-filed stage is out of scope).</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>describe('fitHeightTime')</code>:
+        <ul>
+          <li><code>it('merges a band whose estimate never reaches 0.5')</code>: with <code>sizeMinN: 3</code>, a 5-to-7 band of nine completed construction spells of 600 days and eleven censored at 900, beside bands ≤ 4 and 21+ that fit; <code>upTo</code> is <code>[4, 999]</code> or the merge text names 7 into the band below (5 to 7 merges into ≤ 4).</li>
+          <li><code>it('counts unfinished spells in the band median')</code>: a band of six completed at 20 months-equivalent days, six at 40 and eight censored at 30 gets <code>constructionMonths</code> equal to the 40-length in months, and its <code>merged</code> entry has <code>completed: 12</code>, <code>unfinished: 8</code>, completed-only median the 30-length.</li>
+          <li><code>it('counts an exit as unfinished, not a completion')</code>: a <code>withdrawn</code> spell at 5 days adds 1 to <code>unfinished</code> and 0 to <code>completed</code> of its band.</li>
+          <li><code>it('keeps the record targets selection on completed spells')</code>: <code>completedByBand</code> on the same spells returns only the completed lengths (unfinished ones absent).</li>
+          <li><code>it('says the medians count unfinished spells, with counts per band')</code>: the provenance <code>method</code> contains <code>count unfinished spells</code> and, per shipped band, <code>completed</code> and <code>unfinished</code> counts.</li>
+          <li>The existing tests (merging rule, thinner stage, untimed spells, no-records fallback) keep passing; update only the provenance <code>n</code> in <code>'ships one step from asOf and tier-0 provenance'</code>, which now counts completed and unfinished spells the fit uses (28 with the two unfinished noise spells of <code>a1</code> and <code>a2</code>).</li>
+        </ul>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see the new ones fail
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/height-time.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Change <code>fitHeightTime</code>: select with <code>spellsByBand</code> for <code>permitIssued</code> and <code>construction</code>. The merge keeps its loop and both rules, counting completed spells (<code>done</code>), and a member set also fails when <code>survivalMedian</code> of its spells is <code>null</code> in either stage. Multipliers are the group's fitted median over the pooled fitted median (6 places; multiplier 1 when the pooled is 0); <code>constructionMonths</code> the group's fitted construction median in months (4 places). One step from <code>asOf</code>. The provenance says the medians count unfinished spells (open, exited and purge-censored) by Kaplan-Meier, and lists each shipped band's completed and unfinished counts per stage. Fill <code>bands</code> and <code>merged</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> <strong>Held on question <code>height-time-2</code>.</strong> When a stage's pooled fitted median is <code>null</code>: implement what the ruling says, with its test (<code>it('gives one band at multiplier 1 when the pooled estimate never reaches 0.5')</code>, asserting <code>upTo: [999]</code> and <code>permitIssued: [1]</code>, <code>construction: [1]</code>, plus the ruled <code>constructionMonths</code> and tier). The no-completed-spell fallback stays as it is.</li>
+      <li id="t2-s5"><input type="checkbox"> Run the file and the calibration tests that call the fit
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/height-time.test.ts pipeline/test/choice-fit.test.ts pipeline/test/building-records.test.ts</code></pre>
+        Expected: PASS.</li>
+      <li id="t2-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/height-time.ts pipeline/test/height-time.test.ts
+git commit -m "feat(height-time): fit band medians with unfinished spells counted"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: the report hook</h2>
+    <aside data-kind="warning"><strong>Held</strong> on the <code>contracts</code> unit landing (the empty hook) and on question <code>height-time-1</code>, which decides where the hook reads <code>bands</code> and <code>merged</code> from <code>CalOutput</code>. Write the steps' data access from the ruling as the spec then reads.</aside>
+    <p><strong>Files:</strong> modify <code>pipeline/lib/fzp-cal/height-time.ts</code>, <code>pipeline/test/height-time.test.ts</code>.</p>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>HeightBandFit</code>, <code>bands</code>, <code>merged</code> (task 2), reached through <code>CalOutput</code> as the ruling places them.</li>
+      <li>Produces: <code>export function heightTimeReportExtra(out: CalOutput): string[]</code> filled in (markdown lines appended to section 16 by <code>report.ts</code>).</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests:
+        <ul>
+          <li><code>it('prints each band and stage with counts and both medians')</code>: one table row per raw band and stage: upper edge, stage, completed, unfinished, completed-only median and fitted median in months (<code>—</code> for none); then the shipped bands after merging.</li>
+          <li><code>it('prints the outside line')</code>: exactly one line containing <code>Terner Labs</code>, <code>14, 18 and 24 months</code>, <code>low, mid and high-rise</code> and <code>tier 3</code>, saying nothing reads it.</li>
+          <li><code>it('says once when construction medians do not rise')</code>: fitted construction medians that are not strictly rising from the lowest shipped band to the highest give exactly one line saying so; rising medians, or one shipped band, give none.</li>
+        </ul>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/height-time.test.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement the hook. Nothing is adjusted; the hook only prints.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the file and the calibration report test
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/height-time.test.ts pipeline/test/fzp-cal/calibrate.test.ts</code></pre>
+        Expected: PASS.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/height-time.ts pipeline/test/height-time.test.ts
+git commit -m "feat(height-time): report the fit with and without unfinished spells"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: targets held, fixture and goldens regenerated</h2>
+    <p><strong>Files:</strong> generated only: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, and the world and funded goldens if they move.</p>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Merge the integration branch on the package worktree into this branch
+        <pre><code data-lang="sh">git merge --no-ff --no-edit superconductor/sim-realism</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Build the "before" targets on the merged tree with this unit's fit taken out: write the integration branch's copy over the file, build, keep the targets, restore
+        <pre><code data-lang="sh">git show superconductor/sim-realism:pipeline/lib/fzp-cal/height-time.ts > pipeline/lib/fzp-cal/height-time.ts
+npm run pipeline -- fixture
+cp pipeline/.cache/derived/fixture-0/record-targets.json "$CLAUDE_JOB_DIR/tmp/record-targets.before.json"
+git show HEAD:pipeline/lib/fzp-cal/height-time.ts > pipeline/lib/fzp-cal/height-time.ts
+git status --short</code></pre>
+        Expected: <code>git status</code> shows no change to <code>height-time.ts</code> (generated files may show; the next step overwrites them). If the targets file lands elsewhere, use the path <code>pipeline fixture</code> prints.</li>
+      <li id="t4-s3"><input type="checkbox"> Regenerate the fixture and the mini golden
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Check the record targets are byte-identical
+        <pre><code data-lang="sh">cmp "$CLAUDE_JOB_DIR/tmp/record-targets.before.json" pipeline/.cache/derived/fixture-0/record-targets.json</code></pre>
+        Expected: no output, exit 0.</li>
+      <li id="t4-s5"><input type="checkbox"> If <code>fixture-0</code>'s <code>calibration.json</code> moved, rebuild the world and funded goldens with <code>npx tsx src/lib/sim/world/fixtures/build-world-golden.ts</code> and <code>npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code>; report any moved event stream with its cause.</li>
+      <li id="t4-s6"><input type="checkbox"> Run the pipeline and server suites
+        <pre><code data-lang="sh">npm run test:pipeline
+npx vitest run --project server</code></pre>
+        Expected: PASS.</li>
+      <li id="t4-s7"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/sim/world
+git commit -m "chore(height-time): regenerate fixture-0 and goldens"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>
