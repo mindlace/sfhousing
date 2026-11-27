@@ -1,0 +1,630 @@
+<article>
+  <header>
+    <h1>Cost parts (K1) implementation plan</h1>
+    <p>The Controller's three cost rows per prototype become four sourced cost parts with shares in the calibration, and prototype E's cost becomes the sum of its rows.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <ul>
+      <li><strong>Goal:</strong> Ship <code>pipeline/enrichment/cost-parts.json</code> and its schema, replace the <code>contracts</code> stub of <code>fitCostParts</code> so the calibration carries <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code> with shares per prototype, fill the cost-parts report and problems hooks, correct prototype E to 959,700, and regenerate everything derived.</li>
+      <li><strong>Architecture:</strong> Data and pipeline only. The <code>contracts</code> unit has already wired <code>pipeline/steps/calibration.ts</code> to read <code>cost-parts.json</code> into <code>CalInput</code>, <code>calibrate.ts</code> to call <code>fitCostParts</code> and write <code>choice.parts</code>, <code>report.ts</code> and <code>invariants.ts</code> to call the two hooks, and <code>parseCalibration</code> to check <code>choice.parts</code> (contracts spec §sec-design-wiring, §sec-design-hooks, §sec-design-parse). This plan writes only the bodies behind those seams, the data file, and prototype E. Nothing reads the parts in the engine until <code>outlook-engine</code>; prototype E's change does move forecasts, through the shipped price step and the market slope.</li>
+      <li><strong>Tech Stack:</strong> TypeScript, zod (enrichment schemas, as <code>pipeline/enrichment/market-schema.ts</code>), Vitest projects <code>pipeline</code> (<code>pipeline/test/**/*.test.ts</code>) and <code>server</code> (<code>src/**/*.spec.ts</code>, <code>scripts/**/*.spec.ts</code>) (<code>vite.config.ts:51-87</code>).</li>
+      <li><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-cost-parts-design.html</code> (K1 half only: §sec-if-k1, §sec-design-parts-file, §sec-design-shares, §sec-design-e, §sec-design-report for <code>costPartsReport</code> and <code>costPartsProblems</code>, §sec-files and §sec-tests for the cost-parts rows). Contract shapes: <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code>. Build graph row 4 (<code>cost-parts</code>) of <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>. Read all three from the package worktree <code>.claude/worktrees/sim-realism</code>.</li>
+    </ul>
+    <aside data-kind="warning"><strong>Precondition</strong> This plan runs after <code>contracts</code> has merged into this branch. Before Task 1, merge it (<code>git merge superconductor/sim-realism</code> once it carries <code>contracts</code>) and confirm <code>pipeline/lib/fzp-cal/cost-parts.ts</code> exists with the stub <code>fitCostParts</code>, <code>costPartsReport</code> and <code>costPartsProblems</code>. The stub code was not visible when this plan was written: every task that edits it says to read it first.</aside>
+    <aside data-kind="note"><strong>Out of this unit</strong> K2 (<code>outlooks.json</code>, <code>buildOutlooks</code>, <code>outlooksReport</code>, <code>outlooksProblems</code>) belongs to the <code>outlooks</code> unit. Do not touch <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>pipeline/steps/calibration.ts</code>, <code>shipped-step.ts</code> or any <code>docs/dev/</code> page (the <code>closing</code> unit rewrites the docs).</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <section id="sec-gc-k1-row">
+      <h3>Interface row K1 (copied from the spec's interface table)</h3>
+      <table id="tbl-k1-row">
+        <caption>Interface table, row K1</caption>
+        <thead>
+          <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">K1</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Cost per home as sourced parts with shares per prototype.</td><td>K1</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section id="sec-gc-k1-contract">
+      <h3>K1 Cost parts (copied from the spec)</h3>
+      <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface CostPart {
+id: string;
+label: string;
+provenance: Provenance;
+}
+
+export interface CostParts {
+parts: CostPart[];
+shares: Record&lt;PrototypeId, number[]&gt;;
+}
+
+export interface ChoiceModel {
+prices: DatedStep&lt;PriceStep&gt;[];
+parts: CostParts;
+choiceSpread: number;
+affordableRule: 'most-homes' | 'market';
+provenance: Record&lt;
+  'anchors' | 'aboveTopCostRatio' | 'carrying' | 'choiceSpread' | 'affordableRule' | 'locationValue',
+  Provenance
+&gt;;
+}
+
+// pipeline/lib/fzp-cal/cost-parts.ts
+export function fitCostParts(raw: unknown): CostParts;</code></pre>
+      <dl>
+        <dt><code>CostPart.id</code></dt><dd>Lower-case letters and hyphens, at most 24 characters.</dd>
+        <dt><code>shares</code></dt><dd>Per prototype, each part's share of cost per home on the dataset date, in <code>parts</code> order.</dd>
+        <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/cost-parts.json</code>, or undefined when the file is absent.</dd>
+      </dl>
+      <ul>
+        <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
+        <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
+        <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
+        <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
+        <li><code>soft-costs</code>' provenance says which elements it holds.</li>
+        <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
+        <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
+        <li>The pipeline's invariant on the choice model checks all of the above.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-list">
+      <h3>The spec's global constraints (copied)</h3>
+      <ul>
+        <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+        <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+        <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+        <li>No cost, value or duration is fitted to the model's own output.</li>
+        <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+        <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+        <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+        <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+        <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+        <li>A stored or published document that parsed before this package still parses and runs.</li>
+        <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+        <li>No slice of a compile grows with the number of an outlook's steps.</li>
+        <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+        <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+        <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+        <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+        <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+        <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+        <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-plan">
+      <h3>Plan-wide rules</h3>
+      <ul>
+        <li>Generated files (<code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, the world and funded event goldens) are regenerated with the repo's generators in Task 4, never hand-edited. Between Task 1 and Task 4, <code>pipeline/test/golden.test.ts</code> is expected to fail on <code>calibration.json</code> and the calibration report; nothing else may.</li>
+        <li>Pipeline code imports <code>src/</code> by relative path (as <code>pipeline/lib/fzp-cal/shipped-step.ts:10</code>).</li>
+        <li>Enrichment schema errors are <code>CalibrationError</code> with the message prefix <code>cost-parts: &lt;path&gt;: </code>, as <code>parseMarketFile</code> does (<code>pipeline/enrichment/market-schema.ts:64-68</code>).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li><strong>A malformed <code>cost-parts.json</code></strong> (a prototype missing, an extra key, a zero row, a split that does not sum to 1): the build stops with a <code>CalibrationError</code> naming the file, never a calibration with silently wrong shares. Test in Task 1 (<code>t1-s1</code>).</li>
+      <li><strong>A calibration whose share rows do not match its anchors</strong> (a prototype with no row, a row for an unknown id, a row of the wrong length): <code>costPartsProblems</code> names it, so the invariant fails the build. Test in Task 2 (<code>t2-s1</code>).</li>
+      <li><strong>Prototype E drifting from the file</strong> (a hand-kept fixture or a later re-read leaving the anchor at 929,700): the problems hook names the E anchor, and a pipeline test holds <code>PROTOTYPES</code>' E to the file's row sum. Tests in Task 3 (<code>t3-s1</code>, <code>t3-s2</code>).</li>
+      <li><strong>An older calibration with the neutral one-part reading</strong> reaching <code>costPartsReport</code>: the report prints share 1 for <code>soft-costs</code> and does not throw. Test in Task 2 (<code>t2-s1</code>).</li>
+      <li><strong>Fixture-pinned months moving after regeneration</strong> (scripts specs and e2e journey amounts measured on <code>fixture-0</code>): a moved month is reported to the conductor with its file, never tuned back. Step in Task 4 (<code>t4-s6</code>).</li>
+    </ul>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <ul>
+      <li>Create <code>pipeline/enrichment/cost-parts.json</code>: the Controller's rows, the hard-cost split and their cites.</li>
+      <li>Create <code>pipeline/enrichment/cost-parts-schema.ts</code>: <code>CostPartsFile</code> and <code>parseCostPartsFile</code> (zod, strict).</li>
+      <li>Modify <code>pipeline/lib/fzp-cal/cost-parts.ts</code> (the <code>contracts</code> stub): <code>fitCostParts</code>, <code>NOT_SPLIT</code>, <code>costPartsReport</code>, <code>costPartsProblems</code>.</li>
+      <li>Create <code>pipeline/test/enrichment/cost-parts-schema.test.ts</code> and <code>pipeline/test/fzp-cal/cost-parts.test.ts</code> (or extend the latter if <code>contracts</code> created it), and <code>pipeline/test/fzp-cal/prototype-e.test.ts</code>.</li>
+      <li>Modify <code>src/lib/sim/finance/prototypes.ts</code> and <code>prototypes.spec.ts</code>: prototype E.</li>
+      <li>Modify <code>src/lib/sim/world/fixtures/mini-calibration.json</code>: E's anchor (see <a href="#sec-open-questions">open question 3</a>).</li>
+      <li>Regenerate: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The cost table as data and the four parts in the calibration</h2>
+    <p><strong>Delivers row K1</strong>: the four parts in the calibration. After this task a build writes <code>choice.parts</code> with <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code> and their shares for A to E (through the <code>contracts</code> wiring in <code>calibrate.ts</code>).</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/enrichment/cost-parts.json</code>, <code>pipeline/enrichment/cost-parts-schema.ts</code></li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/cost-parts.ts</code> (replace the stub body of <code>fitCostParts</code>)</li>
+      <li>Test: <code>pipeline/test/enrichment/cost-parts-schema.test.ts</code>, <code>pipeline/test/fzp-cal/cost-parts.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>CostPart</code>, <code>CostParts</code> from <code>src/lib/sim/choice/types.ts</code> (K1, placed by <code>contracts</code>); <code>Provenance</code> (<code>src/lib/timelapse/types.ts:55-62</code>); <code>PrototypeId</code> (<code>src/lib/sim/finance/prototypes.ts:22</code>); <code>CalibrationError</code> (<code>pipeline/lib/fzp-cal/types.ts</code>); <code>IsoDate</code> (<code>pipeline/enrichment/schema.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/enrichment/cost-parts-schema.ts
+export interface CostRow {
+  hardCosts: number;
+  impactFees: number;
+  otherSoftCosts: number;
+  printedTotal: number;
+}
+export interface CostRowE extends CostRow {
+  statedDifference: 30000;
+  note: string;
+}
+export interface CostCite {
+  label: string;
+  url: string;
+  locator: string;
+}
+export interface CostPartsFile {
+  schema: 1;
+  source: { label: string; url: string; page: 11; locator: string; retrieved: IsoDate };
+  rows: { A: CostRow; B: CostRow; C: CostRow; D: CostRow; E: CostRowE };
+  hardSplit: { materials: number; labour: number; basis: CostCite; crossCheck: CostCite };
+}
+export const ROW_TOLERANCE = 200;
+export const E_STATED_DIFFERENCE = 30_000;
+/** Strict objects. Throws CalibrationError(`cost-parts: ${path}: ${message}`). */
+export function parseCostPartsFile(json: unknown, path: string): CostPartsFile;
+
+// pipeline/lib/fzp-cal/cost-parts.ts
+export const PART_IDS = ['materials', 'labour', 'city-fees', 'soft-costs'] as const;
+export interface NotSplit {
+  name: string;
+  why: string;
+  tier: Provenance['tier'];
+  sources: { label: string; url: string }[];
+}
+export const NOT_SPLIT: readonly NotSplit[];
+export function fitCostParts(raw: unknown): CostParts;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: <code>NOT_SPLIT</code> is a frozen constant in <code>cost-parts.ts</code>, not a field of the JSON file.</strong> The report hook sees only <code>CalOutput</code>, and <code>fitCostParts</code> returns only <code>CostParts</code>; the candidates are fixed evidence for this dataset, as the provenance constants in <code>prototypes.ts:24-39</code> are.</aside>
+    <aside data-kind="decision"><strong>Builder's call: shares are written unrounded.</strong> Rounding to six places can break K1's sum within 1e-9.</aside>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing schema test <code>pipeline/test/enrichment/cost-parts-schema.test.ts</code>
+        <pre><code data-lang="ts">import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseCostPartsFile } from '../../enrichment/cost-parts-schema';
+import { CalibrationError } from '../../lib/fzp-cal/types';
+
+const PATH = resolve(__dirname, '../../enrichment/cost-parts.json');
+const raw = () => JSON.parse(readFileSync(PATH, 'utf8')) as Record&lt;string, any&gt;; // eslint-disable-line @typescript-eslint/no-explicit-any
+const rejects = (j: unknown) => {
+  expect(() =&gt; parseCostPartsFile(j, 'x.json')).toThrow(CalibrationError);
+  expect(() =&gt; parseCostPartsFile(j, 'x.json')).toThrow(/^cost-parts: x\.json: /);
+};
+
+describe('cost-parts.json', () =&gt; {
+  it('holds the rows of page 11 and the 0.6 / 0.4 split with its two cites', () =&gt; {
+    const f = parseCostPartsFile(raw(), 'cost-parts.json');
+    expect(f.source.page).toBe(11);
+    expect(f.rows.A).toEqual({ hardCosts: 600_200, impactFees: 18_900, otherSoftCosts: 110_800, printedTotal: 729_700 });
+    expect(f.rows.B).toEqual({ hardCosts: 613_200, impactFees: 18_400, otherSoftCosts: 105_300, printedTotal: 736_700 });
+    expect(f.rows.C).toEqual({ hardCosts: 716_800, impactFees: 18_700, otherSoftCosts: 122_300, printedTotal: 857_700 });
+    expect(f.rows.D).toEqual({ hardCosts: 771_500, impactFees: 18_800, otherSoftCosts: 128_300, printedTotal: 918_700 });
+    expect(f.rows.E).toMatchObject({ hardCosts: 754_600, impactFees: 28_600, otherSoftCosts: 176_500, printedTotal: 929_700, statedDifference: 30_000 });
+    expect(f.rows.E.note).toContain('30,000');
+    expect([f.hardSplit.materials, f.hardSplit.labour]).toEqual([0.6, 0.4]);
+    expect(f.hardSplit.basis.locator).toContain('slide 30');
+    expect(f.hardSplit.crossCheck.label).toContain('1971');
+  });
+
+  it.each(['A', 'B', 'C', 'D'])('rejects %s with a row moved 300 away from its printed total', (id) =&gt; {
+    const j = raw();
+    const r = j.rows[id];
+    const gap = r.hardCosts + r.impactFees + r.otherSoftCosts - r.printedTotal;
+    r.hardCosts += gap &gt;= 0 ? 300 : -300;
+    rejects(j);
+  });
+
+  it("rejects E's difference other than 30,000, a matching total and a missing note", () =&gt; {
+    const total = raw();
+    total.rows.E.printedTotal = 929_800;
+    const stated = raw();
+    stated.rows.E.statedDifference = 29_900;
+    const matched = raw();
+    matched.rows.E.printedTotal = 959_700;
+    const noNote = raw();
+    delete noNote.rows.E.note;
+    for (const j of [total, stated, matched, noNote]) rejects(j);
+  });
+
+  it('rejects a zero row, a missing prototype, an extra key and a split off 1', () =&gt; {
+    const zero = raw();
+    zero.rows.C.impactFees = 0;
+    const missing = raw();
+    delete missing.rows.E;
+    const extra = raw();
+    extra.rows.F = extra.rows.A;
+    const split = raw();
+    split.hardSplit.labour = 0.5;
+    for (const j of [zero, missing, extra, split]) rejects(j);
+  });
+});</code></pre>
+        <p>Prettier reflows the long <code>toEqual</code> lines; run <code>npx prettier --write</code> on the file before committing.</p>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run it and see it fail on the missing module
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/enrichment/cost-parts-schema.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Write <code>pipeline/enrichment/cost-parts.json</code> with <code>schema: 1</code>; <code>rows</code> exactly the table below (the spec's <code>tbl-rows</code>); E's <code>note</code>: "Printed total 929,700 is 30,000 below the sum of the three rows, 959,700; the cost per square foot on the same page (row 12) agrees with 959,700. Corrected to the sum by the composer, approved by the owner on 2026-11-27."; and these cites:
+        <ul>
+          <li><code>source</code>: label <code>Controller, "Inclusionary Housing: Triennial Review of Economic Feasibility, 2026", 2026-04-30, corrected 2026-05-19</code>; url <code>https://media.api.sf.gov/documents/Triennial_Economic_Feasibilty_Report_2026.final.pdf</code> (as <code>prototypes.ts:24-29</code>); <code>page: 11</code>; locator <code>base programme, per home: rows "Hard Costs", "Impact Fees", "Other Soft Costs" and row 11 "Total Costs (Total / Unit)"</code>; <code>retrieved: "2026-11-27"</code> (builder's call: the composer's reading of page 11 recorded in the design's §sec-found-sources on that day).</li>
+          <li><code>hardSplit.basis</code>: label <code>SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29</code>; url <code>https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf</code> (the copy <code>pipeline/enrichment/market.json</code> cites); locator <code>slide 30: "a 60/40 average of Real Construction Materials PPI and Real San Francisco MSA Construction Wages"</code>.</li>
+          <li><code>hardSplit.crossCheck</code>: label <code>BLS Bulletin 1892, Labor and Material Requirements for Private Multifamily Housing Construction (1976; data 1971)</code>; url <code>https://fraser.stlouisfed.org/files/docs/publications/bls/bls_1892_1976.pdf</code>; locator <code>ch. IV: materials and supplies 44.2%, on-site wages 27.9% of contract cost, 61/39 between the two</code>.</li>
+        </ul>
+        <table id="tbl-plan-rows">
+          <caption>The rows the file holds (spec tbl-rows)</caption>
+          <thead>
+            <tr><th scope="col">Prototype</th><th scope="col">hardCosts</th><th scope="col">impactFees</th><th scope="col">otherSoftCosts</th><th scope="col">printedTotal</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">A</th><td>600200</td><td>18900</td><td>110800</td><td>729700</td></tr>
+            <tr><th scope="row">B</th><td>613200</td><td>18400</td><td>105300</td><td>736700</td></tr>
+            <tr><th scope="row">C</th><td>716800</td><td>18700</td><td>122300</td><td>857700</td></tr>
+            <tr><th scope="row">D</th><td>771500</td><td>18800</td><td>128300</td><td>918700</td></tr>
+            <tr><th scope="row">E</th><td>754600</td><td>28600</td><td>176500</td><td>929700</td></tr>
+          </tbody>
+        </table>
+        <aside data-kind="question"><strong>Cites taken from the run's survey</strong> The package's design and spec name these sources (the 2026 review page 11, the FZP report slide 30, "the 1971 federal bulletin", the 2023 review) but give no URL. The URLs and locators here are from the run's record <code>surveys/cost-sources.md</code> (lines 13, 58, 68, 72, 176), which the design cites as its source for these readings. The FZP report URL is a hosted copy; no official sf.gov address was found (same as <code>market.json</code>).</aside>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Implement <code>parseCostPartsFile(json: unknown, path: string): CostPartsFile</code> in <code>pipeline/enrichment/cost-parts-schema.ts</code>: zod strict objects; every row a positive integer; <code>page</code> the literal 11; A to D: |sum of rows − printedTotal| ≤ <code>ROW_TOLERANCE</code> (inclusive: A and B sit at exactly 200), and no <code>statedDifference</code> or <code>note</code>; E: <code>statedDifference</code> the literal 30000, sum of rows − printedTotal equal to it, <code>note</code> non-empty and containing <code>30,000</code>; <code>materials</code> and <code>labour</code> in (0, 1) summing to 1 within 1e-12. The refinement messages name the row's path (<code>rows.A</code>). Then <code>npx prettier --write pipeline/enrichment/cost-parts.json</code>.</li>
+      <li id="t1-s5"><input type="checkbox"> Run the schema test and see it pass
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/enrichment/cost-parts-schema.test.ts</code></pre>
+      </li>
+      <li id="t1-s6"><input type="checkbox"> Read the <code>contracts</code> stub in <code>pipeline/lib/fzp-cal/cost-parts.ts</code> and any test <code>contracts</code> left for it (<code>rg -n fitCostParts pipeline/test</code>), then write the failing fit test in <code>pipeline/test/fzp-cal/cost-parts.test.ts</code> (extend the stub's test file if one exists; keep its neutral assertion)
+        <pre><code data-lang="ts">import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { NOT_SPLIT, PART_IDS, fitCostParts } from '../../lib/fzp-cal/cost-parts';
+import { CalibrationError } from '../../lib/fzp-cal/types';
+
+const file = () =&gt;
+  JSON.parse(readFileSync(resolve(__dirname, '../../enrichment/cost-parts.json'), 'utf8')) as unknown;
+const IDS = ['A', 'B', 'C', 'D', 'E'] as const;
+
+describe('fitCostParts', () =&gt; {
+  const fit = fitCostParts(file());
+
+  it('returns the four parts in order and no further part', () =&gt; {
+    expect(fit.parts.map((p) =&gt; p.id)).toEqual(['materials', 'labour', 'city-fees', 'soft-costs']);
+    expect([...PART_IDS]).toEqual(fit.parts.map((p) =&gt; p.id));
+  });
+
+  it("gives A's shares to four places", () =&gt; {
+    expect(fit.shares.A.map((s) =&gt; Number(s.toFixed(4)))).toEqual([0.4934, 0.3289, 0.0259, 0.1518]);
+  });
+
+  it('sums each prototype to 1 within 1e-9, every share at least 0, hard cost split 0.6 / 0.4', () =&gt; {
+    for (const id of IDS) {
+      const s = fit.shares[id];
+      expect(s).toHaveLength(4);
+      for (const x of s) expect(x).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(s.reduce((a, b) =&gt; a + b, 0) - 1)).toBeLessThanOrEqual(1e-9);
+      expect(s[0] / s[1]).toBeCloseTo(1.5, 12);
+    }
+  });
+
+  it("divides E's rows by their sum, 959,700", () =&gt; {
+    expect(fit.shares.E[2]).toBeCloseTo(28_600 / 959_700, 12);
+    expect(fit.shares.E[3]).toBeCloseTo(176_500 / 959_700, 12);
+  });
+
+  it('labels materials and labour inferred at tier 2, the Controller lines tier 1', () =&gt; {
+    const [materials, labour, fees, soft] = fit.parts;
+    for (const p of [materials, labour]) {
+      expect(p.provenance.tier).toBe(2);
+      expect(p.label.toLowerCase()).toContain('inferred');
+      expect(p.provenance.sources.map((s) =&gt; s.url).join(' ')).toContain('250700_economic_impact_final.pdf');
+      expect(p.provenance.sources.map((s) =&gt; s.url).join(' ')).toContain('bls_1892_1976.pdf');
+    }
+    expect(fees.provenance.tier).toBe(1);
+    expect(soft.provenance.tier).toBe(1);
+  });
+
+  it('says what soft-costs holds and why nothing is split out of it', () =&gt; {
+    const m = fit.parts[3].provenance.method;
+    for (const w of ['design', 'financing', 'insurance', "developer's fee"]) expect(m).toContain(w);
+    expect(NOT_SPLIT.map((n) =&gt; n.name)).toEqual([
+      'financing during construction',
+      'contractor overhead and profit',
+      'insurance'
+    ]);
+    for (const n of NOT_SPLIT) expect(m).toContain(n.name);
+  });
+
+  it('reads an absent file as one part, soft-costs, share 1', () =&gt; {
+    const neutral = fitCostParts(undefined);
+    expect(neutral.parts.map((p) =&gt; p.id)).toEqual(['soft-costs']);
+    for (const id of IDS) expect(neutral.shares[id]).toEqual([1]);
+  });
+
+  it('throws CalibrationError on a malformed file', () =&gt; {
+    expect(() =&gt; fitCostParts({ schema: 1 })).toThrow(CalibrationError);
+  });
+});</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Run it and see the four-part cases fail against the stub
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/cost-parts.test.ts</code></pre>
+      </li>
+      <li id="t1-s8"><input type="checkbox"> Implement <code>fitCostParts(raw: unknown): CostParts</code> and <code>NOT_SPLIT</code> in <code>pipeline/lib/fzp-cal/cost-parts.ts</code>. <code>undefined</code> keeps the stub's neutral value (do not change its shape). Otherwise parse with <code>parseCostPartsFile(raw, 'cost-parts.json')</code>; for each prototype with rows <em>h</em>, <em>f</em>, <em>s</em> and sum <em>t</em>, shares <code>[materials·h/t, labour·h/t, f/t, s/t]</code> with materials and labour from <code>hardSplit</code>. Pinned provenance:
+        <ul>
+          <li><code>materials</code>: label <code>Materials: 60% of hard cost (inferred)</code>, tier 2, sources the review, <code>hardSplit.basis</code>, <code>hardSplit.crossCheck</code>; method: hard costs from page 11 over the sum of the three rows, times 0.6, the Controller's cost-index blend (slide 30), cross-checked by the 1971 split (61/39); no source splits San Francisco hard cost by part today, and none by building type.</li>
+          <li><code>labour</code>: the same with <code>Labour: 40% of hard cost (inferred)</code> and 0.4.</li>
+          <li><code>city-fees</code>: label <code>City fees: the Controller's impact fees</code>, tier 1, source the review; method: impact fees over the sum of the three rows, page 11.</li>
+          <li><code>soft-costs</code>: label <code>Soft costs: the Controller's other soft costs</code>, tier 1, sources the review plus every <code>NOT_SPLIT</code> source; method: other soft costs over the sum of the three rows, page 11; it holds design and consultants, financing during construction, insurance and the developer's fee, which the source does not separate; then one sentence per <code>NOT_SPLIT</code> entry, "Not split out: &lt;name&gt;: &lt;why&gt;."</li>
+        </ul>
+        <code>NOT_SPLIT</code> (frozen), in this order:
+        <ul>
+          <li><code>financing during construction</code>, tier 2: "only a share of 5% to 6% of total cost, inferred from two studies; no official San Francisco figure". Sources: AEI, Peter and Pinto, "Housing Supply Is Not Primarily a Financing Problem", May 2026, footnote 12, PDF p. 11, <code>https://cosm.aei.org/wp-content/uploads/2026/06/Housing-Supply-Is-Not-Primarily-a-Financing-Problem.pdf</code>; Terner Center, "Making It Pencil", December 2023, p. 12 (8.5% construction loan), <code>https://ternercenter.berkeley.edu/wp-content/uploads/2023/12/Making-It-Pencil-December-2023.pdf</code>.</li>
+          <li><code>contractor overhead and profit</code>, tier 1: "only the national split of 1971, 24.8% of contract cost; nothing for San Francisco today". Source: BLS Bulletin 1892 (the cross-check cite above).</li>
+          <li><code>insurance</code>, tier 1: "an official figure, 5,000 a home, only in the Controller's 2023 review, not in the 2026 table". Source: Controller, "Inclusionary Housing: Triennial Review of Economic Feasibility, 2023", p. 14, <code>https://www.sf.gov/sites/default/files/2023-06/Triennial%20Economic%20Feasibilty%20Report%202023.pdf</code>.</li>
+        </ul>
+      </li>
+      <li id="t1-s9"><input type="checkbox"> Run the fit test and the schema test and see them pass
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/cost-parts.test.ts pipeline/test/enrichment/cost-parts-schema.test.ts</code></pre>
+      </li>
+      <li id="t1-s10"><input type="checkbox"> See the four parts in a built calibration: build the fixture to a scratch directory and read <code>choice.parts</code>
+        <pre><code data-lang="sh">npm run pipeline -- fixture --out /tmp/cost-parts-k1 --version fixture-0
+node -e "const c=require('/tmp/cost-parts-k1/scenarios/fzp/calibration.json');console.log(c.choice.parts.parts.map(p=&gt;p.id),c.choice.parts.shares.A)"</code></pre>
+        <p>Expected: <code>[ 'materials', 'labour', 'city-fees', 'soft-costs' ]</code> and A's four shares. If the command also reports a golden difference, it must be confined to <code>calibration.json</code> and <code>derived/calibration-report.md</code>; Task 4 regenerates them. If <code>contracts</code>' <code>parseCalibration</code> or invariants reject the build, stop and report it with the message.</p>
+      </li>
+      <li id="t1-s11"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add pipeline/enrichment/cost-parts.json pipeline/enrichment/cost-parts-schema.ts pipeline/lib/fzp-cal/cost-parts.ts pipeline/test/enrichment/cost-parts-schema.test.ts pipeline/test/fzp-cal/cost-parts.test.ts
+git commit -m "feat(cost-parts): four sourced cost parts with shares per prototype"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The report section and the invariant</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/cost-parts.ts</code> (the stub bodies of <code>costPartsReport</code> and <code>costPartsProblems</code>)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/cost-parts.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>fitCostParts</code>, <code>NOT_SPLIT</code>, <code>PART_IDS</code> (Task 1); <code>CalOutput</code> (<code>pipeline/lib/fzp-cal/calibrate.ts:119</code>, with the field <code>contracts</code> added for the fits); <code>PROTOTYPES</code>.</li>
+      <li>Produces (signatures fixed by contracts spec §sec-design-hooks):
+        <pre><code data-lang="ts">export function costPartsReport(out: CalOutput): string[];
+export function costPartsProblems(out: CalOutput): string[];</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: the problems hook requires the four named parts.</strong> Both the live and the fixture build read the committed <code>cost-parts.json</code> (spec §sec-design-shares), so a freshly built calibration with the neutral one part means the file was lost. The neutral reading stays valid for old calibrations, which never pass through the build's invariant.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the cost-parts hook lists "a split of hard cost by building type" and the three <code>NOT_SPLIT</code> candidates as what has no source.</strong> The labour size and the tariff end date of §sec-design-report's list belong to <code>outlooksReport</code>.</aside>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests (append to <code>pipeline/test/fzp-cal/cost-parts.test.ts</code>)
+        <pre><code data-lang="ts">import { PROTOTYPES } from '../../../src/lib/sim/finance/prototypes';
+import type { CalOutput } from '../../lib/fzp-cal/calibrate';
+import { costPartsProblems, costPartsReport } from '../../lib/fzp-cal/cost-parts';
+
+const anchorsOf = () =&gt;
+  Object.fromEntries(
+    PROTOTYPES.map((p) =&gt; [
+      p.id,
+      { stories: p.stories, homes: p.homes, costPerHome: p.costPerHome, valuePerHome: p.costPerHome - p.shortfallPerHome }
+    ])
+  );
+const outOf = (parts: unknown, anchors = anchorsOf()) =&gt;
+  ({ calibration: { asOf: 20736, choice: { prices: [{ from: 20736, value: { anchors } }], parts } } }) as unknown as CalOutput;
+const good = () =&gt; structuredClone(fitCostParts(file()));
+
+describe('costPartsProblems', () =&gt; {
+  it('finds nothing in the fitted parts', () =&gt; {
+    expect(costPartsProblems(outOf(good()))).toEqual([]);
+  });
+  it('names a share row that sums to 0.99', () =&gt; {
+    const p = good();
+    p.shares.A = [0.49, 0.33, 0.02, 0.15];
+    const got = costPartsProblems(outOf(p));
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatch(/shares\.A/);
+    expect(got[0]).toContain('0.99');
+  });
+  it('names missing parts, a wrong order, a bad id, a missing or unknown row and a short row', () =&gt; {
+    const order = good();
+    [order.parts[0], order.parts[1]] = [order.parts[1], order.parts[0]];
+    const badId = good();
+    badId.parts[0].id = 'Materials';
+    const noE = good();
+    delete (noE.shares as Record&lt;string, number[]&gt;).E;
+    const extra = good();
+    (extra.shares as Record&lt;string, number[]&gt;).F = [0.25, 0.25, 0.25, 0.25];
+    const short = good();
+    short.shares.B = [0.6, 0.4];
+    const neutral = fitCostParts(undefined);
+    for (const p of [undefined, order, badId, noE, extra, short, neutral]) {
+      expect(costPartsProblems(outOf(p)).length).toBeGreaterThan(0);
+    }
+  });
+  it('names a soft-costs provenance that drops what it holds', () =&gt; {
+    const p = good();
+    p.parts[3].provenance = { ...p.parts[3].provenance, method: 'Other soft costs.' };
+    expect(costPartsProblems(outOf(p)).join(' ')).toContain('soft-costs');
+  });
+});
+
+describe('costPartsReport', () =&gt; {
+  it("prints the shares per prototype, A's to four places, and what has no source", () =&gt; {
+    const md = costPartsReport(outOf(good())).join('\n');
+    expect(md).toContain('| A | 0.4934 | 0.3289 | 0.0259 | 0.1518 |');
+    for (const w of ['financing during construction', 'contractor overhead and profit', 'insurance', 'split of hard cost by building type'])
+      expect(md).toContain(w);
+  });
+  it('prints the neutral one part without throwing', () =&gt; {
+    expect(costPartsReport(outOf(fitCostParts(undefined))).join('\n')).toContain('| A | 1.0000 |');
+  });
+});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail against the empty stubs
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/cost-parts.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Read <code>pipeline/lib/fzp-cal/report.ts</code> as <code>contracts</code> left it, to see whether it writes the section heading "Cost parts and outlooks" itself or takes it from the first hook line; match it. Then implement <code>costPartsProblems(out: CalOutput): string[]</code> in <code>cost-parts.ts</code>, one sentence per broken rule, each starting with its path as <code>choiceOutcomes</code> does (<code>pipeline/lib/fzp-cal/invariants.ts:126-160</code>): <code>choice.parts</code> missing; an id not matching <code>/^[a-z-]{1,24}$/</code>; the first four ids not <code>PART_IDS</code> or more than eight parts; for each anchor id of the first price step a row of <code>parts.length</code> shares, each at least 0, summing to 1 within 1e-9 (the sentence gives the sum to six significant figures, so 0.99 reads <code>0.99</code>); a row for an id that is not an anchor; <code>materials</code> or <code>labour</code> not tier 2 or not labelled inferred; <code>city-fees</code> or <code>soft-costs</code> not tier 1; a part after the fourth below tier 1; <code>soft-costs</code>' method not naming design, financing, insurance and the developer's fee.</li>
+      <li id="t2-s4"><input type="checkbox"> Implement <code>costPartsReport(out: CalOutput): string[]</code>: a markdown table <code>| Prototype | &lt;part ids&gt; |</code> with one row per anchor id, shares with <code>toFixed(4)</code>; one line per part, "<code>&lt;id&gt;</code>: &lt;label&gt;, tier N"; then "What has no source:" with one bullet per <code>NOT_SPLIT</code> entry (name, why, tier) and one for "a split of hard cost by building type". A calibration with no <code>parts</code> reads as <code>fitCostParts(undefined)</code>.</li>
+      <li id="t2-s5"><input type="checkbox"> Run the tests and see them pass
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/cost-parts.test.ts</code></pre>
+      </li>
+      <li id="t2-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/cost-parts.ts pipeline/test/fzp-cal/cost-parts.test.ts
+git commit -m "feat(cost-parts): report section and invariant for the cost parts"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Prototype E at the sum of its rows</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/finance/prototypes.ts:41-78</code>, <code>src/lib/sim/finance/prototypes.spec.ts:13-20</code></li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/cost-parts.ts</code> (one more problem)</li>
+      <li>Modify: <code>src/lib/sim/world/fixtures/mini-calibration.json:847-848</code> and its anchors provenance method (line 875)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/prototype-e.test.ts</code> (new), <code>pipeline/test/fzp-cal/cost-parts.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>parseCostPartsFile</code> (Task 1), <code>costPartsProblems</code> (Task 2).</li>
+      <li>Produces: <code>PROTOTYPES[4]</code> with <code>costPerHome</code> 959,700 and <code>shortfallPerHome</code> 353,000 (value 606,700). The private helper <code>prototype(...)</code> gains an optional sixth parameter <code>costNote?: string</code>, inserted into the method before the binning sentence.</li>
+    </ul>
+    <h3>What moves with E</h3>
+    <ul>
+      <li>The shipped price step's E anchor: <code>shippedStep</code> reads <code>PROTOTYPES</code> (<code>pipeline/lib/fzp-cal/shipped-step.ts:55-65</code>) and its anchors provenance lists each cost (<code>:76-81</code>). No edit.</li>
+      <li>The market slope's typical uncovered share, over all prototypes (<code>pipeline/lib/fzp-cal/market.ts:433</code>), and through the prices the start model's choice features: the calibration's <code>market</code> and <code>initiation</code> move. Regenerated in Task 4.</li>
+      <li><code>src/lib/sim/choice/test/model.ts</code> builds its step from <code>PROTOTYPES</code>; <code>pricing.spec.ts</code> and <code>market.test.ts</code> read E from <code>PROTOTYPES</code> since <code>contracts</code> (contracts spec §sec-design-e-literals). No edit.</li>
+      <li><code>src/lib/sim/world/fixtures/mini-calibration.json</code> is a hand-kept copy of the shipped step (not generated). <code>sameAsShipped</code> (<code>src/lib/sim/choice/pricing.ts:79-88</code>) compares each anchor to <code>PROTOTYPES</code>; left at 929,700, E would stop being the shipped object and, under <code>contracts</code>' cost multiple, scale an affordable E project by 929,700 ÷ 959,700. Edit it here (<a href="#sec-open-questions">open question 3</a>).</li>
+      <li><code>docs/dev/finance-model.md:40</code> and <code>docs/dev/building-choice.md:109</code> still print 929,700: left for <code>closing</code> (<a href="#sec-open-questions">open question 4</a>).</li>
+      <li><code>src/lib/timelapse/fixtures/calibration-uncapped.json</code> is a frozen legacy calibration for the loader's test (<code>docs/dev/finance-data.md:257</code>): never edit.</li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: E's provenance stays tier 1.</strong> 959,700 is the report's own three rows, and its own cost per square foot agrees; the correction is recorded in the method. Keeping tier 1 leaves the anchors' tier (<code>shipped-step.ts:72</code>) and the existing tier test unchanged.</aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests. In <code>prototypes.spec.ts</code> change the E row of <code>TABLE</code> to <code>['E', 4, 13, 959_700, 353_000]</code> (<code>UNCOVERED</code> stays 418,000) and add
+        <pre><code data-lang="ts">it("gives E the sum of its rows and says the printed total differs", () =&gt; {
+  const E = PROTOTYPES[4];
+  expect(E.costPerHome).toBe(959_700);
+  expect(E.costPerHome - E.shortfallPerHome).toBe(606_700);
+  for (const w of ['929,700', '959,700', 'approved by the owner on 2026-11-27', '618,700', '576,700'])
+    expect(E.provenance.method).toContain(w);
+  for (const p of PROTOTYPES.slice(0, 4)) expect(p.provenance.method).not.toContain('929,700');
+});</code></pre>
+        Create <code>pipeline/test/fzp-cal/prototype-e.test.ts</code>:
+        <pre><code data-lang="ts">import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { PROTOTYPES } from '../../../src/lib/sim/finance/prototypes';
+import { parseCostPartsFile } from '../../enrichment/cost-parts-schema';
+
+describe('prototype E and cost-parts.json', () =&gt; {
+  it("holds E's cost at the sum of its rows", () =&gt; {
+    const f = parseCostPartsFile(
+      JSON.parse(readFileSync(resolve(__dirname, '../../enrichment/cost-parts.json'), 'utf8')),
+      'cost-parts.json'
+    );
+    const e = f.rows.E;
+    expect(e.hardCosts + e.impactFees + e.otherSoftCosts).toBe(PROTOTYPES[4].costPerHome);
+    expect(PROTOTYPES[4].costPerHome).toBe(959_700);
+  });
+});</code></pre>
+        And in <code>cost-parts.test.ts</code>'s <code>costPartsProblems</code> block:
+        <pre><code data-lang="ts">it("names an E anchor that is not prototype E's cost and value", () =&gt; {
+  const anchors = anchorsOf();
+  anchors.E = { ...anchors.E, costPerHome: 929_700, valuePerHome: 576_700 };
+  expect(costPartsProblems(outOf(good(), anchors)).join(' ')).toMatch(/anchors\.E/);
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/finance/prototypes.spec.ts
+npx vitest run --project pipeline pipeline/test/fzp-cal/prototype-e.test.ts pipeline/test/fzp-cal/cost-parts.test.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> In <code>prototypes.ts</code> set E to <code>prototype('E', 4, 13, 959_700, 353_000, E_COST_NOTE)</code>. <code>E_COST_NOTE</code> (exact copy, the spec's provenance and cross-check): "costPerHome for E is the sum of p. 11's three rows, hard costs 754,600, impact fees 28,600 and other soft costs 176,500, which is 959,700; the cost per square foot on the same page gives the same. The printed total, 929,700, is 30,000 lower. This is the composer's correction, approved by the owner on 2026-11-27. Cross-check: the report's net operating income for E over its 6% return gives about 618,700 a home, against 576,700 with the printed cost." The method must still contain <code>p. 4</code>, <code>p. 11</code>, <code>accessed 2026-11-09</code> and end with <code>(PROTOTYPE_BINNING).</code> (<code>prototypes.spec.ts:36-39</code>).</li>
+      <li id="t3-s4"><input type="checkbox"> Add to <code>costPartsProblems</code>: the first price step's <code>anchors.E</code> cost per home and value per home differ from <code>PROTOTYPES</code>' E (cost, cost − shortfall). A hook that sees only <code>CalOutput</code> cannot reach the file's rows; this problem and the test in <code>prototype-e.test.ts</code> together hold anchor, prototype and file to one figure.</li>
+      <li id="t3-s5"><input type="checkbox"> In <code>mini-calibration.json</code> set E's anchor to <code>"costPerHome": 959700, "valuePerHome": 606700</code> and, in the anchors provenance method, <code>E 4 stories, 13 homes, cost 959700, value 606700</code>. Nothing else in the file.</li>
+      <li id="t3-s6"><input type="checkbox"> Run the tests and the specs that read prototypes or the mini calibration, and see them pass (the world and funded goldens may now fail; Task 4 regenerates them)
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/finance src/lib/sim/choice src/lib/sim-page/funding-view.spec.ts src/lib/sim-page/funding-presets.fill.spec.ts src/lib/fzp/format.spec.ts src/lib/sim/levers/timers.spec.ts
+npx vitest run --project pipeline pipeline/test/fzp-cal/prototype-e.test.ts pipeline/test/fzp-cal/cost-parts.test.ts pipeline/test/fzp-cal/market.test.ts pipeline/test/fzp-cal/funding.test.ts</code></pre>
+        <p>Any failure other than a golden comparison is a figure derived from E that this list missed: report it with its file and line, and fix it only if it reads E from <code>PROTOTYPES</code> wrongly, never by restoring 929,700.</p>
+      </li>
+      <li id="t3-s7"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/sim/finance/prototypes.ts src/lib/sim/finance/prototypes.spec.ts src/lib/sim/world/fixtures/mini-calibration.json pipeline/lib/fzp-cal/cost-parts.ts pipeline/test/fzp-cal/prototype-e.test.ts pipeline/test/fzp-cal/cost-parts.test.ts
+git commit -m "fix(finance): prototype E's cost is the sum of its rows, 959,700"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Regenerate the fixture and the goldens, then the full checks</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Regenerate: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code></li>
+      <li>Test: <code>pipeline/test/fzp-cal/prototype-e.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: everything above. Produces no code interface.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Merge the latest package branch first, so the regeneration runs on the merged tree (build graph row 4: "regenerated on the merged tree, never merged by hand"); on a conflict in a generated file take either side and regenerate. Then add the shipped-step test to <code>prototype-e.test.ts</code>:
+        <pre><code data-lang="ts">const calOf = (p: string) =&gt;
+  JSON.parse(readFileSync(resolve(__dirname, '../..', p), 'utf8')) as {
+    choice: { prices: { value: { anchors: Record&lt;string, { costPerHome: number; valuePerHome: number }&gt; } }[] };
+  };
+
+it.each([
+  ['test/fixtures/mini/golden/scenarios/fzp/calibration.json'],
+  ['../e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json']
+])("ships E's anchor at 959,700 and 606,700 in %s", (p) =&gt; {
+  const e = calOf(p).choice.prices[0].value.anchors.E;
+  expect(e.costPerHome).toBe(959_700);
+  expect(e.valuePerHome).toBe(606_700);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run it and see it fail on the old fixture
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/prototype-e.test.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Regenerate the fixture and the mini golden, then the two event goldens (<code>docs/dev/pipeline.md</code> "Fixture"; <code>docs/dev/world-core.md:245</code>; <code>docs/dev/world-funding.md:432-433</code>)
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
+npx tsx src/lib/sim/world/fixtures/build-world-golden.ts
+npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Review the diff: <code>git diff --stat</code>, then the calibration. Expected: <code>choice.parts</code> new; the E anchor 959,700 and 606,700; <code>market</code> and <code>initiation</code> moved through E; the report's new section. A diff under <code>parcels/</code>, <code>neighborhoods.geojson</code> or <code>transit.json</code> is not expected: stop and report it. Event-golden changes are expected only through E's anchor; if they changed, note how many events moved.</li>
+      <li id="t4-s5"><input type="checkbox"> Run the test and the full checks
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/prototype-e.test.ts
+npm run check
+npm run lint
+npm run test:unit
+npm run test:pipeline</code></pre>
+        <p>Expected: all pass. <code>test:pipeline</code> needs tippecanoe and pmtiles; if they are missing, say so rather than skip silently.</p>
+      </li>
+      <li id="t4-s6"><input type="checkbox"> If a spec pinned to <code>fixture-0</code> (a scripts spec, a game probe constant such as <code>FIXTURE_AMOUNT</code>'s months, <code>docs/dev/testing.md:92</code>) fails because the forecast moved with E, do not tune it: report the file, the old and the new value to the conductor. <code>closing</code> measures the journeys again (build graph row 19). Do not run <code>test:e2e</code> here.</li>
+      <li id="t4-s7"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/sim/world/fixtures/world-events-mini-seed1.json src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json pipeline/test/fzp-cal/prototype-e.test.ts
+git commit -m "chore(fixture): regenerate fixture-0 and goldens for cost parts and prototype E"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <ol>
+      <li id="q-cites"><strong>Cites from the survey.</strong> No URL for the 2026 review, the FZP report, the 1971 bulletin, the 2023 review or the financing studies appears in the design or the spec; the plan takes them from the run's <code>surveys/cost-sources.md</code>, which the design names as its record. Recommendation: accept; the 2026 review URL also matches <code>prototypes.ts:28</code> and the FZP URL matches <code>market.json</code>.</li>
+      <li id="q-retrieved"><strong>The day the report was read.</strong> The spec asks the file to cite it. Builder's call: 2026-11-27, the composer's reading in the design. Recommendation: accept, or have the implementer re-read page 11 and record that day.</li>
+      <li id="q-mini-cal"><strong><code>src/lib/sim/world/fixtures/mini-calibration.json</code> is outside the build graph's write set</strong> for this unit, yet it holds E at 929,700 as a hand-kept copy of the shipped step, and <code>sameAsShipped</code> treats it as non-shipped once <code>PROTOTYPES</code> changes. Recommendation: edit E's anchor here (Task 3) and regenerate the world and funded goldens with their builders (Task 4), as the dispatch's "goldens holding prices" allows.</li>
+      <li id="q-docs"><strong>Docs still print 929,700</strong> (<code>docs/dev/finance-model.md:40</code>, <code>docs/dev/building-choice.md:109</code>). Recommendation: leave to <code>closing</code>, which rewrites the docs.</li>
+      <li id="q-anchor-prov"><strong>The calibration's anchors provenance</strong> (<code>shipped-step.ts:73-84</code>) lists E's new cost but quotes only A's method, so the correction note reaches the dataset only through <code>PROTOTYPES</code>' E provenance (shown on About via <code>src/lib/fzp/provenance.ts:359</code>). Recommendation: accept; <code>shipped-step.ts</code> is outside this unit.</li>
+    </ol>
+  </section>
+
+  <section id="sec-contradictions">
+    <h2>Spec notes</h2>
+    <ul>
+      <li>"A row changed by 300 fails for A to D" holds only for a change away from the printed total: B's rows sit 200 above it, C's 100 above and D's 100 below, so B −300 or D +300 stays within 200. The test moves each row away from its total.</li>
+      <li>The spec calls the financing evidence "two studies of California prototypes"; the survey's two are the AEI note (national) and Terner's 2023 prototypes (California). <code>NOT_SPLIT</code> says "two studies".</li>
+    </ul>
+  </section>
+</article>
