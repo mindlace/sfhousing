@@ -944,7 +944,7 @@ editable: boolean
           <tr><th scope="row"><code>parseWorldSetting</code>, <code>reconcileWorldSetting</code></th><td><code>src/lib/timeline/world-setting.ts</code></td><td>Throw.</td></tr>
           <tr><th scope="row"><code>outlookViewOf</code></th><td><code>src/lib/timeline/outlook-view.ts</code></td><td>Throws.</td></tr>
           <tr><th scope="row"><code>bonusEnvelope</code>, <code>takesBonus</code></th><td><code>src/lib/sim/choice/bonus.ts</code></td><td>Throw.</td></tr>
-          <tr><th scope="row"><code>EARLIEST</code>, <code>ELECTION_DAYS</code></th><td><code>src/lib/sim-page/funding-sources.ts</code></td><td>No entry, and no day.</td></tr>
+          <tr><th scope="row"><code>EARLIEST</code>, <code>ELECTION_DAYS</code></th><td><code>src/lib/sim-page/funding-sources.ts</code></td><td>No entry, and no day; <code>ELECTION_DAYS</code>' provenance is tier 4, labelled "Election days: none listed yet (invented)".</td></tr>
           <tr><th scope="row"><code>presetStartMonth</code></th><td><code>src/lib/sim-page/funding-presets.ts</code></td><td>Complete, by F2's rules; with no <code>EARLIEST</code> entry every preset gives 1.</td></tr>
           <tr><th scope="row"><code>fitStartResponse</code></th><td><code>pipeline/lib/fzp-cal/initiation.ts</code></td><td>Today's single fit at the shipped prices: a lag of 0, no kept fall.</td></tr>
           <tr><th scope="row"><code>marketModel</code></th><td><code>pipeline/lib/fzp-cal/market.ts</code></td><td>Today's result, with a persistence of 1 and <code>fromResidual</code> equal to the slope.</td></tr>
@@ -993,7 +993,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>Pool.lapse</code> is typed and parsed. No pool has it and nothing reads it.</li>
         <li><code>MoneyLapse</code> is typed. No series has it.</li>
         <li><code>InFlightProject.sizes</code>, <code>ProjectCard.sizes</code>, <code>Schedule.bonus</code> and <code>ProjectCard.bonus</code> are typed and never set. The projects file's parser accepts a project with or without <code>sizes</code>.</li>
-        <li><code>FundingPreset.earliest</code> is filled from <code>EARLIEST</code> by preset id. A preset with no entry gets <code>after: 'now'</code>, no lag and a tier 4 provenance labelled "starts at once".</li>
+        <li><code>FundingPreset.earliest</code> is filled from <code>EARLIEST</code> by preset id. A preset with no entry gets <code>after: 'now'</code>, no lag and a tier 4 provenance labelled "starts at once (invented)".</li>
         <li><code>SimDoc4.world</code> is typed. The parsers leave it out, as they do every unknown envelope key.</li>
         <li>The worker's two messages are typed with <code>world</code>, and the client's <code>open</code> and <code>setPolicy</code> take it and pass it. The runner ignores it.</li>
       </ul>
@@ -1060,7 +1060,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>calibrate.ts</code> calls <code>fitCostParts</code>, <code>buildOutlooks</code>, <code>fitBonus</code>, <code>fundingRecord</code> and <code>fundingDatesOf</code>, and writes their results under <code>choice.parts</code>, <code>outlooks</code>, <code>bonus</code> and <code>baselineFunding.check.record</code>, and into the baseline's inflows.</li>
         <li>It calls <code>fitStartResponse</code> once for everything from the panel's choice features to the start model, and passes its result to <code>marketModel</code>, to the site-choice fit and to the hooks.</li>
         <li>Here <code>fitStartResponse</code> fills the panel through <code>withChoiceFeatures</code> with a <code>stepOfYear</code> that returns step 0 for every year, and fits once.</li>
-        <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted".</li>
+        <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
         <li><code>pipeline/steps/projects.ts</code> reads <code>refiles.json</code> when it exists and passes the reviews to <code>deriveProjects</code>, which ignores them here.</li>
         <li><code>buildSimInput</code> takes its market steps from <code>residualPath</code>.</li>
         <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>.</li>
