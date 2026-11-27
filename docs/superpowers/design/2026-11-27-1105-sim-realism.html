@@ -174,6 +174,7 @@
         <li id="rul-p14"><strong>The pooling rule covers all three features a policy or an outlook moves</strong>: value over cost, room over what stands, stories over what stands.</li>
         <li id="rul-p15"><strong>A source with no recorded money on hand has nothing until its first arrival date.</strong> Only recorded amounts open a source.</li>
         <li id="rul-p16"><strong>The bonus on a Local Program lot.</strong> In your words: "if the local program preempts the density bonus, then no, they shouldn't be able to take it; otherwise yes."</li>
+        <li id="rul-p17"><strong>A published policy is frozen; the open game is the game after every round is unlocked.</strong> In your words: "I thought /s/id was for 'share this frozen sim' … So IMO s/&lt;id&gt; should be frozen to whatever it was at the time of publishing." The outlook on <code>/s/&lt;id&gt;</code> is the one it was published with, read-only, as its policies are; ruling 4's "editable in the open game" means the game at <code>/</code> once every round is unlocked.</li>
       </ol>
       <p>You left two things unselected.</p>
       <ul>
@@ -251,7 +252,7 @@
         <li>A size with no source at the research tier or better is not written into a named outlook.</li>
         <li>The dataset ships the named outlooks. The default is the Controller's low-growth scenario.</li>
         <li>The world setting chooses a named outlook or holds a custom one. It applies to the plan, the comparison and the pre-plan twin alike.</li>
-        <li>In a game's rounds the outlook is the default and read-only. In the open game it can be chosen or edited. A published policy's page shows the outlook it was published with, read-only.</li>
+        <li>In a game's rounds the outlook is the default and read-only. In the open game, the game after every round is unlocked, it can be chosen or edited. A published policy's page shows the outlook it was published with, read-only, frozen with the rest of the document (<a href="#rul-p17">ruling 17</a>).</li>
         <li>The outlook's history is not shipped. Only the changes after the dataset date are.</li>
       </ul>
       <table id="tbl-outlooks">
@@ -820,7 +821,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
         <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
         <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
         <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
-        <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
+        <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
         <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
         <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
         <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
@@ -1313,7 +1314,7 @@ export function outlookViewOf(
         <li>Its bar reads the outlook's label. Selecting it shows the lines, each with its two sources on demand.</li>
         <li>A change's month is the calendar month of its <code>from</code> day.</li>
         <li><code>fade</code> reads "Today's slowdown is held" at a persistence of 1 and "Today's slowdown ends after a year" at 0. Otherwise it reads "Today's slowdown halves about every N years", N being the whole number nearest log 0.5 over log persistence and at least 1, written "every year" when N is 1.</li>
-        <li><code>editable</code> is true on the simulation in the open game, in a finished game and with no game. It is false in a game's rounds and on a published policy's page.</li>
+        <li><code>editable</code> is true on the simulation at <code>/</code> in the open game, the game after every round is unlocked, and with no game. It is false in a game's rounds and on a published policy's page, <code>/s/&lt;id&gt;</code>, which shows the document frozen as it was published and lets a reader edit nothing in it.</li>
         <li>Choosing an outlook or editing a custom change is one undoable edit that sends the document's <code>world</code> with the next policy message.</li>
         <li>A document whose setting was reconciled shows one notice naming what was dropped.</li>
         <li>About gains a section on costs and values over time: the parts, their shares, the outlooks and their sources.</li>
@@ -1453,6 +1454,7 @@ export function outlookViewOf(
         <tr><th scope="row">The details show every change of size, up or down, whatever the cause</th><td>Owner, 2026-11-27</td><td>B2's card lines; R1's <code>sizes</code> for a recorded project. Narrowed: a change made inside one record leaves no trace to show</td></tr>
         <tr><th scope="row">How often the bonus is taken, and by how much, fitted from permit records</th><td>Owner, 2026-11-27, on over-limit buildings</td><td>B1. Narrowed: how often is the fitted take-up; how much is the developer's choice within the Controller's room, held to the records by <code>overLimitRatio</code></td></tr>
         <tr><th scope="row">SB 330</th><td>The upsizing report, 2026-11-27</td><td>Dropped: it sets process and vesting rules, not a size, and nothing in the model reads it</td></tr>
+        <tr><th scope="row">The outlook is editable in the open game</th><td>Owner, 2026-11-27, ruling 4</td><td>U1: editable at <code>/</code> once every round is unlocked; read-only on <code>/s/&lt;id&gt;</code>, which is frozen as published, by <a href="#rul-p17">ruling 17</a></td></tr>
         <tr><th scope="row">A source with no recorded money on hand has nothing until its first arrival</th><td>Owner, 2026-11-27</td><td>F2, by <a href="#rul-p15">ruling 15</a></td></tr>
         <tr><th scope="row">No bonus where the Local Program preempts it</th><td>Owner, 2026-11-27</td><td>B1's <code>localProgramStacks</code> and B2, by <a href="#call-15">call 15</a></td></tr>
         <tr><th scope="row">Resizes: upzoning lifts the ceiling but not the likelihood</th><td>The upsizing report, 2026-11-27</td><td>Narrowed: B2 lifts the ceiling for a bonus project; how likely a resize is has no term for the limit or the bonus; R1's report prints resizes by five-year band</td></tr>
