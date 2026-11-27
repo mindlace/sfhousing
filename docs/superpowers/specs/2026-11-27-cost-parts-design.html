@@ -230,11 +230,12 @@ policy: SimPolicy4;
         <li>A yearly rate becomes changes by K2's rule: the first on month 25's first day, then every 48 model months, each at the path's value 24 months after its own day. Over the 480-month window that is ten changes, on the first days of months 25, 73 and so on to 457.</li>
         <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after it.</li>
         <li><code>tariffs-end</code>'s date provenance is tier 4 and reads "owner's assumption: tariffs end in 2027 or 2028, read as January 2028".</li>
-        <li>A value change dated to 2045 or earlier takes the report as its <code>size</code>, at tier 3.</li>
-        <li>A later one is tier 3 too, and its label says the rate is continued past the report's 2045.</li>
+        <li>A value change's size is the path's value on its read day, 24 months after its own day. A change whose read day is in 2045 or earlier takes the report as its <code>size</code>, at tier 3.</li>
+        <li>One whose read day is after 2045 is tier 3 too, and its label says the rate is continued past the report's 2045, whatever the change's own day.</li>
         <li><code>controller-high</code>: the high-growth line's index value at each year from 2025 to 2045 is measured on the chart of slide 15, by its pixel height against the chart's axis, to one decimal, as the cost index in <code>market.json</code> was read. The values and the method are written into the file.</li>
         <li>The values are accepted only if they show growth above 10% a year from 2026 to 2030, as the slide's text says. Otherwise the outlook is left out and the report says so.</li>
         <li>Past 2045 <code>controller-high</code> continues at the rate of its chart's last five years, at tier 3 with the same label.</li>
+        <li>Each yearly chart value stands on 1 July of its year. Between two such days the path grows at a constant rate, so its log is linear in days; after 1 July 2045 it continues at the last five years' rate. A change's multiple is the path's value on its read day over its value on the dataset date, both taken by this rule.</li>
         <li><code>tariffs-end</code> has eleven distinct days. Its <code>line</code> says that it moves materials only, because no source gives a size for labour.</li>
         <li>The live build's default is <code>controller-low</code>. The fixture build writes the same outlooks with <code>today-holds</code> as the default, so the fixture's forecasts stay as they are.</li>
         <li>Each outlook's <code>line</code> is one plain sentence of at most 120 characters.</li>
