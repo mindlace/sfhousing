@@ -13,7 +13,7 @@
       <dt>Tech stack</dt><dd>TypeScript, SvelteKit 2 worker code, Vitest (projects <code>server</code> and <code>pipeline</code>), the data pipeline (<code>npm run pipeline</code>), Playwright for the final e2e run.</dd>
       <dt>Spec</dt><dd><code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> (read the copy in the package worktree <code>.claude/worktrees/sim-realism/</code>, which is current); design <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code>.</dd>
     </dl>
-    <aside data-kind="warning"><strong>Lane rule</strong> Tasks run serially in one lane. From Task 1 on, <code>calibrate</code> writes new keys, so <code>pipeline/test/golden.test.ts</code> and the calibration-report golden differ until Task 14 regenerates them: no task before 14 runs them or edits their goldens. The model golden (<code>model-golden.json</code>) is regenerated in Task 3, where its inputs gain a key. Every task keeps <code>npm run check</code> and <code>npm run lint</code> clean; a test edited only to satisfy a new required type field (adding <code>valueOverCost: 0</code> to a <code>Record&lt;FeatureId, number&gt;</code> literal, <code>overLimit: []</code> to a targets literal) is a type fix, not a changed expectation. Otherwise every existing test passes without a changed expectation, with the three exceptions §sec-tests gives, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds (<code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, a <code>FeatureId</code> record in the model golden's inputs), every key it had keeping its value; and the test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>.</aside>
+    <aside data-kind="warning"><strong>Lane rule</strong> Tasks run serially in one lane. From Task 1 on, <code>calibrate</code> writes new keys, so <code>pipeline/test/golden.test.ts</code> and the calibration-report golden differ until Task 14 regenerates them: no task before 14 runs them or edits their goldens. The model golden (<code>model-golden.json</code>) is regenerated in Task 3, where its inputs gain a key. Every task keeps <code>npm run check</code> and <code>npm run lint</code> clean; a test edited only to satisfy a new required type field (adding <code>valueOverCost: 0</code> to a <code>Record&lt;FeatureId, number&gt;</code> literal, <code>overLimit: []</code> to a targets literal) is a type fix, not a changed expectation. Otherwise every existing test passes without a changed expectation, with the four exceptions §sec-tests gives, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds (<code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, a <code>FeatureId</code> record in the model golden's inputs), every key it had keeping its value; the test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>; and a <code>parseCalibration</code> case whose rule §sec-design-parse states otherwise, such as <code>perCostShare</code> 0.</aside>
   </section>
 
   <section id="sec-global-constraints">
@@ -636,7 +636,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -703,9 +703,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -1554,7 +1555,7 @@ git commit -m "feat(contracts): world setting types, outlook stubs and the world
     <ul>
       <li><code>fitCostParts(raw) → NEUTRAL_COST_PARTS</code>; <code>buildOutlooks(raw, ctx) → { default: 'today-holds', outlooks: [todayHolds(ctx.asOf)] }</code>; <code>fitBonus(raw, input, cal, records) → undefined</code> (B1's four arguments, <code>records: readonly ChoiceRecord[]</code> from <code>choice-fit.ts:39</code>, unread); <code>overLimitTargets(records, asOf) → []</code> in <code>building-records.ts</code>; <code>fundingRecord(input) → undefined</code>; <code>fundingDatesOf(raw) → {}</code>; <code>recordTargets(…).overLimit = []</code> (it leaves the field empty; the calibration step sets it, Task 12).</li>
       <li><code>buildOutlooks</code> builds its one outlook with <code>todayHolds(ctx.asOf)</code> from <code>src/lib/sim/choice/types.ts</code> (Task 8).</li>
-      <li>The fourteen hooks of §sec-design-hooks, each <code>(out: CalOutput) =&gt; string[]</code> returning <code>[]</code>, in the files the spec names. <code>CalOutput</code> is imported with <code>import type</code> from <code>./calibrate</code>.</li>
+      <li>The fourteen hooks of §sec-design-hooks, each <code>(out: CalOutput) =&gt; string[]</code> returning <code>[]</code>, in the files the spec names. <code>CalOutput</code> is imported with <code>import type</code> from <code>./calibrate</code>. <code>fundingDatesReport</code> and <code>fundingDatesProblems</code> are the readers of <code>out.fundingDates</code> and <code>out.fundingBounds</code> (Task 12); here they read nothing.</li>
       <li><code>fitBonus</code> and <code>fundingRecord</code> take <code>CalInput</code>; its new fields come in Task 12, and neither stub reads them.</li>
     </ul>
     <ol>
@@ -1646,15 +1647,17 @@ git commit -m "feat(contracts): fitStartResponse seam and the panel's step by ye
 
   <section id="sec-task-11">
     <h2>Task 11: Inflows on arrival dates</h2>
-    <p>Delivers row F2 (<code>boundInflows</code>). Covers §sec-design-inflows.</p>
+    <p>Delivers row F2 (<code>boundInflows</code>). Covers §sec-design-inflows and the inflow provenance of §sec-design-wiring.</p>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts:201-219, 296-330</code>; <code>calibrate.ts:386</code> (the call); test <code>pipeline/test/fzp-cal/funding.test.ts</code>, whose existing three-argument <code>boundInflows</code> calls (<code>:419-491</code>) gain the dataset date's month and day and an opening of 0, every expected value unchanged.</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts:201-219, 250-285</code> (<code>boundSentence</code>), <code>:296-330</code>, <code>:430-530</code> (the pools' provenance); <code>calibrate.ts:386</code> (the call); test <code>pipeline/test/fzp-cal/funding.test.ts</code>, whose existing three-argument <code>boundInflows</code> calls (<code>:419-491</code>) gain the dataset date's month and day and an opening of 0, every expected value unchanged.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
       <li><code>boundInflows(bound, dollarsPerYear, asOf, arrives, opening): Inflow[]</code> (F2).</li>
       <li><code>baselineFunding(file, mohcd, asOf, profile, dates: Record&lt;string, SourceDates&gt; = {})</code>: for each source (city sources by <code>s.id</code>, <code>file.state.id</code>, <code>file.federal.id</code>) <code>arrives = dates[id]?.arrives ?? { month: utcMonth(asOf), day: utcDate(asOf) }</code> and <code>opening = dates[id]?.opening?.dollars ?? 0</code>. <code>calibrate</code> passes <code>{}</code> until Task 12.</li>
+      <li><code>export function fundingBoundsOf(file: FundingFile): Record&lt;string, Bound&gt;</code> in <code>funding.ts</code>: each source's bound as the funding data gives it, by source id (every city source's <code>s.id</code>, <code>file.state.id</code>, <code>file.federal.id</code>). Task 12 writes it to <code>CalOutput.fundingBounds</code>.</li>
+      <li><code>boundSentence(bound, inflows, asOf, arrives)</code>: the <code>ends</code> branch counts its last inflow from <code>firstArrival(asOf, arrives)</code>, not from <code>asOf</code>. Each pool's provenance <code>method</code> states the arrival rule after its bound sentence: <code>`The first inflow is on ${isoOf(a0)}, the first ${monthDay} on or after the dataset date, then yearly on that date.`</code>, and when the opening is above 0, <code>` An opening amount of ${money(opening)} arrives on the dataset date, ${isoOf(asOf)}.`</code> (<code>monthDay</code> the arrival's month and day written as in the report, e.g. "1 July"). The sentence is written for every pool, so the calibration's provenance text moves; the regenerated goldens of Task 14 carry it.</li>
     </ul>
     <pre><code data-lang="ts">// the first day on or after asOf whose UTC month and day are arrives' (29 February is 28 February in a common year)
 const a0 = firstArrival(asOf, arrives);
@@ -1686,6 +1689,17 @@ it('an opening amount is one inflow on the dataset date and leaves the total who
   expect(f[0]).toEqual({ kind: 'once', day: ASOF, dollars: 3e6 });
   expect(f.slice(1).reduce((s, x) =&gt; s + (x.kind === 'once' ? x.dollars : 0), 0)).toBe(25e6);
 });
+it('a pool\'s provenance states its arrival rule', () =&gt; {
+  const bf = baselineFunding(file, mohcd, ASOF, FIXTURE_CAL, { [file.state.id]: datesArriving(JULY, 2e6) });
+  const m = bf.baselineFunding.provenance[stateIndex].method;
+  expect(m).toContain('The first inflow is on 2027-07-01, the first 1 July on or after the dataset date, then yearly on that date.');
+  expect(m).toContain('An opening amount of');
+});
+it('fundingBoundsOf gives each source\'s bound by id', () =&gt; {
+  const b = fundingBoundsOf(file);
+  expect(b[file.federal.id]).toBe(file.federal.bound);
+  expect(Object.keys(b)).toEqual([...file.city.sources.map((s) =&gt; s.id), file.state.id, file.federal.id]);
+});
 it('boundInflows edges', () =&gt; {
   // asOf on the arrival day: first arrival is asOf itself
   expect(boundInflows(NONE, 1, dayOf(2027, 7, 1), JULY, 0)[0]).toMatchObject({ from: dayOf(2027, 7, 1) });
@@ -1698,7 +1712,7 @@ it('boundInflows edges', () =&gt; {
       <li id="t11-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding.test.ts</code></pre>
       </li>
-      <li id="t11-s3"><input type="checkbox"> Implement <code>firstArrival</code>, the new <code>boundInflows</code> and the caller.</li>
+      <li id="t11-s3"><input type="checkbox"> Implement <code>firstArrival</code>, the new <code>boundInflows</code>, <code>fundingBoundsOf</code>, the arrival sentence in each pool's provenance and the caller. Existing funding tests that assert a pool's whole <code>method</code> text gain the sentence (a test that prints the calibration).</li>
       <li id="t11-s4"><input type="checkbox"> Run
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal
 npm run check &amp;&amp; npm run lint</code></pre>
@@ -1712,7 +1726,7 @@ git commit -m "feat(contracts): baseline inflows on each source's arrival date"<
 
   <section id="sec-task-12">
     <h2>Task 12: The calibration step, wired once</h2>
-    <p>Covers §sec-design-wiring (all but the projects step and <code>buildSimInput</code>, done in Tasks 7 and 8), the four-way seam in §sec-design-more-seams (<code>ctcac-sf-awards.csv</code>) and §sec-design-hooks' wiring. After this task no unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>.</p>
+    <p>Covers §sec-design-wiring (all but the projects step and <code>buildSimInput</code>, done in Tasks 7 and 8), the four-way seam in §sec-design-more-seams (<code>ctcac-sf-awards.csv</code>) and §sec-design-hooks' wiring. After this task no unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>, but for the two changes §sec-design-wiring names (<code>start-response</code>'s removal of the margin-correlation lines, <code>money-limited-record</code>'s <code>ctcacLockProblem</code> call).</p>
     <h3>Files</h3>
     <ul>
       <li>Modify: <code>pipeline/steps/calibration.ts:144-240</code>, <code>pipeline/lib/fzp-cal/calibrate.ts:89-130, 312-537</code>, <code>report.ts:59-135, 1119-1141</code>, <code>invariants.ts</code>, <code>pipeline/steps/check.ts:84</code> (<code>CALIBRATION_CHECK_IDS</code> gains <code>'V42'</code>).</li>
@@ -1721,7 +1735,7 @@ git commit -m "feat(contracts): baseline inflows on each source's arrival date"<
     <h3>Interfaces</h3>
     <ul>
       <li><code>CalInput</code> gains <code>costParts?: unknown; outlooks?: unknown; bonusLaw?: unknown; fundingDates?: unknown; ctcacAwards?: string</code>.</li>
-      <li><code>CalOutput</code> gains <code>costParts: CostParts; outlooks: OutlookSet; bonus: BonusModel | undefined; fundingRecord: FundingRecord | undefined; fundingDates: Record&lt;string, SourceDates&gt;; startResponse: StartResponseFit</code>.</li>
+      <li><code>CalOutput</code> gains <code>costParts: CostParts; outlooks: OutlookSet; bonus: BonusModel | undefined; fundingRecord: FundingRecord | undefined; fundingDates: Record&lt;string, SourceDates&gt;; fundingBounds: Record&lt;string, Bound&gt;; startResponse: StartResponseFit</code>: <code>fundingDates</code> what <code>fundingDatesOf</code> returned, <code>fundingBounds</code> <code>fundingBoundsOf(input.funding)</code> (Task 11). <code>fundingDatesReport</code> and <code>fundingDatesProblems</code> read both.</li>
       <li><code>calibrate</code>: <code>parts = fitCostParts(input.costParts)</code> into <code>choice.parts</code>; <code>outlooks = buildOutlooks(input.outlooks, { asOf, parts, fixture: cal.name === 'fixture' })</code> written as <code>outlooks</code> after <code>heightTime</code>; right after <code>recs = await choiceRecords(…)</code> (calibrate.ts:336) and before <code>marketRecords</code> drops the over-limit records: <code>bonus = fitBonus(input.bonusLaw, input, cal, recs.records)</code>, the returned object written as <code>bonus</code> when defined, never a copy, and <code>targets.overLimit = overLimitTargets(recs.records, asOf)</code>; <code>record = fundingRecord(input)</code> written as <code>baselineFunding.check.record</code> when defined; <code>dates = fundingDatesOf(input.fundingDates)</code> passed to <code>baselineFunding</code>.</li>
       <li><code>pipeline/steps/calibration.ts</code>: <code>writeCalibration</code> takes <code>enrichmentDir?: string</code> (default <code>resolve(import.meta.dirname, '../enrichment')</code>); <code>export function readEnrichment(dir: string): Pick&lt;CalInput, 'costParts' | 'outlooks' | 'bonusLaw' | 'fundingDates' | 'ctcacAwards'&gt;</code> reads <code>cost-parts.json</code>, <code>outlooks.json</code>, <code>bonus-law.json</code>, <code>funding-dates.json</code> (parsed, a syntax error a <code>BuildError</code> naming the path) and <code>ctcac-sf-awards.csv</code> (text), each undefined when the file is absent.</li>
       <li><code>report.ts</code>: <code>export interface ReportExtras { initiation, revision, market, funding, heightTime, costParts, outlooks, bonus, fundingDates: string[] }</code>; <code>export function reportExtras(out: CalOutput): ReportExtras</code> calls the nine report hooks; <code>ReportInput.extra: ReportExtras</code>. Lines are appended to sections 5 (initiation), 6 (revision), 11 (market), 12 (funding) and 16 (height time); costParts, outlooks, bonus and fundingDates become new sections <code>## 17. Cost parts</code>, <code>## 18. Outlooks</code>, <code>## 19. The density bonus</code>, <code>## 20. Funding dates</code>, written only when they have lines.</li>
@@ -1763,6 +1777,8 @@ it('with no enrichment files the calibration writes the neutral parts and today-
   expect(out.calibration.outlooks!.default).toBe('today-holds');
   expect(out.calibration.bonus).toBeUndefined();
   expect(out.calibration.baselineFunding!.check.record).toBeUndefined();
+  expect(out.fundingDates).toEqual({});
+  expect(out.fundingBounds).toEqual(fundingBoundsOf(miniCalInput().funding));
 });</code></pre>
         Use the mini-input helper <code>calibrate.test.ts</code> or <code>calibration-step.test.ts</code> already has; put the module mocks in separate <code>describe</code> files if one file cannot hold both mock sets. Check the record count identity against <code>choiceRecords</code>' result before relying on it; if over-limit or no-option records are counted elsewhere, assert the length against the over-limit count the step reports instead.</li>
       <li id="t12-s2"><input type="checkbox"> Run and see them fail
