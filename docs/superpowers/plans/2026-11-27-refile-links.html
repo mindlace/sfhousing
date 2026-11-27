@@ -9,13 +9,13 @@
     <h2>Overview</h2>
     <ul>
       <li><strong>Goal:</strong> find re-file candidates among linked projects, apply reviewed labels from <code>pipeline/enrichment/refiles.json</code>, tie each <code>refile</code> pair into one history, drop <code>not-a-project</code> records, give in-flight projects their earlier <code>sizes</code>, and let the resize fit read a tied project's change of size.</li>
-      <li><strong>Architecture:</strong> pure candidate, hash and link functions in <code>pipeline/project-records/refile.ts</code>; <code>deriveProjects</code> applies the links after DQ-2 and before the history loop, so the earlier leaves flight before the 25% supersession runs; units at first filing are decided in <code>inflight.ts</code>; the resize fit and its report lines live in <code>pipeline/lib/fzp-cal/revision.ts</code>.</li>
+      <li><strong>Architecture:</strong> pure candidate, hash and link functions in <code>pipeline/project-records/refile.ts</code>; <code>deriveProjects</code> validates the reviews, then applies the links after DQ-2 and before the history loop, so the earlier leaves flight before the 25% supersession runs; units at first filing are decided in <code>inflight.ts</code>; the resize fit records its figures for the model it returns, and its report hook reads them back through <code>revisionDiagnostics</code>.</li>
       <li><strong>Tech stack:</strong> TypeScript, Vitest (pipeline project), zod for the reviews schema, <code>node:crypto</code> SHA-256.</li>
-      <li><strong>Spec:</strong> <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/sim-realism/docs/superpowers/specs/2026-11-27-refile-links-design.html</code>; background in the design doc <code>.../sim-realism/docs/superpowers/design/2026-11-27-1105-sim-realism.html</code> §sec-model-refile and §sec-model-bonus.</li>
+      <li><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-refile-links-design.html</code> (this branch's copy is current); background in <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code> §sec-model-refile and §sec-model-bonus.</li>
     </ul>
     <aside data-kind="warning"><strong>Precondition</strong> Task 1 starts only after the <code>contracts</code> unit's merge is on this branch. The plan treats as existing code: the R1 types (<code>RefileLabel</code>, <code>RefileReview</code> in <code>pipeline/enrichment/refiles-schema.ts</code>; <code>RefileCandidate</code>, <code>RefileLinks</code> and the stubs <code>refileCandidates</code>/<code>refileLinks</code> in <code>pipeline/project-records/refile.ts</code>); <code>deriveProjects(input, opts?: { counts?; refileReviews? })</code>; <code>RecordedSize</code> and <code>sizes?</code> on <code>InFlightProject</code> (<code>src/lib/timelapse/projects.ts</code>) and on <code>ProjectCard</code>; the empty hook <code>revisionReportExtra(out: CalOutput): string[]</code> in <code>revision.ts</code>, already wired into <code>report.ts</code>; and <code>pipeline/steps/projects.ts</code> reading <code>refiles.json</code> when it exists and passing it as <code>refileReviews</code>. Check each with <code>git grep</code> before Task 1; if one is missing, stop and report.</aside>
     <p>Out of scope (spec §sec-out-of-scope): a change of size inside one record; pairs sharing a block but no parcel; pairs with a project that has no Planning record; resizes that depend on the lot's limit or the bonus; failing the build on an unreviewed candidate; a classifier in the build. The card's copy of <code>sizes</code> and its lines are <code>bonus-engine</code>'s. Labelling the live candidates is <code>closing</code>'s.</p>
-    <p>Files this unit may not edit (contracts-owned): <code>report.ts</code>, <code>calibrate.ts</code>, <code>invariants.ts</code>, <code>pipeline/steps/*.ts</code>, the type files. Where the plan needs more than the dispatch's file list, an <code>aside data-kind="question"</code> says so.</p>
+    <p>Contracts-owned files this unit never edits: <code>report.ts</code>, <code>calibrate.ts</code>, <code>invariants.ts</code>, <code>pipeline/steps/*.ts</code>, the type files. Beyond the code files, this unit owns (spec §sec-files) the <code>TABLE</code> of <code>pipeline/test/project-records/quality.test.ts</code>, the <code>sizes</code> spread in <code>orderProject</code>, the generated data-quality section of <code>docs/dev/pipeline.md</code>, and the regenerated mini golden (<code>pipeline/test/fixtures/mini/golden/</code>) and <code>e2e/fixtures/data/fixture-0/</code>, where histories, <code>projects.json</code> and <code>calibration.json</code> stay byte-identical.</p>
   </section>
 
   <section id="sec-global-constraints">
@@ -106,7 +106,7 @@ sizes?: RecordedSize[];
         <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
         <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
         <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-        <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+        <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
         <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
         <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
         <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -143,7 +143,6 @@ sizes?: RecordedSize[];
       <h3>Project conventions</h3>
       <ul>
         <li>Pipeline tests run in the Vitest <code>pipeline</code> project (<code>vite.config.ts</code> includes <code>pipeline/test/**/*.test.ts</code>): <code>npx vitest run --project pipeline &lt;path&gt;</code>. Vitest runs with <code>expect.requireAssertions</code>.</li>
-        <li>New pipeline tests are new files; the two existing test files this plan edits are named in their tasks.</li>
         <li>Nobody commits <code>pipeline/out/</code> or a dataset; nothing is uploaded.</li>
       </ul>
     </section>
@@ -171,23 +170,22 @@ sizes?: RecordedSize[];
       <tbody>
         <tr><th scope="row"><code>pipeline/enrichment/refiles-schema.ts</code></th><td><code>parseRefiles</code> and <code>RefilesFormatError</code> beside the contracts types</td><td>1</td></tr>
         <tr><th scope="row"><code>pipeline/enrichment/refiles.json</code></th><td>The reviews; ships as <code>[]</code></td><td>1</td></tr>
-        <tr><th scope="row"><code>pipeline/project-records/refile.ts</code></th><td>Candidates, hash, links, chains, recorded sizes, report lines and the command's listing (pure)</td><td>1, 3, 7</td></tr>
-        <tr><th scope="row"><code>pipeline/project-records/derive.ts</code></th><td>Applies links: not-a-project, ties, flight, sizes, counts, warnings, tallies</td><td>2, 3, 4</td></tr>
+        <tr><th scope="row"><code>pipeline/project-records/refile.ts</code></th><td>Candidates, hash, links, chains, report lines, recorded sizes and the command's listing (pure)</td><td>1, 2, 3, 7</td></tr>
+        <tr><th scope="row"><code>pipeline/project-records/derive.ts</code></th><td>Validates the reviews and applies links: not-a-project, ties, flight, sizes, counts, warnings, tallies</td><td>2, 3, 4</td></tr>
         <tr><th scope="row"><code>pipeline/project-records/inflight.ts</code></th><td>Units at first filing (several records, tied), tied sources</td><td>2, 4</td></tr>
-        <tr><th scope="row"><code>pipeline/project-records/assemble.ts</code></th><td><code>T4D_ONLY_QUALITY</code> gains the two history rules</td><td>2, 4</td></tr>
+        <tr><th scope="row"><code>pipeline/project-records/assemble.ts</code></th><td><code>T4D_ONLY_QUALITY</code> gains the two history rules; <code>orderProject</code> keeps <code>sizes</code></td><td>2, 3, 4</td></tr>
         <tr><th scope="row"><code>pipeline/lib/quality-rules/pr.ts</code></th><td>Three new rule ids and entries</td><td>2, 4</td></tr>
+        <tr><th scope="row"><code>pipeline/test/project-records/quality.test.ts</code></th><td>Existing: its <code>TABLE</code> (line 41) gains the three rules</td><td>2, 4</td></tr>
         <tr><th scope="row"><code>docs/dev/pipeline.md</code></th><td>Generated data-quality section</td><td>2, 4, 6</td></tr>
-        <tr><th scope="row"><code>pipeline/lib/fzp-cal/revision.ts</code></th><td><code>revisionPairs</code>, the tied no-permit pair, <code>revisionReportExtra</code></td><td>5</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/revision.ts</code></th><td><code>revisionPairs</code>, the tied no-permit pair, <code>revisionDiagnostics</code>, <code>revisionReportExtra</code></td><td>5</td></tr>
         <tr><th scope="row"><code>pipeline/cli.ts</code></th><td>The <code>refiles</code> command</td><td>7</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/golden/</code>, <code>e2e/fixtures/data/fixture-0/</code></th><td>Regenerated by <code>npm run pipeline -- fixture --update-golden</code>; only <code>report.json</code> and <code>golden/derived/calibration-report.md</code> move</td><td>6</td></tr>
         <tr><th scope="row"><code>pipeline/test/enrichment/refiles-schema.test.ts</code></th><td>New</td><td>1</td></tr>
-        <tr><th scope="row"><code>pipeline/test/project-records/refile.test.ts</code></th><td>New</td><td>1, 3, 7</td></tr>
+        <tr><th scope="row"><code>pipeline/test/project-records/refile.test.ts</code></th><td>New</td><td>1, 2, 3, 7</td></tr>
         <tr><th scope="row"><code>pipeline/test/project-records/derive-refile.test.ts</code></th><td>New</td><td>2, 3, 4</td></tr>
         <tr><th scope="row"><code>pipeline/test/fzp-cal/revision-refile.test.ts</code></th><td>New</td><td>5</td></tr>
-        <tr><th scope="row"><code>pipeline/test/project-records/quality.test.ts</code></th><td>Existing: its <code>TABLE</code> (line 41) gains the three rules</td><td>2, 4</td></tr>
-        <tr><th scope="row">Golden and fixture files</th><td><code>pipeline/test/fixtures/mini/golden/report.json</code>, <code>golden/derived/calibration-report.md</code>, <code>e2e/fixtures/data/fixture-0/report.json</code>, regenerated</td><td>6</td></tr>
       </tbody>
     </table>
-    <aside data-kind="question"><strong>Question (files)</strong> The dispatch's list does not name three things the plan must touch: the existing <code>pipeline/test/project-records/quality.test.ts</code> <code>TABLE</code> (its registry test at line 341 requires every <code>pr.*</code> rule to be listed, so adding rules without it fails); the golden <code>report.json</code> and <code>calibration-report.md</code> plus <code>e2e/fixtures/data/fixture-0/report.json</code> (new <code>refiles.*</code> counts, three new <code>quality.pr.*</code> rows and <code>revisionReportExtra</code>'s lines change them; <code>pipeline/test/golden.test.ts</code> compares them, lines 36-44 and 97-101). Recommendation: allow all three; Task 6 checks that histories, <code>projects.json</code> and <code>calibration.json</code> stay byte-identical.</aside>
   </section>
 
   <section id="sec-existing">
@@ -200,10 +198,11 @@ sizes?: RecordedSize[];
       <li>Split parts: <code>splitParts</code> (<code>link.ts:232</code>) copies the component's anchors into each part; a part's id is <code>PRJ:&lt;primary&gt;:BP:&lt;lead&gt;</code> (<code>isSplitPart</code>, <code>link.ts:213</code>); a project with a primary record always has an id starting <code>PRJ:</code> (<code>graphId</code>, <code>link.ts:218</code>); PPA-only and pipeline-only projects have no primary (<code>link.ts:597</code>, <code>:609</code>).</li>
       <li>Stages from a linked project alone: <code>clampStages(rawStages(p, pathwayOf(p)))</code>, as the link step's <code>exitDay</code> does (<code>derive.ts:961</code>).</li>
       <li><code>supersessions</code> (<code>supersede.ts:89</code>) needs no change: its caller filters <code>status === 'inFlight'</code> (<code>derive.ts:1173</code>), so an earlier taken out of flight first is never tested.</li>
-      <li><code>T4D_ONLY_QUALITY</code> (<code>assemble.ts:91</code>); V23 rejects a history quality id not in the registry or T3-only, and stage days out of order (<code>invariants.ts:177-200</code>). <code>orderProject</code> (<code>assemble.ts:220-241</code>) rebuilds each T3 project key by key.</li>
-      <li>Rule ids match <code>^(sd|pr|sc)\.[a-z0-9]+(-…)*\.[a-z0-9]+(-…)*$</code> (<code>pipeline/lib/quality.ts</code>); <code>QualityRule</code> fields at <code>quality.ts:17-40</code>; default shares 0.01 / 0.10 (<code>quality.ts:55-57</code>). The doc section is rewritten by <code>npm run pipeline -- quality-doc</code> (<code>cli.ts:272</code>) and checked by <code>pipeline/test/quality.test.ts:537</code>.</li>
-      <li><code>revisionModel</code> (<code>revision.ts:85</code>) loops histories and <code>PAIR_TYPES</code>, skips pairs whose counts are below 1 or whose later-stage day is outside <code>[PLANNING_START, asOf]</code>, leaves out carried pairs (<code>CARRY_RULES</code>, <code>revision.ts:35</code>) and clamps ratios to <code>[0.25, 3]</code>. <code>calibrate.ts:397, 407</code> puts <code>rev.revision</code> into <code>calibration.revision</code> by reference. <code>CalOutput</code> (<code>calibrate.ts:119</code>) carries no histories.</li>
-      <li>The build's report is <code>pipeline/out/&lt;v&gt;/report.json</code> with a <code>warnings</code> array; <code>latestOut()</code> (<code>cli.ts:79</code>) finds the newest. Planning rows load with <code>readRows(lock, rawDir, byName, 'datasf-planning-projects')</code> (<code>pipeline/steps/projects.ts:91</code>) and parse through <code>parseAll</code> (<code>parse.ts:393</code>, whose <code>parsePrjs</code> reads only those rows); <code>asOfFromLock</code> (<code>parse.ts:112</code>).</li>
+      <li><code>T4D_ONLY_QUALITY</code> (<code>assemble.ts:91</code>); V23 rejects a history quality id not in the registry or T3-only, and stage days out of order (<code>invariants.ts:177-200</code>). <code>orderProject</code> (<code>assemble.ts:220-241</code>) rebuilds each T3 project key by key, so it must list <code>sizes</code>.</li>
+      <li>Rule ids match <code>^(sd|pr|sc)\.[a-z0-9]+(-…)*\.[a-z0-9]+(-…)*$</code> (<code>pipeline/lib/quality.ts</code>); <code>QualityRule</code> fields at <code>quality.ts:17-40</code>; default shares 0.01 / 0.10 (<code>quality.ts:55-57</code>). The doc section is rewritten by <code>npm run pipeline -- quality-doc</code> (<code>cli.ts:272</code>) and checked by <code>pipeline/test/quality.test.ts:537</code>. <code>pipeline/test/project-records/quality.test.ts:341</code> requires every <code>pr.*</code> rule in its <code>TABLE</code>.</li>
+      <li><code>revisionModel</code> (<code>revision.ts:85</code>) loops histories and <code>PAIR_TYPES</code>, skips pairs whose counts are below 1 or whose later-stage day is outside <code>[PLANNING_START, asOf]</code>, leaves out carried pairs (<code>CARRY_RULES</code>, <code>revision.ts:35</code>) and clamps ratios to <code>[0.25, 3]</code>. <code>calibrate.ts:397, 407</code> ships <code>rev.revision</code> as <code>calibration.revision</code>, the same object.</li>
+      <li>The golden test compares <code>report.json</code>, <code>calibration.json</code>, <code>projects.json</code>, the histories and the calibration report (<code>pipeline/test/golden.test.ts:36-44, 90-101</code>); <code>npm run pipeline -- fixture --update-golden</code> rewrites both <code>fixture-0</code> and the golden (<code>docs/dev/pipeline.md:141</code>).</li>
+      <li>The build's report is <code>pipeline/out/&lt;v&gt;/report.json</code> with a <code>warnings</code> array (<code>build.ts:508</code>); <code>treeDatasetVersion(repoRoot)</code> (<code>pipeline/lib/version.ts:160</code>) gives the tree's version and throws when <code>pipeline/sources.lock.json</code> is missing.</li>
       <li>Test inputs: <code>baseRaw()</code>/<code>baseInput()</code> in <code>pipeline/test/project-records/derive-input.ts</code>; the <code>prj</code>/<code>permit</code>/pipeline-row pattern of <code>derive-supersede.test.ts:10-80</code> (a pipeline row with <code>case_no</code> keeps a PRJ in flight).</li>
     </ul>
   </section>
@@ -211,15 +210,13 @@ sizes?: RecordedSize[];
   <section id="sec-decisions">
     <h2>Calls made for the builder</h2>
     <ul>
-      <li><strong>Hash form</strong> (builder's call; the spec fixes the fields, not the bytes): <code>sha256hex(JSON.stringify([rec(earlier), rec(later)]))</code> with <code>rec(p) = { address: p.address, openDay: p.openDay === null ? null : isoOf(p.openDay), status: p.status, units: p.unitsProp, description: p.description }</code> in that key order. ISO days keep the hash readable beside the command's output.</li>
+      <li><strong>Hash form</strong> (builder's call; the spec fixes the fields, not the bytes): <code>sha256hex(JSON.stringify([rec(earlier), rec(later)]))</code> with <code>rec(p) = { address: p.address, openDay: p.openDay === null ? null : isoOf(p.openDay), status: p.status, units: p.unitsProp, description: p.description }</code> in that key order. ISO days keep the hash readable beside the report's fields.</li>
       <li><strong>Several Planning records</strong> (builder's call): anchors and satellites both count, earliest <code>openDay</code> first (null last, ties to the lower record id). A satellite is a Planning record whose permits went to a later one, which is the case the rule exists for. A split part (<code>pr.units.split-filed</code>) or a primary count of 0 (<code>pr.units.filed-zero</code>) keeps today's handling and gets no <code>pr.units.filed-earliest</code>.</li>
-      <li><strong>Where validation runs</strong> (builder's call): <code>deriveProjects</code> calls <code>parseRefiles(opts.refileReviews)</code>, so a bad file stops the build whatever the reader does. See the question in Task 1.</li>
       <li><strong>The T3 <code>history</code> of a tied project stays the later's own days</strong> (builder's call): the spec's flight section changes only who is in flight and <code>sizes</code>; the merged days go to the T4d history only. <code>existingUnits</code> keeps the later's roll year ("its other units are the later's").</li>
       <li><strong>Tied sources</strong>: each project's <code>sourcesOf</code> in chain order, the earliest first, first occurrence kept; evidence rows (<code>withEvidenceSources</code>) append without re-sorting for a tied history.</li>
       <li><strong>Carry rules on a tied history</strong>: its <code>filed</code> is the earliest filing's, so it carries that filing's carry and earliest-record rule ids (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>, <code>pr.units.filed-earliest</code>) in place of the later's.</li>
       <li><strong>Quality shares</strong> (builder's call): the three rules take their kind's defaults (0.01 / 0.10); there is no live measurement yet, and <code>closing</code>'s live build reports the shares.</li>
-      <li><strong>Report hook data</strong> (builder's call): <code>CalOutput</code> carries no histories and <code>calibrate.ts</code> is frozen, so <code>revisionModel</code> stores its report lines in a module <code>WeakMap</code> keyed by the <code>RevisionModel</code> object it returns, and <code>revisionReportExtra</code> reads <code>out.calibration.revision</code>. See the question in Task 5.</li>
-      <li><strong>The command's source of candidates</strong> (builder's call): the newest build's <code>report.json</code> warnings, in a fixed line form written by <code>refile.ts</code>, plus the lock's Planning rows. Only the build links projects, and its step file is frozen. See the question in Task 7.</li>
+      <li><strong>Report line form</strong> (builder's call): an unreviewed candidate's warning is <code>refiles: unreviewed </code> followed by the JSON of <code>ReportedCandidate</code> (Task 2), so the command parses it back without the raw records.</li>
     </ul>
   </section>
 
@@ -227,7 +224,7 @@ sizes?: RecordedSize[];
     <h2>Task 1: Reviews schema, candidates, hash and links</h2>
     <p>Files</p>
     <ul>
-      <li>Modify: <code>pipeline/enrichment/refiles-schema.ts</code> (add the parser beside the contracts types)</li>
+      <li>Modify: <code>pipeline/enrichment/refiles-schema.ts</code> (add the validation beside the contracts types)</li>
       <li>Create: <code>pipeline/enrichment/refiles.json</code> with content <code>[]</code></li>
       <li>Modify: <code>pipeline/project-records/refile.ts</code> (replace the stubs)</li>
       <li>Test: <code>pipeline/test/enrichment/refiles-schema.test.ts</code>, <code>pipeline/test/project-records/refile.test.ts</code></li>
@@ -237,8 +234,10 @@ sizes?: RecordedSize[];
       <li>Consumes: <code>LinkedProject</code>, <code>Prj</code> (<code>project-records/types.ts</code>); <code>rawStages</code>, <code>clampStages</code> (<code>stages.ts</code>); <code>pathwayOf</code> (<code>classify.ts</code>); <code>isoOf</code> (<code>parse.ts</code>).</li>
       <li>Produces:
         <pre><code data-lang="ts">// refiles-schema.ts
+export const REFILES_JSON = 'pipeline/enrichment/refiles.json';
 export class RefilesFormatError extends Error {}
-export function parseRefiles(json: unknown): RefileReview[]; // throws RefilesFormatError
+/** Throws RefilesFormatError: `pipeline/enrichment/refiles.json: review &lt;i&gt;: &lt;rule&gt;`. */
+export function parseRefiles(json: unknown): RefileReview[];
 
 // refile.ts (beside the R1 signatures, which keep their contract)
 export function refileHash(earlier: Prj, later: Prj): string; // 64 lower-case hex
@@ -250,28 +249,30 @@ export function currentReviews(
 export function refileLinks(
   candidates: readonly RefileCandidate[],
   reviews: readonly RefileReview[]
-): RefileLinks & { dropped: string[] }; // dropped: warning lines for refile links it refused
+): RefileLinks &amp; { dropped: string[] }; // dropped: warning lines for refile links it refused
 /** Each chain's project ids, oldest filing first; chains sorted by their last id. */
-export function refileChains(tied: ReadonlyMap&lt;string, string&gt;): string[][];
-export function primaryRecordOf(projectId: string): string | null; // 'PRJ:x' and 'PRJ:x:BP:y' give 'x'</code></pre>
+export function refileChains(tied: ReadonlyMap&lt;string, string&gt;): string[][];</code></pre>
       </li>
     </ul>
     <ol>
-      <li id="t1-s1"><input type="checkbox"> Write the failing schema tests in <code>refiles-schema.test.ts</code>: a valid two-review array parses to the same values; the shipped <code>pipeline/enrichment/refiles.json</code> parses to <code>[]</code>; and each of the spec's five rejections throws <code>RefilesFormatError</code>.
+      <li id="t1-s1"><input type="checkbox"> Write the failing schema tests in <code>refiles-schema.test.ts</code>: a valid two-review array parses to the same values; the shipped <code>pipeline/enrichment/refiles.json</code> parses to <code>[]</code>; each of the spec's five rejections throws <code>RefilesFormatError</code> whose message names the file, the review's index and the rule.
         <pre><code data-lang="ts">const hash = 'a'.repeat(64);
 const r = (o: Partial&lt;RefileReview&gt; = {}) =&gt; ({
   earlier: 'PRJ:2019-000101PRJ', later: 'PRJ:2021-000102PRJ', label: 'refile',
   confidence: 'high', reason: 'Same site, larger programme.', inputHash: hash, ...o
 });
 it.each([
-  ['equal ids', [r({ later: 'PRJ:2019-000101PRJ' })]],
-  ['unknown label', [r({ label: 'duplicate' as RefileLabel })]],
-  ['empty reason', [r({ reason: '' })]],
-  ['hash not 64 hex', [r({ inputHash: 'abc' })]],
-  ['two refiles share an earlier', [r(), r({ later: 'PRJ:2023-000103PRJ' })]],
-  ['two refiles share a later', [r(), r({ earlier: 'PRJ:2017-000100PRJ' })]]
-])('rejects %s', (_, json) =&gt; {
+  ['equal ids', [r({ later: 'PRJ:2019-000101PRJ' })], 'review 0', /earlier/],
+  ['unknown label', [r({ label: 'duplicate' as RefileLabel })], 'review 0', /label/],
+  ['empty reason', [r({ reason: '' })], 'review 0', /reason/],
+  ['hash not 64 hex', [r({ inputHash: 'abc' })], 'review 0', /inputHash/],
+  ['two refiles share an earlier', [r(), r({ later: 'PRJ:2023-000103PRJ' })], 'review 1', /earlier/],
+  ['two refiles share a later', [r(), r({ earlier: 'PRJ:2017-000100PRJ' })], 'review 1', /later/]
+])('rejects %s', (_, json, index, rule) =&gt; {
   expect(() =&gt; parseRefiles(json)).toThrow(RefilesFormatError);
+  expect(() =&gt; parseRefiles(json)).toThrow('pipeline/enrichment/refiles.json');
+  expect(() =&gt; parseRefiles(json)).toThrow(index);
+  expect(() =&gt; parseRefiles(json)).toThrow(rule);
 });
 it('allows a refile and an unrelated review that share an earlier', () =&gt; {
   expect(parseRefiles([r(), r({ later: 'PRJ:2023-000103PRJ', label: 'unrelated' })])).toHaveLength(2);
@@ -280,7 +281,7 @@ it('allows a refile and an unrelated review that share an earlier', () =&gt; {
       <li id="t1-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/enrichment/refiles-schema.test.ts</code></pre>
       </li>
-      <li id="t1-s3"><input type="checkbox"> Implement <code>parseRefiles(json: unknown): RefileReview[]</code> with zod <code>strictObject</code> entries (follow <code>construction-schema.ts</code>): ids non-empty, label in <code>RefileLabel</code>, confidence <code>'high' | 'low'</code>, reason trimmed non-empty, <code>inputHash</code> matching <code>/^[0-9a-f]{64}$/</code>, earlier ≠ later, and no two <code>refile</code> entries sharing an earlier or a later; the error message names the index and field. Write <code>pipeline/enrichment/refiles.json</code> as <code>[]</code>.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>parseRefiles(json: unknown): RefileReview[]</code> with zod <code>strictObject</code> entries (follow <code>construction-schema.ts</code>): ids non-empty, label in <code>RefileLabel</code>, confidence <code>'high' | 'low'</code>, reason trimmed non-empty, <code>inputHash</code> matching <code>/^[0-9a-f]{64}$/</code>, earlier ≠ later, and no two <code>refile</code> entries sharing an earlier or a later (the second one is the index named). Messages read <code>pipeline/enrichment/refiles.json: review &lt;i&gt;: &lt;field and rule&gt;</code>. Write <code>pipeline/enrichment/refiles.json</code> as <code>[]</code>.</li>
       <li id="t1-s4"><input type="checkbox"> Run the schema tests and see them pass.</li>
       <li id="t1-s5"><input type="checkbox"> Write the failing <code>refile.test.ts</code> tests. Helper <code>linkedOf(raw)</code>: <code>linkProjects(parseAll(raw, ASOF), opts)</code> with the options <code>deriveProjects</code> passes (<code>derive.ts:955-967</code>), resolving through <code>resolveParcels(b, baseInput(raw)).ids</code>. Planning rows as in <code>derive-supersede.test.ts</code>, lot <code>008</code>: earlier <code>2019-000101PRJ</code> opened 2019-03-01, 13 homes; later <code>2021-000102PRJ</code> opened 2021-05-01, 20 homes.
         <ul>
@@ -296,33 +297,30 @@ it('allows a refile and an unrelated review that share an earlier', () =&gt; {
           <li><code>refileChains</code>: <code>Map([[A,B],[B,C]])</code> gives <code>[[A,B,C]]</code>; <code>Map([[A,B],[D,E]])</code> gives <code>[[A,B],[D,E]]</code>.</li>
           <li>Review Focus 2, <code>a pair inside a tied chain is covered</code>: candidates (A,B), (A,C), (B,C) with <code>refile</code> reviews on (A,B) and (B,C) give <code>unreviewed</code> <code>[]</code>.</li>
           <li>Review Focus 3, <code>not-a-project wins over refile</code>: (A,B) <code>refile</code> and (B,C) <code>not-a-project</code> give <code>tied</code> <code>Map([[A,B]])</code>, <code>notProjects</code> <code>Set([C])</code>; (A,B) <code>refile</code> and (X,B) <code>not-a-project</code> give <code>tied.size === 0</code>, <code>notProjects</code> <code>Set([B])</code>, and one <code>dropped</code> line naming A and B.</li>
-          <li><code>primaryRecordOf</code>: <code>'PRJ:2014.1246'</code> gives <code>'2014.1246'</code>, <code>'PRJ:2014.1246:BP:201501010001'</code> gives <code>'2014.1246'</code>, <code>'BP:1'</code> gives <code>null</code>.</li>
         </ul>
       </li>
       <li id="t1-s6"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records/refile.test.ts</code></pre>
       </li>
       <li id="t1-s7"><input type="checkbox"> Implement the <code>refile.ts</code> functions. <code>refileCandidates</code>: keep projects with <code>primary !== null</code> and a first entered day (from <code>clampStages(rawStages(p, pathwayOf(p))).entered</code>); index them by parcel id, and for each pair sharing a parcel whose primary record ids differ and whose anchor record ids are disjoint (split parts share their anchors), order by first day and emit when the later's is strictly after and the earlier's entered map has neither <code>construction</code> nor <code>complete</code>. Hash per <a href="#sec-decisions">the call above</a>. <code>refileLinks</code>: current reviews only; not-a-project ids first; refile links touching one are dropped into <code>dropped</code>; candidates covered by one chain leave <code>unreviewed</code>.</li>
-      <li id="t1-s8"><input type="checkbox"> Run both test files and see them pass; run <code>npx tsc --noEmit -p .</code> or <code>npm run check</code> and see no new errors.</li>
+      <li id="t1-s8"><input type="checkbox"> Run both test files and see them pass; run <code>npm run check</code> and see no new errors.</li>
       <li id="t1-s9"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add pipeline/enrichment/refiles-schema.ts pipeline/enrichment/refiles.json pipeline/project-records/refile.ts pipeline/test/enrichment/refiles-schema.test.ts pipeline/test/project-records/refile.test.ts
 git commit -m "feat(pipeline): re-file candidates, review hash and links"</code></pre>
       </li>
     </ol>
-    <aside data-kind="question"><strong>Question (validation in the reader)</strong> Contracts' <code>pipeline/steps/projects.ts</code> passes "the parsed" file; whether it calls a validator is not in the contracts spec (§sec-design-wiring). This plan validates inside <code>deriveProjects</code>, which stops the build on a bad file but without the file path in the message. Recommendation: after this unit lands, the projects step calls <code>parseRefiles</code> and wraps its error in <code>BuildError(`${path}: …`)</code>, as <code>readConstructionVerified</code> does (<code>projects.ts:117-123</code>). That is a contracts-owned edit.</aside>
   </section>
 
   <section id="sec-task-2">
     <h2>Task 2: Tie re-files in the histories, drop records that are not projects</h2>
     <p>Files</p>
     <ul>
-      <li>Modify: <code>pipeline/project-records/derive.ts</code> (<code>Assessed</code>, <code>STATUSES</code>, <code>zeroCounts</code>, the history loop, <code>history()</code>, <code>withEvidenceSources</code>, V21 coverage, <code>PR_TALLIES</code>)</li>
+      <li>Modify: <code>pipeline/project-records/derive.ts</code> (validation, <code>Assessed</code>, <code>STATUSES</code>, <code>zeroCounts</code>, the history loop, <code>history()</code>, <code>withEvidenceSources</code>, V21 coverage, <code>PR_TALLIES</code>)</li>
       <li>Modify: <code>pipeline/project-records/inflight.ts</code> (tied units and sources)</li>
+      <li>Modify: <code>pipeline/project-records/refile.ts</code> (report lines)</li>
       <li>Modify: <code>pipeline/project-records/assemble.ts:91-99</code> (<code>T4D_ONLY_QUALITY</code> gains <code>PR.historyRefiled</code>)</li>
-      <li>Modify: <code>pipeline/lib/quality-rules/pr.ts</code> (two rules)</li>
-      <li>Modify: <code>pipeline/test/project-records/quality.test.ts</code> (<code>TABLE</code>, two entries)</li>
-      <li>Modify: <code>docs/dev/pipeline.md</code> (regenerated)</li>
-      <li>Test: <code>pipeline/test/project-records/derive-refile.test.ts</code></li>
+      <li>Modify: <code>pipeline/lib/quality-rules/pr.ts</code> (two rules), <code>pipeline/test/project-records/quality.test.ts</code> (<code>TABLE</code>, two entries), <code>docs/dev/pipeline.md</code> (regenerated)</li>
+      <li>Test: <code>pipeline/test/project-records/derive-refile.test.ts</code>, <code>pipeline/test/project-records/refile.test.ts</code></li>
     </ul>
     <p>Interfaces</p>
     <ul>
@@ -340,36 +338,46 @@ export function tiedUnitsAt(
 export function tiedSources(chain: readonly LinkedProject[]): SourceRef[]; // oldest first, deduped
 
 // refile.ts
-export function refileReportLine(
-  kind: 'unreviewed' | 'low confidence',
-  earlier: { id: string; address: string | null },
-  later: { id: string; address: string | null }
-): string; // 'refiles: unreviewed PRJ:a (100 MAIN ST) -&gt; PRJ:b (100 MAIN ST)'
-export function parseRefileReportLine(
-  line: string
-): { kind: 'unreviewed' | 'low confidence'; earlier: string; later: string } | null;
+export interface ReportedRecord {
+  project: string; // project id
+  record: string; // primary Planning record id
+  address: string | null;
+  openDay: string | null; // ISO
+  status: string | null;
+  units: number | null;
+  description: string | null;
+}
+export interface ReportedCandidate { earlier: ReportedRecord; later: ReportedRecord; inputHash: string }
+export function reportedRecord(projectId: string, primary: Prj): ReportedRecord;
+export function unreviewedLine(c: ReportedCandidate): string; // 'refiles: unreviewed ' + JSON
+export function parseUnreviewedLine(line: string): ReportedCandidate | null;
+export function lowConfidenceLine(
+  r: RefileReview,
+  earlierAddress: string | null,
+  laterAddress: string | null
+): string; // 'refiles: low confidence refile PRJ:a (100 TEST AVE) -&gt; PRJ:b (102 TEST AVE)'
 
 // derive.ts, Assessed gains
 tiedFrom: Assessed[]; // the filings this one replaced, oldest first; [] when none</code></pre>
       </li>
     </ul>
     <ol>
-      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>derive-refile.test.ts</code>. Scenario helper: two (or three) Planning rows on lot 008, each with a pipeline row (<code>case_no</code> = its record id, status <code>PL Filed</code>, 2026-07-01) so each is in flight alone; earlier <code>2019-000101PRJ</code> opened 2019-03-01, 13 homes, <code>project_address</code> '100 TEST AVE'; later <code>2021-000102PRJ</code> opened 2021-05-01, 20 homes, '102 TEST AVE'; reviews built with <code>refileHash</code> of the parsed records. Run <code>deriveProjects(baseInput(raw), { counts, refileReviews })</code>.
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests. In <code>refile.test.ts</code>: <code>parseUnreviewedLine(unreviewedLine(c))</code> deep-equals <code>c</code> for a candidate whose description holds quotes and a newline; <code>parseUnreviewedLine</code> of any other warning is <code>null</code>. In <code>derive-refile.test.ts</code>, the scenario helper: two (or three) Planning rows on lot 008, each with a pipeline row (<code>case_no</code> = its record id, status <code>PL Filed</code>, 2026-07-01) so each is in flight alone; earlier <code>2019-000101PRJ</code> opened 2019-03-01, 13 homes, <code>project_address</code> '100 TEST AVE'; later <code>2021-000102PRJ</code> opened 2021-05-01, 20 homes, '102 TEST AVE'; reviews built with <code>refileHash</code> of the parsed records. Run <code>deriveProjects(baseInput(raw), { counts, refileReviews })</code>.
         <ul>
           <li><code>a refile pair gives one history under the later's id</code>: <code>histories</code> has <code>PRJ:2021-000102PRJ</code> and not <code>PRJ:2019-000101PRJ</code>; its <code>entered.filed</code> is <code>day('2019-03-01')</code>; <code>unitsAt.filed</code> is 13; its <code>end</code> equals the later's end in the unreviewed run; <code>quality</code> contains <code>'pr.history.refiled'</code>; <code>sources[0]</code> is <code>{ dataset: 'qvu5-m3a2', id: '2019-000101PRJ' }</code>.</li>
-          <li><code>the earlier's exit is in no history</code>: give the earlier a <code>close_date</code> and status <code>Withdrawn</code> before 2021-05-01; no history has an <code>end.kind === 'exit'</code> whose id is the earlier's, and the tied history's end is not an exit.</li>
+          <li><code>the earlier's exit is in no history</code>: give the earlier a <code>close_date</code> and status <code>Withdrawn</code> before 2021-05-01; no history has an <code>end.kind === 'exit'</code> under the earlier's id, and the tied history's end is not an exit.</li>
           <li><code>a chain of three gives one history from the first filing to the last</code>: add <code>2023-000103PRJ</code> opened 2023-02-01, 26 homes, with <code>refile</code> reviews (101→102) and (102→103): one history, id <code>PRJ:2023-000103PRJ</code>, <code>entered.filed</code> <code>day('2019-03-01')</code>, <code>unitsAt.filed</code> 13, <code>counts['refiles.tied']</code> 2.</li>
           <li><code>a not-a-project record gives no history and no in-flight project</code>: label 102 <code>not-a-project</code>; neither <code>histories</code> nor <code>file.projects</code> has <code>PRJ:2021-000102PRJ</code>; the earlier's history and T3 project deep-equal those of a run whose raw has no later record at all; <code>counts['refiles.notProjects']</code> 1; <code>counts['projects.status.notAProject']</code> 1.</li>
-          <li><code>an unreviewed candidate changes nothing and is counted and listed</code>: with no reviews, <code>histories</code> and <code>file</code> deep-equal a run with <code>refileReviews</code> undefined, and both projects keep their own history and T3 project; <code>counts['refiles.candidates']</code> 1, <code>counts['refiles.unreviewed']</code> 1; <code>warnings</code> contains <code>'refiles: unreviewed PRJ:2019-000101PRJ (100 TEST AVE) -&gt; PRJ:2021-000102PRJ (102 TEST AVE)'</code>.</li>
-          <li><code>counts the labels</code>: one <code>unrelated</code> high and one <code>refile</code> low review on two candidates give <code>refiles.unrelated</code> 1, <code>refiles.lowConfidence</code> 1, and a <code>'refiles: low confidence …'</code> warning naming both ids and addresses.</li>
-          <li><code>a bad reviews file stops the derivation</code>: <code>refileReviews: [{ ...valid, inputHash: 'x' }]</code> throws <code>RefilesFormatError</code>.</li>
+          <li><code>an unreviewed candidate changes nothing and is counted and listed</code>: with no reviews, <code>histories</code> and <code>file</code> deep-equal a run with <code>refileReviews</code> undefined, and both projects keep their own history and T3 project; <code>counts['refiles.candidates']</code> 1, <code>counts['refiles.unreviewed']</code> 1; exactly one warning parses with <code>parseUnreviewedLine</code>, to <code>{ earlier: { project: 'PRJ:2019-000101PRJ', record: '2019-000101PRJ', address: '100 TEST AVE', openDay: '2019-03-01', status: 'Open', units: 13, description: … }, later: { … '2021-000102PRJ' … units: 20 … }, inputHash: refileHash(e, l) }</code>.</li>
+          <li><code>counts the labels</code>: one <code>unrelated</code> high and one <code>refile</code> low review on two candidates give <code>refiles.unrelated</code> 1, <code>refiles.lowConfidence</code> 1, and a <code>lowConfidenceLine</code> warning naming both ids and addresses.</li>
+          <li><code>a bad reviews file stops the derivation</code>: <code>refileReviews: [valid, { ...valid, inputHash: 'x' }]</code> throws <code>RefilesFormatError</code> with a message containing <code>'pipeline/enrichment/refiles.json'</code>, <code>'review 1'</code> and <code>'inputHash'</code>.</li>
           <li>Review Focus 1, <code>merged stages stay in order</code>: the earlier holds a permit filed 2020-06-01 (13 homes) and the later records <code>project_decision_date</code> 2022-01-01 (entitled); the tied history's entered days rise in <code>STAGE_ORDER</code>, <code>checkV23(r.checks, true).ok</code> is true, and its quality contains <code>'pr.stages.forward-clamp'</code>.</li>
           <li>Review Focus 4, <code>a refile whose later writes no history is not applied</code>: the later states 0 homes and has no permit or pipeline units; the earlier's history is written unchanged, <code>counts['refiles.tied']</code> 0, and a warning names both ids.</li>
           <li><code>tallies</code>: <code>counts['quality.pr.history.refiled.fired']</code> 1 with <code>.of</code> equal to <code>counts['histories.total']</code>; <code>counts['quality.pr.projects.not-a-project.fired']</code> 1 with <code>.of</code> equal to <code>counts['refiles.candidates']</code>.</li>
         </ul>
       </li>
       <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
-        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records/derive-refile.test.ts</code></pre>
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records/derive-refile.test.ts pipeline/test/project-records/refile.test.ts</code></pre>
       </li>
       <li id="t2-s3"><input type="checkbox"> Add the two rules to <code>pr.ts</code> (after <code>projectsSuperseded</code>) and their <code>TABLE</code> rows in <code>quality.test.ts</code>; add <code>PR.historyRefiled</code> to <code>T4D_ONLY_QUALITY</code>.
         <table id="tbl-t2-rules">
@@ -385,11 +393,11 @@ tiedFrom: Assessed[]; // the filings this one replaced, oldest first; [] when no
       </li>
       <li id="t2-s4"><input type="checkbox"> Implement in <code>derive.ts</code>, in this order after DQ-2 (<code>:1045</code>) and before the history loop:
         <ol>
-          <li><code>const reviews = opts.refileReviews === undefined ? [] : parseRefiles(opts.refileReviews)</code>; candidates over <code>assessed.map((a) =&gt; a.proj)</code>; links; push <code>dropped</code> into warnings.</li>
+          <li><code>const reviews = opts.refileReviews === undefined ? [] : parseRefiles(opts.refileReviews)</code>, before anything reads them; candidates over <code>assessed.map((a) =&gt; a.proj)</code>; links; push <code>dropped</code> into warnings.</li>
           <li>Each id in <code>notProjects</code>: <code>status = 'notAProject'</code> (new member of <code>Status</code> and <code>STATUSES</code>). It stays in <code>assessed</code> so the lapse rules still see its activity on the parcels.</li>
           <li>Each chain of <code>refileChains(links.tied)</code> whose last project is in the population and has a first entered day: set the last's <code>tiedFrom</code>, its <code>histEntered</code> to the merge (for each stage, the earlier link's day when that link entered it before the next link's first day, else the next's; folded from the oldest), passed through <code>clampStages</code>; add <code>PR.historyRefiled</code>, and <code>PR.stagesForwardClamp</code> when it clamped. A chain whose last project writes no history is not applied and warned (Review Focus 4).</li>
         </ol>
-        In the loop, before the population check: a <code>notAProject</code> project or a tied-away earlier is skipped (Task 3 adds the flight exit). <code>history()</code> for a tied project: <code>unitsAt</code> through <code>tiedUnitsAt</code> with the oldest filing's own <code>filed</code> after its carry rules (factor <code>history()</code>'s filed lines into a helper <code>filedUnits(a: Assessed): number | undefined</code>), the carry rule ids swapped per <a href="#sec-decisions">the call above</a>, <code>sources</code> from <code>tiedSources</code>. V21 coverage skips <code>notAProject</code> as it skips <code>superseded</code> (<code>:1410</code>). Counts: the six <code>refiles.*</code> keys in <code>zeroCounts</code>; <code>unrelated</code> and <code>lowConfidence</code> from <code>currentReviews</code>. Warnings: one <code>refileReportLine</code> per unreviewed candidate and per low-confidence current review, sorted. Tallies: <code>pr.history.refiled</code> fired = histories carrying it, of = histories; <code>pr.projects.not-a-project</code> fired = not-a-project ids, of = candidates (no record carries it).</li>
+        In the loop, before the population check: a <code>notAProject</code> project or a tied-away earlier is skipped (Task 3 adds the flight exit). <code>history()</code> for a tied project: <code>unitsAt</code> through <code>tiedUnitsAt</code> with the oldest filing's own <code>filed</code> after its carry rules (factor <code>history()</code>'s filed lines into a helper <code>filedUnits(a: Assessed): number | undefined</code>), the carry rule ids swapped per <a href="#sec-decisions">the call above</a>, <code>sources</code> from <code>tiedSources</code>. V21 coverage skips <code>notAProject</code> as it skips <code>superseded</code> (<code>:1410</code>). Counts: the six <code>refiles.*</code> keys in <code>zeroCounts</code>; <code>unrelated</code> and <code>lowConfidence</code> from <code>currentReviews</code>. Warnings, sorted: one <code>unreviewedLine</code> per unreviewed candidate, built from both projects' primary records with <code>reportedRecord</code>, and one <code>lowConfidenceLine</code> per low-confidence current review. Tallies: <code>pr.history.refiled</code> fired = histories carrying it, of = histories; <code>pr.projects.not-a-project</code> fired = not-a-project ids, of = candidates (no record carries it).</li>
       <li id="t2-s5"><input type="checkbox"> Regenerate the doc section and check its format.
         <pre><code data-lang="sh">npm run pipeline -- quality-doc
 npx prettier --check docs/dev/pipeline.md</code></pre>
@@ -411,6 +419,7 @@ git commit -m "feat(pipeline): tie reviewed re-files into one history"</code></p
     <ul>
       <li>Modify: <code>pipeline/project-records/derive.ts</code> (the history loop's flight exit; the T3 loop)</li>
       <li>Modify: <code>pipeline/project-records/refile.ts</code> (<code>recordedSizes</code>)</li>
+      <li>Modify: <code>pipeline/project-records/assemble.ts:220-241</code> (<code>orderProject</code> keeps <code>sizes</code>)</li>
       <li>Test: <code>pipeline/test/project-records/derive-refile.test.ts</code>, <code>pipeline/test/project-records/refile.test.ts</code></li>
     </ul>
     <p>Interfaces</p>
@@ -433,6 +442,7 @@ export function recordedSizes(o: {
           <li><code>an unreviewed pair within 25% is still superseded by the existing rule</code>: same address on both rows, 10 then 12 homes, no review; the earlier is gone from <code>file.projects</code>, <code>counts['quality.pr.projects.superseded.fired']</code> 1, and the later has no <code>sizes</code> key.</li>
           <li><code>a project filed at 24 homes with a permit filed at 30 has one resized entry of 24 homes</code>: one PRJ, 24 homes, naming permit <code>202403010009</code> filed 2024-03-01 with 30 units: <code>sizes</code> is <code>[{ units: 24, stories: null, until: day('2024-03-01'), change: 'resized', source: { dataset: 'qvu5-m3a2', id: &lt;its record id&gt; } }]</code>.</li>
           <li><code>one with equal counts has no sizes key</code>: the same with 24 and 24; <code>'sizes' in project</code> is false.</li>
+          <li><code>a refile pair of 13 then 20 homes with a permit filed at 30 has a refiled entry of 13 and a resized entry of 20</code>: the later names permit <code>202203010011</code> filed 2022-03-01 with 30 units; <code>sizes</code> is <code>[{ units: 13, …, until: day('2021-05-01'), change: 'refiled', source id '2019-000101PRJ' }, { units: 20, stories: null, until: day('2022-03-01'), change: 'resized', source id '2021-000102PRJ' }]</code>.</li>
           <li>Review Focus 5, <code>a replaced filing with no units gives no entry</code>: the earlier states no count; the tied history's <code>unitsAt.filed</code> is 20 and the project in flight has no <code>sizes</code> key.</li>
           <li><code>order: the refile exit runs before the 25% rule</code>: a refile-labelled pair also within 25% at one address counts once, under <code>refiles.tied</code>, and <code>quality.pr.projects.superseded.fired</code> is 0.</li>
         </ul>
@@ -440,8 +450,8 @@ export function recordedSizes(o: {
       <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records/derive-refile.test.ts pipeline/test/project-records/refile.test.ts</code></pre>
       </li>
-      <li id="t3-s3"><input type="checkbox"> Implement. In the history loop, a tied-away earlier whose status is <code>inFlight</code> becomes <code>superseded</code>, counts under <code>projects.excludedSuperseded</code> and <code>…Units</code>, and pushes <code>`${id}: re-filed as ${later} (refiles.json); left flight`</code> to <code>leftFlight</code>; this runs before <code>supersedeTested</code> is taken, which is the caller order the spec asks of <code>supersede.ts</code>. In the T3 loop, <code>sizes</code> from <code>recordedSizes</code>: <code>replaced</code> from <code>a.tiedFrom</code> (each filing's <code>units</code>, <code>stories.stories</code>, the next filing's <code>firstEntered</code> as <code>until</code>, its primary record id); <code>resized</code> when the units in force before the permit differ from <code>unitsAt(a.proj).permitFiled</code> and <code>a.entered.permitFiled</code> is set: for an untied project that is <code>filedUnits(a)</code> with the record that gave it; for a tied one, the later's own <code>filedUnits</code> (see the question below). Add <code>sizes</code> to the object passed to <code>orderProject</code> only when defined.</li>
-      <li id="t3-s4"><input type="checkbox"> Check that <code>orderProject</code> keeps <code>sizes</code>: the 13→20 test reads it from <code>r.file.projects</code>. If contracts left <code>orderProject</code> without it, add <code>...(p.sizes === undefined ? {} : { sizes: p.sizes.map((s) =&gt; ({ units: s.units, stories: s.stories, until: s.until, change: s.change, source: { dataset: s.source.dataset, id: s.source.id } })) })</code> after <code>quality</code> in <code>assemble.ts:220-241</code> (see the question below).</li>
+      <li id="t3-s3"><input type="checkbox"> Implement. In the history loop, a tied-away earlier whose status is <code>inFlight</code> becomes <code>superseded</code>, counts under <code>projects.excludedSuperseded</code> and <code>…Units</code>, and pushes <code>`${id}: re-filed as ${later} (refiles.json); left flight`</code> to <code>leftFlight</code>; this runs before <code>supersedeTested</code> is taken, which is the caller order the spec asks of <code>supersede.ts</code>. In the T3 loop, <code>sizes</code> from <code>recordedSizes</code>: <code>replaced</code> from <code>a.tiedFrom</code> (each filing's <code>units</code>, <code>stories.stories</code>, the next filing's <code>firstEntered</code> as <code>until</code>, its primary record id); <code>resized</code> when the present filing's units at filing differ from <code>unitsAt(a.proj).permitFiled</code> and <code>a.entered.permitFiled</code> is set. The present filing is the project's own (<code>filedUnits(a)</code> and the record that gave it) for an untied project, and the last re-file's own units at filing for a tied one, never the earliest filing's. Add <code>sizes</code> to the object passed to <code>orderProject</code> only when defined.</li>
+      <li id="t3-s4"><input type="checkbox"> In <code>orderProject</code>, after <code>quality</code>: <code>...(p.sizes === undefined ? {} : { sizes: p.sizes.map((s) =&gt; ({ units: s.units, stories: s.stories, until: s.until, change: s.change, source: { dataset: s.source.dataset, id: s.source.id } })) })</code>, unless contracts already added it. A project with no <code>sizes</code> is written as before.</li>
       <li id="t3-s5"><input type="checkbox"> Run the project-records tests and see them pass.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records</code></pre>
       </li>
@@ -450,8 +460,6 @@ export function recordedSizes(o: {
 git commit -m "feat(pipeline): earlier filings leave flight and stay as sizes"</code></pre>
       </li>
     </ol>
-    <aside data-kind="question"><strong>Question (<code>orderProject</code>)</strong> <code>orderProject</code> (<code>assemble.ts:220</code>) rebuilds each T3 project key by key, so a <code>sizes</code> field is dropped unless it is listed there. The contracts spec says <code>sizes</code> is "typed and never set" and that the parser accepts it; it does not say <code>orderProject</code> carries it. The dispatch limits this unit's <code>assemble.ts</code> edit to the history-only list. Recommendation: allow the one spread in <code>orderProject</code> (step <a href="#t3-s4">t3-s4</a>); it writes nothing for a project with no <code>sizes</code>, so the fixture's <code>projects.json</code> is unchanged.</aside>
-    <aside data-kind="question"><strong>Question (resized entry on a tied project)</strong> Read literally, a tied project in flight with a permit compares the earlier's units at first filing (13) to the permit's (30) and records a <code>resized</code> entry of 13 homes, which repeats the <code>refiled</code> entry and loses the later's 20. Recommendation, as planned: the <code>resized</code> entry reads the later's own units at filing (20 → 30, until the permit's filing day), so the entries read 13 until the re-file, 20 until the permit. The resize fit still reads from the first filing, as R1 says.</aside>
   </section>
 
   <section id="sec-task-4">
@@ -512,7 +520,7 @@ git commit -m "feat(pipeline): units at first filing from the earliest Planning 
     </ul>
     <p>Interfaces</p>
     <ul>
-      <li>Consumes: <code>PR.historyRefiled</code> (Task 2); <code>CalOutput</code> (type import from <code>calibrate.ts</code>).</li>
+      <li>Consumes: <code>PR.historyRefiled</code> (Task 2); <code>CalOutput</code> (type import from <code>calibrate.ts</code>, which gains no field).</li>
       <li>Produces:
         <pre><code data-lang="ts">export interface RevisionPair {
   id: string;
@@ -530,6 +538,18 @@ export function revisionPairs(norm: readonly NormHistory[], asOf: Day): {
   windowed: number;
   revised: number;
 };
+export interface RevisionDiagnostics {
+  /** pair and changed-size counts per pair type, all histories and without tied ones */
+  pairs: { at: RevisionPair['at']; all: number; allChanged: number; untied: number; untiedChanged: number }[];
+  /** by five-year band of first recorded day, ascending */
+  bands: {
+    from: number; // band start year
+    all: { projects: number; changedShare: number | null; medianChange: number | null };
+    untied: { projects: number; changedShare: number | null; medianChange: number | null };
+  }[];
+}
+/** The figures the fit recorded for this model object (a WeakMap lookup), else undefined. */
+export function revisionDiagnostics(model: RevisionModel): RevisionDiagnostics | undefined;
 export function revisionReportExtra(out: CalOutput): string[]; // contracts' hook, now filled</code></pre>
         <code>revisionModel</code>'s signature and output are unchanged.</li>
     </ul>
@@ -539,18 +559,20 @@ export function revisionReportExtra(out: CalOutput): string[]; // contracts' hoo
           <li><code>a tied history of 62 then 89 homes with no permit adds one changed-size pair at permitFiled</code>: entered <code>{ filed: d('2018-01-01'), entitled: d('2020-06-01') }</code>, <code>unitsAt: { filed: 62 }</code>, <code>planningProposed: { units: 89, affordable: null }</code>, <code>quality: ['pr.history.refiled']</code>: <code>revisionPairs</code> gives exactly one pair, <code>at</code> <code>'permitFiled'</code>, <code>revised</code> true, <code>tied</code> true, and <code>ratio</code> <code>toBeCloseTo(1.435, 3)</code>.</li>
           <li><code>an untied history with no permit adds none</code>: the same without the quality id gives <code>pairs</code> <code>[]</code>.</li>
           <li><code>a tied history with a permit reads the permit</code>: <code>unitsAt: { filed: 62, permitFiled: 70 }</code> with <code>permitFiled</code> entered gives one pair of ratio 70/62.</li>
-          <li><code>the model is unchanged on untied histories</code>: for the histories of <code>revision.test.ts</code>'s cases, <code>revisionModel</code> output deep-equals a copy of today's result computed before the refactor (store it in the test as the expected value).</li>
-          <li><code>revisionReportExtra prints with and without the tied histories</code>: for the 62→89 history plus two untied histories (2016 band, 10→10 and 10→12), <code>revisionReportExtra({ calibration: { revision: model.revision } } as CalOutput)</code> returns lines that include a pairs row with <code>permitFiled</code> counts 3 and 2 and changed-size counts 2 and 1, and band rows <code>2015–2019</code>; <code>revisionReportExtra</code> of an output whose <code>revision</code> object it never produced returns <code>[]</code>.</li>
+          <li><code>the model is unchanged on untied histories</code>: for the histories of <code>revision.test.ts</code>'s cases, <code>revisionModel</code> output deep-equals today's result, computed before the refactor and stored in the test as the expected value.</li>
+          <li><code>the hook prints the fit's figures</code>: for the 62→89 history plus two untied histories first recorded in 2016 (10→10 and 10→12, permits filed in 2019), <code>const m = revisionModel(norm, ASOF, cal)</code>; <code>revisionDiagnostics(m.revision)</code> has the <code>permitFiled</code> row <code>{ all: 3, allChanged: 2, untied: 2, untiedChanged: 1 }</code> and one band <code>from: 2015</code>; <code>revisionReportExtra({ calibration: { revision: m.revision } } as CalOutput)</code> returns lines holding those counts and the row <code>2015–2019</code>.</li>
+          <li><code>a model built by hand has no figures</code>: <code>revisionDiagnostics(structuredClone(m.revision))</code> is <code>undefined</code>, and the hook on it returns exactly one line, which says the resize figures are not available.</li>
         </ul>
       </li>
       <li id="t5-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/revision-refile.test.ts pipeline/test/fzp-cal/revision.test.ts</code></pre>
       </li>
-      <li id="t5-s3"><input type="checkbox"> Implement. Move <code>revisionModel</code>'s loop into <code>revisionPairs</code>. For a tied history with no <code>unitsAt.permitFiled</code>, the <code>permitFiled</code> pair's <code>next</code> is <code>src.planningProposed?.units</code> and its day for the window is the history's latest entered day (builder's call: the history records no day for the later filing, and its latest day is on or after it). The ratio is clamped as every ratio is. <code>revisionModel</code> builds the report lines and stores them in a module <code>WeakMap&lt;RevisionModel, string[]&gt;</code> under the <code>revision</code> object it returns.
-        <p>The lines (markdown, appended by <code>report.ts</code> to section 6):</p>
+      <li id="t5-s3"><input type="checkbox"> Implement. Move <code>revisionModel</code>'s loop into <code>revisionPairs</code>. For a history carrying <code>pr.history.refiled</code> with no <code>unitsAt.permitFiled</code>, the <code>permitFiled</code> pair's <code>next</code> is <code>src.planningProposed?.units</code> and its day for the window is the history's latest entered day (builder's call: the history records no day for the later filing, and its latest day is on or after it). The ratio is clamped as every ratio is. <code>revisionModel</code> computes <code>RevisionDiagnostics</code> and stores them in a module <code>WeakMap&lt;RevisionModel, RevisionDiagnostics&gt;</code> under the <code>revision</code> object it returns; <code>revisionReportExtra(out)</code> calls <code>revisionDiagnostics(out.calibration.revision)</code>.
+        <p>The figures and lines (markdown, appended by <code>report.ts</code> to section 6):</p>
         <ul>
           <li>A table <code>| pairs | all histories | without tied histories |</code> with rows <code>permitFiled pairs</code>, <code>permitFiled changed size</code>, <code>permitIssued pairs</code>, <code>permitIssued changed size</code>.</li>
           <li>A table by five-year band of first recorded day (<code>year - year % 5</code>, written <code>2015–2019</code>), with columns projects with a counted pair, share that changed size, and median change, each for all histories and without tied ones. A project changed size when any of its counted pairs is revised; its change is the clamped ratio of its last counted count to its first. Shares and medians to three decimals; an empty cell is <code>—</code>.</li>
+          <li>With no figures for the model: the single line <code>Resize figures by re-filing and by band are not available for this model.</code></li>
         </ul>
       </li>
       <li id="t5-s4"><input type="checkbox"> Run the fit's tests and see them pass.
@@ -561,36 +583,35 @@ export function revisionReportExtra(out: CalOutput): string[]; // contracts' hoo
 git commit -m "feat(calibration): resize fit reads re-filed projects"</code></pre>
       </li>
     </ol>
-    <aside data-kind="question"><strong>Question (the hook's data)</strong> <code>revisionReportExtra(out: CalOutput)</code> needs the histories, and <code>CalOutput</code> (<code>calibrate.ts:119</code>) carries none; the contracts spec says <code>CalOutput</code> carries each <em>new</em> fit's result, and the resize fit is not new. The plan keys the lines on the <code>RevisionModel</code> object, which <code>calibrate.ts:407</code> passes through by reference. If contracts copies or re-parses <code>calibration.revision</code> before the hook, the section is empty, and Task 6's golden diff shows it. Recommendation: accept the <code>WeakMap</code> for this package; a later cleanup can put the pairs on <code>CalOutput</code>.</aside>
   </section>
 
   <section id="sec-task-6">
     <h2>Task 6: Fixture unchanged, golden and doc refreshed</h2>
     <p>Files</p>
     <ul>
-      <li>Modify (regenerated): <code>pipeline/test/fixtures/mini/golden/report.json</code>, <code>pipeline/test/fixtures/mini/golden/derived/calibration-report.md</code>, <code>e2e/fixtures/data/fixture-0/report.json</code></li>
+      <li>Modify (regenerated): <code>pipeline/test/fixtures/mini/golden/</code> and <code>e2e/fixtures/data/fixture-0/</code>; expected to move: <code>golden/report.json</code>, <code>golden/derived/calibration-report.md</code>, <code>fixture-0/report.json</code></li>
       <li>Check: <code>docs/dev/pipeline.md</code></li>
     </ul>
+    <p>The fixture's review file is empty, and its candidates are found by the same definition (a scan of the golden histories suggests about 22, mostly on its DA sites), so they are counted and listed as unreviewed while its records stay as they are.</p>
     <ol>
-      <li id="t6-s1"><input type="checkbox"> Rebuild the fixture with the golden.
+      <li id="t6-s1"><input type="checkbox"> Rebuild the fixture and its golden with the documented command.
         <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden</code></pre>
       </li>
       <li id="t6-s2"><input type="checkbox"> See that every history, every in-flight project and the resize model are what they were: this must print nothing.
-        <pre><code data-lang="sh">git diff --stat -- pipeline/test/fixtures/mini/golden/derived/project-histories.json pipeline/test/fixtures/mini/golden/scenarios/fzp/projects.json pipeline/test/fixtures/mini/golden/scenarios/fzp/calibration.json pipeline/test/fixtures/mini/golden/derived/permits.json e2e/fixtures/data/fixture-0/scenarios</code></pre>
+        <pre><code data-lang="sh">git diff --stat -- pipeline/test/fixtures/mini/golden/derived/project-histories.json pipeline/test/fixtures/mini/golden/scenarios pipeline/test/fixtures/mini/golden/derived/permits.json pipeline/test/fixtures/mini/golden/parcels e2e/fixtures/data/fixture-0/scenarios e2e/fixtures/data/fixture-0/parcels</code></pre>
         If any of these changed, stop and report the diff: the spec says the fixture's records are unchanged.</li>
-      <li id="t6-s3"><input type="checkbox"> Read the rest of the diff. <code>report.json</code> may change only by the six <code>refiles.*</code> counts, <code>projects.status.notAProject</code>, the three rules' <code>quality.*</code> counts, and <code>refiles: unreviewed …</code> warnings; <code>calibration-report.md</code> only by <code>revisionReportExtra</code>'s lines in section 6. Write down <code>refiles.candidates</code> from the golden <code>report.json</code> for the report (see the question below).
-        <pre><code data-lang="sh">git diff -- pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0/report.json</code></pre>
+      <li id="t6-s3"><input type="checkbox"> Read the rest of the diff. <code>report.json</code> may change only by the six <code>refiles.*</code> counts, <code>projects.status.notAProject</code>, the three rules' <code>quality.*</code> counts, and <code>refiles: unreviewed …</code> warnings, one per candidate, with <code>refiles.unreviewed</code> equal to <code>refiles.candidates</code> and both tied and not-a-project 0; <code>calibration-report.md</code> only by <code>revisionReportExtra</code>'s lines in section 6. Note <code>refiles.candidates</code> for Task 7 and the report.
+        <pre><code data-lang="sh">git diff -- pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0</code></pre>
       </li>
       <li id="t6-s4"><input type="checkbox"> Check the generated doc is current and the whole pipeline suite passes.
         <pre><code data-lang="sh">npm run pipeline -- quality-doc
 npm run test:pipeline</code></pre>
         Expect <code>quality-doc</code> to print <code>unchanged</code>, and the suite (golden included) to pass.</li>
       <li id="t6-s5"><input type="checkbox"> Commit.
-        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0/report.json
+        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0
 git commit -m "test(pipeline): refresh the fixture report for re-file counts"</code></pre>
       </li>
     </ol>
-    <aside data-kind="question"><strong>Question (the fixture's candidates)</strong> The spec's §sec-design-counts says "The fixture has no candidate". A scan of the golden histories (pairs of <code>PRJ:</code> histories with different records, a shared parcel, a strictly later first day, the earlier never in construction or complete) finds about 22 such pairs, mostly the PRJs on the fixture's DA sites. If <code>refiles.candidates</code> is above 0 after Task 6, the records still do not change (no review applies), but the fixture's report lists every pair as unreviewed. Recommendation: keep the rule as specified, accept the listed pairs in the fixture report, and amend the spec's sentence to "the fixture has no review"; the alternative, an <code>unrelated</code> review file for the mini fixture, is a fixture file this unit may not add.</aside>
   </section>
 
   <section id="sec-task-7">
@@ -603,33 +624,34 @@ git commit -m "test(pipeline): refresh the fixture report for re-file counts"</c
     </ul>
     <p>Interfaces</p>
     <ul>
-      <li>Consumes: <code>parseRefileReportLine</code>, <code>refileHash</code>, <code>primaryRecordOf</code>, <code>parseRefiles</code>; <code>readRows</code> (<code>steps/projects.ts:91</code>), <code>parseAll</code>, <code>asOfFromLock</code>, <code>latestOut()</code> (<code>cli.ts:79</code>).</li>
+      <li>Consumes: <code>parseUnreviewedLine</code> (Task 2), <code>parseRefiles</code>, <code>REFILES_JSON</code> (Task 1); <code>treeDatasetVersion</code> (<code>pipeline/lib/version.ts:160</code>).</li>
       <li>Produces:
-        <pre><code data-lang="ts">/** One block per unreviewed candidate in `warnings` with no current review, in candidate order. */
+        <pre><code data-lang="ts">/**
+ * One block per unreviewed candidate in `warnings` whose hash no review now carries (a review
+ * with the same earlier, later and inputHash), in report order, then a count line.
+ */
 export function refilesListing(o: {
   warnings: readonly string[];
-  prjs: ReadonlyMap&lt;string, Prj&gt;;
   reviews: readonly RefileReview[];
 }): string[];</code></pre>
-        Command: <code>npm run pipeline -- refiles [&lt;v&gt;] [--fixture]</code>; help text <code>'print the re-file candidates with no current review, from out/&lt;v&gt;/report.json (default: newest) [--fixture]; changes nothing'</code>.</li>
+        Command: <code>npm run pipeline -- refiles</code>; help text <code>'print the re-file candidates with no current review, from the build report of this tree's dataset version; changes nothing'</code>.</li>
     </ul>
     <ol>
       <li id="t7-s1"><input type="checkbox"> Write the failing tests for <code>refilesListing</code>.
         <ul>
-          <li><code>lists an unreviewed candidate with both records and the hash</code>: one <code>refileReportLine('unreviewed', …)</code> warning for 101 → 102 and the two parsed records gives a block whose lines include each record's id, address, open day (ISO), status, proposed units and description, and <code>hash ${refileHash(e, l)}</code>.</li>
-          <li><code>skips a candidate with a current review</code>: add a review with that hash; <code>[]</code>.</li>
-          <li><code>lists it again when the review's hash is stale</code>: a review with another hash; the block is printed.</li>
-          <li><code>ignores other warnings and low-confidence lines</code>: <code>[]</code> for <code>['pipeline has no valid current_status_date; cutoff = asOf']</code>.</li>
-          <li><code>a record missing from the rows is named</code>: the block says the record id was not found and prints no hash.</li>
+          <li><code>lists an unreviewed candidate with both records and the hash</code>: one <code>unreviewedLine</code> warning for 101 → 102 gives a block whose lines include each record's id, address, open day, status, proposed units and description, and <code>hash &lt;inputHash&gt;</code>.</li>
+          <li><code>leaves out a candidate whose hash a review now carries</code>: add a review with that earlier, later and hash; the block is gone and the count line says 0.</li>
+          <li><code>lists it when the review's hash differs</code>: a review with another hash; the block is printed.</li>
+          <li><code>ignores other warnings</code>: <code>['pipeline has no valid current_status_date; cutoff = asOf', lowConfidenceLine(…)]</code> gives only the count line, 0.</li>
         </ul>
       </li>
       <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records/refile.test.ts</code></pre>
       </li>
-      <li id="t7-s3"><input type="checkbox"> Implement <code>refilesListing</code>, then the command: report path <code>OUT/&lt;v ?? latestOut()&gt;/report.json</code>, or with <code>--fixture</code> <code>e2e/fixtures/data/fixture-0/report.json</code>, <code>MINI/sources.lock.json</code>, <code>MINI/raw</code> by name; Planning rows through <code>readRows</code> and <code>parseAll</code> with every other source empty; reviews from <code>pipeline/enrichment/refiles.json</code> (with <code>--fixture</code>, <code>MINI/enrichment/refiles.json</code> when it exists, else none) through <code>parseRefiles</code>. Print the blocks and a closing count line; exit 0; exit 1 with a message when there is no report or lock. It writes nothing.</li>
-      <li id="t7-s4"><input type="checkbox"> Run the tests, then the command on the fixture, and see it print one block per <code>refiles: unreviewed</code> warning in the fixture report (the count Task 6 wrote down) and change no file.
+      <li id="t7-s3"><input type="checkbox"> Implement <code>refilesListing</code>, then the command: <code>v = await treeDatasetVersion(ROOT)</code> (with no <code>pipeline/sources.lock.json</code>, exit 1 saying to fetch first, as <code>runBuild</code> does, <code>cli.ts:64-67</code>); read <code>OUT/v/report.json</code>, and when it is missing print <code>no build report for &lt;v&gt;: run `npm run pipeline -- build` first</code> to stderr and exit 2; reviews from <code>REFILES_JSON</code> through <code>parseRefiles</code>; print the listing and exit 0. It writes nothing.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the tests, then the command on this tree, which has no build for its version, and see it exit 2 (or 1 without a lock) with its message and change no file.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records/refile.test.ts
-npm run pipeline -- refiles --fixture
+npm run pipeline -- refiles; echo "exit $?"
 git status --short</code></pre>
       </li>
       <li id="t7-s5"><input type="checkbox"> Commit.
@@ -637,14 +659,13 @@ git status --short</code></pre>
 git commit -m "feat(pipeline): refiles command lists unreviewed candidates"</code></pre>
       </li>
     </ol>
-    <aside data-kind="question"><strong>Question (where the command finds candidates)</strong> Candidates need linked projects with resolved parcels, which only the build has (the projects step reads DuckDB tables the scenario step makes, <code>steps/projects.ts:211-300</code>). The plan reads them back from the newest build's <code>report.json</code> warnings, so the command shows what the last build saw. The cleaner form is a derived <code>refile-candidates.json</code> written by the projects step from a new <code>DeriveResult</code> field, which is a contracts-owned edit. Recommendation: the report form for this package.</aside>
   </section>
 
   <section id="sec-self-review">
     <h2>Self-review</h2>
     <ul>
-      <li>Spec coverage: §sec-design-candidates (Task 1), §sec-design-labels (Tasks 1 and 7), §sec-design-tie (Task 2), §sec-design-flight (Task 3), §sec-design-several (Task 4), §sec-design-resize (Task 5), §sec-design-counts (Tasks 2 and 6), §sec-files (all), §sec-tests (each test sits in a task with its values: 13→20, chain of three, 24→30 and equal counts, 62→89 at 1.435, the five rejections, the fixture check).</li>
-      <li>Names hold across tasks: <code>parseRefiles</code>, <code>refileHash</code>, <code>refileChains</code>, <code>currentReviews</code>, <code>refileReportLine</code>/<code>parseRefileReportLine</code>, <code>tiedUnitsAt</code>, <code>tiedSources</code>, <code>filedUnits</code>, <code>firstFiledUnits</code>, <code>recordedSizes</code>, <code>revisionPairs</code>, <code>refilesListing</code>; rule ids <code>pr.history.refiled</code>, <code>pr.projects.not-a-project</code>, <code>pr.units.filed-earliest</code>.</li>
+      <li>Spec coverage: §sec-design-candidates (Task 1), §sec-design-labels (Tasks 1, 2 and 7), §sec-design-tie (Task 2), §sec-design-flight (Task 3), §sec-design-several (Task 4), §sec-design-resize (Task 5), §sec-design-counts (Tasks 2 and 6), §sec-files (all), §sec-tests (each test sits in a task with its values: 13→20, chain of three, 24→30 and equal counts, 13→20 with a permit at 30, 62→89 at 1.435, the hook's two cases, the five rejections, the fixture check).</li>
+      <li>Names hold across tasks: <code>parseRefiles</code>, <code>REFILES_JSON</code>, <code>refileHash</code>, <code>refileChains</code>, <code>currentReviews</code>, <code>reportedRecord</code>, <code>unreviewedLine</code>/<code>parseUnreviewedLine</code>, <code>lowConfidenceLine</code>, <code>tiedUnitsAt</code>, <code>tiedSources</code>, <code>filedUnits</code>, <code>firstFiledUnits</code>, <code>recordedSizes</code>, <code>revisionPairs</code>, <code>revisionDiagnostics</code>, <code>refilesListing</code>; rule ids <code>pr.history.refiled</code>, <code>pr.projects.not-a-project</code>, <code>pr.units.filed-earliest</code>.</li>
       <li>The R1 signatures are kept; the extra exports and <code>refileLinks</code>'s <code>dropped</code> field widen them without changing the contract's fields.</li>
     </ul>
   </section>
