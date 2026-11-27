@@ -62,6 +62,21 @@ BONUS: 13
 } as const;
 
 // src/lib/sim/world/funding/clocks.ts
+export interface SizeBonus {
+u: number;
+cohort: BonusCohort;
+model: BonusModel | undefined;
+open: boolean;
+}
+
+export function bonusArgOf(
+frame: PolicyFrame,
+statics: Statics,
+lot: number,
+u: number,
+cohort: BonusCohort
+): SizeBonus;
+
 export function sizeIn(
 view: ZoningView,
 step: number | undefined,
@@ -69,7 +84,7 @@ lot: number,
 existing: number,
 uS: number,
 rule: ChoiceRule,
-bonus: { u: number; cohort: BonusCohort }
+bonus: SizeBonus
 ): Size | null;
 
 // src/lib/sim/world/input/types.ts
@@ -87,7 +102,8 @@ bonus?: { within: { units: number; stories: number } };
       <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
       <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
       <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
-      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
+      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
+      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
     </dl>
     <ul>
       <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
@@ -126,7 +142,12 @@ bonus?: BonusModel;
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+raw: unknown,
+input: CalInput,
+cal: CalProfile,
+records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -146,13 +167,16 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
@@ -161,7 +185,7 @@ overLimit: OverLimitTarget[];
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
       <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
       <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
       <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -170,6 +194,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
   <section id="sec-if-r1">
@@ -248,7 +273,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -281,6 +306,8 @@ sizes?: RecordedSize[];
         <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
         <li>While <code>localProgramStacks</code> is true, every lot can take it.</li>
         <li>The owner of a lot's limit is read with <code>limitsAt</code> of the frame in use.</li>
+        <li>The world reads the dataset's column from <code>Statics.localProgram</code>, which <code>staticsOf</code> sets from <code>input.parcels.localProgram</code>.</li>
+        <li>A frame built from a compiled frame, as the funding closing and the parking step build theirs, answers <code>limitsAt</code> as the frame it was built from: <code>policy/limits.ts</code> exports <code>copyAttribution(from: PolicyFrame, to: PolicyFrame): void</code>, and both builders call it on the frame they return.</li>
       </ul>
     </section>
 
@@ -292,6 +319,7 @@ sizes?: RecordedSize[];
         <li>Otherwise it chooses among the lot's options above the story limit, each with its homes capped at the envelope's cap, by the market choice rule at the same cost step: the options within the limit have probability 0, and the same size draw picks.</li>
         <li>The project's row holds the picked option, its homes after the envelope's cap, the envelope's stories as its story limit and the envelope's cap as its cap.</li>
         <li>Its schedule carries <code>bonus</code> with the base and <code>within</code>, and its first revision is the picked option.</li>
+        <li>The row's bonus fields are typed-array columns of <code>ProjectColumns</code> in <code>src/lib/sim/world/types.ts</code>, so <code>structuredClone(world)</code> copies them: the base, the homes and stories of <code>within</code>, and the lot's story limit at the start, each with a sentinel on a row with no bonus. <code>simulatedAt</code> in <code>src/lib/sim/world/read.ts</code> sets <code>Schedule.bonus</code> from them.</li>
         <li>A lot with no in-limit gain is done, as today. The bonus never makes a lot host.</li>
       </ol>
     </section>
@@ -299,7 +327,8 @@ sizes?: RecordedSize[];
     <section id="sec-design-funded">
       <h3>A funded size</h3>
       <ul>
-        <li><code>sizeIn</code> applies the same steps with the draw and cohort its callers pass.</li>
+        <li><code>sizeIn</code> applies the same steps with the argument its callers build with <code>bonusArgOf</code>: no bonus with no model, with <code>open</code> false, with a null envelope, or with a draw that does not take it.</li>
+        <li><code>bonusArgOf</code> reads the frame's calibration's <code>bonus</code> and the Local Program rule for the lot in that frame. Its callers in <code>funding/apply.ts</code> and <code>funding/shadow.ts</code> are in place from <code>contracts</code>; this unit changes neither file for it.</li>
         <li>Under the affordable rule "most homes", a bonus affordable start takes the option above the limit with the most homes after the envelope's cap.</li>
         <li>The size's cache key gains whether the bonus was taken.</li>
         <li><code>largestFundedSize</code>, beside <code>sizeIn</code> from <code>contracts</code>, gives the most homes a size can have: the envelope's cap when a bonus model is present, <code>takesBonus</code> holds for its draw and cohort and the envelope is not null, else the most homes an in-limit option holds after the cap.</li>
@@ -315,6 +344,8 @@ sizes?: RecordedSize[];
         <li>When it takes the bonus, and its lot can, its resize ceiling becomes the bonus cap and its story ceiling the envelope's. Its size on the dataset date does not change.</li>
         <li>A recorded project already over its limit keeps today's ceilings.</li>
         <li>Multi-phase masters and phases draw nothing.</li>
+        <li>Only a project on one lot draws: the envelope and the room are a lot's. A project on several lots keeps today's ceilings.</li>
+        <li>A project whose recorded stories are null counts as within its limit when its units are within its lot's capacity, which counts in-limit options only.</li>
       </ul>
     </section>
 
@@ -326,7 +357,7 @@ sizes?: RecordedSize[];
     <section id="sec-design-card">
       <h3>The card</h3>
       <ul>
-        <li>The card of a bonus project carries <code>bonus.within</code>. The card of a recorded project carries its <code>sizes</code>, copied when the world is seeded.</li>
+        <li>The card of a bonus project carries <code>bonus.within</code>, from its schedule. The card of a recorded project carries its <code>sizes</code>, which the card builder copies from the project's seeded <code>InFlightProject</code>; <code>Schedule</code> has no <code>sizes</code>.</li>
         <li>A bonus line reads "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories", ending with the project's first size.</li>
         <li>A <code>refiled</code> entry reads "Re-filed: 62 → 89 homes, Aug 2026": its units, the units of the next entry or of the project's first revision, and the month of its <code>until</code>.</li>
         <li>A <code>resized</code> entry reads "Resized: 24 → 30 homes, Mar 2025, recorded", by the same rule.</li>
@@ -378,7 +409,8 @@ sizes?: RecordedSize[];
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/choice/bonus.ts</code> and its spec.</li>
-      <li><code>src/lib/sim/world/world.ts</code> (the start), <code>src/lib/sim/world/pipeline.ts</code> (seeding, and copying <code>sizes</code>), <code>src/lib/sim/world/columns.ts</code> (the row's bonus fields), <code>src/lib/sim/world/funding/clocks.ts</code> (<code>sizeIn</code>).</li>
+      <li><code>src/lib/sim/world/world.ts</code> (the start), <code>src/lib/sim/world/pipeline.ts</code> (seeding), <code>src/lib/sim/world/columns.ts</code> and <code>src/lib/sim/world/types.ts</code> (the row's bonus columns), <code>src/lib/sim/world/read.ts</code> (<code>Schedule.bonus</code>), <code>src/lib/sim/world/funding/clocks.ts</code> (<code>sizeIn</code>).</li>
+      <li><code>src/lib/sim/world/statics.ts</code> (<code>localProgram</code>), <code>src/lib/sim/world/policy/limits.ts</code> (<code>copyAttribution</code>), and its one call each in <code>src/lib/sim/world/funding/closing.ts</code> and <code>src/lib/sim/world/cars/parking.ts</code>.</li>
       <li><code>src/lib/sim/world/score/project-card.ts</code> and <code>finance.ts</code>.</li>
       <li><code>src/lib/fzp/card.ts</code> and <code>ProjectCardPanel.svelte</code>.</li>
       <li><code>scripts/record-check.ts</code>.</li>
