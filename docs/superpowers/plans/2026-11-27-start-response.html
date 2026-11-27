@@ -421,7 +421,7 @@ export function synthStartPanel(o: {
     </ul>
     <ul>
       <li>Step 0 holds the shipped year's prices and the years follow from step 1 (§sec-design-panel: "Step 0 of the fit's choice context is the shipped year's prices, so a reader of step 0 sees today's prices").</li>
-      <li><strong>Builder's call:</strong> <code>stepOfYear</code> clamps a year outside <code>years</code> to the nearest end. Reason: the same nearest-year rule <code>era-market.ts:89-99</code> applies to the indices.</li>
+      <li>§sec-design-panel: <code>stepOfYear</code> maps a roll year less the lag that falls outside the context's price steps to the nearest end step.</li>
     </ul>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests.
@@ -503,7 +503,7 @@ InitiationReport.logLik: number | null;              // null in fixture</code></
     </ul>
     <ul>
       <li>A fall whose standard error of the difference is not finite pools (§sec-design-pooling: "the records do not support it").</li>
-      <li><strong>Builder's call:</strong> <code>keptFalls</code> are those of the last, full pass. Reason: a refit moves every coefficient, so an earlier pass's kept fall may no longer stand.</li>
+      <li>§sec-design-pooling: <code>keptFalls</code> are the falls kept in the last pass, the one that pools nothing, on the shipped fit's bins.</li>
       <li>Fixture mode fits nothing, so it pools nothing: <code>keptFalls</code> and <code>poolings</code> are empty.</li>
     </ul>
     <ol>
@@ -694,7 +694,7 @@ export function persistenceOf(
     </ul>
     <ul>
       <li>The formula the signature leaves open: pairs are (r<sub>y−1</sub>, r<sub>y</sub>) with both years present; n the count; slope = Σ r<sub>y−1</sub>r<sub>y</sub> ÷ Σ r<sub>y−1</sub>²; <code>yearly</code> = slope held to [0, 1]; <code>standardError</code> = √((Σ (r<sub>y</sub> − slope·r<sub>y−1</sub>)² ÷ (n − 1)) ÷ Σ r<sub>y−1</sub>²) with the unheld slope; <code>years</code> = n. Values to 6 significant digits.</li>
-      <li><strong>Builder's call:</strong> held at 1, <code>standardError</code> is 0. Reason: a held value has no sampling error to state; the provenance says it is held.</li>
+      <li>§sec-design-residual: a held persistence is not estimated: <code>yearly</code> 1, <code>standardError</code> 0, <code>years</code> the number of year pairs found (0 on the fixture), its tier 4 provenance saying it is held; a fitted one ships its slope's standard error and its pair count.</li>
     </ul>
     <ol>
       <li id="t6-s1"><input type="checkbox"> Write the failing tests:
