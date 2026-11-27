@@ -1,0 +1,624 @@
+<article>
+  <header>
+    <h1>Bonus fit implementation plan</h1>
+    <p>The bonus room from the Controller and the statute, the take-up from the permit records, the Local Program finding, and the over-limit record targets.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <ul>
+      <li><strong>Goal:</strong> fill the <code>contracts</code> unit's <code>fitBonus</code>, <code>bonusReport</code> and <code>bonusProblems</code> stubs and <code>RecordTargets.overLimit</code>, so a live build writes <code>calibration.bonus</code> (row B1) and the record targets carry the over-limit share and ratio per limit bucket.</li>
+      <li><strong>Architecture:</strong> a committed, cited <code>pipeline/enrichment/bonus-law.json</code> with a zod schema gives the room and the Local Program finding. Pure functions in <code>pipeline/lib/fzp-cal/bonus.ts</code> turn the choice fit's records (<code>choiceRecords</code>, <code>pipeline/lib/fzp-cal/choice-fit.ts:306</code>) into take-up bands; <code>fitBonus</code> is a thin adapter over them. <code>pipeline/lib/building-records.ts</code> gains one pure function for the two targets.</li>
+      <li><strong>Tech stack:</strong> TypeScript, zod, Vitest (<code>pipeline</code> project, <code>vite.config.ts:79</code>), the pipeline's <code>npm run pipeline -- fixture</code>.</li>
+      <li><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-bonus-fit-design.html</code> (read in the package worktree <code>.claude/worktrees/sim-realism</code>); contracts: <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> (<code>tbl-stubs</code>, <code>sec-design-hooks</code>, <code>sec-design-wiring</code>).</li>
+      <li><strong>Writes allowed:</strong> <code>pipeline/enrichment/bonus-law.json</code>, <code>pipeline/enrichment/bonus-law-schema.ts</code>, <code>pipeline/lib/fzp-cal/bonus.ts</code> and <code>pipeline/test/fzp-cal/bonus.test.ts</code>, <code>pipeline/lib/building-records.ts</code> and <code>pipeline/test/building-records.test.ts</code>, generated <code>e2e/fixtures/data/fixture-0</code>. Nothing else (see <a href="#sec-open-questions">open questions</a> 1, 2 and 4).</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Copied verbatim from the spec: the interface row, the B1 contract, and the global constraints.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">B1</th><td><code>bonus-fit</code></td><td>Model commitment</td><td>The bonus room by law and the take-up by records.</td><td><a href="#sec-if-b1">B1</a></td></tr>
+      </tbody>
+    </table>
+    <section id="sec-if-b1">
+      <h3>B1 The bonus model</h3>
+      <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export type BonusCohort = 'market' | 'affordable';
+
+export interface BonusModel {
+room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
+takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
+localProgramStacks: boolean;
+provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+bonus?: BonusModel;
+}
+
+// pipeline/lib/fzp-cal/bonus.ts
+export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+
+// pipeline/lib/building-records.ts
+export interface TargetStat {
+stat: number;
+n: number;
+se: number;
+tol: number;
+checked: boolean;
+}
+
+export interface OverLimitTarget {
+upTo: number;
+share: TargetStat;
+ratio: TargetStat;
+}
+
+export interface RecordTargets {
+// every key it has today, then:
+overLimit: OverLimitTarget[];
+}</code></pre>
+      <dl>
+        <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+        <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
+        <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
+        <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+        <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+        <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
+        <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
+      </dl>
+      <ul>
+        <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+        <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+        <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
+        <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
+        <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+        <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
+        <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
+        <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
+        <li>It is true only when the ordinance allows a project both.</li>
+        <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
+        <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+        <li>The fixture build writes a fixed model labelled as the fixture's.</li>
+        <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      </ul>
+    </section>
+    <section id="sec-global-list">
+      <h3>Global constraints</h3>
+      <ul>
+        <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+        <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+        <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+        <li>No cost, value or duration is fitted to the model's own output.</li>
+        <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+        <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+        <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+        <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+        <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+        <li>A stored or published document that parsed before this package still parses and runs.</li>
+        <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+        <li>No slice of a compile grows with the number of an outlook's steps.</li>
+        <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+        <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+        <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+        <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+        <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+        <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+        <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li><strong>A record with no base stories (or 0):</strong> it counts toward no band, no share and no target; never as over its limit, never a division by 0. Test in Task 2 (<code>t2-s1</code>).</li>
+      <li><strong>A band where every counted record is over its limit:</strong> share exactly 1, inside B1's range, no merge triggered by it. Test in Task 2.</li>
+      <li><strong>An affordable cohort with no records at all:</strong> it takes the market's bands and shares, the provenance says so, no NaN. Test in Task 2.</li>
+      <li><strong>No counted record in any band</strong> (every lot lacks a gaining option above its limit): one band <code>[999999]</code> at share 0, tier 4 labelled invented; on a live build <code>bonusProblems</code> then reports it. Tests in Tasks 2 and 4.</li>
+      <li><strong>A dataset date near 2015:</strong> the ten-year window clips at <code>PLANNING_START</code> (<code>targetWindow</code>, <code>pipeline/lib/building-records.ts:135</code>); a 2014 record is out, a 2015 record in. Test in Task 2.</li>
+    </ul>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files and what each holds</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/enrichment/bonus-law.json</code></th><td>The Controller's page 11 table, the statute's all-affordable share, the Local Program finding, each cited. Read at the source.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/bonus-law-schema.ts</code></th><td><code>BonusLawFile</code> and <code>parseBonusLaw</code> (zod <code>strictObject</code>, pattern of <code>pipeline/enrichment/market-schema.ts:51-70</code>).</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/bonus.ts</code></th><td>Room, stacks, take-up, the model, the fixture's model, the report and problems hooks.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/bonus.test.ts</code></th><td>Every bonus test of the spec, the schema's, and the Review Focus ones.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/building-records.ts</code></th><td><code>overLimitTargets</code> and <code>RecordTargets.overLimit</code>.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/building-records.test.ts</code></th><td>The targets' tests.</td></tr>
+      </tbody>
+    </table>
+    <p>Code this plan relies on, unchanged:</p>
+    <ul>
+      <li><code>choiceRecords</code> and <code>ChoiceRecord</code> (<code>choice-fit.ts:39-54, 306-363</code>): from 2015, stories and <code>baseStoriesAtFiling</code> at least 1 (323-325), largest parcel's panel row; <code>limit</code> is the base stories at filing. Over-limit records drop only later, in <code>fitChoiceSpread</code> (105-113): these are "the choice fit's records before it drops any".</li>
+      <li><code>optionTableOf</code> (<code>src/lib/data/option-table.ts:46</code>), <code>allowedCount</code>, <code>topHomes</code>, <code>mostHomes</code> (<code>src/lib/sim/choice/choose.ts:137, 169, 187</code>): the base is <code>topHomes(t, lot, allowedCount(t, lot, limit), cap, existing)</code>, the B2 "base" (contracts B2 <code>dl</code>: "The most homes an in-limit option holds after the cap").</li>
+      <li><code>bandIndex</code> (<code>pipeline/lib/fzp-cal/height-time.ts:20</code>) and the merge rule it documents (lines 103-123): the take-up's merge copies it.</li>
+      <li>The shared minimum is <code>CalProfile.sizeMinN</code> (<code>pipeline/lib/fzp-cal/config.ts:19, 45</code>: live 30, fixture 2), the one the choice spread and height-time fits merge on (<code>calibrate.ts:272</code>, <code>height-time.ts:141</code>).</li>
+      <li><code>binomialTarget</code>, <code>medianTarget</code>, <code>LIMIT_BUCKETS</code>, <code>CHECK_MIN_N</code>, <code>targetWindow</code> (<code>pipeline/lib/building-records.ts:23-25, 94-114, 135-139</code>): the targets' tolerances, the buckets, and "the latest ten record years".</li>
+      <li><code>PLANNING_DIRECTOR_BULLETIN_11</code>, <code>datasf</code> (<code>pipeline/lib/fzp-cal/provenance.ts</code>): sources for provenances.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <p>Partner or conductor rulings. Each affected step carries an <code>aside</code>. My recommendation follows each.</p>
+    <ol>
+      <li id="q-records"><strong>fitBonus cannot reach the records.</strong> B1's <code>fitBonus(raw, input: CalInput, cal)</code> is synchronous, but the take-up's records come from the asynchronous <code>choiceRecords(p.norm, input.panel, …)</code> (<code>choice-fit.ts:306-312</code>), computed inside <code>calibrate.ts</code> (<code>calibrate.ts:340</code>), which this unit may not edit. <code>CalInput</code> (<code>calibrate.ts:90-117</code>) carries the panel, not the records. Recommendation: an optional <code>CalInput.choiceRecords?: ChoiceRecord[]</code>, which contracts' <code>calibrate.ts</code> fills after line 340 before calling <code>fitBonus</code>; B1's signature stays.</li>
+      <li id="q-targets"><strong>recordTargets cannot see eligibility.</strong> The <code>overLimit</code> share is "among the records that count toward the take-up", i.e. lots with a panel option above the limit. <code>recordTargets(histories, permits, parcels, asOf)</code> (<code>building-records.ts:162-167</code>) has no panel options, and its caller (<code>calibrate.ts:338</code>) runs before <code>choiceRecords</code>. Recommendation: <code>calibrate.ts</code> (contracts) sets <code>targets.overLimit = overLimitTargets(bonusRecords(recs.records, asOf))</code> after line 340; or this unit is allowed that one line.</li>
+      <li id="q-detail"><strong>Where the report's detail travels.</strong> <code>bonusReport(out: CalOutput)</code> must print band counts, the Local Program quote, the five-year shares and the Local Program lot count, none of which <code>BonusModel</code> holds; contracts says only "<code>CalOutput</code> carries each new fit's result". Recommendation: <code>CalOutput.bonusDetail?: BonusDetail</code>, filled by <code>calibrate.ts</code> from <code>bonusModelOf</code>'s second result. The plan reads it from there; rename to match what contracts lands.</li>
+      <li id="q-golden"><strong>The mini golden.</strong> <code>npm run pipeline -- fixture --update-golden</code> rewrites <code>pipeline/test/fixtures/mini/golden/</code> (<code>scenarios/fzp/calibration.json</code>, <code>derived/calibration-report.md</code>) beside <code>fixture-0</code>, and <code>pipeline/test/golden.test.ts</code> fails if only one moves (<code>docs/dev/pipeline.md:141</code>). The unit's writes name only <code>fixture-0</code>. Recommendation: allow the golden's two calibration files too.</li>
+      <li id="q-window"><strong>The ten-year window by day or by year.</strong> The targets' window is by day: <code>asOf</code> less ten calendar years, not before 2015-01-01 (<code>building-records.ts:135-139</code>). <code>ChoiceRecord</code> carries only <code>year</code> (<code>choice-fit.ts:52-53</code>), not the first record's day. Recommendation: accept year granularity (<code>year</code> at or after the window's first day's year); the spec's eleven-year test passes either way. The exact day needs a <code>ChoiceRecord.first</code> field in <code>choice-fit.ts</code>, outside this unit.</li>
+      <li id="q-eligible"><strong>Eligibility versus B2's null envelope.</strong> B1 counts a record when an option above its limit holds more homes than the lot had. B2's <code>bonusEnvelope</code> is also null "when no in-limit option gains a home over the existing ones" (contracts B2 list). A record whose lot has a gaining option only above the limit is counted in the take-up yet can never take the bonus in the engine. Recommendation: follow the B1 text as written (the plan does); raise it with <code>bonus-engine</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The bonus law file, the room and the Local Program finding</h2>
+    <ul>
+      <li>Create: <code>pipeline/enrichment/bonus-law-schema.ts</code>, <code>pipeline/enrichment/bonus-law.json</code>, <code>pipeline/test/fzp-cal/bonus.test.ts</code></li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/bonus.ts</code> (the contracts stub; keep its exports)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>BonusModel</code>, <code>BonusCohort</code> (<code>src/lib/sim/choice/types.ts</code>, from contracts); <code>PrototypeId</code> (<code>src/lib/sim/finance/prototypes.ts:22</code>); <code>CalibrationError</code> (<code>pipeline/lib/fzp-cal/types.ts:190</code>); <code>IsoDate</code> (<code>pipeline/enrichment/schema.ts:9</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/enrichment/bonus-law-schema.ts
+export interface StoriesHomes { stories: number; homes: number }
+export interface BonusLawFile {
+  schema: 1;
+  controller: {
+    label: string; url: string; page: number; retrieved: IsoDate;
+    prototypes: Record&lt;PrototypeId, { base: StoriesHomes; bonus: StoriesHomes }&gt;;
+  };
+  /** absent: the statute was not read at the source */
+  statute?: {
+    section: string; effective: IsoDate; url: string; retrieved: IsoDate;
+    quote: string; allAffordableShare: number;
+  };
+  /** absent: the ordinance was not read at the source */
+  localProgram?: {
+    section: string; url: string; retrieved: IsoDate; quote: string;
+    finding: 'bars' | 'alternatives' | 'both';
+  };
+}
+/** Throws CalibrationError(`bonus-law: ${zod message}`). */
+export function parseBonusLaw(json: unknown): BonusLawFile;
+
+// pipeline/lib/fzp-cal/bonus.ts
+export const RESEARCH_NOTE = 'docs/superpowers/research/2026-10-16-fzp-calibration-literature.md';
+export function roomOf(law: BonusLawFile): { room: BonusModel['room']; provenance: Provenance };
+export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Provenance };</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/fzp-cal/bonus.test.ts</code>. <code>law(over)</code> is a test helper building a valid <code>BonusLawFile</code> with the five <code>tbl-room</code> rows and the given overrides.
+        <pre><code data-lang="ts">it('room: the five market rooms from bonus-law.json', () =&gt; {
+  const law = parseBonusLaw(JSON.parse(readFileSync('pipeline/enrichment/bonus-law.json', 'utf8')));
+  expect(roomOf(law).room.market).toEqual({
+    A: 0.333333, B: 0.323077, C: 0.325991, D: 0.325513, E: 0.538462
+  });
+});
+it('schema: bonus homes below base homes fail', () =&gt; {
+  // A: base 45 homes, bonus 44
+  expect(() =&gt; parseBonusLaw(lawWithBonusHomes('A', 44))).toThrow(CalibrationError);
+});
+it('affordable room: a statute share of 0.8 gives 0.8 for every prototype', () =&gt; {
+  const r = roomOf(law({ statute: statute(0.8) }));
+  expect(r.room.affordable).toEqual({ A: 0.8, B: 0.8, C: 0.8, D: 0.8, E: 0.8 });
+  expect(r.provenance.tier).toBe(1);
+});
+it('affordable room: no statute read equals the market room at tier 4', () =&gt; {
+  const r = roomOf(law({ statute: undefined }));
+  expect(r.room.affordable).toEqual(r.room.market);
+  expect(r.provenance.tier).toBe(4);
+  expect(r.provenance.label).toMatch(/invented/);
+});
+it('stacks: alternatives gives false at tier 1', () =&gt; {
+  expect(stacksOf(law({ localProgram: lp('alternatives') }))).toMatchObject({
+    stacks: false, provenance: { tier: 1 }
+  });
+});
+it('stacks: both gives true at tier 1', () =&gt; { /* finding 'both' -&gt; stacks true, tier 1 */ });
+it('stacks: no finding gives false at tier 3 citing the research note', () =&gt; {
+  const s = stacksOf(law({ localProgram: undefined }));
+  expect(s).toMatchObject({ stacks: false, provenance: { tier: 3 } });
+  expect(s.provenance.method).toContain(RESEARCH_NOTE);
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail (no schema, no file, no functions).
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Write <code>parseBonusLaw</code> in <code>bonus-law-schema.ts</code>. Rules: <code>strictObject</code> throughout; all five prototypes required; stories and homes positive integers; for each prototype <code>bonus.homes &gt;= base.homes</code>, <code>bonus.homes &lt;= 5 * base.homes</code> (room at most 4) and <code>bonus.stories &gt;= base.stories</code> (zod <code>superRefine</code>, path naming the prototype); <code>page</code> a positive integer; dates <code>YYYY-MM-DD</code>; <code>url</code> <code>z.url()</code>; <code>quote</code>, <code>section</code>, <code>label</code> non-empty; <code>allAffordableShare</code> in (0, 4].</li>
+      <li id="t1-s4"><input type="checkbox"> Read the Controller's 2026 review, page 11, at the source. The project already cites it as "Inclusionary Housing: Triennial Review of Economic Feasibility, 2026" (<code>src/lib/sim/finance/prototypes.ts:24-28</code>); confirm that is the document holding the density-bonus prototypes. Check each of the five rows against <code>tbl-room</code> (A 5/45 to 7/60, B 8/130 to 11/172, C 13/227 to 18/301, D 24/341 to 32/452, E 4/13 to 6/20). Write <code>controller</code> with label, URL, page 11 and today's date as <code>retrieved</code>. If a printed number differs from <code>tbl-room</code>, stop and report it: the spec is binding.</li>
+      <li id="t1-s5"><input type="checkbox"> Read California Government Code §65915 at <code>leginfo.legislature.ca.gov</code>. Find the general density bonus for a project whose homes are all affordable (the share outside the major-transit rule, which is not written). Write <code>statute</code> with the subdivision as <code>section</code>, the version's effective date, the URL, today's date, the sentence quoted verbatim, and the share. <strong>If the text cannot be read at the source, omit <code>statute</code></strong>: the affordable room then equals the market room at tier 4. Never write a share or a quote not read on the page.</li>
+      <li id="t1-s6"><input type="checkbox"> Read the Family Zoning Plan's Local Program (Housing Choice-SF) section of the San Francisco Planning Code (American Legal, <code>codelibrary.amlegal.com</code>; Planning Director Bulletin No. 11, <code>provenance.ts</code> <code>PLANNING_DIRECTOR_BULLETIN_11</code>, names the sections). Find the sentence on the State Density Bonus. Write <code>localProgram</code> with the section, URL, today's date, the sentence quoted verbatim, and <code>finding</code>: <code>bars</code> when it bars the bonus on a Local Program project, <code>alternatives</code> when it makes the two alternatives, <code>both</code> only when it allows a project both. <strong>If the ordinance cannot be read at the source, omit <code>localProgram</code></strong>: the finding is then false at tier 3 from the research note. Never invent a quote.</li>
+      <li id="t1-s7"><input type="checkbox"> Implement <code>roomOf</code> and <code>stacksOf</code> in <code>bonus.ts</code>.
+        <ul>
+          <li>Market room: <code>bonus.homes / base.homes - 1</code>, rounded to six decimals. Affordable room: <code>max(statute share, market room)</code> per prototype; with no statute, the market room.</li>
+          <li>Room provenance: tier 1, sources the Controller (and the statute when read), method naming page 11 and the statute's section; with no statute, tier 4, label containing "invented: statute not read, affordable room equals the market room" (builder's call: <code>provenance</code> has one entry for both cohorts, so the weaker part sets the tier, as the spec's test requires).</li>
+          <li>Stacks: <code>finding === 'both'</code>; tier 1 with the ordinance as source and the quote in <code>method</code>. With no finding: false, tier 3, source <code>PLANNING_DIRECTOR_BULLETIN_11</code> (the note's own source, so the https rule of <code>provenance.ts:2</code> holds), method naming <code>RESEARCH_NOTE</code> and its line "alternative to State Density Bonus (not both)".</li>
+        </ul>
+      </li>
+      <li id="t1-s8"><input type="checkbox"> Run the tests and see them pass; run <code>npx prettier --check</code> and <code>npx eslint</code> on the four files.</li>
+      <li id="t1-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/enrichment/bonus-law.json pipeline/enrichment/bonus-law-schema.ts pipeline/lib/fzp-cal/bonus.ts pipeline/test/fzp-cal/bonus.test.ts
+git commit -m "feat(bonus-fit): bonus law file, room and Local Program finding"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The take-up from the records</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/bonus.ts</code>, <code>pipeline/test/fzp-cal/bonus.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>ChoiceRecord</code> (<code>choice-fit.ts:39</code>); <code>targetWindow</code> (<code>building-records.ts:135</code>); <code>bandIndex</code> (<code>height-time.ts:20</code>); <code>optionTableOf</code>, <code>allowedCount</code>, <code>topHomes</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** Starting band edges on the base, tier 4 (spec). */
+export const BONUS_SIZE_EDGES = [9, 49, 999999] as const;
+export interface BonusRecord {
+  /** the base: most homes after the cap among options at or below the limit */
+  size: number;
+  limit: number;
+  stories: number;
+  over: boolean;
+  /** an option above the limit holds more homes than the lot had */
+  eligible: boolean;
+  cohort: BonusCohort;
+  year: number;
+}
+export function bonusRecords(records: readonly ChoiceRecord[], asOf: Day): BonusRecord[];
+export function mergeBands(
+  counts: readonly number[], edges: readonly number[], minN: number
+): { upTo: number; bands: number[] }[];
+export interface BandCount { upTo: number; n: number; over: number; share: number }
+export interface TakeUpFit {
+  takeUp: BonusModel['takeUp'];
+  provenance: Provenance;
+  bands: Record&lt;BonusCohort, BandCount[]&gt;;
+  affordableFromMarket: boolean;
+}
+export function takeUpOf(
+  records: readonly BonusRecord[], minN: number, window: [string, string]
+): TakeUpFit;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests. <code>rec(over)</code> builds a <code>BonusRecord</code> (size 5, limit 4, stories 4, eligible, market, year 2020); <code>choiceRec(over)</code> builds a <code>ChoiceRecord</code> whose options are, in rising stories, a 4-story 5-home V and a 7-story 20-home V, existing 1, cap null.
+        <pre><code data-lang="ts">it('take-up: ten records in a band, three over their limit, give 0.3', () =&gt; {
+  const rs = [...Array(7)].map(() =&gt; rec({})).concat([...Array(3)].map(() =&gt; rec({ over: true })));
+  expect(takeUpOf(rs, 2, WINDOW).takeUp.market).toEqual({ upTo: [999999], share: [0.3] });
+});
+it('a record at exactly its limit is not over', () =&gt; {
+  expect(bonusRecords([choiceRec({ limit: 4, stories: 4 })], ASOF)[0].over).toBe(false);
+  expect(bonusRecords([choiceRec({ limit: 4, stories: 5 })], ASOF)[0].over).toBe(true);
+});
+it('size is the most homes at or below the limit after the cap', () =&gt; {
+  expect(bonusRecords([choiceRec({ limit: 4 })], ASOF)[0].size).toBe(5);
+});
+it('merging: a band under the minimum joins the band below', () =&gt; {
+  expect(mergeBands([5, 1, 5], BONUS_SIZE_EDGES, 3)).toEqual([
+    { upTo: 49, bands: [0, 1] }, { upTo: 999999, bands: [2] }
+  ]);
+});
+it('merging: the first band joins the one above', () =&gt; {
+  expect(mergeBands([1, 5, 5], BONUS_SIZE_EDGES, 3)).toEqual([
+    { upTo: 49, bands: [0, 1] }, { upTo: 999999, bands: [2] }
+  ]);
+});
+it('affordable takes the market bands with too few records', () =&gt; {
+  // 10 market records, 1 affordable, minN 2
+  const f = takeUpOf(mixed(10, 1), 2, WINDOW);
+  expect(f.takeUp.affordable).toEqual(f.takeUp.market);
+  expect(f.affordableFromMarket).toBe(true);
+  expect(f.provenance.method).toMatch(/affordable cohort takes the market/);
+});
+it('affordable has its own bands with enough records', () =&gt; {
+  // 10 market (3 over), 4 affordable (1 over), minN 2
+  const f = takeUpOf(mixedOver(10, 3, 4, 1), 2, WINDOW);
+  expect(f.takeUp.affordable).toEqual({ upTo: [999999], share: [0.25] });
+  expect(f.affordableFromMarket).toBe(false);
+});
+it('window: a record first recorded eleven years before the dataset date is left out', () =&gt; {
+  // ASOF 2026-09-30
+  expect(bonusRecords([choiceRec({ year: 2015 })], ASOF)).toHaveLength(0);
+  expect(bonusRecords([choiceRec({ year: 2016 })], ASOF)).toHaveLength(1);
+});
+it('a record on a lot with no option above its limit counts toward no band and no share', () =&gt; {
+  const r = bonusRecords([choiceRec({ limit: 7 })], ASOF)[0];
+  expect(r.eligible).toBe(false);
+  const f = takeUpOf([...tenWithThreeOver(), { ...r, over: true }], 2, WINDOW);
+  expect(f.bands.market.reduce((a, b) =&gt; a + b.n, 0)).toBe(10);
+  expect(f.takeUp.market.share).toEqual([0.3]);
+});
+// Review Focus
+it('a record with base stories 0 is left out', () =&gt; {
+  expect(bonusRecords([choiceRec({ limit: 0, stories: 3 })], ASOF)).toHaveLength(0);
+});
+it('a band where every record is over has share 1', () =&gt; {
+  expect(takeUpOf([...Array(4)].map(() =&gt; rec({ over: true })), 2, WINDOW).takeUp.market.share)
+    .toEqual([1]);
+});
+it('no affordable record at all: the market bands, no NaN', () =&gt; {
+  const f = takeUpOf(mixed(10, 0), 2, WINDOW);
+  expect(f.affordableFromMarket).toBe(true);
+  expect(f.takeUp.affordable.share.every(Number.isFinite)).toBe(true);
+});
+it('no counted record: one band at 0, tier 4', () =&gt; {
+  const f = takeUpOf([], 2, WINDOW);
+  expect(f.takeUp.market).toEqual({ upTo: [999999], share: [0] });
+  expect(f.provenance.tier).toBe(4);
+  expect(f.provenance.label).toMatch(/invented/);
+});
+it('a dataset date near 2015 clips the window at 2015', () =&gt; {
+  const early = isoToDay('2018-06-30');
+  expect(bonusRecords([choiceRec({ year: 2014 })], early)).toHaveLength(0);
+  expect(bonusRecords([choiceRec({ year: 2015 })], early)).toHaveLength(1);
+});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>bonusRecords</code>.
+        <ul>
+          <li>Keep a record when <code>limit &gt;= 1</code>, <code>stories &gt;= 1</code>, <code>year</code> is set, and <code>year &gt;= </code> the calendar year of <code>targetWindow(asOf)[0]</code> and <code>&lt;=</code> that of <code>asOf</code>.
+            <aside data-kind="question"><strong>Question</strong> Year granularity stands in for the day window: <a href="#q-window">open question 5</a>.</aside>
+          </li>
+          <li>One <code>optionTableOf('bonus-fit', …)</code> over the kept records' options, as <code>fitChoiceSpread</code> does (<code>choice-fit.ts:114-117</code>). <code>size</code> = <code>topHomes(t, i, allowedCount(t, i, limit), cap ?? null, existing ?? 0)</code>. <code>eligible</code>: some option with <code>stories &gt; limit</code> has <code>homes &gt; existing</code> (raw homes, no cap: the bonus lifts the cap, B2's envelope rule). <code>over</code>: <code>stories &gt; limit</code>. <code>cohort</code>: <code>'affordable'</code> when the record's cohort is <code>'affordable'</code>, else <code>'market'</code> (<code>choice-fit.ts:50</code>: absent counts as market).</li>
+        </ul>
+      </li>
+      <li id="t2-s4"><input type="checkbox"> Implement <code>mergeBands</code> with <code>height-time.ts:103-123</code>'s rule on one count series: a band whose running count (with any carry) reaches <code>minN</code> opens a group; one below joins the last group, raising its <code>upTo</code>; with no group yet it carries into the band above. If no group forms, one group <code>{ upTo: last edge, bands: all }</code> (builder's call: the pooled share rather than nothing, so a thin cohort still has a band).</li>
+      <li id="t2-s5"><input type="checkbox"> Implement <code>takeUpOf</code>: eligible records only; per cohort, counts per <code>BONUS_SIZE_EDGES</code> band by <code>bandIndex(edges, size)</code>, merged by <code>mergeBands(counts, edges, minN)</code>; share = over / n, six decimals. The affordable cohort takes the market's <code>upTo</code> and <code>share</code> when its eligible total is below <code>minN</code>. With no eligible record in the market cohort: <code>{ upTo: [999999], share: [0] }</code>, tier 4 "invented: no records". Otherwise tier 0, sources <code>datasf('planningProjects')</code> and <code>datasf('permits')</code>, <code>n</code> the counted records, <code>window</code> as given, <code>method</code> listing edges 9, 49, 999999 (tier 4 choice), <code>SIZE_MIN_N</code>, each band's n/over by cohort, whether the affordable cohort takes the market's, and the cross-check "the research note (RESEARCH_NOTE, section 8) reports more than half of projects of ten or more homes used a density bonus in 2018 to 2021 (tier 3)".</li>
+      <li id="t2-s6"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t2-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -am "feat(bonus-fit): take-up by size band and cohort from the records"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The over-limit record targets</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/building-records.ts</code>, <code>pipeline/test/building-records.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>TargetStat</code>, <code>OverLimitTarget</code>, <code>RecordTargets.overLimit</code> (contracts' types in <code>building-records.ts</code>; <code>TargetStat</code> has <code>Target</code>'s fields, line 43); <code>BonusRecord</code> shape from Task 2 (structurally; no import of <code>bonus.ts</code>, so no cycle).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export function overLimitTargets(
+  records: readonly { limit: number; stories: number; eligible: boolean }[]
+): OverLimitTarget[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('overLimit: 40 counted records, 16 over: share 0.4 within two binomial errors', () =&gt; {
+  // limit 5 (bucket 6): 24 at 5 stories, 16 at 6..9 stories
+  const t = overLimitTargets(forty).find((b) =&gt; b.upTo === 6)!;
+  expect(t.share.stat).toBeCloseTo(0.4, 12);
+  expect(t.share.n).toBe(40);
+  expect(t.share.tol).toBeCloseTo(2 * Math.sqrt((0.4 * 0.6) / 40), 12);
+  expect(t.share.checked).toBe(true);
+});
+it('overLimit: the ratio is the median of the 16 over records, unchecked', () =&gt; {
+  const t = overLimitTargets(forty).find((b) =&gt; b.upTo === 6)!;
+  expect(t.ratio.stat).toBeCloseTo(medianOf(sixteenRatios), 12);
+  expect(t.ratio.n).toBe(16);
+  expect(t.ratio.tol).toBeCloseTo(medianTarget(sixteenRatios).tol, 12);
+  expect(t.ratio.checked).toBe(false);
+});
+it('overLimit: a bucket of 20 has an unchecked share', () =&gt; {
+  expect(overLimitTargets(twenty).find((b) =&gt; b.upTo === 6)!.share.checked).toBe(false);
+});
+it('overLimit: a record on a lot with no option above its limit is not counted', () =&gt; {
+  const t = overLimitTargets([...forty, { limit: 5, stories: 9, eligible: false }]);
+  expect(t.find((b) =&gt; b.upTo === 6)!.share.n).toBe(40);
+});
+it('overLimit: one entry per limit bucket', () =&gt; {
+  expect(overLimitTargets([]).map((b) =&gt; b.upTo)).toEqual([...LIMIT_BUCKETS]);
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/building-records.test.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>overLimitTargets</code>: eligible records only, bucket <code>bandIndex(LIMIT_BUCKETS, limit)</code>; <code>share = binomialTarget(over, n)</code>; <code>ratio = medianTarget(over records' stories / limit)</code>. Every bucket appears, an empty one with n 0 and unchecked (builder's call: the record check reads a fixed bucket list). Update the <code>RecordTargets</code> doc comment.</li>
+      <li id="t3-s4"><input type="checkbox"> Fill <code>RecordTargets.overLimit</code> on a live build.
+        <aside data-kind="question"><strong>Question</strong> <code>recordTargets</code> has no panel options, so it cannot know eligibility; the value comes from <code>overLimitTargets(bonusRecords(recs.records, asOf))</code> at <code>calibrate.ts:340</code>, which this unit may not edit. Hold this step for <a href="#q-targets">open question 2</a>; until ruled, <code>recordTargets</code> keeps the contracts' empty list.</aside>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Run the whole file and see every existing target test still pass (the other targets keep their definitions).</li>
+      <li id="t3-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -am "feat(bonus-fit): over-limit share and ratio record targets"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: fitBonus, the fixture's model and bonusProblems</h2>
+    <p>Delivers row B1</p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/bonus.ts</code>, <code>pipeline/test/fzp-cal/bonus.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 1's <code>parseBonusLaw</code>, <code>roomOf</code>, <code>stacksOf</code>; Task 2's <code>bonusRecords</code>, <code>takeUpOf</code>, <code>TakeUpFit</code>; <code>targetWindow</code>; <code>CalInput</code>, <code>CalOutput</code> (<code>calibrate.ts:90, 119</code>, as contracts leaves them).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const FIXTURE_TAKE_UP_LABEL = "The fixture's take-up: 0 in one band (fixture-0 only)";
+export interface BonusDetail {
+  law: BonusLawFile;
+  fit: TakeUpFit;
+  records: BonusRecord[];
+  /** Task 5 fills it; null until then and on the fixture */
+  localProgramGain: number | null;
+}
+export function bonusModelOf(
+  law: BonusLawFile, records: readonly ChoiceRecord[], asOf: Day, cal: CalProfile
+): { model: BonusModel; detail: BonusDetail };
+export function fixtureBonus(law: BonusLawFile): BonusModel;
+export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function bonusProblems(out: CalOutput): string[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. <code>outWith(bonus)</code> is <code>{ calibration: { bonus } } as unknown as CalOutput</code>.
+        <pre><code data-lang="ts">it('fitBonus(undefined, …) returns undefined', () =&gt; {
+  expect(fitBonus(undefined, {} as CalInput, LIVE_CAL)).toBeUndefined();
+});
+it("the fixture's model has take-up 0 in one band for both cohorts", () =&gt; {
+  const m = fitBonus(committedLawJson, {} as CalInput, FIXTURE_CAL)!;
+  expect(m.takeUp).toEqual({
+    market: { upTo: [999999], share: [0] }, affordable: { upTo: [999999], share: [0] }
+  });
+  expect(m.provenance.takeUp.label).toBe(FIXTURE_TAKE_UP_LABEL);
+  expect(m.room).toEqual(roomOf(committedLaw).room);
+  expect(m.localProgramStacks).toBe(stacksOf(committedLaw).stacks);
+  expect(bonusProblems(outWith(m))).toEqual([]);
+});
+it('a live model from records is inside B1 and passes bonusProblems', () =&gt; {
+  const { model } = bonusModelOf(committedLaw, choiceRecsWithSomeOver, ASOF, LIVE_CAL);
+  expect(model.provenance.takeUp.tier).toBe(0);
+  expect(bonusProblems(outWith(model))).toEqual([]);
+});
+it('bonusProblems: a room above 4, a share above 1, edges not ending 999999', () =&gt; {
+  expect(bonusProblems(outWith(withRoom('A', 4.5)))).toHaveLength(1);
+  expect(bonusProblems(outWith(withShare(1.2)))).toHaveLength(1);
+  expect(bonusProblems(outWith(withEdges([9, 49])))).toHaveLength(1);
+});
+it('bonusProblems: a live take-up with no band above 0', () =&gt; {
+  expect(bonusProblems(outWith(liveAllZero))).toEqual([
+    expect.stringMatching(/no band above 0/)
+  ]);
+});
+it('bonusProblems: no bonus, no problem', () =&gt; {
+  expect(bonusProblems(outWith(undefined))).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus.test.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>bonusModelOf</code> (room and stacks from Task 1, take-up from <code>takeUpOf(bonusRecords(records, asOf), cal.sizeMinN, window)</code> with <code>window</code> the ISO days of <code>targetWindow(asOf)</code>) and <code>fixtureBonus</code> (room and stacks from the law, the zero take-up for both cohorts, take-up provenance tier 4 labelled <code>FIXTURE_TAKE_UP_LABEL</code>, method "fixed for fixture-0 so its forecasts are unchanged").</li>
+      <li id="t4-s4"><input type="checkbox"> Implement <code>fitBonus</code>: <code>raw === undefined</code> gives undefined; else <code>parseBonusLaw(raw)</code>; <code>cal.name === 'fixture'</code> gives <code>fixtureBonus</code> (builder's call: the profile already marks the fixture build, as <code>calibrate.ts:487</code> does); otherwise <code>bonusModelOf(law, records, input.asOf, cal).model</code>.
+        <aside data-kind="question"><strong>Question</strong> Where <code>records</code> come from is <a href="#q-records">open question 1</a> (and the detail's path, <a href="#q-detail">open question 3</a>). Implement against the ruled shape; the tests above call <code>bonusModelOf</code> directly so they hold either way. B1 is delivered once a live <code>calibrate.ts</code> call yields the fitted model.</aside>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Implement <code>bonusProblems(out)</code> over <code>out.calibration.bonus</code>: none when absent; one sentence each for a room outside [0, 4], a share outside [0, 1], <code>upTo</code> not strictly rising or not ending at 999999, <code>share</code> and <code>upTo</code> of unequal length; and, when the take-up's provenance label is not <code>FIXTURE_TAKE_UP_LABEL</code>, "bonus: the live take-up has no band above 0" when every share of the market cohort is 0 (builder's call: the label is the one fixture marker a <code>CalOutput</code> carries).</li>
+      <li id="t4-s6"><input type="checkbox"> Run the tests and see them pass. Run <code>npm run check</code> and expect no new errors.</li>
+      <li id="t4-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -am "feat(bonus-fit): fitBonus, the fixture's model and bonusProblems"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: bonusReport and the Local Program lot count</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/bonus.ts</code>, <code>pipeline/test/fzp-cal/bonus.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>BonusDetail</code> (Task 4), <code>ScenarioParcels</code> (<code>src/lib/data/scenario-codec.ts:44-73</code>: <code>localProgram</code>, <code>baseStories</code>, <code>envelopeStories</code>, <code>baseCap</code> with 0xFFFF as none, <code>existingUnits</code>), <code>CalInput.options</code> (one row per <code>parcels.bin</code> row, <code>calibrate.ts:96-97</code>), <code>mostHomes</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** E for Type V under 25 homes, A other V, B III, C Type I to 13 stories, D above. */
+export function basePrototypeId(type: BuildingType, homes: number, stories: number): PrototypeId;
+export function localProgramGain(
+  parcels: Pick&lt;ScenarioParcels, 'count' | 'localProgram' | 'baseStories' | 'envelopeStories'
+    | 'baseCap' | 'existingUnits'&gt;,
+  options: OptionTable,
+  room: Record&lt;PrototypeId, number&gt;
+): number;
+export function fiveYearShares(records: readonly BonusRecord[]):
+  { from: number; to: number; n: number; over: number; share: number }[];
+export function bonusReport(out: CalOutput): string[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('localProgramGain counts a Local Program lot whose bonus cap beats its envelope', () =&gt; {
+  // lot 0: base 4 stories 13 homes (E, room 0.538462 -&gt; cap 20), envelope 6 stories 18 homes
+  // lot 1: same base, envelope 8 stories 40 homes; lot 2: not Local Program
+  expect(localProgramGain(threeLots, table, room)).toBe(1);
+});
+it('fiveYearShares bands by the first record year', () =&gt; {
+  expect(fiveYearShares(recordsIn2016And2021).map((b) =&gt; [b.from, b.to])).toEqual([
+    [2015, 2019], [2020, 2024]
+  ]);
+});
+it('bonusReport prints the room, the finding with its quote, the bands and five-year shares', () =&gt; {
+  const lines = bonusReport(outWithDetail).join('\n');
+  expect(lines).toContain('Building over the limit');
+  expect(lines).toContain('0.333333');
+  expect(lines).toContain(committedLaw.localProgram?.quote ?? RESEARCH_NOTE);
+  expect(lines).toMatch(/\| 9 \|/);
+});
+it('bonusReport is empty without a bonus', () =&gt; {
+  expect(bonusReport(outWith(undefined))).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>basePrototypeId</code> with the B2 rule and the C anchor at <code>PROTOTYPES</code>' C stories (builder's call: this count is a report line; B2's engine function reads the frame's price step, which <code>fitBonus</code> does not have). Implement <code>localProgramGain</code>: per Local Program row, base option <code>mostHomes</code> at <code>allowedCount(options, i, baseStories[i])</code> with the base cap; the bonus cap <code>round(base × (1 + room[basePrototypeId(…)]))</code>; counted when it exceeds <code>topHomes</code> at <code>envelopeStories[i]</code> with no cap (Local Program rows have none, <code>calibrate.ts:132-136</code>). Fill <code>detail.localProgramGain</code> in <code>bonusModelOf</code>'s caller from <code>input.parcels</code> and <code>input.options</code>.</li>
+      <li id="t5-s4"><input type="checkbox"> Implement <code>fiveYearShares</code> (eligible records, bands 2015–2019, 2020–2024, …, only bands with records) and <code>bonusReport</code>: first line <code>## Building over the limit</code> (builder's call; drop it if contracts' <code>report.ts</code> writes the heading), then a room table by prototype and cohort with the room's tier; the Local Program finding, section and quote, or the tier 3 note; the Local Program lot count; a band table per cohort (<code>upTo</code>, n, over, share) and whether the affordable cohort takes the market's; the five-year table. Reads <code>out.calibration.bonus</code> and the detail per <a href="#q-detail">open question 3</a>.
+        <aside data-kind="question"><strong>Question</strong> The detail's path on <code>CalOutput</code>: <a href="#q-detail">open question 3</a>.</aside></li>
+      <li id="t5-s5"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t5-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -am "feat(bonus-fit): the report section on building over the limit"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Regenerate fixture-0 on the merged tree</h2>
+    <ul>
+      <li>Generated: <code>e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json</code></li>
+      <li>Modify: <code>pipeline/test/fzp-cal/bonus.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>parseCalibration</code> (<code>src/lib/timelapse/model.ts:1080</code>, which contracts teaches B1's ranges).</li>
+      <li>Produces: nothing new.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Merge the tree the conductor names into this branch (the package branch with <code>contracts</code> landed). Never hand-edit <code>fixture-0</code>.</li>
+      <li id="t6-s2"><input type="checkbox"> Write the failing test.
+        <pre><code data-lang="ts">it("fixture-0's bonus has take-up 0 and parses", () =&gt; {
+  const cal = parseCalibration(JSON.parse(readFileSync(
+    'e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json', 'utf8')));
+  expect(cal.bonus?.takeUp.market.share).toEqual([0]);
+  expect(cal.bonus?.takeUp.affordable.share).toEqual([0]);
+});</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Run it and see it fail (no <code>bonus</code> yet).</li>
+      <li id="t6-s4"><input type="checkbox"> Regenerate.
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden</code></pre>
+        <aside data-kind="question"><strong>Question</strong> This also rewrites <code>pipeline/test/fixtures/mini/golden/</code>: <a href="#q-golden">open question 4</a>.</aside>
+      </li>
+      <li id="t6-s5"><input type="checkbox"> Review the diff: <code>git diff --stat</code> shows only <code>calibration.json</code> (and, if ruled, the golden's <code>calibration.json</code> and <code>calibration-report.md</code>); the calibration gains <code>bonus</code> and nothing else moves. Any other file moving is a model input moving: stop and report.</li>
+      <li id="t6-s6"><input type="checkbox"> Run the test and the pipeline suite; both pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus.test.ts
+npm run test:pipeline</code></pre>
+      </li>
+      <li id="t6-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fzp-cal/bonus.test.ts
+git commit -m "chore(bonus-fit): regenerate fixture-0 with the fixture's bonus model"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>
