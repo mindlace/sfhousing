@@ -76,6 +76,33 @@ ruled: string;
 dataset: string;
 }
 
+export interface AuditProject {
+id: string;
+first: Day;
+homes: number;
+stories: number | null;
+type: BuildingType | null;
+kind: ProjectKind;
+funded: boolean;
+construction: Day | null;
+completed: Day | null;
+}
+
+export interface AuditRun {
+projects: AuditProject[];
+series: { net: number[]; funded: number[]; affordable: number[]; waiting: number[] };
+}
+
+export interface AuditRuns {
+dataset: string;
+asOf: Day;
+comparison: AuditRun;
+subjects: { subject: string; run: AuditRun }[];
+allOff: { subject: string; run: AuditRun }[];
+drops: Offender[];
+keptFalls: KeptFall[];
+}
+
 export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
 export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
 
@@ -86,6 +113,9 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
       <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
       <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
+      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>Net completed, funded and affordable homes and homes waiting for money, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
     <ul>
