@@ -250,7 +250,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li><code>scripts/lib/funding-checks.ts</code> and its spec.</li>
       <li>In the existing tests <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code>, the expectations that pin the federal level, the award rows or the best-year rule, set to this spec's values. No other expectation in them changes.</li>
       <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row).</li>
-      <li>Generated: <code>fixture-0</code>, the finance golden and the funded-events golden.</li>
+      <li>Generated: <code>fixture-0</code> and the funded golden, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>, with the world golden if it moves.</li>
     </ul>
   </section>
 
@@ -281,7 +281,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>
