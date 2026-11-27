@@ -1144,7 +1144,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>The hooks: a report hook's lines appear in the report, and a problems hook's sentence fails the build.</li>
       <li><code>openWorlds</code> with no world setting: every <code>run</code> of a document gives the world it gave, on the empty document and on a document with a policy in force.</li>
       <li>The largest funded size from <code>clocks.ts</code> equals what <code>apply.ts</code> computed, for every lot of the mini city.</li>
-      <li>Every existing test passes without a changed expectation, other than tests that print the calibration.</li>
+      <li>Every existing test passes without a changed expectation, with three kinds of exception, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds, such as <code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, or a <code>FeatureId</code> record in the model golden's inputs, where every key it had keeps its value; and a test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>.</li>
       <li>The world's and the funded goldens are regenerated and their event streams compared with the previous ones: identical.</li>
     </ul>
   </section>
