@@ -70,7 +70,7 @@ export function fitCostParts(raw: unknown): CostParts;</code></pre>
       <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
       <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
       <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
-      <li>A further part is present only when its provenance is tier 3 or better; its share is taken out of the part that held it.</li>
+      <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
       <li><code>soft-costs</code>' provenance says which elements it holds.</li>
       <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
       <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
@@ -195,7 +195,7 @@ policy: SimPolicy4;
         <li><code>fitCostParts</code> returns the parts in K1's order. For a prototype with rows <em>h</em>, <em>f</em>, <em>s</em> and sum <em>t</em>, the shares are 0.6<em>h</em>/<em>t</em>, 0.4<em>h</em>/<em>t</em>, <em>f</em>/<em>t</em> and <em>s</em>/<em>t</em>.</li>
         <li><code>materials</code> and <code>labour</code> are tier 2: an inference from the Controller's blend, labelled so. <code>city-fees</code> and <code>soft-costs</code> are tier 1.</li>
         <li><code>soft-costs</code>' provenance names what it holds: design and consultants, financing during construction, insurance and the developer's fee, none separated by the source.</li>
-        <li>No further part is written. The report lists the two candidates and why each fails: financing has only an inferred share of 5% to 6%; contractor overhead and profit has only the 1971 split.</li>
+        <li>No further part is written: none has an official San Francisco figure in the 2026 table, K1's test. The report lists the three candidates and why each fails: financing has only a share of 5% to 6% inferred from two studies of California prototypes; contractor overhead and profit has only the national split of 1971; insurance has an official figure, 5,000 a home, only in the Controller's 2023 review.</li>
         <li>The fixture build uses the same file and the same function.</li>
       </ul>
     </section>
