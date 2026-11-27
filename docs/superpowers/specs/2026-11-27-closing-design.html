@@ -953,7 +953,7 @@ editable: boolean
     <section id="sec-design-order">
       <h3>Order</h3>
       <ol>
-        <li>Branch after every other unit is merged. Regenerate <code>fixture-0</code> and the goldens on that tree and run the unit tests.</li>
+        <li>Branch after every other unit is merged. Regenerate on that tree, each with its documented command, <code>fixture-0</code>, the pipeline's mini golden, every golden (the world, funded, model, math, generator and manifest goldens) and the end-to-end map snapshots; read each diff against the units merged; and run the unit tests. A golden whose change no merged unit explains is reported with the unit that owns its generator.</li>
         <li>Label the live build's re-file candidates and commit the reviews.</li>
         <li>Build the dataset with <code>npm run pipeline -- build</code> and read the calibration report's new sections.</li>
         <li>Run the record check. It must exit 0.</li>
@@ -1053,7 +1053,7 @@ editable: boolean
       <li><code>docs/dev/</code>, <code>CLAUDE.md</code>.</li>
       <li><code>scripts/effect-audit-verdicts.ts</code>; <code>scripts/record-check-accepted.ts</code>; <code>pipeline/enrichment/refiles.json</code> (the reviews).</li>
       <li><code>e2e/</code> and the fixture amount where a journey moved.</li>
-      <li>Generated: <code>fixture-0</code>, the goldens.</li>
+      <li>Generated: <code>fixture-0</code>, the mini golden, every golden named in the design's write-set rules (the funded golden among them), and the end-to-end map snapshots.</li>
       <li>The dataset under <code>pipeline/out/</code>, uploaded, never committed.</li>
     </ul>
   </section>
