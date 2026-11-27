@@ -8,7 +8,7 @@
   <section id="sec-overview">
     <h2>Overview</h2>
     <p><strong>Goal:</strong> Make funded affordable output money-limited in the world engine: City grants pay the residual gap up to a ceiling, grants are required and loans optional, only full coverage awards an affordable application, unspent federal money lapses on its arrival dates, and an application that waits 24 months expires and applies again.</p>
-    <p><strong>Architecture:</strong> Pricing (<code>fundBundle</code>) gains the City tier's share-fill, the ceiling and the share held for required grants that are absent; it stays a pure function of the programme set. The award rule (<code>rules/funding.ts</code>) classifies each pool as required, waiting on a grant, or droppable, and judges the kept set by kind. The money track puts each month's lapse days on <code>FinanceFrame.lapses</code>; system 2 lapses before arrivals; system 2 also expires old rows first. A per-month <code>lapsed</code> series is filed beside <code>poolSeries</code> and carried through the view, the chunk log, reveal, the pool level and the money results.</p>
+    <p><strong>Architecture:</strong> Pricing (<code>fundBundle</code>) gains the City tier's share-fill, the ceiling and the share held for required grants that are absent; it stays a pure function of the programme set. The award rule (<code>rules/funding.ts</code>) classifies each pool as required, waiting on a grant, or droppable, and judges the kept set by kind. The money track puts each month's lapse days on <code>FinanceFrame.lapses</code>; system 2 lapses before arrivals; system 2 also expires old rows first. <code>poolSeries</code> files a required per-month <code>lapsed</code> series from the ledger's <code>lapse</code> events, carried through the view, the chunk log, reveal, the pool level and the money results.</p>
     <p><strong>Tech Stack:</strong> TypeScript, Svelte 5, Vitest (server and client projects), <code>tsx</code> for scripts.</p>
     <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-money-limited-design.html</code> (read from the package worktree <code>.claude/worktrees/sim-realism</code>), sections §sec-if-f1 (engine rules), §sec-design-p1, p2, p3, p4, p6, §sec-design-copy, §sec-design-expiry-measure, §sec-files (engine, page and expiry rows), §sec-tests. Contracts: <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> §sec-if-f1. Design: <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code>.</p>
     <aside data-kind="warning"><strong>Before Task 1</strong> Every task assumes the F1 shape from the <code>contracts</code> unit is merged into this branch: <code>Pool.lapse?: 'yearly'</code> typed and parsed in <code>src/lib/timelapse/types.ts</code> and <code>model.ts</code>; <code>CITY_GAP_CEILING: Sourced&lt;Dollars&gt;</code> (490,000) and <code>WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;</code> (24) in <code>src/lib/sim/finance/instruments.ts</code>; <code>MoneyLapse</code> in <code>src/lib/sim/world/score/types.ts</code>; <code>LedgerEventKind</code> with <code>'lapse'</code> and <code>WorldOptions.expiry?: boolean</code> in <code>src/lib/sim/world/types.ts</code>; <code>Prototype.costMultiple</code>. None is on this branch today (verified: <code>rg "CITY_GAP|WAIT_EXPIRY|lapse"</code> under <code>src/lib</code> finds none; <code>types.ts:8-14</code> still has the six-kind <code>LedgerEvent</code>, <code>types.ts:312-315</code> only <code>poolClosing</code>). If they are absent, stop and report; do not add them.</aside>
@@ -17,7 +17,7 @@
 
   <section id="sec-global-constraints">
     <h2>Global constraints</h2>
-    <p>Every task's requirements include this section. Project rules on top of the copied lists: Vitest runs with <code>expect.requireAssertions</code>, so every test calls <code>expect</code>; 2-space indent, single quotes, no trailing commas, 100 columns; Conventional Commits, each task committed with <code>git commit -m</code> (several <code>-m</code> for a body); no assistant attribution in any commit, comment or file; descriptive names, never Greek letters.</p>
+    <p>Every task's requirements include this section. Project rules on top of the copied lists: Vitest runs with <code>expect.requireAssertions</code>, so every test calls <code>expect</code>; 2-space indent, single quotes, no trailing commas, 100 columns; Conventional Commits, each task committed with <code>git commit -m</code> (several <code>-m</code> for a body); no assistant attribution in any commit, comment or file; descriptive names, never Greek letters. Existing tests (design §sec-write-sets): a test of code in this unit's write set is this unit's to edit, <code>src/lib/sim/finance/bundle.spec.ts</code> among them; any other existing test whose expectation pins a value this unit's own rules change (a price, an award, a preset's words) may be edited in that expectation only, set to what the spec produces, with nothing else in the file changed and no test removed or weakened; each task's report lists every expectation it set.</p>
     <section id="sec-gc-spec">
       <h3>From the money-limited spec (§sec-global-constraints), verbatim</h3>
           <ul>
@@ -165,7 +165,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li id="rf-2">Grouped serving assumes the award rule is monotone in size inside a group (<code>serve.ts:68-75</code>). Share-fill makes a City pool's ask depend on which other City pools are kept. Expectation: grouped serving still equals the direct scan on random finances with several short City pools. Test in Task 2 (the remedies run).</li>
       <li id="rf-3">A required programme that stops being offered for good (federal credits switched off, a closed state pool): every affordable application waits and cycles; the line must stay bounded by the expiry and never hold a row older than it at a month's end. Test in Task 5.</li>
       <li id="rf-4">A world resumed under an edited timeline that names a pool it has never seen, and a world cloned mid-run: the lapsed counter starts at 0 for the new pool and is kept by the clone. Test in Task 4.</li>
-      <li id="rf-5">Chunks and money rows built without <code>lapsed</code> (rows of a world without a lapsing pool, chunks already held by the page): they read as 0 in the view, reveal, the pool level and the results, and no "Lapsed" line shows. Tests in Tasks 6, 7 and 8.</li>
+      <li id="rf-5">A run with no lapsing pool (every dataset today): every <code>lapsed</code> entry is 0, the pool level and reveal are what they were, and no "Lapsed" line shows. Tests in Tasks 6, 7 and 8.</li>
       <li id="rf-6">The ceiling is dollars, not a share: at a price step with a cost multiple the uncovered cost rises and the ceiling binds sooner. Test in Task 1.</li>
     </ol>
   </section>
@@ -178,12 +178,12 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <tr><th scope="col">File</th><th scope="col">Task</th><th scope="col">Responsibility</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row"><code>src/lib/sim/finance/instruments.ts</code> and spec</th><td>1</td><td>Share-fill, the ceiling, the share held for absent required grants, <code>isCityTier</code>.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/finance/instruments.ts</code>, <code>instruments.spec.ts</code>, <code>bundle.spec.ts</code></th><td>1</td><td>Share-fill, the ceiling, the share held for absent required grants, <code>isCityTier</code>.</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/rules/funding.ts</code> and spec</th><td>2</td><td>Pool rules, required grants in the price, the award test by kind in <code>leaveOut</code>, <code>awardSet</code>, <code>awardPasses</code>.</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/policy/frame.ts</code> (<code>lapses</code> only), <code>policy/money.ts</code> and spec</th><td>3</td><td>A month's lapse days from the unscaled baseline pools.</td></tr>
         <tr><th scope="row"><code>funding/columns.ts</code>, <code>funding/pools.ts</code>, <code>funding/test/identities.ts</code> (lapsed term), new <code>funding/test/lapse-money.ts</code>, new <code>funding/lapse.spec.ts</code></th><td>4</td><td>The <code>lapsed</code> pool counter, the lapse in system 2, the ledger event and identity.</td></tr>
         <tr><th scope="row">New <code>funding/expiry.ts</code> and <code>funding/expiry.spec.ts</code>; <code>funding/columns.ts</code>, <code>funding/system.ts</code></th><td>5</td><td>The expiry rule, its count, the <code>expiry</code> option.</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/input/types.ts</code> (pool series <code>lapsed</code>), <code>score/types.ts</code>, <code>score/money.ts</code>, <code>score/view.ts</code>, specs, <code>score/test/money-identities.ts</code> (lapsed term)</th><td>6</td><td>The per-month <code>lapsed</code> series from the ledger to the view.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/input/types.ts</code> (pool series <code>lapsed</code>), <code>score/types.ts</code>, <code>score/money.ts</code>, <code>score/view.ts</code>, <code>score/finance.ts</code> (the <code>lapse</code> case of <code>poolSeries</code> only), specs; <code>score/test/money-identities.ts</code> and <code>score/test/oracles.ts</code> (lapse term and case); the <code>lapsed</code> key in the hand-built pool series of <code>src/lib/fzp/fixtures/</code>, <code>src/lib/timeline/test/fixtures.ts</code>, <code>chunk-log.ts</code>'s <code>zeroPool</code> and existing spec literals</th><td>6</td><td>The required per-month <code>lapsed</code> series from the ledger to the view.</td></tr>
         <tr><th scope="row"><code>src/lib/timeline/chunk-log.ts</code>, <code>reveal.ts</code>, <code>pool-level.ts</code> and specs</th><td>7</td><td>The series on the page; money left less lapsed.</td></tr>
         <tr><th scope="row"><code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code> and specs</th><td>8</td><td>The "Lapsed" line.</td></tr>
         <tr><th scope="row"><code>src/lib/sim-page/funding-presets.ts</code> and spec</th><td>9</td><td>Preset descriptions.</td></tr>
@@ -294,9 +294,9 @@ it('isCityTier holds for the four City kinds only', () => {
 //   S_city > 0: factor = gap / S_city (above or below 1); total += gap
 // coverage = total / U, certain = isCertain(coverage)</code></pre>
         Pricing reads no balance, so the price memo in <code>rules/funding.ts:139-174</code> stands. Update the doc comment of <code>fundBundle</code> to state P1.</li>
-      <li id="t1-s4"><input type="checkbox"> Run the file; then update only the existing expectations in <code>instruments.spec.ts</code> and <code>src/lib/sim/finance/bundle.spec.ts</code> that pinned a City-tier grant fitting below a gap it is now scaled up to (each such case's new value computed by the rule above, with a one-line comment naming P1). No other expectation changes.
+      <li id="t1-s4"><input type="checkbox"> Run the file; then update only the existing expectations in <code>instruments.spec.ts</code> and <code>src/lib/sim/finance/bundle.spec.ts</code> (this unit's by the design's write-set rule) that pinned a City-tier grant fitting below a gap it is now scaled up to (each such case's new value computed by the rule above, with a one-line comment naming P1). No other expectation changes.
         <pre><code data-lang="sh">npx vitest run src/lib/sim/finance/</code></pre>
-        Expected: PASS. <code>bundle.spec.ts</code> holds the worked bundles of this same <code>fundBundle</code> (<code>bundle.spec.ts:50</code>), so the plan reads it as a colocated spec of <code>instruments.ts</code> (see Open question 3).</li>
+        Expected: PASS. Any other existing test that pinned a price this rule changes (for example <code>src/lib/sim-page/funding-view.spec.ts</code>, which prices through <code>fundBundle</code>) is set to the new value in that expectation only; the task report lists each.</li>
       <li id="t1-s5"><input type="checkbox"> Commit
         <pre><code data-lang="sh">git add src/lib/sim/finance/instruments.ts src/lib/sim/finance/instruments.spec.ts src/lib/sim/finance/bundle.spec.ts
 git commit -m "feat(finance): City grants fill the residual gap up to the City ceiling"</code></pre>
@@ -308,7 +308,7 @@ git commit -m "feat(finance): City grants fill the residual gap up to the City c
     <h2>Task 2: The award rule: required grants, droppable pools, full coverage</h2>
     <p>Today the rule leaves out every programme of every short pool, in rounds, and awards a non-empty kept set whose level is above 0 (<code>rules/funding.ts:224-272</code>; the scan's mirror <code>awardPasses</code> at <code>:302-356</code>). P2 changes three things: some short pools keep the application waiting instead of being dropped; the price holds back the share of every required grant absent from the set, so the City never stands in for it; and an affordable kept set is awarded only at full coverage.</p>
     <aside data-kind="decision"><strong>Builder's call</strong> A pool is "baseline" when its id does not start <code>u-</code>: every added pool and programme id starts <code>u-</code> (enforced by <code>src/lib/sim/levers/finance.ts:76</code>, baseline ids refused there at <code>:90</code>), and <code>FinanceFrame</code> carries no other mark of origin. Reason: the frame's arrays (<code>policy/money.ts:36-48</code>) mix baseline and added ids, and <code>frame.ts</code> may gain only <code>lapses</code>.</aside>
-    <aside data-kind="decision"><strong>Plan's reading of "the City never stands in"</strong> (P2: "never dropped and the City never stands in for them"; "a set ... missing a required programme because that programme is not offered ... leaves part of the cost uncovered"): the required grants are the baseline (non-<code>u-</code>) grant programmes of reach <code>kind</code> on a required pool, offered or not; their shares that are absent from a set are passed to <code>fundBundle</code> as <code>requiredAbsentShare</code>. See Open question 2.</aside>
+    <aside data-kind="decision"><strong>Plan's reading of "the City never stands in"</strong> (P2: "never dropped and the City never stands in for them"; "a set ... missing a required programme because that programme is not offered ... leaves part of the cost uncovered"): the required grants are the baseline (non-<code>u-</code>) grant programmes of reach <code>kind</code> on a required pool, offered or not; their shares that are absent from a set are passed to <code>fundBundle</code> as <code>requiredAbsentShare</code>. See the open questions.</aside>
     <h3>Files</h3>
     <ul>
       <li>Modify: <code>src/lib/sim/world/rules/funding.ts:92-178</code> (index), <code>:224-356</code> (rule)</li>
@@ -390,12 +390,13 @@ it('an added City grant pool never turns an award into a wait', () => {
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/rules/funding.spec.ts</code></pre>
         Expected: FAIL (the new exports are missing; the federal-short and ceiling cases award).</li>
       <li id="t2-s3"><input type="checkbox"> Implement. In <code>financeIndexOf</code> fill <code>poolRule</code> by <code>poolRuleOf</code> (<code>u-</code> id: drops; federal or state: required; bank: waits on grant; City tier: drops), <code>progGrant</code> and <code>requiredGrants</code> (non-<code>u-</code> grant programmes of each reach on a required pool). In <code>price</code>, on a memo miss, pass <code>requiredAbsentShare</code> = the summed <code>share</code> of <code>requiredGrants[kind]</code> not in <code>set</code>. In <code>leaveOut</code>, after finding the round's short pools, set <code>waits</code> when one is required, or waits on grant and some programme of the set on it is a grant; stop there. <code>awardSet</code> returns null on <code>waits</code>, on an empty set, or when <code>!passesAward(kind, priced.coverage)</code>. <code>awardPasses</code> makes the same test inside its marking loop: finish the loop (it zeroes <code>passAsk</code>), then scan the set for a marked pool that is required or waits on a grant of the set, clear <code>passShort</code>, and return false on a hit; its last line becomes <code>passesAward(kind, ...)</code>.</li>
-      <li id="t2-s4"><input type="checkbox"> Run the rule's tests, then the funding directory. Rewrite only the expectations that pinned the 2026-11-25 rule (an affordable row awarded below full coverage, or a short state, federal or bank grant pool dropped with the award going ahead), such as <code>funding.spec.ts:161-260</code>'s "City short, bond 0.2: awarded on the federal, state and bond grants": each to what P1 and P2 give, with a one-line comment naming the rule. No other expectation changes.
+      <li id="t2-s4"><input type="checkbox"> Run the rule's tests, then the funding directory. Rewrite only the expectations that pinned the 2026-11-25 rule (an affordable row awarded below full coverage, or a short state, federal or bank grant pool dropped with the award going ahead), such as <code>funding.spec.ts:161-260</code>'s "City short, bond 0.2: awarded on the federal, state and bond grants": each to what P1 and P2 give, with a one-line comment naming the rule. An existing test elsewhere that pins an award or price these rules change (for example in <code>src/lib/sim/world/funding-hook.spec.ts</code>) is set to the new value in that expectation only. The task report lists every expectation set.
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/rules/funding.spec.ts
 npx vitest run src/lib/sim/world/funding/ --exclude "**/*.golden.*" --exclude "**/*.perf.*"</code></pre>
         Expected: PASS, <code>remedies.spec.ts</code> (grouped equals direct) and <code>funded.spec.ts</code> (identities on 200 random finances) included. The funded golden is stale until Task 11.</li>
       <li id="t2-s5"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add src/lib/sim/world/rules/funding.ts src/lib/sim/world/rules/funding.spec.ts src/lib/sim/world/funding/*.spec.ts
+        <pre><code data-lang="sh">git add src/lib/sim/world/rules/funding.ts src/lib/sim/world/rules/funding.spec.ts
+git add -u src/lib/sim
 git commit -m "feat(world): grants are required, loans optional, affordable awards need full coverage"</code></pre>
       </li>
     </ol>
@@ -599,7 +600,7 @@ it('switches off with expiry false', () => {
       <li id="t5-s3"><input type="checkbox"> Add <code>expiries</code> (0) to <code>FundLine</code> and <code>emptyLine</code>. Write <code>expiryMonth</code> and <code>expireRows</code>: for each row not <code>gone</code> with <code>expiryMonth(statics.asOf, line.month[i], line.applied[i]) &lt;= ctx.month</code>, a lot no longer free just leaves (as <code>policy.ts:68-70</code>); otherwise mark it <code>gone</code>, <code>setSpell(line, lot, line.kind[i], spell.k, ctx.firstDay - 1)</code> and count it in <code>expiries</code>. Bump <code>line.version</code> after the writes and call <code>planAgain(ctx, lots)</code>. Line order is month applied, then key (<code>joinLine</code>, <code>apply.ts:362</code>, appends a month's rows after every waiting row), so the scan may stop at the first live row whose month is above <code>ctx.month - WAIT_EXPIRY_MONTHS.value</code>. In <code>createFundingSystem</code>: <code>const expiry = opts.expiry !== false;</code> and the <code>moneyIn</code> hook runs <code>expireRows(ctx)</code> before <code>moneyIn(ctx)</code> when it is set.</li>
       <li id="t5-s4"><input type="checkbox"> Run the funding directory and the world directory's funding tests
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/funding/ src/lib/sim/world/funding-hook.spec.ts --exclude "**/*.golden.*" --exclude "**/*.perf.*"</code></pre>
-        Expected: PASS. A test whose world waits past 24 months and pinned the row as still waiting is the only kind of expectation that may change, each with a comment naming P4.</li>
+        Expected: PASS. A test whose world waits past 24 months and pinned the row as still waiting is set to what P4 gives, in that expectation only, and listed in the task report.</li>
       <li id="t5-s5"><input type="checkbox"> Commit
         <pre><code data-lang="sh">git add src/lib/sim/world/funding/expiry.ts src/lib/sim/world/funding/expiry.spec.ts src/lib/sim/world/funding/columns.ts src/lib/sim/world/funding/system.ts
 git commit -m "feat(world): a waiting application expires after 24 months" -m "Delivers row F1: the award rule, lapse, expiry and ceiling in the engine."</code></pre>
@@ -609,37 +610,57 @@ git commit -m "feat(world): a waiting application expires after 24 months" -m "D
 
   <section id="sec-task-6">
     <h2>Task 6: The lapsed series in the score</h2>
-    <p>The money rows come from <code>poolSeries</code> over the whole ledger (<code>score/money.ts:30-36</code>), which throws on a ledger event whose programme is null and is not <code>in</code> (<code>score/finance.ts:355-357</code>). That file is not this unit's, so <code>moneyRowsOf</code> files <code>lapse</code> events itself and hands <code>poolSeries</code> the rest.</p>
-    <aside data-kind="decision"><strong>Builder's call</strong> <code>lapsed</code> is optional in <code>TimelineScore['money']</code>'s pool series and in <code>MoneyRow</code>'s pools; absent reads as 0. Reason: <code>poolSeries</code> (<code>score/finance.ts:379-402</code>) and the page fixtures <code>src/lib/fzp/fixtures/money.ts</code> and <code>timeline-score.ts</code> build that type and are not writable here; it is also how <code>closed</code> and <code>shut</code> are typed (<code>score/types.ts:39-45</code>). The view always fills it.</aside>
+    <p><code>lapsed</code> is a required series of every pool in <code>TimelineScore['money']</code>, as F1's <code>MoneyLapse</code> declares (spec §sec-files). It is built where the other pool series are: <code>poolSeries</code> (<code>score/finance.ts:338-403</code>), which today throws on any ledger event whose programme is null and is not <code>in</code> (<code>:355-357</code>). This task adds the <code>lapse</code> case there and nothing else in that file (<code>bonus-engine</code> also writes it; the second to merge rebases). <code>score/money.ts</code> passes the whole ledger, <code>lapse</code> events included. Making the field required breaks every hand-built pool series at compile time, so this task also adds <code>lapsed</code> to each of them, and nothing else in those files.</p>
+    <p>Until this task lands, a ledger holding a <code>lapse</code> event (Task 4) would throw in score code; no test before it feeds a lapsing ledger to the score, and no dataset yet has a lapsing pool (the record unit adds it).</p>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>src/lib/sim/world/input/types.ts:187-200</code> (the pool series' <code>lapsed</code> only), <code>src/lib/sim/world/score/types.ts:27-46</code>, <code>score/money.ts</code>, <code>score/view.ts:24-53</code></li>
-      <li>Modify: <code>src/lib/sim/world/score/test/money-identities.ts</code> (the lapsed term only)</li>
-      <li>Test: <code>src/lib/sim/world/score/money.spec.ts</code>, <code>score/view.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/input/types.ts:187-200</code> (the pool series' <code>lapsed</code> only); <code>src/lib/sim/world/score/types.ts:27-46</code>; <code>score/money.ts:55-78</code>; <code>score/view.ts:24-53</code>; <code>score/finance.ts:321-403</code> (the <code>lapse</code> case of <code>poolSeries</code> only)</li>
+      <li>Modify (the lapsed term only): <code>src/lib/sim/world/score/test/money-identities.ts</code>; the <code>lapse</code> case of <code>src/lib/sim/world/score/test/oracles.ts</code></li>
+      <li>Modify (the <code>lapsed</code> key in each hand-built pool series, nothing else): <code>src/lib/fzp/fixtures/money.ts</code>, <code>src/lib/fzp/fixtures/timeline-score.ts</code>, <code>src/lib/timeline/test/fixtures.ts:72</code>, <code>src/lib/timeline/chunk-log.ts:66-79</code> (<code>zeroPool</code>), and the pool-series literals of the existing specs that hold them (at plan time <code>rg -l lostCredit</code> lists <code>src/lib/fzp/fixtures/timeline-score.spec.ts</code>, <code>src/lib/fzp/money-view.spec.ts</code>, <code>src/lib/fzp/MoneyResults.svelte.spec.ts</code>, <code>src/lib/sim/world/input/types.spec.ts:166</code>, <code>src/lib/sim/world/score/finance.spec.ts</code>, <code>score/money.spec.ts</code>, <code>score/view.spec.ts</code>, <code>src/lib/timeline/chunk-log.spec.ts</code>, <code>pool-level.spec.ts</code>, <code>SimDetails.svelte.spec.ts</code>; <code>npm run check</code> finds any other)</li>
+      <li>Test: <code>src/lib/sim/world/score/finance.spec.ts</code>, <code>score/money.spec.ts</code>, <code>score/view.spec.ts</code></li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: Task 4's <code>lapse</code> ledger events; <code>MoneyLapse</code> (contracts).</li>
+      <li>Consumes: Task 4's <code>lapse</code> ledger events and <code>lapsingMini</code>; <code>MoneyLapse</code> (contracts).</li>
       <li>Produces:
-        <pre><code data-lang="ts">// input/types.ts, each entry of TimelineScore['money'].pools:
-/** MoneyLapse: dollars lapsed in each month (not cumulative); absent reads as 0. */
-lapsed?: number[];
-// score/types.ts, MoneyRow['pools'][number]:
-/** Dollars lapsed in this month. A row without it reads as 0. */
-lapsed?: number;
-// MoneyView['pools'][number] always carries lapsed: number[] (one entry per row)</code></pre>
+        <pre><code data-lang="ts">// input/types.ts, each entry of TimelineScore['money'].pools gains MoneyLapse's field:
+/** Dollars lapsed in each month (not cumulative). */
+lapsed: number[];
+// score/types.ts, MoneyRow['pools'][number] (one month's entry of every per-month series):
+/** Dollars lapsed in this month. */
+lapsed: number;
+// poolSeries: a 'lapse' event (programme null) adds its dollars to its pool's lapsed[month]</code></pre>
       </li>
     </ul>
     <ol>
-      <li id="t6-s1"><input type="checkbox"> Write the failing tests: in <code>money.spec.ts</code>, on a <code>lapsingMini()</code> run fed through <code>feedFunded</code> (<code>score/test/feed.ts</code>), each pool row's <code>lapsed</code> equals the sum of its <code>lapse</code> events filed in that calendar month, and the other series equal <code>poolSeries</code> of the ledger without its <code>lapse</code> events; a ledger with no lapse gives <code>lapsed: 0</code> everywhere. In <code>view.spec.ts</code>, <code>viewOf</code> of two chunks gives <code>pools[q].lapsed</code> as the rows' values in order, and a row built without <code>lapsed</code> reads 0. Also call <code>checkMoneyIdentities</code> on the lapsing run with its ledger.</li>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// finance.spec.ts
+it('poolSeries files a lapse event in its pool's lapsed series, by month', () => {
+  // a hand-made ledger: 'in' 100 on month 0, 'lapse' 30 and 'lapse' 5 in month 2, 'lapse' 7
+  // in month 4, one pool
+  expect(series[0].lapsed).toEqual([0, 0, 35, 0, 7]);
+  expect(series[0].received).toEqual([100, 100, 100, 100, 100]); // other series unchanged
+});
+it('poolSeries gives lapsed zeros on a ledger without a lapse', () => {
+  expect(series.every((p) => p.lapsed.every((x) => x === 0))).toBe(true);
+});
+// money.spec.ts: a lapsingMini() run fed through feedFunded (score/test/feed.ts): each pool
+// row's lapsed is the sum of its lapse events in that calendar month;
+// checkMoneyIdentities(money, pools, { events: ledger, ... }) holds on it
+// view.spec.ts: viewOf of two chunks gives pools[q].lapsed as the rows' values in order</code></pre>
+      </li>
       <li id="t6-s2"><input type="checkbox"> Run them and see them fail
-        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/score/money.spec.ts src/lib/sim/world/score/view.spec.ts</code></pre></li>
-      <li id="t6-s3"><input type="checkbox"> Implement. In <code>moneyRowsOf</code> one pass over <code>feed.ledger</code> files each <code>lapse</code> event's dollars by pool and month index (<code>monthIndexer</code> of <code>score/targets.ts</code>, a day before the first month at index 0, a day past the horizon skipped); when any was found, <code>poolSeries</code> gets the ledger without them, else the ledger itself. Each pool entry gains <code>lapsed</code>. In <code>moneyViewOf</code> each pool gets <code>lapsed: []</code> and pushes <code>p.lapsed ?? 0</code>. In <code>money-identities.ts</code>, I4's available money subtracts the cumulative <code>lapsed</code> through month i (absent reads 0), and <code>ledgerSums</code> skips <code>lapse</code> events.</li>
-      <li id="t6-s4"><input type="checkbox"> Run the score directory
-        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/score/ --exclude "**/*.perf.*"</code></pre>
-        Expected: PASS. An expectation that holds a whole view's pool series with <code>toEqual</code> gains <code>lapsed</code> of zeros; no value that existed changes.</li>
-      <li id="t6-s5"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add src/lib/sim/world/input/types.ts src/lib/sim/world/score/types.ts src/lib/sim/world/score/money.ts src/lib/sim/world/score/view.ts src/lib/sim/world/score/test/money-identities.ts src/lib/sim/world/score/*.spec.ts
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/score/finance.spec.ts src/lib/sim/world/score/money.spec.ts src/lib/sim/world/score/view.spec.ts</code></pre></li>
+      <li id="t6-s3"><input type="checkbox"> Implement. In <code>poolSeries</code>, before the programme lookup, a <code>lapse</code> event (day not past the horizon) adds its dollars to a per-pool <code>Float64Array(n)</code> of lapsed dollars at its month index (a day before the first month at index 0), and the loop continues; each returned pool carries <code>lapsed</code> as that array's values, per month, not cumulative. Add the field to both types. <code>moneyRowsOf</code> copies <code>q.lapsed[i]</code> into each pool row; <code>moneyViewOf</code> gives each pool <code>lapsed: []</code> and pushes <code>p.lapsed</code>. In <code>money-identities.ts</code>, I4's available money subtracts the cumulative <code>lapsed</code> through month i, and <code>ledgerSums</code> skips <code>lapse</code> events. In <code>oracles.ts</code>, a ledger filed by the oracle's own code takes the same case (today <code>moneyOf</code> at <code>oracles.ts:246-256</code> calls <code>poolSeries</code>, so it inherits it; add a case wherever the oracle switches on ledger kinds itself, if any).</li>
+      <li id="t6-s4"><input type="checkbox"> Add <code>lapsed</code> to every hand-built pool series the compiler now flags: zeros of the series' length, or <code>0</code> in a month row, unless a test needs another value. Nothing else in those files changes.
+        <pre><code data-lang="sh">npm run check</code></pre>
+        Expected: 0 errors.</li>
+      <li id="t6-s5"><input type="checkbox"> Run the score, timeline and fzp directories
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/score/ src/lib/sim/world/input/ src/lib/timeline/ src/lib/fzp/ --exclude "**/*.perf.*"</code></pre>
+        Expected: PASS. An expectation that holds a whole pool series with <code>toEqual</code> gains <code>lapsed</code> of zeros; no value that existed changes. The task report lists each file given the key.</li>
+      <li id="t6-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/sim/world/input/types.ts src/lib/sim/world/score/ src/lib/fzp/fixtures/ src/lib/timeline/test/fixtures.ts src/lib/timeline/chunk-log.ts
+git add -u src/lib/fzp src/lib/timeline src/lib/sim/world/input
 git commit -m "feat(score): a lapsed series per pool and month"</code></pre>
       </li>
     </ol>
@@ -650,7 +671,7 @@ git commit -m "feat(score): a lapsed series per pool and month"</code></pre>
     <p>The chunk log pads missing pools with zero rows (<code>chunk-log.ts:66-79</code>), reveal compares the pool fields month by month (<code>reveal.ts:103-117</code>), and the pool level subtracts the money used (<code>pool-level.ts:58-65</code>). Money lapsed is gone for good, so the level's money left is also less the dollars lapsed through the month.</p>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>src/lib/timeline/chunk-log.ts:66-79</code>, <code>reveal.ts:103-117</code>, <code>pool-level.ts:32-67</code></li>
+      <li>Modify: <code>src/lib/timeline/reveal.ts:103-117</code>, <code>pool-level.ts:32-67</code> (<code>chunk-log.ts</code>'s <code>zeroPool</code> gained <code>lapsed</code> in Task 6)</li>
       <li>Test: <code>chunk-log.spec.ts</code>, <code>reveal.spec.ts</code>, <code>pool-level.spec.ts</code> beside them</li>
     </ul>
     <h3>Interfaces</h3>
@@ -665,18 +686,18 @@ it('reads money left less the dollars lapsed through the month', () => {
   // one pool, lifetime 100, nothing used, lapsed [0, 10, 0, 5]
   expect([...poolLevel(money, pools)]).toEqual([1, 0.9, 0.9, 0.85]);
 });
-it('reads a pool without lapsed as nothing lapsed', () => { /* the same money without it */ });
-// chunk-log.spec.ts: a chunk missing a pool pads it with lapsed 0
+it('reads lapsed zeros as before', () => { /* lapsed all 0: the level of today's formula */ });
+// chunk-log.spec.ts: a chunk missing a pool pads it with a zero row whose lapsed is 0
 // reveal.spec.ts: two views differing only in one pool's lapsed at month i change at i</code></pre>
       </li>
       <li id="t7-s2"><input type="checkbox"> Run them and see them fail
         <pre><code data-lang="sh">npx vitest run src/lib/timeline/pool-level.spec.ts src/lib/timeline/chunk-log.spec.ts src/lib/timeline/reveal.spec.ts</code></pre></li>
-      <li id="t7-s3"><input type="checkbox"> Implement: <code>zeroPool</code> sets <code>lapsed: 0</code>; <code>POOL_FIELDS</code> gains <code>'lapsed'</code> and <code>poolAt</code> reads <code>p?.[f]?.[i] ?? 0</code>; <code>poolLevel</code> keeps a running sum of <code>s.lapsed?.[i] ?? 0</code> per row and subtracts it.</li>
+      <li id="t7-s3"><input type="checkbox"> Implement: <code>POOL_FIELDS</code> gains <code>'lapsed'</code> (<code>zeroPool</code> already has it from Task 6); <code>poolLevel</code> keeps a running sum of <code>s.lapsed[i]</code> per row and subtracts it.</li>
       <li id="t7-s4"><input type="checkbox"> Run the timeline directory
         <pre><code data-lang="sh">npx vitest run src/lib/timeline/</code></pre>
         Expected: PASS.</li>
       <li id="t7-s5"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add src/lib/timeline/chunk-log.ts src/lib/timeline/reveal.ts src/lib/timeline/pool-level.ts src/lib/timeline/chunk-log.spec.ts src/lib/timeline/reveal.spec.ts src/lib/timeline/pool-level.spec.ts
+        <pre><code data-lang="sh">git add src/lib/timeline/reveal.ts src/lib/timeline/pool-level.ts src/lib/timeline/chunk-log.spec.ts src/lib/timeline/reveal.spec.ts src/lib/timeline/pool-level.spec.ts
 git commit -m "feat(timeline): lapsed money leaves a pool's level"</code></pre>
       </li>
     </ol>
@@ -709,14 +730,14 @@ it('sums each pool's lapsed dollars through the month', () => {
 it('lapsedLine shows only above 0', () => {
   expect(lapsedLine(at(3))).toBe(`Lapsed: ${formatDollars(3_000_000)}`);
   expect(lapsedLine(at(0))).toBeNull();
-  expect(lapsedLine(withoutLapsed)).toBeNull();
+  expect(lapsedLine(allZero)).toBeNull();
 });
 // MoneyResults.svelte.spec.ts: with details open, getByTestId('fzp-money-lapsed') reads
 // "Lapsed: …" at a month above 0, and is absent at a month of 0; expectNoA11yViolations holds</code></pre>
       </li>
       <li id="t8-s2"><input type="checkbox"> Run them and see them fail
         <pre><code data-lang="sh">npx vitest run src/lib/fzp/money-view.spec.ts src/lib/fzp/MoneyResults.svelte.spec.ts</code></pre></li>
-      <li id="t8-s3"><input type="checkbox"> Implement <code>lapsed</code> in <code>moneyAt</code> (sum of <code>p.lapsed?.[0..i]</code>, absent 0) and <code>lapsedLine</code>; in the Svelte file, after the table: <code>{#if lapsed}&lt;p class="tabular-nums" data-testid="fzp-money-lapsed"&gt;{lapsed}&lt;/p&gt;{/if}</code> with <code>const lapsed = $derived(m ? lapsedLine(m) : null)</code>.</li>
+      <li id="t8-s3"><input type="checkbox"> Implement <code>lapsed</code> in <code>moneyAt</code> (sum of <code>p.lapsed[0..i]</code>) and <code>lapsedLine</code>; in the Svelte file, after the table: <code>{#if lapsed}&lt;p class="tabular-nums" data-testid="fzp-money-lapsed"&gt;{lapsed}&lt;/p&gt;{/if}</code> with <code>const lapsed = $derived(m ? lapsedLine(m) : null)</code>.</li>
       <li id="t8-s4"><input type="checkbox"> Run the fzp directory
         <pre><code data-lang="sh">npx vitest run src/lib/fzp/</code></pre>
         Expected: PASS.</li>
@@ -760,11 +781,11 @@ git commit -m "feat(fzp): show lapsed money in the results"</code></pre>
       <li id="t9-s3"><input type="checkbox"> Replace the ten strings with the table's copy; leave <code>htf-2026</code>'s entry byte for byte.</li>
       <li id="t9-s4"><input type="checkbox"> Run the sim-page directory and the money e2e-free UI specs that print descriptions
         <pre><code data-lang="sh">npx vitest run src/lib/sim-page/ src/lib/timeline/</code></pre>
-        Expected: PASS once any test that quoted an old description quotes the new one (only those lines change).</li>
+        Expected: PASS once any test that quoted an old description quotes the new one (that expectation only).</li>
       <li id="t9-s5"><input type="checkbox"> Commit
         <pre><code data-lang="sh">git add src/lib/sim-page/funding-presets.ts src/lib/sim-page/funding-presets.spec.ts
 git commit -m "fix(sim-page): preset descriptions say what each preset is"</code></pre>
-        A changed test outside <code>funding-presets.spec.ts</code> that quoted an old description is an OPEN QUESTION (not in the file list): report it before editing.</li>
+        A test elsewhere that quoted an old description is set to the new words in that expectation only, added to this commit (<code>git add -u src/lib</code>) and listed in the task report.</li>
     </ol>
   </section>
 
@@ -834,9 +855,7 @@ git commit -m "test(world): regenerate the funded golden under the money-limited
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <ol>
-      <li id="oq-1"><strong>OPEN QUESTION</strong> <code>poolSeries</code> (<code>score/finance.ts:350-375</code>, <code>bonus-engine</code>'s file) throws on a <code>lapse</code> event (programme null), and so does the test oracle <code>score/test/oracles.ts:246-256</code>, neither writable here. The plan files <code>lapse</code> events in <code>score/money.ts</code> and hands <code>poolSeries</code> the rest, and no test feeds a lapsing ledger to the oracle. Recommendation: accept; <code>closing</code> may teach <code>poolSeries</code> the kind later.</li>
       <li id="oq-2"><strong>OPEN QUESTION</strong> P2's "the City never stands in" for required pools is read as: a baseline required grant of the kind absent from a set (not offered, below its <code>minHomes</code>, past its <code>to</code>, or its pool closed) leaves its share uncovered. A consequence: if the data ends a baseline state or federal grant programme by date, every affordable application waits and cycles from then on. Recommendation: accept; it is what "a project without credits does not close" says.</li>
-      <li id="oq-3"><strong>OPEN QUESTION</strong> Tasks 1, 2, 5 and 9 may meet an existing test outside the file list that pinned the old pricing, award rule or copy (the plan already reads <code>src/lib/sim/finance/bundle.spec.ts</code> as <code>fundBundle</code>'s colocated spec; others such as <code>src/lib/sim-page/funding-view.spec.ts</code>, <code>src/lib/sim/world/funding-hook.spec.ts</code>, or a timeline spec quoting a description). The plan stops and reports each rather than editing it. Recommendation: allow expectation-only edits in those specs, each naming the rule.</li>
       <li id="oq-4"><strong>OPEN QUESTION</strong> The funded golden test fails from Task 2 until Task 11 regenerates it (the coordinator's ruling puts regeneration in the final task). Downstream units branching from Task 5's commit would see it red. Recommendation: wait for this unit's merge, as the build graph says.</li>
     </ol>
   </section>
