@@ -111,7 +111,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
         <li>No cost, value or duration is fitted to the model's own output.</li>
         <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
         <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-        <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+        <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
         <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
         <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
         <li>A stored or published document that parsed before this package still parses and runs.</li>
