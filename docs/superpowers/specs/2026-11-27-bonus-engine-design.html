@@ -302,7 +302,8 @@ sizes?: RecordedSize[];
         <li><code>sizeIn</code> applies the same steps with the draw and cohort its callers pass.</li>
         <li>Under the affordable rule "most homes", a bonus affordable start takes the option above the limit with the most homes after the envelope's cap.</li>
         <li>The size's cache key gains whether the bonus was taken.</li>
-        <li>The largest size a funded lot can take is the envelope's cap when its attempt takes the bonus. That function sits beside <code>sizeIn</code>, from <code>contracts</code>.</li>
+        <li><code>largestFundedSize</code>, beside <code>sizeIn</code> from <code>contracts</code>, gives the most homes a size can have: the envelope's cap when a bonus model is present, <code>takesBonus</code> holds for its draw and cohort and the envelope is not null, else the most homes an in-limit option holds after the cap.</li>
+        <li>Its caller, the eligibility test, passes a draw of 0, so it reads the largest size any draw could give. It is an upper bound: it may skip the Local Program rule, which only removes the bonus, and it never returns less than a size <code>sizeIn</code> could give in the same view.</li>
       </ul>
     </section>
 
