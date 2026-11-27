@@ -838,6 +838,7 @@ export interface AuditProject {
 id: string;
 first: Day;
 homes: number;
+existing: number;
 stories: number | null;
 type: BuildingType | null;
 kind: ProjectKind;
@@ -871,13 +872,16 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
       <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
       <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
-      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
-      <dt><code>AuditRun.series</code></dt><dd>Net completed, funded and affordable homes and homes waiting for money, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+      <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
+      <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
       <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
     <ul>
       <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+      <li>A project's part of net completed homes at a month is minus <code>existing</code> from its construction day, then <code>homes</code> in all from its completion day. The parts of a run's projects sum to its <code>series.net</code> in every month, and a class's homes are its projects' parts in the plan less the comparison's.</li>
       <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
       <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
       <li><code>money-drop</code>: each drop the monotone report finds.</li>
@@ -947,7 +951,7 @@ editable: boolean
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>
@@ -1822,7 +1826,7 @@ return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day) + e.lagMonths));
         It reads <code>ELECTION_DAYS</code> at call time, so a test can replace it with <code>vi.mock</code>.</li>
       <li><code>openWorlds(dir, opts: { warn?: (msg: string) =&gt; void; world?: WorldSetting } = {})</code>: <code>input = applyOutlook(ds.loaded.fzp, opts.world)</code>, so an absent setting runs the dataset's default outlook; every run compiles on <code>{ ...ds.ctx(months), input }</code> and steps on <code>input === ds.loaded.fzp ? ds.statics : staticsOf(input)</code>. <code>Worlds.run(doc, opts?)</code> keeps the document as its argument. <code>main</code> passes no setting.</li>
       <li><code>fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[]</code> returns <code>[]</code>; <code>main</code> builds <code>lines = acceptMisses([...checkLines(checked, sim, inLimit), ...fundingCheckLines(run, worlds.cal)])</code> before <code>recordExit(lines)</code>. <code>funding-checks.ts</code> imports <code>WorldRun</code> and <code>CheckLine</code> with <code>import type</code>.</li>
-      <li><code>scripts/lib/effect-audit.ts</code>: every A1 type as the row gives it: <code>LotClass</code>, <code>EffectRow</code>, <code>FlagKind</code>, <code>Flag</code>, <code>Verdict</code>, <code>AuditProject</code>, <code>AuditRun</code>, <code>AuditRuns</code> (its <code>drops: Offender[]</code> imported with <code>import type</code> from <code>scripts/money-monotone.ts:36</code>, <code>keptFalls: KeptFall[]</code> from <code>src/lib/timelapse/types.ts</code>, <code>BuildingType</code> from <code>src/lib/sim/choice/types.ts</code>, <code>ProjectKind</code> and <code>Day</code> from the timelapse types); <code>auditOf</code> and <code>auditExit</code> throw <code>not implemented: &lt;name&gt;</code>; <code>scripts/effect-audit-verdicts.ts</code>: <code>VERDICTS: readonly Verdict[] = []</code>.</li>
+      <li><code>scripts/lib/effect-audit.ts</code>: every A1 type as the row gives it: <code>LotClass</code>, <code>EffectRow</code>, <code>FlagKind</code>, <code>Flag</code>, <code>Verdict</code>, <code>AuditProject</code> (with <code>existing: number</code>, the homes the project replaces, beside <code>homes</code>, its net addition once complete), <code>AuditRun</code> (whose <code>series</code> is the engine's own series as the page reads them, one value per model month), <code>AuditRuns</code> (its <code>drops: Offender[]</code> imported with <code>import type</code> from <code>scripts/money-monotone.ts:36</code>, <code>keptFalls: KeptFall[]</code> from <code>src/lib/timelapse/types.ts</code>, <code>BuildingType</code> from <code>src/lib/sim/choice/types.ts</code>, <code>ProjectKind</code> and <code>Day</code> from the timelapse types); <code>auditOf</code> and <code>auditExit</code> throw <code>not implemented: &lt;name&gt;</code>; <code>scripts/effect-audit-verdicts.ts</code>: <code>VERDICTS: readonly Verdict[] = []</code>.</li>
     </ul>
     <ol>
       <li id="t13-s1"><input type="checkbox"> Write the failing tests
@@ -1876,6 +1880,8 @@ it('ELECTION_DAYS lists no day yet, at tier 4 labelled invented', () =&gt; {
 // effect-audit.spec.ts
 it('auditOf and auditExit throw; VERDICTS is empty', () =&gt; {
   const run: AuditRun = { projects: [], series: { net: [], funded: [], affordable: [], waiting: [] } };
+  const p: AuditProject = { id: 'x', first: 0, homes: 10, existing: 2, stories: null, type: null, kind: 'market', funded: false, construction: null, completed: null };
+  expect(p.existing).toBe(2); // the row's field set type-checks
   const runs: AuditRuns = { dataset: 'fixture-0', asOf: 0, comparison: run, subjects: [], allOff: [], drops: [], keptFalls: [] };
   expect(() =&gt; auditOf(runs)).toThrow('not implemented: auditOf');
   expect(() =&gt; auditExit([], VERDICTS, 'fixture-0')).toThrow('not implemented: auditExit');
