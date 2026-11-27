@@ -392,7 +392,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
       <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
-      <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
+      <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
       <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
       <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
       <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
@@ -910,7 +910,7 @@ editable: boolean
           <tr><th scope="row"><code>refileCandidates</code>, <code>refileLinks</code></th><td><code>pipeline/project-records/refile.ts</code></td><td>Return no candidate and no link.</td></tr>
           <tr><th scope="row"><code>fundingCheckLines</code></th><td><code>scripts/lib/funding-checks.ts</code></td><td>Returns no line.</td></tr>
           <tr><th scope="row"><code>resolveOutlook</code>, <code>applyOutlook</code></th><td><code>src/lib/sim/world/input/outlook.ts</code></td><td>Identity for a setting that changes nothing; throw for one that does.</td></tr>
-          <tr><th scope="row"><code>residualPath</code></th><td><code>src/lib/sim/world/input/market.ts</code></td><td>Returns today's one step.</td></tr>
+          <tr><th scope="row"><code>residualPath</code></th><td><code>src/lib/sim/world/input/market.ts</code></td><td>Returns today's one step, on the dataset date.</td></tr>
           <tr><th scope="row"><code>parseWorldSetting</code>, <code>reconcileWorldSetting</code></th><td><code>src/lib/timeline/world-setting.ts</code></td><td>Throw.</td></tr>
           <tr><th scope="row"><code>outlookViewOf</code></th><td><code>src/lib/timeline/outlook-view.ts</code></td><td>Throws.</td></tr>
           <tr><th scope="row"><code>bonusEnvelope</code>, <code>takesBonus</code></th><td><code>src/lib/sim/choice/bonus.ts</code></td><td>Throw.</td></tr>
