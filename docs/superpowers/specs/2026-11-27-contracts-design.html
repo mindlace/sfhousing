@@ -1006,6 +1006,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>A problems hook returns one sentence per broken rule. <code>invariants.ts</code> fails the build when any hook returns a sentence.</li>
         <li>Every hook returns an empty list here.</li>
         <li><code>CalOutput</code> carries each new fit's result, so a hook reads what its fit wrote.</li>
+        <li>For the funding dates it carries two fields: <code>fundingDates: Record&lt;string, SourceDates&gt;</code>, what <code>fundingDatesOf</code> returned, and <code>fundingBounds: Record&lt;string, Bound&gt;</code>, each live source's bound as the funding data gives it, by source id. <code>fundingDatesReport</code> and <code>fundingDatesProblems</code> read both.</li>
       </ul>
     </section>
 
@@ -1102,6 +1103,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>boundInflows</code> is complete here: a yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date; a finite total is paid on the same dates; an opening amount above 0 is one inflow on the dataset date and does not reduce a total.</li>
         <li>Its caller takes each source's <code>arrives</code> and opening dollars from <code>fundingDatesOf</code>, and for a source with no entry passes the dataset date's month and day and 0.</li>
         <li>With no funding-dates file every source has no entry, and every inflow is today's.</li>
+        <li>The pools' inflow provenance in <code>pipeline/lib/fzp-cal/funding.ts</code> states this rule: each source's first inflow is on its arrival date on or after the dataset date, then yearly on that date, and an opening amount arrives on the dataset date.</li>
       </ul>
     </section>
 
