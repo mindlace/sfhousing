@@ -17,6 +17,11 @@ export interface Prototype {
   homes: number;
   costPerHome: Dollars;
   shortfallPerHome: Dollars;
+  /**
+   * How many times the shipped cost this prototype's step prices its option; absent at the
+   * shipped step. An affordable home's cost and uncovered cost follow it.
+   */
+  costMultiple?: number;
   provenance: Provenance;
 }
 export type PrototypeId = Prototype['id'];
@@ -150,11 +155,14 @@ export function uncoveredPerHome(kind: ProjectKind, p: Prototype): Dollars {
   checkKind(kind);
   return kind === 'market'
     ? Math.max(0, p.shortfallPerHome + LAND_PER_HOME.value)
-    : AFFORDABLE.value.costPerHome - AFFORDABLE.value.ownPerHome;
+    : costPerHome('affordable', p) - AFFORDABLE.value.ownPerHome;
 }
 
-/** Total cost per home, excluding land for market homes; the prototype is ignored for affordable. */
+/**
+ * Total cost per home, excluding land for market homes; for affordable, the average scaled by the
+ * prototype's cost multiple (1 when it has none).
+ */
 export function costPerHome(kind: ProjectKind, p: Prototype): Dollars {
   checkKind(kind);
-  return kind === 'market' ? p.costPerHome : AFFORDABLE.value.costPerHome;
+  return kind === 'market' ? p.costPerHome : AFFORDABLE.value.costPerHome * (p.costMultiple ?? 1);
 }
