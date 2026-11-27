@@ -236,7 +236,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li><code>city.total</code> is the City's recorded FY2024-25 spending: the schema checks that it equals the sum of the sources without a schedule.</li>
         <li>The calibration's implied homes a year (<code>baselineFunding.check</code>) is taken over the pools with a programme and money in their first year; a pool whose first money arrives later, as this source's does, is left out of it.</li>
         <li>Its entry in <code>funding-dates.json</code> arrives on 1 July and ends on that date, citing the measure.</li>
-        <li>The <code>htf-2026</code> preset stays unavailable, and its reason reads "In current law (Proposition C, 2026)", so the measure is never counted twice.</li>
+        <li>The <code>htf-2026</code> preset stays unavailable, and its reason reads "In current law (Proposition C, 2026)", so the measure is never counted twice. Its description says what the measure is and nothing about certification.</li>
+        <li>The pipeline's hand-kept mini fixture, <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>, carries a twin of <code>city-housing-trust-fund-2026</code> with a schedule, so the fixture keeps the live file's source ids and kinds.</li>
         <li>If the record shows the measure failed or was not on the ballot, none of this section applies and the report says so.</li>
       </ul>
     </section>
@@ -291,7 +292,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <ul>
       <li>New: <code>pipeline/enrichment/funding-dates.json</code>. Its schema file exists from <code>contracts</code> with the types; this unit adds the validation.</li>
       <li>The <code>bound</code> of each source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it, and the <code>city-housing-trust-fund-2026</code> source; nothing else in that file.</li>
-      <li>The <code>schedule</code> field of a City source: its validation and the City total's sum over the sources without a schedule in <code>pipeline/enrichment/funding-schema.ts</code>, and its compile into inflows beside <code>boundInflows</code>' caller, the City weights over every City source and the implied check's pools in <code>pipeline/lib/fzp-cal/funding.ts</code>; the <code>htf-2026</code> preset's unavailable reason in <code>src/lib/sim-page/funding-presets.ts</code>.</li>
+      <li>The <code>schedule</code> field of a City source: its validation and the City total's sum over the sources without a schedule in <code>pipeline/enrichment/funding-schema.ts</code>, and its compile into inflows beside <code>boundInflows</code>' caller, the City weights over every City source and the implied check's pools in <code>pipeline/lib/fzp-cal/funding.ts</code>; the <code>htf-2026</code> preset's unavailable reason and description in <code>src/lib/sim-page/funding-presets.ts</code>; the twin of <code>city-housing-trust-fund-2026</code> in <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>. Both files are written first by <code>money-limited</code>, and this unit's lines go on top.</li>
       <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
       <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>) and its spec, where this unit's tests of start months go.</li>
       <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>

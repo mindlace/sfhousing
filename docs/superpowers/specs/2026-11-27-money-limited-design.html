@@ -249,7 +249,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook. In <code>funding.json</code> this unit writes the federal level, the award rows and the federal pool's lapse; a source's <code>bound</code> is <code>funding-dates</code>' to correct where its law contradicts it. Neither unit reformats the file, and the one that merges second rebases on the first.</li>
       <li><code>scripts/lib/funding-checks.ts</code> and its spec.</li>
       <li>In the existing tests <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code>, the expectations that pin the federal level, the award rows or the best-year rule, set to this spec's values. No other expectation in them changes.</li>
-      <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row).</li>
+      <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions, but the <code>htf-2026</code> preset's, which is <code>funding-dates</code>'), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row).</li>
       <li>Generated: <code>fixture-0</code> and the funded golden, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>, with the world golden if it moves.</li>
     </ul>
   </section>
