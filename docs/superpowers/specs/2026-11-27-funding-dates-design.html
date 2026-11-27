@@ -257,7 +257,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li><code>EARLIEST</code> in <code>src/lib/sim-page/funding-sources.ts</code> holds those six entries, each lag with its provenance.</li>
         <li>If the bond summary does not give the three sale dates, the housing bond's lag is 12, tier 4, labelled invented.</li>
         <li><code>ELECTION_DAYS</code> holds the scheduled statewide election days from the dataset year through 2040, read from the Elections Code sections that set them and cited. The unit reads the code; it does not compute a day from a rule of its own.</li>
-        <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it.</li>
+        <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it. Each <code>EARLIEST</code> entry whose <code>after</code> is not <code>now</code> folds this rule into its one <code>provenance</code>: the label names both the lag's source and the six-month rule's, and the tier is the worse of the two.</li>
         <li>Every preset with no entry, the free measures included, starts at once.</li>
         <li><code>presetStartMonth</code> is in place from <code>contracts</code> and reads these two values.</li>
       </ul>
@@ -269,7 +269,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>When a round offers a money policy, its span starts on the first day of <code>presetStartMonth</code> and has no end. The money inside it is dated from that day by the existing rule for a moved measure.</li>
         <li>A policy already in a saved game keeps the span it has.</li>
         <li>The reach check and every script that builds the catalogue's documents get the same start, because they build them with the game's own function.</li>
-        <li>On the page, adding a preset by hand starts it in the month the player is at, as today. The add menu shows each preset's earliest month as one short line, "Earliest: Jul 2028".</li>
+        <li>On the page, adding a preset by hand starts it in the month the player is at, as today. The add menu shows a dated preset's earliest month as one short line, "Earliest: Jul 2028": the calendar month holding the event's day plus the lag, when its money could first arrive. A preset that starts at once shows no line.</li>
+        <li><code>scripts/money-monotone.ts</code> keeps adding every preset from month 1: it compares money with money from a common start, and is not a catalogue document.</li>
         <li>In a game's rounds a fixed money policy's bar starts at its month; nothing else about its row changes.</li>
         <li>Zoning and permitting policies still start in month 1.</li>
       </ul>
