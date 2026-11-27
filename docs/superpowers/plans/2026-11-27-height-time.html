@@ -65,7 +65,7 @@
       <li>Modify: <code>pipeline/test/height-time.test.ts</code> (its test).</li>
       <li>Generated in task 4 only, on the merged tree: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, and the world and funded event goldens if they move.</li>
     </ul>
-    <aside data-kind="question"><strong>Open question</strong> <code>height-time-2</code> (what a pooled estimate that never reaches 0.5 ships; holds one step of task 2) is filed with the conductor.</aside>
+
   </section>
 
   <section id="sec-task-1">
@@ -125,6 +125,7 @@ git commit -m "feat(height-time): Kaplan-Meier median with unfinished spells"</c
     <p><strong>Interfaces:</strong></p>
     <ul>
       <li>Consumes: <code>survivalMedian</code>, <code>spellsByBand</code>, <code>TimedSpell</code> (task 1).</li>
+      <li>Consumes: nothing held; question <code>height-time-2</code> is ruled.</li>
       <li>Produces: <code>export interface HeightBandFit { upTo: number; stage: 'permitIssued' | 'construction'; completed: number; unfinished: number; completedMedianMonths: number | null; fittedMedianMonths: number | null }</code>, one per edge of <code>HEIGHT_BANDS</code> and stage, before merging, months rounded to 2 places.</li>
       <li>Produces: <code>export interface HeightTimeDiagnostics { bands: HeightBandFit[]; merged: HeightBandFit[] }</code>: <code>bands</code> the raw bands, <code>merged</code> the shipped bands after merging (<code>upTo</code> the merged group's upper edge), each per stage.</li>
       <li>Produces: <code>export function heightTimeDiagnostics(model: HeightTimeModel): HeightTimeDiagnostics | undefined</code>, a lookup in a module-level <code>WeakMap&lt;HeightTimeModel, HeightTimeDiagnostics&gt;</code> keyed by the model object. <code>fitHeightTime</code> records its figures there for the model it returns, on every path including both fallbacks. <code>fitHeightTime</code>'s signature and return shape are unchanged; <code>filedToIssued</code> stays on completed spells (the permit-filed stage is out of scope).</li>
@@ -145,7 +146,12 @@ git commit -m "feat(height-time): Kaplan-Meier median with unfinished spells"</c
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/height-time.test.ts</code></pre>
       </li>
       <li id="t2-s3"><input type="checkbox"> Change <code>fitHeightTime</code>: select with <code>spellsByBand</code> for <code>permitIssued</code> and <code>construction</code>. The merge keeps its loop and both rules, counting completed spells (<code>done</code>), and a member set also fails when <code>survivalMedian</code> of its spells is <code>null</code> in either stage. Multipliers are the group's fitted median over the pooled fitted median (6 places; multiplier 1 when the pooled is 0); <code>constructionMonths</code> the group's fitted construction median in months (4 places). One step from <code>asOf</code>. The provenance says the medians count unfinished spells (open, exited and purge-censored) by Kaplan-Meier, and lists each shipped band's completed and unfinished counts per stage. Record <code>{ bands, merged }</code> with <code>heightTimeDiagnostics</code>'s map for the returned model.</li>
-      <li id="t2-s4"><input type="checkbox"> <strong>Held on question <code>height-time-2</code>.</strong> When a stage's pooled fitted median is <code>null</code>: implement what the ruling says, with its test (<code>it('gives one band at multiplier 1 when the pooled estimate never reaches 0.5')</code>, asserting <code>upTo: [999]</code> and <code>permitIssued: [1]</code>, <code>construction: [1]</code>, plus the ruled <code>constructionMonths</code> and tier). The no-completed-spell fallback stays as it is.</li>
+      <li id="t2-s4"><input type="checkbox"> The pooled fallback (§sec-design-median). When either stage's pooled fitted median is <code>null</code>, the model has one band (<code>upTo: [999]</code>), multiplier 1 in both stages. Its <code>constructionMonths</code> is the pooled fitted construction median in months (4 places) when that exists, else 0 with tier 4 provenance labelled invented; the completed-only median is never used for it. The fallback when every band is thin keeps its rule (one band, multiplier 1) with its months likewise the pooled fitted construction median. Tests:
+        <ul>
+          <li><code>it('gives one band at multiplier 1 when the permit stage never reaches 0.5')</code>: permitIssued spells nine completed and eleven unfinished, construction fitting; <code>upTo: [999]</code>, both multipliers <code>[1]</code>, <code>constructionMonths</code> the pooled fitted construction median in months, tier 0.</li>
+          <li><code>it('gives 0 months at tier 4 when construction never reaches 0.5')</code>: construction nine completed and eleven unfinished; <code>upTo: [999]</code>, multipliers <code>[1]</code>, <code>constructionMonths: [0]</code>, provenance tier 4 and its label contains <code>invented</code>.</li>
+        </ul>
+      </li>
       <li id="t2-s5"><input type="checkbox"> Run the file and the calibration tests that call the fit
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/height-time.test.ts pipeline/test/choice-fit.test.ts pipeline/test/building-records.test.ts</code></pre>
         Expected: PASS.</li>
