@@ -281,7 +281,7 @@
         <li>For the three features a policy or an outlook moves (room over what stands, stories over what stands, value over cost), neighbouring bins whose coefficients fall as the feature rises are pooled, unless the fall is more than two standard errors of the difference. A fall that is kept is recorded for the audit.</li>
         <li>Today's residual is the log of observed over implied starts in the last three panel years, against this model.</li>
         <li>The residual's persistence is the least-squares slope through the origin of each panel year's residual on the year before's. Unless an outlook says otherwise, the residual fades by that factor each year, in at most ten steps, to zero.</li>
-        <li>The funding slope is the fitted gain in start odds when public money covers the typical uncovered share of cost, divided by that share. A slope of zero or less fails the build.</li>
+        <li>The funding slope is the fitted gain in start odds when public money covers the typical uncovered share of cost, divided by that share. It ships as fitted, whatever its sign: neighbouring falls in value over cost are pooled unless the records support them, so a slope of zero comes only from a response the records cannot tell from flat, and a negative one only from a kept fall, which the effect audit flags. A slope of zero or less is printed in the calibration report beside the Controller's cost coefficient, and the build goes on. Nothing is tuned to make it positive.</li>
       </ol>
       <p>At run time a frame reads two steps: the building is chosen at the month's own prices, and the start odds at the prices of the month less the lag.</p>
     </section>
@@ -820,7 +820,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
         <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
         <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
         <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
-        <li>A slope of 0 or less is a calibration error naming the fit.</li>
+        <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
         <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
         <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
         <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>

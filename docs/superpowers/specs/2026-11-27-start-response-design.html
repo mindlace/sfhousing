@@ -169,7 +169,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
       <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
       <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
-      <li>A slope of 0 or less is a calibration error naming the fit.</li>
+      <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
       <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
       <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
       <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>
@@ -250,7 +250,8 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
         <li>For each, the fitted gain is the model's log-odds with its cost lowered by that share, less its log-odds as it is. Lowering cost by a share <em>s</em> multiplies <code>valueOverCost</code> by 1 ÷ (1 − <em>s</em>).</li>
         <li><code>slope.perCostShare</code> is the mean gain over the typical uncovered share.</li>
         <li><code>crossChecks.fromResidual</code> is minus today's private level over the typical uncovered share. The two Controller cross-checks keep their formulas.</li>
-        <li>A slope of 0 or less throws a <code>CalibrationError</code> that prints the <code>valueOverCost</code> bins.</li>
+        <li>The slope ships as fitted, whatever its sign. Reason: the pooling rule already removes any fall in <code>valueOverCost</code> the records do not support, so a slope of 0 is a response the records cannot tell from flat, and a negative one rests on a kept fall, which the effect audit flags for a verdict.</li>
+        <li>For a slope of 0 or less, <code>marketReportExtra</code> prints one line saying so, with the <code>valueOverCost</code> bins, their coefficients and standard errors, and the Controller's cost coefficient beside it. The build goes on.</li>
         <li><code>marketReportExtra</code> gives the correlation of <code>valueOverCost</code> with the slope's cost share, says the slope is read from that term, and prints the persistence with its standard error.</li>
         <li>The report's lines on the margin's correlation with the slope are removed with the margin feature.</li>
       </ul>
@@ -285,7 +286,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>Lags: on a synthetic panel generated with a 12-month lag, the fit at 12 ships.</li>
       <li>Persistence: a residual series that halves each year gives 0.5; a constant one gives 1; one that alternates in sign gives 0; four year pairs give 1 at tier 4.</li>
       <li><code>residualPath</code>: persistence 0.5 gives yearly steps reaching 0 in year 4; 0.9 gives ten steps over 22 years; 1 gives one step; every step is a model month's first day and ascending.</li>
-      <li>The slope: positive on a model whose <code>valueOverCost</code> coefficients rise; the error on one whose coefficients are flat.</li>
+      <li>The slope: positive on a model whose <code>valueOverCost</code> coefficients rise; 0 on one whose coefficients are flat, which builds and prints the report line; negative on one with a kept fall, which builds.</li>
       <li><code>initiationProblems</code> returns a sentence for a start model with a <code>choiceMargin</code> term and none for the shipped fit.</li>
       <li>A calibration with a <code>choiceMargin</code> term and no lag still parses and runs.</li>
       <li>The panel: a roll year after the index's last year holds the last year's prices.</li>
