@@ -849,7 +849,12 @@ export interface Calibration {
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+  raw: unknown,
+  input: CalInput,
+  cal: CalProfile,
+  records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -869,13 +874,16 @@ export interface OverLimitTarget {
 export interface RecordTargets {
   // every key it has today, then:
   overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
       <dl>
         <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
         <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
         <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
         <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
         <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+        <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
         <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
         <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
       </dl>
@@ -884,7 +892,7 @@ export interface RecordTargets {
         <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
         <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
         <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-        <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+        <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
         <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
         <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
         <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -893,6 +901,7 @@ export interface RecordTargets {
         <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
         <li>The fixture build writes a fixed model labelled as the fixture's.</li>
         <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+        <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
       </ul>
     </section>
 
@@ -924,6 +933,21 @@ export const P = {
 } as const;
 
 // src/lib/sim/world/funding/clocks.ts
+export interface SizeBonus {
+  u: number;
+  cohort: BonusCohort;
+  model: BonusModel | undefined;
+  open: boolean;
+}
+
+export function bonusArgOf(
+  frame: PolicyFrame,
+  statics: Statics,
+  lot: number,
+  u: number,
+  cohort: BonusCohort
+): SizeBonus;
+
 export function sizeIn(
   view: ZoningView,
   step: number | undefined,
@@ -931,7 +955,7 @@ export function sizeIn(
   existing: number,
   uS: number,
   rule: ChoiceRule,
-  bonus: { u: number; cohort: BonusCohort }
+  bonus: SizeBonus
 ): Size | null;
 
 // src/lib/sim/world/input/types.ts
@@ -949,7 +973,8 @@ export type ProjectCard = {
         <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
         <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
         <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
-        <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
+        <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
+        <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
       </dl>
       <ul>
         <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
@@ -1363,8 +1388,8 @@ export function outlookViewOf(
       <li><code>presetStartMonth</code> is complete: its inputs are data the funding-dates unit fills.</li>
       <li><code>fitStartResponse</code> is today's single fit at the shipped prices, with a lag of 0 and no kept fall, and <code>marketModel</code> returns a persistence of 1.</li>
       <li><code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code> and <code>invariants.ts</code> are wired once: each new fit, report section and invariant is one call into its owner's file, so no later unit edits them.</li>
-      <li>The shared seams are complete here and change nothing while their inputs are neutral: <code>oddsStepOf</code> and the frame's <code>oddsStep</code>, <code>columns</code> with its call in the compiler and its readers, the <code>P.BONUS</code> draw passed to <code>sizeIn</code>, <code>costMultiple</code>, <code>boundInflows</code> with arrival dates and openings, the client's <code>world</code> argument, and the reviews passed to <code>deriveProjects</code>.</li>
-      <li>Three more seams, each inert here: the largest size a funded lot can take is computed beside <code>sizeIn</code> and takes the same bonus argument; the record check's world builder takes a policy document and a world setting and builds its input through <code>applyOutlook</code>; the calibration step passes the awards transcription to <code>fundingRecord</code> when the file exists.</li>
+      <li>The shared seams are complete here and change nothing while their inputs are neutral: <code>oddsStepOf</code> and the frame's <code>oddsStep</code>, <code>columns</code> with its call in the compiler and its readers, the bonus argument <code>bonusArgOf</code> builds for <code>sizeIn</code>, with the <code>P.BONUS</code> draw, <code>costMultiple</code>, <code>boundInflows</code> with arrival dates and openings, the client's <code>world</code> argument, and the reviews passed to <code>deriveProjects</code>.</li>
+      <li>Three more seams, each inert here: the largest size a funded lot can take is computed beside <code>sizeIn</code> and takes the same bonus argument; the record check's world builder takes a world setting and builds the input its runs step on through <code>applyOutlook</code>, each run taking its policy document as it does; the calibration step passes the awards transcription to <code>fundingRecord</code> when the file exists.</li>
       <li><code>parseCalibration</code> validates the choice model, the height-time model and every new key.</li>
       <li>The funded-size cache is keyed by the choice context.</li>
       <li>Each stub has a test that pins its neutral value or its throw.</li>
@@ -1386,7 +1411,7 @@ export function outlookViewOf(
         <tr><th scope="row"><code>height-time</code></th><td><code>pipeline/lib/fzp-cal/height-time.ts</code>.</td></tr>
         <tr><th scope="row"><code>refile-links</code></th><td><code>pipeline/project-records/refile.ts</code>, <code>derive.ts</code>, <code>supersede.ts</code>, <code>inflight.ts</code>, <code>assemble.ts</code>; <code>pipeline/enrichment/refiles.json</code> (empty) and <code>refiles-schema.ts</code>; the generated data-quality section of <code>docs/dev/pipeline.md</code>; the <code>refiles</code> command in <code>pipeline/cli.ts</code>; <code>pipeline/lib/quality-rules/</code>; <code>pipeline/lib/fzp-cal/revision.ts</code>.</td></tr>
         <tr><th scope="row"><code>bonus-fit</code></th><td><code>pipeline/lib/fzp-cal/bonus.ts</code>; <code>pipeline/enrichment/bonus-law.json</code> and its schema; <code>pipeline/lib/building-records.ts</code>.</td></tr>
-        <tr><th scope="row"><code>bonus-engine</code></th><td><code>src/lib/sim/choice/bonus.ts</code>; <code>src/lib/sim/world/world.ts</code>, <code>pipeline.ts</code>, <code>columns.ts</code>; <code>src/lib/sim/world/funding/clocks.ts</code>; <code>src/lib/sim/world/score/finance.ts</code>, <code>project-card.ts</code>; <code>src/lib/fzp/card.ts</code>, <code>ProjectCardPanel.svelte</code>; <code>scripts/record-check.ts</code>.</td></tr>
+        <tr><th scope="row"><code>bonus-engine</code></th><td><code>src/lib/sim/choice/bonus.ts</code>; <code>src/lib/sim/world/world.ts</code>, <code>pipeline.ts</code>, <code>columns.ts</code>; <code>src/lib/sim/world/funding/clocks.ts</code>; <code>src/lib/sim/world/score/finance.ts</code>, <code>project-card.ts</code>; <code>src/lib/fzp/card.ts</code>, <code>ProjectCardPanel.svelte</code>; <code>scripts/record-check.ts</code>; <code>src/lib/sim/world/statics.ts</code>, <code>src/lib/sim/world/policy/limits.ts</code>, <code>src/lib/sim/world/types.ts</code> (the row's bonus columns, after <code>contracts</code>), <code>src/lib/sim/world/read.ts</code>; the one <code>copyAttribution</code> call in each of <code>src/lib/sim/world/funding/closing.ts</code> and <code>src/lib/sim/world/cars/parking.ts</code>.</td></tr>
         <tr><th scope="row"><code>money-limited</code></th><td><code>src/lib/sim/finance/instruments.ts</code>; <code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec; <code>src/lib/sim/world/rules/funding.ts</code>; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code>; <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>pipeline/sources.lock.json</code>, <code>pipeline/steps/fetch.ts</code>; <code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>; <code>pipeline/lib/fzp-cal/funding.ts</code>; <code>scripts/lib/funding-checks.ts</code>, <code>scripts/expiry-measure.ts</code>; <code>src/lib/sim-page/funding-presets.ts</code>; <code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code>.</td></tr>
         <tr><th scope="row"><code>funding-dates</code></th><td><code>pipeline/enrichment/funding-dates.json</code> and its schema; the <code>bound</code> of a source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it; <code>pipeline/lib/fzp-cal/funding-dates.ts</code>; <code>src/lib/sim-page/funding-sources.ts</code>; <code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code>.</td></tr>
         <tr><th scope="row"><code>effect-audit</code></th><td><code>scripts/effect-audit.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>.</td></tr>
@@ -1401,7 +1426,7 @@ export function outlookViewOf(
         <li>Parsing: <code>src/lib/timelapse/model.ts</code>.</li>
         <li>One new file per stub, named in each interface block.</li>
         <li>Seams in the engine: <code>src/lib/sim/choice/choose.ts</code> and <code>pricing.ts</code>, <code>src/lib/sim/finance/prototypes.ts</code> and <code>instruments.ts</code>, <code>src/lib/sim/world/input/build.ts</code> and <code>market.ts</code>, <code>rates.ts</code>, <code>due.ts</code>, <code>world.ts</code>, <code>types.ts</code>, <code>rules/rng.ts</code>, <code>policy/compile.ts</code>, <code>cars/parking.ts</code>, <code>funding/clocks.ts</code>, <code>funding/apply.ts</code>, <code>funding/shadow.ts</code>; <code>src/lib/sim/timeline-client.ts</code>.</li>
-        <li>Seams in the pipeline: <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>panel.ts</code>, <code>funding.ts</code>, <code>initiation.ts</code>, <code>market.ts</code>, <code>height-time.ts</code>, <code>revision.ts</code>; <code>pipeline/steps/calibration.ts</code>, <code>pipeline/steps/projects.ts</code>; <code>pipeline/project-records/derive.ts</code>; <code>pipeline/enrichment/funding-schema.ts</code>.</li>
+        <li>Seams in the pipeline: <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>panel.ts</code>, <code>funding.ts</code>, <code>initiation.ts</code>, <code>market.ts</code>, <code>height-time.ts</code>, <code>revision.ts</code>; <code>pipeline/steps/calibration.ts</code>, <code>pipeline/steps/projects.ts</code>; <code>pipeline/project-records/derive.ts</code>.</li>
         <li>Seams on the page and in scripts: <code>src/lib/sim-page/funding-presets.ts</code>, <code>funding-sources.ts</code>; <code>scripts/record-check.ts</code>.</li>
         <li>Two tests that held prototype E's cost as a number, made to read it from the prototypes: <code>src/lib/sim/choice/pricing.spec.ts</code>, <code>pipeline/test/fzp-cal/market.test.ts</code>.</li>
       </ul>
@@ -1409,7 +1434,7 @@ export function outlookViewOf(
     <ul>
       <li>A unit puts its new tests in a test file it creates. A test file that exists is edited only by the unit that owns the code it tests, and by <code>contracts</code> before it.</li>
       <li>Each subsystem also writes the spec files beside the files it writes.</li>
-      <li>A file <code>contracts</code> writes and a later unit also writes is written by <code>contracts</code> first. No two other units write the same file, with one exception: <code>pipeline/enrichment/funding.json</code> is written by <code>money-limited</code> (the federal level, the award rows and the federal pool's lapse) and by <code>funding-dates</code> (only the <code>bound</code> of a source its law contradicts). Each changes only its own fields and reformats nothing, and the unit that merges second rebases on the first.</li>
+      <li>A file <code>contracts</code> writes and a later unit also writes is written by <code>contracts</code> first. No two other units write the same file, with these exceptions. <code>pipeline/enrichment/funding.json</code> is written by <code>money-limited</code> (the federal level, the award rows and the federal pool's lapse) and by <code>funding-dates</code> (only the <code>bound</code> of a source its law contradicts). Each changes only its own fields and reformats nothing, and the unit that merges second rebases on the first. The same holds for <code>src/lib/sim/world/funding/closing.ts</code> and <code>src/lib/sim/world/cars/parking.ts</code>: <code>bonus-engine</code> adds one <code>copyAttribution</code> call where each builds its derived frame, and the unit that owns the file (<code>money-limited</code>, <code>outlook-engine</code>) writes the rest.</li>
       <li><code>fixture-0</code>, the goldens, the pipeline's mini-fixture goldens under <code>pipeline/test/fixtures/mini/golden/</code> and the end-to-end map snapshots are generated. A unit that changes what generates them regenerates them with the documented command, and a unit that merges after another regenerates them on the merged tree. Nobody merges them by hand.</li>
       <li><code>closing</code> runs after every other unit, so the files it shares with them are never written at the same time.</li>
     </ul>
