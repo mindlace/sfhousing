@@ -8,11 +8,10 @@
   <section id="sec-overview">
     <h2>Overview</h2>
     <p><strong>Goal:</strong> <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code> runs current law, each policy, each round, every policy and each round all off on the dataset's default outlook, takes every effect apart project by project, raises the five kinds of flag, and exits 1 while a flag has no verdict.</p>
-    <p><strong>Architecture:</strong> Two layers. <code>scripts/lib/effect-audit.ts</code> is pure: <code>auditOf</code> reads an <code>AuditRuns</code> (projects and four month series per run) and returns rows and flags; <code>auditExit</code>, the keys, the report lines and the parts identity live beside it, and it runs no engine. <code>scripts/effect-audit.ts</code> is the command: it opens the dataset once with the record check's <code>openWorlds</code> (no world setting, so every run steps on the default outlook through <code>applyOutlook</code>), builds each document through the game's limits, turns each <code>WorldRun</code> into an <code>AuditRun</code>, gathers the money drops with the monotone report's own functions and the start model's <code>keptFalls</code>, then prints. <code>scripts/effect-audit-verdicts.ts</code> holds the verdict list behind a loader that refuses bad entries; it ships empty.</p>
+    <p><strong>Architecture:</strong> Two layers. <code>scripts/lib/effect-audit.ts</code> is pure: <code>auditOf</code> reads an <code>AuditRuns</code> (projects and four month series per run) and returns rows and flags; <code>auditExit</code>, the keys, the report lines and the parts identity live beside it, and it runs no engine. <code>scripts/effect-audit.ts</code> is the command: it opens the source (a directory, or <code>--version</code>) once with the record check's <code>openWorlds</code> (no world setting, so every run steps on the default outlook through <code>applyOutlook</code>), builds each document through the game's limits, turns each <code>WorldRun</code> (with its money series) into an <code>AuditRun</code>, steps current law once more on the pre-plan zoning for the December 2045 line, takes the money drops from <code>runMonotone</code> on <code>openEngine</code> and the start model's <code>keptFalls</code>, then prints. Three optional additions to the record check's world builders carry the source, the money series and the pre-plan base; each is absent by default, so the record check prints as before. <code>scripts/effect-audit-verdicts.ts</code> holds the verdict list behind a loader that refuses bad entries; it ships empty.</p>
     <p><strong>Tech Stack:</strong> TypeScript run by <code>tsx</code>; Vitest server project (<code>scripts/**/*.spec.ts</code>); the world engine through <code>scripts/record-check.ts</code>; the fixture dataset <code>e2e/fixtures/data/fixture-0</code>.</p>
     <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-effect-audit-design.html</code> (the whole spec), with <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> §sec-if-a1, §sec-if-k3, §sec-if-s1, §sec-design-neutral and §sec-design-more-seams; the design <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code>; build graph row <code>effect-audit</code>.</p>
     <aside data-kind="warning"><strong>Start condition</strong> Execution starts after the <code>contracts</code> unit has merged into this branch. Until then <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>, the A1 types, <code>KeptFall</code>, <code>applyOutlook</code> and the <code>openWorlds</code> world-setting option do not exist. This plan builds over the stub <code>contracts</code> writes: A1's types exactly as declared there, <code>auditOf</code> and <code>auditExit</code> throwing "not implemented: …", <code>VERDICTS</code> an empty list (contracts §sec-design-neutral, <code>tbl-stubs</code>). Never redeclare a contract type; import it.</aside>
-    <aside data-kind="question"><strong>Blocked steps</strong> Four questions in <a href="#sec-open-questions">Open questions</a> touch <code>scripts/record-check.ts</code>, which this unit reads and never changes. Steps that need a ruling say "Blocked on Qn". Every other step runs as written. Tasks 1 to 3, row A1 included, need no ruling beyond Q1, whose recommendation they assume. Tasks 4 and 5 finish only after Q2; Q3 and Q4 each block one step of Task 5.</aside>
     <section id="sec-file-structure">
       <h3>File structure</h3>
       <table id="tbl-files">
@@ -23,11 +22,13 @@
           <tr><th scope="row"><code>scripts/lib/effect-audit.spec.ts</code></th><td>Hand-built runs: classes, parts, rows, flags, keys, exit, report lines.</td><td>1, 2, 3</td></tr>
           <tr><th scope="row"><code>scripts/effect-audit-verdicts.ts</code></th><td>Over the stub: <code>verdictList</code>, the loader's refusals; <code>VERDICTS = verdictList([])</code>.</td><td>2</td></tr>
           <tr><th scope="row"><code>scripts/effect-audit-verdicts.spec.ts</code></th><td>The three refusals; the shipped list is empty.</td><td>2</td></tr>
+          <tr><th scope="row"><code>scripts/record-check.ts</code></th><td>Only its world builders: <code>openWorlds</code> takes a <code>DataSource</code> or a directory string; <code>run</code> takes <code>money</code> and <code>base</code>; <code>WorldRun.money</code>. Each optional, absent by default.</td><td>4</td></tr>
+          <tr><th scope="row"><code>scripts/record-check.spec.ts</code>, <code>scripts/__snapshots__/record-check-main.fixture.json</code></th><td>The record check's output pinned before the change; the defaults and the three options.</td><td>4</td></tr>
           <tr><th scope="row"><code>scripts/effect-audit.ts</code></th><td>The command: documents and limits, <code>AuditProject</code> rows from a world, <code>AuditRun</code> from a <code>WorldRun</code>, gathering, arguments, output, exit.</td><td>4, 5</td></tr>
           <tr><th scope="row"><code>scripts/effect-audit.spec.ts</code></th><td>Documents and limits; the parts identity on fixture-0; <code>main</code> on fixture-0 and on a directory that is not a dataset.</td><td>4, 5</td></tr>
         </tbody>
       </table>
-      <p>Read and never changed: <code>scripts/record-check.ts</code> (<code>openWorlds</code>, <code>Worlds</code>, <code>WorldRun</code>, lines 100–291), <code>scripts/money-monotone.ts</code> (<code>Offender</code> 36–43, <code>offeredPresets</code> 52, <code>subsetsOf</code> 59, <code>docFor</code> 80, <code>offenders</code> 112, <code>DEADLINE_YEARS</code> 23, <code>MONOTONE_TOLERANCE</code> 21), <code>src/lib/game/offer.ts</code> (<code>catalogueDoc</code> 141, <code>offerThrough</code> 126, <code>onKeys</code> 149), <code>src/lib/game/limits.ts</code> (<code>limitsOf</code> 35, <code>runnable</code> 79). No doc, <code>CLAUDE.md</code> or chreode change: the audit is not a signoff step, and <code>docs/dev/policy-effects.md</code> is <code>closing</code>'s.</p>
+      <p>Read and never changed: the rest of <code>scripts/record-check.ts</code>, <code>scripts/money-monotone.ts</code> (<code>Offender</code> 36–43, <code>offeredPresets</code> 52, <code>runMonotone</code> 139), <code>scripts/lib/engine-runner.ts</code> (<code>DataSource</code> 38, <code>versionFetch</code> 109, <code>openEngine</code> 210, <code>parseSourceArgs</code> 435), <code>src/lib/game/offer.ts</code> (<code>catalogueDoc</code> 141, <code>offerThrough</code> 126, <code>onKeys</code> 149), <code>src/lib/game/limits.ts</code> (<code>limitsOf</code> 35, <code>runnable</code> 79). No doc, <code>CLAUDE.md</code> or chreode change: the audit is not a signoff step, and <code>docs/dev/policy-effects.md</code> is <code>closing</code>'s.</p>
     </section>
     <section id="sec-code-facts">
       <h3>Code this plan relies on</h3>
@@ -36,7 +37,8 @@
         <li>The engine's net series takes <code>existing</code> away when a non-master row enters construction after the dataset date, and adds the row's current units at completion (<code>src/lib/sim/world/score/series.ts:524-538</code>, <code>556-583</code>); nothing is filed after the window horizon (<code>series.ts:303-305</code>).</li>
         <li>A master row never completes; its phases are rows of their own (<code>ORIGIN_PHASE</code>), each with <code>src</code> the project and <code>sub</code> the phase (<code>src/lib/sim/world/types.ts:18-21</code>, <code>80-83</code>; <code>series.ts:389-420</code>).</li>
         <li><code>ProjectColumns</code> holds <code>origin</code>, <code>src</code>, <code>sub</code>, <code>entered</code> (7 per row, <code>NO_DAY</code> when not entered), <code>units</code>, <code>stories</code> (NaN null), <code>existing</code>, <code>btype</code>, <code>kind</code> (0 market, 1 affordable), <code>funded</code> (<code>src/lib/sim/world/types.ts:77-152</code>); <code>simProjectsOf</code> reads the first day as the least entered day (<code>scripts/record-check.ts:316-345</code>).</li>
-        <li>The funded and income-tier series and homes waiting are kept by the series' extras (<code>series.ts:167-200</code>) and are not in <code>WorldRun</code>: see <a href="#q-run-series">Q2</a>.</li>
+        <li>The funded and income-tier series and homes waiting are kept by the series' extras (<code>series.ts:167-200</code>), which <code>chunkOf</code> reads for the page (<code>chunk.ts:23-26</code>; <code>fundedHomes</code> is <code>homes().funded</code>, <code>money.ts:79</code>); <code>run</code> keeps its series local today (<code>record-check.ts:260-288</code>), and <code>lotResolver</code> reads brush files synchronously (<code>record-check.ts:168-177</code>).</li>
+        <li><code>run</code> compiles with the literal <code>'plan'</code> (<code>record-check.ts:256</code>, <code>261</code>); <code>compileTimeline</code> and <code>scoreStaticsOf</code> both take <code>'plan' | 'preFzp'</code> (<code>compile.ts:143-148</code>, <code>statics.ts:177-183</code>).</li>
         <li><code>limitsOf(GameState)</code> gives a round's limits; <code>runnable(doc, limits)</code> keeps what the page runs (<code>src/lib/game/limits.ts:35-48</code>, <code>79-92</code>); <code>NEW_GAME</code> (<code>src/lib/game/state.ts:30-40</code>).</li>
         <li><code>catalogueDoc(cal, keys)</code> is current law with those keys on; <code>offerThrough(DEFAULT_POLICY4, r, cal)</code> adds every entry of rounds 1..r off (<code>src/lib/game/offer.ts:126-147</code>). <code>reach-check.ts:63-67</code> builds <code>keysThrough(round)</code> the same way.</li>
       </ul>
@@ -140,7 +142,7 @@
         <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
         <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
         <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
-        <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+        <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them: one value per calendar month row, index <code>i</code> for the row whose first day is the score statics' <code>months[i]</code>, from the dataset date's calendar month through <code>lastIndex</code>, as the record check's <code>WorldRun.rows</code> and <code>months</code> give them.</dd>
         <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
         <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
       </dl>
@@ -427,7 +429,7 @@
       <li><strong>A window that ends at or before December 2060.</strong> A horizon year the series does not reach is skipped, and the window's last month is not listed twice when it is a December already listed. Test: <a href="#t1-s1">t1-s1</a> (<code>horizonsOf</code>).</li>
       <li><strong>A money drop from the empty set.</strong> The monotone report's commonest edge is <code>[] + p</code>; its subject is <code>money:&gt;p</code>, and its key must still be whole and stable. Test: <a href="#t2-s1">t2-s1</a>.</li>
       <li><strong>A project that stops after construction began, or is still building at the window's end.</strong> Its part stays at minus its existing homes in every later month, as the engine's series keeps them gone. Test: <a href="#t1-s1">t1-s1</a> (<code>partAt</code>).</li>
-      <li><strong>A verdict for the same key on another dataset.</strong> It neither matches a flag nor prints as unmatched for this dataset. Test: <a href="#t3-s1">t3-s1</a> (<code>unmatchedVerdicts</code>).</li>
+      <li><strong>A published dataset missing an optional brush file.</strong> Read with <code>--version</code>, a <code>transit.json</code> that answers 404 resolves the transit policies to no lot with the same warning a directory without the file gives, rather than failing the open. Test: <a href="#t4-s2">t4-s2</a>.</li>
     </ol>
   </section>
 
@@ -446,7 +448,7 @@
 export const HORIZON_YEARS = [2030, 2035, 2040, 2050, 2060] as const;
 export const LOT_CLASSES: readonly LotClass[]; // A1's order: same, retimed, earlier, later, planOnly, comparisonOnly, resized
 export class AuditDefect extends Error {}
-/** First day of each series index's month, n entries. Blocked on Q1 (recommendation assumed). */
+/** First day of each series index's month, n entries: the score statics' months[0..n-1]. */
 export function seriesMonths(asOf: Day, n: number): Day[];
 /** 'YYYY-MM' of a month's first day. */
 export function monthName(first: Day): string;
@@ -508,7 +510,7 @@ it('classes one project of each of the seven and sums them to the net effect', (
         <pre><code data-lang="sh">npx vitest run --project server scripts/lib/effect-audit.spec.ts</code></pre>
         <p>Expected: FAIL, "not implemented: auditOf" and missing exports.</p>
       </li>
-      <li id="t1-s3"><input type="checkbox"> Implement <code>seriesMonths</code>, <code>monthName</code>, <code>horizonsOf</code>, <code>partAt</code>, <code>partsSeries</code>, <code>classOf</code> and the rows of <code>auditOf</code>. <strong>Blocked on Q1</strong> for <code>seriesMonths</code> only: until ruled, use the recommendation (index <code>i</code> is calendar month <code>i</code> from the dataset date's month, <code>addMonths(firstOfMonth(asOf), i)</code>, as <code>Worlds.run</code>'s <code>months</code>); a different ruling changes this function and its expectation alone.
+      <li id="t1-s3"><input type="checkbox"> Implement <code>seriesMonths</code>, <code>monthName</code>, <code>horizonsOf</code>, <code>partAt</code>, <code>partsSeries</code>, <code>classOf</code> and the rows of <code>auditOf</code>. <code>seriesMonths(asOf, n)[i]</code> is <code>addMonths(firstOfMonth(asOf), i)</code>: calendar month rows from the dataset date's month, as A1's <code>AuditRun.series</code> and <code>Worlds.run</code>'s <code>months</code> give them (Task 4 checks the first against <code>months</code> on fixture-0).
         <ul>
           <li><code>partAt</code>: <code>-existing</code> when <code>construction !== null &amp;&amp; construction &lt;= day</code>, replaced by <code>homes</code> when <code>completed !== null &amp;&amp; completed &lt;= day</code>; else 0.</li>
           <li><code>partsSeries</code> reads index <code>i</code> at <code>addMonths(months[i], 1) - 1</code>.</li>
@@ -622,7 +624,7 @@ export function unmatchedVerdicts(flags: readonly Flag[], verdicts: readonly Ver
 export const CONTROLLER_2045: { low: 8504; high: 14646 };
 export const OUTSIDE_BOUNDS: readonly { place: string; bound: string; source: string }[];
 export interface ReportInput {
-  planEffect2045: number | null;
+  planEffect2045: number;
   zoning: { subject: string; horizon: string; effect: number; law: number }[];
   money: { subject: string; horizon: string; funded: number; net: number }[];
   longest: { subject: string; secs: number } | null;
@@ -632,14 +634,14 @@ export function reportLines(x: ReportInput): string[];</code></pre>
     </ul>
     <p>Copy (builder's call on the wording around the spec's figures; the figures and bounds are the spec's and the landscape survey's, <code>docs/superpowers/research/2026-11-27-landscape-survey.md:189-192</code>). Numbers use <code>toLocaleString('en-US')</code>, effects carry a sign, a share has one decimal.</p>
     <ul>
-      <li><code>Plan effect Dec 2045: 9,876 homes, beside the Controller's 8,504 to 14,646 units by 2045 (the Controller's own two scenarios)</code>; with null, <code>Plan effect Dec 2045: not read</code>.</li>
+      <li><code>Plan effect Dec 2045: 9,876 homes, beside the Controller's 8,504 to 14,646 units by 2045 (the Controller's own two scenarios)</code>.</li>
       <li>Per zoning subject: <code>Zoning rail-rule at 2061-12: +1,234 homes, 3.2% of current law's 38,500</code>; then once, one line per bound: <code>Outside bound, &lt;place&gt;: &lt;bound&gt; (&lt;source&gt;; landscape survey)</code>, for the four rows: Auckland, "Broad upzoning ~doubled construction, ~5% of stock", Greenaway-McGrevy; Urban Institute panel, "+0.8% supply over 3–9 yrs vs 1–2.5%/yr for by-right", Urban Institute panel vs AEI critique; Houston, "34k townhouses 2007–2020, ~0.5% of SFH parcels redeveloped", Houston lot-size reform; SB 9, "Near-zero uptake vs 700k \"feasible\"", Terner "SB 9 Turns One".</li>
       <li>Per money subject: <code>Money housing-bond at 2061-12: +120 funded homes, +95 homes</code>.</li>
       <li><code>Longest run: every-policy, 12.3 s</code>.</li>
       <li>Detail lines (two-space indent): <code>  classes: same 0 lots 0 homes; retimed 2 lots -14 homes; …</code> in <code>LOT_CLASSES</code> order; <code>  types: V 3; III -10; I 0</code>; then per worst project <code>  &lt;id&gt; &lt;class&gt; -12: plan first 2027-03-04 construction 2028-01-02 completed - homes 16 | comparison …</code>, dates by <code>isoOf</code>, <code>-</code> for null or absent.</li>
     </ul>
     <ol>
-      <li id="t3-s1"><input type="checkbox"> Write the failing tests: <code>worstProjects</code> returns at most 10, only negative differences, most negative first, ties by id; <code>flagDetailLines</code> for a <code>below-comparison</code> flag gives the class line, the type line and the worst lines at that horizon, and <code>[]</code> for a <code>money-drop</code> or <code>kept-fall</code> flag; <code>unmatchedVerdicts</code> returns this dataset's verdicts whose key is no flag's, and never another dataset's (Review focus 5); <code>reportLines</code> gives the four kinds of line to the character for one sample input, the null plan-effect line, a law of 0 printed as <code>n/a</code>, and the four bounds in the order above.</li>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests: <code>worstProjects</code> returns at most 10, only negative differences, most negative first, ties by id; <code>flagDetailLines</code> for a <code>below-comparison</code> flag gives the class line, the type line and the worst lines at that horizon, and <code>[]</code> for a <code>money-drop</code> or <code>kept-fall</code> flag; <code>unmatchedVerdicts</code> returns this dataset's verdicts whose key is no flag's, and never another dataset's (Review focus 5); <code>reportLines</code> gives the four kinds of line to the character for one sample input, a law of 0 printed as <code>n/a</code>, and the four bounds in the order above.</li>
       <li id="t3-s2"><input type="checkbox"> Run and see them fail.
         <pre><code data-lang="sh">npx vitest run --project server scripts/lib/effect-audit.spec.ts</code></pre>
       </li>
@@ -655,47 +657,113 @@ git commit -m "feat(effect-audit): flag detail and report lines"</code></pre>
   </section>
 
   <section id="sec-task-4">
-    <h2>Task 4: Gathering the runs</h2>
-    <p><strong>Files:</strong> Create <code>scripts/effect-audit.ts</code> and <code>scripts/effect-audit.spec.ts</code>.</p>
+    <h2>Task 4: The world builders' options and gathering the runs</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>scripts/record-check.ts</code>, only the world builders: <code>WorldRun</code> (<code>money</code> field), <code>Worlds.run</code>'s options (<code>money</code>, <code>base</code>), <code>openWorlds</code>'s source, and the private <code>dirSources</code> / <code>lotResolver</code> helpers they need (lines 98–291 as of <code>31065611</code>; <code>contracts</code>' world-setting option stays as it wrote it). Nothing else in the file.</li>
+      <li>Modify: <code>scripts/record-check.spec.ts</code> (the defaults and the three options)</li>
+      <li>Create: <code>scripts/effect-audit.ts</code>, <code>scripts/effect-audit.spec.ts</code></li>
+      <li>Create: <code>scripts/__snapshots__/record-check-main.fixture.json</code> (the record check's output on fixture-0, written by t4-s1 before any change)</li>
+    </ul>
     <p><strong>Interfaces:</strong></p>
     <ul>
-      <li>Consumes: <code>openWorlds</code>, <code>Worlds</code>, <code>WorldRun</code> (<code>scripts/record-check.ts:100-115</code>, <code>211</code>; after <code>contracts</code>, called with no world setting); <code>offeredPresets</code>, <code>subsetsOf</code>, <code>docFor</code>, <code>offenders</code>, <code>DEADLINE_YEARS</code>, <code>SetReadings</code>, <code>Readings</code> (<code>scripts/money-monotone.ts</code>); <code>catalogueDoc</code>, <code>offerThrough</code> (<code>src/lib/game/offer.ts</code>); <code>limitsOf</code>, <code>runnable</code>, <code>Limits</code> (<code>src/lib/game/limits.ts</code>); <code>NEW_GAME</code> (<code>src/lib/game/state.ts:30</code>); <code>CATALOGUE</code>, <code>POLICY_KEYS</code>, <code>ROUNDS</code> (<code>src/lib/game/catalogue/rounds.ts</code>); <code>DEFAULT_POLICY4</code>; <code>ORIGIN_*</code>, <code>NO_DAY</code>, <code>NO_BTYPE</code>, <code>World</code> (<code>src/lib/sim/world/types.ts</code>); <code>BUILDING_TYPES</code>; <code>STAGE_ORDER</code>; Task 1's <code>partsSeries</code>, <code>seriesMonths</code>.</li>
-      <li>Produces (exported from <code>scripts/effect-audit.ts</code>):
+      <li>Consumes: <code>DataSource</code>, <code>versionFetch</code>, <code>parseSourceArgs</code>, <code>openEngine</code>, <code>Engine</code> (<code>scripts/lib/engine-runner.ts:38</code>, <code>109</code>, <code>210</code>, <code>435</code>); <code>runMonotone</code> (<code>scripts/money-monotone.ts:139</code>); <code>extrasOf</code> (<code>src/lib/sim/world/score/series.ts:195</code>: <code>homes</code>, <code>tiers</code>, <code>waiting</code>, the extras <code>chunkOf</code> reads, <code>chunk.ts:23-26</code>); <code>compileTimeline(doc, lots, ctx, base)</code> (<code>src/lib/sim/world/policy/compile.ts:143-148</code>); <code>scoreStaticsOf(input, timeline, base, …)</code> (<code>statics.ts:177-183</code>); <code>catalogueDoc</code>, <code>offerThrough</code>; <code>limitsOf</code>, <code>runnable</code>, <code>Limits</code>; <code>NEW_GAME</code>; <code>CATALOGUE</code>, <code>POLICY_KEYS</code>, <code>ROUNDS</code>; <code>DEFAULT_POLICY4</code>; <code>ORIGIN_*</code>, <code>NO_DAY</code>, <code>NO_BTYPE</code>, <code>World</code>; <code>BUILDING_TYPES</code>; <code>STAGE_ORDER</code>; Task 1's <code>partsSeries</code>, <code>seriesMonths</code>, <code>monthName</code>.</li>
+      <li>Produces in <code>scripts/record-check.ts</code> (each addition optional and absent by default):
+        <pre><code data-lang="ts">export interface RunMoney { funded: number[]; affordable: number[]; waiting: number[] }
+export interface WorldRun {
+  // world, rows, months as today, then:
+  /** Present only when `run` was asked `money: true` (with `series: true`); one value per row. */
+  money?: RunMoney;
+}
+export interface Worlds {
+  // datasetVersion, asOf, cal, ds as today, then run's options gain money and base:
+  run(
+    doc: SimPolicy4,
+    opts?: { months?: number; series?: boolean; money?: boolean; base?: 'plan' | 'preFzp' }
+  ): WorldRun;
+}
+export async function openWorlds(
+  src: DataSource | string,
+  opts?: { warn?: (msg: string) =&gt; void /* , contracts' world setting */ }
+): Promise&lt;Worlds&gt;;</code></pre>
+      </li>
+      <li>Produces in <code>scripts/effect-audit.ts</code>:
         <pre><code data-lang="ts">export interface AuditDoc { subject: string; doc: SimPolicy4 }
 export function limitsOfRound(round: number): Limits;
 export const FINISHED_LIMITS: Limits;
 export function auditDocuments(cal: Calibration): { subjects: AuditDoc[]; allOff: AuditDoc[] };
 export function auditProjectsOf(world: World, statics: Statics, parcels: ScenarioParcels, asOf: Day): AuditProject[];
 export function auditRunOf(r: WorldRun, worlds: Worlds): AuditRun;
-export function readingsOfRun(run: AuditRun, asOf: Day): Readings;
-export interface Gathered { runs: AuditRuns; secs: { subject: string; secs: number }[] }
-export function gatherRuns(worlds: Worlds, clock?: () =&gt; number): Gathered; // clock = performance.now</code></pre>
+export interface Gathered {
+  runs: AuditRuns;
+  secs: { subject: string; secs: number }[];
+  /** series.net of the empty document less its preFzp run, at December 2045. */
+  planEffect2045: number;
+}
+export function gatherRuns(
+  worlds: Worlds,
+  src: DataSource,
+  opts?: { clock?: () =&gt; number; warn?: (msg: string) =&gt; void }
+): Promise&lt;Gathered&gt;;</code></pre>
       </li>
     </ul>
+    <p>The record check's additions (§sec-design-runs):</p>
+    <ul>
+      <li><code>openWorlds</code>: a string is <code>{ dir: string }</code>. <code>{ dir }</code> reads as today. <code>{ version, origin }</code> reads every file through <code>versionFetch(version, origin)</code>: the manifest from <code>/data/&lt;version&gt;/manifest.json</code>, rejecting with <code>no dataset &lt;version&gt; at &lt;origin&gt;</code> when it is missing or does not parse and with <code>the manifest of &lt;v&gt; names &lt;other&gt;</code> when it names another version (the engine runner's messages, <code>engine-runner.ts:141-152</code>). The brush files (<code>m.transit</code>, <code>m.neighborhoods</code>) are fetched before <code>openWorlds</code> resolves, because <code>lotResolver</code> reads them synchronously; a file that answers 404 is null, as a missing file under a directory is.</li>
+      <li><code>money: true</code> (with <code>series</code>): from the run's own series, <code>e = extrasOf(series)</code>, for rows <code>0..through</code>: <code>funded[i] = e.homes(0, through)[i].funded</code> (the page's <code>fundedHomes</code>, <code>money.ts:79</code>), <code>affordable[i]</code> the tier row's <code>veryLow + low + moderate</code> from <code>e.tiers(0, through)</code>, <code>waiting = e.waiting(world, 0, through)</code>. A dataset without finance, where <code>e.tiers</code> throws, gives zeros for all three (builder's call: the page then shows no money, and A1's series are numbers).</li>
+      <li><code>base</code>: passed to <code>compileTimeline</code> and <code>scoreStaticsOf</code> in place of the literal <code>'plan'</code>; absent is <code>'plan'</code>.</li>
+    </ul>
+    <p>The gathering (§sec-design-runs):</p>
     <ul>
       <li><code>limitsOfRound(r)</code>: <code>limitsOf({ ...NEW_GAME, phase: 'runs', round: r, editable: keys of rounds below r })</code> (builder's call: in a game the rounds already won are the editable ones, <code>CLAUDE.md</code> "fixed until you have won with them"). <code>FINISHED_LIMITS</code>: <code>limitsOf({ ...NEW_GAME, phase: 'runs', round: ROUNDS, finished: true })</code>.</li>
       <li><code>auditDocuments</code>: subjects in this order, each passed through <code>runnable</code>: every <code>CATALOGUE</code> key alone, <code>catalogueDoc(cal, [key])</code>, under its own round's limits; <code>round-1</code> to <code>round-4</code>, <code>catalogueDoc(cal, keys of rounds 1..r)</code> under round r's; <code>every-policy</code>, <code>catalogueDoc(cal, POLICY_KEYS)</code> under <code>FINISHED_LIMITS</code>. All off: <code>round-1</code> to <code>round-4</code>, <code>offerThrough(DEFAULT_POLICY4, r, cal)</code> under round r's.</li>
       <li><code>auditProjectsOf</code>: one entry per row but master rows (a master never completes; its phases are rows). Id: a simulated row <code>lot:&lt;parcels.id[src]&gt;:&lt;sub&gt;</code>; a phase <code>&lt;statics.projects[src].id&gt;:phase:&lt;sub&gt;</code> (the map's own phase naming, <code>docs/dev/testing.md</code> line 24); a pipeline row <code>statics.projects[src].id</code> (builder's call on the text; the spec fixes only that it names lot and attempt). <code>first</code>: least entered day, as <code>simProjectsOf</code>. <code>existing</code>: <code>p.existing[row]</code> when construction is after <code>asOf</code>, else 0; <code>homes</code>: <code>units − existing</code> by that rule. <code>stories</code> NaN to null; <code>type</code> by <code>BUILDING_TYPES</code>, <code>NO_BTYPE</code> to null; <code>kind</code> 1 to <code>'affordable'</code>; <code>funded</code> <code>=== 1</code>; <code>construction</code> and <code>completed</code> from <code>entered</code>, <code>NO_DAY</code> to null.</li>
-      <li><code>auditRunOf</code>: <code>projects</code> from <code>r.world</code>, <code>worlds.ds.statics</code>, <code>worlds.ds.loaded.fzp.parcels</code>; <code>series.net</code> is <code>r.rows.map((x) =&gt; x.completedNet)</code>. <strong>Blocked on Q2</strong>: <code>funded</code>, <code>affordable</code> (very low + low + moderate, as <code>readingsOf</code>) and <code>waiting</code> have no source in <code>WorldRun</code>.</li>
-      <li><code>gatherRuns</code>: every document stepped with <code>worlds.run(doc, { series: true })</code>, timed; the comparison is <code>DEFAULT_POLICY4</code>. Drops (builder's call: the monotone report's own functions over this command's runs, so the dataset is opened once as §sec-design-runs says): <code>ids = offeredPresets(cal)</code>, one run per <code>subsetsOf(ids)</code> set on <code>docFor(set, cal, asOf)</code> (the empty set reuses the comparison), readings by <code>readingsOfRun</code> at December of each <code>DEADLINE_YEARS</code> year, <code>drops = offenders(sets, ids)</code>. <strong>Blocked on Q2</strong> for the funded and affordable readings. <code>keptFalls</code>: <code>worlds.cal.initiation.keptFalls</code>.</li>
+      <li><code>auditRunOf</code>: <code>projects</code> from <code>r.world</code>, <code>worlds.ds.statics</code>, <code>worlds.ds.loaded.fzp.parcels</code>; <code>series.net</code> is <code>r.rows.map((x) =&gt; x.completedNet)</code>; <code>funded</code>, <code>affordable</code>, <code>waiting</code> are <code>r.money</code>'s. It throws when <code>r.money</code> is absent.</li>
+      <li><code>gatherRuns</code>: every document stepped with <code>worlds.run(doc, { series: true, money: true })</code>, each timed with <code>clock</code> (default <code>performance.now</code>); the comparison is <code>DEFAULT_POLICY4</code>. <code>planEffect2045</code>: <code>worlds.run(DEFAULT_POLICY4, { series: true, base: 'preFzp' })</code>, the comparison's <code>series.net</code> less its <code>completedNet</code> at the row whose month is December 2045; a window without that month throws <code>the window has no December 2045</code>. <code>drops</code>: <code>openEngine(src, { warn })</code>, then <code>(await runMonotone(engine)).offenders</code>, the engine closed in a <code>finally</code>. <code>keptFalls</code>: <code>worlds.cal.initiation.keptFalls</code>.</li>
     </ul>
     <ol>
-      <li id="t4-s1"><input type="checkbox"> Write the failing tests in <code>scripts/effect-audit.spec.ts</code>. A module-level <code>fixtureGathered()</code> memoises one <code>openWorlds(FIXTURE)</code> and one <code>gatherRuns</code> for this file (Task 5 reuses it); hooks and tests on it take <code>FILL_HOOK_MS = 600_000</code>, as <code>scripts/reach-check.spec.ts:36</code>.
+      <li id="t4-s1"><input type="checkbox"> Before touching <code>scripts/record-check.ts</code>, pin its output. In <code>scripts/record-check.spec.ts</code>'s <code>describe('main')</code>, add a test that runs <code>main([FIXTURE, '--targets', file, '--histories', histories, '--json'], io)</code> with the files the existing main test writes, drops the two path fields (<code>targets</code>, <code>histories</code>) from the parsed JSON, and asserts <code>await expect(JSON.stringify(rest, null, 2)).toMatchFileSnapshot('__snapshots__/record-check-main.fixture.json')</code>. Run it once on the unchanged file to write the snapshot.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts
+git status --short scripts/__snapshots__</code></pre>
+        <p>Expected: PASS, one new snapshot file. When <code>closing</code> regenerates fixture-0 it updates them with <code>-u</code>, as any fixture golden.</p>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Write the failing tests for the three options in <code>scripts/record-check.spec.ts</code>, each on fixture-0 with <code>FILL_HOOK_MS</code>-style timeouts:
+        <ul>
+          <li><strong>Absent by default:</strong> <code>run(DEFAULT_POLICY4, { series: true })</code> has the keys <code>['months', 'rows', 'world']</code> (no <code>money</code>); its <code>rows</code> equal those of the same run with <code>base: 'plan'</code> and with <code>money: true</code>; <code>openWorlds(FIXTURE)</code> and <code>openWorlds({ dir: FIXTURE })</code> give equal <code>datasetVersion</code>, <code>asOf</code> and rows.</li>
+          <li><strong>Money:</strong> for <code>DEFAULT_POLICY4</code> and for one catalogue money policy (<code>catalogueDoc(cal, [first money key])</code>), <code>money.funded</code>, <code>money.affordable</code> and <code>money.waiting</code> have <code>rows.length</code> entries and equal, index by index, the timeline host's view of the same document through <code>openEngine({ dir: FIXTURE })</code>: <code>view.money.fundedHomes</code>, <code>veryLow + low + moderate</code> of <code>view.tiers</code>, and <code>view.waitingMoney</code>.</li>
+          <li><strong>Base:</strong> <code>rows[i].completedNetNew</code> of the plan run less that of the <code>base: 'preFzp'</code> run equals <code>view.planEffect[i].completedNetNew</code> of the host's view of <code>DEFAULT_POLICY4</code> at every index (the runner's comparison of an empty document).</li>
+          <li><strong>A published source:</strong> a <code>node:http</code> server on <code>127.0.0.1:0</code> serving <code>e2e/fixtures/data/fixture-0</code> under <code>/data/fixture-0/</code>: <code>openWorlds({ version: 'fixture-0', origin })</code> gives the same rows as the directory for <code>DEFAULT_POLICY4</code> and for a round 1 transit policy (brush files included); with <code>transit.json</code> answering 404 it warns the same <code>brush …</code> line a directory without the file warns and resolves the policy to no lot (Review focus 5); <code>{ version: 'fixture-0', origin: 'http://127.0.0.1:9' }</code> rejects with <code>/^no dataset fixture-0 at /</code>.</li>
+        </ul>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Run and see the new tests fail and the snapshot test pass.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Implement the three additions in <code>scripts/record-check.ts</code> as listed above, touching only the world builders.</li>
+      <li id="t4-s5"><input type="checkbox"> Run the record check's and the cap report's specs; the snapshot test must pass unchanged, with no <code>-u</code>.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts scripts/cap-measure.spec.ts
+git diff --stat -- scripts/__snapshots__</code></pre>
+        <p>Expected: PASS; the snapshot diff is empty.</p>
+      </li>
+      <li id="t4-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/record-check.ts scripts/record-check.spec.ts scripts/__snapshots__/record-check-main.fixture.json
+git commit -m "feat(record-check): published sources, money series and the pre-plan base for the world builders"</code></pre>
+      </li>
+      <li id="t4-s7"><input type="checkbox"> Write the failing gathering tests in <code>scripts/effect-audit.spec.ts</code>. A module-level <code>fixtureGathered()</code> memoises one <code>openWorlds(FIXTURE)</code> and one <code>gatherRuns(worlds, { dir: FIXTURE })</code> for the file (Task 5 reuses it); hooks and tests on it take <code>FILL_HOOK_MS = 600_000</code>, as <code>scripts/reach-check.spec.ts:36</code>.
         <ul>
           <li><code>limitsOfRound(2)</code> offers every round 1 and round 2 key and no round 3 key, and its <code>editable</code> holds exactly the round 1 keys; <code>FINISHED_LIMITS.whole</code> is true.</li>
           <li><code>auditDocuments(cal)</code> on fixture-0's calibration: subject names are <code>[...POLICY_KEYS, 'round-1', 'round-2', 'round-3', 'round-4', 'every-policy']</code>; a policy's document turns on at most its own key; every on key of <code>round-r</code> is of round r or below; every all-off document has policies and <code>onKeys</code> empty.</li>
-          <li>On fixture-0: for the comparison, every subject and every all-off run, <code>partsSeries(run.projects, asOf, run.series.net.length)</code> equals <code>run.series.net</code> (the spec's test: each run's parts equal its engine <code>series.net</code> in every month); ids are unique within a run; no project has <code>existing &gt; 0</code> with construction on or before <code>asOf</code>; <code>keptFalls</code> equals <code>cal.initiation.keptFalls</code>.</li>
+          <li>On fixture-0, for the comparison, every subject and every all-off run: <code>partsSeries(run.projects, asOf, run.series.net.length)</code> equals <code>run.series.net</code> (the spec's test: each run's parts equal its engine <code>series.net</code> in every month); the four series have one entry per row and the first row's month is <code>firstOfMonth(asOf)</code>; ids are unique within a run; no project has <code>existing &gt; 0</code> with construction on or before <code>asOf</code>.</li>
+          <li><code>keptFalls</code> equals <code>cal.initiation.keptFalls</code>; <code>drops</code> equals <code>(await runMonotone(await openEngine({ dir: FIXTURE }))).offenders</code> (engine closed after); <code>planEffect2045</code> is a finite number.</li>
         </ul>
       </li>
-      <li id="t4-s2"><input type="checkbox"> Run and see them fail.
+      <li id="t4-s8"><input type="checkbox"> Run and see them fail.
         <pre><code data-lang="sh">npx vitest run --project server scripts/effect-audit.spec.ts</code></pre>
       </li>
-      <li id="t4-s3"><input type="checkbox"> Implement <code>limitsOfRound</code>, <code>FINISHED_LIMITS</code>, <code>auditDocuments</code>, <code>auditProjectsOf</code>, the net half of <code>auditRunOf</code> and <code>gatherRuns</code> without drops. Until t4-s4, <code>funded</code>, <code>affordable</code> and <code>waiting</code> are zeros of the net series' length and <code>drops</code> is <code>[]</code>, marked <code>// Q2</code>; the task is not done, and nothing merges, until t4-s4 replaces them.</li>
-      <li id="t4-s4"><input type="checkbox"> <strong>Blocked on Q2.</strong> Fill <code>funded</code>, <code>affordable</code> and <code>waiting</code> from the source the ruling names; implement <code>readingsOfRun</code> and the drops in <code>gatherRuns</code>. Add tests: on fixture-0, a run's three series have the net series' length, the comparison's funded series is not decreasing, and every drop's <code>added</code> is in <code>offeredPresets(cal)</code>.</li>
-      <li id="t4-s5"><input type="checkbox"> Run and see them pass; the parts identity must hold on fixture-0 for every run.
+      <li id="t4-s9"><input type="checkbox"> Implement <code>limitsOfRound</code>, <code>FINISHED_LIMITS</code>, <code>auditDocuments</code>, <code>auditProjectsOf</code>, <code>auditRunOf</code> and <code>gatherRuns</code>.</li>
+      <li id="t4-s10"><input type="checkbox"> Run and see them pass.
         <pre><code data-lang="sh">npx vitest run --project server scripts/effect-audit.spec.ts</code></pre>
       </li>
-      <li id="t4-s6"><input type="checkbox"> Commit.
+      <li id="t4-s11"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add scripts/effect-audit.ts scripts/effect-audit.spec.ts
 git commit -m "feat(effect-audit): gather the audit's runs"</code></pre>
       </li>
@@ -712,24 +780,24 @@ git commit -m "feat(effect-audit): gather the audit's runs"</code></pre>
         <pre><code data-lang="ts">export interface AuditIo { out(line: string): void; err(line: string): void }
 export interface AuditDeps {
   verdicts?: readonly Verdict[]; // default VERDICTS
-  gather?: (worlds: Worlds) =&gt; Gathered; // default gatherRuns; the spec passes its memo
+  gather?: (worlds: Worlds, src: DataSource) =&gt; Promise&lt;Gathered&gt;; // default gatherRuns; the spec passes its memo
 }
 export async function main(argv: string[], io?: AuditIo, deps?: AuditDeps): Promise&lt;0 | 1 | 2&gt;;</code></pre>
       </li>
     </ul>
     <ul>
-      <li>Arguments by <code>parseSourceArgs(argv, { json: 'bool' })</code>; usage <code>usage: npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; | --version &lt;v&gt; [--from &lt;origin&gt;] [--json]</code>.</li>
-      <li>Exit 2, one stderr line <code>effect-audit: &lt;reason&gt;</code> and nothing on stdout: an argument error, <code>openWorlds</code> rejecting (<code>no dataset at &lt;dir&gt;</code>), an <code>AuditDefect</code>, any other throw.</li>
-      <li>Warnings from <code>openWorlds</code> go to stderr in both modes.</li>
+      <li>Arguments by <code>parseSourceArgs(argv, { json: 'bool' })</code>, so <code>--version</code> and <code>--from</code> mean what they mean to the reach check; usage <code>usage: npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; | --version &lt;v&gt; [--from &lt;origin&gt;] [--json]</code>. The source goes to <code>openWorlds(src, { warn })</code> (no world setting) and to the gatherer.</li>
+      <li>Exit 2, one stderr line <code>effect-audit: &lt;reason&gt;</code> and nothing on stdout: an argument error, <code>openWorlds</code> or <code>openEngine</code> rejecting (<code>no dataset at &lt;dir&gt;</code>, <code>no dataset &lt;v&gt; at &lt;origin&gt;</code>), an <code>AuditDefect</code>, any other throw.</li>
+      <li>Warnings from <code>openWorlds</code> and <code>openEngine</code> go to stderr in both modes.</li>
       <li>Text: <code>Dataset &lt;v&gt;</code>; per flag <code>Flag &lt;key&gt;: &lt;homes&gt; homes, verdict</code> or <code>…, no verdict</code>, followed by its <code>flagDetailLines</code>; per unmatched verdict <code>Verdict matches no flag: &lt;key&gt;</code>; the <code>reportLines</code>; last <code>&lt;n&gt; flags, &lt;m&gt; without a verdict</code>.</li>
       <li><code>--json</code>: one <code>JSON.stringify(…, null, 2)</code> of <code>{ rows, flags, verdicts, lines }</code>; <code>verdicts</code> is the dataset's verdicts each with <code>matched: boolean</code> (builder's call: one list carries both the matched and the ones to remove); <code>lines</code> are the detail, unmatched and report lines as text mode prints them.</li>
-      <li>Report input: zoning subjects are the <code>CATALOGUE</code> entries of kind <code>zoning</code>, money subjects those of kind <code>money</code> (builder's call: the <code>money:</code> drop subjects have no rows), each read at the window's last horizon; <code>law</code> is the comparison's <code>series.net</code> there; <code>longest</code> is the largest of <code>Gathered.secs</code>.</li>
+      <li>Report input: <code>planEffect2045</code> from <code>Gathered</code>; zoning subjects are the <code>CATALOGUE</code> entries of kind <code>zoning</code>, money subjects those of kind <code>money</code> (builder's call: the <code>money:</code> drop subjects have no rows), each read at the window's last horizon; <code>law</code> is the comparison's <code>series.net</code> there; <code>longest</code> is the largest of <code>Gathered.secs</code>.</li>
     </ul>
     <ol>
       <li id="t5-s1"><input type="checkbox"> Write the failing tests, with a <code>recorder()</code> io as <code>scripts/reach-check.spec.ts</code> has.
         <ul>
-          <li><code>main(['/no/such/dir'], io)</code> is 2, <code>err[0]</code> matches <code>/^effect-audit: no dataset at /</code>, <code>out</code> is empty; <code>main([], io)</code> is 2 with the usage line.</li>
-          <li>On fixture-0, <code>main([FIXTURE, '--json'], io, { verdicts: [], gather: memo })</code>: <code>JSON.parse(out.join('\n'))</code> has exactly the keys <code>['flags', 'lines', 'rows', 'verdicts']</code> (sorted); no flag has kind <code>off-differs</code> (every round's all-off document equals current law); the exit is 1 when there are flags, else 0.</li>
+          <li><code>main(['/no/such/dir'], io)</code> is 2, <code>err[0]</code> matches <code>/^effect-audit: no dataset at /</code>, <code>out</code> is empty; <code>main([], io)</code> is 2 with the usage line; <code>main(['--version', 'fixture-0', '--from', 'http://127.0.0.1:9'], io)</code> is 2 with <code>/^effect-audit: no dataset fixture-0 at /</code> and nothing on stdout.</li>
+          <li>On fixture-0, <code>main([FIXTURE, '--json'], io, { verdicts: [], gather: memo })</code>: <code>JSON.parse(out.join('\n'))</code> has exactly the keys <code>['flags', 'lines', 'rows', 'verdicts']</code> (sorted), whatever <code>err</code> holds (Review focus 1); no flag has kind <code>off-differs</code> (every round's all-off document equals current law); the exit is 1 when there are flags, else 0; <code>lines</code> holds one line matching <code>/^Plan effect Dec 2045: -?[\d,]+ homes, beside the Controller's 8,504 to 14,646 units by 2045/</code>.</li>
           <li>Then with a fixture verdict list, one verdict per flag of that run (<code>mechanism: 'fixture'</code>, <code>evidence: 'fixture'</code>, <code>tier: 3</code>, <code>ruled: '2026-11-27'</code>, <code>dataset: 'fixture-0'</code>) plus <code>nothing:no-effect:2030-12</code>, text mode exits 0, <code>out[0]</code> is <code>Dataset fixture-0</code>, <code>out</code> holds <code>Verdict matches no flag: nothing:no-effect:2030-12</code> and a line matching <code>/^Longest run: .+, \d+\.\d s$/</code>.</li>
         </ul>
       </li>
@@ -737,19 +805,18 @@ export async function main(argv: string[], io?: AuditIo, deps?: AuditDeps): Prom
         <pre><code data-lang="sh">npx vitest run --project server scripts/effect-audit.spec.ts</code></pre>
       </li>
       <li id="t5-s3"><input type="checkbox"> Implement <code>main</code> and the <code>import.meta.url</code> entry guard as <code>scripts/record-check.ts:885-895</code>.</li>
-      <li id="t5-s4"><input type="checkbox"> <strong>Blocked on Q4.</strong> Read the plan's effect at December 2045 (current law less the zoning before the plan) into <code>ReportInput.planEffect2045</code>; until ruled it is <code>null</code> and the line reads <code>not read</code>. Add a fixture test that the line carries a number.</li>
-      <li id="t5-s5"><input type="checkbox"> <strong>Blocked on Q3.</strong> Make <code>--version &lt;v&gt; [--from &lt;origin&gt;]</code> open a published dataset by the ruled route. Until ruled, <code>main</code> exits 2 with <code>effect-audit: --version: no published-dataset route yet</code>; test that line.</li>
-      <li id="t5-s6"><input type="checkbox"> Run the unit's specs, then the lint and type checks.
-        <pre><code data-lang="sh">npx vitest run --project server scripts/effect-audit.spec.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit-verdicts.spec.ts
-npx prettier --check scripts/effect-audit.ts scripts/effect-audit.spec.ts scripts/lib/effect-audit.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit-verdicts.ts scripts/effect-audit-verdicts.spec.ts
-npx eslint scripts/effect-audit.ts scripts/lib/effect-audit.ts scripts/effect-audit-verdicts.ts
+      <li id="t5-s4"><input type="checkbox"> Run the unit's specs, then the lint and type checks.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/effect-audit.spec.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit-verdicts.spec.ts scripts/record-check.spec.ts scripts/cap-measure.spec.ts
+npx prettier --check scripts/effect-audit.ts scripts/effect-audit.spec.ts scripts/lib/effect-audit.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit-verdicts.ts scripts/effect-audit-verdicts.spec.ts scripts/record-check.ts scripts/record-check.spec.ts
+npx eslint scripts/effect-audit.ts scripts/lib/effect-audit.ts scripts/effect-audit-verdicts.ts scripts/record-check.ts
 npm run check</code></pre>
         <p>Expected: all pass, no stderr from the specs but the recorded io.</p>
       </li>
-      <li id="t5-s7"><input type="checkbox"> Run the command by hand on the fixture and read the output.
-        <pre><code data-lang="sh">npx tsx scripts/effect-audit.ts e2e/fixtures/data/fixture-0; echo "exit $?"</code></pre>
+      <li id="t5-s5"><input type="checkbox"> Run the command by hand on the fixture, in both modes, and read the output.
+        <pre><code data-lang="sh">npx tsx scripts/effect-audit.ts e2e/fixtures/data/fixture-0; echo "exit $?"
+npx tsx scripts/effect-audit.ts e2e/fixtures/data/fixture-0 --json 2&gt;/dev/null | node -e 'let s="";process.stdin.on("data",d=&gt;s+=d).on("end",()=&gt;console.log(Object.keys(JSON.parse(s))))'</code></pre>
       </li>
-      <li id="t5-s8"><input type="checkbox"> Commit.
+      <li id="t5-s6"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add scripts/effect-audit.ts scripts/effect-audit.spec.ts
 git commit -m "feat(effect-audit): the command"</code></pre>
       </li>
@@ -758,23 +825,7 @@ git commit -m "feat(effect-audit): the command"</code></pre>
 
   <section id="sec-open-questions">
     <h2>Open questions</h2>
-    <p>Each blocks the steps that name it. Q2, Q3 and Q4 ask for the same thing, a change to <code>scripts/record-check.ts</code>, which this unit only reads; one ruling can answer all three.</p>
-    <section id="q-series-index">
-      <h3>Q1: Which month does a series index name?</h3>
-      <p>A1 says <code>AuditRun.series</code> is "as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>". The page and <code>Worlds.run</code> give calendar months from the dataset date's month (<code>scripts/record-check.ts:282-288</code>; <code>src/lib/sim/world/score/types.ts:200-205</code>; <code>statics.ts:172-193</code>), and a model month is 30.436875 days from the dataset date (<code>src/lib/sim/world/months.ts:9-17</code>), so the two differ. <strong>Recommendation:</strong> calendar months as the page reads them; "month <code>m</code>" then means the view's month. Only <code>seriesMonths</code> depends on it.</p>
-    </section>
-    <section id="q-run-series">
-      <h3>Q2: Where do the funded, affordable and waiting series come from?</h3>
-      <p><code>WorldRun</code> returns <code>rows</code> (<code>MonthRow</code>: net, pipeline, new, entitled, in progress, exited) only (<code>scripts/record-check.ts:100-106</code>, <code>282-288</code>). The funded and tier series and homes waiting live in the series' extras (<code>series.ts:167-200</code>; <code>extrasOf</code> is "for sibling files only"), and the series object is local to <code>run</code>. Options: (a) an optional, additive <code>run</code> option returning <code>funded</code>, <code>affordable</code> and <code>waiting</code> per row from the same series, the record check unchanged; (b) the audit also opens <code>openEngine</code> and reads <code>TimelineView.money.fundedHomes</code>, <code>tiers</code> and <code>waitingMoney</code> per document, stepping every document twice and opening the dataset twice, against §sec-design-runs. <strong>Recommendation:</strong> (a), written by this unit under a ruling that widens its write set to that one option, or by <code>contracts</code>.</p>
-    </section>
-    <section id="q-version">
-      <h3>Q3: How does <code>--version</code> reach <code>openWorlds</code>?</h3>
-      <p>A1 names <code>--version</code> for a published dataset; <code>openWorlds(dir, opts)</code> reads a directory only (<code>scripts/record-check.ts:118-153</code>, <code>211-221</code>). The engine runner fetches a version over HTTP (<code>scripts/lib/engine-runner.ts:109</code>). <strong>Recommendation:</strong> <code>openWorlds</code> takes the engine runner's <code>DataSource</code> as well as a directory, under the same ruling as Q2.</p>
-    </section>
-    <section id="q-plan-effect">
-      <h3>Q4: Where does the plan's effect at December 2045 come from?</h3>
-      <p>§sec-design-lines wants "the empty document's run against the zoning before the plan". <code>run</code> compiles <code>'plan'</code> only (<code>scripts/record-check.ts:256</code>) and steps no twin; the host's <code>TimelineView.planEffect</code> has it (<code>src/lib/sim/world/score/types.ts:219-226</code>). <strong>Recommendation:</strong> a <code>zoning: 'preFzp'</code> option on <code>run</code>, under the same ruling; the audit steps current law once more on it and reads <code>completedNet</code> at December 2045 less the comparison's.</p>
-    </section>
+    <p>None. The spec's amendments settle which month a series index names (§sec-if-a1, <code>AuditRun.series</code>), where the money series, the published source and the pre-plan run come from (§sec-design-runs), the plan's effect at December 2045 (§sec-design-lines) and this unit's three additions to <code>scripts/record-check.ts</code> (§sec-files).</p>
     <section id="sec-builders-calls">
       <h3>Builder's calls made in this plan</h3>
       <ul>
@@ -783,7 +834,7 @@ git commit -m "feat(effect-audit): the command"</code></pre>
         <li><code>byClass[c].lots</code> counts project ids.</li>
         <li><code>off-differs</code> homes: the largest absolute difference over the four series, sign kept.</li>
         <li>A round's limits make the rounds below it editable; masters left out of the project rows; project id text.</li>
-        <li>Drops computed with the monotone report's exported functions over this command's runs, so the dataset opens once.</li>
+        <li>A dataset without finance gives zero money series; a window without December 2045 is a failure to run (exit 2), as the monotone report treats a missing December.</li>
         <li>"Money subjects" in the report lines are the catalogue's money policies; <code>--json</code>'s <code>verdicts</code> carry <code>matched</code>.</li>
         <li>A1's <code>retimed</code> ("a different completion day") is read with §sec-design-classes ("a different construction or completion day, or one reached in one run only"), as the build graph row says.</li>
       </ul>
