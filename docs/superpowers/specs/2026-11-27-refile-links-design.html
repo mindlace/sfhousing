@@ -217,7 +217,9 @@ sizes?: RecordedSize[];
   <section id="sec-files">
     <h2>Files</h2>
     <ul>
-      <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>inflight.ts</code> (units by stage); <code>assemble.ts</code> (the list of history-only quality rules); <code>supersede.ts</code> (its caller's order only).</li>
+      <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>inflight.ts</code> (units by stage); <code>assemble.ts</code> (the list of history-only quality rules, and <code>orderProject</code> keeping <code>sizes</code> when a project has it); <code>supersede.ts</code> (its caller's order only).</li>
+      <li><code>pipeline/test/project-records/quality.test.ts</code>: its table of rule ids gains the three new ids.</li>
+      <li>Generated: the pipeline's mini golden under <code>pipeline/test/fixtures/mini/golden/</code> and <code>fixture-0</code>, regenerated with their documented command, where the new counts and report lines appear. Histories, <code>projects.json</code> and <code>calibration.json</code> stay byte-identical on the fixture.</li>
       <li>The generated data-quality section of <code>docs/dev/pipeline.md</code>, regenerated with its command because the new rule ids appear in it.</li>
       <li><code>pipeline/enrichment/refiles.json</code> and <code>refiles-schema.ts</code>.</li>
       <li>The <code>refiles</code> command in <code>pipeline/cli.ts</code>.</li>
