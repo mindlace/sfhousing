@@ -13,7 +13,7 @@
       <dt>Tech stack</dt><dd>TypeScript, SvelteKit 2 worker code, Vitest (projects <code>server</code> and <code>pipeline</code>), the data pipeline (<code>npm run pipeline</code>), Playwright for the final e2e run.</dd>
       <dt>Spec</dt><dd><code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> (read the copy in the package worktree <code>.claude/worktrees/sim-realism/</code>, which is current); design <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code>.</dd>
     </dl>
-    <aside data-kind="warning"><strong>Lane rule</strong> Tasks run serially in one lane. From Task 1 on, <code>calibrate</code> writes new keys, so <code>pipeline/test/golden.test.ts</code> and the calibration-report golden differ until Task 14 regenerates them: no task before 14 runs them or edits their goldens. Every task keeps <code>npm run check</code> and <code>npm run lint</code> clean; a test edited only to satisfy a new required type field (adding <code>valueOverCost: 0</code> to a <code>Record&lt;FeatureId, number&gt;</code> literal, <code>overLimit: []</code> to a targets literal) is a type fix, not a changed expectation. Any other changed expectation is reported to the reviewer by name.</aside>
+    <aside data-kind="warning"><strong>Lane rule</strong> Tasks run serially in one lane. From Task 1 on, <code>calibrate</code> writes new keys, so <code>pipeline/test/golden.test.ts</code> and the calibration-report golden differ until Task 14 regenerates them: no task before 14 runs them or edits their goldens. Every task keeps <code>npm run check</code> and <code>npm run lint</code> clean; a test edited only to satisfy a new required type field (adding <code>valueOverCost: 0</code> to a <code>Record&lt;FeatureId, number&gt;</code> literal, <code>overLimit: []</code> to a targets literal) is a type fix, not a changed expectation. Otherwise every existing test passes without a changed expectation, with the three exceptions §sec-tests gives, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds (<code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, a <code>FeatureId</code> record in the model golden's inputs), every key it had keeping its value; and the test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>.</aside>
   </section>
 
   <section id="sec-global-constraints">
@@ -994,7 +994,6 @@ editable: boolean
       <li>Produces, in <code>src/lib/timelapse/types.ts</code>: <code>Calibration.outlooks?: OutlookSet</code>, <code>Calibration.bonus?: BonusModel</code>; <code>KeptFall</code>; <code>InitiationModel.valueLagMonths: 0 | 12 | 24</code> and <code>keptFalls: KeptFall[]</code> (between <code>terms</code> and <code>provenance</code>); <code>MarketPersistence</code>; <code>MarketModel.persistence</code>, <code>slope.crossChecks.fromResidual</code>; <code>Pool.lapse?: 'yearly'</code>; <code>FundingRecord</code>; <code>FundingCheck</code>, and <code>baselineFunding.check: FundingCheck</code>; <code>export const PERSISTENCE_HELD: Provenance</code>.</li>
     </ul>
     <aside data-kind="decision"><strong>Builder's call</strong> <code>NEUTRAL_COST_PARTS</code> lives beside the types so <code>parseCalibration</code> (Task 2) and the <code>fitCostParts</code> stub (Task 9) share one object. Its provenance: tier 4, label <code>'Cost per home, one part (invented: not split)'</code>, method <code>'Every element of cost per home in one part until the cost parts are fitted.'</code>, no sources.</aside>
-    <aside data-kind="question"><strong>Open</strong> <code>PERSISTENCE_HELD</code> uses the spec's label <code>'held: not fitted'</code> at tier 4 (§sec-design-wiring), which the global constraint on tier 4 labels does not allow. See Open questions; the plan writes the spec's label until ruled.</aside>
     <ol>
       <li id="t1-s1"><input type="checkbox"> Write the failing test in <code>src/lib/sim/choice/types.spec.ts</code>
         <pre><code data-lang="ts">describe('NEUTRAL_COST_PARTS', () =&gt; {
@@ -1009,7 +1008,7 @@ editable: boolean
       <li id="t1-s2"><input type="checkbox"> Run it and see it fail
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/choice/types.spec.ts</code></pre>
         Expected: FAIL, <code>NEUTRAL_COST_PARTS</code> is not exported.</li>
-      <li id="t1-s3"><input type="checkbox"> Add the types and constants above. In the producers: <code>choiceModelOf</code> returns <code>parts: NEUTRAL_COST_PARTS</code>; <code>fitInitiation</code>'s model (fitted and fixture) gets <code>valueLagMonths: 0, keptFalls: []</code>; <code>marketModel</code>'s <code>market</code> gets <code>persistence: { yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD }</code> and <code>slope.crossChecks.fromResidual</code> equal to <code>slope.perCostShare</code>. <code>PERSISTENCE_HELD</code> is <code>{ tier: 4, label: 'held: not fitted', sources: [], method: 'Today's residual held for the whole window until persistence is fitted.' }</code>.</li>
+      <li id="t1-s3"><input type="checkbox"> Add the types and constants above. In the producers: <code>choiceModelOf</code> returns <code>parts: NEUTRAL_COST_PARTS</code>; <code>fitInitiation</code>'s model (fitted and fixture) gets <code>valueLagMonths: 0, keptFalls: []</code>; <code>marketModel</code>'s <code>market</code> gets <code>persistence: { yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD }</code> and <code>slope.crossChecks.fromResidual</code> equal to <code>slope.perCostShare</code>. <code>PERSISTENCE_HELD</code> is <code>{ tier: 4, label: 'held: not fitted (invented)', sources: [], method: 'Today's residual held for the whole window until persistence is fitted.' }</code>.</li>
       <li id="t1-s4"><input type="checkbox"> Add the producer assertions to the existing tests
         <pre><code data-lang="ts">// pipeline/test/fzp-cal/market.test.ts, in 'marketModel: the weights and the slope'
 expect(market.persistence).toEqual({ yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD });
@@ -1179,7 +1178,7 @@ it('no code but precomputeOf reads byStep', () =&gt; {
   // every .ts under src/lib, scripts and pipeline, not *.spec.ts, *.test.ts or a test/ or fixtures/ folder
   expect(filesMatching(/\bbyStep\b/)).toEqual(['src/lib/sim/world/input/build.ts']);
 });</code></pre>
-        The two existing expectations that list <code>choiceFeatures</code>' keys (<code>choose.spec.ts:210-224</code>) and the <code>margin</code> column (<code>build.spec.ts:448</code>) gain <code>valueOverCost</code>; report both to the reviewer as the spec's own change (see Spec/code conflicts).</li>
+        The two existing expectations that list <code>choiceFeatures</code>' keys (<code>choose.spec.ts:210-224</code>) and the <code>margin</code> column (<code>build.spec.ts:448</code>) gain <code>valueOverCost</code>, every key they had keeping its value: two of §sec-tests' exceptions.</li>
       <li id="t3-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/choice/choose.spec.ts src/lib/sim/world/input</code></pre>
       </li>
@@ -1331,12 +1330,12 @@ git commit -m "feat(contracts): cost multiple on a prototype priced at a later s
       <li>Produces, <code>clocks.ts</code>:
         <pre><code data-lang="ts">export function sizeIn(view: ZoningView, step: number | undefined, lot: number, existing: number,
   uS: number, rule: ChoiceRule, bonus: { u: number; cohort: BonusCohort }): Size | null; // bonus unread here
-export function largestSize(view: ZoningView, lot: number, bonus: { u: number; cohort: BonusCohort }): number; // bonus unread here</code></pre>
-        <code>largestSize</code> is <code>apply.ts</code>'s <code>topYield</code> moved (its body unchanged); <code>canFund</code> calls it.</li>
+export function largestFundedSize(view: ZoningView, lot: number, bonus: { u: number; cohort: BonusCohort }): number; // bonus unread here</code></pre>
+        <code>largestFundedSize</code> is <code>apply.ts</code>'s <code>topYield</code> moved (its body unchanged); <code>canFund</code> calls it with <code>{ u: 0, cohort: kind }</code>.</li>
       <li>Callers pass <code>{ u: drawOn(stream, P.BONUS, 0), cohort }</code> from the stream they draw the size on: <code>kindClock</code> draws <code>uB</code> once beside <code>uS</code> and hands it to <code>segOn</code> (cohort = kind); <code>remade</code> on <code>spell.stream</code> (cohort = kind); <code>stepShadows</code> on its <code>streamOf(…)</code> stream, with <code>rule</code> <code>'market'</code> and cohort <code>'market'</code>.</li>
       <li><code>sizeMemo: WeakMap&lt;ChoiceCtx, WeakMap&lt;ScenarioParcels, Map&lt;number, Size&gt;&gt;&gt;</code>, keyed by <code>view.pre.choice</code>, then <code>view.parcels</code>, then <code>cstep * t.offset[t.count] + j</code> as today.</li>
     </ul>
-    <aside data-kind="question"><strong>Open</strong> <code>canFund</code> (apply.ts:167) runs for lots with no row and has no attempt stream, so no <code>P.BONUS</code> draw exists there. The plan passes <code>{ u: 0, cohort: kind }</code> (the largest a draw could give), which is exact while <code>largestSize</code> ignores it. The bonus-engine unit decides what it passes once it reads the argument. The spec does not name the function; <code>largestSize</code> is the builder's call.</aside>
+    <aside data-kind="note"><strong>The eligibility test</strong> <code>largestFundedSize</code>'s one caller is <code>canFund</code> (apply.ts:167), which has no attempt and no stream. It passes <code>{ u: 0, cohort: kind }</code>, the cohort of the kind it tests: a draw of 0 takes the bonus wherever a band's share is above 0, so the result is the largest size any draw could give and skipping the clock on it stays exact. It reads no draw, so the memo for lots with no row stands.</aside>
     <ol>
       <li id="t6-s1"><input type="checkbox"> Write the failing tests
         <pre><code data-lang="ts">// bonus.spec.ts
@@ -1349,10 +1348,10 @@ it('P.BONUS is 13 and no other purpose', () =&gt; {
   expect(Object.values(P).filter((v) =&gt; v === 13)).toHaveLength(1);
 });
 // clocks.spec.ts
-it('largestSize equals what apply.ts computed, for every lot of the mini city', () =&gt; {
+it('largestFundedSize equals what apply.ts computed, for every lot of the mini city', () =&gt; {
   for (let lot = 0; lot &lt; view.parcels.count; lot++) {
     const want = topHomes(t, lot, allowedCount(t, lot, view.parcels.envelopeStories[lot]), capFrom(view.parcels.fzpCap[lot]), view.parcels.existingUnits[lot]);
-    expect(largestSize(view, lot, { u: 0.3, cohort: 'market' })).toBe(want);
+    expect(largestFundedSize(view, lot, { u: 0.3, cohort: 'market' })).toBe(want);
   }
 });
 it('sizeIn ignores the bonus argument', () =&gt; {
@@ -1735,7 +1734,7 @@ git commit -m "feat(contracts): calibration step reads the new enrichment and ru
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li><code>EARLIEST: Record&lt;string, EarliestStart&gt; = {}</code>; <code>ELECTION_DAYS: Sourced&lt;Day[]&gt;</code> with <code>value: []</code>. <code>fundingPresets</code>' final map (funding-presets.ts:495) sets <code>earliest: EARLIEST[p.id] ?? STARTS_AT_ONCE</code>, <code>STARTS_AT_ONCE = { after: 'now', lagMonths: 0, provenance: { tier: 4, label: 'starts at once', sources: [], method: 'No earliest start is known for this preset.' } }</code>.</li>
+      <li><code>EARLIEST: Record&lt;string, EarliestStart&gt; = {}</code>; <code>ELECTION_DAYS: Sourced&lt;Day[]&gt;</code> with <code>value: []</code> and provenance <code>{ tier: 4, label: 'Election days: none listed yet (invented)', sources: [], method: 'funding-dates lists them from the Elections Code.' }</code>. <code>fundingPresets</code>' final map (funding-presets.ts:495) sets <code>earliest: EARLIEST[p.id] ?? STARTS_AT_ONCE</code>, <code>STARTS_AT_ONCE = { after: 'now', lagMonths: 0, provenance: { tier: 4, label: 'starts at once (invented)', sources: [], method: 'No earliest start is known for this preset.' } }</code>.</li>
       <li><code>presetStartMonth(preset, asOf, windowMonths)</code>, complete:
         <pre><code data-lang="ts">const e = preset.earliest;
 const six = sixMonthsOn(asOf); // the same day of the month six calendar months later, held to that month's last day
@@ -1749,11 +1748,10 @@ switch (e.after) {
 if (day === null) return windowMonths; // no listed day far enough out
 return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day) + e.lagMonths));</code></pre>
         It reads <code>ELECTION_DAYS</code> at call time, so a test can replace it with <code>vi.mock</code>.</li>
-      <li><code>openWorlds(dir, opts: { warn?; doc?: SimPolicy4; world?: WorldSetting } = {})</code>: <code>input = applyOutlook(ds.loaded.fzp, opts.world)</code>; the compile runs on <code>{ ...ds.ctx(months), input }</code> and the world on <code>input === ds.loaded.fzp ? ds.statics : staticsOf(input)</code>; <code>Worlds.run(doc?: SimPolicy4, opts?)</code> with <code>doc</code> defaulting to <code>opts.doc ?? DEFAULT_POLICY4</code>. <code>main</code> passes neither.</li>
+      <li><code>openWorlds(dir, opts: { warn?: (msg: string) =&gt; void; world?: WorldSetting } = {})</code>: <code>input = applyOutlook(ds.loaded.fzp, opts.world)</code>, so an absent setting runs the dataset's default outlook; every run compiles on <code>{ ...ds.ctx(months), input }</code> and steps on <code>input === ds.loaded.fzp ? ds.statics : staticsOf(input)</code>. <code>Worlds.run(doc, opts?)</code> keeps the document as its argument. <code>main</code> passes no setting.</li>
       <li><code>fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[]</code> returns <code>[]</code>; <code>main</code> builds <code>lines = acceptMisses([...checkLines(checked, sim, inLimit), ...fundingCheckLines(run, worlds.cal)])</code> before <code>recordExit(lines)</code>. <code>funding-checks.ts</code> imports <code>WorldRun</code> and <code>CheckLine</code> with <code>import type</code>.</li>
       <li><code>scripts/lib/effect-audit.ts</code>: every A1 type as the row gives it: <code>LotClass</code>, <code>EffectRow</code>, <code>FlagKind</code>, <code>Flag</code>, <code>Verdict</code>, <code>AuditProject</code>, <code>AuditRun</code>, <code>AuditRuns</code> (its <code>drops: Offender[]</code> imported with <code>import type</code> from <code>scripts/money-monotone.ts:36</code>, <code>keptFalls: KeptFall[]</code> from <code>src/lib/timelapse/types.ts</code>, <code>BuildingType</code> from <code>src/lib/sim/choice/types.ts</code>, <code>ProjectKind</code> and <code>Day</code> from the timelapse types); <code>auditOf</code> and <code>auditExit</code> throw <code>not implemented: &lt;name&gt;</code>; <code>scripts/effect-audit-verdicts.ts</code>: <code>VERDICTS: readonly Verdict[] = []</code>.</li>
     </ul>
-    <aside data-kind="question"><strong>Open</strong> <code>ELECTION_DAYS</code>' empty-list provenance and <code>STARTS_AT_ONCE</code>'s label <code>'starts at once'</code> are tier 4 without "invented" (see Open questions); <code>ELECTION_DAYS</code> uses <code>{ tier: 4, label: 'Election days: none listed yet (invented)', sources: [], method: 'funding-dates lists them from the Elections Code.' }</code>.</aside>
     <ol>
       <li id="t13-s1"><input type="checkbox"> Write the failing tests
         <pre><code data-lang="ts">// preset-start.spec.ts; vi.mock('./funding-sources', partial) with ELECTION_DAYS.value = [dayOf(2027, 6, 8), dayOf(2028, 3, 5), dayOf(2028, 11, 7)]
@@ -1780,11 +1778,11 @@ it('presetStartMonth edges', () =&gt; {
   expect(presetStartMonth(at('federal-year'), dayOf(2026, 8, 31), 480)).toBe(monthOfDay(dayOf(2026, 8, 31), dayOf(2027, 10, 1)));
 });
 // record-check.spec.ts (fixture-0, months 24)
-it('openWorlds with a document and no world setting gives that document\'s world; with neither, what it gave', async () =&gt; {
-  const a = await openWorlds(FIXTURE, { doc: DOC });
-  const b = await openWorlds(FIXTURE);
-  expect(a.run(undefined, { months: 24 }).world).toEqual(b.run(DOC, { months: 24 }).world);
-  expect(b.run(undefined, { months: 24 }).world).toEqual(b.run(DEFAULT_POLICY4, { months: 24 }).world);
+it('openWorlds with no world setting gives every run the world it gave', async () =&gt; {
+  // REF_EMPTY, REF_POLICY: digests of the worlds run(DEFAULT_POLICY4) and run(DOC) gave, months 24, before this task
+  const w = await openWorlds(FIXTURE);
+  expect(worldDigest(w.run(DEFAULT_POLICY4, { months: 24 }).world)).toBe(REF_EMPTY);
+  expect(worldDigest(w.run(DOC, { months: 24 }).world)).toBe(REF_POLICY);
 });
 it('appends the funding lines before the exit code', async () =&gt; {
   // vi.mock('./lib/funding-checks', () =&gt; ({ fundingCheckLines: () =&gt; [MISS_LINE] })): main exits 1 and prints MISS_LINE's check
@@ -1797,7 +1795,7 @@ it('auditOf and auditExit throw; VERDICTS is empty', () =&gt; {
   expect(() =&gt; auditExit([], VERDICTS, 'fixture-0')).toThrow('not implemented: auditExit');
   expect(VERDICTS).toEqual([]);
 });</code></pre>
-        <code>DOC</code> is a fixture-0 policy that changes the run (one zoning or money policy from the record-check spec's own fixtures), so the first assertion is not trivially equal.</li>
+        <code>DOC</code> is a fixture-0 document with a policy in force (one zoning or money policy from the record-check spec's own fixtures). The simplest reference: before changing <code>openWorlds</code>, run the two documents on the current code and keep a digest of each world's columns (a hash of the typed arrays) as constants in the test.</li>
       <li id="t13-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/preset-start.spec.ts scripts/record-check.spec.ts scripts/lib/effect-audit.spec.ts</code></pre>
       </li>
@@ -1805,7 +1803,7 @@ it('auditOf and auditExit throw; VERDICTS is empty', () =&gt; {
       <li id="t13-s4"><input type="checkbox"> Run
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page src/lib/game scripts
 npm run check &amp;&amp; npm run lint</code></pre>
-        Expected: PASS. A preset test that deep-equals a whole <code>FundingPreset</code> now sees <code>earliest</code>; report any such test to the reviewer by name.</li>
+        Expected: PASS. A preset test whose expected object gains <code>earliest</code> is one of §sec-tests' exceptions; every key it had keeps its value.</li>
       <li id="t13-s5"><input type="checkbox"> Commit
         <pre><code data-lang="sh">git add -A src/lib/sim-page scripts
 git commit -m "feat(contracts): preset earliest starts, record-check seams and effect-audit stubs"</code></pre>
@@ -1855,16 +1853,6 @@ npm run test:e2e</code></pre>
         <pre><code data-lang="sh">git add -A e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/timelapse
 git commit -m "chore(contracts): regenerate fixture-0 and the calibration goldens"</code></pre>
       </li>
-    </ol>
-  </section>
-
-  <section id="sec-open">
-    <h2>Open questions</h2>
-    <ol>
-      <li id="oq-1"><strong>Tier 4 labels.</strong> The spec fixes three tier 4 provenances whose labels do not say "invented" or "owner's assumption": <code>persistence</code> "held: not fitted" (§sec-design-wiring), <code>FundingPreset.earliest</code> "starts at once" (§sec-design-types), and by implication <code>ELECTION_DAYS</code>' empty list. The global constraint requires one of those words. Recommendation: "Held: not fitted (invented)" and "Starts at once (invented)". The plan writes the spec's labels until ruled.</li>
-      <li id="oq-3"><strong>The bonus argument where no stream exists.</strong> <code>canFund</code>'s call of the largest-size function has no attempt stream. Recommendation: <code>{ u: 0, cohort: kind }</code> (the largest a draw can give, an upper bound fit for an eligibility skip); the bonus-engine unit confirms.</li>
-      <li id="oq-4"><strong><code>openWorlds</code>' document option.</strong> The spec gives the option but not its use. Recommendation: the default document of <code>Worlds.run</code>.</li>
-      <li id="oq-5"><strong><code>pipeline/enrichment/funding-schema.ts</code></strong> is listed as a seam but no section changes it. Recommendation: leave it untouched; the source ids <code>funding-dates</code> keys by are the ids it already has.</li>
     </ol>
   </section>
 </article>
