@@ -23,7 +23,7 @@
           <tr><th scope="row"><code>scripts/effect-audit-verdicts.ts</code></th><td>Over the stub: <code>verdictList</code>, the loader's refusals; <code>VERDICTS = verdictList([])</code>.</td><td>2</td></tr>
           <tr><th scope="row"><code>scripts/effect-audit-verdicts.spec.ts</code></th><td>The three refusals; the shipped list is empty.</td><td>2</td></tr>
           <tr><th scope="row"><code>scripts/record-check.ts</code></th><td>Only its world builders: <code>openWorlds</code> takes a <code>DataSource</code> or a directory string; <code>run</code> takes <code>money</code> and <code>base</code>; <code>WorldRun.money</code>. Each optional, absent by default.</td><td>4</td></tr>
-          <tr><th scope="row"><code>scripts/record-check.spec.ts</code>, <code>scripts/__snapshots__/record-check-main.fixture.json</code></th><td>The record check's output pinned before the change; the defaults and the three options.</td><td>4</td></tr>
+          <tr><th scope="row"><code>scripts/record-check.spec.ts</code></th><td>New cases only: the defaults and the three options. No existing expectation is edited.</td><td>4</td></tr>
           <tr><th scope="row"><code>scripts/effect-audit.ts</code></th><td>The command: documents and limits, <code>AuditProject</code> rows from a world, <code>AuditRun</code> from a <code>WorldRun</code>, gathering, arguments, output, exit.</td><td>4, 5</td></tr>
           <tr><th scope="row"><code>scripts/effect-audit.spec.ts</code></th><td>Documents and limits; the parts identity on fixture-0; <code>main</code> on fixture-0 and on a directory that is not a dataset.</td><td>4, 5</td></tr>
         </tbody>
@@ -661,9 +661,8 @@ git commit -m "feat(effect-audit): flag detail and report lines"</code></pre>
     <p><strong>Files:</strong></p>
     <ul>
       <li>Modify: <code>scripts/record-check.ts</code>, only the world builders: <code>WorldRun</code> (<code>money</code> field), <code>Worlds.run</code>'s options (<code>money</code>, <code>base</code>), <code>openWorlds</code>'s source, and the private <code>dirSources</code> / <code>lotResolver</code> helpers they need (lines 98–291 as of <code>31065611</code>; <code>contracts</code>' world-setting option stays as it wrote it). Nothing else in the file.</li>
-      <li>Modify: <code>scripts/record-check.spec.ts</code> (the defaults and the three options)</li>
+      <li>Modify: <code>scripts/record-check.spec.ts</code>: new cases only, for the defaults and the three options; no existing expectation in it, or in <code>scripts/cap-measure.spec.ts</code>, is edited</li>
       <li>Create: <code>scripts/effect-audit.ts</code>, <code>scripts/effect-audit.spec.ts</code></li>
-      <li>Create: <code>scripts/__snapshots__/record-check-main.fixture.json</code> (the record check's output on fixture-0, written by t4-s1 before any change)</li>
     </ul>
     <p><strong>Interfaces:</strong></p>
     <ul>
@@ -722,30 +721,29 @@ export function gatherRuns(
       <li><code>gatherRuns</code>: every document stepped with <code>worlds.run(doc, { series: true, money: true })</code>, each timed with <code>clock</code> (default <code>performance.now</code>); the comparison is <code>DEFAULT_POLICY4</code>. <code>planEffect2045</code>: <code>worlds.run(DEFAULT_POLICY4, { series: true, base: 'preFzp' })</code>, the comparison's <code>series.net</code> less its <code>completedNet</code> at the row whose month is December 2045; a window without that month throws <code>the window has no December 2045</code>. <code>drops</code>: <code>openEngine(src, { warn })</code>, then <code>(await runMonotone(engine)).offenders</code>, the engine closed in a <code>finally</code>. <code>keptFalls</code>: <code>worlds.cal.initiation.keptFalls</code>.</li>
     </ul>
     <ol>
-      <li id="t4-s1"><input type="checkbox"> Before touching <code>scripts/record-check.ts</code>, pin its output. In <code>scripts/record-check.spec.ts</code>'s <code>describe('main')</code>, add a test that runs <code>main([FIXTURE, '--targets', file, '--histories', histories, '--json'], io)</code> with the files the existing main test writes, drops the two path fields (<code>targets</code>, <code>histories</code>) from the parsed JSON, and asserts <code>await expect(JSON.stringify(rest, null, 2)).toMatchFileSnapshot('__snapshots__/record-check-main.fixture.json')</code>. Run it once on the unchanged file to write the snapshot.
-        <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts
-git status --short scripts/__snapshots__</code></pre>
-        <p>Expected: PASS, one new snapshot file. When <code>closing</code> regenerates fixture-0 it updates them with <code>-u</code>, as any fixture golden.</p>
+      <li id="t4-s1"><input type="checkbox"> Before touching <code>scripts/record-check.ts</code>, run the existing record-check and cap-report specs and see them pass. They are the proof, with t4-s2's equivalence cases, that the record check is unchanged when the options are absent; none of their existing expectations is edited in this unit.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts scripts/cap-measure.spec.ts</code></pre>
+        <p>Expected: PASS.</p>
       </li>
-      <li id="t4-s2"><input type="checkbox"> Write the failing tests for the three options in <code>scripts/record-check.spec.ts</code>, each on fixture-0 with <code>FILL_HOOK_MS</code>-style timeouts:
+      <li id="t4-s2"><input type="checkbox"> Write the failing tests for the three options as new cases in <code>scripts/record-check.spec.ts</code>, each on fixture-0 with <code>FILL_HOOK_MS</code>-style timeouts:
         <ul>
-          <li><strong>Absent by default:</strong> <code>run(DEFAULT_POLICY4, { series: true })</code> has the keys <code>['months', 'rows', 'world']</code> (no <code>money</code>); its <code>rows</code> equal those of the same run with <code>base: 'plan'</code> and with <code>money: true</code>; <code>openWorlds(FIXTURE)</code> and <code>openWorlds({ dir: FIXTURE })</code> give equal <code>datasetVersion</code>, <code>asOf</code> and rows.</li>
+          <li><strong>Absent by default:</strong> <code>run(DEFAULT_POLICY4, { series: true })</code> has exactly the keys <code>['months', 'rows', 'world']</code> (no <code>money</code>); its <code>rows</code> equal those of the same run with <code>base: 'plan'</code> and with <code>money: true</code>; <code>openWorlds(FIXTURE)</code> and <code>openWorlds({ dir: FIXTURE })</code> give equal <code>datasetVersion</code>, <code>asOf</code> and rows.</li>
           <li><strong>Money:</strong> for <code>DEFAULT_POLICY4</code> and for one catalogue money policy (<code>catalogueDoc(cal, [first money key])</code>), <code>money.funded</code>, <code>money.affordable</code> and <code>money.waiting</code> have <code>rows.length</code> entries and equal, index by index, the timeline host's view of the same document through <code>openEngine({ dir: FIXTURE })</code>: <code>view.money.fundedHomes</code>, <code>veryLow + low + moderate</code> of <code>view.tiers</code>, and <code>view.waitingMoney</code>.</li>
           <li><strong>Base:</strong> <code>rows[i].completedNetNew</code> of the plan run less that of the <code>base: 'preFzp'</code> run equals <code>view.planEffect[i].completedNetNew</code> of the host's view of <code>DEFAULT_POLICY4</code> at every index (the runner's comparison of an empty document).</li>
           <li><strong>A published source:</strong> a <code>node:http</code> server on <code>127.0.0.1:0</code> serving <code>e2e/fixtures/data/fixture-0</code> under <code>/data/fixture-0/</code>: <code>openWorlds({ version: 'fixture-0', origin })</code> gives the same rows as the directory for <code>DEFAULT_POLICY4</code> and for a round 1 transit policy (brush files included); with <code>transit.json</code> answering 404 it warns the same <code>brush …</code> line a directory without the file warns and resolves the policy to no lot (Review focus 5); <code>{ version: 'fixture-0', origin: 'http://127.0.0.1:9' }</code> rejects with <code>/^no dataset fixture-0 at /</code>.</li>
         </ul>
       </li>
-      <li id="t4-s3"><input type="checkbox"> Run and see the new tests fail and the snapshot test pass.
+      <li id="t4-s3"><input type="checkbox"> Run and see the new cases fail and every existing case still pass.
         <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts</code></pre>
       </li>
       <li id="t4-s4"><input type="checkbox"> Implement the three additions in <code>scripts/record-check.ts</code> as listed above, touching only the world builders.</li>
-      <li id="t4-s5"><input type="checkbox"> Run the record check's and the cap report's specs; the snapshot test must pass unchanged, with no <code>-u</code>.
+      <li id="t4-s5"><input type="checkbox"> Run the record check's and the cap report's specs, and confirm the change edited no existing expectation.
         <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts scripts/cap-measure.spec.ts
-git diff --stat -- scripts/__snapshots__</code></pre>
-        <p>Expected: PASS; the snapshot diff is empty.</p>
+git diff -U0 -- scripts/record-check.spec.ts | grep '^-[^-]' ; git diff --quiet -- scripts/cap-measure.spec.ts &amp;&amp; echo cap-measure.spec unedited</code></pre>
+        <p>Expected: PASS; the <code>grep</code> prints nothing (only added lines in the record check's spec), and <code>cap-measure.spec unedited</code>.</p>
       </li>
       <li id="t4-s6"><input type="checkbox"> Commit.
-        <pre><code data-lang="sh">git add scripts/record-check.ts scripts/record-check.spec.ts scripts/__snapshots__/record-check-main.fixture.json
+        <pre><code data-lang="sh">git add scripts/record-check.ts scripts/record-check.spec.ts
 git commit -m "feat(record-check): published sources, money series and the pre-plan base for the world builders"</code></pre>
       </li>
       <li id="t4-s7"><input type="checkbox"> Write the failing gathering tests in <code>scripts/effect-audit.spec.ts</code>. A module-level <code>fixtureGathered()</code> memoises one <code>openWorlds(FIXTURE)</code> and one <code>gatherRuns(worlds, { dir: FIXTURE })</code> for the file (Task 5 reuses it); hooks and tests on it take <code>FILL_HOOK_MS = 600_000</code>, as <code>scripts/reach-check.spec.ts:36</code>.
