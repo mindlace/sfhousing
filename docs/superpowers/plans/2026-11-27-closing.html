@@ -469,80 +469,89 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
 
       <section id="sec-gc-if-b1">
         <h4>B1 The bonus model</h4>
-        <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
-export type BonusCohort = 'market' | 'affordable';
-
-export interface BonusModel {
+      <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+  export type BonusCohort = 'market' | 'affordable';
+  
+  export interface BonusModel {
   room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
   takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
   localProgramStacks: boolean;
   provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
-}
-
-// src/lib/timelapse/types.ts
-export interface Calibration {
+  }
+  
+  // src/lib/timelapse/types.ts
+  export interface Calibration {
   // every key it has today, then:
   bonus?: BonusModel;
-}
-
-// pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
-
-// pipeline/lib/building-records.ts
-export interface TargetStat {
+  }
+  
+  // pipeline/lib/fzp-cal/bonus.ts
+  export function fitBonus(
+  raw: unknown,
+  input: CalInput,
+  cal: CalProfile,
+  records: readonly ChoiceRecord[]
+  ): BonusModel | undefined;
+  
+  // pipeline/lib/building-records.ts
+  export interface TargetStat {
   stat: number;
   n: number;
   se: number;
   tol: number;
   checked: boolean;
-}
-
-export interface OverLimitTarget {
+  }
+  
+  export interface OverLimitTarget {
   upTo: number;
   share: TargetStat;
   ratio: TargetStat;
-}
-
-export interface RecordTargets {
+  }
+  
+  export interface RecordTargets {
   // every key it has today, then:
   overLimit: OverLimitTarget[];
-}</code></pre>
-        <dl>
-          <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
-          <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
-          <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
-          <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
-          <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
-          <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
-          <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
-        </dl>
-        <ul>
-          <li>A room is from 0 to 4. A share is from 0 to 1.</li>
-          <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
-          <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
-          <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-          <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
-          <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
-          <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
-          <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
-          <li>It is true only when the ordinance allows a project both.</li>
-          <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
-          <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
-          <li>The fixture build writes a fixed model labelled as the fixture's.</li>
-          <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
-        </ul>
+  }
+  
+  export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
+      <dl>
+        <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+        <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
+        <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
+        <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+        <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+        <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
+        <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
+        <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
+      </dl>
+      <ul>
+        <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+        <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+        <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
+        <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
+        <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
+        <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
+        <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
+        <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
+        <li>It is true only when the ordinance allows a project both.</li>
+        <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
+        <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+        <li>The fixture build writes a fixed model labelled as the fixture's.</li>
+        <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+        <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
+      </ul>
       </section>
 
       <section id="sec-gc-if-b2">
         <h4>B2 A bonus project in the world</h4>
-        <pre><code data-lang="ts">// src/lib/sim/choice/bonus.ts
-export interface BonusEnvelope {
+      <pre><code data-lang="ts">// src/lib/sim/choice/bonus.ts
+  export interface BonusEnvelope {
   stories: number;
   cap: number;
   base: number;
-}
-
-export function bonusEnvelope(
+  }
+  
+  export function bonusEnvelope(
   t: OptionTable,
   lot: number,
   limitStories: number,
@@ -550,61 +559,77 @@ export function bonusEnvelope(
   existing: number,
   room: Record&lt;PrototypeId, number&gt;,
   prices: PriceStep
-): BonusEnvelope | null;
-
-export function takesBonus(m: BonusModel, cohort: BonusCohort, base: number, u: number): boolean;
-
-// src/lib/sim/world/rules/rng.ts
-export const P = {
+  ): BonusEnvelope | null;
+  
+  export function takesBonus(m: BonusModel, cohort: BonusCohort, base: number, u: number): boolean;
+  
+  // src/lib/sim/world/rules/rng.ts
+  export const P = {
   // every purpose it has today, then:
   BONUS: 13
-} as const;
-
-// src/lib/sim/world/funding/clocks.ts
-export function sizeIn(
+  } as const;
+  
+  // src/lib/sim/world/funding/clocks.ts
+  export interface SizeBonus {
+  u: number;
+  cohort: BonusCohort;
+  model: BonusModel | undefined;
+  open: boolean;
+  }
+  
+  export function bonusArgOf(
+  frame: PolicyFrame,
+  statics: Statics,
+  lot: number,
+  u: number,
+  cohort: BonusCohort
+  ): SizeBonus;
+  
+  export function sizeIn(
   view: ZoningView,
   step: number | undefined,
   lot: number,
   existing: number,
   uS: number,
   rule: ChoiceRule,
-  bonus: { u: number; cohort: BonusCohort }
-): Size | null;
-
-// src/lib/sim/world/input/types.ts
-export interface Schedule {
+  bonus: SizeBonus
+  ): Size | null;
+  
+  // src/lib/sim/world/input/types.ts
+  export interface Schedule {
   // every field it has today, then:
   bonus?: { base: number; within: { units: number; stories: number } };
-}
-
-export type ProjectCard = {
+  }
+  
+  export type ProjectCard = {
   // every field it has today, then:
   bonus?: { within: { units: number; stories: number } };
-};</code></pre>
-        <dl>
-          <dt><code>base</code></dt><dd>The most homes an in-limit option holds after the cap.</dd>
-          <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
-          <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
-          <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
-          <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
-        </dl>
-        <ul>
-          <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
-          <li>The base's option prices as E for Type V under 25 homes, A for other Type V, B for Type III, C for Type I up to the C anchor's stories, and D above.</li>
-          <li>A start draws <code>P.BONUS</code> on its attempt's stream. When <code>takesBonus</code>, it chooses among the lot's options above its story limit, with homes capped at the envelope's cap, by the same choice rule and the same size draw.</li>
-          <li>While <code>localProgramStacks</code> is false, a lot takes no bonus when the dataset marks it a Local Program lot and the frame's limits name the plan, owner kind <code>fzp</code>, as the owner of its limit.</li>
-          <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
-          <li>The project's row keeps the bonus envelope's stories and cap, so its resizes stay within them.</li>
-          <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
-          <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
-          <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
-          <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
-          <li>The map draws a bonus project at its chosen option from its first day.</li>
-          <li>The card shows one line for a bonus project, from <code>within</code> to its own first size: "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories".</li>
-          <li>The card shows one line for each of a recorded project's earlier sizes (R1), and keeps its line for each resize on or before the day shown, larger or smaller: "Resized: 24 → 30 homes, Mar 2028, simulated".</li>
-          <li>The record check compares height over limit on all records, and checks each bucket's <code>overLimit</code> share and ratio.</li>
-          <li>An accepted miss that passes is removed from the accepted list.</li>
-        </ul>
+  };</code></pre>
+      <dl>
+        <dt><code>base</code></dt><dd>The most homes an in-limit option holds after the cap.</dd>
+        <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
+        <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
+        <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
+        <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
+        <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
+      </dl>
+      <ul>
+        <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
+        <li>The base's option prices as E for Type V under 25 homes, A for other Type V, B for Type III, C for Type I up to the C anchor's stories, and D above.</li>
+        <li>A start draws <code>P.BONUS</code> on its attempt's stream. When <code>takesBonus</code>, it chooses among the lot's options above its story limit, with homes capped at the envelope's cap, by the same choice rule and the same size draw.</li>
+        <li>While <code>localProgramStacks</code> is false, a lot takes no bonus when the dataset marks it a Local Program lot and the frame's limits name the plan, owner kind <code>fzp</code>, as the owner of its limit.</li>
+        <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
+        <li>The project's row keeps the bonus envelope's stories and cap, so its resizes stay within them.</li>
+        <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
+        <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
+        <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
+        <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
+        <li>The map draws a bonus project at its chosen option from its first day.</li>
+        <li>The card shows one line for a bonus project, from <code>within</code> to its own first size: "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories".</li>
+        <li>The card shows one line for each of a recorded project's earlier sizes (R1), and keeps its line for each resize on or before the day shown, larger or smaller: "Resized: 24 → 30 homes, Mar 2028, simulated".</li>
+        <li>The record check compares height over limit on all records, and checks each bucket's <code>overLimit</code> share and ratio.</li>
+        <li>An accepted miss that passes is removed from the accepted list.</li>
+      </ul>
       </section>
 
       <section id="sec-gc-if-r1">
@@ -1292,7 +1317,7 @@ git commit -m "docs: outlooks, the density bonus and re-files, policy effects"</
   <section id="sec-task-8">
     <h2>Task 8: The rewritten docs</h2>
     <ul>
-      <li>Modify: <code>docs/dev/building-choice.md</code>, <code>market.md</code>, <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>, <code>sim-funding.md</code>, <code>game.md</code>, <code>policy-timeline.md</code>, <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>, <code>pipeline.md</code>, <code>testing.md</code>, <code>about.md</code>, <code>cars.md</code>; <code>map-perf.md</code> only if Task 5 ran the bench</li>
+      <li>Modify: <code>docs/dev/building-choice.md</code>, <code>market.md</code>, <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>, <code>world-core.md</code>, <code>world-score.md</code>, <code>sim-funding.md</code>, <code>game.md</code>, <code>policy-timeline.md</code>, <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>, <code>pipeline.md</code>, <code>testing.md</code>, <code>about.md</code>, <code>cars.md</code>; <code>map-perf.md</code> only if Task 5 ran the bench</li>
     </ul>
     <ul>
       <li>Consumes: the merged code; Tasks 3 to 5's saved outputs.</li>
@@ -1300,7 +1325,7 @@ git commit -m "docs: outlooks, the density bonus and re-files, policy effects"</
     </ul>
     <ol>
       <li id="t8-s1"><input type="checkbox"> Model docs. <code>building-choice.md</code>: the start features (<code>valueOverCost</code>, no <code>choiceMargin</code> term), the lag and its three likelihoods, every kept fall, the known misses as now listed (Task 3), the live figures and cap report of the new dataset. <code>market.md</code>: the residual and its fade, persistence with its standard error, the slope beside its three cross-checks (fixing the slope "unused" line). <code>cars.md</code>: parking prices at the frame's cost step.</li>
-      <li id="t8-s2"><input type="checkbox"> Money docs. <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>: the award rule (share-fill, required grants, <code>CITY_GAP_CEILING</code>), the federal lapse, expiry (<code>WAIT_EXPIRY_MONTHS</code>, the two expiry runs from Task 5), real arrival dates and openings, the record check's funding lines. <code>sim-funding.md</code>: each preset's earliest start and the add menu's "Earliest:" line.</li>
+      <li id="t8-s2"><input type="checkbox"> Money docs. <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>: the award rule (share-fill, required grants, <code>CITY_GAP_CEILING</code>), the federal lapse, expiry (<code>WAIT_EXPIRY_MONTHS</code>, the two expiry runs from Task 5), real arrival dates and openings, the record check's funding lines; in <code>finance-levers.md</code> also the bonus on a funded size and its income tiers. <code>sim-funding.md</code>: each preset's earliest start and the add menu's "Earliest:" line. World docs, the bonus rules where they land: <code>world-core.md</code> (the start's bonus draw, the row's bonus columns, the Local Program column in the statics, derived frames' limits) and <code>world-score.md</code> (the card's upsized, re-filed and resized lines); <code>bonus.md</code> (Task 7) links them rather than repeating them.</li>
       <li id="t8-s3"><input type="checkbox"> Game and page docs. <code>game.md</code>: replace the reach-check result block (<code>game.md:515-552</code>) with Task 5's output naming the dataset, each policy's and each round's effect; the round's money policy starting in <code>presetStartMonth</code>; the fixed policy's controls corrected; the probe's constants if Task 6 moved them. <code>policy-timeline.md</code>: the <code>world</code> key of the schema 4 document; fix the schema 4 switch-over and the stale production note. <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>: <code>world</code> on <code>openTimeline</code> and <code>setPolicy</code>, a changed resolution withdrawing every month, the Outlook row; the fill and heap figures from Task 5 beside <code>main</code>'s (ballpark where so measured). <code>about.md</code>: the "Costs and values over time" section.</li>
       <li id="t8-s4"><input type="checkbox"> Process docs. <code>pipeline.md</code>: the upload order as record check (2b), effect audit (new step), reach check (3); the <code>refiles</code> command in the commands table; the re-file reviews in enrichment; the funding-dates file and its failure on a missing entry or a disagreeing <code>ends</code>; run <code>npm run pipeline -- quality-doc</code> only if the generated section is stale (<code>pipeline/test/quality.test.ts</code> fails). <code>testing.md</code>: the record check's inputs corrected; the effect audit's tests on fixture-0; the new e2e spec. The line on who runs signoff in a multi-unit build (<code>pipeline.md:78</code>) follows open question Q2.</li>
       <li id="t8-s5"><input type="checkbox"> Sweep for what each doc says about before: <code>grep -n -i 'used to\|previously\|no longer\|before this\|was replaced' docs/dev/*.md</code> on the changed files. Expected: no line describing earlier behaviour. Then <code>npx prettier --check docs</code> and <code>npx vitest run --project server scripts/docs-index.spec.ts</code> and <code>npx vitest run --project pipeline pipeline/test/quality.test.ts</code>: pass.</li>
