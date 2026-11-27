@@ -17,9 +17,9 @@
       <dt>Spec</dt>
       <dd><code>docs/superpowers/specs/2026-11-27-closing-design.html</code> (the closing spec) and <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code> (the design), both package-relative; the build graph <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>, row <code>closing</code>.</dd>
       <dt>Starting tree</dt>
-      <dd>The operator's branch <code>sim-realism-closing</code>. At the time of writing the integration branch <code>superconductor/sim-realism</code> holds the package documents only (<code>5bb28e72</code>); every file named below as "created by &lt;unit&gt;" exists only after that unit merges. Task 1 merges the integration branch and confirms each one is there before anything runs.</dd>
+      <dd>The operator's branch <code>sim-realism-closing</code>. Before the units merge, the integration branch <code>superconductor/sim-realism</code> holds the package documents only; every file named below as "created by &lt;unit&gt;" exists only after that unit merges. Task 1 merges the integration branch and confirms each one is there before anything runs.</dd>
       <dt>Scope</dt>
-      <dd>Signoff, the pull request and the merge to <code>main</code> are the conductor's (§sec-out-of-scope). This plan ends at the dataset's <code>verify</code> on staging.</dd>
+      <dd>This unit uploads and verifies the package's one dataset after the record check, the effect audit and the reach check each exit 0, in that order, by <code>docs/dev/pipeline.md</code>'s section on finishing a branch that changes the dataset. Signoff, the pull request and the merge to <code>main</code> are the conductor's (§sec-out-of-scope). This plan ends at the dataset's <code>verify</code> on staging.</dd>
     </dl>
   </section>
 
@@ -30,13 +30,14 @@
     <section id="sec-gc-project">
       <h3>Project constraints</h3>
       <ul>
-        <li>Write set (build graph, <code>closing</code>): <code>docs/dev/</code> (<code>outlook.md</code>, <code>bonus.md</code>, <code>policy-effects.md</code> created; the docs §sec-design-docs names rewritten); <code>CLAUDE.md</code>; <code>scripts/effect-audit-verdicts.ts</code> (the verdicts); <code>scripts/record-check-accepted.ts</code> (passing misses removed); <code>pipeline/enrichment/refiles.json</code> (the reviews); <code>e2e/</code> and the fixture amount of a journey that moved (<code>e2e/helpers/play.ts</code>); <code>src/lib/game/catalogue/</code> and the game's constants only on a ruling; generated: <code>e2e/fixtures/data/fixture-0</code>, the mini golden <code>pipeline/test/fixtures/mini/golden/</code>, the world golden <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, the funded golden <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code> and the e2e map snapshots <code>e2e/map.spec.ts-snapshots/</code>; the dataset under <code>pipeline/out/</code>, uploaded, never committed. A needed change outside it is a question with its <code>file:line</code> and owning unit, never made.</li>
+        <li>Write set (build graph, <code>closing</code>): <code>docs/dev/</code> (<code>outlook.md</code>, <code>bonus.md</code>, <code>policy-effects.md</code> created; the docs §sec-design-docs names rewritten); <code>CLAUDE.md</code>; <code>scripts/effect-audit-verdicts.ts</code> (the verdicts); <code>scripts/record-check-accepted.ts</code> (passing misses removed); <code>pipeline/enrichment/refiles.json</code> (the reviews); <code>e2e/</code> and the fixture amount of a journey that moved (<code>e2e/helpers/play.ts</code>); <code>src/lib/game/catalogue/</code> and the game's constants only on a ruling; generated: <code>e2e/fixtures/data/fixture-0</code>, the mini golden <code>pipeline/test/fixtures/mini/golden/</code>, every golden in the repository (the world golden <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, the funded golden <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>, the model golden (the finance golden) <code>src/lib/timelapse/fixtures/model-golden.json</code>, the math golden <code>src/lib/timelapse/fixtures/math-golden.json</code>, the generator golden <code>src/lib/generator/fixtures/golden-seeded.json</code>, the manifest golden <code>src/lib/data/fixtures/manifest.golden.json</code>, the plan goldens <code>src/lib/plan/fixtures/golden/*.json</code>) and the e2e map snapshots <code>e2e/map.spec.ts-snapshots/</code>; the dataset under <code>pipeline/out/</code>, uploaded, never committed. A needed change outside it is a question with its <code>file:line</code> and owning unit, never made.</li>
         <li>A question to the conductor names: the step, the command and its output (the failing lines), the mechanism traced in the code (<code>file:line</code>), and the unit that owns it by the build graph's <code>writes</code> column. After filing, the task stops and waits for the ruling or the fix round.</li>
         <li>After a fix round lands on the integration branch, the operator merges it (<code>git merge --no-ff --no-edit superconductor/sim-realism</code>), reruns Task 1's regeneration, rebuilds the dataset (Task 3) and reruns the three checks in order (Tasks 3, 4, 5) before going on.</li>
         <li>Generated files are only ever regenerated by their commands, never edited or merged by hand.</li>
         <li>Each check's full output is saved to <code>pipeline/.cache/closing-runs/&lt;v&gt;/&lt;name&gt;.txt</code> (gitignored, never committed) and quoted in the task's report. Builder's call: the spec says the outputs are "kept with the run's records" without a place; this keeps them beside the build's other derived files and out of the commit.</li>
         <li>Port 4173 is shared: before any <code>npm run test:e2e</code>, Playwright run or bench, run <code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>. A listener belongs to another session: wait and check again; never kill it.</li>
-        <li>No <code>npm run signoff</code>, no <code>git push</code>, no deploy.</li>
+        <li>No <code>npm run signoff</code>, no <code>git push</code>, no deploy, no pull request: signoff, the pull request and the merge to <code>main</code> are the conductor's (§sec-out-of-scope). This unit uploads and verifies the package's one dataset; no other unit uploads one.</li>
+        <li>Never <code>git worktree add</code>. <code>main</code>'s checkout for the baseline measurement is the conductor's to provide (Task 5).</li>
         <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>. No fixed waits (<code>waitForTimeout</code>) and no raised timeouts in e2e; every changed e2e spec passes with <code>--repeat-each=5 --retries=0</code>; no new stderr from the preview server.</li>
         <li>Multi-line commit messages go through a temp file and <code>git commit -F &lt;file&gt;</code>, the file deleted after. No assistant attribution in any commit, doc or comment.</li>
         <li>Every name this plan takes from another unit is re-read on the merged tree before use; where the code differs from this plan, the code wins and the difference goes in the task's report.</li>
@@ -52,7 +53,7 @@
         <li>No cost, value or duration is fitted to the model's own output.</li>
         <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
         <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-        <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+        <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
         <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
         <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
         <li>A stored or published document that parsed before this package still parses and runs.</li>
@@ -67,7 +68,6 @@
         <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
         <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
       </ul>
-      <aside data-kind="note"><strong>Note</strong> "A unit never uploads one" and the closing spec's upload (§sec-purpose, §sec-design-order) are read together as: no unit but <code>closing</code> uploads, and <code>closing</code> uploads the package's one dataset. Listed as open question Q1.</aside>
     </section>
 
     <section id="sec-gc-graph">
@@ -78,7 +78,7 @@
           <tr><th scope="col">unit</th><th scope="col">implements (spec §)</th><th scope="col">writes</th><th scope="col">needs rows</th><th scope="col">produces rows others wait on</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row"><code>closing</code></th><td><code>closing</code> §sec-design-order (branched after every other unit, <code>height-time</code> included, is merged; <code>fixture-0</code> and the goldens regenerated on that tree; a step the merged code cannot pass reported with its owning unit, only this unit's files edited), §sec-design-refiles (the live build's candidates labelled by <code>refile-links</code> §sec-design-labels, low-confidence reviews listed for the owner), §sec-design-records (accepted misses that pass on the built dataset removed, the rest kept only on their recorded reason, no new miss accepted, the funding gates checked, the lag, kept falls, persistence and slope written into the docs), §sec-design-verdicts (a verdict only with evidence at tier 3 or better; an artifact reported with its mechanism and owning unit and fixed there before upload, then rebuild and rerun; <code>off-differs</code> stops the work; <code>docs/dev/policy-effects.md</code>), §sec-design-retune (the reach check's gate unchanged; a shortfall reported for a ruling, nothing in the model tuned; the catalogue, goal and window changed only on a ruling; journeys' fixture amounts measured again where they moved; <code>game.md</code>'s results replaced), §sec-design-e2e (the Outlook row and its details; choosing an outlook in the open game changes the forecast and survives a reload, no choice in a game's rounds; a published policy at <code>/s/&lt;id&gt;</code> opens frozen on the outlook it was published with; a resize line on the fixture; a round's money policy in its month; accessibility of each new state), §sec-design-docs (the three new docs, the rewritten ones, the survey doc errors, <code>CLAUDE.md</code>), §sec-design-measure (current law under the default and <code>today-holds</code>, the expiry runs, the cap report, opening fill and peak memory beside <code>main</code>'s on a quiet machine with above 1.5 times reported for a ruling, the map bench only if a map file changed), §sec-files, §sec-tests (<code>check</code>, <code>lint</code>, <code>test:unit</code>, <code>test:pipeline</code>, <code>test:e2e</code> on the merged tree; record check, effect audit and reach check each exit 0 in that order; the docs index; every verdict matching a flag); then upload and verify by <code>docs/dev/pipeline.md</code></td><td><code>docs/dev/</code> (<code>outlook.md</code>, <code>bonus.md</code>, <code>policy-effects.md</code> created; the docs §sec-design-docs names rewritten); <code>CLAUDE.md</code>; <code>scripts/effect-audit-verdicts.ts</code> (the verdicts); <code>scripts/record-check-accepted.ts</code> (passing misses removed); <code>pipeline/enrichment/refiles.json</code> (the reviews); <code>e2e/</code> and the fixture amount of a journey that moved (<code>e2e/helpers/play.ts</code>); <code>src/lib/game/catalogue/</code> and the game's constants only on a ruling; generated: <code>fixture-0</code>, the mini golden, the world and funded goldens and the e2e map snapshots <code>e2e/map.spec.ts-snapshots/</code>; the dataset under <code>pipeline/out/</code>, uploaded, never committed</td><td>K1 (<code>cost-parts</code>), K2 (<code>outlooks</code>), K3 (<code>outlook-engine</code>), S1 (<code>start-response</code>, <code>residual-fade</code>), B1 (<code>bonus-fit</code>), B2 (<code>bonus-engine</code>), R1 (<code>refile-links</code>), F1 (<code>money-limited-engine</code>, <code>money-limited-record</code>), F2 (<code>funding-dates-data</code>, <code>funding-dates-game</code>), A1 (<code>effect-audit</code>), U1 (<code>outlook-ui</code>); admitted after <code>height-time</code> merges</td><td>—</td></tr>
+          <tr><th scope="row"><code>closing</code></th><td><code>closing</code> §sec-design-order (branched after every other unit, <code>height-time</code> included, is merged; <code>fixture-0</code> and the goldens regenerated on that tree; a step the merged code cannot pass reported with its owning unit, only this unit's files edited), §sec-design-refiles (the live build's candidates labelled by <code>refile-links</code> §sec-design-labels, low-confidence reviews listed for the owner), §sec-design-records (accepted misses that pass on the built dataset removed, the rest kept only on their recorded reason, no new miss accepted, the funding gates checked, the lag, kept falls, persistence and slope written into the docs), §sec-design-verdicts (each flag's class and type rows and ten lots read and its mechanism traced in the code; a verdict only with evidence at tier 3 or better; an artifact reported with its mechanism and owning unit and fixed there before upload, then rebuild and rerun; <code>off-differs</code> stops the work; <code>docs/dev/policy-effects.md</code>), §sec-design-retune (the reach check's gate unchanged; a shortfall reported for a ruling, nothing in the model tuned; the catalogue, goal and window changed only on a ruling; journeys' fixture amounts measured again where they moved; <code>game.md</code>'s results replaced), §sec-design-e2e (the Outlook row and its details; choosing an outlook in the open game changes the forecast and survives a reload, no choice in a game's rounds; a published policy at <code>/s/&lt;id&gt;</code> opens frozen on the outlook it was published with; a resize line on the fixture; a round's money policy in its month; accessibility of each new state), §sec-design-docs (the three new docs; the rewritten ones, <code>finance-levers.md</code> with the bonus on a funded size and its income tiers, <code>world-core.md</code> with the start's bonus draw, the row's bonus columns, the statics' Local Program column and derived frames' limits, <code>world-score.md</code> with the card's upsized, re-filed and resized lines, <code>cars.md</code> with parking's price step; each saying what the system does now; the survey doc errors; <code>CLAUDE.md</code>), §sec-design-measure (current law under the default and <code>today-holds</code>, the expiry runs, the cap report, opening fill and peak memory beside <code>main</code>'s on a quiet machine, both by <code>ensemble-measure.ts --case host</code> in one session, <code>main</code>'s from a conductor-provided <code>main</code> checkout on its published dataset, with above 1.5 times reported for a ruling, else ballpark beside <code>ensemble-runner.md</code>'s recorded figures and no 1.5 times rule, the map bench only if a map file changed), §sec-files, §sec-tests (<code>check</code>, <code>lint</code>, <code>test:unit</code>, <code>test:pipeline</code>, <code>test:e2e</code> on the merged tree; record check, effect audit and reach check each exit 0 in that order; the docs index; every verdict matching a flag); then upload and verify by <code>docs/dev/pipeline.md</code></td><td><code>docs/dev/</code> (<code>outlook.md</code>, <code>bonus.md</code>, <code>policy-effects.md</code> created; the docs §sec-design-docs names rewritten); <code>CLAUDE.md</code>; <code>scripts/effect-audit-verdicts.ts</code> (the verdicts); <code>scripts/record-check-accepted.ts</code> (passing misses removed); <code>pipeline/enrichment/refiles.json</code> (the reviews); <code>e2e/</code> and the fixture amount of a journey that moved (<code>e2e/helpers/play.ts</code>); <code>src/lib/game/catalogue/</code> and the game's constants only on a ruling; generated: <code>fixture-0</code>, the mini golden, every golden the design's write-set rules name (world, funded, model, math, generator, manifest), each diff read against the merged units, and the e2e map snapshots <code>e2e/map.spec.ts-snapshots/</code>; the dataset under <code>pipeline/out/</code>, uploaded, never committed</td><td>K1 (<code>cost-parts</code>), K2 (<code>outlooks</code>), K3 (<code>outlook-engine</code>), S1 (<code>start-response</code>, <code>residual-fade</code>), B1 (<code>bonus-fit</code>), B2 (<code>bonus-engine</code>), R1 (<code>refile-links</code>), F1 (<code>money-limited-engine</code>, <code>money-limited-record</code>), F2 (<code>funding-dates-data</code>, <code>funding-dates-game</code>), A1 (<code>effect-audit</code>), U1 (<code>outlook-ui</code>); admitted after <code>height-time</code> merges</td><td>—</td></tr>
         </tbody>
       </table>
     </section>
@@ -869,8 +869,8 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
 
       <section id="sec-gc-if-a1">
         <h4>A1 The effect audit</h4>
-      <pre><code data-lang="ts">// scripts/lib/effect-audit.ts
-  export type LotClass =
+        <pre><code data-lang="ts">// scripts/lib/effect-audit.ts
+export type LotClass =
   | 'same'
   | 'retimed'
   | 'earlier'
@@ -878,8 +878,8 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
   | 'planOnly'
   | 'comparisonOnly'
   | 'resized';
-  
-  export interface EffectRow {
+
+export interface EffectRow {
   subject: string;
   horizon: string;
   net: number;
@@ -888,45 +888,46 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
   waiting: number;
   byClass: Record&lt;LotClass, { lots: number; homes: number }&gt;;
   byType: Record&lt;'V' | 'III' | 'I', number&gt;;
-  }
-  
-  export type FlagKind = 'no-effect' | 'below-comparison' | 'money-drop' | 'kept-fall' | 'off-differs';
-  
-  export interface Flag {
+}
+
+export type FlagKind = 'no-effect' | 'below-comparison' | 'money-drop' | 'kept-fall' | 'off-differs';
+
+export interface Flag {
   key: string;
   subject: string;
   kind: FlagKind;
   horizon: string;
   homes: number;
-  }
-  
-  export interface Verdict {
+}
+
+export interface Verdict {
   key: string;
   mechanism: string;
   evidence: string;
   tier: 0 | 1 | 2 | 3;
   ruled: string;
   dataset: string;
-  }
-  
-  export interface AuditProject {
+}
+
+export interface AuditProject {
   id: string;
   first: Day;
   homes: number;
+  existing: number;
   stories: number | null;
   type: BuildingType | null;
   kind: ProjectKind;
   funded: boolean;
   construction: Day | null;
   completed: Day | null;
-  }
-  
-  export interface AuditRun {
+}
+
+export interface AuditRun {
   projects: AuditProject[];
   series: { net: number[]; funded: number[]; affordable: number[]; waiting: number[] };
-  }
-  
-  export interface AuditRuns {
+}
+
+export interface AuditRuns {
   dataset: string;
   asOf: Day;
   comparison: AuditRun;
@@ -934,38 +935,41 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
   allOff: { subject: string; run: AuditRun }[];
   drops: Offender[];
   keptFalls: KeptFall[];
-  }
-  
-  export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
-  export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
-  
-  // scripts/effect-audit-verdicts.ts
-  export const VERDICTS: readonly Verdict[];</code></pre>
-      <dl>
-        <dt><code>subject</code></dt><dd>A policy key, <code>round-1</code> to <code>round-4</code>, <code>every-policy</code>, <code>money:</code> followed by a preset set and the preset added (for a money drop), or <code>start-model</code> (for a kept fall).</dd>
-        <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
-        <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
-        <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
-        <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
-        <dt><code>AuditRun.series</code></dt><dd>Net completed, funded and affordable homes and homes waiting for money, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
-        <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
-        <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
-      </dl>
-      <ul>
-        <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
-        <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
-        <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
-        <li><code>money-drop</code>: each drop the monotone report finds.</li>
-        <li><code>kept-fall</code>: each entry of the start model's <code>keptFalls</code>.</li>
-        <li><code>off-differs</code>: a round's document with every policy off whose series differs from current law's in any month.</li>
-        <li>A verdict says a flagged effect is real. Its evidence is tier 3 or better.</li>
-        <li>A flagged effect with no such evidence is an artifact. An artifact is a defect: it is fixed in the unit that owns its mechanism, and no verdict is written for it.</li>
-        <li><code>off-differs</code> is always a defect and takes no verdict.</li>
-        <li>The command exits 1 when a flag has no verdict for the dataset, and prints each verdict that matches no flag so it can be removed.</li>
-        <li>It prints the plan's effect at December 2045 beside 8,504 to 14,646, and each zoning subject beside the outside bounds, as report lines.</li>
-        <li>It runs before every dataset upload, after the record check and before the reach check.</li>
-        <li><code>docs/dev/policy-effects.md</code> holds the verdicts for a reader, one row a flag.</li>
-      </ul>
+}
+
+export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
+export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
+
+// scripts/effect-audit-verdicts.ts
+export const VERDICTS: readonly Verdict[];</code></pre>
+        <dl>
+          <dt><code>subject</code></dt><dd>A policy key, <code>round-1</code> to <code>round-4</code>, <code>every-policy</code>, <code>money:</code> followed by a preset set and the preset added (for a money drop), or <code>start-model</code> (for a kept fall).</dd>
+          <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
+          <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
+          <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
+          <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+          <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
+          <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
+          <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+          <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
+          <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
+        </dl>
+        <ul>
+          <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+          <li>A project's part of net completed homes at a month is minus <code>existing</code> from its construction day, then <code>homes</code> in all from its completion day. The parts of a run's projects sum to its <code>series.net</code> in every month, and a class's homes are its projects' parts in the plan less the comparison's.</li>
+          <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
+          <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
+          <li><code>money-drop</code>: each drop the monotone report finds.</li>
+          <li><code>kept-fall</code>: each entry of the start model's <code>keptFalls</code>.</li>
+          <li><code>off-differs</code>: a round's document with every policy off whose series differs from current law's in any month.</li>
+          <li>A verdict says a flagged effect is real. Its evidence is tier 3 or better.</li>
+          <li>A flagged effect with no such evidence is an artifact. An artifact is a defect: it is fixed in the unit that owns its mechanism, and no verdict is written for it.</li>
+          <li><code>off-differs</code> is always a defect and takes no verdict.</li>
+          <li>The command exits 1 when a flag has no verdict for the dataset, and prints each verdict that matches no flag so it can be removed.</li>
+          <li>It prints the plan's effect at December 2045 beside 8,504 to 14,646, and each zoning subject beside the outside bounds, as report lines.</li>
+          <li>It runs before every dataset upload, after the record check and before the reach check.</li>
+          <li><code>docs/dev/policy-effects.md</code> holds the verdicts for a reader, one row a flag.</li>
+        </ul>
       </section>
 
       <section id="sec-gc-if-u1">
@@ -1037,7 +1041,7 @@ export function outlookViewOf(
           <tr><th scope="row">The calibration report's new sections (lags and likelihoods, kept falls, persistence, slope and cross-checks; cost parts; outlooks; bonus; re-file counts; funding dates)</th><td><code>start-response</code>, <code>cost-parts</code>, <code>outlooks</code>, <code>bonus-fit</code>, <code>refile-links</code>, <code>funding-dates-data</code></td></tr>
         </tbody>
       </table>
-      <p>Existing on the starting tree, with their places: <code>scripts/record-check.ts</code>, <code>scripts/record-check-accepted.ts</code> (<code>ACCEPTED_MISSES</code>, lines 22-33), <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>, <code>scripts/money-monotone.ts</code>, <code>scripts/ensemble-measure.ts</code> (case <code>host</code>, heap with <code>node --expose-gc</code>), <code>scripts/docs-index.spec.ts</code> (every <code>docs/dev/*.md</code> linked from <code>CLAUDE.md</code>), <code>src/lib/sim/world/fixtures/build-world-golden.ts</code>, <code>src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code>, <code>e2e/helpers/play.ts</code> (<code>FIXTURE_AMOUNT</code> etc., lines 18-38), <code>e2e/helpers/game.ts</code> (<code>seedGame</code>, <code>newVisitor</code>), <code>e2e/helpers/a11y.ts</code> (<code>expectNoA11yViolations</code>), the pipeline commands <code>build</code>, <code>fixture --update-golden</code>, <code>version</code>, <code>upload</code>, <code>verify</code> (<code>docs/dev/pipeline.md:40-61</code>), and the upload order of <code>docs/dev/pipeline.md:64-80</code>.</p>
+      <p>Existing on the starting tree, with their places: <code>scripts/record-check.ts</code>, <code>scripts/record-check-accepted.ts</code> (<code>ACCEPTED_MISSES</code>, lines 22-33), <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>, <code>scripts/money-monotone.ts</code>, <code>scripts/ensemble-measure.ts</code> (case <code>host</code>, heap with <code>node --expose-gc</code>), <code>scripts/docs-index.spec.ts</code> (every <code>docs/dev/*.md</code> linked from <code>CLAUDE.md</code>), the golden generators of Task 1's table, <code>e2e/helpers/play.ts</code> (<code>FIXTURE_AMOUNT</code> etc., lines 18-38), <code>e2e/helpers/game.ts</code> (<code>seedGame</code>, <code>newVisitor</code>), <code>e2e/helpers/a11y.ts</code> (<code>expectNoA11yViolations</code>), the pipeline commands <code>build</code>, <code>fixture --update-golden</code>, <code>version</code>, <code>upload</code>, <code>verify</code> (<code>docs/dev/pipeline.md:40-61</code>), and the upload order of <code>docs/dev/pipeline.md:64-80</code>.</p>
     </section>
   </section>
 
@@ -1065,19 +1069,36 @@ export function outlookViewOf(
       <li><code>e2e/helpers/play.ts</code>: <code>FIXTURE_*</code> constants, only if the probe moved them (Task 6).</li>
       <li><code>docs/dev/outlook.md</code>, <code>docs/dev/bonus.md</code>, <code>docs/dev/policy-effects.md</code> (created) and <code>CLAUDE.md</code> (Task 7).</li>
       <li>The rewritten docs (Task 8).</li>
-      <li>Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, the world and funded goldens (Task 1), <code>e2e/map.spec.ts-snapshots/</code> (Task 6, only if they fail).</li>
+      <li>Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, every golden and <code>e2e/map.spec.ts-snapshots/</code> (Task 1; the snapshots again in Task 6 only if Task 6 changes what they capture).</li>
     </ul>
   </section>
 
   <section id="sec-task-1">
     <h2>Task 1: The merged tree, its generated files and its suites</h2>
     <ul>
-      <li>Modify (generated): <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code></li>
+      <li>Modify (generated): <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, every golden of <code>tbl-goldens</code>, <code>e2e/map.spec.ts-snapshots/</code></li>
     </ul>
     <ul>
-      <li>Consumes: every unit's merge on <code>superconductor/sim-realism</code>.</li>
+      <li>Consumes: every unit's merge on <code>superconductor/sim-realism</code>; each golden's own generator.</li>
       <li>Produces: a merged tree whose generated files match its code and whose suites pass, for every later task.</li>
     </ul>
+    <table id="tbl-goldens">
+      <caption>Every golden and its regeneration command, as the tree documents it</caption>
+      <thead>
+        <tr><th scope="col">Golden</th><th scope="col">Command</th><th scope="col">Where the command is documented</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>fixture-0</code> and the mini golden <code>pipeline/test/fixtures/mini/golden/</code></th><td><code>npm run pipeline -- fixture --update-golden</code></td><td><code>docs/dev/pipeline.md</code>, Fixture</td></tr>
+        <tr><th scope="row">World <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code></th><td><code>npx tsx src/lib/sim/world/fixtures/build-world-golden.ts</code></td><td><code>docs/dev/world-core.md:242-246</code></td></tr>
+        <tr><th scope="row">Funded <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code></th><td><code>npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code></td><td><code>funded.golden.shared.ts:1-4</code></td></tr>
+        <tr><th scope="row">Model, the finance golden <code>src/lib/timelapse/fixtures/model-golden.json</code></th><td><code>npx tsx scripts/model-golden.ts</code></td><td><code>scripts/model-golden.ts:1-5</code></td></tr>
+        <tr><th scope="row">Math <code>src/lib/timelapse/fixtures/math-golden.json</code></th><td><code>sh scripts/math-golden/generate.sh</code> (needs <code>cc</code>, <code>curl</code> to netlib, <code>shasum</code>; on macOS without Xcode prefix <code>SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk</code>)</td><td><code>scripts/math-golden/generate.sh:1-10</code></td></tr>
+        <tr><th scope="row">Generator <code>src/lib/generator/fixtures/golden-seeded.json</code></th><td><code>npx tsx src/lib/generator/fixtures/build-golden-seeded.ts</code></td><td><code>build-golden-seeded.ts:1-2</code></td></tr>
+        <tr><th scope="row">Plan <code>src/lib/plan/fixtures/golden/*.json</code></th><td><code>npx tsx src/lib/plan/fixtures/golden/generate.ts</code></td><td><code>generate.ts:1</code></td></tr>
+        <tr><th scope="row">Manifest <code>src/lib/data/fixtures/manifest.golden.json</code></th><td>None in the tree: a hand-kept example of an old manifest (<code>datasetVersion</code> <code>2026-10-10-3fa9c2d1</code>) that <code>src/lib/data/manifest.test.ts</code> parses. Left as it is; see step 4.</td><td>—</td></tr>
+        <tr><th scope="row">Map snapshots <code>e2e/map.spec.ts-snapshots/</code></th><td><code>npx playwright test e2e/map.spec.ts --update-snapshots=all</code> (on darwin)</td><td><code>docs/dev/testing.md:75</code></td></tr>
+      </tbody>
+    </table>
     <ol>
       <li id="t1-s1"><input type="checkbox"> Merge the integration branch and install.
         <pre><code data-lang="sh">git merge --no-ff --no-edit superconductor/sim-realism
@@ -1085,23 +1106,29 @@ npm install</code></pre>
         Expected: the merge completes with no conflict. A conflict is a question to the conductor (two units wrote one file); do not resolve it here.
       </li>
       <li id="t1-s2"><input type="checkbox"> Confirm every unit merged. <code>git log --oneline --merges superconductor/sim-realism</code> lists a merge for each of <code>contracts</code>, <code>cost-parts</code>, <code>outlooks</code>, <code>outlook-engine</code>, <code>start-response</code>, <code>residual-fade</code>, <code>height-time</code>, <code>refile-links</code>, <code>bonus-fit</code>, <code>bonus-engine</code>, <code>money-limited-engine</code>, <code>money-limited-record</code>, <code>funding-dates-data</code>, <code>funding-dates-game</code>, <code>effect-audit</code>, <code>outlook-ui</code>; and each file of <code>tbl-gc-names</code> exists. A missing one: stop and file a question naming the unit.</li>
-      <li id="t1-s3"><input type="checkbox"> Regenerate the generated files on this tree, in this order.
+      <li id="t1-s3"><input type="checkbox"> Re-read each command of <code>tbl-goldens</code> where the table says it is documented, on the merged tree (a unit may have moved or added one; the tree wins, and a golden added by a unit joins the table). Then regenerate each, in the table's order, the map snapshots last after checking port 4173 (<code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>; a listener is another session's: wait, never kill).
         <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
 npx tsx src/lib/sim/world/fixtures/build-world-golden.ts
 npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts
+npx tsx scripts/model-golden.ts
+sh scripts/math-golden/generate.sh
+npx tsx src/lib/generator/fixtures/build-golden-seeded.ts
+npx tsx src/lib/plan/fixtures/golden/generate.ts
+npx playwright test e2e/map.spec.ts --update-snapshots=all
 git status --short</code></pre>
-        Expected: changes only under the four generated paths of this task's Files list.
+        Expected: changes only under the paths of this task's Files list.
       </li>
-      <li id="t1-s4"><input type="checkbox"> Run the suites on the merged tree.
+      <li id="t1-s4"><input type="checkbox"> Read each golden's diff against the units merged. A change is explained when a merged unit's spec or plan names that golden among its regenerated files, or its change follows from what that unit changed (for example the funded golden from <code>money-limited-engine</code>'s lapse and expiry; the world golden from <code>bonus-engine</code>'s draw or <code>outlook-engine</code>'s columns; the mini golden from the calibration units). Expected unchanged: the math golden (fdlibm reference), the generator golden and the plan goldens, which no unit of this package touches; the map snapshots unless a unit changed what the map draws on the fixture. A change no merged unit explains: restore that file (<code>git restore &lt;path&gt;</code>), file a question naming the golden, its diff and the unit owning its generator, and stop. The manifest golden has no generator: if <code>src/lib/data/manifest.test.ts</code> fails, file a question to the unit that changed <code>src/lib/data/manifest.ts</code>.</li>
+      <li id="t1-s5"><input type="checkbox"> Run the suites on the merged tree.
         <pre><code data-lang="sh">npm run check
 npm run lint
 npm run test:unit
 npm run test:pipeline</code></pre>
-        Expected: <code>check</code> reports 0 errors; <code>lint</code> clean; both test runs pass. A failure in a test or file outside this unit's write set: stop and file a question naming the test, the assertion and the owning unit. If <code>src/lib/timelapse/model.golden.*</code> fails (the "finance golden" <code>money-limited-engine</code> regenerates), that is outside this write set: file it as a question (open question Q4), do not run <code>scripts/model-golden.ts</code>.
+        Expected: <code>check</code> reports 0 errors; <code>lint</code> clean; both test runs pass. A failure in a test or file outside this unit's write set: stop and file a question naming the test, the assertion and the owning unit.
       </li>
-      <li id="t1-s5"><input type="checkbox"> Commit the regenerated files.
-        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/sim/world/fixtures/world-events-mini-seed1.json src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json
-git commit -m "chore(data): regenerate fixture-0 and the goldens on the merged tree"</code></pre>
+      <li id="t1-s6"><input type="checkbox"> Commit the regenerated files, one line per golden that changed and the unit that explains it in the body.
+        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/sim/world/fixtures src/lib/sim/world/funding/fixtures src/lib/timelapse/fixtures src/lib/generator/fixtures src/lib/plan/fixtures/golden e2e/map.spec.ts-snapshots
+git commit -F &lt;message-file&gt;   # subject: chore(data): regenerate fixture-0 and the goldens on the merged tree</code></pre>
         If nothing changed, record that in the report and skip the commit.
       </li>
     </ol>
@@ -1231,10 +1258,18 @@ npx tsx scripts/cap-measure.ts pipeline/out/&lt;v&gt; --outlook today-holds &gt;
       <li id="t5-s4"><input type="checkbox"> The expiry measurement's two runs.
         <pre><code data-lang="sh">npx tsx scripts/expiry-measure.ts pipeline/out/&lt;v&gt; &gt; pipeline/.cache/closing-runs/&lt;v&gt;/expiry.txt</code></pre>
       </li>
-      <li id="t5-s5"><input type="checkbox"> Opening fill and the worker's peak memory with the default outlook, beside <code>main</code>'s, on a quiet machine (check load first; a busy machine makes the figures ballpark, said so). Builder's call: the host case of the ensemble measure, which reports fill time and heap with gc.
-        <pre><code data-lang="sh">uptime
-node --expose-gc node_modules/.bin/tsx scripts/ensemble-measure.ts --dir pipeline/out/&lt;v&gt; --case host &gt; pipeline/.cache/closing-runs/&lt;v&gt;/host.txt</code></pre>
-        Then the same on <code>main</code>'s code and dataset in the same session (open question Q3 on where). Peak memory above 1.5 times <code>main</code>'s: file a question for a ruling with the per-step figures (bytes and build time per step, from <code>outlook-engine</code>'s report); never coarsen an outlook. Also run <code>npx tsx scripts/money-monotone.ts pipeline/out/&lt;v&gt;</code> and keep its last line (a report, <code>docs/dev/pipeline.md:76</code>).
+      <li id="t5-s5"><input type="checkbox"> Opening fill and the worker's peak memory with the default outlook, beside <code>main</code>'s, both with <code>scripts/ensemble-measure.ts --case host</code>, one run after the other in this session, on a quiet machine.
+        <ol>
+          <li>Ask the conductor for the path of the <code>main</code> checkout it provides, and <code>main</code>'s published dataset version (<code>npm run pipeline -- version</code> in that checkout; <code>npx tsx scripts/dataset-version.ts --check</code> there exits 0 when staging serves it). Never <code>git worktree add</code>.</li>
+          <li><code>main</code>'s dataset as a directory: <code>ensemble-measure.ts</code> takes only <code>--dir</code>. In the <code>main</code> checkout, <code>npm run pipeline -- build</code> rebuilds that published version (the version hashes the tree, so the build's directory name must equal the published version; a different name means the checkout is not <code>main</code>'s published tree: stop and ask the conductor). See open question Q1.</li>
+          <li>Check the machine is quiet (<code>uptime</code>; no other build, test run or bench in progress). Then, one after the other:
+            <pre><code data-lang="sh">node --expose-gc node_modules/.bin/tsx scripts/ensemble-measure.ts --dir pipeline/out/&lt;v&gt; --case host &gt; pipeline/.cache/closing-runs/&lt;v&gt;/host.txt
+cd &lt;main-checkout&gt; &amp;&amp; node --expose-gc node_modules/.bin/tsx scripts/ensemble-measure.ts --dir pipeline/out/&lt;main-v&gt; --case host &gt; &lt;this-worktree&gt;/pipeline/.cache/closing-runs/&lt;v&gt;/host-main.txt</code></pre>
+          </li>
+          <li>Compare the opening fill's time and the peak heap. Peak memory above 1.5 times <code>main</code>'s: file a question for a ruling with the per-step figures (bytes and build time per step, from <code>outlook-engine</code>'s report); never coarsen an outlook.</li>
+          <li>No <code>main</code> checkout provided: print the branch's figures beside the host figures recorded in <code>docs/dev/ensemble-runner.md</code> (their dataset and machine named), marked ballpark; the 1.5 times rule is not applied, and the report says the like-for-like comparison is owed.</li>
+        </ol>
+        Also run <code>npx tsx scripts/money-monotone.ts pipeline/out/&lt;v&gt;</code> and keep its last line (a report, <code>docs/dev/pipeline.md:76</code>).
       </li>
       <li id="t5-s6"><input type="checkbox"> The map bench, only if a map file changed: <code>git diff --name-only main...HEAD -- src/lib/map src/lib/fzp/map* src/routes</code> (builder's call on the paths: those <code>docs/dev/map-perf.md</code> names as the bench's subject; read it first). If any changed: check port 4173, then <code>npm run bench:map</code>, results into Task 8's <code>map-perf.md</code> note. Else record "no map file changed".</li>
     </ol>
@@ -1244,7 +1279,7 @@ node --expose-gc node_modules/.bin/tsx scripts/ensemble-measure.ts --dir pipelin
     <h2>Task 6: End-to-end tests</h2>
     <ul>
       <li>Create: <code>e2e/outlook.spec.ts</code></li>
-      <li>Modify: <code>e2e/sim-details.spec.ts</code>, <code>e2e/game-sim.spec.ts</code>, <code>e2e/helpers/play.ts</code> (only if the probe moved it), <code>e2e/map.spec.ts-snapshots/</code> (only if they fail)</li>
+      <li>Modify: <code>e2e/sim-details.spec.ts</code>, <code>e2e/game-sim.spec.ts</code>, <code>e2e/helpers/play.ts</code> (only if the probe moved it), <code>e2e/map.spec.ts-snapshots/</code> (only if this task changes what they capture)</li>
     </ul>
     <ul>
       <li>Consumes: the "Outlook" row and select (U1), <code>outlookViewOf</code> texts, fixture-0's outlooks (the same named outlooks as live, default <code>today-holds</code>: cost-parts spec), <code>presetStartMonth</code> and <code>EARLIEST</code> (F2), <code>seedGame</code>, <code>seedRuns</code>, <code>FIXTURE_AMOUNT</code>, <code>expectNoA11yViolations</code>, the publish helpers in <code>e2e/helpers/sharing.ts</code>.</li>
@@ -1278,7 +1313,7 @@ test('each outlook state passes the accessibility check', …)
       <li id="t6-s6"><input type="checkbox"> Complete the tests until they pass; then each changed spec with <code>--repeat-each=5 --retries=0</code>.
         <pre><code data-lang="sh">npx playwright test e2e/outlook.spec.ts e2e/sim-details.spec.ts e2e/game-sim.spec.ts e2e/game-journey.spec.ts --repeat-each=5 --retries=0</code></pre>
       </li>
-      <li id="t6-s7"><input type="checkbox"> Map snapshots: if <code>e2e/map.spec.ts</code> fails on a screenshot, open the diff images; a change explained by the merged model on the fixture (a bonus or resized project drawn) is regenerated on darwin with <code>npx playwright test e2e/map.spec.ts --update-snapshots=all</code>; one not explained is a question to the owning unit.</li>
+      <li id="t6-s7"><input type="checkbox"> Map snapshots, regenerated in Task 1: if <code>e2e/map.spec.ts</code> fails now, the cause is this task's change to the fixture or the specs (for example a moved fixture amount). Open the diff images; a change this task explains is regenerated on darwin with <code>npx playwright test e2e/map.spec.ts --update-snapshots=all</code>; one it does not explain is a question to the owning unit.</li>
       <li id="t6-s8"><input type="checkbox"> The full suite: <code>npm run test:e2e</code>. Expected: pass, no test passing only on retry, no server stderr.</li>
       <li id="t6-s9"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add e2e
@@ -1328,7 +1363,7 @@ git commit -m "docs: outlooks, the density bonus and re-files, policy effects"</
       <li id="t8-s1"><input type="checkbox"> Model docs. <code>building-choice.md</code>: the start features (<code>valueOverCost</code>, no <code>choiceMargin</code> term), the lag and its three likelihoods, every kept fall, the known misses as now listed (Task 3), the live figures and cap report of the new dataset. <code>market.md</code>: the residual and its fade, persistence with its standard error, the slope beside its three cross-checks (fixing the slope "unused" line). <code>cars.md</code>: parking prices at the frame's cost step.</li>
       <li id="t8-s2"><input type="checkbox"> Money docs. <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>: the award rule (share-fill, required grants, <code>CITY_GAP_CEILING</code>; an affordable application is awarded only when the set it keeps covers its whole uncovered cost, otherwise it waits; the City tier is every grant programme on a pool of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> or <code>dedicatedTax</code>, a <code>bank</code> pool outside it), the federal lapse, expiry (<code>WAIT_EXPIRY_MONTHS</code>, the two expiry runs from Task 5), real arrival dates and openings, the record check's funding lines; in <code>finance-levers.md</code> also the bonus on a funded size and its income tiers. <code>sim-funding.md</code>: each preset's earliest start and the add menu's "Earliest:" line. World docs, the bonus rules where they land: <code>world-core.md</code> (the start's bonus draw, the row's bonus columns, the Local Program column in the statics, derived frames' limits) and <code>world-score.md</code> (the card's upsized, re-filed and resized lines); <code>bonus.md</code> (Task 7) links them rather than repeating them.</li>
       <li id="t8-s3"><input type="checkbox"> Game and page docs. <code>game.md</code>: replace the reach-check result block (<code>game.md:515-552</code>) with Task 5's output naming the dataset, each policy's and each round's effect; the round's money policy starting in <code>presetStartMonth</code>; the fixed policy's controls corrected; the probe's constants if Task 6 moved them. <code>policy-timeline.md</code>: the <code>world</code> key of the schema 4 document; fix the schema 4 switch-over and the stale production note. <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>: <code>world</code> on <code>openTimeline</code> and <code>setPolicy</code>, a changed resolution withdrawing every month, the Outlook row; the fill and heap figures from Task 5 beside <code>main</code>'s (ballpark where so measured). <code>about.md</code>: the "Costs and values over time" section.</li>
-      <li id="t8-s4"><input type="checkbox"> Process docs. <code>pipeline.md</code>: the upload order as record check (2b), effect audit (new step), reach check (3); the <code>refiles</code> command in the commands table; the re-file reviews in enrichment; the funding-dates file and its failure on a missing entry or a disagreeing <code>ends</code>; run <code>npm run pipeline -- quality-doc</code> only if the generated section is stale (<code>pipeline/test/quality.test.ts</code> fails). <code>testing.md</code>: the record check's inputs corrected; the effect audit's tests on fixture-0; the new e2e spec. The line on who runs signoff in a multi-unit build (<code>pipeline.md:78</code>) follows open question Q2.</li>
+      <li id="t8-s4"><input type="checkbox"> Process docs. <code>pipeline.md</code>: the upload order as record check (2b), effect audit (new step), reach check (3); the <code>refiles</code> command in the commands table; the re-file reviews in enrichment; the funding-dates file and its failure on a missing entry or a disagreeing <code>ends</code>; run <code>npm run pipeline -- quality-doc</code> only if the generated section is stale (<code>pipeline/test/quality.test.ts</code> fails). <code>testing.md</code>: the record check's inputs corrected; the effect audit's tests on fixture-0; the new e2e spec. Its section on finishing a branch that changes the dataset says that in a multi-unit build the closing unit uploads and verifies the package's one dataset, and the conductor then runs signoff, opens the pull request and merges (replacing <code>pipeline.md:78</code>'s line on signoff); step 3b states money-monotone as a report beside the effect audit's money-drop flags.</li>
       <li id="t8-s5"><input type="checkbox"> Sweep for what each doc says about before: <code>grep -n -i 'used to\|previously\|no longer\|before this\|was replaced' docs/dev/*.md</code> on the changed files. Expected: no line describing earlier behaviour. Then <code>npx prettier --check docs</code> and <code>npx vitest run --project server scripts/docs-index.spec.ts</code> and <code>npx vitest run --project pipeline pipeline/test/quality.test.ts</code>: pass.</li>
       <li id="t8-s6"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add docs/dev
@@ -1359,24 +1394,21 @@ npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;; echo "audit $?"
 npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;; echo "reach $?"</code></pre>
         Expected: every suite passes; <code>record 0</code>, <code>audit 0</code> with no unmatched verdict printed (every verdict matches a flag of this dataset), <code>reach 0</code>. Then <code>npm run test:e2e</code> after checking port 4173: pass. Any other result: no upload; the failing step's own task handles it.
       </li>
-      <li id="t9-s3"><input type="checkbox"> Every open question filed by Tasks 1 to 8 is ruled and its outcome applied. Any still open: no upload; report and wait.</li>
+      <li id="t9-s3"><input type="checkbox"> Every question filed by Tasks 1 to 8 is ruled and its outcome applied. Any still open: no upload; report and wait.</li>
       <li id="t9-s4"><input type="checkbox"> Upload and verify.
         <pre><code data-lang="sh">npm run pipeline -- upload &lt;v&gt;
-npm run pipeline -- verify &lt;v&gt; --origin https://&lt;staging-origin&gt;</code></pre>
-        Expected: upload completes (it refuses unless <code>report.json</code> shows every invariant passing and tiles built, every file exists, and the lock matches); verify reports every URL served and both PMTiles range reads 206. The staging origin is the one in <code>docs/dev/deploy.md</code>. Upload refused because <code>data/&lt;v&gt;/manifest.json</code> exists: report it; never overwrite.
+npm run pipeline -- verify &lt;v&gt; --origin https://sfhousing-staging.mindlace.net</code></pre>
+        Expected: upload completes (it refuses unless <code>report.json</code> shows every invariant passing and tiles built, every file exists, and the lock matches); verify reports every URL served and both PMTiles range reads 206. The staging origin is <code>https://sfhousing-staging.mindlace.net</code> (<code>docs/dev/deploy.md:6</code>). Upload refused because <code>data/&lt;v&gt;/manifest.json</code> exists: report it; never overwrite.
       </li>
-      <li id="t9-s5"><input type="checkbox"> Write the unit's report: the dataset version; the low-confidence re-file reviews; the record check's lines removed from the accepted list; each flag with its verdict or artifact and fix; the reach check's output; the measurements (current law under both outlooks, expiry, cap report, fill and peak memory beside <code>main</code>'s, the map bench or "no map file changed"); every question filed and its ruling. Signoff, the PR and the merge are the conductor's.</li>
+      <li id="t9-s5"><input type="checkbox"> Write the unit's report: the dataset version; the low-confidence re-file reviews; the record check's lines removed from the accepted list; each flag with its verdict or artifact and fix; the reach check's output; the measurements (current law under both outlooks, expiry, cap report, fill and peak memory beside <code>main</code>'s, the map bench or "no map file changed"); every question filed and its ruling. Hand back to the conductor, who runs signoff, opens the pull request and merges.</li>
     </ol>
   </section>
 
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <ul>
-      <li><strong>Q1</strong> (design §sec-global-constraints vs closing §sec-purpose, §sec-design-order): "a unit never uploads one" against closing's "Upload the dataset". Recommendation: read the constraint as covering the other units; closing uploads, as the spec's order and the dispatch say.</li>
-      <li><strong>Q2</strong> (<code>docs/dev/pipeline.md:78</code> vs closing §sec-out-of-scope): the doc says "only the closing unit runs signoff, after the upload"; the spec gives signoff to the conductor. Recommendation: the rewritten <code>pipeline.md</code> says the conductor runs signoff after the closing unit's upload.</li>
-      <li><strong>Q3</strong> (§sec-design-measure, design's timing constraint): fill and peak memory "beside main's" need <code>main</code>'s code and a built <code>main</code> dataset in the same session; no dataset is built locally and this session's commands do not include adding a worktree. Recommendation: the conductor provides a <code>main</code> checkout with its dataset under <code>pipeline/out/</code>; otherwise the comparison uses <code>main</code>'s recorded figures in <code>docs/dev/ensemble-runner.md</code> and is reported as ballpark.</li>
-      <li><strong>Q4</strong> (build graph, <code>money-limited-engine</code> vs <code>closing</code> writes): <code>money-limited-engine</code> regenerates "the finance golden" on the merged tree, but closing's write set names only the world and funded goldens. If a finance golden (for example <code>src/lib/timelapse/fixtures/model-golden.json</code>) fails on the merged tree, who regenerates it? Recommendation: add it to closing's generated files, since it is generated and the merged tree is closing's.</li>
-      <li><strong>Q5</strong> (§sec-design-e2e): "choosing another outlook … survives a reload" in the open game, while <code>openGame()</code> is a memory-mode store whose writes do nothing (<code>docs/dev/game.md:323-328</code>). Recommendation: the reload is carried by the simulation's own autosave of the document (<code>SIM_KEY</code>, <code>e2e/helpers/sharing.ts:31</code>); if the merged code does not keep <code>world</code> there, that is a question to <code>outlook-ui</code>, not a weaker test.</li>
+      <li><strong>Q1</strong> (§sec-design-measure): <code>main</code>'s baseline runs "on <code>main</code>'s published dataset fetched by its version", but <code>scripts/ensemble-measure.ts</code> takes only <code>--dir</code> (no <code>--version</code>), and the version fetch in <code>scripts/lib/engine-runner.ts:105-151</code> keeps the files in memory, never in a directory. Recommendation: build the published version in the <code>main</code> checkout (Task 5 step 5.2), which gives the same <code>&lt;v&gt;</code> from the same tree; the alternative, a <code>--version</code> flag on <code>ensemble-measure.ts</code>, is outside this unit's write set.</li>
+      <li><strong>Q2</strong> (§sec-design-order): the manifest golden is listed among the goldens regenerated "each with its documented command", but it has no generator: it is a hand-kept old manifest that tests parsing. Recommendation: leave it as it is and rely on its test, as Task 1 does.</li>
     </ul>
   </section>
 </article>
