@@ -13,7 +13,7 @@
       <dt>Tech stack</dt><dd>TypeScript, SvelteKit 2 worker code, Vitest (projects <code>server</code> and <code>pipeline</code>), the data pipeline (<code>npm run pipeline</code>), Playwright for the final e2e run.</dd>
       <dt>Spec</dt><dd><code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> (read the copy in the package worktree <code>.claude/worktrees/sim-realism/</code>, which is current); design <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code>.</dd>
     </dl>
-    <aside data-kind="warning"><strong>Lane rule</strong> Tasks run serially in one lane. From Task 1 on, <code>calibrate</code> writes new keys, so <code>pipeline/test/golden.test.ts</code> and the calibration-report golden differ until Task 14 regenerates them: no task before 14 runs them or edits their goldens. Every task keeps <code>npm run check</code> and <code>npm run lint</code> clean; a test edited only to satisfy a new required type field (adding <code>valueOverCost: 0</code> to a <code>Record&lt;FeatureId, number&gt;</code> literal, <code>overLimit: []</code> to a targets literal) is a type fix, not a changed expectation. Otherwise every existing test passes without a changed expectation, with the three exceptions §sec-tests gives, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds (<code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, a <code>FeatureId</code> record in the model golden's inputs), every key it had keeping its value; and the test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>.</aside>
+    <aside data-kind="warning"><strong>Lane rule</strong> Tasks run serially in one lane. From Task 1 on, <code>calibrate</code> writes new keys, so <code>pipeline/test/golden.test.ts</code> and the calibration-report golden differ until Task 14 regenerates them: no task before 14 runs them or edits their goldens. The model golden (<code>model-golden.json</code>) is regenerated in Task 3, where its inputs gain a key. Every task keeps <code>npm run check</code> and <code>npm run lint</code> clean; a test edited only to satisfy a new required type field (adding <code>valueOverCost: 0</code> to a <code>Record&lt;FeatureId, number&gt;</code> literal, <code>overLimit: []</code> to a targets literal) is a type fix, not a changed expectation. Otherwise every existing test passes without a changed expectation, with the three exceptions §sec-tests gives, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds (<code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, a <code>FeatureId</code> record in the model golden's inputs), every key it had keeping its value; and the test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>.</aside>
   </section>
 
   <section id="sec-global-constraints">
@@ -416,7 +416,12 @@ bonus?: BonusModel;
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+raw: unknown,
+input: CalInput,
+cal: CalProfile,
+records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -436,13 +441,16 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
@@ -451,7 +459,7 @@ overLimit: OverLimitTarget[];
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
       <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
       <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
       <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -460,6 +468,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
   <section id="sec-if-b2">
@@ -490,6 +499,21 @@ BONUS: 13
 } as const;
 
 // src/lib/sim/world/funding/clocks.ts
+export interface SizeBonus {
+u: number;
+cohort: BonusCohort;
+model: BonusModel | undefined;
+open: boolean;
+}
+
+export function bonusArgOf(
+frame: PolicyFrame,
+statics: Statics,
+lot: number,
+u: number,
+cohort: BonusCohort
+): SizeBonus;
+
 export function sizeIn(
 view: ZoningView,
 step: number | undefined,
@@ -497,7 +521,7 @@ lot: number,
 existing: number,
 uS: number,
 rule: ChoiceRule,
-bonus: { u: number; cohort: BonusCohort }
+bonus: SizeBonus
 ): Size | null;
 
 // src/lib/sim/world/input/types.ts
@@ -515,7 +539,8 @@ bonus?: { within: { units: number; stories: number } };
       <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
       <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
       <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
-      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
+      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
+      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
     </dl>
     <ul>
       <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
@@ -972,7 +997,7 @@ editable: boolean
         <tr><th scope="row">11</th><td></td><td><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>calibrate.ts</code> (call), <code>pipeline/test/fzp-cal/funding.test.ts</code></td></tr>
         <tr><th scope="row">12</th><td><code>pipeline/test/fzp-cal/calibration-hooks.test.ts</code></td><td><code>pipeline/steps/calibration.ts</code>, <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code></td></tr>
         <tr><th scope="row">13</th><td><code>scripts/lib/funding-checks.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/lib/effect-audit.spec.ts</code>, <code>src/lib/sim-page/preset-start.spec.ts</code></td><td><code>src/lib/sim-page/funding-sources.ts</code>, <code>funding-presets.ts</code>, <code>scripts/record-check.ts</code>, <code>record-check.spec.ts</code></td></tr>
-        <tr><th scope="row">14</th><td></td><td>Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, <code>src/lib/timelapse/fixtures/model-golden.json</code>; checked unchanged: the world and funded event goldens</td></tr>
+        <tr><th scope="row">14</th><td></td><td>Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>; checked unchanged: the world and funded event goldens</td></tr>
       </tbody>
     </table>
   </section>
@@ -986,6 +1011,7 @@ editable: boolean
       <li>Modify: <code>src/lib/timelapse/types.ts:74-112</code> (<code>Calibration</code>), <code>:127-136</code> (<code>InitiationModel</code>), <code>:204-226</code> (<code>MarketModel</code>), <code>:241-250</code> (<code>Pool</code>).</li>
       <li>Modify: <code>pipeline/lib/fzp-cal/calibrate.ts:212-310</code> (<code>choiceModelOf</code> sets <code>parts</code>), <code>initiation.ts:281</code> (<code>fitInitiation</code> sets the two new fields), <code>market.ts:381</code> (<code>marketModel</code> sets <code>persistence</code> and <code>fromResidual</code>).</li>
       <li>Create: <code>src/lib/sim/choice/types.spec.ts</code>.</li>
+      <li>Type fixes (typed literals gaining the new required fields): <code>src/lib/fzp/fixtures/market.ts:5</code> (<code>LIVE_MARKET</code>), <code>src/lib/timelapse/types.test.ts</code> (a <code>ChoiceModel</code> literal), and whatever else <code>npm run check</code> lists.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -1024,7 +1050,7 @@ npx vitest run --project pipeline pipeline/test/fzp-cal/market.test.ts pipeline/
 npm run check &amp;&amp; npm run lint</code></pre>
         Expected: PASS, 0 errors.</li>
       <li id="t1-s7"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add -A src/lib/sim/choice src/lib/timelapse/types.ts pipeline/lib/fzp-cal pipeline/test src/lib/sim/world/fixtures
+        <pre><code data-lang="sh">git add -A src pipeline scripts
 git commit -m "feat(contracts): calibration data types and neutral producers"</code></pre>
       </li>
     </ol>
@@ -1037,15 +1063,16 @@ git commit -m "feat(contracts): calibration data types and neutral producers"</c
     <ul>
       <li>Modify: <code>src/lib/timelapse/model.ts:724-750</code> (<code>checkInitiation</code>), <code>:815-871</code> (<code>checkMarket</code>), <code>:933-966</code> (<code>checkPool</code>), <code>:1019-1071</code> (<code>checkBaselineFunding</code>), <code>:1080-1100</code> (<code>parseCalibration</code>).</li>
       <li>Create: <code>src/lib/timelapse/model.parse-new.test.ts</code>.</li>
+      <li>Modify: <code>src/lib/timelapse/model.test.ts:1250-1254</code>: the <code>perCostShare 0</code> case becomes <code>perCostShare NaN</code>, failing at <code>market.slope.perCostShare</code> with the message <code>finite</code> gives; 0 and -1 move to the accepted cases.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
       <li>Consumes: Task 1's types, <code>NEUTRAL_COST_PARTS</code>, <code>PERSISTENCE_HELD</code>.</li>
       <li>Produces: <code>parseCalibration(json: unknown): Calibration</code>, unchanged signature. It returns the input itself when it has every new key and no legacy <code>uncapped</code>; otherwise a copy (copied only along the paths it fills, as <code>dropLegacyUncapped</code> does) with: <code>initiation.valueLagMonths</code> 0, <code>initiation.keptFalls</code> <code>[]</code>, <code>market.persistence</code> <code>{ yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD }</code>, <code>market.slope.crossChecks.fromResidual</code> = <code>market.slope.perCostShare</code>, <code>choice.parts</code> = <code>NEUTRAL_COST_PARTS</code>. The input is never mutated.</li>
     </ul>
-    <aside data-kind="note"><strong>Allowed keys</strong> <code>exactKeys</code>/<code>checkKeys</code> stay where they are (model.ts:817, 863, 867, 936, 1023, 1058); their lists gain the optional <code>persistence</code>, <code>fromResidual</code>, <code>lapse</code> and <code>record</code>. <code>market.slope.perCostShare</code> moves from <code>positive</code> to <code>finite</code>. A model-month first day is <code>asOf + Math.floor((m - 1) * MONTH_DAYS) + 1</code> for a whole <code>m &gt;= 1</code>, with <code>MONTH_DAYS</code> from <code>./time</code> (model.ts imports relatively).</aside>
+    <aside data-kind="note"><strong>Allowed keys</strong> A new key is optional, so it never enters an <code>exactKeys</code> list (model.ts:802-805 fails on a missing key). Where an object gains one (<code>market</code> at model.ts:817 for <code>persistence</code>, <code>market.slope.crossChecks</code> at :867 for <code>fromResidual</code>, the pool at :936 for <code>lapse</code>, <code>baselineFunding.check</code> at :1058 for <code>record</code>), the required keys keep their presence check and the optional one is allowed only through <code>checkKeys(obj, path, [...required, optional])</code>. <code>market.slope.perCostShare</code> moves from <code>positive</code> to <code>finite</code>. A model-month first day is <code>asOf + Math.floor((m - 1) * MONTH_DAYS) + 1</code> for a whole <code>m &gt;= 1</code>, with <code>MONTH_DAYS</code> from <code>./time</code> (model.ts imports relatively).</aside>
     <ol>
-      <li id="t2-s1"><input type="checkbox"> Write the failing tests: one bad value per rule, each failing with <code>CalibrationFormatError</code> at its path. Base: <code>parseCalibration(structuredClone(miniCalibrationJson))</code> from <code>src/lib/sim/world/fixtures/mini-calibration.json</code> with the new keys added where the case needs them.
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests: one bad value per rule, each failing with <code>CalibrationFormatError</code> at its path. Base: <code>src/lib/sim/world/fixtures/mini-calibration.json</code> (which has <code>choice</code> and <code>heightTime</code> but no <code>market</code> or <code>baselineFunding</code>) plus <code>market</code> from <code>LIVE_MARKET</code> (<code>src/lib/fzp/fixtures/market.ts:5</code>) with <code>persistence</code> and <code>fromResidual</code> deleted, and a <code>baselineFunding</code> built from <code>baselineFixture()</code> (<code>src/lib/sim/levers/fixtures/finance.ts:76</code>) wrapped with its <code>provenance</code> and <code>check</code> as <code>checkBaselineFunding</code> requires. That base is an old calibration with every section present; each case adds the new keys it needs.
         <pre><code data-lang="ts">const CASES: [string, (c: any) =&gt; void, string][] = [
   ['prices not ascending', (c) =&gt; (c.choice.prices = [c.choice.prices[0], { ...c.choice.prices[0], from: c.asOf - 5 }]), 'choice.prices[1].from'],
   ['first price step after asOf', (c) =&gt; (c.choice.prices[0].from = c.asOf + 1), 'choice.prices[0].from'],
@@ -1090,10 +1117,11 @@ it.each(CASES)('%s fails at its path', (_, edit, path) =&gt; {
   edit(c);
   expect(() =&gt; parseCalibration(c)).toThrow(expect.objectContaining({ path }));
 });
-it('accepts a slope of 0 and below', () =&gt; { /* perCostShare -0.3 and 0 parse */ });
+it('accepts a slope of 0 and below', () =&gt; { /* perCostShare -0.3, -1 and 0 parse */ });
+it('an old market and an old pool parse: the new keys are optional', () =&gt; { /* base() as is */ });
 it('accepts lapse yearly, a record on the check, and the full four parts', () =&gt; { /* … */ });
 it('parse of an old calibration is a copy with neutral reads and leaves the input as it was', () =&gt; {
-  const json = structuredClone(miniCalibrationJson);
+  const json = base();
   const before = structuredClone(json);
   const cal = parseCalibration(json);
   expect(json).toEqual(before);
@@ -1105,13 +1133,13 @@ it('parse of an old calibration is a copy with neutral reads and leaves the inpu
   expect(cal.outlooks).toBeUndefined();
 });
 it('returns a calibration that has every key as the same object', () =&gt; { /* parse(parse(x)) is parse(x) */ });</code></pre>
-        The helpers (<code>SOFT</code>, <code>ONE</code>, <code>FOUR</code>, <code>fourParts</code>, <code>todayOnly</code>, <code>setWith</code> placing the edited change as outlook 1 after <code>today-holds</code>, <code>bonusWith</code>, <code>HELD</code>, <code>TIER4</code>) are local to the test file. The mini calibration has <code>market</code> and <code>baselineFunding</code>; check that it has <code>choice</code> and <code>heightTime</code> before relying on them, and add them from <code>src/lib/sim/world/fixtures/mini-market.ts</code>'s shape if not.</li>
+        The helpers (<code>base</code>, <code>SOFT</code>, <code>ONE</code>, <code>FOUR</code>, <code>fourParts</code>, <code>todayOnly</code>, <code>setWith</code> placing the edited change as outlook 1 after <code>today-holds</code>, <code>bonusWith</code>, <code>HELD</code>, <code>TIER4</code>) are local to the test file.</li>
       <li id="t2-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse/model.parse-new.test.ts</code></pre>
       </li>
       <li id="t2-s3"><input type="checkbox"> Implement the checks: <code>checkChoice</code>, <code>checkCostParts</code>, <code>checkHeightTime</code>, <code>checkOutlooks(v, asOf, partIds)</code>, <code>checkBonus</code>, the persistence and lag checks, the pool <code>lapse</code> check, and the neutral fill in <code>parseCalibration</code>. Rules exactly as §sec-design-parse, K1, K2 and B1 state them; K1's order rule reads: the ids are <code>['soft-costs']</code>, or start <code>materials, labour, city-fees, soft-costs</code> with at most four more.</li>
       <li id="t2-s4"><input type="checkbox"> Run the new test and the existing model and load tests
-        <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse src/lib/sim/world/input
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse/model.test.ts src/lib/timelapse/model.parse-new.test.ts src/lib/sim/world/input
 npm run check &amp;&amp; npm run lint</code></pre>
         Expected: PASS.</li>
       <li id="t2-s5"><input type="checkbox"> Commit
@@ -1129,6 +1157,7 @@ git commit -m "feat(contracts): parseCalibration checks and neutral reads for th
       <li>Modify: <code>src/lib/sim/choice/choose.ts:342-371</code>, <code>src/lib/timelapse/types.ts:116-125</code>, <code>src/lib/timelapse/model.ts:552-562</code>, <code>src/lib/data/scenario-codec.ts:533-562</code>, <code>src/lib/fzp/provenance.ts:220</code>, <code>pipeline/lib/fzp-cal/initiation.ts:17-29</code>.</li>
       <li>Modify: <code>src/lib/sim/world/input/build.ts:101-142, 352-505</code>, <code>src/lib/sim/world/rates.ts:21-27</code>, <code>src/lib/sim/world/cars/parking.ts:44-64</code>, <code>src/lib/sim/world/policy/frame.ts:28-32</code> (comment).</li>
       <li>Test: <code>src/lib/sim/choice/choose.spec.ts</code>, <code>src/lib/sim/world/input/build.spec.ts</code>; create <code>src/lib/sim/world/input/by-step.lint.spec.ts</code>.</li>
+      <li>Generated: <code>src/lib/timelapse/fixtures/model-golden.json</code> (its inputs gain <code>valueOverCost=0</code>; every <code>bits</code> entry unchanged).</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -1182,12 +1211,17 @@ it('no code but precomputeOf reads byStep', () =&gt; {
       <li id="t3-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/choice/choose.spec.ts src/lib/sim/world/input</code></pre>
       </li>
-      <li id="t3-s3"><input type="checkbox"> Implement: <code>valueOverCostOf</code>; <code>choiceFeatures</code> calls it and passes it to <code>featuresOf</code>; <code>precomputeOf</code> writes <code>s.valueOverCost[i]</code> and passes it to <code>featuresOf</code>; <code>pre.columns = (step) =&gt; byStep[step]</code> with a <code>RangeError</code> outside <code>0..byStep.length - 1</code>; <code>logitsAt</code> reads <code>view.pre.columns(step).logit</code>; parking's <code>protosOf</code> reads <code>view.pre.columns(view.pre.choiceStep).best</code> (the same step as today); the frame comment names <code>columns</code>. <code>calibrate.ts</code>'s <code>fzpApplication</code> and <code>panel.ts</code> pick up the field through <code>choiceFeatures</code>; fix every <code>Record&lt;FeatureId, number&gt;</code> literal <code>npm run check</code> lists with <code>valueOverCost: 0</code> (or <code>NaN</code> where the row's other choice features are <code>NaN</code>, as in <code>panel.ts:517</code>).</li>
+      <li id="t3-s3"><input type="checkbox"> Implement: <code>valueOverCostOf</code>; <code>choiceFeatures</code> calls it and passes it to <code>featuresOf</code>; <code>precomputeOf</code> writes <code>s.valueOverCost[i]</code> and passes it to <code>featuresOf</code>; <code>pre.columns = (step) =&gt; byStep[step]</code> with a <code>RangeError</code> outside <code>0..byStep.length - 1</code>; <code>logitsAt</code> reads <code>view.pre.columns(step).logit</code>; parking's <code>protosOf</code> reads <code>view.pre.columns(view.pre.choiceStep).best</code> (the same step as today); the frame comment names <code>columns</code>; comments in <code>rates.ts:22</code>, <code>parking.ts:46</code> and <code>frame.ts:29</code> lose the word <code>byStep</code>, since the lint test matches text. <code>calibrate.ts</code>'s <code>fzpApplication</code> and <code>panel.ts</code> pick up the field through <code>choiceFeatures</code>; fix every <code>Record&lt;FeatureId, number&gt;</code> literal <code>npm run check</code> lists with <code>valueOverCost: 0</code> (or <code>NaN</code> where the row's other choice features are <code>NaN</code>, as in <code>panel.ts:517</code>).</li>
       <li id="t3-s4"><input type="checkbox"> Run the engine and pipeline suites that read features
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim src/lib/timelapse src/lib/data
 npx vitest run --project pipeline pipeline/test/choice-fit.test.ts pipeline/test/fzp-cal/calibrate.test.ts pipeline/test/fzp-cal/initiation-panel.test.ts
 npm run check &amp;&amp; npm run lint</code></pre>
-        Expected: PASS. <code>src/lib/timelapse/model.golden.*</code> may fail on the <code>input</code> strings only (the literal gained <code>valueOverCost=0</code>); its bits must match. Leave it for Task 14.</li>
+        Expected: PASS, except <code>src/lib/timelapse/model.golden.test.ts</code> on its <code>input</code> strings only.</li>
+      <li id="t3-s4b"><input type="checkbox"> Regenerate the model golden and check that only inputs moved
+        <pre><code data-lang="sh">npx tsx scripts/model-golden.ts
+git diff -U0 src/lib/timelapse/fixtures/model-golden.json | grep '^[-+] ' | grep -v '"input"'
+npx vitest run --project server src/lib/timelapse</code></pre>
+        Expected: the <code>grep</code> prints nothing (every <code>bits</code> line is unchanged); the timelapse suite passes.</li>
       <li id="t3-s5"><input type="checkbox"> Commit
         <pre><code data-lang="sh">git add -A src pipeline
 git commit -m "feat(contracts): valueOverCost feature and the step-columns reader"</code></pre>
@@ -1322,20 +1356,23 @@ git commit -m "feat(contracts): cost multiple on a prototype priced at a later s
     <ul>
       <li>Create: <code>src/lib/sim/choice/bonus.ts</code>, <code>src/lib/sim/choice/bonus.spec.ts</code>.</li>
       <li>Modify: <code>src/lib/sim/world/rules/rng.ts:21-34</code>, <code>funding/clocks.ts:100-150, 199-234, 262-290</code>, <code>funding/apply.ts:96-105, 167-176, 485-495</code>, <code>funding/shadow.ts:76-78</code>, <code>src/lib/sim/world/input/types.ts</code> (<code>Schedule</code>, <code>ProjectCard</code>).</li>
-      <li>Test: <code>src/lib/sim/world/funding/clocks.spec.ts</code>.</li>
+      <li>Test: <code>src/lib/sim/world/funding/clocks.spec.ts</code>; call site <code>src/lib/sim/world/funding/shadow.spec.ts:578</code> (<code>sizeIn</code> gains <code>'market'</code> and <code>bonusArgOf(g, statics, lot, u, 'market')</code>).</li>
+      <li>Create: <code>src/lib/sim/world/funding/fixtures/largest-funded-size-mini.json</code>, the mini city's per-lot <code>topYield</code> captured before the move.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
       <li>Produces: <code>BonusEnvelope</code>, <code>bonusEnvelope</code>, <code>takesBonus</code> as B2 gives them, each throwing <code>Error('not implemented: bonusEnvelope')</code> / <code>'… takesBonus'</code>; <code>P.BONUS: 13</code>; <code>Schedule.bonus?</code>, <code>ProjectCard.bonus?</code> (typed, never set).</li>
       <li>Produces, <code>clocks.ts</code>:
-        <pre><code data-lang="ts">export function sizeIn(view: ZoningView, step: number | undefined, lot: number, existing: number,
-  uS: number, rule: ChoiceRule, bonus: { u: number; cohort: BonusCohort }): Size | null; // bonus unread here
-export function largestFundedSize(view: ZoningView, lot: number, bonus: { u: number; cohort: BonusCohort }): number; // bonus unread here</code></pre>
-        <code>largestFundedSize</code> is <code>apply.ts</code>'s <code>topYield</code> moved (its body unchanged); <code>canFund</code> calls it with <code>{ u: 0, cohort: kind }</code>.</li>
-      <li>Callers pass <code>{ u: drawOn(stream, P.BONUS, 0), cohort }</code> from the stream they draw the size on: <code>kindClock</code> draws <code>uB</code> once beside <code>uS</code> and hands it to <code>segOn</code> (cohort = kind); <code>remade</code> on <code>spell.stream</code> (cohort = kind); <code>stepShadows</code> on its <code>streamOf(…)</code> stream, with <code>rule</code> <code>'market'</code> and cohort <code>'market'</code>.</li>
+        <pre><code data-lang="ts">export interface SizeBonus { u: number; cohort: BonusCohort; model: BonusModel | undefined; open: boolean }
+export function bonusArgOf(frame: PolicyFrame, statics: Statics, lot: number, u: number, cohort: BonusCohort): SizeBonus;
+export function sizeIn(view: ZoningView, step: number | undefined, lot: number, existing: number,
+  uS: number, rule: ChoiceRule, bonus: SizeBonus): Size | null; // bonus unread here
+export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonus): number; // bonus unread here</code></pre>
+        <code>bonusArgOf</code> here returns <code>{ u, cohort, model: undefined, open: false }</code>: no model and <code>open</code> false (§sec-design-bonus-seam); its owner later makes <code>model</code> the frame's calibration's <code>bonus</code> and <code>open</code> false only on a lot the Local Program rule bars in that frame. <code>largestFundedSize</code> is <code>apply.ts</code>'s <code>topYield</code> moved (its body unchanged).</li>
+      <li>Every caller builds its argument with <code>bonusArgOf</code>, from the frame it draws the size in, the <code>P.BONUS</code> draw at index 0 of the stream it draws the size on, and the start's cohort: <code>segOn</code> with <code>bonusArgOf(g, statics, lot, uB, kind)</code>, <code>kindClock</code> drawing <code>uB = drawOn(stream, P.BONUS, 0)</code> once beside <code>uS</code> and handing it to <code>segOn</code>; <code>remade</code> with <code>bonusArgOf(ctx.frame, ctx.statics, lot, drawOn(spell.stream, P.BONUS, 0), kind)</code>; <code>stepShadows</code> with <code>bonusArgOf(g, statics, lot, drawOn(stream, P.BONUS, 0), 'market')</code> on its <code>streamOf(…)</code> stream and <code>rule</code> <code>'market'</code> (a shadow is an ordinary start, so its cohort is market).</li>
       <li><code>sizeMemo: WeakMap&lt;ChoiceCtx, WeakMap&lt;ScenarioParcels, Map&lt;number, Size&gt;&gt;&gt;</code>, keyed by <code>view.pre.choice</code>, then <code>view.parcels</code>, then <code>cstep * t.offset[t.count] + j</code> as today.</li>
     </ul>
-    <aside data-kind="note"><strong>The eligibility test</strong> <code>largestFundedSize</code>'s one caller is <code>canFund</code> (apply.ts:167), which has no attempt and no stream. It passes <code>{ u: 0, cohort: kind }</code>, the cohort of the kind it tests: a draw of 0 takes the bonus wherever a band's share is above 0, so the result is the largest size any draw could give and skipping the clock on it stays exact. It reads no draw, so the memo for lots with no row stands.</aside>
+    <aside data-kind="note"><strong>The eligibility test</strong> <code>largestFundedSize</code>'s one caller is <code>canFund</code> (apply.ts:167), which has no attempt and no stream. It passes <code>bonusArgOf(g, statics, lot, 0, kind)</code> of its frame <code>g</code>, with <code>u</code> 0 and the cohort of the kind it tests; <code>canFund</code> gains a <code>statics: Statics</code> parameter, which <code>fundableAny</code> passes as <code>ctx.statics</code>: a draw of 0 takes the bonus wherever a band's share is above 0, so the result is the largest size any draw could give and skipping the clock on it stays exact. It reads no draw, so the memo for lots with no row stands.</aside>
     <ol>
       <li id="t6-s1"><input type="checkbox"> Write the failing tests
         <pre><code data-lang="ts">// bonus.spec.ts
@@ -1349,15 +1386,23 @@ it('P.BONUS is 13 and no other purpose', () =&gt; {
 });
 // clocks.spec.ts
 it('largestFundedSize equals what apply.ts computed, for every lot of the mini city', () =&gt; {
+  // largest-funded-size-mini.json: topYield(view, lot) per lot, written before the move by a one-off
+  // run on the unchanged code (export topYield temporarily, or log it from apply.spec), then committed
+  const want = captured as number[];
+  expect(want).toHaveLength(view.parcels.count);
   for (let lot = 0; lot &lt; view.parcels.count; lot++) {
-    const want = topHomes(t, lot, allowedCount(t, lot, view.parcels.envelopeStories[lot]), capFrom(view.parcels.fzpCap[lot]), view.parcels.existingUnits[lot]);
-    expect(largestFundedSize(view, lot, { u: 0.3, cohort: 'market' })).toBe(want);
+    expect(largestFundedSize(view, lot, bonusArgOf(frame, statics, lot, 0.3, 'market'))).toBe(want[lot]);
   }
 });
+it('bonusArgOf gives no model and a closed lot here', () =&gt; {
+  expect(bonusArgOf(frame, statics, lot, 0.4, 'affordable')).toEqual({ u: 0.4, cohort: 'affordable', model: undefined, open: false });
+});
 it('sizeIn ignores the bonus argument', () =&gt; {
-  // for a spread of lots and uS: sizeIn(..., { u: 0.01, cohort: 'market' }) is sizeIn(..., { u: 0.99, cohort: 'affordable' })
+  // for a spread of lots and uS: sizeIn(..., bonusArgOf(frame, statics, lot, 0.01, 'market')) is
+  // sizeIn(..., { u: 0.99, cohort: 'affordable', model: MODEL, open: true })
 });
 it('two choice contexts over one parcels object give each its own priced prototype', () =&gt; {
+  const B = bonusArgOf(frame, statics, lot, 0.5, 'market');
   const a = sizeIn(view, 0, lot, existing, 0.5, 'market', B);
   const other = { parcels: view.parcels, pre: { ...view.pre, choice: choiceCtxOf(t, doubledModel, ht) } };
   const b = sizeIn(other, 0, lot, existing, 0.5, 'market', B);
@@ -1365,10 +1410,11 @@ it('two choice contexts over one parcels object give each its own priced prototy
   expect(b!.proto.costPerHome).toBeCloseTo(a!.proto.costPerHome * 2, 6);
 });</code></pre>
       </li>
+      <li id="t6-s1b"><input type="checkbox"> Before any code change, capture <code>topYield</code> for every lot of the mini city's view into <code>largest-funded-size-mini.json</code> and commit it with the tests.</li>
       <li id="t6-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/choice/bonus.spec.ts src/lib/sim/world/funding/clocks.spec.ts</code></pre>
       </li>
-      <li id="t6-s3"><input type="checkbox"> Implement the stubs, <code>P.BONUS</code>, the two signatures, the moved function, the callers' draws and the cache key.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement the stubs, <code>P.BONUS</code>, <code>SizeBonus</code> and <code>bonusArgOf</code>, the two signatures, the moved function, the callers' arguments and the cache key.</li>
       <li id="t6-s4"><input type="checkbox"> Run the world suites and the funded golden
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim
 npm run check &amp;&amp; npm run lint</code></pre>
@@ -1437,10 +1483,12 @@ git commit -m "feat(contracts): re-file link stubs, earlier sizes and the money-
     <h3>Files</h3>
     <ul>
       <li>Create: <code>src/lib/sim/world/input/outlook.ts</code>, <code>outlook.spec.ts</code>, <code>src/lib/timeline/world-setting.ts</code>, <code>src/lib/timeline/outlook-view.ts</code>, <code>src/lib/timeline/world-setting.spec.ts</code>.</li>
+      <li>Modify: <code>src/lib/sim/choice/types.ts</code> (<code>todayHolds</code>, the one definition of the <code>today-holds</code> outlook).</li>
       <li>Modify: <code>src/lib/sim/world/input/market.ts</code>, <code>input/build.ts:76</code>, <code>src/lib/timeline/sim-doc4.ts:38-44</code> (type only), <code>src/lib/sim/timeline-protocol.ts:97-153</code>, <code>src/lib/sim/timeline-client.ts:116-148, 200-207</code>, <code>timeline-client.spec.ts</code>.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
+      <li><code>export function todayHolds(asOf: Day): Outlook</code> in <code>src/lib/sim/choice/types.ts</code> (relative imports only, so the pipeline imports it): <code>{ id: 'today-holds', label: 'Today holds', line: 'Costs, values and today's market stay as they are.', changes: [{ what: 'residual', from: asOf + 1, to: 1, size: HOLD, date: HOLD }] }</code>; <code>asOf + 1</code> is model month 1's first day; <code>HOLD</code> is <code>{ tier: 4, label: 'Today holds (owner's assumption)', sources: [], method: 'Today's residual held for the whole window.' }</code>. The label and line are this plan's text.</li>
       <li><code>parseWorldSetting</code>, <code>reconcileWorldSetting</code>, <code>outlookViewOf</code>: throw <code>not implemented: &lt;name&gt;</code>. Types <code>CustomChange</code>, <code>WorldSetting</code>, <code>OutlookLine</code>, <code>OutlookView</code> as K2 and U1 give them.</li>
       <li><code>residualPath(m, asOf, level): MarketStep[]</code> returns <code>[{ from: asOf, logOdds: m.today[level] }]</code>, today's one step on the dataset date. <code>buildSimInput</code> sets <code>market</code> from <code>calibration.market ? residualPath(calibration.market, asOf, marketLevel(calibration)) : []</code>; <code>marketSteps</code> stays for its other callers. The fade itself is <code>start-response</code>'s, as S1 states it.</li>
       <li><code>resolveOutlook(cal, asOf, world)</code>: finds the changes (absent: <code>cal.outlooks?.default</code>'s, none when there is no set; named: that outlook's, throws when the id is unknown; custom: its own). When every change is neutral (a part or <code>value</code> to 1, or <code>residual</code> to 1 while <code>cal.market?.persistence.yearly ?? 1</code> is 1) it returns <code>{ id, days: [asOf], cost: [parts.map(() =&gt; 1)], value: [1], residual: [null] }</code>, <code>id</code> the named id, <code>'custom'</code>, or the default's id (<code>'today-holds'</code> with no set); otherwise it throws <code>not implemented: resolveOutlook</code>.</li>
@@ -1451,7 +1499,7 @@ git commit -m "feat(contracts): re-file link stubs, earlier sizes and the money-
       <li id="t8-s1"><input type="checkbox"> Write the failing tests
         <pre><code data-lang="ts">// outlook.spec.ts
 it('applyOutlook returns the same object for an absent setting, today-holds and an empty custom one', () =&gt; {
-  const base = withOutlooks(miniFzpInput()); // calibration.outlooks = buildOutlooks stub's set, written inline
+  const base = withOutlooks(miniFzpInput()); // calibration.outlooks = { default: 'today-holds', outlooks: [todayHolds(asOf)] }
   expect(applyOutlook(base, undefined)).toBe(base);
   expect(applyOutlook(base, { kind: 'named', outlook: 'today-holds' })).toBe(base);
   expect(applyOutlook(base, { kind: 'custom', changes: [] })).toBe(base);
@@ -1496,7 +1544,7 @@ git commit -m "feat(contracts): world setting types, outlook stubs and the world
 
   <section id="sec-task-9">
     <h2>Task 9: Pipeline stubs and the calibration hooks</h2>
-    <p>Delivers row K1 (<code>fitCostParts</code>). Delivers row K2 (<code>buildOutlooks</code>). Delivers row B1 (<code>fitBonus</code>, <code>TargetStat</code>, <code>OverLimitTarget</code>, <code>RecordTargets.overLimit</code>). Delivers row F1 (<code>fundingRecord</code>). Delivers row F2 (<code>SourceCite</code>, <code>SourceDates</code>, <code>FundingDatesFile</code>, <code>fundingDatesOf</code>). Covers §sec-design-hooks.</p>
+    <p>Delivers row K1 (<code>fitCostParts</code>). Delivers row K2 (<code>buildOutlooks</code>). Delivers row B1 (<code>fitBonus</code>, <code>TargetStat</code>, <code>OverLimitTarget</code>, <code>RecordTargets.overLimit</code>, <code>overLimitTargets</code>). Delivers row F1 (<code>fundingRecord</code>). Delivers row F2 (<code>SourceCite</code>, <code>SourceDates</code>, <code>FundingDatesFile</code>, <code>fundingDatesOf</code>). Covers §sec-design-hooks.</p>
     <h3>Files</h3>
     <ul>
       <li>Create: <code>pipeline/lib/fzp-cal/cost-parts.ts</code>, <code>outlooks.ts</code>, <code>bonus.ts</code>, <code>ctcac.ts</code>, <code>funding-dates.ts</code>, <code>pipeline/enrichment/funding-dates-schema.ts</code> (types only), <code>pipeline/test/fzp-cal/contract-stubs.test.ts</code>.</li>
@@ -1504,12 +1552,11 @@ git commit -m "feat(contracts): world setting types, outlook stubs and the world
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li><code>fitCostParts(raw) → NEUTRAL_COST_PARTS</code>; <code>buildOutlooks(raw, ctx) → { default: 'today-holds', outlooks: [todayHolds(ctx.asOf)] }</code>; <code>fitBonus(raw, input, cal) → undefined</code>; <code>fundingRecord(input) → undefined</code>; <code>fundingDatesOf(raw) → {}</code>; <code>recordTargets(…).overLimit = []</code>.</li>
-      <li><code>todayHolds(asOf)</code> (exported from <code>outlooks.ts</code>): <code>{ id: 'today-holds', label: 'Today holds', line: 'Costs, values and today's market stay as they are.', changes: [{ what: 'residual', from: asOf + 1, to: 1, size: HOLD, date: HOLD }] }</code>; <code>asOf + 1</code> is model month 1's first day; <code>HOLD</code> is <code>{ tier: 4, label: 'Today holds (owner's assumption)', sources: [], method: 'Today's residual held for the whole window.' }</code>.</li>
+      <li><code>fitCostParts(raw) → NEUTRAL_COST_PARTS</code>; <code>buildOutlooks(raw, ctx) → { default: 'today-holds', outlooks: [todayHolds(ctx.asOf)] }</code>; <code>fitBonus(raw, input, cal, records) → undefined</code> (B1's four arguments, <code>records: readonly ChoiceRecord[]</code> from <code>choice-fit.ts:39</code>, unread); <code>overLimitTargets(records, asOf) → []</code> in <code>building-records.ts</code>; <code>fundingRecord(input) → undefined</code>; <code>fundingDatesOf(raw) → {}</code>; <code>recordTargets(…).overLimit = []</code> (it leaves the field empty; the calibration step sets it, Task 12).</li>
+      <li><code>buildOutlooks</code> builds its one outlook with <code>todayHolds(ctx.asOf)</code> from <code>src/lib/sim/choice/types.ts</code> (Task 8).</li>
       <li>The fourteen hooks of §sec-design-hooks, each <code>(out: CalOutput) =&gt; string[]</code> returning <code>[]</code>, in the files the spec names. <code>CalOutput</code> is imported with <code>import type</code> from <code>./calibrate</code>.</li>
       <li><code>fitBonus</code> and <code>fundingRecord</code> take <code>CalInput</code>; its new fields come in Task 12, and neither stub reads them.</li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's call</strong> The label and line of <code>today-holds</code> above are this plan's text; <code>cost-parts</code> and the page units may change them.</aside>
     <ol>
       <li id="t9-s1"><input type="checkbox"> Write the failing tests in <code>contract-stubs.test.ts</code>
         <pre><code data-lang="ts">it('fitCostParts reads an absent file as one soft-costs part', () =&gt; {
@@ -1523,7 +1570,8 @@ it('buildOutlooks gives only today-holds, the default, with one residual change 
   expect(parseCalibration({ ...cal, outlooks: s }).outlooks).toEqual(s); // passes Task 2's rules
 });
 it('fitBonus, fundingRecord and fundingDatesOf give nothing', () =&gt; {
-  expect(fitBonus(undefined, input, FIXTURE_CAL)).toBeUndefined();
+  expect(fitBonus(undefined, input, FIXTURE_CAL, [])).toBeUndefined();
+  expect(overLimitTargets([], ASOF)).toEqual([]);
   expect(fundingRecord(input)).toBeUndefined();
   expect(fundingDatesOf(undefined)).toEqual({});
 });
@@ -1551,7 +1599,7 @@ git commit -m "feat(contracts): pipeline stubs for the new fits and the calibrat
     <h3>Files</h3>
     <ul>
       <li>Modify: <code>pipeline/lib/fzp-cal/initiation.ts</code>, <code>panel.ts:537-554</code>, <code>market.ts:45-64, 381</code>, <code>calibrate.ts:340-375</code>.</li>
-      <li>Test: create <code>pipeline/test/fzp-cal/start-response.test.ts</code>; call sites in <code>pipeline/test/choice-fit.test.ts:187-194</code> gain <code>() =&gt; 0</code>; <code>market.test.ts</code>'s input helper gains <code>startResponse</code>.</li>
+      <li>Test: create <code>pipeline/test/fzp-cal/start-response.test.ts</code>; call sites in <code>pipeline/test/choice-fit.test.ts:187-194</code> and <code>pipeline/test/fzp-cal/initiation-panel.test.ts:464</code> gain <code>() =&gt; 0</code>; <code>market.test.ts</code>'s input helper gains <code>startResponse</code>.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -1569,20 +1617,18 @@ return { model, report, panel, filled, ctx };</code></pre>
     <aside data-kind="note"><strong>Why the closure</strong> <code>fzp(ctx)</code> receives the panel-options context, but the FZP application reads <code>options.bin</code>'s rows (calibrate.ts:363): the closure rebuilds the context over <code>input.options</code> with the same models.</aside>
     <ol>
       <li id="t10-s1"><input type="checkbox"> Write the failing test
-        <pre><code data-lang="ts">describe.each([['fixture', FIXTURE_CAL, fixturePanel], ['synthetic live', LIVE_TEST_CAL, syntheticLivePanel]])('fitStartResponse on the %s panel', (_, cal, make) =&gt; {
-  it('equals the single fit at the shipped prices', async () =&gt; {
-    const x = startInput(cal, make());
-    const fit = await fitStartResponse(x);
-    const filled = withChoiceFeatures(x.panel, fit.ctx, () =&gt; 0);
-    const panel = await aggregatePanel(filled, x.events, INITIAL_EDGES);
-    const want = fitInitiation(panel, cal, x.fzp(fit.ctx), x.context);
-    expect(fit.model).toEqual(want.model);
-    expect(fit.report).toEqual(want.report);
-    expect(fit.model.valueLagMonths).toBe(0);
-    expect(fit.model.keptFalls).toEqual([]);
+        <pre><code data-lang="ts">describe.each([['fixture', FIXTURE_CAL, 'FIXTURE_DIGEST'], ['synthetic live', LIVE_TEST_CAL, 'LIVE_DIGEST']])('the calibration through fitStartResponse, %s', (_, cal, key) =&gt; {
+  it('equals what it was', async () =&gt; {
+    const out = await calibrate(inputFor(cal), cal);
+    // WAS: sha256 of out.json and of out.reportMd on each input, taken before this task's change
+    expect(sha256(out.json)).toBe(WAS[key].json);
+    expect(sha256(out.reportMd)).toBe(WAS[key].report);
+    expect(out.calibration.initiation.valueLagMonths).toBe(0);
+    expect(out.calibration.initiation.keptFalls).toEqual([]);
   });
 });</code></pre>
-        Build <code>startInput</code> and the two panels from the helpers <code>calibrate.test.ts</code> and <code>initiation-panel.test.ts</code> already use for the fixture and a live-profile panel.</li>
+        <code>inputFor</code> builds the fixture input and a synthetic live-profile input from the helpers <code>calibrate.test.ts</code> already uses. Take the two digests on the code as it is before this task (first step below), so the comparison is to what it was.</li>
+      <li id="t10-s1b"><input type="checkbox"> Before any code change, run <code>calibrate</code> on both inputs and write the four digests into the test as <code>WAS</code>; add one assertion that fails until the change lands: <code>expect(typeof fitStartResponse).toBe('function')</code>.</li>
       <li id="t10-s2"><input type="checkbox"> Run and see it fail
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/start-response.test.ts</code></pre>
       </li>
@@ -1603,7 +1649,7 @@ git commit -m "feat(contracts): fitStartResponse seam and the panel's step by ye
     <p>Delivers row F2 (<code>boundInflows</code>). Covers §sec-design-inflows.</p>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts:201-219, 296-330</code>; <code>calibrate.ts:383</code> (the call); test <code>pipeline/test/fzp-cal/funding.test.ts</code>.</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts:201-219, 296-330</code>; <code>calibrate.ts:386</code> (the call); test <code>pipeline/test/fzp-cal/funding.test.ts</code>, whose existing three-argument <code>boundInflows</code> calls (<code>:419-491</code>) gain the dataset date's month and day and an opening of 0, every expected value unchanged.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -1669,17 +1715,17 @@ git commit -m "feat(contracts): baseline inflows on each source's arrival date"<
     <p>Covers §sec-design-wiring (all but the projects step and <code>buildSimInput</code>, done in Tasks 7 and 8), the four-way seam in §sec-design-more-seams (<code>ctcac-sf-awards.csv</code>) and §sec-design-hooks' wiring. After this task no unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>.</p>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>pipeline/steps/calibration.ts:144-240</code>, <code>pipeline/lib/fzp-cal/calibrate.ts:89-130, 312-537</code>, <code>report.ts:59-135, 1119-1141</code>, <code>invariants.ts</code>.</li>
+      <li>Modify: <code>pipeline/steps/calibration.ts:144-240</code>, <code>pipeline/lib/fzp-cal/calibrate.ts:89-130, 312-537</code>, <code>report.ts:59-135, 1119-1141</code>, <code>invariants.ts</code>, <code>pipeline/steps/check.ts:84</code> (<code>CALIBRATION_CHECK_IDS</code> gains <code>'V42'</code>).</li>
       <li>Create: <code>pipeline/test/fzp-cal/calibration-hooks.test.ts</code>.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
       <li><code>CalInput</code> gains <code>costParts?: unknown; outlooks?: unknown; bonusLaw?: unknown; fundingDates?: unknown; ctcacAwards?: string</code>.</li>
       <li><code>CalOutput</code> gains <code>costParts: CostParts; outlooks: OutlookSet; bonus: BonusModel | undefined; fundingRecord: FundingRecord | undefined; fundingDates: Record&lt;string, SourceDates&gt;; startResponse: StartResponseFit</code>.</li>
-      <li><code>calibrate</code>: <code>parts = fitCostParts(input.costParts)</code> into <code>choice.parts</code>; <code>outlooks = buildOutlooks(input.outlooks, { asOf, parts, fixture: cal.name === 'fixture' })</code> written as <code>outlooks</code> after <code>heightTime</code>; <code>bonus = fitBonus(input.bonusLaw, input, cal)</code> written when defined; <code>record = fundingRecord(input)</code> written as <code>baselineFunding.check.record</code> when defined; <code>dates = fundingDatesOf(input.fundingDates)</code> passed to <code>baselineFunding</code>.</li>
+      <li><code>calibrate</code>: <code>parts = fitCostParts(input.costParts)</code> into <code>choice.parts</code>; <code>outlooks = buildOutlooks(input.outlooks, { asOf, parts, fixture: cal.name === 'fixture' })</code> written as <code>outlooks</code> after <code>heightTime</code>; right after <code>recs = await choiceRecords(…)</code> (calibrate.ts:336) and before <code>marketRecords</code> drops the over-limit records: <code>bonus = fitBonus(input.bonusLaw, input, cal, recs.records)</code>, the returned object written as <code>bonus</code> when defined, never a copy, and <code>targets.overLimit = overLimitTargets(recs.records, asOf)</code>; <code>record = fundingRecord(input)</code> written as <code>baselineFunding.check.record</code> when defined; <code>dates = fundingDatesOf(input.fundingDates)</code> passed to <code>baselineFunding</code>.</li>
       <li><code>pipeline/steps/calibration.ts</code>: <code>writeCalibration</code> takes <code>enrichmentDir?: string</code> (default <code>resolve(import.meta.dirname, '../enrichment')</code>); <code>export function readEnrichment(dir: string): Pick&lt;CalInput, 'costParts' | 'outlooks' | 'bonusLaw' | 'fundingDates' | 'ctcacAwards'&gt;</code> reads <code>cost-parts.json</code>, <code>outlooks.json</code>, <code>bonus-law.json</code>, <code>funding-dates.json</code> (parsed, a syntax error a <code>BuildError</code> naming the path) and <code>ctcac-sf-awards.csv</code> (text), each undefined when the file is absent.</li>
       <li><code>report.ts</code>: <code>export interface ReportExtras { initiation, revision, market, funding, heightTime, costParts, outlooks, bonus, fundingDates: string[] }</code>; <code>export function reportExtras(out: CalOutput): ReportExtras</code> calls the nine report hooks; <code>ReportInput.extra: ReportExtras</code>. Lines are appended to sections 5 (initiation), 6 (revision), 11 (market), 12 (funding) and 16 (height time); costParts, outlooks, bonus and fundingDates become new sections <code>## 17. Cost parts</code>, <code>## 18. Outlooks</code>, <code>## 19. The density bonus</code>, <code>## 20. Funding dates</code>, written only when they have lines.</li>
-      <li><code>invariants.ts</code>: <code>export function calibrationHookProblems(out: CalOutput): string[]</code>, the five problems hooks in the order of §sec-design-hooks. <code>writeCalibration</code> appends <code>{ id: 'V42', ok: problems.length === 0, detail: problems.length === 0 ? 'calibration hooks find no problem' : problems.join(' ') }</code> to its checks.</li>
+      <li><code>invariants.ts</code>: <code>export function calibrationHookProblems(out: CalOutput): string[]</code>, the five problems hooks in the order of §sec-design-hooks. <code>writeCalibration</code> appends <code>{ id: 'V42', ok: problems.length === 0, detail: problems.length === 0 ? 'calibration hooks find no problem' : problems.join(' ') }</code> to its checks, and <code>CALIBRATION_CHECK_IDS</code> becomes <code>['V28', 'V29', 'V42']</code>, so the build's invariants carry V42 and a false V42 fails the build.</li>
     </ul>
     <aside data-kind="decision"><strong>Builder's call</strong> The report hooks take <code>CalOutput</code>, which holds the report: <code>calibrate</code> assembles the output with <code>reportMd: ''</code>, calls <code>reportExtras</code> on it, then renders and sets <code>reportMd</code>. Invariant id <code>V42</code> is the next free one (V41 is the highest in use). Empty extras change no report byte.</aside>
     <ol>
@@ -1699,7 +1745,17 @@ it('a report hook\'s lines appear in the report', async () =&gt; {
 it('a problems hook\'s sentence fails the build', async () =&gt; {
   // vi.mock('../../lib/fzp-cal/bonus', partial: bonusProblems =&gt; ['bonus is wrong'])
   expect(calibrationHookProblems(OUT)).toEqual(['bonus is wrong']);
-  // and writeCalibration's checks hold { id: 'V42', ok: false, detail: 'bonus is wrong' } (run through the step's existing harness in calibration-step.test.ts)
+  // through the build's path: check(…) with calibrationChecks from writeCalibration (as build.ts:501 passes them)
+  const v42 = invariants.find((r) =&gt; r.id === 'V42');
+  expect(v42).toEqual({ id: 'V42', ok: false, detail: 'bonus is wrong' });
+});
+it('passes choiceRecords\' records to fitBonus and overLimitTargets and writes fitBonus\' object', async () =&gt; {
+  // vi.mock bonus.ts: fitBonus records its fourth argument and returns M; vi.mock building-records: overLimitTargets records its first and returns OL
+  const out = await calibrate(miniCalInput(), FIXTURE_CAL);
+  expect(seen.overLimit).toBe(seen.bonus); // the same records array
+  expect(seen.bonus.length).toBe(out.counts['calibration.choice.records'] + out.counts['calibration.choice.excludedOver'] + out.counts['calibration.choice.noOption']);
+  expect(out.calibration.bonus).toBe(M);
+  expect(out.targets.overLimit).toBe(OL);
 });
 it('with no enrichment files the calibration writes the neutral parts and today-holds', async () =&gt; {
   const out = await calibrate(miniCalInput(), FIXTURE_CAL);
@@ -1708,7 +1764,7 @@ it('with no enrichment files the calibration writes the neutral parts and today-
   expect(out.calibration.bonus).toBeUndefined();
   expect(out.calibration.baselineFunding!.check.record).toBeUndefined();
 });</code></pre>
-        Use the mini-input helper <code>calibrate.test.ts</code> or <code>calibration-step.test.ts</code> already has; put the module mocks in separate <code>describe</code> files if one file cannot hold both mock sets.</li>
+        Use the mini-input helper <code>calibrate.test.ts</code> or <code>calibration-step.test.ts</code> already has; put the module mocks in separate <code>describe</code> files if one file cannot hold both mock sets. Check the record count identity against <code>choiceRecords</code>' result before relying on it; if over-limit or no-option records are counted elsewhere, assert the length against the over-limit count the step reports instead.</li>
       <li id="t12-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/calibration-hooks.test.ts</code></pre>
       </li>
@@ -1730,7 +1786,7 @@ git commit -m "feat(contracts): calibration step reads the new enrichment and ru
     <h3>Files</h3>
     <ul>
       <li>Modify: <code>src/lib/sim-page/funding-sources.ts</code>, <code>funding-presets.ts:51-64, 495</code>, <code>scripts/record-check.ts:107-114, 211-290, 840-843</code>, <code>scripts/record-check.spec.ts</code>.</li>
-      <li>Create: <code>scripts/lib/funding-checks.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/lib/effect-audit.spec.ts</code>, <code>src/lib/sim-page/preset-start.spec.ts</code>.</li>
+      <li>Create: <code>scripts/lib/funding-checks.ts</code>, <code>scripts/lib/funding-checks.spec.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/lib/effect-audit.spec.ts</code>, <code>src/lib/sim-page/preset-start.spec.ts</code>, <code>src/lib/sim-page/funding-sources.spec.ts</code>.</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -1778,14 +1834,28 @@ it('presetStartMonth edges', () =&gt; {
   expect(presetStartMonth(at('federal-year'), dayOf(2026, 8, 31), 480)).toBe(monthOfDay(dayOf(2026, 8, 31), dayOf(2027, 10, 1)));
 });
 // record-check.spec.ts (fixture-0, months 24)
-it('openWorlds with no world setting gives every run the world it gave', async () =&gt; {
-  // REF_EMPTY, REF_POLICY: digests of the worlds run(DEFAULT_POLICY4) and run(DOC) gave, months 24, before this task
+it('openWorlds with no world setting runs every document on the dataset\'s own input', async () =&gt; {
+  // spy on compileTimeline (its ctx.input) and on ds.core.createWorld (its statics)
   const w = await openWorlds(FIXTURE);
-  expect(worldDigest(w.run(DEFAULT_POLICY4, { months: 24 }).world)).toBe(REF_EMPTY);
-  expect(worldDigest(w.run(DOC, { months: 24 }).world)).toBe(REF_POLICY);
+  for (const doc of [DEFAULT_POLICY4, DOC]) {
+    w.run(doc, { months: 24 });
+    expect(lastCompileInput()).toBe(w.ds.loaded.fzp);
+    expect(lastStatics()).toBe(w.ds.statics);
+  }
+  expect(applyOutlook(w.ds.loaded.fzp, undefined)).toBe(w.ds.loaded.fzp);
 });
 it('appends the funding lines before the exit code', async () =&gt; {
-  // vi.mock('./lib/funding-checks', () =&gt; ({ fundingCheckLines: () =&gt; [MISS_LINE] })): main exits 1 and prints MISS_LINE's check
+  // const lines = vi.hoisted(() =&gt; ({ value: [] as CheckLine[] }));
+  // vi.mock('./lib/funding-checks', () =&gt; ({ fundingCheckLines: () =&gt; lines.value }));
+  // here: lines.value = [MISS_LINE]; main exits 1 and prints MISS_LINE's check; afterEach resets lines.value = []
+});
+// funding-checks.spec.ts
+it('fundingCheckLines gives no line', () =&gt; expect(fundingCheckLines(RUN, cal)).toEqual([]));
+// funding-sources.spec.ts (no mock)
+it('ELECTION_DAYS lists no day yet, at tier 4 labelled invented', () =&gt; {
+  expect(ELECTION_DAYS.value).toEqual([]);
+  expect(ELECTION_DAYS.provenance).toMatchObject({ tier: 4, label: 'Election days: none listed yet (invented)' });
+  expect(EARLIEST).toEqual({});
 });
 // effect-audit.spec.ts
 it('auditOf and auditExit throw; VERDICTS is empty', () =&gt; {
@@ -1795,9 +1865,9 @@ it('auditOf and auditExit throw; VERDICTS is empty', () =&gt; {
   expect(() =&gt; auditExit([], VERDICTS, 'fixture-0')).toThrow('not implemented: auditExit');
   expect(VERDICTS).toEqual([]);
 });</code></pre>
-        <code>DOC</code> is a fixture-0 document with a policy in force (one zoning or money policy from the record-check spec's own fixtures). The simplest reference: before changing <code>openWorlds</code>, run the two documents on the current code and keep a digest of each world's columns (a hash of the typed arrays) as constants in the test.</li>
+        <code>DOC</code> is a fixture-0 document with a policy in force (one zoning or money policy from the record-check spec's own fixtures). The funding-checks mock returns <code>[]</code> by default, so the existing <code>main</code> tests (record-check.spec.ts:402-454) see no extra line. <code>RUN</code> is any <code>WorldRun</code> (the stub reads nothing).</li>
       <li id="t13-s2"><input type="checkbox"> Run and see them fail
-        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/preset-start.spec.ts scripts/record-check.spec.ts scripts/lib/effect-audit.spec.ts</code></pre>
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/preset-start.spec.ts src/lib/sim-page/funding-sources.spec.ts scripts/record-check.spec.ts scripts/lib/funding-checks.spec.ts scripts/lib/effect-audit.spec.ts</code></pre>
       </li>
       <li id="t13-s3"><input type="checkbox"> Implement the constants, the field, <code>presetStartMonth</code>, the <code>openWorlds</code> options, the funding lines and the audit stubs. The game's use of <code>presetStartMonth</code> is the funding-dates unit's (F2); do not wire it here.</li>
       <li id="t13-s4"><input type="checkbox"> Run
@@ -1816,14 +1886,22 @@ git commit -m "feat(contracts): preset earliest starts, record-check seams and e
     <p>Covers §sec-design-generated and the last two items of §sec-tests.</p>
     <h3>Files</h3>
     <ul>
-      <li>Generated: <code>e2e/fixtures/data/fixture-0/</code> (expected: <code>scenarios/fzp/calibration.json</code>, and <code>report.json</code> if the build counts changed), <code>pipeline/test/fixtures/mini/golden/</code> (<code>scenarios/fzp/calibration.json</code>, <code>derived/calibration-report.md</code>), <code>src/lib/timelapse/fixtures/model-golden.json</code> (input strings only).</li>
+      <li>Generated: <code>e2e/fixtures/data/fixture-0/</code> (expected: <code>scenarios/fzp/calibration.json</code>, and <code>report.json</code>, which gains V42 among its invariants), <code>pipeline/test/fixtures/mini/golden/</code> (<code>scenarios/fzp/calibration.json</code>, <code>derived/calibration-report.md</code>, <code>report.json</code>).</li>
       <li>Checked unchanged: <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>.</li>
       <li>Test: add to <code>src/lib/timelapse/model.parse-new.test.ts</code>.</li>
     </ul>
     <ol>
       <li id="t14-s1"><input type="checkbox"> Write the failing test
         <pre><code data-lang="ts">it('the regenerated fixture\'s calibration parses with the new keys written', () =&gt; {
-  const cal = parseCalibration(JSON.parse(readFileSync('e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json', 'utf8')));
+  const raw = JSON.parse(readFileSync('e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json', 'utf8'));
+  // written by the build, not filled by the parse
+  expect(raw.choice.parts).toEqual(NEUTRAL_COST_PARTS);
+  expect(raw.outlooks.default).toBe('today-holds');
+  expect(raw.initiation.valueLagMonths).toBe(0);
+  expect(raw.initiation.keptFalls).toEqual([]);
+  expect(raw.market.persistence.yearly).toBe(1);
+  expect(raw.market.slope.crossChecks.fromResidual).toBe(raw.market.slope.perCostShare);
+  const cal = parseCalibration(raw);
   expect(cal.choice!.parts).toEqual(NEUTRAL_COST_PARTS);
   expect(cal.outlooks!.default).toBe('today-holds');
   expect(cal.initiation.valueLagMonths).toBe(0);
@@ -1835,14 +1913,13 @@ git commit -m "feat(contracts): preset earliest starts, record-check seams and e
       </li>
       <li id="t14-s3"><input type="checkbox"> Regenerate
         <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
-npx tsx scripts/model-golden.ts
 node_modules/.bin/tsx src/lib/sim/world/fixtures/build-world-golden.ts
 node_modules/.bin/tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code></pre>
       </li>
       <li id="t14-s4"><input type="checkbox"> Check what moved
         <pre><code data-lang="sh">git diff --exit-code -- src/lib/sim/world/fixtures/world-events-mini-seed1.json src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json
-git diff --stat -- e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/timelapse/fixtures</code></pre>
-        Expected: the event goldens byte-identical (exit 0). Under <code>fixture-0</code> and the mini golden only the calibration, its report and <code>report.json</code> change; a diff under <code>parcels/</code>, <code>projects.json</code>, <code>options.bin</code>, <code>policy.bin</code>, <code>cars.bin</code> or <code>transit.json</code> means a model input moved: stop and report. In <code>model-golden.json</code> only <code>input</code> strings change; every <code>bits</code> entry is equal.</li>
+git diff --stat -- e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden</code></pre>
+        Expected: the event goldens byte-identical (exit 0). Under <code>fixture-0</code> and the mini golden only the calibration, its report and <code>report.json</code> change; a diff under <code>parcels/</code>, <code>projects.json</code>, <code>options.bin</code>, <code>policy.bin</code>, <code>cars.bin</code> or <code>transit.json</code> means a model input moved: stop and report.</li>
       <li id="t14-s5"><input type="checkbox"> Run every suite
         <pre><code data-lang="sh">npm run check &amp;&amp; npm run lint
 npm run test:unit
@@ -1850,7 +1927,7 @@ npm run test:pipeline
 npm run test:e2e</code></pre>
         Expected: PASS. Port 4173 belongs to whichever session started it: if it is busy, wait for it, never kill it.</li>
       <li id="t14-s6"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add -A e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/timelapse
+        <pre><code data-lang="sh">git add -A e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/timelapse/model.parse-new.test.ts
 git commit -m "chore(contracts): regenerate fixture-0 and the calibration goldens"</code></pre>
       </li>
     </ol>
