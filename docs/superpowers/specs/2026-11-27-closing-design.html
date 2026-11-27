@@ -392,7 +392,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
       <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
-      <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
+      <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
       <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
       <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
       <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
@@ -419,7 +419,12 @@ bonus?: BonusModel;
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+raw: unknown,
+input: CalInput,
+cal: CalProfile,
+records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -439,13 +444,16 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
@@ -454,7 +462,7 @@ overLimit: OverLimitTarget[];
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
       <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
       <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
       <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -463,6 +471,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
   <section id="sec-if-b2">
@@ -493,6 +502,21 @@ BONUS: 13
 } as const;
 
 // src/lib/sim/world/funding/clocks.ts
+export interface SizeBonus {
+u: number;
+cohort: BonusCohort;
+model: BonusModel | undefined;
+open: boolean;
+}
+
+export function bonusArgOf(
+frame: PolicyFrame,
+statics: Statics,
+lot: number,
+u: number,
+cohort: BonusCohort
+): SizeBonus;
+
 export function sizeIn(
 view: ZoningView,
 step: number | undefined,
@@ -500,7 +524,7 @@ lot: number,
 existing: number,
 uS: number,
 rule: ChoiceRule,
-bonus: { u: number; cohort: BonusCohort }
+bonus: SizeBonus
 ): Size | null;
 
 // src/lib/sim/world/input/types.ts
@@ -518,7 +542,8 @@ bonus?: { within: { units: number; stories: number } };
       <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
       <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
       <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
-      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
+      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
+      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
     </dl>
     <ul>
       <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
@@ -614,7 +639,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -681,9 +706,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -811,6 +837,34 @@ ruled: string;
 dataset: string;
 }
 
+export interface AuditProject {
+id: string;
+first: Day;
+homes: number;
+existing: number;
+stories: number | null;
+type: BuildingType | null;
+kind: ProjectKind;
+funded: boolean;
+construction: Day | null;
+completed: Day | null;
+}
+
+export interface AuditRun {
+projects: AuditProject[];
+series: { net: number[]; funded: number[]; affordable: number[]; waiting: number[] };
+}
+
+export interface AuditRuns {
+dataset: string;
+asOf: Day;
+comparison: AuditRun;
+subjects: { subject: string; run: AuditRun }[];
+allOff: { subject: string; run: AuditRun }[];
+drops: Offender[];
+keptFalls: KeptFall[];
+}
+
 export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
 export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
 
@@ -821,10 +875,16 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
       <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
       <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
+      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+      <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
+      <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
     <ul>
       <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+      <li>A project's part of net completed homes at a month is minus <code>existing</code> from its construction day, then <code>homes</code> in all from its completion day. The parts of a run's projects sum to its <code>series.net</code> in every month, and a class's homes are its projects' parts in the plan less the comparison's.</li>
       <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
       <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
       <li><code>money-drop</code>: each drop the monotone report finds.</li>
@@ -893,7 +953,7 @@ editable: boolean
     <section id="sec-design-order">
       <h3>Order</h3>
       <ol>
-        <li>Branch after every other unit is merged. Regenerate <code>fixture-0</code> and the goldens on that tree and run the unit tests.</li>
+        <li>Branch after every other unit is merged. Regenerate on that tree, each with its documented command, <code>fixture-0</code>, the pipeline's mini golden, every golden (the world, funded, model, math, generator and manifest goldens) and the end-to-end map snapshots; read each diff against the units merged; and run the unit tests. A golden whose change no merged unit explains is reported with the unit that owns its generator.</li>
         <li>Label the live build's re-file candidates and commit the reviews.</li>
         <li>Build the dataset with <code>npm run pipeline -- build</code> and read the calibration report's new sections.</li>
         <li>Run the record check. It must exit 0.</li>
@@ -967,8 +1027,9 @@ editable: boolean
       <h3>Docs</h3>
       <ul>
         <li>New: <code>docs/dev/outlook.md</code> (cost parts, outlooks, the world setting, applying it, the page), <code>docs/dev/bonus.md</code> (the room, the take-up, a bonus project, re-filed projects, the card's lines), <code>docs/dev/policy-effects.md</code>.</li>
-        <li>Rewritten where this package changed what they say: <code>building-choice.md</code> (the start features, the known misses, the live figures), <code>market.md</code> (the residual, persistence, the slope), <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code> (the award rule, the lapse, expiry, real dates), <code>sim-funding.md</code>, <code>game.md</code>, <code>policy-timeline.md</code>, <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>, <code>pipeline.md</code>, <code>testing.md</code>, <code>about.md</code>, <code>cars.md</code> (parking's price step).</li>
+        <li>Rewritten where this package changed what they say: <code>building-choice.md</code> (the start features, the known misses, the live figures), <code>market.md</code> (the residual, persistence, the slope), <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code> (the award rule, the lapse, expiry, real dates, the bonus on a funded size and its income tiers), <code>world-core.md</code> (the start's bonus draw, the row's bonus columns, the Local Program column in the statics, derived frames' limits), <code>world-score.md</code> (the card's upsized, re-filed and resized lines), <code>sim-funding.md</code>, <code>game.md</code>, <code>policy-timeline.md</code>, <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>, <code>pipeline.md</code>, <code>testing.md</code>, <code>about.md</code>, <code>cars.md</code> (parking's price step).</li>
         <li>Each doc states what the system does now. None says what it did before.</li>
+        <li><code>pipeline.md</code>'s section on finishing a branch that changes the dataset says that in a multi-unit build the closing unit uploads and verifies the package's one dataset, and the conductor then runs signoff, opens the pull request and merges.</li>
         <li>The doc errors the surveys found are fixed in passing where the file is already being rewritten: the schema 4 switch-over and the stale production note in <code>policy-timeline.md</code>, the fixed policy's controls in <code>game.md</code>, the slope "unused" in <code>market.md</code>, the record check's inputs in <code>testing.md</code>.</li>
         <li><code>CLAUDE.md</code>: the new docs in the scoped list; the effect audit and the re-files command in the commands table; the upload rule as record check, effect audit, reach check.</li>
         <li>The building-choice spec's decision on the density bonus is not edited: specs are history. The new docs say what holds.</li>
@@ -981,7 +1042,8 @@ editable: boolean
         <li>Current law's homes at 2040 and the window's end, and its goal month, under the default outlook and under "Today's costs hold", from the cap report's and the reach check's <code>--outlook</code>.</li>
         <li>The expiry measurement's two runs.</li>
         <li>The cap report, beside the earlier dataset's.</li>
-        <li>The opening fill's time and the worker's peak memory with the default outlook, beside <code>main</code>'s, on a quiet machine. Peak memory above 1.5 times <code>main</code>'s is reported, with the per-step figures, for a ruling; no outlook is coarsened to avoid it.</li>
+        <li>The opening fill's time and the worker's peak memory with the default outlook, beside <code>main</code>'s, on a quiet machine. Both are taken with <code>scripts/ensemble-measure.ts --case host</code>, one after the other in one session: the branch's on its built dataset, <code>main</code>'s with <code>main</code>'s code, from a checkout of <code>main</code> the conductor provides, on <code>main</code>'s published dataset fetched by its version. Peak memory above 1.5 times <code>main</code>'s is reported, with the per-step figures, for a ruling; no outlook is coarsened to avoid it.</li>
+        <li>When no <code>main</code> checkout is provided, the branch's figures are printed beside the host figures recorded in <code>docs/dev/ensemble-runner.md</code>, named with their dataset and machine and marked ballpark, and the 1.5 times rule is not applied; the report says the like-for-like comparison is owed.</li>
         <li>The map bench, run by this unit, only if a map file changed.</li>
       </ul>
     </section>
@@ -993,7 +1055,7 @@ editable: boolean
       <li><code>docs/dev/</code>, <code>CLAUDE.md</code>.</li>
       <li><code>scripts/effect-audit-verdicts.ts</code>; <code>scripts/record-check-accepted.ts</code>; <code>pipeline/enrichment/refiles.json</code> (the reviews).</li>
       <li><code>e2e/</code> and the fixture amount where a journey moved.</li>
-      <li>Generated: <code>fixture-0</code>, the goldens.</li>
+      <li>Generated: <code>fixture-0</code>, the mini golden, every golden named in the design's write-set rules (the funded golden among them), and the end-to-end map snapshots.</li>
       <li>The dataset under <code>pipeline/out/</code>, uploaded, never committed.</li>
     </ul>
   </section>
@@ -1018,7 +1080,7 @@ editable: boolean
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>
