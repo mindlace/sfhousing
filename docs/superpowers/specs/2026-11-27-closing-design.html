@@ -878,7 +878,7 @@ editable: boolean
       <li>Its bar reads the outlook's label. Selecting it shows the lines, each with its two sources on demand.</li>
       <li>A change's month is the calendar month of its <code>from</code> day.</li>
       <li><code>fade</code> reads "Today's slowdown is held" at a persistence of 1 and "Today's slowdown ends after a year" at 0. Otherwise it reads "Today's slowdown halves about every N years", N being the whole number nearest log 0.5 over log persistence and at least 1, written "every year" when N is 1.</li>
-      <li><code>editable</code> is true on the simulation in the open game, in a finished game and with no game. It is false in a game's rounds and on a published policy's page.</li>
+      <li><code>editable</code> is true on the simulation at <code>/</code> in the open game, the game after every round is unlocked, and with no game. It is false in a game's rounds and on a published policy's page, <code>/s/&lt;id&gt;</code>, which shows the document frozen as it was published and lets a reader edit nothing in it.</li>
       <li>Choosing an outlook or editing a custom change is one undoable edit that sends the document's <code>world</code> with the next policy message.</li>
       <li>A document whose setting was reconciled shows one notice naming what was dropped.</li>
       <li>About gains a section on costs and values over time: the parts, their shares, the outlooks and their sources.</li>
