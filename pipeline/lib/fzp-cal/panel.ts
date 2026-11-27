@@ -514,7 +514,8 @@ export async function duckPanelSource(db: Duck): Promise<PanelSource> {
           improvementShare: num(r.improvement_share),
           rentControlLikely: num(r.rcl),
           landUseClass: num(r.land_use_class),
-          choiceMargin: NaN
+          choiceMargin: NaN,
+          valueOverCost: NaN
         },
         choice: {
           optionRow: num(r.option_row),

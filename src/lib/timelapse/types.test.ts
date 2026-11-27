@@ -107,7 +107,8 @@ type RowFeatureId =
   | 'improvementShare'
   | 'rentControlLikely'
   | 'landUseClass'
-  | 'choiceMargin';
+  | 'choiceMargin'
+  | 'valueOverCost';
 interface RowInitiationModel {
   kind: 'logit-monthly';
   intercept: number;

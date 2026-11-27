@@ -9,6 +9,7 @@ import {
   mostHomes,
   optionHomes,
   pickOption,
+  valueOverCostOf,
   type ChoiceCtx
 } from './choose';
 import { lotConstants } from './options';
@@ -210,7 +211,8 @@ describe('choiceFeatures', () => {
     expect(choiceFeatures(c, 0, lot, 3, null, 4, 2)).toEqual({
       potentialRatio: e.homes / 4,
       storiesGap: e.stories - 2,
-      choiceMargin: e.margin
+      choiceMargin: e.margin,
+      valueOverCost: valueOverCostOf(c, 0, lot, 3, null, 4)
     });
     // 80 homes at 10 stories by the argmax: ratio over max(existing, 1)
     expect(choiceFeatures(c, 0, lot, 3, null, 0, 2).potentialRatio).toBeCloseTo(80, 3);
@@ -220,7 +222,36 @@ describe('choiceFeatures', () => {
     expect(choiceFeatures(ctx, 0, lot, 3, 10, 12, 3)).toEqual({
       potentialRatio: 0,
       storiesGap: -3,
-      choiceMargin: 0
+      choiceMargin: 0,
+      valueOverCost: 0
     });
+  });
+});
+
+describe('valueOverCostOf', () => {
+  it('is the location value over the least cost with carrying per value of the gaining options', () => {
+    const price = ctx.step(0).price;
+    const from = ctx.t.offset[lot];
+    let least = Infinity;
+    for (let k = 0; k < 3; k++) {
+      const j = from + k;
+      least = Math.min(least, (price[3 * j] + price[3 * j + 2]) / price[3 * j + 1]);
+    }
+    const want = ctx.t.locationValue[lot] / least;
+    expect(want).toBeGreaterThan(0);
+    expect(valueOverCostOf(ctx, 0, lot, 3, null, 0)).toBeCloseTo(want, 12);
+  });
+  it('is above 1 for a lot above break-even and below 1 for one below', () => {
+    expect(valueOverCostOf(ctxLocationValue(1.5), 0, lot, 3, null, 0)).toBeGreaterThan(1);
+    expect(valueOverCostOf(ctxLocationValue(0.6), 0, lot, 3, null, 0)).toBeLessThan(1);
+  });
+  it('is never lowered by a higher cap', () => {
+    const existing = 4;
+    const caps = [existing + 1, existing + 5, existing + 50, null];
+    const v = caps.map((c) => valueOverCostOf(ctx, 0, lot, 3, c, existing));
+    for (let i = 1; i < v.length; i++) expect(v[i]).toBeGreaterThanOrEqual(v[i - 1]);
+  });
+  it('is 0 with no gaining option', () => {
+    expect(valueOverCostOf(ctx, 0, lot, 3, 10, 12)).toBe(0);
   });
 });

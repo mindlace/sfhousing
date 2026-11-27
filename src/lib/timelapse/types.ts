@@ -122,7 +122,8 @@ export type FeatureId =
   | 'improvementShare' // improvement ÷ (land + improvement) assessed value
   | 'rentControlLikely' // 0/1: ≥ 2 units and built < 1979
   | 'landUseClass' // categorical: residential, mixed, commercial, pdr, vacant, other
-  | 'choiceMargin'; // best allowed option's residual ÷ (meanOptionHomes × meanOptionCost), choose.ts
+  | 'choiceMargin' // best allowed option's residual ÷ (meanOptionHomes × meanOptionCost), choose.ts
+  | 'valueOverCost'; // location value ÷ the least cost with carrying per value of a gaining option, choose.ts
 
 /** A feature's bin whose fitted fall was kept, with its standard error. */
 export interface KeptFall {

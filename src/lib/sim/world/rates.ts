@@ -19,11 +19,11 @@ const { monthFirstDay, monthLastDay, monthOfDay } = monthsModule;
 const rateMemo = new WeakMap<Float64Array, Map<number, Float64Array>>();
 
 /**
- * The view's initiation logits at cost step `step` (`frame.choiceStep`): `byStep[step].logit`,
+ * The view's initiation logits at cost step `step` (`frame.choiceStep`): `columns(step).logit`,
  * or `pre.logit` (the step in force at the dataset date) when absent.
  */
 export function logitsAt(view: ZoningView, step?: number): Float64Array {
-  return step === undefined ? view.pre.logit : view.pre.byStep[step].logit;
+  return step === undefined ? view.pre.logit : view.pre.columns(step).logit;
 }
 
 /** `log(1 - h)`, `h = 1 / (1 + exp(-x))`: one lot's log-survival rate at log-odds `x`. */

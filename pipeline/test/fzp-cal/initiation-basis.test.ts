@@ -198,7 +198,8 @@ const FEATURE_RAW: Record<FeatureId, number[]> = {
   improvementShare: [2],
   rentControlLikely: [0],
   landUseClass: [1],
-  choiceMargin: [2]
+  choiceMargin: [2],
+  valueOverCost: [2]
 };
 const TRUE_INTERCEPT = -4.5;
 const TRUE_PR = 0.6; // potentialRatio high vs low

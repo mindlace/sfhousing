@@ -561,7 +561,8 @@ const FEATURE_IDS = Object.keys({
   improvementShare: 0,
   rentControlLikely: 0,
   landUseClass: 0,
-  choiceMargin: 0
+  choiceMargin: 0,
+  valueOverCost: 0
 } satisfies Record<FeatureId, 0>);
 
 function fail(path: string, message: string): never {

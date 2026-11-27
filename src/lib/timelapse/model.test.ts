@@ -104,7 +104,7 @@ describe('initiationLogit', () => {
     for (let i = 0; i < p.count; i++) {
       if (p.hostable[i] !== 1) continue;
       const f = {} as Record<FeatureId, number>;
-      const choice = { potentialRatio: 1.5, storiesGap: 2, choiceMargin: 0.1 };
+      const choice = { potentialRatio: 1.5, storiesGap: 2, choiceMargin: 0.1, valueOverCost: 1.2 };
       for (const term of m.terms) f[term.feature] = featureValue(p, i, term.feature, choice);
       expect(1 / (1 + exp(-initiationLogit(m, f)))).toBe(initiationHazard(m, f));
       seen++;

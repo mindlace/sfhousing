@@ -27,7 +27,7 @@ export interface PolicyFrame {
   market: number;
   /**
    * The cost step in force on the month's first day (`choiceStepAt` of the view's choice): start
-   * odds read `view.pre.byStep[choiceStep].logit`. Absent: the step in force at the dataset date.
+   * odds read `view.pre.columns(choiceStep).logit`. Absent: the step in force at the dataset date.
    */
   choiceStep?: number;
   finance: FinanceFrame | null;
