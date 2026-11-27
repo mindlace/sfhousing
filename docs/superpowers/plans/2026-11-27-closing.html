@@ -1,0 +1,1326 @@
+<article>
+  <header>
+    <h1>Closing implementation plan</h1>
+    <p>Implements the closing unit of the sim-realism package: the one dataset and its three checks, the first verdicts, the retune, the end-to-end tests, the docs, the measurements and the upload.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>On the tree where every other sim-realism unit has merged, build the package's one dataset, pass the record check, the effect audit and the reach check in that order, write the first verdicts, bring the game, the end-to-end tests and the docs in line with the model, record the measurements, and upload and verify the dataset.</dd>
+      <dt>Architecture</dt>
+      <dd>This unit changes no model code. It runs the merged code, writes data it owns (re-file reviews, verdicts, the accepted-miss list), regenerates generated files, writes tests under <code>e2e/</code> and writes docs. Outcomes it cannot know in advance are steps that say what to run, what output passes, and what to do on a fail. A step the merged code cannot pass becomes a question to the conductor naming the mechanism and the owning unit; it is never fixed here (§sec-design-order). Nothing in the model is tuned (§sec-design-retune).</dd>
+      <dt>Tech Stack</dt>
+      <dd>The data pipeline (<code>npm run pipeline -- …</code>, <code>pipeline/cli.ts</code>), <code>tsx</code> scripts under <code>scripts/</code>, Vitest (projects <code>server</code>, <code>client</code>, <code>pipeline</code>; <code>vite.config.ts:79-86</code>), Playwright (<code>playwright.config.ts</code>, <code>e2e/</code>), Markdown docs under <code>docs/dev/</code>.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-27-closing-design.html</code> (the closing spec) and <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code> (the design), both package-relative; the build graph <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>, row <code>closing</code>.</dd>
+      <dt>Starting tree</dt>
+      <dd>The operator's branch <code>sim-realism-closing</code>. At the time of writing the integration branch <code>superconductor/sim-realism</code> holds the package documents only (<code>5bb28e72</code>); every file named below as "created by &lt;unit&gt;" exists only after that unit merges. Task 1 merges the integration branch and confirms each one is there before anything runs.</dd>
+      <dt>Scope</dt>
+      <dd>Signoff, the pull request and the merge to <code>main</code> are the conductor's (§sec-out-of-scope). This plan ends at the dataset's <code>verify</code> on staging.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section. The interface rows, their contract sections and the design's global constraints are copied verbatim from the design (the closing spec carries the same text); the closing row of the build graph is copied verbatim; the project constraints follow.</p>
+
+    <section id="sec-gc-project">
+      <h3>Project constraints</h3>
+      <ul>
+        <li>Write set (build graph, <code>closing</code>): <code>docs/dev/</code> (<code>outlook.md</code>, <code>bonus.md</code>, <code>policy-effects.md</code> created; the docs §sec-design-docs names rewritten); <code>CLAUDE.md</code>; <code>scripts/effect-audit-verdicts.ts</code> (the verdicts); <code>scripts/record-check-accepted.ts</code> (passing misses removed); <code>pipeline/enrichment/refiles.json</code> (the reviews); <code>e2e/</code> and the fixture amount of a journey that moved (<code>e2e/helpers/play.ts</code>); <code>src/lib/game/catalogue/</code> and the game's constants only on a ruling; generated: <code>e2e/fixtures/data/fixture-0</code>, the mini golden <code>pipeline/test/fixtures/mini/golden/</code>, the world golden <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, the funded golden <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code> and the e2e map snapshots <code>e2e/map.spec.ts-snapshots/</code>; the dataset under <code>pipeline/out/</code>, uploaded, never committed. A needed change outside it is a question with its <code>file:line</code> and owning unit, never made.</li>
+        <li>A question to the conductor names: the step, the command and its output (the failing lines), the mechanism traced in the code (<code>file:line</code>), and the unit that owns it by the build graph's <code>writes</code> column. After filing, the task stops and waits for the ruling or the fix round.</li>
+        <li>After a fix round lands on the integration branch, the operator merges it (<code>git merge --no-ff --no-edit superconductor/sim-realism</code>), reruns Task 1's regeneration, rebuilds the dataset (Task 3) and reruns the three checks in order (Tasks 3, 4, 5) before going on.</li>
+        <li>Generated files are only ever regenerated by their commands, never edited or merged by hand.</li>
+        <li>Each check's full output is saved to <code>pipeline/.cache/closing-runs/&lt;v&gt;/&lt;name&gt;.txt</code> (gitignored, never committed) and quoted in the task's report. Builder's call: the spec says the outputs are "kept with the run's records" without a place; this keeps them beside the build's other derived files and out of the commit.</li>
+        <li>Port 4173 is shared: before any <code>npm run test:e2e</code>, Playwright run or bench, run <code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>. A listener belongs to another session: wait and check again; never kill it.</li>
+        <li>No <code>npm run signoff</code>, no <code>git push</code>, no deploy.</li>
+        <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>. No fixed waits (<code>waitForTimeout</code>) and no raised timeouts in e2e; every changed e2e spec passes with <code>--repeat-each=5 --retries=0</code>; no new stderr from the preview server.</li>
+        <li>Multi-line commit messages go through a temp file and <code>git commit -F &lt;file&gt;</code>, the file deleted after. No assistant attribution in any commit, doc or comment.</li>
+        <li>Every name this plan takes from another unit is re-read on the merged tree before use; where the code differs from this plan, the code wins and the difference goes in the task's report.</li>
+      </ul>
+    </section>
+
+    <section id="sec-gc-design">
+      <h3>The design's global constraints</h3>
+      <ul>
+        <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+        <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+        <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+        <li>No cost, value or duration is fitted to the model's own output.</li>
+        <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+        <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+        <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+        <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+        <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+        <li>A stored or published document that parsed before this package still parses and runs.</li>
+        <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+        <li>No slice of a compile grows with the number of an outlook's steps.</li>
+        <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+        <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+        <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+        <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+        <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+        <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+        <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+      </ul>
+      <aside data-kind="note"><strong>Note</strong> "A unit never uploads one" and the closing spec's upload (§sec-purpose, §sec-design-order) are read together as: no unit but <code>closing</code> uploads, and <code>closing</code> uploads the package's one dataset. Listed as open question Q1.</aside>
+    </section>
+
+    <section id="sec-gc-graph">
+      <h3>The build graph's closing row</h3>
+      <table id="tbl-gc-graph">
+        <caption>Build graph row: closing</caption>
+        <thead>
+          <tr><th scope="col">unit</th><th scope="col">implements (spec §)</th><th scope="col">writes</th><th scope="col">needs rows</th><th scope="col">produces rows others wait on</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>closing</code></th><td><code>closing</code> §sec-design-order (branched after every other unit, <code>height-time</code> included, is merged; <code>fixture-0</code> and the goldens regenerated on that tree; a step the merged code cannot pass reported with its owning unit, only this unit's files edited), §sec-design-refiles (the live build's candidates labelled by <code>refile-links</code> §sec-design-labels, low-confidence reviews listed for the owner), §sec-design-records (accepted misses that pass on the built dataset removed, the rest kept only on their recorded reason, no new miss accepted, the funding gates checked, the lag, kept falls, persistence and slope written into the docs), §sec-design-verdicts (a verdict only with evidence at tier 3 or better; an artifact reported with its mechanism and owning unit and fixed there before upload, then rebuild and rerun; <code>off-differs</code> stops the work; <code>docs/dev/policy-effects.md</code>), §sec-design-retune (the reach check's gate unchanged; a shortfall reported for a ruling, nothing in the model tuned; the catalogue, goal and window changed only on a ruling; journeys' fixture amounts measured again where they moved; <code>game.md</code>'s results replaced), §sec-design-e2e (the Outlook row and its details; choosing an outlook in the open game changes the forecast and survives a reload, no choice in a game's rounds; a published policy at <code>/s/&lt;id&gt;</code> opens frozen on the outlook it was published with; a resize line on the fixture; a round's money policy in its month; accessibility of each new state), §sec-design-docs (the three new docs, the rewritten ones, the survey doc errors, <code>CLAUDE.md</code>), §sec-design-measure (current law under the default and <code>today-holds</code>, the expiry runs, the cap report, opening fill and peak memory beside <code>main</code>'s on a quiet machine with above 1.5 times reported for a ruling, the map bench only if a map file changed), §sec-files, §sec-tests (<code>check</code>, <code>lint</code>, <code>test:unit</code>, <code>test:pipeline</code>, <code>test:e2e</code> on the merged tree; record check, effect audit and reach check each exit 0 in that order; the docs index; every verdict matching a flag); then upload and verify by <code>docs/dev/pipeline.md</code></td><td><code>docs/dev/</code> (<code>outlook.md</code>, <code>bonus.md</code>, <code>policy-effects.md</code> created; the docs §sec-design-docs names rewritten); <code>CLAUDE.md</code>; <code>scripts/effect-audit-verdicts.ts</code> (the verdicts); <code>scripts/record-check-accepted.ts</code> (passing misses removed); <code>pipeline/enrichment/refiles.json</code> (the reviews); <code>e2e/</code> and the fixture amount of a journey that moved (<code>e2e/helpers/play.ts</code>); <code>src/lib/game/catalogue/</code> and the game's constants only on a ruling; generated: <code>fixture-0</code>, the mini golden, the world and funded goldens and the e2e map snapshots <code>e2e/map.spec.ts-snapshots/</code>; the dataset under <code>pipeline/out/</code>, uploaded, never committed</td><td>K1 (<code>cost-parts</code>), K2 (<code>outlooks</code>), K3 (<code>outlook-engine</code>), S1 (<code>start-response</code>, <code>residual-fade</code>), B1 (<code>bonus-fit</code>), B2 (<code>bonus-engine</code>), R1 (<code>refile-links</code>), F1 (<code>money-limited-engine</code>, <code>money-limited-record</code>), F2 (<code>funding-dates-data</code>, <code>funding-dates-game</code>), A1 (<code>effect-audit</code>), U1 (<code>outlook-ui</code>); admitted after <code>height-time</code> merges</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="sec-gc-interfaces">
+      <h3>The interface rows this unit consumes</h3>
+      <p>Closing produces no row and builds against no contract; it waits for every row below. The contract sections follow the table as they stand in the design (§sec-if-f2 as amended by the funding-dates ruling; §sec-if-u1 as amended by ruling conductor-5).</p>
+      <table id="tbl-gc-interfaces">
+        <caption>Interface table</caption>
+        <thead>
+          <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">K1</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Cost per home as sourced parts with shares per prototype.</td><td><a href="#sec-gc-if-k1">K1</a></td></tr>
+          <tr><th scope="row">K2</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Named outlooks in the dataset and the world setting that picks one.</td><td><a href="#sec-gc-if-k2">K2</a></td></tr>
+          <tr><th scope="row">K3</th><td><code>outlook-engine</code></td><td>Decomposition choice</td><td>Applying a world setting to the engine's input and the worker's messages.</td><td><a href="#sec-gc-if-k3">K3</a></td></tr>
+          <tr><th scope="row">S1</th><td><code>start-response</code></td><td>Model commitment</td><td>The value-over-cost start term, its lag, the fading residual and the slope.</td><td><a href="#sec-gc-if-s1">S1</a></td></tr>
+          <tr><th scope="row">B1</th><td><code>bonus-fit</code></td><td>Model commitment</td><td>The bonus room by law and the take-up by records.</td><td><a href="#sec-gc-if-b1">B1</a></td></tr>
+          <tr><th scope="row">B2</th><td><code>bonus-engine</code></td><td>Decomposition choice</td><td>A bonus project in the world: its draw, envelope, card and tiers.</td><td><a href="#sec-gc-if-b2">B2</a></td></tr>
+          <tr><th scope="row">R1</th><td><code>refile-links</code></td><td>Model commitment</td><td>Reviewed re-file pairs tie two filings into one project.</td><td><a href="#sec-gc-if-r1">R1</a></td></tr>
+          <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, the lapsing federal ceiling, expiry and the City ceiling.</td><td><a href="#sec-gc-if-f1">F1</a></td></tr>
+          <tr><th scope="row">F2</th><td><code>funding-dates</code></td><td>Model commitment</td><td>Arrival dates, opening amounts and each preset's earliest start.</td><td><a href="#sec-gc-if-f2">F2</a></td></tr>
+          <tr><th scope="row">A1</th><td><code>effect-audit</code></td><td>Decomposition choice</td><td>Per-lot classes, flags and the verdict list.</td><td><a href="#sec-gc-if-a1">A1</a></td></tr>
+          <tr><th scope="row">U1</th><td><code>outlook-ui</code></td><td>Decomposition choice</td><td>The Outlook row and its details on the timeline.</td><td><a href="#sec-gc-if-u1">U1</a></td></tr>
+        </tbody>
+      </table>
+      <section id="sec-gc-if-k1">
+        <h4>K1 Cost parts</h4>
+        <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface CostPart {
+  id: string;
+  label: string;
+  provenance: Provenance;
+}
+
+export interface CostParts {
+  parts: CostPart[];
+  shares: Record&lt;PrototypeId, number[]&gt;;
+}
+
+export interface ChoiceModel {
+  prices: DatedStep&lt;PriceStep&gt;[];
+  parts: CostParts;
+  choiceSpread: number;
+  affordableRule: 'most-homes' | 'market';
+  provenance: Record&lt;
+    'anchors' | 'aboveTopCostRatio' | 'carrying' | 'choiceSpread' | 'affordableRule' | 'locationValue',
+    Provenance
+  &gt;;
+}
+
+// pipeline/lib/fzp-cal/cost-parts.ts
+export function fitCostParts(raw: unknown): CostParts;</code></pre>
+        <dl>
+          <dt><code>CostPart.id</code></dt><dd>Lower-case letters and hyphens, at most 24 characters.</dd>
+          <dt><code>shares</code></dt><dd>Per prototype, each part's share of cost per home on the dataset date, in <code>parts</code> order.</dd>
+          <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/cost-parts.json</code>, or undefined when the file is absent.</dd>
+        </dl>
+        <ul>
+          <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
+          <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
+          <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
+          <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
+          <li><code>soft-costs</code>' provenance says which elements it holds.</li>
+          <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
+          <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
+          <li>The pipeline's invariant on the choice model checks all of the above.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-k2">
+        <h4>K2 Outlooks and the world setting</h4>
+        <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface OutlookChange {
+  what: string;
+  from: Day;
+  to: number;
+  size: Provenance;
+  date: Provenance;
+}
+
+export interface Outlook {
+  id: string;
+  label: string;
+  line: string;
+  changes: OutlookChange[];
+}
+
+export interface OutlookSet {
+  default: string;
+  outlooks: Outlook[];
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+  // every key it has today, then:
+  outlooks?: OutlookSet;
+}
+
+// pipeline/lib/fzp-cal/outlooks.ts
+export function buildOutlooks(
+  raw: unknown,
+  ctx: { asOf: Day; parts: CostParts; fixture: boolean }
+): OutlookSet;
+
+// src/lib/timeline/world-setting.ts
+export type CustomChange = { what: string; from: Day; to: number };
+
+export type WorldSetting =
+  | { kind: 'named'; outlook: string }
+  | { kind: 'custom'; changes: CustomChange[] };
+
+export function parseWorldSetting(v: unknown, path: string): WorldSetting;
+export function reconcileWorldSetting(
+  w: WorldSetting | undefined,
+  cal: Calibration,
+  asOf: Day
+): { world: WorldSetting | undefined; dropped: string[] };
+
+// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+  schema: 4;
+  kind: 'sim';
+  datasetVersion: string;
+  title?: string;
+  world?: WorldSetting;
+  policy: SimPolicy4;
+}</code></pre>
+        <dl>
+          <dt><code>what</code></dt><dd>A cost part's id, <code>value</code> for home value, or <code>residual</code> for the start-odds residual.</dd>
+          <dt><code>to</code></dt><dd>The multiple in force from <code>from</code> on: of the dataset-date level for a part or <code>value</code>, and of today's residual for <code>residual</code>.</dd>
+          <dt><code>size</code>, <code>date</code></dt><dd>The source of the amount and the source of the day. An owner's assumption is tier 4 and its label says "owner's assumption".</dd>
+          <dt><code>line</code></dt><dd>One sentence shown on demand.</dd>
+          <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/outlooks.json</code>, or undefined when the file is absent.</dd>
+          <dt><code>dropped</code></dt><dd>What reconciling removed, for the page's notice.</dd>
+        </dl>
+        <ul>
+          <li>A part's or the value's multiple is from 0.25 to 4. A residual's is from 0 to 2.</li>
+          <li><code>from</code> is the first day of a model month after the dataset date. Reconciling snaps it as it snaps a span.</li>
+          <li>An outlook has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
+          <li>The latest change of a <code>what</code> at or before a day is in force. Before its first change a part and the value are at 1.</li>
+          <li>A named outlook's <code>size</code> is tier 3 or better for every part and value change.</li>
+          <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after that date.</li>
+          <li>A yearly rate is written as one change every 48 model months, the first on month 25's first day, each at the path's value 24 months after its own day.</li>
+          <li>The set holds an outlook with id <code>today-holds</code>: no part or value change, and one <code>residual</code> change to 1 in month 1, which holds today's residual for the whole window.</li>
+          <li>An outlook with no <code>residual</code> change takes the fitted fade (S1). From its first <code>residual</code> change on, the stated multiples hold and the fade does not resume.</li>
+          <li>A live dataset's set also holds <code>controller-low</code>, <code>tariffs-end</code>, and <code>controller-high</code> when its chart can be read, and its default is <code>controller-low</code>.</li>
+          <li>No named outlook changes <code>labour</code>, and no outlook's id is <code>custom</code>.</li>
+          <li>An absent <code>world</code>, and a calibration with no <code>outlooks</code>, mean the default outlook, or no change when there is none. <code>buildOutlooks(undefined, …)</code> returns only <code>today-holds</code>.</li>
+          <li>Reconciling turns a named id the dataset lacks into absent, and drops a custom change whose <code>what</code> the dataset lacks.</li>
+          <li><code>parseWorldSetting</code> rejects an unknown key, as the policy parser does. The strict document parse and the lenient load both call it.</li>
+          <li>A stored document with no <code>world</code> key stays valid.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-k3">
+        <h4>K3 Applying a world setting</h4>
+        <pre><code data-lang="ts">// src/lib/sim/world/input/outlook.ts
+export interface ResolvedOutlook {
+  id: string;
+  days: Day[];
+  cost: number[][];
+  value: number[];
+  residual: (number | null)[];
+}
+
+export function resolveOutlook(
+  cal: Calibration,
+  asOf: Day,
+  world: WorldSetting | undefined
+): ResolvedOutlook;
+
+export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput;
+
+// src/lib/sim/world/input/build.ts
+export interface Precompute {
+  // every field it has today but byStep, then:
+  columns(step: number): ChoiceStepColumns;
+}
+
+// src/lib/sim/finance/prototypes.ts
+export interface Prototype {
+  id: 'A' | 'B' | 'C' | 'D' | 'E';
+  stories: number;
+  homes: number;
+  costPerHome: Dollars;
+  shortfallPerHome: Dollars;
+  costMultiple?: number;
+  provenance: Provenance;
+}
+
+// src/lib/sim/timeline-client.ts, methods of TimelineClient
+open(
+  manifest: Manifest,
+  policy: SimPolicy4,
+  lots: Record&lt;string, ParcelId[]&gt;,
+  world?: WorldSetting
+): Rev;
+setPolicy(policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting): Rev;
+
+// src/lib/sim/timeline-protocol.ts
+export type OpenTimelineRequest = {
+  type: 'openTimeline';
+  rev: Rev;
+  manifest: Manifest;
+  policy: SimPolicy4;
+  world?: WorldSetting;
+  lots: Record&lt;string, ParcelId[]&gt;;
+  months: number;
+};
+
+export type SetPolicyRequest = {
+  type: 'setPolicy';
+  rev: Rev;
+  policy: SimPolicy4;
+  world?: WorldSetting;
+  lots: Record&lt;string, ParcelId[]&gt;;
+};</code></pre>
+        <dl>
+          <dt><code>days</code></dt><dd>The dataset date, then each distinct change day.</dd>
+          <dt><code>cost[i]</code></dt><dd>Each part's multiple in force on <code>days[i]</code>, in parts order.</dd>
+          <dt><code>residual[i]</code></dt><dd>The stated multiple of today's residual in force on <code>days[i]</code>, or null for the fitted fade (S1).</dd>
+          <dt><code>columns(step)</code></dt><dd>The per-lot choice columns of one cost step, built on the first call for that step.</dd>
+          <dt><code>costMultiple</code></dt><dd>On a prototype priced at a later step: its cost per home over the same option's cost on the dataset date. Absent means 1.</dd>
+        </dl>
+        <ul>
+          <li><code>applyOutlook</code> returns <code>base</code> itself when no part, value or residual differs from the dataset's own on any day.</li>
+          <li>Otherwise it returns a new input whose choice model has one price step per day: each anchor's cost times the share-weighted sum of its parts' multiples, its value times the value's multiple.</li>
+          <li>The step's carrying rate and its ratio above the top anchor are the dataset's.</li>
+          <li>The new input's market steps are the residual path: the stated multiples of today's level, and the fitted fade where null.</li>
+          <li>It is memoised by the base input and the canonical JSON of the resolved outlook.</li>
+          <li>The plan, the comparison and the pre-plan twin are all compiled on the applied input.</li>
+          <li>A message's <code>world</code> is the whole setting: an absent one means the dataset's default outlook, on <code>openTimeline</code> and on <code>setPolicy</code> alike.</li>
+          <li>A message whose <code>world</code> resolves differently from the one in force is an accepted edit that withdraws every month: one <code>compiled</code> and one <code>refill</code> from 0.</li>
+          <li>The client passes its <code>world</code> argument in the message, and leaves the key out when the argument is absent.</li>
+          <li>The page reconciles <code>world</code> before sending. The worker answers one that does not resolve with <code>bad-request</code> at that <code>rev</code>.</li>
+          <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
+          <li>Parking prices at the frame's cost step.</li>
+          <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
+          <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+          <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
+          <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-s1">
+        <h4>S1 How starts respond</h4>
+        <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export type FeatureId =
+  | 'potentialRatio'
+  | 'existingUnits'
+  | 'lotAreaM2'
+  | 'yearBuilt'
+  | 'storiesGap'
+  | 'improvementShare'
+  | 'rentControlLikely'
+  | 'landUseClass'
+  | 'choiceMargin'
+  | 'valueOverCost';
+
+export interface KeptFall {
+  feature: FeatureId;
+  atBin: number;
+  fall: number;
+  standardError: number;
+}
+
+export interface InitiationModel {
+  kind: 'logit-monthly';
+  intercept: number;
+  terms: { feature: FeatureId; bins: number[]; coef: number[] }[];
+  valueLagMonths: 0 | 12 | 24;
+  keptFalls: KeptFall[];
+  provenance: Provenance;
+}
+
+export interface MarketPersistence {
+  yearly: number;
+  standardError: number;
+  years: number;
+  provenance: Provenance;
+}
+
+export interface MarketModel {
+  // today and crossCheck as they are, then:
+  persistence: MarketPersistence;
+  slope: {
+    perCostShare: number;
+    provenance: Provenance;
+    crossChecks: {
+      costCoefficient: number;
+      priceCoefficient: number;
+      fromResidual: number;
+      provenance: Provenance;
+    };
+  };
+}
+
+// src/lib/sim/choice/choose.ts
+export function choiceFeatures(
+  ctx: ChoiceCtx,
+  step: number,
+  lot: number,
+  n: number,
+  cap: number | null,
+  existing: number,
+  existingStories: number
+): { potentialRatio: number; storiesGap: number; choiceMargin: number; valueOverCost: number };
+
+// pipeline/lib/fzp-cal/initiation.ts
+export interface StartResponseInput {
+  panel: PanelSource;
+  panelOptions: OptionTable;
+  choice: ChoiceModel;
+  heightTime: HeightTimeModel;
+  events: InitiationEvents;
+  fzp(ctx: ChoiceCtx): FzpApplication;
+  pricesOfYear(year: number): PriceStep;
+  shipYear: number;
+  cal: CalProfile;
+  context: InitiationContext;
+}
+
+export interface StartResponseFit {
+  model: InitiationModel;
+  report: InitiationReport;
+  panel: PanelResult;
+  filled: PanelSource;
+  ctx: ChoiceCtx;
+}
+
+export function fitStartResponse(x: StartResponseInput): Promise&lt;StartResponseFit&gt;;
+
+// pipeline/lib/fzp-cal/market.ts
+export interface MarketInput {
+  // every field it has today, then:
+  startResponse: StartResponseFit;
+}
+
+// pipeline/lib/fzp-cal/panel.ts
+export function withChoiceFeatures(
+  src: PanelSource,
+  ctx: ChoiceCtx,
+  stepOfYear: (rollYear: number) =&gt; number
+): PanelSource;
+
+// src/lib/sim/world/policy/frame.ts
+export interface PolicyFrame {
+  // every field it has today, then:
+  oddsStep?: number;
+}
+
+// src/lib/sim/world/rates.ts
+export function oddsStepOf(frame: PolicyFrame): number | undefined;
+
+// src/lib/sim/world/input/market.ts
+export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'): MarketStep[];</code></pre>
+        <dl>
+          <dt><code>valueOverCost</code></dt><dd>The lot's location value over the least cost-with-carrying per value among its allowed options that gain a home, at the step. Above 1 is above break-even. 0 when no option gains.</dd>
+          <dt><code>valueLagMonths</code></dt><dd>How far back the start odds read prices.</dd>
+          <dt><code>keptFalls</code></dt><dd>Each place where odds fall as a feature rises and the records support it at two standard errors.</dd>
+          <dt><code>persistence.yearly</code></dt><dd>The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</dd>
+          <dt><code>fromResidual</code></dt><dd>Minus today's private residual over the typical uncovered share. Reported, never applied.</dd>
+          <dt><code>stepOfYear</code></dt><dd>The price step of the panel's choice context a roll year's features are computed at.</dd>
+          <dt><code>fitStartResponse</code></dt><dd>Everything from the panel's choice features to the shipped start model: the calibration step calls it once.</dd>
+          <dt><code>pricesOfYear</code></dt><dd>The shipped price step scaled to a year's value and cost.</dd>
+          <dt><code>filled</code>, <code>ctx</code></dt><dd>The panel with the shipped fit's choice features, and the choice context they were computed on, for the fits that read them afterwards.</dd>
+          <dt><code>oddsStep</code></dt><dd>The cost step in force <code>valueLagMonths</code> before the month's first day. Absent means the frame's own cost step.</dd>
+          <dt><code>oddsStepOf</code></dt><dd>The frame's <code>oddsStep</code>, else its cost step.</dd>
+        </dl>
+        <ul>
+          <li>The calibration fits no <code>choiceMargin</code> term. The engine still computes the feature, so a dataset built before this package runs.</li>
+          <li>The per-step columns hold <code>valueOverCost</code>.</li>
+          <li><code>marketModel</code> computes <code>persistence</code> and the slope from its input, which carries the start-response fit.</li>
+          <li>The panel computes a roll year's choice features at that year's prices less the lag. A year outside an index takes its nearest covered year.</li>
+          <li>The calibration fits at each lag and ships the fit with the highest likelihood. The report prints all three.</li>
+          <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
+          <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
+          <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
+          <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
+          <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
+          <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
+          <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
+          <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
+          <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-b1">
+        <h4>B1 The bonus model</h4>
+        <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export type BonusCohort = 'market' | 'affordable';
+
+export interface BonusModel {
+  room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
+  takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
+  localProgramStacks: boolean;
+  provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+  // every key it has today, then:
+  bonus?: BonusModel;
+}
+
+// pipeline/lib/fzp-cal/bonus.ts
+export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+
+// pipeline/lib/building-records.ts
+export interface TargetStat {
+  stat: number;
+  n: number;
+  se: number;
+  tol: number;
+  checked: boolean;
+}
+
+export interface OverLimitTarget {
+  upTo: number;
+  share: TargetStat;
+  ratio: TargetStat;
+}
+
+export interface RecordTargets {
+  // every key it has today, then:
+  overLimit: OverLimitTarget[];
+}</code></pre>
+        <dl>
+          <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+          <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
+          <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
+          <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+          <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+          <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
+          <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
+        </dl>
+        <ul>
+          <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+          <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+          <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
+          <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
+          <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+          <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
+          <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
+          <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
+          <li>It is true only when the ordinance allows a project both.</li>
+          <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
+          <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+          <li>The fixture build writes a fixed model labelled as the fixture's.</li>
+          <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-b2">
+        <h4>B2 A bonus project in the world</h4>
+        <pre><code data-lang="ts">// src/lib/sim/choice/bonus.ts
+export interface BonusEnvelope {
+  stories: number;
+  cap: number;
+  base: number;
+}
+
+export function bonusEnvelope(
+  t: OptionTable,
+  lot: number,
+  limitStories: number,
+  cap: number | null,
+  existing: number,
+  room: Record&lt;PrototypeId, number&gt;,
+  prices: PriceStep
+): BonusEnvelope | null;
+
+export function takesBonus(m: BonusModel, cohort: BonusCohort, base: number, u: number): boolean;
+
+// src/lib/sim/world/rules/rng.ts
+export const P = {
+  // every purpose it has today, then:
+  BONUS: 13
+} as const;
+
+// src/lib/sim/world/funding/clocks.ts
+export function sizeIn(
+  view: ZoningView,
+  step: number | undefined,
+  lot: number,
+  existing: number,
+  uS: number,
+  rule: ChoiceRule,
+  bonus: { u: number; cohort: BonusCohort }
+): Size | null;
+
+// src/lib/sim/world/input/types.ts
+export interface Schedule {
+  // every field it has today, then:
+  bonus?: { base: number; within: { units: number; stories: number } };
+}
+
+export type ProjectCard = {
+  // every field it has today, then:
+  bonus?: { within: { units: number; stories: number } };
+};</code></pre>
+        <dl>
+          <dt><code>base</code></dt><dd>The most homes an in-limit option holds after the cap.</dd>
+          <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
+          <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
+          <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
+          <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
+        </dl>
+        <ul>
+          <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
+          <li>The base's option prices as E for Type V under 25 homes, A for other Type V, B for Type III, C for Type I up to the C anchor's stories, and D above.</li>
+          <li>A start draws <code>P.BONUS</code> on its attempt's stream. When <code>takesBonus</code>, it chooses among the lot's options above its story limit, with homes capped at the envelope's cap, by the same choice rule and the same size draw.</li>
+          <li>While <code>localProgramStacks</code> is false, a lot takes no bonus when the dataset marks it a Local Program lot and the frame's limits name the plan, owner kind <code>fzp</code>, as the owner of its limit.</li>
+          <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
+          <li>The project's row keeps the bonus envelope's stories and cap, so its resizes stay within them.</li>
+          <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
+          <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
+          <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
+          <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
+          <li>The map draws a bonus project at its chosen option from its first day.</li>
+          <li>The card shows one line for a bonus project, from <code>within</code> to its own first size: "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories".</li>
+          <li>The card shows one line for each of a recorded project's earlier sizes (R1), and keeps its line for each resize on or before the day shown, larger or smaller: "Resized: 24 → 30 homes, Mar 2028, simulated".</li>
+          <li>The record check compares height over limit on all records, and checks each bucket's <code>overLimit</code> share and ratio.</li>
+          <li>An accepted miss that passes is removed from the accepted list.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-r1">
+        <h4>R1 Re-file links</h4>
+        <pre><code data-lang="ts">// pipeline/enrichment/refiles-schema.ts
+export type RefileLabel = 'refile' | 'not-a-project' | 'unrelated';
+
+export interface RefileReview {
+  earlier: string;
+  later: string;
+  label: RefileLabel;
+  confidence: 'high' | 'low';
+  reason: string;
+  inputHash: string;
+}
+
+// pipeline/project-records/refile.ts
+export interface RefileCandidate {
+  earlier: string;
+  later: string;
+  inputHash: string;
+}
+
+export interface RefileLinks {
+  tied: Map&lt;string, string&gt;;
+  notProjects: Set&lt;string&gt;;
+  unreviewed: RefileCandidate[];
+}
+
+export function refileCandidates(projects: readonly LinkedProject[]): RefileCandidate[];
+export function refileLinks(
+  candidates: readonly RefileCandidate[],
+  reviews: readonly RefileReview[]
+): RefileLinks;
+
+// pipeline/project-records/derive.ts
+export function deriveProjects(
+  input: ProjectRecordsInput,
+  opts?: { counts?: Record&lt;string, number&gt;; refileReviews?: readonly RefileReview[] }
+): DeriveResult;
+
+// src/lib/timelapse/projects.ts
+export interface RecordedSize {
+  units: number;
+  stories: number | null;
+  until: Day;
+  change: 'refiled' | 'resized';
+  source: { dataset: string; id: string };
+}
+
+export interface InFlightProject {
+  // every field it has today, then:
+  sizes?: RecordedSize[];
+}
+
+// src/lib/sim/world/input/types.ts
+export type ProjectCard = {
+  // every field it has today, then:
+  sizes?: RecordedSize[];
+};</code></pre>
+        <dl>
+          <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
+          <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
+          <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
+          <dt><code>notProjects</code></dt><dd>The later ids labelled not a project.</dd>
+          <dt><code>refileReviews</code></dt><dd>The parsed <code>pipeline/enrichment/refiles.json</code>, passed by the projects step; absent means no review.</dd>
+          <dt><code>RecordedSize</code></dt><dd>A size the project had before its present one, the day the next size was recorded, how it changed, and the record that held it.</dd>
+          <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
+        </dl>
+        <ul>
+          <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction.</li>
+          <li>A review applies only while its <code>inputHash</code> equals the candidate's. Otherwise the candidate is unreviewed.</li>
+          <li>An unreviewed candidate is treated as <code>unrelated</code>, counted as <code>refiles.unreviewed</code> and listed in the build report.</li>
+          <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
+          <li>A chain of re-files ties in order of first recorded day.</li>
+          <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
+          <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
+          <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
+          <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+          <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
+          <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
+          <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+          <li>The card's line for an earlier size reads "Re-filed: 62 → 89 homes, Aug 2026" or "Resized: 24 → 30 homes, Mar 2025, recorded", with the month of <code>until</code> and a link to its record.</li>
+          <li>The calibration report prints, by five-year band of first recorded day, the share of projects that changed size and the median change, with and without the tied pairs.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-f1">
+        <h4>F1 Money-limited funding</h4>
+        <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface Pool {
+  id: string;
+  kind: PoolKind;
+  label: string;
+  inflows: Inflow[];
+  debt: { rate: number; termYears: number } | null;
+  leverage: number;
+  lapse?: 'yearly';
+}
+
+export interface FundingRecord {
+  federalHomesPerYear: number;
+  federalHomesThreeYearRange: [number, number];
+  waitingHomes: { homes: number; projects: number; asOf: string }[];
+  provenance: Provenance[];
+}
+
+export interface FundingCheck {
+  impliedHomesPerYear: number;
+  observedHomesPerYear: number;
+  record?: FundingRecord;
+  provenance: Provenance;
+}
+
+// src/lib/sim/finance/instruments.ts
+export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
+export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
+
+// src/lib/sim/world/score/types.ts
+export interface MoneyLapse {
+  lapsed: number[];
+}
+
+// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
+export interface WorldOptions {
+  // every field it has today, then:
+  expiry?: boolean;
+}
+
+// pipeline/lib/fzp-cal/ctcac.ts
+export function fundingRecord(input: CalInput): FundingRecord | undefined;
+
+// scripts/lib/funding-checks.ts
+export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
+        <dl>
+          <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
+          <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
+          <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
+          <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+          <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+          <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
+          <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
+        </dl>
+        <ul>
+          <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+          <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
+          <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+          <li>Only the baseline federal pool lapses.</li>
+          <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
+          <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
+          <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
+          <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+          <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
+          <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
+          <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
+          <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
+          <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-f2">
+        <h4>F2 Funding dates</h4>
+        <pre><code data-lang="ts">// pipeline/enrichment/funding-dates-schema.ts
+export interface SourceCite {
+  label: string;
+  url: string;
+  page: string;
+  retrieved: string;
+}
+
+export interface SourceDates {
+  arrives: { month: number; day: number; cite: SourceCite };
+  opening: { dollars: number; method: string; tier: 0 | 1 | 2; cite: SourceCite } | null;
+  ends: { basis: 'date' | 'total' | 'none'; cite: SourceCite };
+}
+
+export interface FundingDatesFile {
+  sources: Record&lt;string, SourceDates&gt;;
+}
+
+// pipeline/lib/fzp-cal/funding-dates.ts
+export function fundingDatesOf(raw: unknown): Record&lt;string, SourceDates&gt;;
+
+// pipeline/lib/fzp-cal/funding.ts
+export function boundInflows(
+  bound: Bound,
+  dollarsPerYear: number,
+  asOf: Day,
+  arrives: { month: number; day: number },
+  opening: number
+): Inflow[];
+
+// src/lib/sim-page/funding-sources.ts
+export interface EarliestStart {
+  after: 'election' | 'city-budget' | 'state-budget' | 'federal-year' | 'now';
+  lagMonths: number;
+  provenance: Provenance;
+}
+
+export const EARLIEST: Record&lt;string, EarliestStart&gt;;
+export const ELECTION_DAYS: Sourced&lt;Day[]&gt;;
+
+// src/lib/sim-page/funding-presets.ts
+export interface FundingPreset {
+  // every field it has today, then:
+  earliest: EarliestStart;
+}
+
+export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths: number): number;</code></pre>
+        <dl>
+          <dt><code>arrives</code></dt><dd>The date in each year the source's money becomes available.</dd>
+          <dt><code>opening</code></dt><dd>Money on hand on the dataset date that a City record gives. Null means none.</dd>
+          <dt><code>ends</code></dt><dd>Why the source's bound is what it is: a date in its law, a finite total, or no end in its law, each with the cite that says so.</dd>
+          <dt><code>EARLIEST</code></dt><dd>By preset id. A preset with no entry starts at once.</dd>
+          <dt><code>ELECTION_DAYS</code></dt><dd>The scheduled statewide election days through 2040, ascending, with the law that sets them.</dd>
+          <dt><code>after</code></dt><dd>What must happen first: the next election that could carry the measure, the next budget of that government, the next federal fiscal year, or nothing.</dd>
+          <dt><code>lagMonths</code></dt><dd>Months from that event to first money, from past measures of the kind.</dd>
+        </dl>
+        <ul>
+          <li><code>fundingDatesOf(undefined)</code> returns no entry. A source with no entry arrives on the dataset date's month and day and has no opening amount.</li>
+          <li>A yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date. A finite total is paid on the same dates.</li>
+          <li>An opening amount is one inflow on the dataset date. It is money already issued, so it does not reduce a finite total.</li>
+          <li>Only an amount a City record gives is an opening amount. No source's opening is estimated.</li>
+          <li>Every live source has an entry, and its <code>ends</code> states the basis its law gives, with that law's cite.</li>
+          <li>Where the bound the funding data gives a source disagrees with its law, <code>funding-dates</code> corrects that bound in <code>pipeline/enrichment/funding.json</code> to what the law says, with the law's cite, so the entry and the bound agree.</li>
+          <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
+          <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
+          <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
+          <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
+          <li>The game adds a money policy with its span starting in <code>presetStartMonth</code>. The money inside it is dated from that month by the existing rule.</li>
+          <li>Adding a preset by hand on the page keeps the month the player chose.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-a1">
+        <h4>A1 The effect audit</h4>
+        <pre><code data-lang="ts">// scripts/lib/effect-audit.ts
+export type LotClass =
+  | 'same'
+  | 'retimed'
+  | 'earlier'
+  | 'later'
+  | 'planOnly'
+  | 'comparisonOnly'
+  | 'resized';
+
+export interface EffectRow {
+  subject: string;
+  horizon: string;
+  net: number;
+  funded: number;
+  affordable: number;
+  waiting: number;
+  byClass: Record&lt;LotClass, { lots: number; homes: number }&gt;;
+  byType: Record&lt;'V' | 'III' | 'I', number&gt;;
+}
+
+export type FlagKind = 'no-effect' | 'below-comparison' | 'money-drop' | 'kept-fall' | 'off-differs';
+
+export interface Flag {
+  key: string;
+  subject: string;
+  kind: FlagKind;
+  horizon: string;
+  homes: number;
+}
+
+export interface Verdict {
+  key: string;
+  mechanism: string;
+  evidence: string;
+  tier: 0 | 1 | 2 | 3;
+  ruled: string;
+  dataset: string;
+}
+
+export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
+export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
+
+// scripts/effect-audit-verdicts.ts
+export const VERDICTS: readonly Verdict[];</code></pre>
+        <dl>
+          <dt><code>subject</code></dt><dd>A policy key, <code>round-1</code> to <code>round-4</code>, <code>every-policy</code>, <code>money:</code> followed by a preset set and the preset added (for a money drop), or <code>start-model</code> (for a kept fall).</dd>
+          <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
+          <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
+          <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
+          <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
+        </dl>
+        <ul>
+          <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+          <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
+          <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
+          <li><code>money-drop</code>: each drop the monotone report finds.</li>
+          <li><code>kept-fall</code>: each entry of the start model's <code>keptFalls</code>.</li>
+          <li><code>off-differs</code>: a round's document with every policy off whose series differs from current law's in any month.</li>
+          <li>A verdict says a flagged effect is real. Its evidence is tier 3 or better.</li>
+          <li>A flagged effect with no such evidence is an artifact. An artifact is a defect: it is fixed in the unit that owns its mechanism, and no verdict is written for it.</li>
+          <li><code>off-differs</code> is always a defect and takes no verdict.</li>
+          <li>The command exits 1 when a flag has no verdict for the dataset, and prints each verdict that matches no flag so it can be removed.</li>
+          <li>It prints the plan's effect at December 2045 beside 8,504 to 14,646, and each zoning subject beside the outside bounds, as report lines.</li>
+          <li>It runs before every dataset upload, after the record check and before the reach check.</li>
+          <li><code>docs/dev/policy-effects.md</code> holds the verdicts for a reader, one row a flag.</li>
+        </ul>
+      </section>
+
+      <section id="sec-gc-if-u1">
+        <h4>U1 The Outlook on the page</h4>
+        <pre><code data-lang="ts">// src/lib/timeline/outlook-view.ts
+export interface OutlookLine {
+  what: string;
+  label: string;
+  from: Day;
+  text: string;
+  size: Provenance | null;
+  date: Provenance | null;
+}
+
+export interface OutlookView {
+  id: string;
+  label: string;
+  line: string;
+  lines: OutlookLine[];
+  fade: string | null;
+  choices: { id: string; label: string }[];
+  editable: boolean;
+}
+
+export function outlookViewOf(
+  cal: Calibration,
+  asOf: Day,
+  world: WorldSetting | undefined,
+  editable: boolean
+): OutlookView;</code></pre>
+        <dl>
+          <dt><code>text</code></dt><dd>The change in words, for example "Materials 6% lower from Jan 2028".</dd>
+          <dt><code>size</code>, <code>date</code></dt><dd>Null on a custom change, which reads "custom, not sourced".</dd>
+          <dt><code>fade</code></dt><dd>The sentence on today's slowdown for an outlook with no residual change; null otherwise.</dd>
+          <dt><code>choices</code></dt><dd>The named outlooks, then "Custom" when <code>editable</code>.</dd>
+        </dl>
+        <ul>
+          <li>The timeline shows one fixed row, "Outlook", above the kinds, in the world colour, with a mark at each change day.</li>
+          <li>Its bar reads the outlook's label. Selecting it shows the lines, each with its two sources on demand.</li>
+          <li>A change's month is the calendar month of its <code>from</code> day.</li>
+          <li><code>fade</code> reads "Today's slowdown is held" at a persistence of 1 and "Today's slowdown ends after a year" at 0. Otherwise it reads "Today's slowdown halves about every N years", N being the whole number nearest log 0.5 over log persistence and at least 1, written "every year" when N is 1.</li>
+          <li><code>editable</code> is true on the simulation at <code>/</code> in the open game, the game after every round is unlocked, and with no game. It is false in a game's rounds and on a published policy's page, <code>/s/&lt;id&gt;</code>, which shows the document frozen as it was published and lets a reader edit nothing in it.</li>
+          <li>Choosing an outlook or editing a custom change is one undoable edit that sends the document's <code>world</code> with the next policy message.</li>
+          <li>A document whose setting was reconciled shows one notice naming what was dropped.</li>
+          <li>About gains a section on costs and values over time: the parts, their shares, the outlooks and their sources.</li>
+          <li>Every control is at least 24 pixels and passes the page's accessibility check.</li>
+        </ul>
+      </section>
+    </section>
+
+    <section id="sec-gc-names">
+      <h3>Names from other units this plan uses</h3>
+      <table id="tbl-gc-names">
+        <caption>Commands and files that exist only once their unit merges</caption>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Created by</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code> and <code>scripts/lib/effect-audit.ts</code></th><td><code>effect-audit</code> (row A1); <code>scripts/effect-audit-verdicts.ts</code> stub by <code>contracts</code>, loader by <code>effect-audit</code></td></tr>
+          <tr><th scope="row"><code>npm run pipeline -- refiles</code>, <code>pipeline/enrichment/refiles.json</code>, <code>pipeline/enrichment/refiles-schema.ts</code></th><td><code>refile-links</code> (row R1)</td></tr>
+          <tr><th scope="row"><code>--outlook &lt;id&gt;</code> on <code>scripts/reach-check.ts</code> and <code>scripts/cap-measure.ts</code></th><td><code>outlook-engine</code> (row K3)</td></tr>
+          <tr><th scope="row"><code>npx tsx scripts/expiry-measure.ts &lt;datasetDir&gt;</code></th><td><code>money-limited-engine</code> (row F1)</td></tr>
+          <tr><th scope="row"><code>scripts/lib/funding-checks.ts</code> (the funding lines of the record check)</th><td><code>money-limited-record</code> (row F1)</td></tr>
+          <tr><th scope="row"><code>pipeline/enrichment/funding-dates.json</code>, <code>fundingDatesReport</code>, <code>fundingDatesProblems</code></th><td><code>funding-dates-data</code> (row F2)</td></tr>
+          <tr><th scope="row"><code>EARLIEST</code>, <code>presetStartMonth</code>, the add menu's "Earliest:" line</th><td><code>funding-dates-game</code> (row F2)</td></tr>
+          <tr><th scope="row"><code>pipeline/enrichment/outlooks.json</code>, the outlook ids <code>today-holds</code>, <code>controller-low</code>, <code>controller-high</code>, <code>tariffs-end</code></th><td><code>outlooks</code> (row K2)</td></tr>
+          <tr><th scope="row">The "Outlook" timeline row, <code>src/lib/timeline/OutlookDetails.svelte</code>, the "Outlook" select</th><td><code>outlook-ui</code> (row U1)</td></tr>
+          <tr><th scope="row">The card lines "Upsized with the density bonus: …", "Re-filed: …", "Resized: …"</th><td><code>bonus-engine</code> (row B2), <code>refile-links</code> (row R1)</td></tr>
+          <tr><th scope="row">The calibration report's new sections (lags and likelihoods, kept falls, persistence, slope and cross-checks; cost parts; outlooks; bonus; re-file counts; funding dates)</th><td><code>start-response</code>, <code>cost-parts</code>, <code>outlooks</code>, <code>bonus-fit</code>, <code>refile-links</code>, <code>funding-dates-data</code></td></tr>
+        </tbody>
+      </table>
+      <p>Existing on the starting tree, with their places: <code>scripts/record-check.ts</code>, <code>scripts/record-check-accepted.ts</code> (<code>ACCEPTED_MISSES</code>, lines 22-33), <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>, <code>scripts/money-monotone.ts</code>, <code>scripts/ensemble-measure.ts</code> (case <code>host</code>, heap with <code>node --expose-gc</code>), <code>scripts/docs-index.spec.ts</code> (every <code>docs/dev/*.md</code> linked from <code>CLAUDE.md</code>), <code>src/lib/sim/world/fixtures/build-world-golden.ts</code>, <code>src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code>, <code>e2e/helpers/play.ts</code> (<code>FIXTURE_AMOUNT</code> etc., lines 18-38), <code>e2e/helpers/game.ts</code> (<code>seedGame</code>, <code>newVisitor</code>), <code>e2e/helpers/a11y.ts</code> (<code>expectNoA11yViolations</code>), the pipeline commands <code>build</code>, <code>fixture --update-golden</code>, <code>version</code>, <code>upload</code>, <code>verify</code> (<code>docs/dev/pipeline.md:40-61</code>), and the upload order of <code>docs/dev/pipeline.md:64-80</code>.</p>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li><strong>A dataset built on a tree that changed after it.</strong> A fix round, a new re-file review or any edit under the hashed paths (<code>pipeline/lib/version.ts:41-53</code>) changes <code>&lt;v&gt;</code>; uploading the older build would ship a dataset no deploy asks for. Pinned in Task 9: <code>npm run pipeline -- version</code> must print the directory name being uploaded, else rebuild and rerun the checks.</li>
+      <li><strong>A verdict for an artifact.</strong> The engine doing what its code says is not evidence. Pinned in Task 4: every verdict's <code>evidence</code> cites a source outside this repository at tier 3 or better, and the reviewer checks each citation resolves to that source.</li>
+      <li><strong>Verdicts left on an older dataset.</strong> Verdicts match by key and dataset; after a rebuild every verdict's <code>dataset</code> must be the new <code>&lt;v&gt;</code>, and the audit must print no unmatched verdict. Pinned in Tasks 4 and 9.</li>
+      <li><strong>The outlook choice leaking where it must not be.</strong> In a game's rounds and on <code>/s/&lt;id&gt;</code> there is no choice (U1's <code>editable</code>); in the open game and on <code>/</code> with no game there is. Pinned in Task 6's e2e tests, one per place.</li>
+      <li><strong>The accepted list growing or losing a live miss.</strong> Only lines that print <code>pass</code> on the built dataset leave <code>ACCEPTED_MISSES</code>; none is added. Pinned in Task 3: the diff of <code>scripts/record-check-accepted.ts</code> only removes entries, each matched by a <code>pass</code> line in the saved output.</li>
+    </ul>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <ul>
+      <li><code>pipeline/enrichment/refiles.json</code>: the re-file reviews (Task 2).</li>
+      <li><code>scripts/record-check-accepted.ts</code>: entries removed only (Task 3).</li>
+      <li><code>scripts/effect-audit-verdicts.ts</code>: the <code>VERDICTS</code> list (Task 4).</li>
+      <li><code>src/lib/game/catalogue/</code>, the game's constants: only on a ruling (Task 5).</li>
+      <li><code>e2e/outlook.spec.ts</code> (created): the Outlook row, choosing, reload, rounds, the published policy, accessibility (Task 6). Builder's call: one new spec file for the outlook journeys, since no existing spec owns the timeline's world row.</li>
+      <li><code>e2e/sim-details.spec.ts</code>: the resize line on a project's details (Task 6).</li>
+      <li><code>e2e/game-sim.spec.ts</code>: a round's money policy starting in its month (Task 6).</li>
+      <li><code>e2e/helpers/play.ts</code>: <code>FIXTURE_*</code> constants, only if the probe moved them (Task 6).</li>
+      <li><code>docs/dev/outlook.md</code>, <code>docs/dev/bonus.md</code>, <code>docs/dev/policy-effects.md</code> (created) and <code>CLAUDE.md</code> (Task 7).</li>
+      <li>The rewritten docs (Task 8).</li>
+      <li>Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, the world and funded goldens (Task 1), <code>e2e/map.spec.ts-snapshots/</code> (Task 6, only if they fail).</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The merged tree, its generated files and its suites</h2>
+    <ul>
+      <li>Modify (generated): <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: every unit's merge on <code>superconductor/sim-realism</code>.</li>
+      <li>Produces: a merged tree whose generated files match its code and whose suites pass, for every later task.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Merge the integration branch and install.
+        <pre><code data-lang="sh">git merge --no-ff --no-edit superconductor/sim-realism
+npm install</code></pre>
+        Expected: the merge completes with no conflict. A conflict is a question to the conductor (two units wrote one file); do not resolve it here.
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Confirm every unit merged. <code>git log --oneline --merges superconductor/sim-realism</code> lists a merge for each of <code>contracts</code>, <code>cost-parts</code>, <code>outlooks</code>, <code>outlook-engine</code>, <code>start-response</code>, <code>residual-fade</code>, <code>height-time</code>, <code>refile-links</code>, <code>bonus-fit</code>, <code>bonus-engine</code>, <code>money-limited-engine</code>, <code>money-limited-record</code>, <code>funding-dates-data</code>, <code>funding-dates-game</code>, <code>effect-audit</code>, <code>outlook-ui</code>; and each file of <code>tbl-gc-names</code> exists. A missing one: stop and file a question naming the unit.</li>
+      <li id="t1-s3"><input type="checkbox"> Regenerate the generated files on this tree, in this order.
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
+npx tsx src/lib/sim/world/fixtures/build-world-golden.ts
+npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts
+git status --short</code></pre>
+        Expected: changes only under the four generated paths of this task's Files list.
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Run the suites on the merged tree.
+        <pre><code data-lang="sh">npm run check
+npm run lint
+npm run test:unit
+npm run test:pipeline</code></pre>
+        Expected: <code>check</code> reports 0 errors; <code>lint</code> clean; both test runs pass. A failure in a test or file outside this unit's write set: stop and file a question naming the test, the assertion and the owning unit. If <code>src/lib/timelapse/model.golden.*</code> fails (the "finance golden" <code>money-limited-engine</code> regenerates), that is outside this write set: file it as a question (open question Q4), do not run <code>scripts/model-golden.ts</code>.
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Commit the regenerated files.
+        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/sim/world/fixtures/world-events-mini-seed1.json src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json
+git commit -m "chore(data): regenerate fixture-0 and the goldens on the merged tree"</code></pre>
+        If nothing changed, record that in the report and skip the commit.
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Labelling the live build's re-files</h2>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/refiles.json</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>npm run pipeline -- refiles</code>, <code>RefileReview</code> (R1), the label definitions of the refile-links spec §sec-design-labels (<code>refile</code>, <code>not-a-project</code>, <code>unrelated</code>).</li>
+      <li>Produces: the reviews the dataset build reads (Task 3).</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Print the unreviewed candidates and save them.
+        <pre><code data-lang="sh">mkdir -p pipeline/.cache/closing-runs
+npm run pipeline -- refiles | tee pipeline/.cache/closing-runs/refiles-candidates.txt</code></pre>
+        Expected: each candidate with both records' id, address, open day, status, proposed units, description and the hash to record. The command fails because the live sources are absent: run <code>npm run pipeline -- fetch --restore</code> once (<code>docs/dev/pipeline.md:66</code>) and repeat.
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Label each candidate by the three definitions: one <code>RefileReview</code> with <code>earlier</code>, <code>later</code>, <code>label</code>, <code>confidence</code> (<code>'low'</code> when not sure), a one-sentence <code>reason</code> and the printed <code>inputHash</code>. Where two later projects could each be the re-file of one earlier, label the first <code>refile</code> and the other <code>unrelated</code>, and say so in the reason. Builder's call: label by reading both records; when there are more than about 100 candidates a Jev labelling run may propose labels, each still read and kept or changed by the builder, since the spec allows "a labelling run" and the reason must stay the builder's.</li>
+      <li id="t2-s3"><input type="checkbox"> Add the reviews to <code>pipeline/enrichment/refiles.json</code> and rerun the command.
+        <pre><code data-lang="sh">npm run pipeline -- refiles</code></pre>
+        Expected: no candidate printed. The schema refusing the file (equal ids, unknown label, empty reason, a hash not 64 hex characters, two refile reviews sharing an earlier or a later) is fixed in the reviews.
+      </li>
+      <li id="t2-s4"><input type="checkbox"> List every low-confidence review (ids, label, reason) in the task's report for the owner.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/enrichment/refiles.json
+git commit -m "chore(data): label the live build's re-file candidates"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The dataset, the calibration report and the record check</h2>
+    <ul>
+      <li>Modify: <code>scripts/record-check-accepted.ts</code> (entries removed only)</li>
+      <li>Generated, not committed: <code>pipeline/out/&lt;v&gt;/</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>npm run pipeline -- build</code>; the calibration report <code>pipeline/.cache/derived/&lt;v&gt;/calibration-report.md</code>; <code>npx tsx scripts/record-check.ts &lt;datasetDir&gt;</code> with its funding lines (<code>fundingCheckLines</code>, F1); <code>ACCEPTED_MISSES</code>.</li>
+      <li>Produces: the built dataset <code>pipeline/out/&lt;v&gt;</code> for Tasks 4, 5, 9; the report's figures for Task 8 (lag and its three likelihoods, every kept fall, persistence and its standard error, the slope and its three cross-checks).</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Build.
+        <pre><code data-lang="sh">npm run pipeline -- version
+npm run pipeline -- build</code></pre>
+        Expected: every invariant passes, tiles built (no <code>--skip-tiles</code>), <code>pipeline/out/&lt;v&gt;</code> named as <code>version</code> printed. A failing invariant: stop and file a question naming the invariant and the unit that owns it.
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Confirm F2 holds on the merged tree: the build passing means every live source has a <code>funding-dates.json</code> entry and its <code>ends</code> agrees with its bound in <code>pipeline/enrichment/funding.json</code> (<code>fundingDatesProblems</code> fails the build otherwise). Also read the funding-dates section of the calibration report: no warning line of an open disagreement. A warning line, or the build passing with a source lacking an entry: stop and file a question to <code>funding-dates-data</code>.</li>
+      <li id="t3-s3"><input type="checkbox"> Read the calibration report and save, for Task 8: the lag that shipped and the three likelihoods; every kept fall (feature, bin, fall, standard error); <code>persistence.yearly</code> and its standard error and years; <code>slope.perCostShare</code> beside <code>costCoefficient</code>, <code>priceCoefficient</code> and <code>fromResidual</code>; the re-file counts (<code>refiles.candidates</code>, <code>tied</code>, <code>notProjects</code>, <code>unrelated</code>, <code>unreviewed</code>, <code>lowConfidence</code>). Expected: <code>refiles.unreviewed</code> is 0. A slope of 0 or less is a report line, not a failure (S1); note it for the docs.
+        <pre><code data-lang="sh">cp pipeline/.cache/derived/&lt;v&gt;/calibration-report.md pipeline/.cache/closing-runs/&lt;v&gt;/</code></pre>
+      </li>
+      <li id="t3-s4"><input type="checkbox"> Run the record check.
+        <pre><code data-lang="sh">mkdir -p pipeline/.cache/closing-runs/&lt;v&gt;
+npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt; | tee pipeline/.cache/closing-runs/&lt;v&gt;/record-check.txt; echo "exit ${pipestatus[1]}"</code></pre>
+        Read every line: <code>pass</code>, <code>miss</code>, <code>accepted</code>, <code>report</code>. The funding gates (federal-backed homes inside the record's three-year range; longest wait at most 25 months) are checked lines like any other; the overLimit share and ratio lines per bucket are there.
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Prune <code>ACCEPTED_MISSES</code>: remove each entry whose check printed as passing (the script prints an accepted line that passes as such). Do not add any entry. Update the file's header comment only where it names the follow-up that has now landed.</li>
+      <li id="t3-s6"><input type="checkbox"> Judge each entry still listed and still missing: it stays only if the reason on record (<code>docs/dev/building-choice.md</code>, "Known misses") still explains it. If the density-bonus follow-up was that reason and the bonus is now in the model, the reason no longer explains it: file a question for a ruling with the line, its figures and the fit that feeds it. Any new miss (a <code>miss</code> line): file a question with its figures, the fit that feeds it and the unit owning that fit. Either kind stops the upload until ruled.</li>
+      <li id="t3-s7"><input type="checkbox"> Rerun the record check. Expected: exit 0. Then check the diff only removes entries:
+        <pre><code data-lang="sh">npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt; &gt; pipeline/.cache/closing-runs/&lt;v&gt;/record-check.txt; echo "exit $?"
+git diff -U0 scripts/record-check-accepted.ts | grep '^+[^+]'</code></pre>
+        Expected: exit 0; the <code>grep</code> prints nothing except, at most, a comment line.
+      </li>
+      <li id="t3-s8"><input type="checkbox"> Commit (only if the list changed).
+        <pre><code data-lang="sh">git add scripts/record-check-accepted.ts
+git commit -m "chore(record-check): drop accepted misses that pass on the new dataset"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The effect audit and the first verdicts</h2>
+    <ul>
+      <li>Modify: <code>scripts/effect-audit-verdicts.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code> (A1); <code>Verdict</code>, <code>Flag</code>, <code>FlagKind</code>, <code>VERDICTS</code> (A1).</li>
+      <li>Produces: <code>VERDICTS</code> for the built <code>&lt;v&gt;</code>; for Task 7, the list of flags with their verdict or the artifact and its fix.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Run the audit after the record check has exited 0.
+        <pre><code data-lang="sh">npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt; | tee pipeline/.cache/closing-runs/&lt;v&gt;/effect-audit.txt; echo "exit ${pipestatus[1]}"
+npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt; --json &gt; pipeline/.cache/closing-runs/&lt;v&gt;/effect-audit.json</code></pre>
+        Exit 2: the audit could not run; file a question to <code>effect-audit</code> with the reason.
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Any <code>off-differs</code> flag: stop all work. It is a defect; file a question to the unit that owns that round's policies' kind (zoning: <code>outlook-engine</code>/<code>bonus-engine</code> by the mechanism traced; money: <code>money-limited-engine</code> or <code>funding-dates-game</code>; the start model: <code>start-response</code>), naming the round, the first month that differs and the mechanism. No verdict is written for it.</li>
+      <li id="t4-s3"><input type="checkbox"> For each other flag, read its rows by class and its ten worst projects, and trace the mechanism in the code (<code>file:line</code>). Look first at the known candidates (§sec-design-verdicts): state money doubled, the revolving fund, the public bank, the small negatives of 2030, and each money drop.</li>
+      <li id="t4-s4"><input type="checkbox"> Decide each flag. Real: evidence at tier 3 or better that the mechanism exists outside the model (a law, an official record, published research). The engine doing what its code says is not evidence. Write one <code>Verdict</code>: <code>key</code> exactly as the audit prints it; <code>mechanism</code> one sentence; <code>evidence</code> the source with a link or citation; <code>tier</code> 0 to 3; <code>ruled</code> the ISO day; <code>dataset</code> the built <code>&lt;v&gt;</code>. A zoning subject's verdict may cite the outside bounds the report prints. No such evidence: an artifact. Write no verdict; file a question with the flag, the traced mechanism and its owning unit, for a fix round before the upload.
+        <pre><code data-lang="ts">// shape of one entry in VERDICTS (A1); values here are placeholders, never copied
+{ key: '&lt;subject&gt;:&lt;kind&gt;:&lt;horizon&gt;', mechanism: '…', evidence: '…', tier: 3, ruled: 'YYYY-MM-DD', dataset: '&lt;v&gt;' }</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Rerun the audit. Expected: exit 0, no unmatched verdict printed. Exit 1 with only artifacts left: the upload waits for their fix rounds (the project constraint on fix rounds applies; after it, every verdict's <code>dataset</code> is updated to the new <code>&lt;v&gt;</code>, and each verdict is re-judged against the new rows).</li>
+      <li id="t4-s6"><input type="checkbox"> Run the audit's own tests and the loader: <code>npx vitest run --project server scripts/effect-audit</code>. Expected: pass (the loader refuses a tier 4, empty or <code>off-differs</code> verdict).</li>
+      <li id="t4-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/effect-audit-verdicts.ts
+git commit -m "feat(effect-audit): first verdicts on the new dataset"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The reach check, the retune and the measurements</h2>
+    <ul>
+      <li>Modify: only on a ruling, <code>src/lib/game/catalogue/</code> and the game's constants</li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>scripts/reach-check.ts</code> and <code>scripts/cap-measure.ts</code> with <code>--outlook &lt;id&gt;</code> (K3); <code>scripts/expiry-measure.ts</code> (F1); <code>scripts/ensemble-measure.ts</code>.</li>
+      <li>Produces: the reach check's output (for <code>game.md</code>, Task 8), the measurements (Task 8's docs and the unit's report).</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Run the reach check after the audit has exited 0.
+        <pre><code data-lang="sh">npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt; | tee pipeline/.cache/closing-runs/&lt;v&gt;/reach-check.txt; echo "exit ${pipestatus[1]}"</code></pre>
+        Expected: the first line names the default outlook (<code>controller-low</code> on a live build); exit 0.
+      </li>
+      <li id="t5-s2"><input type="checkbox"> On exit 1 (every policy on misses the goal): nothing in the model is tuned. Run it again with <code>--outlook today-holds</code> and file a question for a ruling with the shortfall, each round's effect and the default outlook's part in it (the difference between the two runs). Only a ruling changes the catalogue's fixed values, the goal or the window; then this unit changes them in <code>src/lib/game/catalogue/</code> and the game's constants as ruled, runs <code>npm run test:unit</code>, reruns the reach check (expected exit 0) and commits:
+        <pre><code data-lang="sh">git add src/lib/game
+git commit -m "feat(game): &lt;the ruled change&gt; per ruling &lt;id&gt;"</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Current law under both outlooks (§sec-design-measure). Save each output.
+        <pre><code data-lang="sh">npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt; --outlook today-holds &gt; pipeline/.cache/closing-runs/&lt;v&gt;/reach-today-holds.txt
+npx tsx scripts/cap-measure.ts pipeline/out/&lt;v&gt; &gt; pipeline/.cache/closing-runs/&lt;v&gt;/cap.txt
+npx tsx scripts/cap-measure.ts pipeline/out/&lt;v&gt; --outlook today-holds &gt; pipeline/.cache/closing-runs/&lt;v&gt;/cap-today-holds.txt</code></pre>
+        Record current law's homes at 2040 and at the window's end, and its goal month, under each; and the cap report beside the earlier dataset's figures (builder's call: the earlier figures are those recorded in <code>docs/dev/building-choice.md:385</code> for <code>2026-11-27-247eaa0b</code>, since no earlier dataset is on this machine).
+      </li>
+      <li id="t5-s4"><input type="checkbox"> The expiry measurement's two runs.
+        <pre><code data-lang="sh">npx tsx scripts/expiry-measure.ts pipeline/out/&lt;v&gt; &gt; pipeline/.cache/closing-runs/&lt;v&gt;/expiry.txt</code></pre>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Opening fill and the worker's peak memory with the default outlook, beside <code>main</code>'s, on a quiet machine (check load first; a busy machine makes the figures ballpark, said so). Builder's call: the host case of the ensemble measure, which reports fill time and heap with gc.
+        <pre><code data-lang="sh">uptime
+node --expose-gc node_modules/.bin/tsx scripts/ensemble-measure.ts --dir pipeline/out/&lt;v&gt; --case host &gt; pipeline/.cache/closing-runs/&lt;v&gt;/host.txt</code></pre>
+        Then the same on <code>main</code>'s code and dataset in the same session (open question Q3 on where). Peak memory above 1.5 times <code>main</code>'s: file a question for a ruling with the per-step figures (bytes and build time per step, from <code>outlook-engine</code>'s report); never coarsen an outlook. Also run <code>npx tsx scripts/money-monotone.ts pipeline/out/&lt;v&gt;</code> and keep its last line (a report, <code>docs/dev/pipeline.md:76</code>).
+      </li>
+      <li id="t5-s6"><input type="checkbox"> The map bench, only if a map file changed: <code>git diff --name-only main...HEAD -- src/lib/map src/lib/fzp/map* src/routes</code> (builder's call on the paths: those <code>docs/dev/map-perf.md</code> names as the bench's subject; read it first). If any changed: check port 4173, then <code>npm run bench:map</code>, results into Task 8's <code>map-perf.md</code> note. Else record "no map file changed".</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: End-to-end tests</h2>
+    <ul>
+      <li>Create: <code>e2e/outlook.spec.ts</code></li>
+      <li>Modify: <code>e2e/sim-details.spec.ts</code>, <code>e2e/game-sim.spec.ts</code>, <code>e2e/helpers/play.ts</code> (only if the probe moved it), <code>e2e/map.spec.ts-snapshots/</code> (only if they fail)</li>
+    </ul>
+    <ul>
+      <li>Consumes: the "Outlook" row and select (U1), <code>outlookViewOf</code> texts, fixture-0's outlooks (the same named outlooks as live, default <code>today-holds</code>: cost-parts spec), <code>presetStartMonth</code> and <code>EARLIEST</code> (F2), <code>seedGame</code>, <code>seedRuns</code>, <code>FIXTURE_AMOUNT</code>, <code>expectNoA11yViolations</code>, the publish helpers in <code>e2e/helpers/sharing.ts</code>.</li>
+      <li>Produces: the e2e coverage of §sec-design-e2e.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Check port 4173 (<code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>; a listener is another session's: wait, never kill). Run the whole suite as it stands: <code>npm run test:e2e</code>. Note every failure; one caused by a journey's months moving goes to step 2, any other outside this task's files is a question to its owning unit.</li>
+      <li id="t6-s2"><input type="checkbox"> Re-probe the journeys' fixture amount by the method in <code>docs/dev/game.md:404-414</code>: a scratch script (not committed) over <code>openEngine</code> (<code>scripts/lib/engine-runner.ts</code>) and <code>catalogueDoc</code> on <code>e2e/fixtures/data/fixture-0</code>, the goal month of current law and of each round-1 policy alone at every amount up to current law's homes at the window's end. If 438 still has the rail rule winning with the same months, nothing changes. Otherwise update <code>FIXTURE_AMOUNT</code>, <code>FIXTURE_LAW_MONTH</code>, <code>FIXTURE_RAIL_MONTH</code> (and the route and target if branch A no longer wins), their comment, and each journey's expected texts (for example "4 yr 11 mo early") together.</li>
+      <li id="t6-s3"><input type="checkbox"> Write the failing tests in <code>e2e/outlook.spec.ts</code> (names; selectors read on the merged tree, code wins):
+        <pre><code data-lang="ts">test('the Outlook row shows on the simulation and opens its details', …)
+  // '/', no seeded game: a row named "Outlook" above the kinds; its bar reads the default
+  // outlook's label; selecting it shows the change lines; one line's "Sources" disclosure opens.
+test('in the open game another outlook changes the forecast and survives a reload', …)
+  // '/', no seeded game: read the headline's homes; choose another named outlook (controller-low)
+  // in the "Outlook" select; wait for the refill; the homes differ; reload; the select and the
+  // bar still read controller-low.
+test('a finished game offers the outlook choice', …)
+  // seedGame with every round unlocked: the select is there (editable true).
+test('a game round has no outlook choice', …)
+  // seedRuns (round 1): the row and its details show; no "Outlook" select, no "Custom".
+test('a published policy opens on the outlook it was published with and offers no choice', …)
+  // choose controller-low, publish, open /s/&lt;id&gt;: the bar reads controller-low; no select.
+test('each outlook state passes the accessibility check', …)
+  // the row's details open, the select open, the custom editor open, the reset notice:
+  // expectNoA11yViolations on each.</code></pre>
+      </li>
+      <li id="t6-s4"><input type="checkbox"> Add to <code>e2e/sim-details.spec.ts</code> <code>test('a project's details show a resize line', …)</code>: on the fixture, a recorded project whose card shows "Resized: … homes, …" (find the fixture project with a <code>resized</code> size or a simulated resize by reading fixture-0's projects). The bonus and re-filed lines are covered by their units' tests, the fixture having neither. Add to <code>e2e/game-sim.spec.ts</code> <code>test('a round's money policy starts in its month on the timeline', …)</code>: offered a money preset with an <code>EARLIEST</code> entry, its bar starts in the month of <code>presetStartMonth(preset, asOf, windowMonths)</code> for fixture-0's dataset date, asserted as the month's words the timeline shows.</li>
+      <li id="t6-s5"><input type="checkbox"> Run them and see the new ones fail only for a missing selector or step not yet written, not for a missing feature. A feature missing on the merged tree (no Outlook row, a choice in a round, no choice in the open game, the world not surviving a reload, the money policy in month 1): stop and file a question to <code>outlook-ui</code> or <code>funding-dates-game</code>.
+        <pre><code data-lang="sh">npx playwright test e2e/outlook.spec.ts e2e/sim-details.spec.ts e2e/game-sim.spec.ts</code></pre>
+      </li>
+      <li id="t6-s6"><input type="checkbox"> Complete the tests until they pass; then each changed spec with <code>--repeat-each=5 --retries=0</code>.
+        <pre><code data-lang="sh">npx playwright test e2e/outlook.spec.ts e2e/sim-details.spec.ts e2e/game-sim.spec.ts e2e/game-journey.spec.ts --repeat-each=5 --retries=0</code></pre>
+      </li>
+      <li id="t6-s7"><input type="checkbox"> Map snapshots: if <code>e2e/map.spec.ts</code> fails on a screenshot, open the diff images; a change explained by the merged model on the fixture (a bonus or resized project drawn) is regenerated on darwin with <code>npx playwright test e2e/map.spec.ts --update-snapshots=all</code>; one not explained is a question to the owning unit.</li>
+      <li id="t6-s8"><input type="checkbox"> The full suite: <code>npm run test:e2e</code>. Expected: pass, no test passing only on retry, no server stderr.</li>
+      <li id="t6-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add e2e
+git commit -m "test(e2e): outlook row and choice, resize line, money policy start month"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The new docs and <code>CLAUDE.md</code></h2>
+    <ul>
+      <li>Create: <code>docs/dev/outlook.md</code>, <code>docs/dev/bonus.md</code>, <code>docs/dev/policy-effects.md</code></li>
+      <li>Modify: <code>CLAUDE.md</code></li>
+      <li>Test: <code>scripts/docs-index.spec.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: the merged code and specs of the units; Tasks 3 to 5's saved outputs; the verdicts and artifacts of Task 4.</li>
+      <li>Produces: the docs Task 8 links to.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Create the three files with their headings only and run the docs index test; see it fail on the three unlinked files.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/docs-index.spec.ts</code></pre>
+        Expected: FAIL, <code>missing</code> lists <code>bonus.md</code>, <code>outlook.md</code>, <code>policy-effects.md</code>.
+      </li>
+      <li id="t7-s2"><input type="checkbox"> <code>CLAUDE.md</code>: add the three docs to the scoped list (one line each, the parenthesised topics: outlook.md "cost parts, outlooks, the world setting, applying it, the page"; bonus.md "the room, the take-up, a bonus project, re-filed projects, the card's lines"; policy-effects.md "the effect audit's flags and their verdicts"); add rows to the commands table for <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code> and <code>npm run pipeline -- refiles</code>, add <code>refiles</code> to the pipeline row's command list and <code>--outlook &lt;id&gt;</code> to the reach-check and cap-measure rows; change the conventions line (<code>CLAUDE.md:115</code>) and the record-check row so the upload rule reads: record check, effect audit, reach check, each exit 0, in that order. Run the test again: PASS.</li>
+      <li id="t7-s3"><input type="checkbox"> Write <code>docs/dev/outlook.md</code>: cost parts (the four parts, their shares and sources, prototype E), the outlooks (each id, its changes, their sources, the default live and on the fixture), the world setting in the document, applying it (<code>applyOutlook</code>, the columns, <code>costMultiple</code>, the worker's messages), the page (the row, its details, the choice and where it is offered: <code>editable</code> true in the open game and on <code>/</code> with no game, false in a game's rounds and on <code>/s/&lt;id&gt;</code>), and current law under the default and under <code>today-holds</code> (Task 5 figures, naming the dataset). States what the system does now, never what it did before.</li>
+      <li id="t7-s4"><input type="checkbox"> Write <code>docs/dev/bonus.md</code>: the room by prototype and its law, the take-up bands and their records, <code>localProgramStacks</code> and its cite, a bonus project in the world (draw, envelope, funded sizes, recorded projects in flight), re-filed projects (the candidates, the labels, the reviews file and the counts from Task 3, the low-confidence reviews), the card's three lines, the record check's over-limit lines.</li>
+      <li id="t7-s5"><input type="checkbox"> Write <code>docs/dev/policy-effects.md</code>: how to run the audit and where it sits in the upload order; one row a flag with the subject, the effect, the mechanism and the evidence; one row for each artifact fixed, with the unit that fixed it; the December 2045 plan effect beside 8,504 to 14,646 and the zoning subjects beside their outside bounds, from the audit's report lines, naming the dataset.</li>
+      <li id="t7-s6"><input type="checkbox"> Run <code>npx prettier --check docs CLAUDE.md</code> and the docs index test. Expected: both pass.</li>
+      <li id="t7-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add docs/dev/outlook.md docs/dev/bonus.md docs/dev/policy-effects.md CLAUDE.md
+git commit -m "docs: outlooks, the density bonus and re-files, policy effects"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The rewritten docs</h2>
+    <ul>
+      <li>Modify: <code>docs/dev/building-choice.md</code>, <code>market.md</code>, <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>, <code>sim-funding.md</code>, <code>game.md</code>, <code>policy-timeline.md</code>, <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>, <code>pipeline.md</code>, <code>testing.md</code>, <code>about.md</code>, <code>cars.md</code>; <code>map-perf.md</code> only if Task 5 ran the bench</li>
+    </ul>
+    <ul>
+      <li>Consumes: the merged code; Tasks 3 to 5's saved outputs.</li>
+      <li>Produces: docs that state what the system does now.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Model docs. <code>building-choice.md</code>: the start features (<code>valueOverCost</code>, no <code>choiceMargin</code> term), the lag and its three likelihoods, every kept fall, the known misses as now listed (Task 3), the live figures and cap report of the new dataset. <code>market.md</code>: the residual and its fade, persistence with its standard error, the slope beside its three cross-checks (fixing the slope "unused" line). <code>cars.md</code>: parking prices at the frame's cost step.</li>
+      <li id="t8-s2"><input type="checkbox"> Money docs. <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>: the award rule (share-fill, required grants, <code>CITY_GAP_CEILING</code>), the federal lapse, expiry (<code>WAIT_EXPIRY_MONTHS</code>, the two expiry runs from Task 5), real arrival dates and openings, the record check's funding lines. <code>sim-funding.md</code>: each preset's earliest start and the add menu's "Earliest:" line.</li>
+      <li id="t8-s3"><input type="checkbox"> Game and page docs. <code>game.md</code>: replace the reach-check result block (<code>game.md:515-552</code>) with Task 5's output naming the dataset, each policy's and each round's effect; the round's money policy starting in <code>presetStartMonth</code>; the fixed policy's controls corrected; the probe's constants if Task 6 moved them. <code>policy-timeline.md</code>: the <code>world</code> key of the schema 4 document; fix the schema 4 switch-over and the stale production note. <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>: <code>world</code> on <code>openTimeline</code> and <code>setPolicy</code>, a changed resolution withdrawing every month, the Outlook row; the fill and heap figures from Task 5 beside <code>main</code>'s (ballpark where so measured). <code>about.md</code>: the "Costs and values over time" section.</li>
+      <li id="t8-s4"><input type="checkbox"> Process docs. <code>pipeline.md</code>: the upload order as record check (2b), effect audit (new step), reach check (3); the <code>refiles</code> command in the commands table; the re-file reviews in enrichment; the funding-dates file and its failure on a missing entry or a disagreeing <code>ends</code>; run <code>npm run pipeline -- quality-doc</code> only if the generated section is stale (<code>pipeline/test/quality.test.ts</code> fails). <code>testing.md</code>: the record check's inputs corrected; the effect audit's tests on fixture-0; the new e2e spec. The line on who runs signoff in a multi-unit build (<code>pipeline.md:78</code>) follows open question Q2.</li>
+      <li id="t8-s5"><input type="checkbox"> Sweep for what each doc says about before: <code>grep -n -i 'used to\|previously\|no longer\|before this\|was replaced' docs/dev/*.md</code> on the changed files. Expected: no line describing earlier behaviour. Then <code>npx prettier --check docs</code> and <code>npx vitest run --project server scripts/docs-index.spec.ts</code> and <code>npx vitest run --project pipeline pipeline/test/quality.test.ts</code>: pass.</li>
+      <li id="t8-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add docs/dev
+git commit -m "docs: state the sim-realism model, money, game and pipeline as they are now"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Final checks, upload and verify</h2>
+    <ul>
+      <li>Generated, not committed: <code>pipeline/out/&lt;v&gt;/</code> (uploaded)</li>
+    </ul>
+    <ul>
+      <li>Consumes: everything above; <code>npm run pipeline -- version</code>, <code>upload</code>, <code>verify</code> (<code>docs/dev/pipeline.md:64-80</code>).</li>
+      <li>Produces: the published dataset, verified on staging; the unit's report.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Confirm the built dataset is this tree's.
+        <pre><code data-lang="sh">git status --short
+npm run pipeline -- version</code></pre>
+        Expected: a clean tree; the printed <code>&lt;v&gt;</code> equals the directory under <code>pipeline/out/</code> the checks ran on. Different: rebuild (Task 3 step 1) and rerun Tasks 3, 4 and 5's checks.
+      </li>
+      <li id="t9-s2"><input type="checkbox"> The suites on the final tree, then the three checks in order on <code>pipeline/out/&lt;v&gt;</code>, each output saved.
+        <pre><code data-lang="sh">npm run check &amp;&amp; npm run lint &amp;&amp; npm run test:unit &amp;&amp; npm run test:pipeline
+npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt;; echo "record $?"
+npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;; echo "audit $?"
+npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;; echo "reach $?"</code></pre>
+        Expected: every suite passes; <code>record 0</code>, <code>audit 0</code> with no unmatched verdict printed (every verdict matches a flag of this dataset), <code>reach 0</code>. Then <code>npm run test:e2e</code> after checking port 4173: pass. Any other result: no upload; the failing step's own task handles it.
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Every open question filed by Tasks 1 to 8 is ruled and its outcome applied. Any still open: no upload; report and wait.</li>
+      <li id="t9-s4"><input type="checkbox"> Upload and verify.
+        <pre><code data-lang="sh">npm run pipeline -- upload &lt;v&gt;
+npm run pipeline -- verify &lt;v&gt; --origin https://&lt;staging-origin&gt;</code></pre>
+        Expected: upload completes (it refuses unless <code>report.json</code> shows every invariant passing and tiles built, every file exists, and the lock matches); verify reports every URL served and both PMTiles range reads 206. The staging origin is the one in <code>docs/dev/deploy.md</code>. Upload refused because <code>data/&lt;v&gt;/manifest.json</code> exists: report it; never overwrite.
+      </li>
+      <li id="t9-s5"><input type="checkbox"> Write the unit's report: the dataset version; the low-confidence re-file reviews; the record check's lines removed from the accepted list; each flag with its verdict or artifact and fix; the reach check's output; the measurements (current law under both outlooks, expiry, cap report, fill and peak memory beside <code>main</code>'s, the map bench or "no map file changed"); every question filed and its ruling. Signoff, the PR and the merge are the conductor's.</li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>Q1</strong> (design §sec-global-constraints vs closing §sec-purpose, §sec-design-order): "a unit never uploads one" against closing's "Upload the dataset". Recommendation: read the constraint as covering the other units; closing uploads, as the spec's order and the dispatch say.</li>
+      <li><strong>Q2</strong> (<code>docs/dev/pipeline.md:78</code> vs closing §sec-out-of-scope): the doc says "only the closing unit runs signoff, after the upload"; the spec gives signoff to the conductor. Recommendation: the rewritten <code>pipeline.md</code> says the conductor runs signoff after the closing unit's upload.</li>
+      <li><strong>Q3</strong> (§sec-design-measure, design's timing constraint): fill and peak memory "beside main's" need <code>main</code>'s code and a built <code>main</code> dataset in the same session; no dataset is built locally and this session's commands do not include adding a worktree. Recommendation: the conductor provides a <code>main</code> checkout with its dataset under <code>pipeline/out/</code>; otherwise the comparison uses <code>main</code>'s recorded figures in <code>docs/dev/ensemble-runner.md</code> and is reported as ballpark.</li>
+      <li><strong>Q4</strong> (build graph, <code>money-limited-engine</code> vs <code>closing</code> writes): <code>money-limited-engine</code> regenerates "the finance golden" on the merged tree, but closing's write set names only the world and funded goldens. If a finance golden (for example <code>src/lib/timelapse/fixtures/model-golden.json</code>) fails on the merged tree, who regenerates it? Recommendation: add it to closing's generated files, since it is generated and the merged tree is closing's.</li>
+      <li><strong>Q5</strong> (§sec-design-e2e): "choosing another outlook … survives a reload" in the open game, while <code>openGame()</code> is a memory-mode store whose writes do nothing (<code>docs/dev/game.md:323-328</code>). Recommendation: the reload is carried by the simulation's own autosave of the document (<code>SIM_KEY</code>, <code>e2e/helpers/sharing.ts:31</code>); if the merged code does not keep <code>world</code> there, that is a question to <code>outlook-ui</code>, not a weaker test.</li>
+    </ul>
+  </section>
+</article>
