@@ -338,7 +338,13 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <ul>
         <li>About gains a section "Costs and values over time", under the assumptions: what the four parts are and their shares, that the forecast runs on one outlook, the named outlooks in a short table, and that no source gives a size for labour.</li>
         <li>It states the limit in one sentence: home values are an input and do not respond to what gets built.</li>
-        <li>New sources are added to the attribution list: the Controller's Family Zoning Plan report, and the study the tariff size comes from.</li>
+        <li>New sources are added to the attribution list, each with the label and URL the outlooks file cites for it:
+          <ul>
+            <li>"SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29", at <code>https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf</code>, the source <code>pipeline/enrichment/market.json</code> already cites;</li>
+            <li>"Cushman &amp; Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)", at <code>https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs</code>, the study the tariff size comes from.</li>
+          </ul>
+        </li>
+        <li>A source already in the list under the same URL is not added twice.</li>
         <li>The section's text follows the terse-copy rule and the link rule of the existing About pages.</li>
       </ul>
     </section>
