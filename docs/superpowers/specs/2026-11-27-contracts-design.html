@@ -1034,7 +1034,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>The largest size a funded lot can take is <code>largestFundedSize(view: ZoningView, lot: number, bonus: { u: number; cohort: BonusCohort }): number</code>, beside <code>sizeIn</code> in <code>funding/clocks.ts</code>. It takes the same <code>bonus</code> argument as <code>sizeIn</code> and ignores it here.</li>
         <li>Its one caller is the eligibility test in <code>funding/apply.ts</code>, which has no attempt and no stream. It passes <code>u</code> 0 and the cohort of the kind it tests. A draw of 0 takes the bonus wherever a band's share is above 0, so the result is the largest size any draw could give, and skipping the clock on it stays exact. The test reads no draw, so its memo for lots with no row stands.</li>
         <li><code>src/lib/sim/world/types.ts</code> has <code>LedgerEventKind</code> with <code>lapse</code>, which nothing emits, and <code>WorldOptions.expiry</code>, which nothing reads.</li>
-        <li><code>openWorlds</code> in <code>scripts/record-check.ts</code> takes, in its options, a policy document, the empty one by default, and a world setting, absent by default, and builds its input through <code>applyOutlook</code>. The record check passes neither.</li>
+        <li><code>openWorlds</code> in <code>scripts/record-check.ts</code> takes, in its options, a world setting, absent by default, and builds the input every run steps on through <code>applyOutlook</code>, so an absent setting runs the dataset's default outlook. The policy document stays the argument of each <code>run</code>, as it is. The record check passes no setting.</li>
         <li><code>pipeline/steps/calibration.ts</code> reads <code>pipeline/enrichment/ctcac-sf-awards.csv</code> when it exists and passes its text in <code>CalInput</code>, where <code>fundingRecord</code> finds it.</li>
       </ul>
     </section>
@@ -1142,7 +1142,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>The calibration's result on the fixture and on a synthetic live panel equals what it was, through <code>fitStartResponse</code>.</li>
       <li><code>boundInflows</code>, dataset date 2026-11-27: with that date's month and day and no opening it gives the inflows it gave before, for each kind of bound; arriving 1 July, a yearly source first arrives on 2027-07-01, a total of 2.5 years is paid on three 1 Julys, and an opening amount is one inflow on the dataset date.</li>
       <li>The hooks: a report hook's lines appear in the report, and a problems hook's sentence fails the build.</li>
-      <li><code>openWorlds</code> with a document and no world setting gives that document's world; with neither it gives what it gave.</li>
+      <li><code>openWorlds</code> with no world setting: every <code>run</code> of a document gives the world it gave, on the empty document and on a document with a policy in force.</li>
       <li>The largest funded size from <code>clocks.ts</code> equals what <code>apply.ts</code> computed, for every lot of the mini city.</li>
       <li>Every existing test passes without a changed expectation, other than tests that print the calibration.</li>
       <li>The world's and the funded goldens are regenerated and their event streams compared with the previous ones: identical.</li>
