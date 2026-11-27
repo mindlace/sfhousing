@@ -211,7 +211,7 @@
         <li id="call-10"><strong>The effect audit gates a dataset upload.</strong> A flagged effect needs a verdict that it is real, with evidence, or the upload stops and the artifact is fixed. Reason: your test needs a place where it is enforced, and an artifact is a defect.</li>
         <li id="call-11"><strong>Prototype E's cost becomes the sum of its three rows, 959,700.</strong> Its value stays its cost less the published shortfall. Reason: the report's rows and its cost per square foot agree with each other and not with the printed total, and cost parts must sum to the cost.</li>
         <li id="call-12"><strong>Hard cost is split 60/40 into materials and labour.</strong> Reason: that is the Controller's own blend in its cost variable, and the 1971 federal split gives 61/39. No current source splits it by building type.</li>
-        <li id="call-13"><strong>Financing is not its own part.</strong> It stays inside soft costs. Reason: no source at the official tier separates it, and the federal rate projection is nearly flat.</li>
+        <li id="call-13"><strong>Financing is not its own part.</strong> It stays inside soft costs. Reason: no official San Francisco figure separates it from the Controller's other soft costs, which is the test every further part must pass; its only share, 5% to 6%, is inferred from studies of other prototypes, and the federal rate projection is nearly flat.</li>
         <li id="call-14"><strong>Re-filed projects are tied to their earlier filing by a reviewed list, not by a rule on unit counts.</strong> Each candidate pair is read and labelled; a pair labelled a re-file becomes one project whose size changed. Reason: you asked for the effort, the 25% rule misses exactly the large changes, and the sampled pairs show that only reading the records tells a re-file from paperwork or from a second building.</li>
         <li id="call-15"><strong>A lot whose limit is the Local Program's takes no bonus.</strong> A lot whose limit a policy raised above it does. Reason: the project's own research note records the Local Program as an alternative to the state density bonus, not both, and the bonus-fit unit confirms it at the ordinance. This reads "an alternative" as preempting on such a lot: the Local Program's envelope is what the plan built to exceed the bonus, and the calibration report counts the lots where the bonus on the base limit would allow more. The rule flips if the ordinance allows both.</li>
       </ol>
@@ -237,7 +237,8 @@
         <li><code>materials</code> and <code>labour</code> are 60% and 40% of the Controller's hard cost line.</li>
         <li><code>city-fees</code> is the Controller's impact fees line.</li>
         <li><code>soft-costs</code> is the Controller's other soft costs line. It holds design, financing, insurance and the developer's fee, which no official source separates.</li>
-        <li>A further part is broken out only when a source at the research tier or better gives its share. None qualifies today: financing is inferred, and contractor overhead and profit has only the 1971 split.</li>
+        <li>A further part is broken out only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from. A share inferred from other figures, or taken from research, does not break one out. Reason: a further part's share is cut out of one of the Controller's own lines, and a share from another place, year or method would put a weaker figure inside an official one.</li>
+        <li>None qualifies today. Financing has only a share of 5% to 6% inferred from two studies of California prototypes. Contractor overhead and profit has only the national split of 1971. Insurance has an official figure, 5,000 a home, only in the Controller's 2023 review, not in the 2026 table.</li>
       </ul>
       <p>Home value has no parts. It is one path.</p>
     </section>
@@ -501,7 +502,7 @@ export function fitCostParts(raw: unknown): CostParts;</code></pre>
         <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
         <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
         <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
-        <li>A further part is present only when its provenance is tier 3 or better; its share is taken out of the part that held it.</li>
+        <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
         <li><code>soft-costs</code>' provenance says which elements it holds.</li>
         <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
         <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
