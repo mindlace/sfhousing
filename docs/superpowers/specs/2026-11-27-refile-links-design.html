@@ -197,6 +197,8 @@ sizes?: RecordedSize[];
         <li>No other history gains a pair without a permit filing.</li>
         <li>The ratio is clamped as every ratio is.</li>
         <li><code>revisionReportExtra</code> prints the fit's pairs and changed-size pairs with and without the tied histories, and, by five-year band of first recorded day, the share of projects that changed size and the median change.</li>
+        <li>The hook reads these from the model it reports on. <code>revision.ts</code> exports <code>revisionDiagnostics(model: RevisionModel): RevisionDiagnostics | undefined</code>, a <code>WeakMap</code> lookup keyed by the model object: the revision fit records the figures there for the model it returns, telling tied histories by their <code>pr.history.refiled</code> rule. The calibration ships that same object as <code>revision</code>, so the hook calls <code>revisionDiagnostics(out.calibration.revision)</code>. <code>CalOutput</code> gains no field.</li>
+        <li>For a model with no recorded figures, such as one parsed from JSON, the hook prints one line saying the resize figures are not available.</li>
       </ul>
     </section>
 
@@ -234,6 +236,7 @@ sizes?: RecordedSize[];
       <li>In flight: a <code>refile</code> pair of 13 then 20 homes leaves one project in flight whose <code>sizes</code> is one <code>refiled</code> entry of 13 homes; a chain of three gives two entries, oldest first; an unreviewed pair within 25% is still superseded by the existing rule.</li>
       <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key.</li>
       <li>The resize fit: a tied history of 62 then 89 homes with no permit adds one changed-size pair at <code>permitFiled</code> with ratio 1.435; an untied history with no permit adds none.</li>
+      <li>The report hook: on a calibration output whose <code>revision</code> is the model the fit returned, its lines carry the pair counts with and without tied histories and the five-year bands; on a model built by hand, its one line says the figures are not available.</li>
       <li>The schema's five rejections.</li>
       <li>On the fixture every history, every in-flight project and the resize model are what they were.</li>
     </ul>
