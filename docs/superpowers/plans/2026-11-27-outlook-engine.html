@@ -1,0 +1,753 @@
+<article>
+  <header>
+    <h1>Applying an outlook in the engine: implementation plan</h1>
+    <p>Implements the outlook-engine unit of the sim-realism package: row K3.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>A world setting resolves against the dataset's outlooks into an applied <code>SimInput</code> (dated prices and a dated residual) that the plan, the comparison and the pre-plan twin all compile on, carried on the worker's two messages, with step columns built on demand and parking priced at the frame's cost step.</dd>
+      <dt>Architecture</dt>
+      <dd>A pure <code>outlook.ts</code> (resolve, then apply, memoised by base input and canonical resolution) feeds the runner, which keeps the resolution key in force and treats a changed key as an edit that recompiles both sides from month 1. <code>precomputeOf</code> builds the dataset-date step's columns and leaves every later step (and the later market steps' rates) to the first read; the compiler gives each first <code>columns</code> call its own unit of work. Scripts pass a named outlook through the engine runner and <code>openWorlds</code>.</dd>
+      <dt>Tech Stack</dt>
+      <dd>TypeScript, Vitest (server and perf projects), the world engine under <code>src/lib/sim/world/</code>, tsx scripts.</dd>
+      <dt>Spec</dt>
+      <dd><code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/sim-realism/docs/superpowers/specs/2026-11-27-outlook-engine-design.html</code> (package worktree; the authority). Builds on <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> in the same worktree.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Starts after contracts</strong> This plan assumes the contracts unit has landed: the <code>outlook.ts</code> stub (identity for a setting that changes nothing, throw otherwise), <code>residualPath</code> returning today's one step and used by <code>buildSimInput</code>, <code>Precompute.columns(step)</code> beside <code>byStep</code>, the compiler calling <code>columns</code> for a frame's cost and odds steps before assembling it, <code>oddsStep</code>/<code>oddsStepOf</code>, <code>Prototype.costMultiple</code> set by <code>optionPrototype</code>, <code>sizeMemo</code> keyed by choice context, <code>WorldSetting</code> and <code>Calibration.outlooks</code>/<code>ChoiceModel.parts</code> types, the protocol's and client's <code>world</code>, <code>openWorlds</code>'s world option, and a regenerated <code>fixture-0</code> whose calibration has <code>outlooks</code> (only <code>today-holds</code>, the default) and <code>choice.parts</code> (one part, <code>soft-costs</code>). Line numbers below are from the branch base before contracts; re-find them by name if contracts moved them.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section. Copied verbatim from the spec.</p>
+    <section id="sec-gc-table">
+      <h3>Interface rows</h3>
+    <table id="tbl-gc-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">K3</th><td><code>outlook-engine</code></td><td>Decomposition choice</td><td>Applying a world setting to the engine's input and the worker's messages.</td><td><a href="#sec-if-k3">K3</a></td></tr>
+        <tr><th scope="row">K1</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Cost per home as sourced parts with shares per prototype.</td><td><a href="#sec-if-k1">K1</a></td></tr>
+        <tr><th scope="row">K2</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Named outlooks in the dataset and the world setting that picks one.</td><td><a href="#sec-if-k2">K2</a></td></tr>
+        <tr><th scope="row">S1</th><td><code>start-response</code></td><td>Model commitment</td><td>The value-over-cost start term, its lag, the fading residual and the slope.</td><td><a href="#sec-if-s1">S1</a></td></tr>
+      </tbody>
+    </table>
+    </section>
+    <section id="sec-gc-k3">
+      <h3>K3 Applying a world setting (produced here)</h3>
+    <pre><code data-lang="ts">// src/lib/sim/world/input/outlook.ts
+export interface ResolvedOutlook {
+id: string;
+days: Day[];
+cost: number[][];
+value: number[];
+residual: (number | null)[];
+}
+
+export function resolveOutlook(
+cal: Calibration,
+asOf: Day,
+world: WorldSetting | undefined
+): ResolvedOutlook;
+
+export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput;
+
+// src/lib/sim/world/input/build.ts
+export interface Precompute {
+// every field it has today but byStep, then:
+columns(step: number): ChoiceStepColumns;
+}
+
+// src/lib/sim/finance/prototypes.ts
+export interface Prototype {
+id: 'A' | 'B' | 'C' | 'D' | 'E';
+stories: number;
+homes: number;
+costPerHome: Dollars;
+shortfallPerHome: Dollars;
+costMultiple?: number;
+provenance: Provenance;
+}
+
+// src/lib/sim/timeline-client.ts, methods of TimelineClient
+open(
+manifest: Manifest,
+policy: SimPolicy4,
+lots: Record&lt;string, ParcelId[]&gt;,
+world?: WorldSetting
+): Rev;
+setPolicy(policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting): Rev;
+
+// src/lib/sim/timeline-protocol.ts
+export type OpenTimelineRequest = {
+type: 'openTimeline';
+rev: Rev;
+manifest: Manifest;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+months: number;
+};
+
+export type SetPolicyRequest = {
+type: 'setPolicy';
+rev: Rev;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+};</code></pre>
+    <dl>
+      <dt><code>days</code></dt><dd>The dataset date, then each distinct change day.</dd>
+      <dt><code>cost[i]</code></dt><dd>Each part's multiple in force on <code>days[i]</code>, in parts order.</dd>
+      <dt><code>residual[i]</code></dt><dd>The stated multiple of today's residual in force on <code>days[i]</code>, or null for the fitted fade (S1).</dd>
+      <dt><code>columns(step)</code></dt><dd>The per-lot choice columns of one cost step, built on the first call for that step.</dd>
+      <dt><code>costMultiple</code></dt><dd>On a prototype priced at a later step: its cost per home over the same option's cost on the dataset date. Absent means 1.</dd>
+    </dl>
+    <ul>
+      <li><code>applyOutlook</code> returns <code>base</code> itself when no part, value or residual differs from the dataset's own on any day.</li>
+      <li>Otherwise it returns a new input whose choice model has one price step per day: each anchor's cost times the share-weighted sum of its parts' multiples, its value times the value's multiple.</li>
+      <li>The step's carrying rate and its ratio above the top anchor are the dataset's.</li>
+      <li>The new input's market steps are the residual path: the stated multiples of today's level, and the fitted fade where null.</li>
+      <li>It is memoised by the base input and the canonical JSON of the resolved outlook.</li>
+      <li>The plan, the comparison and the pre-plan twin are all compiled on the applied input.</li>
+      <li>A message's <code>world</code> is the whole setting: an absent one means the dataset's default outlook, on <code>openTimeline</code> and on <code>setPolicy</code> alike.</li>
+      <li>A message whose <code>world</code> resolves differently from the one in force is an accepted edit that withdraws every month: one <code>compiled</code> and one <code>refill</code> from 0.</li>
+      <li>The client passes its <code>world</code> argument in the message, and leaves the key out when the argument is absent.</li>
+      <li>The page reconciles <code>world</code> before sending. The worker answers one that does not resolve with <code>bad-request</code> at that <code>rev</code>.</li>
+      <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
+      <li>Parking prices at the frame's cost step.</li>
+      <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
+      <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
+    </ul>
+    </section>
+    <section id="sec-gc-k1">
+      <h3>K1 Cost parts (relied on)</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface CostPart {
+id: string;
+label: string;
+provenance: Provenance;
+}
+
+export interface CostParts {
+parts: CostPart[];
+shares: Record&lt;PrototypeId, number[]&gt;;
+}
+
+export interface ChoiceModel {
+prices: DatedStep&lt;PriceStep&gt;[];
+parts: CostParts;
+choiceSpread: number;
+affordableRule: 'most-homes' | 'market';
+provenance: Record&lt;
+  'anchors' | 'aboveTopCostRatio' | 'carrying' | 'choiceSpread' | 'affordableRule' | 'locationValue',
+  Provenance
+&gt;;
+}
+
+// pipeline/lib/fzp-cal/cost-parts.ts
+export function fitCostParts(raw: unknown): CostParts;</code></pre>
+    <dl>
+      <dt><code>CostPart.id</code></dt><dd>Lower-case letters and hyphens, at most 24 characters.</dd>
+      <dt><code>shares</code></dt><dd>Per prototype, each part's share of cost per home on the dataset date, in <code>parts</code> order.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/cost-parts.json</code>, or undefined when the file is absent.</dd>
+    </dl>
+    <ul>
+      <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
+      <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
+      <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
+      <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
+      <li><code>soft-costs</code>' provenance says which elements it holds.</li>
+      <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
+      <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
+      <li>The pipeline's invariant on the choice model checks all of the above.</li>
+    </ul>
+    </section>
+    <section id="sec-gc-k2">
+      <h3>K2 Outlooks and the world setting (relied on)</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface OutlookChange {
+what: string;
+from: Day;
+to: number;
+size: Provenance;
+date: Provenance;
+}
+
+export interface Outlook {
+id: string;
+label: string;
+line: string;
+changes: OutlookChange[];
+}
+
+export interface OutlookSet {
+default: string;
+outlooks: Outlook[];
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+outlooks?: OutlookSet;
+}
+
+// pipeline/lib/fzp-cal/outlooks.ts
+export function buildOutlooks(
+raw: unknown,
+ctx: { asOf: Day; parts: CostParts; fixture: boolean }
+): OutlookSet;
+
+// src/lib/timeline/world-setting.ts
+export type CustomChange = { what: string; from: Day; to: number };
+
+export type WorldSetting =
+| { kind: 'named'; outlook: string }
+| { kind: 'custom'; changes: CustomChange[] };
+
+export function parseWorldSetting(v: unknown, path: string): WorldSetting;
+export function reconcileWorldSetting(
+w: WorldSetting | undefined,
+cal: Calibration,
+asOf: Day
+): { world: WorldSetting | undefined; dropped: string[] };
+
+// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+schema: 4;
+kind: 'sim';
+datasetVersion: string;
+title?: string;
+world?: WorldSetting;
+policy: SimPolicy4;
+}</code></pre>
+    <dl>
+      <dt><code>what</code></dt><dd>A cost part's id, <code>value</code> for home value, or <code>residual</code> for the start-odds residual.</dd>
+      <dt><code>to</code></dt><dd>The multiple in force from <code>from</code> on: of the dataset-date level for a part or <code>value</code>, and of today's residual for <code>residual</code>.</dd>
+      <dt><code>size</code>, <code>date</code></dt><dd>The source of the amount and the source of the day. An owner's assumption is tier 4 and its label says "owner's assumption".</dd>
+      <dt><code>line</code></dt><dd>One sentence shown on demand.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/outlooks.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>dropped</code></dt><dd>What reconciling removed, for the page's notice.</dd>
+    </dl>
+    <ul>
+      <li>A part's or the value's multiple is from 0.25 to 4. A residual's is from 0 to 2.</li>
+      <li><code>from</code> is the first day of a model month after the dataset date. Reconciling snaps it as it snaps a span.</li>
+      <li>An outlook has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
+      <li>The latest change of a <code>what</code> at or before a day is in force. Before its first change a part and the value are at 1.</li>
+      <li>A named outlook's <code>size</code> is tier 3 or better for every part and value change.</li>
+      <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after that date.</li>
+      <li>A yearly rate is written as one change every 48 model months, the first on month 25's first day, each at the path's value 24 months after its own day.</li>
+      <li>The set holds an outlook with id <code>today-holds</code>: no part or value change, and one <code>residual</code> change to 1 in month 1, which holds today's residual for the whole window.</li>
+      <li>An outlook with no <code>residual</code> change takes the fitted fade (S1). From its first <code>residual</code> change on, the stated multiples hold and the fade does not resume.</li>
+      <li>A live dataset's set also holds <code>controller-low</code>, <code>tariffs-end</code>, and <code>controller-high</code> when its chart can be read, and its default is <code>controller-low</code>.</li>
+      <li>No named outlook changes <code>labour</code>, and no outlook's id is <code>custom</code>.</li>
+      <li>An absent <code>world</code>, and a calibration with no <code>outlooks</code>, mean the default outlook, or no change when there is none. <code>buildOutlooks(undefined, …)</code> returns only <code>today-holds</code>.</li>
+      <li>Reconciling turns a named id the dataset lacks into absent, and drops a custom change whose <code>what</code> the dataset lacks.</li>
+      <li><code>parseWorldSetting</code> rejects an unknown key, as the policy parser does. The strict document parse and the lenient load both call it.</li>
+      <li>A stored document with no <code>world</code> key stays valid.</li>
+    </ul>
+    </section>
+    <section id="sec-gc-s1">
+      <h3>S1 How starts respond (the parts relied on)</h3>
+    <pre><code data-lang="ts">// src/lib/sim/world/policy/frame.ts
+export interface PolicyFrame {
+// every field it has today, then:
+oddsStep?: number;
+}
+
+// src/lib/sim/world/rates.ts
+export function oddsStepOf(frame: PolicyFrame): number | undefined;
+
+// src/lib/sim/world/input/market.ts
+export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'): MarketStep[];</code></pre>
+    <dl>
+      <dt><code>oddsStep</code></dt><dd>The cost step in force <code>valueLagMonths</code> before the month's first day. Absent means the frame's own cost step.</dd>
+      <dt><code>oddsStepOf</code></dt><dd>The frame's <code>oddsStep</code>, else its cost step.</dd>
+    </dl>
+    <ul>
+      <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
+      <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
+      <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
+      <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
+      <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
+    </ul>
+    </section>
+    <section id="sec-gc-design">
+      <h3>Global constraints of the design</h3>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+    </section>
+    <section id="sec-gc-local">
+      <h3>Plan-wide rules</h3>
+      <ul>
+        <li>Write only: <code>src/lib/sim/world/input/outlook.ts</code>, <code>input/build.ts</code>, <code>cars/parking.ts</code>, <code>runner/runner.ts</code>, <code>runner/dataset.ts</code>, <code>host.ts</code>, <code>policy/compile.ts</code> (the columns call only), <code>scripts/lib/engine-runner.ts</code>, <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>, and the colocated spec of each (<code>*.spec.ts</code>, <code>*.perf.spec.ts</code>, and the new <code>src/lib/sim/world/host.world.spec.ts</code>). A test that seems to need another file is a question for the controller, not an edit.</li>
+        <li>Verify with <code>npx vitest run &lt;path&gt;</code>, <code>npm run check</code> and <code>npm run lint</code> at the end of each task.</li>
+        <li>Commit per task, Conventional Commits, no assistant attribution of any kind (no trailers, no footers).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li>A malformed <code>world</code> on a message (not an object, an unknown <code>kind</code>, <code>changes</code> not an array, a <code>to</code> that is NaN): <code>bad-request</code> at its path with the timelines in force still filling, never a <code>timeline</code> error that stops them. Pinned in Task 1 (<code>t1-s1</code>) and Task 2 (<code>t2-s1</code>).</li>
+      <li>A custom setting past K2's bounds (more than 24 changes or 12 days, two changes of one <code>what</code> on one day, a part's multiple of 0 or below): rejected at its path, so no message can make a negative price or an unbounded number of steps. Pinned in Task 1 (<code>t1-s1</code>).</li>
+      <li>A dataset built before this package (no <code>outlooks</code>, no market model): an absent world resolves to id <code>none</code>, returns the base input, and a residual change is ignored without a market. Pinned in Task 1 (<code>t1-s5</code>).</li>
+      <li>Edits racing: a world edit superseded before acceptance by one that returns to the world in force is an ordinary edit (no refill from 0), and the last accepted document's world is what runs. Pinned in Task 2 (<code>t2-s1</code>).</li>
+      <li>The memo evicting the outlook in force: applying four other outlooks and then sending the in-force world again must not restart the worlds, because the runner compares resolution keys, not object identity. Pinned in Task 2 (<code>t2-s1</code>).</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files and what each holds after this plan</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/sim/world/input/outlook.ts</code></th><td>Resolve a setting; scale a price step; lay the residual over the fade; apply and memoise.</td><td>1</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/runner/dataset.ts</code></th><td><code>ctx(windowMonths, input?)</code>: a compile context on a given input.</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/runner/runner.ts</code></th><td>The world in force, world edits, <code>bad-request</code> for a world, score statics on the applied input.</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/host.ts</code></th><td>Passes <code>world</code> from both messages, before and after the load.</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/input/build.ts</code></th><td><code>columns</code> on demand, no <code>byStep</code>, lazy later market rates, the <code>builtOf</code> test hook.</td><td>3</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/policy/compile.ts</code></th><td>Each first <code>columns</code> call is its own unit, budget checked between units.</td><td>3</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/cars/parking.ts</code></th><td>Prototypes per view and cost step; a frame's shift at its own cost step.</td><td>4</td></tr>
+        <tr><th scope="row"><code>scripts/lib/engine-runner.ts</code>, <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code></th><td><code>world</code> option, <code>--outlook &lt;id&gt;</code>, the outlook on the first line, exit 2 on an unknown id.</td><td>5</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/input/build.perf.spec.ts</code>, <code>policy/compile.perf.spec.ts</code></th><td>Bytes and build time per step; the slice bound.</td><td>6</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Resolving and applying an outlook</h2>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/input/outlook.ts</code> (over the contracts stub)</li>
+      <li>Test: <code>src/lib/sim/world/input/outlook.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>residualPath(m, asOf, level)</code> and <code>marketLevel(calibration)</code> from <code>input/market.ts</code> (<code>marketLevel</code> at <code>market.ts:19</code>); <code>LeverFormatError(path, message)</code> (<code>src/lib/sim/levers/types.ts:101</code>, message <code>`${path}: ${message}`</code>); <code>canonicalJson</code> (<code>src/lib/sim-page/policy.ts:445</code>, already imported by <code>compile.ts:13</code>); <code>monthFirstDay</code>, <code>monthOfDay</code> (<code>src/lib/sim/world/months.ts:10,20</code>; month 1's first day is <code>asOf + 1</code>); <code>stepAt</code> (<code>src/lib/sim/choice/types.ts:44</code>); <code>PriceStep</code> (<code>choice/types.ts:54</code>); <code>WorldSetting</code>, <code>Calibration.outlooks</code>, <code>ChoiceModel.parts</code> from contracts.</li>
+      <li>Produces (all exported from <code>outlook.ts</code>):
+        <pre><code data-lang="ts">export interface ResolvedOutlook { id: string; days: Day[]; cost: number[][]; value: number[]; residual: (number | null)[] }
+/** The id of the resolution of a calibration with no outlooks. */
+export const NO_OUTLOOK_ID = 'none';
+export function resolveOutlook(cal: Calibration, asOf: Day, world: WorldSetting | undefined): ResolvedOutlook;
+/** `shipped` with each anchor's cost times sum(shares[id][k] * cost[k]) and value times `value`, whole dollars; `aboveTopCostRatio` and `carrying` are the shipped ones. */
+export function scaledPriceStep(shipped: PriceStep, shares: Record&lt;PrototypeId, number[]&gt;, cost: readonly number[], value: number): PriceStep;
+/** `fade` before the first non-null residual day; from it, `today * residual[i]` on `days[i]`, a step equal to the one before it dropped. */
+export function outlookMarketSteps(fade: readonly MarketStep[], today: number, days: readonly Day[], residual: readonly (number | null)[]): MarketStep[];
+export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's calls</strong>
+      (1) <code>resolveOutlook</code> checks the setting's shape and K2's bounds itself (kind, id string, <code>changes</code> array, each <code>what</code>, <code>from</code> a model month's first day after <code>asOf</code>, <code>to</code> finite and in range: 0.25 to 4 for a part or <code>value</code>, 0 to 2 for <code>residual</code>; at most 24 changes on at most 12 days; no two of one <code>what</code> on one day), throwing <code>LeverFormatError</code> at the path rooted at <code>world</code>: the stubbed <code>parseWorldSetting</code> throws until outlook-ui lands, and a bad message must not reach the engine. Custom changes in any order are accepted.
+      (2) The unknown-id message names the ids the dataset has: <code>world.outlook: no outlook nope; the dataset has today-holds</code>. The scripts' exit 2 prints it unchanged (Task 5).
+      (3) No outlooks: id <code>none</code>, <code>days [asOf]</code>, one cost row of 1s (one per part), value <code>[1]</code>, residual <code>[null]</code>. A custom setting's id is <code>custom</code>.
+      (4) Applied prices: the base's price steps through the one in force at <code>asOf</code> are kept as the same objects; one new step per later day of <code>days</code> replaces any base step after <code>asOf</code> (no shipped calibration has one: fixture-0 and the mini calibration each have a single step at <code>asOf</code>).
+      (5) Without a market model the residual is ignored and <code>market</code> is the base's.
+      (6) <code>base</code> is returned when every cost and value multiple is 1 on every day and the market steps equal the base's element-wise (absent and <code>[]</code> alike). With today's <code>residualPath</code> (one step), <code>today-holds</code> therefore returns <code>base</code>, as the contracts test requires.
+      (7) The memo is LRU: a hit becomes newest; a fifth distinct resolution drops the least recently used.</aside>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing resolving tests in <code>outlook.spec.ts</code>. Base: <code>miniInput()</code> (<code>src/lib/sim/world/test/mini.ts:24</code>) with a calibration holding four parts (<code>materials</code>, <code>labour</code>, <code>city-fees</code>, <code>soft-costs</code>, shares <code>[0.49, 0.33, 0.03, 0.15]</code> for every prototype) and <code>outlooks = { default: 'dearer', outlooks: [todayHolds, dearer] }</code>, <code>dearer</code> = materials 0.9 from <code>m(25)</code>, where <code>m(k) = monthFirstDay(asOf, k)</code>.
+        <pre><code data-lang="ts">it('an absent setting is the default outlook', () => {
+  const r = resolveOutlook(cal, asOf, undefined);
+  expect(r).toEqual({ id: 'dearer', days: [asOf, m(25)], cost: [[1, 1, 1, 1], [0.9, 1, 1, 1]], value: [1, 1], residual: [null, null] });
+});
+it('a named id, and today-holds', () => {
+  expect(resolveOutlook(cal, asOf, { kind: 'named', outlook: 'today-holds' })).toEqual({ id: 'today-holds', days: [asOf, asOf + 1], cost: [[1, 1, 1, 1], [1, 1, 1, 1]], value: [1, 1], residual: [null, 1] });
+});
+it('a custom list, in any order', () => {
+  const r = resolveOutlook(cal, asOf, { kind: 'custom', changes: [
+    { what: 'residual', from: m(25), to: 0.5 }, { what: 'value', from: m(13), to: 1.1 }, { what: 'materials', from: m(25), to: 0.9 }] });
+  expect(r.days).toEqual([asOf, m(13), m(25)]);
+  expect(r.value).toEqual([1, 1.1, 1.1]);
+  expect(r.residual).toEqual([null, null, 0.5]);
+  expect(r.cost[2]).toEqual([0.9, 1, 1, 1]);
+});
+it('no outlooks is id none with no change', () => { /* cal without outlooks, one part */
+  expect(resolveOutlook(noOutlooks, asOf, undefined)).toEqual({ id: 'none', days: [asOf], cost: [[1]], value: [1], residual: [null] });
+});
+it.each([
+  [{ kind: 'named', outlook: 'nope' }, 'world.outlook'],
+  [{ kind: 'x' }, 'world.kind'],
+  [{ kind: 'custom', changes: 3 }, 'world.changes'],
+  [custom({ what: 'steel', from: m(13), to: 1 }), 'world.changes[0].what'],
+  [custom({ what: 'value', from: m(13) + 1, to: 1 }), 'world.changes[0].from'],
+  [custom({ what: 'value', from: asOf, to: 1 }), 'world.changes[0].from'],
+  [custom({ what: 'materials', from: m(13), to: 0 }), 'world.changes[0].to'],
+  [custom({ what: 'residual', from: m(13), to: 2.5 }), 'world.changes[0].to'],
+  [custom({ what: 'value', from: m(13), to: NaN }), 'world.changes[0].to'],
+  [custom({ what: 'value', from: m(13), to: 1 }, { what: 'value', from: m(13), to: 2 }), 'world.changes[1]'],
+  [custom(...thirteenDays), 'world.changes']
+])('%j throws at %s', (w, path) => {
+  expect(() => resolveOutlook(cal, asOf, w as WorldSetting)).toThrow(expect.objectContaining({ name: 'LeverFormatError', path }));
+});
+it('an unknown id names the ids the dataset has', () => {
+  expect(() => resolveOutlook(cal, asOf, { kind: 'named', outlook: 'nope' })).toThrow(/today-holds/);
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail (the stub throws "not implemented" or returns identity).
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/input/outlook.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>resolveOutlook</code> and <code>NO_OUTLOOK_ID</code> per §sec-design-resolve and the builder's calls (1) to (3). The part list is <code>cal.choice.parts.parts</code>; for each day and <code>what</code>, the latest change at or before it, else 1 (residual: else null).</li>
+      <li id="t1-s4"><input type="checkbox"> Run the resolving tests and see them pass.</li>
+      <li id="t1-s5"><input type="checkbox"> Write the failing applying tests. The stand-in fade: <code>FADE = [{ from: asOf, logOdds: -1 }, { from: m(37), logOdds: -0.6 }, { from: m(85), logOdds: 0 }]</code> (first step on the dataset date, later ones on model months' first days, the last 0), <code>TODAY = -1</code>.
+        <pre><code data-lang="ts">it('materials at 0.9 gives cost times 0.951; the dataset-date step is the shipped object', () => {
+  const a = applyOutlook(base, custom({ what: 'materials', from: m(13), to: 0.9 }));
+  const [p0, p1] = a.calibration.choice!.prices;
+  expect(p0).toBe(base.calibration.choice!.prices[0]);
+  expect(p1.from).toBe(m(13));
+  for (const id of ['A', 'B', 'C', 'D', 'E'] as const) {
+    const s = p0.value.anchors[id];
+    expect(p1.value.anchors[id].costPerHome).toBe(Math.round(s.costPerHome * 0.951));
+    expect(p1.value.anchors[id].valuePerHome).toBe(s.valuePerHome);
+  }
+  expect(p1.value.carrying).toBe(p0.value.carrying);
+  expect(p1.value.aboveTopCostRatio).toBe(p0.value.aboveTopCostRatio);
+});
+it("the value's multiple reaches every anchor's value", () => { /* value 1.2: each valuePerHome === Math.round(x * 1.2), costs unchanged */ });
+it('returns base for an absent setting with no change, every multiple 1, and today-holds', () => {
+  expect(applyOutlook(plain, undefined)).toBe(plain);            // plain: default today-holds
+  expect(applyOutlook(plain, custom({ what: 'materials', from: m(13), to: 1 }))).toBe(plain);
+  expect(applyOutlook(plain, { kind: 'named', outlook: 'today-holds' })).toBe(plain);
+  expect(applyOutlook(noOutlooksInput, undefined)).toBe(noOutlooksInput);
+});
+it('mutates nothing and shares every other key', () => {
+  const before = structuredClone(base.calibration);
+  const a = applyOutlook(base, dearerWorld);
+  expect(base.calibration).toEqual(before);
+  expect(a).not.toBe(base);
+  expect(a.calibration).not.toBe(base.calibration);
+  expect(a.calibration.heightTime).toBe(base.calibration.heightTime);
+  expect(a.calibration.choice!.parts).toBe(base.calibration.choice!.parts);
+  expect(a.parcels).toBe(base.parcels);
+  expect(a.options).toBe(base.options);
+  expect(a.projects).toBe(base.projects);
+});
+it('is memoised by base and canonical resolution, four entries, least recent dropped', () => {
+  const w = [1.1, 1.2, 1.3, 1.4, 1.5].map((to) => custom({ what: 'value', from: m(13), to }));
+  const first = applyOutlook(base, w[0]);
+  expect(applyOutlook(base, { kind: 'custom', changes: [{ to: 1.1, from: m(13), what: 'value' }] })).toBe(first);
+  for (const x of w.slice(1)) applyOutlook(base, x);
+  expect(applyOutlook(base, w[0])).not.toBe(first);
+  expect(applyOutlook(base, w[4])).toBe(applyOutlook(base, w[4]));
+});
+describe('outlookMarketSteps', () => {
+  it('no residual change gives the fade', () => {
+    const s = outlookMarketSteps(FADE, TODAY, [asOf, m(13)], [null, null]);
+    expect(s).toEqual(FADE);
+    expect(s).not.toBe(FADE);
+  });
+  it('a change to 1 in month 1 gives one held level', () => {
+    expect(outlookMarketSteps(FADE, TODAY, [asOf, asOf + 1], [null, 1])).toEqual([{ from: asOf, logOdds: -1 }]);
+  });
+  it("a change to 0.5 in year 5 gives the fade before it and half of today's level from it", () => {
+    expect(outlookMarketSteps(FADE, TODAY, [asOf, m(61)], [null, 0.5])).toEqual([
+      { from: asOf, logOdds: -1 }, { from: m(37), logOdds: -0.6 }, { from: m(61), logOdds: -0.5 }]);
+  });
+});
+it('the applied market is the residual laid over residualPath', () => {
+  // base with a market model (miniMarket()): applied.market equals
+  // outlookMarketSteps(residualPath(m, asOf, marketLevel(cal)), m.today[marketLevel(cal)], r.days, r.residual)
+});
+it('without a market model a residual change leaves market as it was', () => { /* expect(a.market).toEqual(base.market ?? []) or toBe base when nothing else changes */ });</code></pre>
+      </li>
+      <li id="t1-s6"><input type="checkbox"> Run them and see them fail.</li>
+      <li id="t1-s7"><input type="checkbox"> Implement <code>scaledPriceStep</code>, <code>outlookMarketSteps</code> and <code>applyOutlook</code> per §sec-design-apply and builder's calls (4) to (7). The applied input is <code>{ ...base, calibration: { ...base.calibration, choice: { ...choice, prices } }, market }</code> (omit <code>market</code> when the base had none and the result is empty). The memo is <code>WeakMap&lt;SimInput, Map&lt;string, SimInput&gt;&gt;</code> keyed by <code>canonicalJson(resolved)</code>. No <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>.</li>
+      <li id="t1-s8"><input type="checkbox"> Run the file, the market and build specs, and the checks; all pass.
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/input/
+npm run check &amp;&amp; npm run lint</code></pre>
+      </li>
+      <li id="t1-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/input/outlook.ts src/lib/sim/world/input/outlook.spec.ts
+git commit -m "feat(sim): resolve and apply a world setting to the engine input"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The worker carries the world setting</h2>
+    <p>Delivers row K3</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/runner/dataset.ts</code> (<code>ctx</code>, <code>dataset.ts:110,204-209</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/runner/runner.ts</code> (<code>Runner.open</code>/<code>setPolicy</code> at <code>:121-133</code>, <code>EditDoc</code> <code>:247</code>, <code>editOf</code> <code>:503</code>, <code>accept</code> <code>:592</code>, <code>replace</code> <code>:626</code>, <code>afterSlice</code>'s <code>scoreStaticsOf(ds.loaded.fzp, …)</code> <code>:777</code>, <code>open</code>/<code>setPolicy</code>/<code>start</code> <code>:1218-1300</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/host.ts</code> (<code>Opening</code> <code>:93</code>, <code>openTimeline</code> <code>:181</code>, <code>loaded</code> <code>:294</code>, <code>setPolicy</code> <code>:300-317</code>)</li>
+      <li>Test: <code>src/lib/sim/world/runner/dataset.spec.ts</code>, new <code>src/lib/sim/world/host.world.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>resolveOutlook</code>, <code>applyOutlook</code>; contracts' <code>OpenTimelineRequest.world</code>, <code>SetPolicyRequest.world</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// runner/dataset.ts, Dataset
+ctx(windowMonths: number, input?: SimInput): CompileCtx; // input defaults to loaded.fzp
+// runner/runner.ts, Runner
+open(rev: Rev, policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, months: number, edited?: boolean, world?: WorldSetting): void;
+setPolicy(rev: Rev, policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting): void;
+// RunnerInternals gains
+outlook: string | null; // the resolved id in force; null before an open resolves
+// runner-local
+interface WorldInForce { key: string; id: string; input: SimInput } // key = canonicalJson(resolveOutlook(...))</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's calls</strong>
+      (1) <code>EditDoc</code> carries its <code>WorldInForce</code>, so a superseded or kept document taken up again compiles on its own world; <code>editOf</code> compiles on <code>ds.ctx(months, doc.world.input)</code> and recompiles the comparison when <code>broken</code>, the key differs from the one in force, or <code>compKey</code> differs (D4).
+      (2) <code>accept</code> sets <code>fresh = broken || ed.doc.world.key !== inForce.key</code>, so <code>replace</code> restores from month 1 (<code>runner.ts:640</code>) and <code>settle</code> posts <code>refill</code> from <code>firstAfter(final, 0) = 0</code>; then the world in force and <code>ctx</code> become the edit's.
+      (3) The world <code>Statics</code> object stays <code>ds.statics</code>: <code>staticsOf</code> reads only <code>asOf</code>, <code>parcels.id</code>, <code>projects</code> and <code>districtMaxStories</code> (<code>statics.ts:19-25</code>), which <code>applyOutlook</code> shares with the base, and the ensembles and the skip and entity memos are keyed on it. A test pins the equality. Score statics (<code>scoreStaticsOf</code>, which reads <code>input.finance</code>) are built from the applied input.
+      (4) A world that does not resolve posts <code>{ type: 'error', rev, code: 'bad-request', message: String(e) }</code> (so "LeverFormatError: world.outlook: …"), on <code>setPolicy</code> exactly as <code>editOf</code>'s immediate rejection does (pending edit left pending, timelines in use keep filling), on <code>open</code> as a rejected open document (<code>start</code>'s <code>fail</code>, a later <code>setPolicy</code> opens).
+      (5) Resolution happens before <code>editOf</code>, inside its <code>try</code> (<code>runner.ts:1283</code>).</aside>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests. In <code>dataset.spec.ts</code>: <code>ds.ctx(12).input</code> is <code>ds.loaded.fzp</code>; <code>ds.ctx(12, x).input</code> is <code>x</code>; <code>staticsOf(applyOutlook(base, W))</code> equals <code>staticsOf(base)</code>. In <code>host.world.spec.ts</code>, with the fixture loaded as <code>host.edit.spec.ts</code> loads it (<code>datasetFetch</code>, <code>fakeClock</code> from <code>runner/test/harness.ts</code>; <code>loadDataset</code> with a <code>load</code> seam, <code>dataset.ts:62</code>, that adds to the calibration a second named outlook <code>dearer</code>: <code>soft-costs</code> 1.5 from <code>m(13)</code>), driving <code>createRunner</code> and recording posts:
+        <ul>
+          <li><code>a changed world is one compiled and one refill from 0</code>: open with no world, step until some months are <code>filled</code>; <code>setPolicy(2, doc, lots, dearer)</code>; run to quiet; at rev 2 exactly one <code>compiled</code> and one <code>refill</code>, <code>from === 0</code>; every frame of both sides' timelines has <code>frame.calibration === applyOutlook(ds.loaded.fzp, dearer).calibration</code>; <code>internals().outlook === 'dearer'</code>.</li>
+          <li><code>an unchanged world is an ordinary edit</code>: then <code>setPolicy(3, doc, lots, dearer)</code> gives a <code>refill</code> at rev 3 with <code>from &gt; 0</code>.</li>
+          <li><code>a bad world is bad-request and the timelines keep filling</code>: <code>setPolicy(4, doc, lots, { kind: 'named', outlook: 'nope' })</code> posts <code>{ rev: 4, code: 'bad-request' }</code> whose message matches <code>/world\.outlook/</code> and contains <code>nope</code>; later <code>filled</code> posts carry rev 3; <code>internals().outlook</code> stays <code>'dearer'</code>. The same with <code>{ kind: 'custom', changes: [{ what: 'value', from: m(13), to: NaN }] }</code>.</li>
+          <li><code>no world after a named one is the default</code>: open with <code>dearer</code>, then <code>setPolicy(2, doc, lots)</code>: one <code>compiled</code> and one <code>refill</code> from 0, both sides' frames have <code>frame.calibration === ds.loaded.fzp.calibration</code>.</li>
+          <li><code>both sides compile on the applied input</code>: with a zoning policy in force and <code>dearer</code>, <code>runner.ensembles().comp!.timeline.frameAt(m).view.pre.choice.m === applied.calibration.choice</code> for months on both sides of <code>m(13)</code>.</li>
+          <li><code>two outlooks in one worker give each its own results</code>: open on <code>dearer</code>, fill; <code>setPolicy</code> to no world, fill; collect each view (<code>viewOf</code> of the chunk log, as <code>host.edit.spec.ts</code> does); each equals the view of a fresh runner opened on that world alone.</li>
+          <li>Review Focus 4: <code>setPolicy(2, doc, lots, dearer)</code> then at once <code>setPolicy(3, doc, lots)</code> (back to the world in force): no <code>refill</code> with <code>from === 0</code> at rev 3, frames on the base calibration.</li>
+          <li>Review Focus 5: open on <code>dearer</code>; call <code>applyOutlook(ds.loaded.fzp, w)</code> for four other custom worlds (evicting it from the memo); <code>setPolicy(2, doc, lots, dearer)</code> posts no <code>refill</code> from 0.</li>
+          <li>Host: <code>openTimeline</code> with <code>world</code> and a <code>setPolicy</code> before the load with none: the runner opens on the default (<code>internals().outlook === 'today-holds'</code>).</li>
+        </ul>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/runner/dataset.spec.ts src/lib/sim/world/host.world.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>Dataset.ctx(windowMonths, input?)</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> Implement the runner's world per §sec-design-worker and the builder's calls; update the header comment's edit rules (rules 12 to 17) with one sentence on a world edit.</li>
+      <li id="t2-s5"><input type="checkbox"> Pass <code>req.world</code> in <code>host.ts</code>: <code>Opening.world</code>, set by <code>openTimeline</code>, replaced (absent included) by a <code>setPolicy</code> before the load; <code>runner.open(o.rev, o.policy, o.lots, o.months, o.edited, o.world)</code> and <code>runner.setPolicy(rev, req.policy, req.lots, req.world)</code>.</li>
+      <li id="t2-s6"><input type="checkbox"> Run the new tests and the existing host, runner and client suites unchanged; all pass.
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/host src/lib/sim/world/runner src/lib/sim/timeline-client
+npm run check &amp;&amp; npm run lint</code></pre>
+      </li>
+      <li id="t2-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/runner/dataset.ts src/lib/sim/world/runner/dataset.spec.ts src/lib/sim/world/runner/runner.ts src/lib/sim/world/host.ts src/lib/sim/world/host.world.spec.ts
+git commit -m "feat(sim): carry the world setting on the worker's messages"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Step columns on demand</h2>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/input/build.ts</code> (<code>Precompute</code> <code>:120-183</code>, <code>precomputeOf</code> <code>:352-505</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/policy/compile.ts</code> (the columns call in <code>advance</code>, <code>:332-344</code>, only)</li>
+      <li>Test: <code>src/lib/sim/world/input/build.spec.ts</code>, <code>src/lib/sim/world/policy/compile.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>applyOutlook</code> (to make a five-step input); contracts' <code>columns(step)</code> and the compiler's call of it.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// build.ts: Precompute loses byStep; stepLog1mh and segments become getters computed on first read
+columns(step: number): ChoiceStepColumns; // built on the first call for that step, then kept
+/** Test and cost-report hook: the steps whose columns exist, ascending, and whether stepLog1mh exists. */
+export function builtOf(pre: Precompute): { steps: number[]; marketRates: boolean };</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's calls</strong>
+      (1) Today <code>precomputeOf</code> builds every step's columns (<code>build.ts:361-423</code>) and, through <code>segmentsOf</code> (<code>:476</code>, <code>:535</code>), every (cost step, market step) rate array, and every later market step's <code>stepLog1mh</code> (<code>:386</code>, <code>:427-429</code>). Only the specs read <code>hazard</code>, <code>log1mh</code>, <code>stepLog1mh</code>, <code>stepRates</code>, <code>segments</code>, <code>skipAbove</code> and <code>candidates</code>; the engine reads <code>choice</code>, <code>choiceStep</code>, <code>logit</code> and the columns (<code>rates.ts:26</code>, <code>parking.ts:63-64</code>, <code>funding/clocks.ts:130</code>, <code>world.ts:368</code>). So <code>stepLog1mh</code> and <code>segments</code> become lazy getters (same values), and <code>skipAbove</code> reads them on first call.
+      (2) Candidates without later columns: a row is a candidate when hostable and (today's test at the dataset-date step under the step in force; or a later market step's rate at that step is below 0, checked per row as a scalar, no array kept; or the input has a later cost step and the row gains at the dataset-date step) or it is in a regime. With one cost step this is exactly today's set; with more it is the superset §sec-design-columns allows.
+      (3) A later step's build is silent: the non-finite-feature warning stays the dataset-date step's, as today (<code>build.spec.ts:490-509</code>).
+      (4) In the compiler, each first <code>columns(step)</code> call for a (precompute, step) is one pass of <code>advance</code> returning true, tracked in a compile-local <code>WeakMap&lt;Precompute, Set&lt;number&gt;&gt;</code>, so <code>step</code>'s budget check (<code>compile.ts:375-381</code>) runs between it and the assembly. If contracts already does exactly this, the compile change is none and only the test is added.</aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests. Five-step input: <code>applyOutlook(base, custom(...[13, 25, 37, 49].map((k, i) =&gt; ({ what: 'soft-costs', from: m(k), to: 1 + 0.1 * (i + 1) }))))</code>.
+        <pre><code data-lang="ts">// build.spec.ts
+it('builds one step before any frame is read', () => {
+  const pre = precomputeOf(five);
+  expect(builtOf(pre)).toEqual({ steps: [0], marketRates: false });
+  expect(pre.choice.from).toHaveLength(5);
+});
+it("a later step's columns are the expectations and logits at that step", () => {
+  const s = precomputeOf(five).columns(4);
+  // per hostable row: gains, best, expHomes, expStories as expectations(ctx, 4, …) gives, and
+  // logit === initiationLogit(model, featuresAt(five, i, 4)) where finite (the existing
+  // "later cost step" test's pattern)
+  expect(builtOf(precomputeOf(five)).steps).toEqual([0, 4]);
+});
+it('stepLog1mh is built on its first read, with the values it had', () => { /* three market steps; builtOf(pre).marketRates false until pre.stepLog1mh is read */ });
+it('candidates with one cost step are what they were; with five, every gaining hostable row', () => {});
+// compile.spec.ts
+it('the fifth step is built only when a frame in its span is assembled, one unit per call', () => {
+  const c = compileTimeline(doc, {}, { ...miniCompileCtx({ windowMonths: 60 }), input: five }, 'plan');
+  let pre: Precompute | null = null;
+  while (!c.step(0)) {
+    const t = safeResult(c);
+    if (t === null) continue;
+    pre ??= t.frameAt(1).view.pre;
+    const ready = t.readyThrough();
+    expect(builtOf(pre).steps.includes(4)).toBe(ready &gt;= 49);
+  }
+  // and across step(0) calls, readyThrough() and builtOf(pre).steps.length never both grow in one call
+});</code></pre>
+        Rewrite the existing <code>byStep</code> reads in <code>build.spec.ts</code> (<code>:409-435</code>, <code>:470-480</code>) to <code>columns(k)</code>, and <code>expect(pre.byStep).toHaveLength(n)</code> to <code>expect(pre.choice.from).toHaveLength(n)</code>, with the same values.
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/input/build.spec.ts src/lib/sim/world/policy/compile.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>columns</code> on demand, the lazy getters, the candidate rule and <code>builtOf</code> in <code>build.ts</code>; one function builds one step's columns over every row (the loop body of <code>build.ts:396-423</code> for one <code>c</code>), used by <code>precomputeOf</code> for the dataset-date step and by <code>columns</code> for the rest. Remove <code>byStep</code> from <code>Precompute</code> and from <code>ChoiceStepColumns</code>' doc comment.</li>
+      <li id="t3-s4"><input type="checkbox"> Adjust the compiler's columns call per builder's call (4).</li>
+      <li id="t3-s5"><input type="checkbox"> Run the world suite unchanged apart from the rewritten reads, and the checks.
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world
+npm run check &amp;&amp; npm run lint</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/input/build.ts src/lib/sim/world/input/build.spec.ts src/lib/sim/world/policy/compile.ts src/lib/sim/world/policy/compile.spec.ts
+git commit -m "perf(sim): build a cost step's choice columns when a frame first reads it"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Parking and affordable homes at a later step</h2>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/cars/parking.ts</code> (<code>protosOf</code> <code>:57-87</code>, <code>topPrototype</code> <code>:90</code>, <code>lotShift</code> <code>:111</code>, <code>derive</code> <code>:351-382</code>)</li>
+      <li>Test: <code>src/lib/sim/world/cars/parking.spec.ts</code>, <code>src/lib/sim/world/input/outlook.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>applyOutlook</code>; Task 3's <code>columns</code>; contracts' <code>costMultiple</code> (set by <code>optionPrototype</code>) and the affordable formula in <code>costPerHome</code>/<code>uncoveredPerHome</code> (<code>src/lib/sim/finance/prototypes.ts:149-160</code>); <code>sizedPrototype(choice, btype, stories, homes, cstep)</code> (<code>src/lib/sim/world/funding/line-price.ts:20</code>); <code>AFFORDABLE</code> (<code>prototypes.ts:125</code>: 954,127 and 92,602).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export function topPrototype(view: ZoningView, lot: number, step?: number): Prototype | null; // step absent: view.pre.choiceStep
+export function lotShift(view: ZoningView, lot: number, deltaSpaces: number, cost: ParkingCosts, slope: number, step?: number): number;</code></pre>
+        A derived parking frame prices each lot's shift at <code>frame.choiceStep ?? frame.view.pre.choiceStep</code>; the prototype memo is per view, then per step.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. <code>doubled = applyOutlook(miniInput(), custom({ what: 'soft-costs', from: m(13), to: 2 }))</code>; <code>view = { parcels: doubled.parcels, pre: precomputeOf(doubled) }</code>.
+        <pre><code data-lang="ts">// parking.spec.ts
+it('parking at a later step differs when its costs differ', () => {
+  const lot = placed(view)[0];
+  expect(topPrototype(view, lot, 1)!.costPerHome).not.toBe(topPrototype(view, lot, 0)!.costPerHome);
+  expect(lotShift(view, lot, 0.25, COSTS, slope, 1)).not.toBe(lotShift(view, lot, 0.25, COSTS, slope, 0));
+  expect(lotShift(view, lot, 0.25, COSTS, slope)).toBe(lotShift(view, lot, 0.25, COSTS, slope, 0));
+});
+it("a frame in the later step's span prices its shift at that step", () => {
+  // parkingTimeline over a compile of `doubled`; for a month k ≥ 13 with an entry in force:
+  // frameAt(k).parking!.shift(lot) === lotShift(f.view, lot, delta[z], COSTS, slopeOf(f), f.choiceStep)
+});
+// outlook.spec.ts
+it('an affordable home priced at a step with every cost doubled', () => {
+  const ctx = choiceCtxFor(doubled);
+  const p = sizedPrototype(ctx, btype, stories, homes, 1); // an option of a gaining lot
+  expect(p.costMultiple).toBe(2);
+  expect(costPerHome('affordable', p)).toBe(954_127 * 2);
+  expect(uncoveredPerHome('affordable', p)).toBe(954_127 * 2 - 92_602);
+  expect(sizedPrototype(choiceCtxFor(miniInput()), btype, stories, homes, 0).costMultiple).toBeUndefined();
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/cars/parking.spec.ts src/lib/sim/world/input/outlook.spec.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement the per-step prototypes in <code>parking.ts</code>: <code>protosOf(view, step)</code> prices at <code>stepAt(choice.m.prices, choice.from[step])</code> with <code>view.pre.columns(step).best</code>; <code>derive</code> passes the frame's cost step; the zone key (<code>:372-376</code>) and table cache (<code>:332-345</code>) already key on the prototype list, which is now per step. If the affordable test fails, the gap is in contracts' formula: stop and report it, do not edit <code>prototypes.ts</code>.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the cars and world suites (property spec included) and the checks; all pass.
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/cars src/lib/sim/world/input
+npm run check &amp;&amp; npm run lint</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/cars/parking.ts src/lib/sim/world/cars/parking.spec.ts src/lib/sim/world/input/outlook.spec.ts
+git commit -m "feat(sim): price parking at the frame's cost step"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Scripts take an outlook</h2>
+    <ul>
+      <li>Modify: <code>scripts/lib/engine-runner.ts</code> (<code>Engine</code> <code>:42</code>, <code>openEngine</code> <code>:210-428</code>)</li>
+      <li>Modify: <code>scripts/reach-check.ts</code> (<code>USAGE</code> <code>:47</code>, <code>reportLines</code> <code>:130</code>, <code>parseCheckArgs</code> <code>:192</code>, <code>main</code> <code>:224</code>)</li>
+      <li>Modify: <code>scripts/cap-measure.ts</code> (<code>capLines</code> <code>:119</code>, <code>USAGE</code> <code>:224</code>, <code>main</code> <code>:227</code>)</li>
+      <li>Test: <code>scripts/lib/engine-runner.spec.ts</code>, <code>scripts/reach-check.spec.ts</code>, <code>scripts/cap-measure.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>resolveOutlook</code>; Task 2's worker; contracts' <code>openWorlds(dir, { warn, world })</code> (use the option name contracts gives the world setting).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// engine-runner.ts
+export interface Engine { /* as today, then: */ outlook: string } // the resolved id the engine runs
+export async function openEngine(src: DataSource, opts?: { /* as today, then: */ world?: WorldSetting }): Promise&lt;Engine&gt;;
+// reach-check.ts
+export function parseCheckArgs(argv: string[]): { src: DataSource; amount?: number; cars: CarsSwitch; outlook?: string } | { error: string };
+export function reportLines(datasetVersion: string, amount: number, end: Day, rep: Report, outlook?: string): string[];
+// cap-measure.ts
+export function capLines(datasetVersion: string, rows: readonly CapRow[], years?: { 168: string; 479: string }, outlook?: string): string[];</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's calls</strong>
+      (1) The outlook goes on the existing first line, so line positions do not move: <code>Dataset &lt;v&gt;, outlook &lt;id&gt;</code> (reach-check) and <code>Dataset &lt;v&gt;, outlook &lt;id&gt;; old figures from dataset &lt;old&gt;</code> (cap-measure); without the <code>outlook</code> argument the line is today's. <code>--json</code> output gains an <code>outlook</code> key first.
+      (2) <code>openEngine</code> resolves <code>opts.world</code> right after its own load (<code>engine-runner.ts:229-240</code>) and before the host exists, so an unknown id rejects with the resolver's message (which names the ids) and the scripts' existing catch prints it and returns 2. It sends <code>world</code> on <code>openTimeline</code> and on every <code>setPolicy</code> (an absent one means the default), leaving the key out when <code>opts.world</code> is absent.
+      (3) <code>cap-measure</code> accepts <code>&lt;datasetDir&gt; [--json] [--outlook &lt;id&gt;]</code>; it prints <code>resolveOutlook(worlds.cal, worlds.asOf, world).id</code>.</aside>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <ul>
+          <li><code>engine-runner.spec.ts</code>: with the <code>createHost</code> seam recording requests, <code>openEngine({ dir: FIXTURE }, { world: W })</code> sends <code>world: W</code> on <code>openTimeline</code> and on the <code>setPolicy</code> of a <code>view(doc)</code>, and no <code>world</code> key without it; <code>engine.outlook</code> is <code>'custom'</code> with <code>W</code> and <code>'today-holds'</code> without; <code>{ kind: 'named', outlook: 'nope' }</code> rejects with a message matching <code>/world\.outlook.*today-holds/</code> and no request sent. On the fixture with <code>W</code> (a soft-costs change) and a doc with a policy in force: for every <code>i</code>, <code>v.planEffect[i].completedNetNew === v.rows[i].completedNetNew - law.rows[i].completedNetNew</code>, <code>law = await e.view(DEFAULT_POLICY4)</code> on the same engine.</li>
+          <li><code>reach-check.spec.ts</code>: <code>parseCheckArgs([FIXTURE, '--outlook', 'today-holds'])</code> gives <code>outlook: 'today-holds'</code>; <code>--outlook</code> with no value is exit 2 with one line. Stubs gain <code>outlook: 'today-holds'</code>; the exact-output test's first line becomes <code>'Dataset test-1, outlook today-holds'</code> and the fixture test's <code>out[0]</code> becomes <code>'Dataset fixture-0, outlook today-holds'</code>. On the fixture, <code>main([FIXTURE, '--amount', '1', '--outlook', 'today-holds'])</code> and <code>main([FIXTURE, '--amount', '1'])</code> give the same exit code and the same lines but the fill line; <code>--outlook nope</code> is exit 2 with one err line containing <code>today-holds</code> and no out line.</li>
+          <li><code>cap-measure.spec.ts</code>: <code>capLines('v', rows, years, 'today-holds')[0] === 'Dataset v, outlook today-holds; old figures from dataset ' + OLD_DATASET</code>; <code>main([FIXTURE, '--outlook', 'nope'])</code> is 2 with the ids in its err line.</li>
+        </ul>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run scripts/lib/engine-runner.spec.ts scripts/reach-check.spec.ts scripts/cap-measure.spec.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement the three scripts per the interfaces and builder's calls; USAGE strings gain <code>[--outlook &lt;id&gt;]</code>.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the specs and the real commands on the fixture.
+        <pre><code data-lang="sh">npx vitest run scripts/
+npx tsx scripts/reach-check.ts e2e/fixtures/data/fixture-0 --outlook today-holds   # first line names the outlook; exit as without the flag
+npx tsx scripts/reach-check.ts e2e/fixtures/data/fixture-0 --outlook nope; echo $?   # 2
+npm run check &amp;&amp; npm run lint</code></pre>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/lib/engine-runner.ts scripts/lib/engine-runner.spec.ts scripts/reach-check.ts scripts/reach-check.spec.ts scripts/cap-measure.ts scripts/cap-measure.spec.ts
+git commit -m "feat(scripts): run reach-check and cap-measure on a named outlook"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The cost of a step</h2>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/input/build.perf.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/policy/compile.perf.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>builtOf</code> and <code>columns</code> (Task 3), <code>applyOutlook</code> (Task 1), the bench city (<code>synthCity</code>, <code>benchMarket</code> as <code>compile.perf.spec.ts:20-27</code> use them), <code>drive</code> (<code>compile.perf.spec.ts:62</code>).</li>
+      <li>Produces: two perf cases in project <code>perf</code> (<code>vite.config.ts:11</code>), never in signoff.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write <code>build.perf.spec.ts</code>: on the bench city's input made five-step by <code>applyOutlook</code>, time <code>columns(4)</code> (median of 5 fresh inputs), log <code>bytes per lot per step</code> as the sum of <code>BYTES_PER_ELEMENT</code> over <code>ChoiceStepColumns</code>' arrays (25 with today's columns: three <code>Float32Array</code>, one <code>Uint8Array</code>, one <code>Int32Array</code>, one <code>Float64Array</code>) and the build time; assert <code>builtOf(pre).steps</code> grows by one.</li>
+      <li id="t6-s2"><input type="checkbox"> Add to <code>compile.perf.spec.ts</code> the slice bound of §sec-design-cost: drive the same edit on the one-step bench input and on its five-step applied input; assert <code>max(slices five) &lt;= max(slices one) + columnsMs + SLICE_MS / 4</code> (the slack absorbs timer noise; <code>columnsMs</code> from the same run's measured build), and log both maxima.</li>
+      <li id="t6-s3"><input type="checkbox"> Run them on this machine and keep the logged numbers in a scratch file outside the repo for the task report; call them ballpark unless the machine was quiet, branch and <code>main</code> one after the other.
+        <pre><code data-lang="sh">npx vitest run --project perf src/lib/sim/world/input/build.perf.spec.ts src/lib/sim/world/policy/compile.perf.spec.ts | tee /Users/mindlace/.claude/jobs/bf9e033d/tmp/outlook-engine-cost.txt</code></pre>
+      </li>
+      <li id="t6-s4"><input type="checkbox"> Run <code>npm run check</code> and <code>npm run lint</code>, then commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/input/build.perf.spec.ts src/lib/sim/world/policy/compile.perf.spec.ts
+git commit -m "test(sim): measure a cost step's columns and the compile slice bound"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>
