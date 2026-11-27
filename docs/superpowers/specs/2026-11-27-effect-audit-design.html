@@ -20,7 +20,7 @@
     <p>The rows below and their contracts are copied from the design as they stand there.</p>
     <ul>
       <li>Produces: A1.</li>
-      <li>Builds against the contracts of: K3.</li>
+      <li>Builds against the contracts of: K3, S1.</li>
       <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
     </ul>
     <table id="tbl-interfaces">
@@ -31,6 +31,7 @@
       <tbody>
         <tr><th scope="row">A1</th><td><code>effect-audit</code></td><td>Decomposition choice</td><td>Per-lot classes, flags and the verdict list.</td><td><a href="#sec-if-a1">A1</a></td></tr>
         <tr><th scope="row">K3</th><td><code>outlook-engine</code></td><td>Decomposition choice</td><td>Applying a world setting to the engine's input and the worker's messages.</td><td><a href="#sec-if-k3">K3</a></td></tr>
+        <tr><th scope="row">S1</th><td><code>start-response</code></td><td>Model commitment</td><td>The value-over-cost start term, its lag, the fading residual and the slope.</td><td><a href="#sec-if-s1">S1</a></td></tr>
       </tbody>
     </table>
   <section id="sec-if-a1">
@@ -188,7 +189,150 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
       <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
+    </ul>
+  </section>
+  <section id="sec-if-s1">
+    <h3>S1 How starts respond</h3>
+    <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export type FeatureId =
+| 'potentialRatio'
+| 'existingUnits'
+| 'lotAreaM2'
+| 'yearBuilt'
+| 'storiesGap'
+| 'improvementShare'
+| 'rentControlLikely'
+| 'landUseClass'
+| 'choiceMargin'
+| 'valueOverCost';
+
+export interface KeptFall {
+feature: FeatureId;
+atBin: number;
+fall: number;
+standardError: number;
+}
+
+export interface InitiationModel {
+kind: 'logit-monthly';
+intercept: number;
+terms: { feature: FeatureId; bins: number[]; coef: number[] }[];
+valueLagMonths: 0 | 12 | 24;
+keptFalls: KeptFall[];
+provenance: Provenance;
+}
+
+export interface MarketPersistence {
+yearly: number;
+standardError: number;
+years: number;
+provenance: Provenance;
+}
+
+export interface MarketModel {
+// today and crossCheck as they are, then:
+persistence: MarketPersistence;
+slope: {
+  perCostShare: number;
+  provenance: Provenance;
+  crossChecks: {
+    costCoefficient: number;
+    priceCoefficient: number;
+    fromResidual: number;
+    provenance: Provenance;
+  };
+};
+}
+
+// src/lib/sim/choice/choose.ts
+export function choiceFeatures(
+ctx: ChoiceCtx,
+step: number,
+lot: number,
+n: number,
+cap: number | null,
+existing: number,
+existingStories: number
+): { potentialRatio: number; storiesGap: number; choiceMargin: number; valueOverCost: number };
+
+// pipeline/lib/fzp-cal/initiation.ts
+export interface StartResponseInput {
+panel: PanelSource;
+panelOptions: OptionTable;
+choice: ChoiceModel;
+heightTime: HeightTimeModel;
+events: InitiationEvents;
+fzp(ctx: ChoiceCtx): FzpApplication;
+pricesOfYear(year: number): PriceStep;
+shipYear: number;
+cal: CalProfile;
+context: InitiationContext;
+}
+
+export interface StartResponseFit {
+model: InitiationModel;
+report: InitiationReport;
+panel: PanelResult;
+filled: PanelSource;
+ctx: ChoiceCtx;
+}
+
+export function fitStartResponse(x: StartResponseInput): Promise&lt;StartResponseFit&gt;;
+
+// pipeline/lib/fzp-cal/market.ts
+export interface MarketInput {
+// every field it has today, then:
+startResponse: StartResponseFit;
+}
+
+// pipeline/lib/fzp-cal/panel.ts
+export function withChoiceFeatures(
+src: PanelSource,
+ctx: ChoiceCtx,
+stepOfYear: (rollYear: number) =&gt; number
+): PanelSource;
+
+// src/lib/sim/world/policy/frame.ts
+export interface PolicyFrame {
+// every field it has today, then:
+oddsStep?: number;
+}
+
+// src/lib/sim/world/rates.ts
+export function oddsStepOf(frame: PolicyFrame): number | undefined;
+
+// src/lib/sim/world/input/market.ts
+export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'): MarketStep[];</code></pre>
+    <dl>
+      <dt><code>valueOverCost</code></dt><dd>The lot's location value over the least cost-with-carrying per value among its allowed options that gain a home, at the step. Above 1 is above break-even. 0 when no option gains.</dd>
+      <dt><code>valueLagMonths</code></dt><dd>How far back the start odds read prices.</dd>
+      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as a feature rises and the records support it at two standard errors.</dd>
+      <dt><code>persistence.yearly</code></dt><dd>The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</dd>
+      <dt><code>fromResidual</code></dt><dd>Minus today's private residual over the typical uncovered share. Reported, never applied.</dd>
+      <dt><code>stepOfYear</code></dt><dd>The price step of the panel's choice context a roll year's features are computed at.</dd>
+      <dt><code>fitStartResponse</code></dt><dd>Everything from the panel's choice features to the shipped start model: the calibration step calls it once.</dd>
+      <dt><code>pricesOfYear</code></dt><dd>The shipped price step scaled to a year's value and cost.</dd>
+      <dt><code>filled</code>, <code>ctx</code></dt><dd>The panel with the shipped fit's choice features, and the choice context they were computed on, for the fits that read them afterwards.</dd>
+      <dt><code>oddsStep</code></dt><dd>The cost step in force <code>valueLagMonths</code> before the month's first day. Absent means the frame's own cost step.</dd>
+      <dt><code>oddsStepOf</code></dt><dd>The frame's <code>oddsStep</code>, else its cost step.</dd>
+    </dl>
+    <ul>
+      <li>The calibration fits no <code>choiceMargin</code> term. The engine still computes the feature, so a dataset built before this package runs.</li>
+      <li>The per-step columns hold <code>valueOverCost</code>.</li>
+      <li><code>marketModel</code> computes <code>persistence</code> and the slope from its input, which carries the start-response fit.</li>
+      <li>The panel computes a roll year's choice features at that year's prices less the lag. A year outside an index takes its nearest covered year.</li>
+      <li>The calibration fits at each lag and ships the fit with the highest likelihood. The report prints all three.</li>
+      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
+      <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
+      <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
+      <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
+      <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
+      <li>A slope of 0 or less is a calibration error naming the fit.</li>
+      <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
+      <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
+      <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>
     </ul>
   </section>
   </section>
@@ -199,7 +343,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
     <section id="sec-design-runs">
       <h3>The runs</h3>
       <ul>
-        <li>The script loads the dataset as the record check does, and builds each document's world as the record check builds current law's, on the input <code>applyOutlook</code> gives for an absent setting: the dataset's default outlook.</li>
+        <li>The script builds each document's world with the record check's <code>openWorlds</code>, passing the document and no world setting, so each runs on the dataset's default outlook.</li>
         <li>It steps, over the whole window: the empty document; each of the catalogue's policies alone and on; each round's document with the rounds before it on; every policy on; each round's document with every policy off.</li>
         <li>A document is passed through the game's limits as the page runs it: a policy alone, with the limits of the round that offers it; a round's document, with that round's limits; every policy, with the finished game's.</li>
         <li>From each run it keeps every project row's id, first day, homes, stories, building type, kind, funded flag, and the days it entered construction and completed.</li>

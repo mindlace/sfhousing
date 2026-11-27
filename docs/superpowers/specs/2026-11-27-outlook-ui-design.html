@@ -249,6 +249,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
       <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
   </section>
@@ -348,7 +349,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code> and their specs.</li>
       <li><code>src/lib/timeline/sim-doc4.ts</code>.</li>
       <li><code>src/lib/timeline/session.svelte.ts</code>, <code>src/lib/sim-page/policy-store.svelte.ts</code>, <code>SimPage.svelte</code> (the store and the two messages).</li>
-      <li><code>src/lib/timeline/Timeline.svelte</code>, <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
+      <li><code>src/lib/timeline/Timeline.svelte</code>, <code>TimelineMode.svelte</code> (its client adapter passes <code>world</code>), <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
       <li><code>src/lib/about/</code> (the new section and its copy), <code>src/lib/attribution.ts</code>.</li>
     </ul>
   </section>

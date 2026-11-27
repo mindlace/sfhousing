@@ -271,6 +271,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <ul>
       <li><code>pipeline/lib/fzp-cal/panel.ts</code>, <code>initiation.ts</code>, <code>irls.ts</code>, <code>market.ts</code>, <code>era-market.ts</code>, with the report and problems hooks in <code>initiation.ts</code> and the report hook in <code>market.ts</code>.</li>
       <li><code>src/lib/sim/world/input/market.ts</code>.</li>
+      <li><code>src/lib/sim/choice/choose.ts</code>, the <code>valueOverCost</code> formula only, and only to correct it against this spec's definition.</li>
       <li>Generated: <code>fixture-0</code> and the goldens.</li>
     </ul>
   </section>
@@ -324,7 +325,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <ul>
       <li>The developer's choice among a lot's options, and its spread.</li>
       <li>Any new feature, and any change to the six features that are not the choice's.</li>
-      <li>Any change to the engine's feature code.</li>
+      <li>Any change to the engine's feature code beyond a correction of <code>valueOverCost</code>.</li>
       <li>Shipping a cost or value history.</li>
       <li>A funded project's odds through anything but the slope.</li>
       <li>Tuning the pooling threshold, the lags or the bins to move current law.</li>

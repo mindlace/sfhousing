@@ -375,9 +375,9 @@
       <dt><code>contracts</code></dt>
       <dd>The types and stubs of every interface row, and every change that two units would otherwise both make: the calibration step's wiring to one function per fit, report and invariant hooks per unit, the odds-step logic, the compile hook for step columns, the bonus draw's path to a funded size, <code>boundInflows</code> with arrival dates and openings, and the funded-size cache keyed by the choice context. Produces every row's contract.</dd>
       <dt><code>cost-parts</code></dt>
-      <dd>Writes the four cost parts and their shares from the Controller's table, corrects prototype E, writes the named outlooks with both sources for each change, and reports what could not be sourced. Pipeline only. Waits for no row. Produces K1, K2.</dd>
+      <dd>Writes the four cost parts and their shares from the Controller's table, corrects prototype E, then writes the named outlooks, which name those parts, with both sources for each change, and reports what could not be sourced. One serial lane, pipeline only. Waits for no row. Produces K1, K2.</dd>
       <dt><code>outlook-engine</code></dt>
-      <dd>Turns a world setting into the engine's input for both worlds, carries it over the worker's messages, prices parking at a frame's step, builds a cost step's columns only when a frame reads them, and gives the reach check and the cap report an outlook option. Builds against K1, K2. Waits for no row. Produces K3.</dd>
+      <dd>Turns a world setting into the engine's input for both worlds, carries it over the worker's messages, prices parking at a frame's step, builds a cost step's columns only when a frame reads them, and gives the reach check and the cap report an outlook option. Builds against K1, K2, S1. Waits for no row. Produces K3.</dd>
       <dt><code>start-response</code></dt>
       <dd>The panel at each year's prices, the three lag fits, the pooling rule, the residual, its persistence and its fade, and the slope. Pipeline, and the fade in the engine. Waits for no row. Produces S1.</dd>
       <dt><code>height-time</code></dt>
@@ -393,11 +393,11 @@
       <dt><code>funding-dates</code></dt>
       <dd>Each baseline source's arrival date, recorded opening amount and the basis of its end, the earliest start of each preset, and the game's money policies starting in that month. Builds against F1. Waits for no row. Produces F2.</dd>
       <dt><code>effect-audit</code></dt>
-      <dd>The per-project classes, the flags, the verdict list and the script that fails on a flag with no verdict. Builds against K3. Waits for no row. Produces A1.</dd>
+      <dd>The per-project classes, the flags, the verdict list and the script that fails on a flag with no verdict. Builds against K3, S1. Waits for no row. Produces A1.</dd>
       <dt><code>outlook-ui</code></dt>
       <dd>The world setting's parser and reconciler, the Outlook row on the timeline, its details, the choice of a named outlook and the custom editor, the About section, and the saved and published document carrying the setting. Builds against K2, K3. Waits for no row. Produces U1.</dd>
       <dt><code>closing</code></dt>
-      <dd>Labels the live build's re-file candidates, builds the dataset, runs the record check, the effect audit and the reach check, writes the first verdicts, sends each artifact to the unit that owns it, retunes the game to the model, updates the end-to-end tests and the docs, and uploads. Waits for every row.</dd>
+      <dd>Labels the live build's re-file candidates, builds the dataset, runs the record check, the effect audit and the reach check, writes the first verdicts, sends each artifact to the unit that owns it, removes the accepted record-check misses that pass, retunes the game to the model, updates the end-to-end tests and the docs, and uploads. Waits for every row.</dd>
     </dl>
 
     <table id="tbl-coverage">
@@ -679,6 +679,7 @@ export type SetPolicyRequest = {
         <li>Parking prices at the frame's cost step.</li>
         <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
         <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+        <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
         <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
       </ul>
     </section>
@@ -1087,6 +1088,14 @@ export interface MoneyLapse {
   lapsed: number[];
 }
 
+// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
+export interface WorldOptions {
+  // every field it has today, then:
+  expiry?: boolean;
+}
+
 // pipeline/lib/fzp-cal/ctcac.ts
 export function fundingRecord(input: CalInput): FundingRecord | undefined;
 
@@ -1097,6 +1106,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
         <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
         <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+        <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+        <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
         <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
       </dl>
       <ul>
@@ -1318,6 +1329,7 @@ export function outlookViewOf(
       <li><code>fitStartResponse</code> is today's single fit at the shipped prices, with a lag of 0 and no kept fall, and <code>marketModel</code> returns a persistence of 1.</li>
       <li><code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code> and <code>invariants.ts</code> are wired once: each new fit, report section and invariant is one call into its owner's file, so no later unit edits them.</li>
       <li>The shared seams are complete here and change nothing while their inputs are neutral: <code>oddsStepOf</code> and the frame's <code>oddsStep</code>, <code>columns</code> with its call in the compiler and its readers, the <code>P.BONUS</code> draw passed to <code>sizeIn</code>, <code>costMultiple</code>, <code>boundInflows</code> with arrival dates and openings, the client's <code>world</code> argument, and the reviews passed to <code>deriveProjects</code>.</li>
+      <li>Three more seams, each inert here: the largest size a funded lot can take is computed beside <code>sizeIn</code> and takes the same bonus argument; the record check's world builder takes a policy document and a world setting and builds its input through <code>applyOutlook</code>; the calibration step passes the awards transcription to <code>fundingRecord</code> when the file exists.</li>
       <li><code>parseCalibration</code> validates the choice model, the height-time model and every new key.</li>
       <li>The funded-size cache is keyed by the choice context.</li>
       <li>Each stub has a test that pins its neutral value or its throw.</li>
@@ -1334,17 +1346,17 @@ export function outlookViewOf(
       <tbody>
         <tr><th scope="row"><code>contracts</code></th><td>See <a href="#sec-write-contracts">the list below</a>.</td></tr>
         <tr><th scope="row"><code>cost-parts</code></th><td><code>pipeline/enrichment/cost-parts.json</code>, <code>outlooks.json</code> and their schemas; <code>pipeline/lib/fzp-cal/cost-parts.ts</code>, <code>outlooks.ts</code>; prototype E's figures in <code>src/lib/sim/finance/prototypes.ts</code>.</td></tr>
-        <tr><th scope="row"><code>outlook-engine</code></th><td><code>src/lib/sim/world/input/outlook.ts</code>; <code>src/lib/sim/world/input/build.ts</code>; <code>src/lib/sim/world/runner/runner.ts</code>, <code>src/lib/sim/world/host.ts</code>; <code>src/lib/sim/world/cars/parking.ts</code>; <code>scripts/lib/engine-runner.ts</code>, <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>.</td></tr>
-        <tr><th scope="row"><code>start-response</code></th><td><code>pipeline/lib/fzp-cal/panel.ts</code>, <code>initiation.ts</code>, <code>irls.ts</code>, <code>market.ts</code>, <code>era-market.ts</code>; <code>src/lib/sim/world/input/market.ts</code>.</td></tr>
+        <tr><th scope="row"><code>outlook-engine</code></th><td><code>src/lib/sim/world/input/outlook.ts</code>; <code>src/lib/sim/world/input/build.ts</code>; <code>src/lib/sim/world/runner/runner.ts</code>, <code>runner/dataset.ts</code>, <code>src/lib/sim/world/host.ts</code>; <code>src/lib/sim/world/policy/compile.ts</code>; <code>src/lib/sim/world/cars/parking.ts</code>; <code>scripts/lib/engine-runner.ts</code>, <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>.</td></tr>
+        <tr><th scope="row"><code>start-response</code></th><td><code>pipeline/lib/fzp-cal/panel.ts</code>, <code>initiation.ts</code>, <code>irls.ts</code>, <code>market.ts</code>, <code>era-market.ts</code>; <code>src/lib/sim/world/input/market.ts</code>; the <code>valueOverCost</code> formula in <code>src/lib/sim/choice/choose.ts</code>.</td></tr>
         <tr><th scope="row"><code>height-time</code></th><td><code>pipeline/lib/fzp-cal/height-time.ts</code>.</td></tr>
-        <tr><th scope="row"><code>refile-links</code></th><td><code>pipeline/project-records/refile.ts</code>, <code>derive.ts</code>, <code>supersede.ts</code>; <code>pipeline/enrichment/refiles.json</code> (empty) and <code>refiles-schema.ts</code>; the <code>refiles</code> command in <code>pipeline/cli.ts</code>; <code>pipeline/lib/quality-rules/</code>; <code>pipeline/lib/fzp-cal/revision.ts</code>.</td></tr>
+        <tr><th scope="row"><code>refile-links</code></th><td><code>pipeline/project-records/refile.ts</code>, <code>derive.ts</code>, <code>supersede.ts</code>, <code>inflight.ts</code>, <code>assemble.ts</code>; <code>pipeline/enrichment/refiles.json</code> (empty) and <code>refiles-schema.ts</code>; the generated data-quality section of <code>docs/dev/pipeline.md</code>; the <code>refiles</code> command in <code>pipeline/cli.ts</code>; <code>pipeline/lib/quality-rules/</code>; <code>pipeline/lib/fzp-cal/revision.ts</code>.</td></tr>
         <tr><th scope="row"><code>bonus-fit</code></th><td><code>pipeline/lib/fzp-cal/bonus.ts</code>; <code>pipeline/enrichment/bonus-law.json</code> and its schema; <code>pipeline/lib/building-records.ts</code>.</td></tr>
-        <tr><th scope="row"><code>bonus-engine</code></th><td><code>src/lib/sim/choice/bonus.ts</code>; <code>src/lib/sim/world/world.ts</code>, <code>pipeline.ts</code>, <code>columns.ts</code>; <code>src/lib/sim/world/funding/clocks.ts</code>; <code>src/lib/sim/world/score/finance.ts</code>, <code>project-card.ts</code>; <code>src/lib/fzp/card.ts</code>, <code>ProjectCardPanel.svelte</code>; <code>scripts/record-check.ts</code>, <code>record-check-accepted.ts</code>.</td></tr>
-        <tr><th scope="row"><code>money-limited</code></th><td><code>src/lib/sim/finance/instruments.ts</code>; <code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code>; <code>src/lib/sim/world/rules/funding.ts</code>; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code>; <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>pipeline/sources.lock.json</code>; <code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>; <code>scripts/lib/funding-checks.ts</code>, <code>scripts/expiry-measure.ts</code>; <code>src/lib/sim-page/funding-presets.ts</code>; <code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code>.</td></tr>
+        <tr><th scope="row"><code>bonus-engine</code></th><td><code>src/lib/sim/choice/bonus.ts</code>; <code>src/lib/sim/world/world.ts</code>, <code>pipeline.ts</code>, <code>columns.ts</code>; <code>src/lib/sim/world/funding/clocks.ts</code>; <code>src/lib/sim/world/score/finance.ts</code>, <code>project-card.ts</code>; <code>src/lib/fzp/card.ts</code>, <code>ProjectCardPanel.svelte</code>; <code>scripts/record-check.ts</code>.</td></tr>
+        <tr><th scope="row"><code>money-limited</code></th><td><code>src/lib/sim/finance/instruments.ts</code>; <code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec; <code>src/lib/sim/world/rules/funding.ts</code>; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code>; <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>pipeline/sources.lock.json</code>, <code>pipeline/steps/fetch.ts</code>; <code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>; <code>pipeline/lib/fzp-cal/funding.ts</code>; <code>scripts/lib/funding-checks.ts</code>, <code>scripts/expiry-measure.ts</code>; <code>src/lib/sim-page/funding-presets.ts</code>; <code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code>.</td></tr>
         <tr><th scope="row"><code>funding-dates</code></th><td><code>pipeline/enrichment/funding-dates.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding-dates.ts</code>; <code>src/lib/sim-page/funding-sources.ts</code>; <code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code>.</td></tr>
         <tr><th scope="row"><code>effect-audit</code></th><td><code>scripts/effect-audit.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>.</td></tr>
-        <tr><th scope="row"><code>outlook-ui</code></th><td><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code>, <code>OutlookDetails.svelte</code>; <code>src/lib/timeline/sim-doc4.ts</code>, <code>Timeline.svelte</code>, <code>rows.ts</code>, <code>Inspector.svelte</code>, <code>session.svelte.ts</code>; <code>src/lib/sim-page/SimPage.svelte</code>, <code>policy-store.svelte.ts</code>; <code>src/lib/about/</code>; <code>src/lib/attribution.ts</code>.</td></tr>
-        <tr><th scope="row"><code>closing</code></th><td><code>docs/dev/</code>; <code>CLAUDE.md</code>; the verdict list's entries; the reviews in <code>pipeline/enrichment/refiles.json</code>; <code>e2e/</code> and the fixture amount of a game journey that moved; <code>src/lib/game/catalogue/</code> only on a ruling that changes the catalogue.</td></tr>
+        <tr><th scope="row"><code>outlook-ui</code></th><td><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code>, <code>OutlookDetails.svelte</code>; <code>src/lib/timeline/sim-doc4.ts</code>, <code>Timeline.svelte</code>, <code>TimelineMode.svelte</code>, <code>rows.ts</code>, <code>Inspector.svelte</code>, <code>session.svelte.ts</code>; <code>src/lib/sim-page/SimPage.svelte</code>, <code>policy-store.svelte.ts</code>; <code>src/lib/about/</code>; <code>src/lib/attribution.ts</code>.</td></tr>
+        <tr><th scope="row"><code>closing</code></th><td><code>docs/dev/</code>; <code>CLAUDE.md</code>; the verdict list's entries; <code>scripts/record-check-accepted.ts</code>; the reviews in <code>pipeline/enrichment/refiles.json</code>; <code>e2e/</code> and the fixture amount of a game journey that moved; <code>src/lib/game/catalogue/</code> only on a ruling that changes the catalogue.</td></tr>
       </tbody>
     </table>
     <section id="sec-write-contracts">
@@ -1353,15 +1365,17 @@ export function outlookViewOf(
         <li>Types: <code>src/lib/sim/choice/types.ts</code>, <code>src/lib/timelapse/types.ts</code>, <code>src/lib/timelapse/projects.ts</code>, <code>src/lib/sim/world/input/types.ts</code>, <code>src/lib/sim/world/policy/frame.ts</code>, <code>src/lib/sim/timeline-protocol.ts</code>, <code>src/lib/timeline/sim-doc4.ts</code> (the type only), <code>src/lib/sim/world/score/types.ts</code>, <code>pipeline/lib/building-records.ts</code> (the target types).</li>
         <li>Parsing: <code>src/lib/timelapse/model.ts</code>.</li>
         <li>One new file per stub, named in each interface block.</li>
-        <li>Seams in the engine: <code>src/lib/sim/choice/choose.ts</code> and <code>pricing.ts</code>, <code>src/lib/sim/finance/prototypes.ts</code> and <code>instruments.ts</code>, <code>src/lib/sim/world/input/build.ts</code> and <code>market.ts</code>, <code>rates.ts</code>, <code>due.ts</code>, <code>world.ts</code>, <code>rules/rng.ts</code>, <code>policy/compile.ts</code>, <code>cars/parking.ts</code>, <code>funding/clocks.ts</code>, <code>funding/apply.ts</code>, <code>funding/shadow.ts</code>; <code>src/lib/sim/timeline-client.ts</code>.</li>
+        <li>Seams in the engine: <code>src/lib/sim/choice/choose.ts</code> and <code>pricing.ts</code>, <code>src/lib/sim/finance/prototypes.ts</code> and <code>instruments.ts</code>, <code>src/lib/sim/world/input/build.ts</code> and <code>market.ts</code>, <code>rates.ts</code>, <code>due.ts</code>, <code>world.ts</code>, <code>types.ts</code>, <code>rules/rng.ts</code>, <code>policy/compile.ts</code>, <code>cars/parking.ts</code>, <code>funding/clocks.ts</code>, <code>funding/apply.ts</code>, <code>funding/shadow.ts</code>; <code>src/lib/sim/timeline-client.ts</code>.</li>
         <li>Seams in the pipeline: <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>panel.ts</code>, <code>funding.ts</code>, <code>initiation.ts</code>, <code>market.ts</code>, <code>height-time.ts</code>, <code>revision.ts</code>; <code>pipeline/steps/calibration.ts</code>, <code>pipeline/steps/projects.ts</code>; <code>pipeline/project-records/derive.ts</code>; <code>pipeline/enrichment/funding-schema.ts</code>.</li>
         <li>Seams on the page and in scripts: <code>src/lib/sim-page/funding-presets.ts</code>, <code>funding-sources.ts</code>; <code>scripts/record-check.ts</code>.</li>
+        <li>Two tests that held prototype E's cost as a number, made to read it from the prototypes: <code>src/lib/sim/choice/pricing.spec.ts</code>, <code>pipeline/test/fzp-cal/market.test.ts</code>.</li>
       </ul>
     </section>
     <ul>
+      <li>A unit puts its new tests in a test file it creates. A test file that exists is edited only by the unit that owns the code it tests, and by <code>contracts</code> before it.</li>
       <li>Each subsystem also writes the spec files beside the files it writes.</li>
       <li>A file <code>contracts</code> writes and a later unit also writes is written by <code>contracts</code> first. No two other units write the same file.</li>
-      <li><code>fixture-0</code>, the goldens and the fixture dataset's files are generated. A unit that changes what generates them regenerates them with the documented command, and a unit that merges after another regenerates them on the merged tree. Nobody merges them by hand.</li>
+      <li><code>fixture-0</code>, the goldens, the pipeline's mini-fixture goldens under <code>pipeline/test/fixtures/mini/golden/</code> and the end-to-end map snapshots are generated. A unit that changes what generates them regenerates them with the documented command, and a unit that merges after another regenerates them on the merged tree. Nobody merges them by hand.</li>
       <li><code>closing</code> runs after every other unit, so the files it shares with them are never written at the same time.</li>
     </ul>
   </section>

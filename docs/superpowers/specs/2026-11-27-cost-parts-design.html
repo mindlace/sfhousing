@@ -13,6 +13,7 @@
       <li>Report what was looked for and has no source.</li>
     </ul>
     <p>Pipeline and data only. Nothing here changes a forecast until <code>outlook-engine</code> applies an outlook.</p>
+    <p>This spec is one serial lane: the parts first, then the outlooks. An outlook names cost parts, and the build refuses one that names a part the calibration lacks.</p>
   </section>
 
   <section id="sec-interfaces">
@@ -205,7 +206,7 @@ policy: SimPolicy4;
         <li><code>PROTOTYPES</code>' E has cost per home 959,700 and its published shortfall unchanged, so its value is 606,700.</li>
         <li>Its provenance says the printed total is 929,700, that the rows and the cost per square foot give 959,700, and that this is the composer's correction approved by the owner on 2026-11-27.</li>
         <li>Cross-check, recorded in the provenance: the report's net operating income for E over its 6% return gives about 618,700 a home, against 576,700 with the printed cost.</li>
-        <li>Every figure derived from E moves with it: the shipped price step's anchor, and any test that pins E's numbers.</li>
+        <li>Every figure derived from E moves with it: the shipped price step's anchor, the fixture and the goldens. The tests that read E's figures read them from <code>PROTOTYPES</code>, in place from <code>contracts</code>.</li>
       </ul>
     </section>
 

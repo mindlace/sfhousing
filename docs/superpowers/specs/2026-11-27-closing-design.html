@@ -254,6 +254,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
       <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
   </section>
@@ -657,6 +658,14 @@ export interface MoneyLapse {
 lapsed: number[];
 }
 
+// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
+export interface WorldOptions {
+// every field it has today, then:
+expiry?: boolean;
+}
+
 // pipeline/lib/fzp-cal/ctcac.ts
 export function fundingRecord(input: CalInput): FundingRecord | undefined;
 
@@ -667,6 +676,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
       <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+      <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+      <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
@@ -906,6 +917,7 @@ editable: boolean
     <section id="sec-design-records">
       <h3>The record check</h3>
       <ul>
+        <li>An accepted miss that passes on the built dataset is removed from the accepted list.</li>
         <li>A miss that was accepted on the earlier dataset and still misses stays accepted only if it is still explained by the reason on record. Otherwise it is a question for a ruling.</li>
         <li>A new miss is never added to the accepted list by this unit. It is reported with its figures, the fit that feeds it and the unit that owns the fit.</li>
         <li>The funding gates (federal-backed homes, longest wait) are checked lines like any other.</li>
@@ -977,7 +989,7 @@ editable: boolean
     <h2>Files</h2>
     <ul>
       <li><code>docs/dev/</code>, <code>CLAUDE.md</code>.</li>
-      <li><code>scripts/effect-audit-verdicts.ts</code>; <code>pipeline/enrichment/refiles.json</code> (the reviews).</li>
+      <li><code>scripts/effect-audit-verdicts.ts</code>; <code>scripts/record-check-accepted.ts</code>; <code>pipeline/enrichment/refiles.json</code> (the reviews).</li>
       <li><code>e2e/</code> and the fixture amount where a journey moved.</li>
       <li>Generated: <code>fixture-0</code>, the goldens.</li>
       <li>The dataset under <code>pipeline/out/</code>, uploaded, never committed.</li>

@@ -140,6 +140,14 @@ export interface MoneyLapse {
 lapsed: number[];
 }
 
+// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
+export interface WorldOptions {
+// every field it has today, then:
+expiry?: boolean;
+}
+
 // pipeline/lib/fzp-cal/ctcac.ts
 export function fundingRecord(input: CalInput): FundingRecord | undefined;
 
@@ -150,6 +158,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
       <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+      <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+      <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
@@ -254,7 +264,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <ul>
       <li>New: <code>pipeline/enrichment/funding-dates.json</code>. Its schema file exists from <code>contracts</code> with the types; this unit adds the validation.</li>
       <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
-      <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>).</li>
+      <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>) and its spec, where this unit's tests of start months go.</li>
       <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>
       <li>Generated: <code>fixture-0</code> and the goldens.</li>
     </ul>

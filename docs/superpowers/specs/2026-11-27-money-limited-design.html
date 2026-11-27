@@ -71,6 +71,14 @@ export interface MoneyLapse {
 lapsed: number[];
 }
 
+// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
+export interface WorldOptions {
+// every field it has today, then:
+expiry?: boolean;
+}
+
 // pipeline/lib/fzp-cal/ctcac.ts
 export function fundingRecord(input: CalInput): FundingRecord | undefined;
 
@@ -81,6 +89,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
       <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+      <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+      <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
@@ -133,13 +143,15 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>P3. The federal level and its lapse</h3>
       <ul>
         <li>The level is the per-record mean of San Francisco's new-construction tax-credit awards, 2018 to 2025, in low-income units: 46 awards, 5,835 homes, 729 a year, at the federal amount per home the data already holds.</li>
-        <li>The pipeline derives it from the awards workbook, a pinned source in the lock, through a committed transcription of the San Francisco sheet. If the fetched workbook differs from the transcription the build fails.</li>
+        <li>The pipeline derives it from the awards workbook, a pinned source in the lock that the fetch step knows, through a committed transcription of the San Francisco sheet. If the fetched workbook differs from the transcription the build fails.</li>
+        <li><code>fundingRecord</code> reads the transcription's text from <code>CalInput</code>, where the calibration step already puts it.</li>
+        <li>The pipeline's mini fixture's funding file is edited so its federal level passes the check against the mean.</li>
         <li>The funding data's award rows come from the transcription.</li>
         <li>The funding schema's check on the federal level compares it with the mean, not the best year.</li>
         <li>The baseline federal pool has <code>lapse: 'yearly'</code>. On each arrival date of its yearly inflow, money of that pool that is neither spent nor committed is lost, before the day's arrival is added.</li>
         <li>An opening amount is not an arrival, and no lapse falls on the dataset date.</li>
         <li>Money released back to the pool lapses at the next arrival date like any other balance.</li>
-        <li>A lapse is a ledger event with its dollars. The pool's ledger identity gains a term for lapsed dollars, and the money results gain the <code>lapsed</code> series, shown as its own row.</li>
+        <li>A lapse is a ledger event of kind <code>lapse</code> with its dollars. The pool's ledger identity gains a term for lapsed dollars, and the money results gain the <code>lapsed</code> series, shown as its own row.</li>
         <li>A lapsing pool that is switched off or scaled to 0 still lapses what it holds on each arrival date its inflow would have had.</li>
         <li>The state pool does not lapse: no record splits state money by project.</li>
         <li>A pool a policy adds never lapses.</li>
@@ -202,7 +214,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>The expiry measurement</h3>
       <ul>
         <li><code>npx tsx scripts/expiry-measure.ts &lt;datasetDir&gt;</code> runs current law twice, with <code>WAIT_EXPIRY_MONTHS</code> as sourced and with expiry off, and prints both: affordable completions a year, the peak homes waiting, the longest wait and the count of expiries.</li>
-        <li>Expiry off is an option of the funding system's context that only this script sets.</li>
+        <li>Expiry off is <code>WorldOptions.expiry</code> false, which only this script sets.</li>
         <li>It is a report. Nothing gates on it.</li>
       </ul>
     </section>
@@ -221,10 +233,11 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/finance/instruments.ts</code> (share-fill, the ceiling) and its tests.</li>
-      <li><code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code>: the award rule, the pools' lapse, expiry, closing, the ledger.</li>
+      <li><code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec: the award rule, the pools' lapse, expiry, closing, the ledger.</li>
       <li><code>src/lib/sim/world/rules/funding.ts</code> where the award test lives; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code> for <code>lapsed</code>.</li>
       <li>New: <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>scripts/expiry-measure.ts</code>.</li>
-      <li><code>pipeline/lib/fzp-cal/ctcac.ts</code>; the workbook's entry in <code>pipeline/sources.lock.json</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/ctcac.ts</code>; the workbook's entry in <code>pipeline/sources.lock.json</code> and its registration in <code>pipeline/steps/fetch.ts</code>.</li>
+      <li><code>pipeline/test/fixtures/mini/enrichment/funding.json</code>.</li>
       <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook.</li>
       <li><code>scripts/lib/funding-checks.ts</code> and its spec.</li>
       <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row).</li>

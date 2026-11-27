@@ -160,7 +160,7 @@ sizes?: RecordedSize[];
       <ul>
         <li>For a <code>refile</code> pair, one history is written under the later's id.</li>
         <li>Its stage days are the earlier's for every stage the earlier entered before the later's first recorded day, then the later's.</li>
-        <li>Its units at first filing are the earlier's. Its other units, its stories, its parcels, its pathway and its end are the later's.</li>
+        <li>Its units at first filing are the earlier's, set where a history's units by stage are derived, in <code>inflight.ts</code>. Its other units, its stories, its parcels, its pathway and its end are the later's.</li>
         <li>Its sources list both projects' records, the earlier's first.</li>
         <li>It carries the quality rule <code>pr.history.refiled</code>.</li>
         <li>In a chain, each link is applied in order of first recorded day, so the one history starts at the first filing and ends as the last.</li>
@@ -213,7 +213,8 @@ sizes?: RecordedSize[];
   <section id="sec-files">
     <h2>Files</h2>
     <ul>
-      <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>supersede.ts</code> (its caller's order only).</li>
+      <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>inflight.ts</code> (units by stage); <code>assemble.ts</code> (the list of history-only quality rules); <code>supersede.ts</code> (its caller's order only).</li>
+      <li>The generated data-quality section of <code>docs/dev/pipeline.md</code>, regenerated with its command because the new rule ids appear in it.</li>
       <li><code>pipeline/enrichment/refiles.json</code> and <code>refiles-schema.ts</code>.</li>
       <li>The <code>refiles</code> command in <code>pipeline/cli.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/revision.ts</code>, with its report hook.</li>

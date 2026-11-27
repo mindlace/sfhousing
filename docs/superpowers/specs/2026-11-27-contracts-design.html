@@ -254,6 +254,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
       <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
   </section>
@@ -657,6 +658,14 @@ export interface MoneyLapse {
 lapsed: number[];
 }
 
+// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
+export interface WorldOptions {
+// every field it has today, then:
+expiry?: boolean;
+}
+
 // pipeline/lib/fzp-cal/ctcac.ts
 export function fundingRecord(input: CalInput): FundingRecord | undefined;
 
@@ -667,6 +676,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
       <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+      <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+      <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
@@ -985,6 +996,21 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       </ul>
     </section>
 
+    <section id="sec-design-more-seams">
+      <h3>Four more seams</h3>
+      <ul>
+        <li>The largest size a funded lot can take, which <code>funding/apply.ts</code> computed for itself, is a function beside <code>sizeIn</code> in <code>funding/clocks.ts</code> that takes the same <code>bonus</code> argument and ignores it here. <code>apply.ts</code> calls it.</li>
+        <li><code>src/lib/sim/world/types.ts</code> has <code>LedgerEventKind</code> with <code>lapse</code>, which nothing emits, and <code>WorldOptions.expiry</code>, which nothing reads.</li>
+        <li><code>openWorlds</code> in <code>scripts/record-check.ts</code> takes, in its options, a policy document, the empty one by default, and a world setting, absent by default, and builds its input through <code>applyOutlook</code>. The record check passes neither.</li>
+        <li><code>pipeline/steps/calibration.ts</code> reads <code>pipeline/enrichment/ctcac-sf-awards.csv</code> when it exists and passes its text in <code>CalInput</code>, where <code>fundingRecord</code> finds it.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-e-literals">
+      <h3>Tests that held prototype E's cost as a number</h3>
+      <p><code>src/lib/sim/choice/pricing.spec.ts</code> and <code>pipeline/test/fzp-cal/market.test.ts</code> read prototype E's cost and shortfall from <code>PROTOTYPES</code>, so a change to E's figures needs no edit of either.</p>
+    </section>
+
     <section id="sec-design-cost-multiple">
       <h3>The cost multiple on a prototype</h3>
       <ul>
@@ -1058,9 +1084,10 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>Types: <code>src/lib/sim/choice/types.ts</code>, <code>src/lib/timelapse/types.ts</code>, <code>src/lib/timelapse/projects.ts</code>, <code>src/lib/sim/world/input/types.ts</code>, <code>src/lib/sim/world/policy/frame.ts</code>, <code>src/lib/sim/timeline-protocol.ts</code>, <code>src/lib/timeline/sim-doc4.ts</code> (the type only), <code>src/lib/sim/world/score/types.ts</code>.</li>
       <li>Parsing: <code>src/lib/timelapse/model.ts</code>.</li>
       <li>New files, one per stub: those in <a href="#tbl-stubs">the table</a>, and the new type files <code>pipeline/enrichment/refiles-schema.ts</code> and <code>funding-dates-schema.ts</code> with the types R1 and F2 give.</li>
-      <li>Seams in the engine: <code>src/lib/sim/choice/choose.ts</code>, <code>pricing.ts</code>; <code>src/lib/sim/finance/prototypes.ts</code>, <code>instruments.ts</code>; <code>src/lib/sim/world/input/build.ts</code>, <code>input/market.ts</code>, <code>rates.ts</code>, <code>due.ts</code>, <code>world.ts</code> (the replan test), <code>rules/rng.ts</code>, <code>policy/compile.ts</code>, <code>cars/parking.ts</code> (the reader), <code>funding/clocks.ts</code>, <code>funding/apply.ts</code>, <code>funding/shadow.ts</code>; <code>src/lib/sim/timeline-client.ts</code>.</li>
+      <li>Seams in the engine: <code>src/lib/sim/choice/choose.ts</code>, <code>pricing.ts</code>; <code>src/lib/sim/finance/prototypes.ts</code>, <code>instruments.ts</code>; <code>src/lib/sim/world/input/build.ts</code>, <code>input/market.ts</code>, <code>rates.ts</code>, <code>due.ts</code>, <code>world.ts</code> (the replan test), <code>types.ts</code>, <code>rules/rng.ts</code>, <code>policy/compile.ts</code>, <code>cars/parking.ts</code> (the reader), <code>funding/clocks.ts</code>, <code>funding/apply.ts</code>, <code>funding/shadow.ts</code>; <code>src/lib/sim/timeline-client.ts</code>.</li>
       <li>Seams in the pipeline: <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>panel.ts</code>, <code>funding.ts</code>; <code>initiation.ts</code> (<code>fitStartResponse</code> and its hooks), <code>market.ts</code> (the input and its hook), <code>height-time.ts</code> and <code>revision.ts</code> (their hooks); <code>pipeline/lib/building-records.ts</code> (the target types); <code>pipeline/steps/calibration.ts</code>, <code>pipeline/steps/projects.ts</code>; <code>pipeline/project-records/derive.ts</code> (the option); <code>pipeline/enrichment/funding-schema.ts</code>.</li>
       <li>Seams on the page and in scripts: <code>src/lib/sim-page/funding-presets.ts</code>, <code>funding-sources.ts</code>; <code>scripts/record-check.ts</code>.</li>
+      <li>Tests made to read prototype E from the prototypes: <code>src/lib/sim/choice/pricing.spec.ts</code>, <code>pipeline/test/fzp-cal/market.test.ts</code>.</li>
       <li>Generated: <code>e2e/fixtures/data/fixture-0</code> and the goldens.</li>
     </ul>
   </section>
@@ -1081,6 +1108,8 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>The calibration's result on the fixture and on a synthetic live panel equals what it was, through <code>fitStartResponse</code>.</li>
       <li><code>boundInflows</code>, dataset date 2026-11-27: with that date's month and day and no opening it gives the inflows it gave before, for each kind of bound; arriving 1 July, a yearly source first arrives on 2027-07-01, a total of 2.5 years is paid on three 1 Julys, and an opening amount is one inflow on the dataset date.</li>
       <li>The hooks: a report hook's lines appear in the report, and a problems hook's sentence fails the build.</li>
+      <li><code>openWorlds</code> with a document and no world setting gives that document's world; with neither it gives what it gave.</li>
+      <li>The largest funded size from <code>clocks.ts</code> equals what <code>apply.ts</code> computed, for every lot of the mini city.</li>
       <li>Every existing test passes without a changed expectation, other than tests that print the calibration.</li>
       <li>The world's and the funded goldens are regenerated and their event streams compared with the previous ones: identical.</li>
     </ul>
