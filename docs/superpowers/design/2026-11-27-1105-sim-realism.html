@@ -849,7 +849,12 @@ export interface Calibration {
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+  raw: unknown,
+  input: CalInput,
+  cal: CalProfile,
+  records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -876,6 +881,7 @@ export interface RecordTargets {
         <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
         <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
         <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+        <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
         <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
         <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
       </dl>

@@ -419,7 +419,12 @@ bonus?: BonusModel;
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+raw: unknown,
+input: CalInput,
+cal: CalProfile,
+records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -446,6 +451,7 @@ overLimit: OverLimitTarget[];
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
@@ -1059,6 +1065,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <ul>
         <li><code>pipeline/steps/calibration.ts</code> reads <code>cost-parts.json</code>, <code>outlooks.json</code>, <code>bonus-law.json</code> and <code>funding-dates.json</code> from <code>pipeline/enrichment/</code> when each exists, and passes the parsed JSON, or undefined, in <code>CalInput</code>.</li>
         <li><code>calibrate.ts</code> calls <code>fitCostParts</code>, <code>buildOutlooks</code>, <code>fitBonus</code>, <code>fundingRecord</code> and <code>fundingDatesOf</code>, and writes their results under <code>choice.parts</code>, <code>outlooks</code>, <code>bonus</code> and <code>baselineFunding.check.record</code>, and into the baseline's inflows.</li>
+        <li>It calls <code>fitBonus</code> after <code>choiceRecords</code>, passing the records it returns, before the choice-spread fit drops the ones over their limit.</li>
         <li>It calls <code>fitStartResponse</code> once for everything from the panel's choice features to the start model, and passes its result to <code>marketModel</code>, to the site-choice fit and to the hooks.</li>
         <li>Here <code>fitStartResponse</code> fills the panel through <code>withChoiceFeatures</code> with a <code>stepOfYear</code> that returns step 0 for every year, and fits once.</li>
         <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
