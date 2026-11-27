@@ -36,9 +36,10 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <ul>
       <li><code>persistence.yearly</code>: The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</li>
       <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
-      <li><code>residualPath</code>: with <em>p</em> the persistence and <em>r</em> today's level, the level <em>k</em> years after the dataset date is <em>r</em> × <em>p</em><sup><em>k</em></sup>. Let <em>n</em> be the first year it is below a tenth of <em>r</em>, capped at 40.</li>
-      <li>With <em>n</em> at most 10 there is one step a year, on each anniversary's model month, the last one 0. With <em>n</em> above 10 there are ten steps evenly spaced over <em>n</em> years, each at the level of its own year, the last one 0.</li>
-      <li>A persistence of 1 gives one held step. A persistence of 0 gives today's level for the first year and 0 after.</li>
+      <li><code>residualPath</code>: with <em>p</em> the persistence and <em>r</em> today's level, the level <em>k</em> years after the dataset date is <em>r</em> × <em>p</em><sup><em>k</em></sup>. Let <em>n</em> be the first whole year <em>k</em> at which <em>p</em><sup><em>k</em></sup> is below 0.1, so the level's size is below a tenth of today's whatever the sign of <em>r</em>, capped at 40.</li>
+      <li>The first step is today's level on the dataset date itself, as the start rates read it. After it come <em>c</em> = min(<em>n</em>, 10) fade steps: fade step <em>j</em>, for <em>j</em> from 1 to <em>c</em>, sits on the first day of model month 1 + round(12 × <em>n</em> × <em>j</em> ÷ <em>c</em>), at the level <em>r</em> × <em>p</em><sup><em>y</em></sup>, <em>y</em> being that month's whole years after the dataset date, floor((month − 1) ÷ 12). The last fade step, on year <em>n</em>'s month, is 0.</li>
+      <li>So with <em>n</em> at most 10 there is one fade step a year, on months 13, 25 and so on to year <em>n</em>; with <em>n</em> above 10 there are ten fade steps evenly spaced over <em>n</em> years.</li>
+      <li>A persistence of 1 gives one held step on the dataset date. A persistence of 0 gives today's level for the first year and 0 from month 13. A level <em>r</em> of 0 gives one step on the dataset date at 0.</li>
       <li>The fixture's persistence is 1, labelled the fixture's, so its market is held as today.</li>
     </ul>
     <h3 id="sec-gc-design">Design global constraints (verbatim, those that touch this unit)</h3>
@@ -52,13 +53,12 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
       <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
     </ul>
-    <aside data-kind="question"><strong>Open: residual-fade-1</strong> The step dates are held on question <code>residual-fade-1</code>: (a) step 0 at <code>asOf</code> or at model month 1's first day; (b) where the ten steps fall for <em>n</em> &gt; 10; (c) "below a tenth" as <em>p</em><sup><em>k</em></sup> &lt; 0.1 for <em>r</em> ≤ 0. Task 1 below is written to the recommended options; the brief is rebuilt from the spec as ruled before dispatch.</aside>
   </section>
 
   <section id="sec-review-focus">
     <h2>Review Focus</h2>
     <ul>
-      <li>Today's level negative or 0 (log-odds can be either): the fade still ends on the same year count, and r = 0 gives steps all at 0, never NaN.</li>
+      <li>A persistence just above 0 (0.05): <em>n</em> = 1, one fade step at month 13, at 0.</li>
       <li>Persistence just under 1 (0.95, 0.99): <em>n</em> caps at 40, ten steps, the last 0 at year 40, dates ascending with no two equal.</li>
       <li>A persistence outside 0 to 1 or not finite from a hand-edited calibration: clamp to 0 to 1, never loop without end or return NaN.</li>
       <li>The level asked for: <code>'private'</code> reads <code>today.private</code>, <code>'all'</code> reads <code>today.all</code>.</li>
@@ -80,26 +80,26 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <ul>
       <li id="t1-s1"><input type="checkbox"> Write the failing tests in a <code>describe('residualPath')</code> block, building a model as <code>{ ...miniMarket(), persistence: { ...miniMarket().persistence, yearly: p } }</code> with <code>today.all = r = 0.8</code>, <code>asOf = 100</code>:
         <ul>
-          <li><code>0.5 gives yearly steps reaching 0 in year 4</code>: five steps; levels <code>[r, r/2, r/4, r/8, 0]</code> (toBeCloseTo); <code>from</code> of step k ≥ 1 is <code>monthFirstDay(100, 12k + 1)</code>.</li>
-          <li><code>0.9 gives ten steps over 22 years</code>: ten steps; the last <code>from</code> is <code>monthFirstDay(100, 12·22 + 1)</code> and its level 0; step j's level is <code>r·0.9^floor((month_j − 1)/12)</code>, with <code>month_j = 1 + round(12·22·j/9)</code>.</li>
-          <li><code>1 gives one held step</code>: exactly one step, level r.</li>
-          <li><code>0 gives today for the first year and 0 after</code>: two steps, <code>[r, 0]</code>, the second at model month 13.</li>
-          <li><code>every step is a model month's first day and ascending</code>: for p in [0, 0.3, 0.5, 0.9, 0.95, 0.99, 1], every <code>from</code> after the first equals <code>monthFirstDay(asOf, monthOfDay(asOf, from))</code>, and <code>from</code> strictly ascends; step 0 per ruling (a).</li>
+          <li><code>0.5 gives today's step and yearly steps reaching 0 in year 4, on month 49</code>: five steps; levels <code>[r, r/2, r/4, r/8, 0]</code> (toBeCloseTo); step 0 <code>from</code> is <code>100</code>; fade step k's <code>from</code> is <code>monthFirstDay(100, 12k + 1)</code>, the last on month 49.</li>
+          <li><code>0.9 gives today's step and ten steps over 22 years, the last 0 on month 265</code>: eleven steps; fade step j (1..10) at <code>monthFirstDay(100, 1 + round(12·22·j/10))</code> with level <code>r·0.9^floor((month − 1)/12)</code>; the last at month 265, level 0.</li>
+          <li><code>1 gives one step</code>: exactly <code>[{ from: 100, logOdds: r }]</code>.</li>
+          <li><code>0 gives today for the first year and 0 from month 13</code>: <code>[{ from: 100, logOdds: r }, { from: monthFirstDay(100, 13), logOdds: 0 }]</code>.</li>
+          <li><code>a level of 0 gives one step on the dataset date at 0</code>: at p = 0.5, exactly <code>[{ from: 100, logOdds: 0 }]</code>.</li>
+          <li><code>a negative level fades by the same months as a positive one</code>: r = −0.6 at 0.5 and 0.9 gives the same <code>from</code> list as r = 0.8, levels negated-proportional, the last 0.</li>
+          <li><code>the first step is on the dataset date, every later step is a model month's first day, and the steps ascend</code>: for p in [0, 0.05, 0.3, 0.5, 0.9, 0.95, 0.99, 1], step 0's <code>from</code> is <code>asOf</code>; every later <code>from</code> equals <code>monthFirstDay(asOf, monthOfDay(asOf, from))</code>; <code>from</code> strictly ascends; at most eleven steps.</li>
           <li><code>the level asked for</code>: <code>'private'</code> reads <code>today.private</code>.</li>
-          <li>Review Focus: negative r (−0.6) at 0.5 gives five steps, the last 0; r = 0 gives finite levels; p = 0.99 caps at year 40 with ten steps; p = 1.7 and NaN are read as 1 (one held step) and p = −0.2 as 0; two calls return equal, distinct arrays.</li>
+          <li>Review Focus: p = 0.99 caps at n = 40, ten fade steps, the last 0 on month 481; p = 1.7 and NaN read as 1 (one held step) and p = −0.2 as 0; two calls return equal, distinct arrays.</li>
         </ul>
       </li>
       <li id="t1-s2"><input type="checkbox"> Run <code>npx vitest run src/lib/sim/world/input/market.spec.ts</code>. Expected: the new <code>residualPath</code> tests FAIL (the stub returns one step); the existing <code>marketSteps</code>/<code>marketLevel</code> tests PASS.</li>
       <li id="t1-s3"><input type="checkbox"> Implement <code>residualPath</code> in <code>src/lib/sim/world/input/market.ts</code>. The rule, with <em>p</em> clamped to [0, 1] (not finite reads as 1) and powers by repeated multiplication (no <code>Math.pow</code>/<code>**</code> under <code>src/lib/sim/world/</code>):
         <pre><code data-lang="text">r = m.today[level]
-p == 1           -> [{ from: step0, logOdds: r }]
-n = least k >= 1 with p^k < 0.1, capped at 40
-n <= 10          -> k = 0..n: from = k == 0 ? step0 : monthFirstDay(asOf, 12k + 1),
-                    logOdds = k == n ? 0 : r * p^k
-n > 10           -> j = 0..9: month = 1 + round(12 * n * j / 9),
-                    from = j == 0 ? step0 : monthFirstDay(asOf, month),
-                    logOdds = j == 9 ? 0 : r * p^floor((month - 1) / 12)
-step0            -> per ruling residual-fade-1 (a); recommended asOf</code></pre>
+step 0 = { from: asOf, logOdds: r }
+p == 1 or r == 0 -> [step 0]
+n = least k >= 1 with p^k < 0.1, capped at 40;  c = min(n, 10)
+fade step j = 1..c: month = 1 + round(12 * n * j / c),
+                    from = monthFirstDay(asOf, month),
+                    logOdds = j == c ? 0 : r * p^floor((month - 1) / 12)</code></pre>
         Update the file's header comment to name the fade.</li>
       <li id="t1-s4"><input type="checkbox"> Run <code>npx vitest run src/lib/sim/world/input/market.spec.ts</code>. Expected: all PASS.</li>
       <li id="t1-s5"><input type="checkbox"> Run the world goldens and the input tests: <code>npx vitest run src/lib/sim/world</code>. Expected: PASS with no golden change (the fixture's persistence is 1, so one held step, as the stub).</li>
