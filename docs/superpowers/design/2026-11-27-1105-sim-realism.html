@@ -211,7 +211,7 @@
         <li id="call-10"><strong>The effect audit gates a dataset upload.</strong> A flagged effect needs a verdict that it is real, with evidence, or the upload stops and the artifact is fixed. Reason: your test needs a place where it is enforced, and an artifact is a defect.</li>
         <li id="call-11"><strong>Prototype E's cost becomes the sum of its three rows, 959,700.</strong> Its value stays its cost less the published shortfall. Reason: the report's rows and its cost per square foot agree with each other and not with the printed total, and cost parts must sum to the cost.</li>
         <li id="call-12"><strong>Hard cost is split 60/40 into materials and labour.</strong> Reason: that is the Controller's own blend in its cost variable, and the 1971 federal split gives 61/39. No current source splits it by building type.</li>
-        <li id="call-13"><strong>Financing is not its own part.</strong> It stays inside soft costs. Reason: no source at the official tier separates it, and the federal rate projection is nearly flat.</li>
+        <li id="call-13"><strong>Financing is not its own part.</strong> It stays inside soft costs. Reason: no official San Francisco figure separates it from the Controller's other soft costs, which is the test every further part must pass; its only share, 5% to 6%, is inferred from studies of other prototypes, and the federal rate projection is nearly flat.</li>
         <li id="call-14"><strong>Re-filed projects are tied to their earlier filing by a reviewed list, not by a rule on unit counts.</strong> Each candidate pair is read and labelled; a pair labelled a re-file becomes one project whose size changed. Reason: you asked for the effort, the 25% rule misses exactly the large changes, and the sampled pairs show that only reading the records tells a re-file from paperwork or from a second building.</li>
         <li id="call-15"><strong>A lot whose limit is the Local Program's takes no bonus.</strong> A lot whose limit a policy raised above it does. Reason: the project's own research note records the Local Program as an alternative to the state density bonus, not both, and the bonus-fit unit confirms it at the ordinance. This reads "an alternative" as preempting on such a lot: the Local Program's envelope is what the plan built to exceed the bonus, and the calibration report counts the lots where the bonus on the base limit would allow more. The rule flips if the ordinance allows both.</li>
       </ol>
@@ -237,7 +237,8 @@
         <li><code>materials</code> and <code>labour</code> are 60% and 40% of the Controller's hard cost line.</li>
         <li><code>city-fees</code> is the Controller's impact fees line.</li>
         <li><code>soft-costs</code> is the Controller's other soft costs line. It holds design, financing, insurance and the developer's fee, which no official source separates.</li>
-        <li>A further part is broken out only when a source at the research tier or better gives its share. None qualifies today: financing is inferred, and contractor overhead and profit has only the 1971 split.</li>
+        <li>A further part is broken out only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from. A share inferred from other figures, or taken from research, does not break one out. Reason: a further part's share is cut out of one of the Controller's own lines, and a share from another place, year or method would put a weaker figure inside an official one.</li>
+        <li>None qualifies today. Financing has only a share of 5% to 6% inferred from two studies of California prototypes. Contractor overhead and profit has only the national split of 1971. Insurance has an official figure, 5,000 a home, only in the Controller's 2023 review, not in the 2026 table.</li>
       </ul>
       <p>Home value has no parts. It is one path.</p>
     </section>
@@ -281,7 +282,7 @@
         <li>For the three features a policy or an outlook moves (room over what stands, stories over what stands, value over cost), neighbouring bins whose coefficients fall as the feature rises are pooled, unless the fall is more than two standard errors of the difference. A fall that is kept is recorded for the audit.</li>
         <li>Today's residual is the log of observed over implied starts in the last three panel years, against this model.</li>
         <li>The residual's persistence is the least-squares slope through the origin of each panel year's residual on the year before's. Unless an outlook says otherwise, the residual fades by that factor each year, in at most ten steps, to zero.</li>
-        <li>The funding slope is the fitted gain in start odds when public money covers the typical uncovered share of cost, divided by that share. A slope of zero or less fails the build.</li>
+        <li>The funding slope is the fitted gain in start odds when public money covers the typical uncovered share of cost, divided by that share. It ships as fitted, whatever its sign: neighbouring falls in value over cost are pooled unless the records support them, so a slope of zero comes only from a response the records cannot tell from flat, and a negative one only from a kept fall, which the effect audit flags. A slope of zero or less is printed in the calibration report beside the Controller's cost coefficient, and the build goes on. Nothing is tuned to make it positive.</li>
       </ol>
       <p>At run time a frame reads two steps: the building is chosen at the month's own prices, and the start odds at the prices of the month less the lag.</p>
     </section>
@@ -339,6 +340,7 @@
         <li>Each baseline source states the date in the year its money becomes available, with a cite. Its yearly inflow arrives on that date.</li>
         <li>Money on hand on the dataset date is an opening amount, and only a figure a City record gives counts: the housing bonds' proceeds issued and not yet spent. A source with no such record has nothing until its first arrival.</li>
         <li>Each source states why it ends when it does, or that its law sets no end, with a cite.</li>
+        <li>Where a source's bound in the funding data disagrees with its law, the bound is corrected to what the law says, with the law's cite.</li>
         <li>Each funding preset states the earliest it could start: the next scheduled election that could carry it or the next budget, plus the lag past measures of its kind showed between approval and first money.</li>
         <li>In the game a money policy's span starts in that month. Zoning and permitting policies still start in month 1.</li>
       </ul>
@@ -391,7 +393,7 @@
       <dt><code>money-limited</code></dt>
       <dd>P1 to P6 and the plan's record checks, in the world engine, with the federal level from the pinned workbook and the expiry measurement. Waits for no row. Produces F1.</dd>
       <dt><code>funding-dates</code></dt>
-      <dd>Each baseline source's arrival date, recorded opening amount and the basis of its end, the earliest start of each preset, and the game's money policies starting in that month. Builds against F1. Waits for no row. Produces F2.</dd>
+      <dd>Each baseline source's arrival date, recorded opening amount and the basis of its end, the correction of any bound its law contradicts, the earliest start of each preset, and the game's money policies starting in that month. Builds against F1. Waits for no row. Produces F2.</dd>
       <dt><code>effect-audit</code></dt>
       <dd>The per-project classes, the flags, the verdict list and the script that fails on a flag with no verdict. Builds against K3, S1. Waits for no row. Produces A1.</dd>
       <dt><code>outlook-ui</code></dt>
@@ -501,7 +503,7 @@ export function fitCostParts(raw: unknown): CostParts;</code></pre>
         <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
         <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
         <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
-        <li>A further part is present only when its provenance is tier 3 or better; its share is taken out of the part that held it.</li>
+        <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
         <li><code>soft-costs</code>' provenance says which elements it holds.</li>
         <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
         <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
@@ -820,7 +822,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
         <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
         <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
         <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
-        <li>A slope of 0 or less is a calibration error naming the fit.</li>
+        <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
         <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
         <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
         <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>
@@ -1190,7 +1192,9 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
         <li>A yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date. A finite total is paid on the same dates.</li>
         <li>An opening amount is one inflow on the dataset date. It is money already issued, so it does not reduce a finite total.</li>
         <li>Only an amount a City record gives is an opening amount. No source's opening is estimated.</li>
-        <li>Every live source has an entry, and its <code>ends</code> agrees with the bound the funding data gives it. The pipeline fails when one is missing or disagrees.</li>
+        <li>Every live source has an entry, and its <code>ends</code> states the basis its law gives, with that law's cite.</li>
+        <li>Where the bound the funding data gives a source disagrees with its law, <code>funding-dates</code> corrects that bound in <code>pipeline/enrichment/funding.json</code> to what the law says, with the law's cite, so the entry and the bound agree.</li>
+        <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
         <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
         <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
         <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
@@ -1353,7 +1357,7 @@ export function outlookViewOf(
         <tr><th scope="row"><code>bonus-fit</code></th><td><code>pipeline/lib/fzp-cal/bonus.ts</code>; <code>pipeline/enrichment/bonus-law.json</code> and its schema; <code>pipeline/lib/building-records.ts</code>.</td></tr>
         <tr><th scope="row"><code>bonus-engine</code></th><td><code>src/lib/sim/choice/bonus.ts</code>; <code>src/lib/sim/world/world.ts</code>, <code>pipeline.ts</code>, <code>columns.ts</code>; <code>src/lib/sim/world/funding/clocks.ts</code>; <code>src/lib/sim/world/score/finance.ts</code>, <code>project-card.ts</code>; <code>src/lib/fzp/card.ts</code>, <code>ProjectCardPanel.svelte</code>; <code>scripts/record-check.ts</code>.</td></tr>
         <tr><th scope="row"><code>money-limited</code></th><td><code>src/lib/sim/finance/instruments.ts</code>; <code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec; <code>src/lib/sim/world/rules/funding.ts</code>; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code>; <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>pipeline/sources.lock.json</code>, <code>pipeline/steps/fetch.ts</code>; <code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>; <code>pipeline/lib/fzp-cal/funding.ts</code>; <code>scripts/lib/funding-checks.ts</code>, <code>scripts/expiry-measure.ts</code>; <code>src/lib/sim-page/funding-presets.ts</code>; <code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code>.</td></tr>
-        <tr><th scope="row"><code>funding-dates</code></th><td><code>pipeline/enrichment/funding-dates.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding-dates.ts</code>; <code>src/lib/sim-page/funding-sources.ts</code>; <code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code>.</td></tr>
+        <tr><th scope="row"><code>funding-dates</code></th><td><code>pipeline/enrichment/funding-dates.json</code> and its schema; the <code>bound</code> of a source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it; <code>pipeline/lib/fzp-cal/funding-dates.ts</code>; <code>src/lib/sim-page/funding-sources.ts</code>; <code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code>.</td></tr>
         <tr><th scope="row"><code>effect-audit</code></th><td><code>scripts/effect-audit.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>.</td></tr>
         <tr><th scope="row"><code>outlook-ui</code></th><td><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code>, <code>OutlookDetails.svelte</code>; <code>src/lib/timeline/sim-doc4.ts</code>, <code>Timeline.svelte</code>, <code>TimelineMode.svelte</code>, <code>rows.ts</code>, <code>Inspector.svelte</code>, <code>session.svelte.ts</code>; <code>src/lib/sim-page/SimPage.svelte</code>, <code>policy-store.svelte.ts</code>; <code>src/lib/about/</code>; <code>src/lib/attribution.ts</code>.</td></tr>
         <tr><th scope="row"><code>closing</code></th><td><code>docs/dev/</code>; <code>CLAUDE.md</code>; the verdict list's entries; <code>scripts/record-check-accepted.ts</code>; the reviews in <code>pipeline/enrichment/refiles.json</code>; <code>e2e/</code> and the fixture amount of a game journey that moved; <code>src/lib/game/catalogue/</code> only on a ruling that changes the catalogue.</td></tr>
@@ -1374,7 +1378,7 @@ export function outlookViewOf(
     <ul>
       <li>A unit puts its new tests in a test file it creates. A test file that exists is edited only by the unit that owns the code it tests, and by <code>contracts</code> before it.</li>
       <li>Each subsystem also writes the spec files beside the files it writes.</li>
-      <li>A file <code>contracts</code> writes and a later unit also writes is written by <code>contracts</code> first. No two other units write the same file.</li>
+      <li>A file <code>contracts</code> writes and a later unit also writes is written by <code>contracts</code> first. No two other units write the same file, with one exception: <code>pipeline/enrichment/funding.json</code> is written by <code>money-limited</code> (the federal level, the award rows and the federal pool's lapse) and by <code>funding-dates</code> (only the <code>bound</code> of a source its law contradicts). Each changes only its own fields and reformats nothing, and the unit that merges second rebases on the first.</li>
       <li><code>fixture-0</code>, the goldens, the pipeline's mini-fixture goldens under <code>pipeline/test/fixtures/mini/golden/</code> and the end-to-end map snapshots are generated. A unit that changes what generates them regenerates them with the documented command, and a unit that merges after another regenerates them on the merged tree. Nobody merges them by hand.</li>
       <li><code>closing</code> runs after every other unit, so the files it shares with them are never written at the same time.</li>
     </ul>
@@ -1420,7 +1424,7 @@ export function outlookViewOf(
         <tr><th scope="row">How cost relates to what gets built</th><td>Request, item 1</td><td>S1</td></tr>
         <tr><th scope="row">Structures going over the limit</th><td>Request, item 2</td><td>B1, B2</td></tr>
         <tr><th scope="row">Funding starts immediately</th><td>Request, item 3</td><td>F2</td></tr>
-        <tr><th scope="row">Funding lasts indefinitely</th><td>Request, item 3</td><td>F2: each source states the basis of its end, or that its law sets none, with a cite. Narrowed: it was true of four baseline pools only, and unpassed measures stay out by <a href="#rul-p9">ruling 9</a></td></tr>
+        <tr><th scope="row">Funding lasts indefinitely</th><td>Request, item 3</td><td>F2: each source states the basis of its end, or that its law sets none, with a cite, and a bound its law contradicts is corrected to the law. Narrowed: it was true of four baseline pools only, and unpassed measures stay out by <a href="#rul-p9">ruling 9</a></td></tr>
         <tr><th scope="row">Policies with no or negative effect: real or artifact</th><td>Request, item 4</td><td>A1; F1 for the funding cases; S1 for the limit case</td></tr>
         <tr><th scope="row">Tree-balance check fails in 8 of 12 plays</th><td>Carried follow-up</td><td>Dropped by <a href="#rul-p2">ruling 2</a></td></tr>
         <tr><th scope="row">Money-monotone reports 200 drops on 64 edges</th><td>Carried follow-up</td><td>A1: each drop is a flag; a real one gets a verdict and an artifact is fixed</td></tr>

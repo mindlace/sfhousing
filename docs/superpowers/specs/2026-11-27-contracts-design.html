@@ -78,7 +78,7 @@ export function fitCostParts(raw: unknown): CostParts;</code></pre>
       <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
       <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
       <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
-      <li>A further part is present only when its provenance is tier 3 or better; its share is taken out of the part that held it.</li>
+      <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
       <li><code>soft-costs</code>' provenance says which elements it holds.</li>
       <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
       <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
@@ -394,7 +394,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
       <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
       <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
-      <li>A slope of 0 or less is a calibration error naming the fit.</li>
+      <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
       <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
       <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
       <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>
@@ -759,7 +759,9 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>A yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date. A finite total is paid on the same dates.</li>
       <li>An opening amount is one inflow on the dataset date. It is money already issued, so it does not reduce a finite total.</li>
       <li>Only an amount a City record gives is an opening amount. No source's opening is estimated.</li>
-      <li>Every live source has an entry, and its <code>ends</code> agrees with the bound the funding data gives it. The pipeline fails when one is missing or disagrees.</li>
+      <li>Every live source has an entry, and its <code>ends</code> states the basis its law gives, with that law's cite.</li>
+      <li>Where the bound the funding data gives a source disagrees with its law, <code>funding-dates</code> corrects that bound in <code>pipeline/enrichment/funding.json</code> to what the law says, with the law's cite, so the entry and the bound agree.</li>
+      <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
       <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
@@ -1053,6 +1055,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>outlooks</code>: K2's rules, with each change's <code>what</code> a part id, <code>value</code> or <code>residual</code>.</li>
         <li><code>bonus</code>: B1's ranges.</li>
         <li><code>market.persistence.yearly</code> in 0 to 1.</li>
+        <li><code>market.slope.perCostShare</code> any finite number, 0 and below included, as S1 ships it.</li>
         <li><code>initiation.valueLagMonths</code> one of 0, 12, 24.</li>
         <li>A pool's <code>lapse</code> absent or <code>'yearly'</code>.</li>
         <li>An unknown key is ignored, as today. Each failure is a <code>CalibrationFormatError</code> naming its path.</li>
