@@ -944,7 +944,7 @@ editable: boolean
           <tr><th scope="row"><code>parseWorldSetting</code>, <code>reconcileWorldSetting</code></th><td><code>src/lib/timeline/world-setting.ts</code></td><td>Throw.</td></tr>
           <tr><th scope="row"><code>outlookViewOf</code></th><td><code>src/lib/timeline/outlook-view.ts</code></td><td>Throws.</td></tr>
           <tr><th scope="row"><code>bonusEnvelope</code>, <code>takesBonus</code></th><td><code>src/lib/sim/choice/bonus.ts</code></td><td>Throw.</td></tr>
-          <tr><th scope="row"><code>EARLIEST</code>, <code>ELECTION_DAYS</code></th><td><code>src/lib/sim-page/funding-sources.ts</code></td><td>No entry, and no day.</td></tr>
+          <tr><th scope="row"><code>EARLIEST</code>, <code>ELECTION_DAYS</code></th><td><code>src/lib/sim-page/funding-sources.ts</code></td><td>No entry, and no day; <code>ELECTION_DAYS</code>' provenance is tier 4, labelled "Election days: none listed yet (invented)".</td></tr>
           <tr><th scope="row"><code>presetStartMonth</code></th><td><code>src/lib/sim-page/funding-presets.ts</code></td><td>Complete, by F2's rules; with no <code>EARLIEST</code> entry every preset gives 1.</td></tr>
           <tr><th scope="row"><code>fitStartResponse</code></th><td><code>pipeline/lib/fzp-cal/initiation.ts</code></td><td>Today's single fit at the shipped prices: a lag of 0, no kept fall.</td></tr>
           <tr><th scope="row"><code>marketModel</code></th><td><code>pipeline/lib/fzp-cal/market.ts</code></td><td>Today's result, with a persistence of 1 and <code>fromResidual</code> equal to the slope.</td></tr>
@@ -993,7 +993,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>Pool.lapse</code> is typed and parsed. No pool has it and nothing reads it.</li>
         <li><code>MoneyLapse</code> is typed. No series has it.</li>
         <li><code>InFlightProject.sizes</code>, <code>ProjectCard.sizes</code>, <code>Schedule.bonus</code> and <code>ProjectCard.bonus</code> are typed and never set. The projects file's parser accepts a project with or without <code>sizes</code>.</li>
-        <li><code>FundingPreset.earliest</code> is filled from <code>EARLIEST</code> by preset id. A preset with no entry gets <code>after: 'now'</code>, no lag and a tier 4 provenance labelled "starts at once".</li>
+        <li><code>FundingPreset.earliest</code> is filled from <code>EARLIEST</code> by preset id. A preset with no entry gets <code>after: 'now'</code>, no lag and a tier 4 provenance labelled "starts at once (invented)".</li>
         <li><code>SimDoc4.world</code> is typed. The parsers leave it out, as they do every unknown envelope key.</li>
         <li>The worker's two messages are typed with <code>world</code>, and the client's <code>open</code> and <code>setPolicy</code> take it and pass it. The runner ignores it.</li>
       </ul>
@@ -1031,9 +1031,10 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
     <section id="sec-design-more-seams">
       <h3>Four more seams</h3>
       <ul>
-        <li>The largest size a funded lot can take, which <code>funding/apply.ts</code> computed for itself, is a function beside <code>sizeIn</code> in <code>funding/clocks.ts</code> that takes the same <code>bonus</code> argument and ignores it here. <code>apply.ts</code> calls it.</li>
+        <li>The largest size a funded lot can take is <code>largestFundedSize(view: ZoningView, lot: number, bonus: { u: number; cohort: BonusCohort }): number</code>, beside <code>sizeIn</code> in <code>funding/clocks.ts</code>. It takes the same <code>bonus</code> argument as <code>sizeIn</code> and ignores it here.</li>
+        <li>Its one caller is the eligibility test in <code>funding/apply.ts</code>, which has no attempt and no stream. It passes <code>u</code> 0 and the cohort of the kind it tests. A draw of 0 takes the bonus wherever a band's share is above 0, so the result is the largest size any draw could give, and skipping the clock on it stays exact. The test reads no draw, so its memo for lots with no row stands.</li>
         <li><code>src/lib/sim/world/types.ts</code> has <code>LedgerEventKind</code> with <code>lapse</code>, which nothing emits, and <code>WorldOptions.expiry</code>, which nothing reads.</li>
-        <li><code>openWorlds</code> in <code>scripts/record-check.ts</code> takes, in its options, a policy document, the empty one by default, and a world setting, absent by default, and builds its input through <code>applyOutlook</code>. The record check passes neither.</li>
+        <li><code>openWorlds</code> in <code>scripts/record-check.ts</code> takes, in its options, a world setting, absent by default, and builds the input every run steps on through <code>applyOutlook</code>, so an absent setting runs the dataset's default outlook. The policy document stays the argument of each <code>run</code>, as it is. The record check passes no setting.</li>
         <li><code>pipeline/steps/calibration.ts</code> reads <code>pipeline/enrichment/ctcac-sf-awards.csv</code> when it exists and passes its text in <code>CalInput</code>, where <code>fundingRecord</code> finds it.</li>
       </ul>
     </section>
@@ -1060,7 +1061,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>calibrate.ts</code> calls <code>fitCostParts</code>, <code>buildOutlooks</code>, <code>fitBonus</code>, <code>fundingRecord</code> and <code>fundingDatesOf</code>, and writes their results under <code>choice.parts</code>, <code>outlooks</code>, <code>bonus</code> and <code>baselineFunding.check.record</code>, and into the baseline's inflows.</li>
         <li>It calls <code>fitStartResponse</code> once for everything from the panel's choice features to the start model, and passes its result to <code>marketModel</code>, to the site-choice fit and to the hooks.</li>
         <li>Here <code>fitStartResponse</code> fills the panel through <code>withChoiceFeatures</code> with a <code>stepOfYear</code> that returns step 0 for every year, and fits once.</li>
-        <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted".</li>
+        <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
         <li><code>pipeline/steps/projects.ts</code> reads <code>refiles.json</code> when it exists and passes the reviews to <code>deriveProjects</code>, which ignores them here.</li>
         <li><code>buildSimInput</code> takes its market steps from <code>residualPath</code>.</li>
         <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>.</li>
@@ -1118,7 +1119,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>Parsing: <code>src/lib/timelapse/model.ts</code>.</li>
       <li>New files, one per stub: those in <a href="#tbl-stubs">the table</a>, and the new type files <code>pipeline/enrichment/refiles-schema.ts</code> and <code>funding-dates-schema.ts</code> with the types R1 and F2 give.</li>
       <li>Seams in the engine: <code>src/lib/sim/choice/choose.ts</code>, <code>pricing.ts</code>; <code>src/lib/sim/finance/prototypes.ts</code>, <code>instruments.ts</code>; <code>src/lib/sim/world/input/build.ts</code>, <code>input/market.ts</code>, <code>rates.ts</code>, <code>due.ts</code>, <code>world.ts</code> (the replan test), <code>types.ts</code>, <code>rules/rng.ts</code>, <code>policy/compile.ts</code>, <code>cars/parking.ts</code> (the reader), <code>funding/clocks.ts</code>, <code>funding/apply.ts</code>, <code>funding/shadow.ts</code>; <code>src/lib/sim/timeline-client.ts</code>.</li>
-      <li>Seams in the pipeline: <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>panel.ts</code>, <code>funding.ts</code>; <code>initiation.ts</code> (<code>fitStartResponse</code> and its hooks), <code>market.ts</code> (the input and its hook), <code>height-time.ts</code> and <code>revision.ts</code> (their hooks); <code>pipeline/lib/building-records.ts</code> (the target types); <code>pipeline/steps/calibration.ts</code>, <code>pipeline/steps/projects.ts</code>; <code>pipeline/project-records/derive.ts</code> (the option); <code>pipeline/enrichment/funding-schema.ts</code>.</li>
+      <li>Seams in the pipeline: <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>panel.ts</code>, <code>funding.ts</code>; <code>initiation.ts</code> (<code>fitStartResponse</code> and its hooks), <code>market.ts</code> (the input and its hook), <code>height-time.ts</code> and <code>revision.ts</code> (their hooks); <code>pipeline/lib/building-records.ts</code> (the target types); <code>pipeline/steps/calibration.ts</code>, <code>pipeline/steps/projects.ts</code>; <code>pipeline/project-records/derive.ts</code> (the option). <code>pipeline/enrichment/funding-schema.ts</code> is not changed here: <code>money-limited-record</code> owns its changes.</li>
       <li>Seams on the page and in scripts: <code>src/lib/sim-page/funding-presets.ts</code>, <code>funding-sources.ts</code>; <code>scripts/record-check.ts</code>.</li>
       <li>Tests made to read prototype E from the prototypes: <code>src/lib/sim/choice/pricing.spec.ts</code>, <code>pipeline/test/fzp-cal/market.test.ts</code>.</li>
       <li>Generated: <code>e2e/fixtures/data/fixture-0</code> and the goldens.</li>
@@ -1141,9 +1142,9 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>The calibration's result on the fixture and on a synthetic live panel equals what it was, through <code>fitStartResponse</code>.</li>
       <li><code>boundInflows</code>, dataset date 2026-11-27: with that date's month and day and no opening it gives the inflows it gave before, for each kind of bound; arriving 1 July, a yearly source first arrives on 2027-07-01, a total of 2.5 years is paid on three 1 Julys, and an opening amount is one inflow on the dataset date.</li>
       <li>The hooks: a report hook's lines appear in the report, and a problems hook's sentence fails the build.</li>
-      <li><code>openWorlds</code> with a document and no world setting gives that document's world; with neither it gives what it gave.</li>
+      <li><code>openWorlds</code> with no world setting: every <code>run</code> of a document gives the world it gave, on the empty document and on a document with a policy in force.</li>
       <li>The largest funded size from <code>clocks.ts</code> equals what <code>apply.ts</code> computed, for every lot of the mini city.</li>
-      <li>Every existing test passes without a changed expectation, other than tests that print the calibration.</li>
+      <li>Every existing test passes without a changed expectation, with three kinds of exception, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds, such as <code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, or a <code>FeatureId</code> record in the model golden's inputs, where every key it had keeps its value; and a test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>.</li>
       <li>The world's and the funded goldens are regenerated and their event streams compared with the previous ones: identical.</li>
     </ul>
   </section>
