@@ -94,7 +94,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
       <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
       <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
       <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -155,7 +155,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
         <li>The take-up counts every record over its limit, whatever programme allowed it.</li>
         <li>A record's size is the most homes among its panel options at or below its base stories, after its base cap: the quantity the engine calls the base.</li>
         <li>The starting band edges on that size are 9, 49 and 999999, a tier 4 choice.</li>
-        <li>A record counts toward a band only when its lot has a panel option above its base stories that holds more homes than the lot had: the lots on which a start can take the bonus.</li>
+        <li>A record counts toward a band only when its lot has a panel option at or below its base stories that holds, after its base cap, more homes than the lot had, and a panel option above its base stories that holds more homes than the lot had: the lots whose bonus envelope is not null, on which a start can take the bonus. A record with no in-limit gain counts toward no band, as a lot that hosts nothing within its limit hosts nothing with the bonus.</li>
         <li>A band's share is its over-limit records over those records.</li>
         <li>A band with fewer records than the fits' shared minimum merges into the band below; the first into the one above.</li>
         <li>The cohort is the record's start cohort. With fewer affordable records than the minimum in total, the affordable cohort takes the market's bands and shares, and its provenance says so.</li>
@@ -208,7 +208,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>The affordable cohort takes the market's when it has too few records, and its own when it has enough.</li>
       <li>The window: a record first recorded eleven years before the dataset date is left out.</li>
       <li>The targets: a bucket of 40 counted records with 16 over has share 0.4 and a tolerance of twice the binomial error; its ratio is the median of those 16 records' ratios and is not checked, having 16; a bucket of 20 has an unchecked share.</li>
-      <li>A record on a lot with no option above its limit counts toward no band and no share.</li>
+      <li>A record on a lot with no option above its limit counts toward no band and no share, and neither does one on a lot whose only gaining options are above its limit.</li>
       <li>The fixture's model has take-up 0 and parses.</li>
       <li>The report hook: on a calibration output whose <code>bonus</code> is the model <code>fitBonus</code> returned, its lines carry each band's counts, the quote, the five-year shares and the Local Program lot count; on a model built by hand, its lines carry the model's figures and the one line saying the counts are not available.</li>
     </ul>
