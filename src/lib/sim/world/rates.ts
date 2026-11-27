@@ -5,7 +5,7 @@ import * as mathModule from '$lib/timelapse/math';
 import * as timeModule from '$lib/timelapse/time';
 import type { Day } from '$lib/timelapse/time';
 import * as monthsModule from './months';
-import type { ParkingShift, PolicyTimeline, ZoningView } from './policy/frame';
+import type { ParkingShift, PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
 import type { Statics } from './statics';
 
 // Imports are bound once, here: under Vite's module runner (the tests and the cost bench) every
@@ -15,6 +15,15 @@ const { P, drawOn, simEntity, streamOf } = rngModule;
 const { exp, log } = mathModule;
 const { MONTH_DAYS } = timeModule;
 const { monthFirstDay, monthLastDay, monthOfDay } = monthsModule;
+
+/**
+ * The cost step a frame's start odds read: `oddsStep` where set (the step in force
+ * `initiation.valueLagMonths` before the month), else `choiceStep`; undefined for the step in force
+ * at the dataset date. Sizes and prices read `choiceStep`.
+ */
+export function oddsStepOf(frame: PolicyFrame): number | undefined {
+  return frame.oddsStep ?? frame.choiceStep;
+}
 
 const rateMemo = new WeakMap<Float64Array, Map<number, Float64Array>>();
 
@@ -207,12 +216,12 @@ export function ordinaryStart(
   const first = Math.min(monthOfDay(asOf, r + 1), month);
   const f0 = timeline.frameAt(first);
   const bounds: number[] = [];
-  const rates: number[] = [rateOf(f0.view, f0.market, f0.parking, lot, f0.choiceStep)];
+  const rates: number[] = [rateOf(f0.view, f0.market, f0.parking, lot, oddsStepOf(f0))];
   for (const c of timeline.changes()) {
     if (c <= first) continue;
     if (c > month) break;
     const f = timeline.frameAt(c);
-    const rate = rateOf(f.view, f.market, f.parking, lot, f.choiceStep);
+    const rate = rateOf(f.view, f.market, f.parking, lot, oddsStepOf(f));
     const last = rates.length - 1;
     // The same rate changes nothing in either branch below (neighbouring rates always differ, so
     // the empty-segment branch would only write it back): no bound is needed.
@@ -296,12 +305,12 @@ export function skipBound(
     return out;
   }
   const f1 = timeline.frameAt(1);
-  const views: Float64Array[] = [startRates(f1.view, f1.market, f1.parking, f1.choiceStep)];
+  const views: Float64Array[] = [startRates(f1.view, f1.market, f1.parking, oddsStepOf(f1))];
   const bounds: number[] = [];
   for (const c of changes) {
     const f = timeline.frameAt(c);
     bounds.push(lastInitiationMonth(asOf, monthFirstDay(asOf, c) - 1));
-    views.push(startRates(f.view, f.market, f.parking, f.choiceStep));
+    views.push(startRates(f.view, f.market, f.parking, oddsStepOf(f)));
   }
   let lots = allLots.get(statics);
   if (!lots) {

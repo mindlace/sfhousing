@@ -6,7 +6,7 @@ import { P, drawOn, seedHash, streamOf } from '$lib/sim/world/rules/rng';
 import { allowedCount, capFrom, topHomes } from '$lib/sim/choice/choose';
 import type { ProjectKind } from '$lib/timelapse/types';
 import { lotRow } from '../columns';
-import { logitsAt, lotEntity } from '../rates';
+import { logitsAt, lotEntity, oddsStepOf } from '../rates';
 import { monthOfDay } from '../months';
 import type { PolicyTimeline, ZoningView } from '../policy/frame';
 import { NO_DAY, type StepCtx, type World } from '../types';
@@ -171,7 +171,7 @@ function canFund(timeline: PolicyTimeline, m: number, kind: ProjectKind, lot: nu
   const fm = frameMoney(timeline, g);
   if (fm.offered[kind].length === 0) return false;
   if (!ELIGIBILITY.skip) return true;
-  if (logitsAt(g.view, g.choiceStep)[lot] === -Infinity) return false;
+  if (logitsAt(g.view, oddsStepOf(g))[lot] === -Infinity) return false;
   return topYield(g.view, lot) >= fm.least[kind];
 }
 
@@ -487,7 +487,7 @@ function remade(
   const view = ctx.frame.view;
   const uS = drawOn(spell.stream, P.SIZE, 0);
   const size = sizeIn(view, ctx.frame.choiceStep, lot, spell.existing, uS, ruleOf(view, kind));
-  if (size === null || logitsAt(view, ctx.frame.choiceStep)[lot] === -Infinity) return null;
+  if (size === null || logitsAt(view, oddsStepOf(ctx.frame))[lot] === -Infinity) return null;
   const bundle = fm.bundleOf(kind, size.units);
   if (bundle.length === 0) return null;
   const now = coverageLevel(fm.index.price(kind, bundle, size.proto).coverage);

@@ -19,7 +19,7 @@ import { MONTH_DAYS, type Day } from '$lib/timelapse/time';
 import type { ProjectKind } from '$lib/timelapse/types';
 import { monthFirstDay, monthOfDay } from '../months';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from '../policy/frame';
-import { logitsAt, rateOf } from '../rates';
+import { logitsAt, oddsStepOf, rateOf } from '../rates';
 import type { Statics } from '../statics';
 import { NO_BTYPE } from '../types';
 import { frameMoney } from './frame-money';
@@ -206,8 +206,8 @@ function segOn(
 ): Seg {
   const market = kind === 'market';
   const lot = spell.lot;
-  const ord = market ? rateOf(g.view, g.market, g.parking, lot, g.choiceStep) : 0;
-  const z = logitsAt(g.view, g.choiceStep)[lot];
+  const ord = market ? rateOf(g.view, g.market, g.parking, lot, oddsStepOf(g)) : 0;
+  const z = logitsAt(g.view, oddsStepOf(g))[lot];
   const size = sizeIn(g.view, g.choiceStep, lot, spell.existing, uS, ruleOf(g.view, kind));
   // A frame with no money is a frame where nothing is offered and nothing shifts.
   if (size === null || z === -Infinity || g.finance === null)
