@@ -149,6 +149,8 @@ sizes?: RecordedSize[];
         <li>This unit ships the file with no review. <code>closing</code> labels the live build's candidates.</li>
         <li>A label the reader is not sure of is <code>low</code> confidence. Low-confidence reviews apply like any other, and the build report lists them for the owner.</li>
         <li><code>npm run pipeline -- refiles</code> prints the candidates with no current review, each with both records' id, address, open day, status, proposed units and description, and the hash to record. It changes nothing.</li>
+        <li>The command reads them from the build report, <code>report.json</code>, of the tree's dataset version, which lists each unreviewed candidate with those fields and its hash. It leaves out a candidate whose hash a review in <code>refiles.json</code> now carries. With no report for that version it exits 2 and says to build first.</li>
+        <li><code>refiles-schema.ts</code> exports the validation of the reviews. <code>deriveProjects</code> runs it on <code>opts.refileReviews</code> before it reads them, and a failure throws an error naming <code>pipeline/enrichment/refiles.json</code>, the review's index and the rule it breaks.</li>
         <li>Reviews are added to the file by hand or by a labelling run, never by the build.</li>
         <li>The schema rejects a review whose two ids are equal, an unknown label, an empty reason, a hash that is not 64 hex characters, and two <code>refile</code> reviews that share an earlier or share a later.</li>
         <li>Where two later projects could each be the re-file of one earlier, the reviewer labels the first of them <code>refile</code> and the other <code>unrelated</code>, and says so in the reason.</li>
@@ -206,7 +208,7 @@ sizes?: RecordedSize[];
       <h3>Counts and the report</h3>
       <ul>
         <li>The build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
-        <li>The build report lists each unreviewed candidate and each low-confidence review with both ids and addresses.</li>
+        <li>The build report lists each unreviewed candidate, with both records' id, address, open day, status, proposed units and description and the candidate's hash, and each low-confidence review with both ids and addresses.</li>
         <li>The fixture has no candidate, and its file of reviews is empty.</li>
       </ul>
     </section>
