@@ -251,6 +251,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
         <li>For each, the fitted gain is the model's log-odds with its cost lowered by that share, less its log-odds as it is. Lowering cost by a share <em>s</em> multiplies <code>valueOverCost</code> by 1 ÷ (1 − <em>s</em>).</li>
         <li><code>slope.perCostShare</code> is the mean gain over the typical uncovered share.</li>
         <li><code>crossChecks.fromResidual</code> is minus today's private level over the typical uncovered share. The two Controller cross-checks keep their formulas.</li>
+        <li>The fixture build's slope is the exception, as <a href="#sec-design-engine">The engine</a> states: its fixed start model has no term to fit it from.</li>
         <li>The slope ships as fitted, whatever its sign. Reason: the pooling rule already removes any fall in <code>valueOverCost</code> the records do not support, so a slope of 0 is a response the records cannot tell from flat, and a negative one rests on a kept fall, which the effect audit flags for a verdict.</li>
         <li>For a slope of 0 or less, <code>marketReportExtra</code> prints one line saying so, with the <code>valueOverCost</code> bins, their coefficients and standard errors, and the Controller's cost coefficient beside it. The build goes on.</li>
         <li><code>marketReportExtra</code> gives the correlation of <code>valueOverCost</code> with the slope's cost share, says the slope is read from that term, and prints the persistence with its standard error.</li>
@@ -263,7 +264,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <ul>
         <li>The frames' odds step, the reads of start odds through <code>oddsStepOf</code> and the replan on its change are in place from <code>contracts</code>. With a shipped lag above 0 they take effect; this unit changes none of them.</li>
         <li><code>residualPath</code> returns the fitted fade, by the rule above.</li>
-        <li>The fixture's start model has no term, a lag of 0 and a persistence of 1, so its forecasts are what they were.</li>
+        <li>The fixture's start model has no term, a lag of 0 and a persistence of 1. With no <code>valueOverCost</code> term a fitted slope would be 0, so the fixture's <code>slope.perCostShare</code> is minus today's private level over the typical uncovered share, the value of <code>crossChecks.fromResidual</code>, at tier 4 labelled the fixture's. Its forecasts are what they were.</li>
       </ul>
     </section>
   </section>
