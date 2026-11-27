@@ -303,6 +303,7 @@ sizes?: RecordedSize[];
         <li>Otherwise it chooses among the lot's options above the story limit, each with its homes capped at the envelope's cap, by the market choice rule at the same cost step: the options within the limit have probability 0, and the same size draw picks.</li>
         <li>The project's row holds the picked option, its homes after the envelope's cap, the envelope's stories as its story limit and the envelope's cap as its cap.</li>
         <li>Its schedule carries <code>bonus</code> with the base and <code>within</code>, and its first revision is the picked option.</li>
+        <li>The row's bonus fields are typed-array columns of <code>ProjectColumns</code> in <code>src/lib/sim/world/types.ts</code>, so <code>structuredClone(world)</code> copies them: the base, the homes and stories of <code>within</code>, and the lot's story limit at the start, each with a sentinel on a row with no bonus. <code>simulatedAt</code> in <code>src/lib/sim/world/read.ts</code> sets <code>Schedule.bonus</code> from them.</li>
         <li>A lot with no in-limit gain is done, as today. The bonus never makes a lot host.</li>
       </ol>
     </section>
@@ -337,7 +338,7 @@ sizes?: RecordedSize[];
     <section id="sec-design-card">
       <h3>The card</h3>
       <ul>
-        <li>The card of a bonus project carries <code>bonus.within</code>. The card of a recorded project carries its <code>sizes</code>, copied when the world is seeded.</li>
+        <li>The card of a bonus project carries <code>bonus.within</code>, from its schedule. The card of a recorded project carries its <code>sizes</code>, which the card builder copies from the project's seeded <code>InFlightProject</code>; <code>Schedule</code> has no <code>sizes</code>.</li>
         <li>A bonus line reads "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories", ending with the project's first size.</li>
         <li>A <code>refiled</code> entry reads "Re-filed: 62 → 89 homes, Aug 2026": its units, the units of the next entry or of the project's first revision, and the month of its <code>until</code>.</li>
         <li>A <code>resized</code> entry reads "Resized: 24 → 30 homes, Mar 2025, recorded", by the same rule.</li>
@@ -389,7 +390,7 @@ sizes?: RecordedSize[];
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/choice/bonus.ts</code> and its spec.</li>
-      <li><code>src/lib/sim/world/world.ts</code> (the start), <code>src/lib/sim/world/pipeline.ts</code> (seeding, and copying <code>sizes</code>), <code>src/lib/sim/world/columns.ts</code> (the row's bonus fields), <code>src/lib/sim/world/funding/clocks.ts</code> (<code>sizeIn</code>).</li>
+      <li><code>src/lib/sim/world/world.ts</code> (the start), <code>src/lib/sim/world/pipeline.ts</code> (seeding), <code>src/lib/sim/world/columns.ts</code> and <code>src/lib/sim/world/types.ts</code> (the row's bonus columns), <code>src/lib/sim/world/read.ts</code> (<code>Schedule.bonus</code>), <code>src/lib/sim/world/funding/clocks.ts</code> (<code>sizeIn</code>).</li>
       <li><code>src/lib/sim/world/statics.ts</code> (<code>localProgram</code>), <code>src/lib/sim/world/policy/limits.ts</code> (<code>copyAttribution</code>), and its one call each in <code>src/lib/sim/world/funding/closing.ts</code> and <code>src/lib/sim/world/cars/parking.ts</code>.</li>
       <li><code>src/lib/sim/world/score/project-card.ts</code> and <code>finance.ts</code>.</li>
       <li><code>src/lib/fzp/card.ts</code> and <code>ProjectCardPanel.svelte</code>.</li>
