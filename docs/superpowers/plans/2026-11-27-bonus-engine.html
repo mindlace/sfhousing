@@ -21,8 +21,9 @@
       <h3>Preconditions</h3>
       <ul>
         <li>The <code>contracts</code> unit has landed and the integration branch is merged into this branch before Task 1: <code>git merge superconductor/sim-realism</code>. This plan never writes contracts' files.</li>
-        <li>After the merge, confirm what this plan consumes from it, each exactly as the rows below give it: <code>P.BONUS = 13</code> (<code>rules/rng.ts</code>); <code>BonusCohort</code> and <code>BonusModel</code> (<code>choice/types.ts</code>); <code>Calibration.bonus?</code>; the throwing stubs <code>bonusEnvelope</code> and <code>takesBonus</code> in <code>choice/bonus.ts</code>; <code>sizeIn</code> with its seventh argument <code>bonus: { u: number; cohort: BonusCohort }</code>, ignored, and its callers in <code>clocks.ts</code>, <code>apply.ts</code>, <code>shadow.ts</code> passing it; <code>largestFundedSize(view: ZoningView, lot: number, bonus: { u: number; cohort: BonusCohort }): number</code> beside <code>sizeIn</code>, its one caller <code>canFund</code> in <code>funding/apply.ts</code> passing <code>u</code> 0 and the cohort of the kind it tests; <code>sizeMemo</code> keyed by choice context first; <code>Schedule.bonus?</code>, <code>ProjectCard.bonus?</code>, <code>ProjectCard.sizes?</code>, <code>InFlightProject.sizes?</code>, <code>RecordedSize</code>; <code>RecordTargets.overLimit</code> and <code>TargetStat</code>.</li>
-        <li>The open questions in <a href="#sec-open-questions">Open questions</a> are ruled before the task each one blocks. Each blocked task names the change it assumes, as recommended there.</li>
+        <li>After the merge, confirm what this plan consumes from it, each exactly as the rows below give it: <code>P.BONUS = 13</code> (<code>rules/rng.ts</code>); <code>BonusCohort</code> and <code>BonusModel</code> (<code>choice/types.ts</code>); <code>Calibration.bonus?</code>; the throwing stubs <code>bonusEnvelope</code> and <code>takesBonus</code> in <code>choice/bonus.ts</code>; in <code>funding/clocks.ts</code>, <code>SizeBonus</code>, the stub <code>bonusArgOf</code> (no model, <code>open</code> false), <code>sizeIn</code> with its seventh argument <code>bonus: SizeBonus</code>, ignored, and <code>largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonus): number</code> beside it, ignoring it; every caller of the two building its argument with <code>bonusArgOf</code>: <code>segOn</code> and the clock in <code>clocks.ts</code>, <code>remade</code> and <code>canFund</code> in <code>funding/apply.ts</code> (<code>canFund</code> with <code>u</code> 0 and the cohort of the kind it tests), <code>stepShadows</code> in <code>funding/shadow.ts</code> (cohort market); <code>sizeMemo</code> keyed by choice context first; <code>Schedule.bonus?</code>, <code>ProjectCard.bonus?</code>, <code>ProjectCard.sizes?</code>, <code>InFlightProject.sizes?</code>, <code>RecordedSize</code>; <code>RecordTargets.overLimit</code> and <code>TargetStat</code>.</li>
+        <li>The merge at <code>21d7e775</code> brought the package's documents only: none of the above is in the tree yet. Merge the integration branch again once <code>contracts</code> has landed.</li>
+        <li>Tasks 7, 8 and 9 are run by sibling operators (<code>sim-realism-bonus-engine-7</code>, <code>-8</code>, <code>-9</code>). The main lane is Tasks 1 to 6, then 10.</li>
       </ul>
     </section>
   </section>
@@ -36,7 +37,7 @@
         <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
       </thead>
       <tbody>
-<tr><th scope="row">B1</th><td><code>bonus-fit</code></td><td>Model commitment</td><td>The bonus room by law and the take-up by records.</td><td><a href="#sec-if-b1">B1</a></td></tr>
+        <tr><th scope="row">B1</th><td><code>bonus-fit</code></td><td>Model commitment</td><td>The bonus room by law and the take-up by records.</td><td><a href="#sec-if-b1">B1</a></td></tr>
         <tr><th scope="row">B2</th><td><code>bonus-engine</code></td><td>Decomposition choice</td><td>A bonus project in the world: its draw, envelope, card and tiers.</td><td><a href="#sec-if-b2">B2</a></td></tr>
         <tr><th scope="row">R1</th><td><code>refile-links</code></td><td>Model commitment</td><td>Reviewed re-file pairs tie two filings into one project.</td><td><a href="#sec-if-r1">R1</a></td></tr>
       </tbody>
@@ -60,7 +61,12 @@ bonus?: BonusModel;
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+raw: unknown,
+input: CalInput,
+cal: CalProfile,
+records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -80,13 +86,16 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
@@ -95,7 +104,7 @@ overLimit: OverLimitTarget[];
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
       <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
       <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
       <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -104,6 +113,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
 <section id="sec-if-b2">
@@ -134,6 +144,21 @@ BONUS: 13
 } as const;
 
 // src/lib/sim/world/funding/clocks.ts
+export interface SizeBonus {
+u: number;
+cohort: BonusCohort;
+model: BonusModel | undefined;
+open: boolean;
+}
+
+export function bonusArgOf(
+frame: PolicyFrame,
+statics: Statics,
+lot: number,
+u: number,
+cohort: BonusCohort
+): SizeBonus;
+
 export function sizeIn(
 view: ZoningView,
 step: number | undefined,
@@ -141,7 +166,7 @@ lot: number,
 existing: number,
 uS: number,
 rule: ChoiceRule,
-bonus: { u: number; cohort: BonusCohort }
+bonus: SizeBonus
 ): Size | null;
 
 // src/lib/sim/world/input/types.ts
@@ -159,7 +184,8 @@ bonus?: { within: { units: number; stories: number } };
       <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
       <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
       <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
-      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
+      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
+      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
     </dl>
     <ul>
       <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
@@ -293,7 +319,7 @@ sizes?: RecordedSize[];
   <section id="sec-review-focus">
     <h2>Review Focus</h2>
     <ul>
-      <li>A Local Program lot read on a derived frame (a closed pool's view, <code>funding/closing.ts:282</code>, or a parking view, <code>cars/parking.ts:379</code>, each a new frame object): <code>limitsAt</code> throws on a frame no compile handed out (<code>policy/limits.ts:142-146</code>). Expected: the same decision as on the base frame, no throw. Test in Task 4.</li>
+      <li>A Local Program lot read on a derived frame (a closed pool's view, <code>funding/closing.ts:282</code>, or a parking view, <code>cars/parking.ts:379</code>, each a new frame object, on which <code>limitsAt</code> throws without an attribution, <code>policy/limits.ts:142-146</code>). Expected: through <code>copyAttribution</code>, the same decision as on the base frame, no throw. Test in Task 4.</li>
       <li>A lot with more than 64 options: <code>bonusRow</code>'s scratch must grow as <code>choose.ts:223-226</code> does. Expected: a full row. Test in Task 1.</li>
       <li>A lot whose in-limit options' market weights dwarf the options above the limit. Expected: the over-limit row is its own softmax, non-decreasing, ending at exactly 1, never NaN (never a renormalised <code>Float32</code> slice of <code>choiceRow</code>). Test in Task 1.</li>
       <li>A funded month whose shadow start is a bonus start. Expected: the homes displaced equal the ordinary start's bonus size less the existing homes. Test in Task 5.</li>
@@ -310,19 +336,21 @@ sizes?: RecordedSize[];
       </thead>
       <tbody>
         <tr><th scope="row"><code>src/lib/sim/choice/bonus.ts</code>, <code>bonus.spec.ts</code></th><td>Envelope, take-up, room prototype, price step of a cost step, the over-limit choice row, the whole pick.</td><td>1</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/columns.ts</code>, <code>columns.spec.ts</code></th><td>The row's bonus columns and <code>bonusOf</code>.</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/types.ts</code>, <code>columns.ts</code>, <code>columns.spec.ts</code>, <code>read.ts</code></th><td>The row's bonus columns, <code>bonusOf</code>, and <code>Schedule.bonus</code> from them.</td><td>2</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/funding/bonus-fixture.ts</code> (new)</th><td>The bonus test fixture: a model, an input with it, a lot held to a limit.</td><td>2</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/world.ts</code>, <code>world.choice.spec.ts</code></th><td>The ordinary start (Task 3), the gate's call (Task 4), the funded start's bonus row (Task 5).</td><td>3, 4, 5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/pipeline.ts</code>, <code>pipeline.spec.ts</code></th><td>The Local Program gate (Task 4), recorded rows in flight (Task 6).</td><td>4, 6</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/funding/clocks.ts</code>, <code>clocks.spec.ts</code>, <code>funded-size.spec.ts</code> (new)</th><td><code>sizeIn</code>, the bonus argument of a frame, the largest funded size, the cache key.</td><td>5</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/score/finance.ts</code>, <code>finance.spec.ts</code>, <code>tiers.spec.ts</code></th><td>Bonus tiers and their provenance.</td><td>7</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/score/project-card.ts</code>, <code>project-card.spec.ts</code></th><td>The card's <code>bonus</code> and <code>sizes</code>.</td><td>8</td></tr>
-        <tr><th scope="row"><code>src/lib/fzp/card.ts</code>, <code>card.spec.ts</code>, <code>ProjectCardPanel.svelte</code>, <code>ProjectCardPanel.svelte.spec.ts</code></th><td>The size-change lines and their links.</td><td>9</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/statics.ts</code>, <code>statics.spec.ts</code></th><td><code>Statics.localProgram</code>, the dataset's own column.</td><td>4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/policy/limits.ts</code>, <code>limits.spec.ts</code>; one call each in <code>funding/closing.ts</code> and <code>cars/parking.ts</code></th><td><code>copyAttribution</code>, so a derived frame answers <code>limitsAt</code> as its base.</td><td>4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/clocks.ts</code>, <code>clocks.spec.ts</code>, <code>funded-size.spec.ts</code> (new)</th><td><code>bonusArgOf</code>'s body, <code>sizeIn</code>, the largest funded size, the cache key.</td><td>5</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/score/finance.ts</code>, <code>finance.spec.ts</code>, <code>tiers.spec.ts</code></th><td>Bonus tiers and their provenance.</td><td>7 (sibling operator)</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/score/project-card.ts</code>, <code>project-card.spec.ts</code></th><td>The card's <code>bonus</code> and <code>sizes</code>.</td><td>8 (sibling operator)</td></tr>
+        <tr><th scope="row"><code>src/lib/fzp/card.ts</code>, <code>card.spec.ts</code>, <code>ProjectCardPanel.svelte</code>, <code>ProjectCardPanel.svelte.spec.ts</code></th><td>The size-change lines and their links.</td><td>9 (sibling operator)</td></tr>
         <tr><th scope="row"><code>scripts/record-check.ts</code>, <code>record-check.spec.ts</code></th><td>Height over limit on all records, the over-limit share and ratio.</td><td>10</td></tr>
       </tbody>
     </table>
     <aside data-kind="decision"><strong>Builder's call</strong> No new golden. The spec's tests need take-up 0 and "no model" to equal today's goldens, which the existing golden tests and two equality tests (Tasks 3 and 5) show; no test uses a fixture with take-up above 0 as a golden. Reason: a golden at take-up 1 would pin a fixture model, not a rule.</aside>
-    <aside data-kind="decision"><strong>Builder's call</strong> World tests go in the existing colocated specs (<code>world.choice.spec.ts</code>, <code>pipeline.spec.ts</code>, <code>columns.spec.ts</code>) and the two new funding files. Reason: the write set names "the colocated spec of each" and new test files only beside <code>clocks.ts</code>.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> World tests go in the existing colocated specs (<code>world.choice.spec.ts</code>, <code>pipeline.spec.ts</code>, <code>columns.spec.ts</code>, <code>statics.spec.ts</code>, <code>policy/limits.spec.ts</code>) and the two new funding files. Reason: the write set names "the colocated spec of each" and new test files only beside <code>clocks.ts</code>.</aside>
   </section>
 
   <section id="sec-task-1">
@@ -409,20 +437,20 @@ git commit -m "feat(sim): the bonus envelope and the choice above the limit"</co
 
   <section id="sec-task-2">
     <h2>Task 2: The row's bonus columns and the bonus fixture</h2>
-    <p>Delivers row B2: <code>Schedule.bonus</code> from a row. Blocked on <a href="#q-columns">Q2</a> (the column types and <code>read.ts</code>).</p>
+    <p>Delivers row B2: <code>Schedule.bonus</code> from a row.</p>
     <ul>
-      <li>Modify: <code>src/lib/sim/world/columns.ts:66-121</code> (<code>emptyProjects</code>), add <code>bonusOf</code> beside <code>revisionsOf</code> (<code>:236</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/types.ts:95-150</code> (<code>ProjectColumns</code>), <code>src/lib/sim/world/columns.ts:66-121</code> (<code>emptyProjects</code>), add <code>bonusOf</code> beside <code>revisionsOf</code> (<code>:236</code>), <code>src/lib/sim/world/read.ts:78-107</code> (<code>simulatedAt</code> sets <code>s.bonus</code> when <code>bonusOf</code> gives one)</li>
       <li>Create: <code>src/lib/sim/world/funding/bonus-fixture.ts</code></li>
       <li>Test: <code>src/lib/sim/world/columns.spec.ts</code></li>
-      <li>Assumes (Q2): <code>ProjectColumns</code> (<code>world/types.ts:95-150</code>) gains the four columns below; <code>read.ts</code> <code>simulatedAt</code> (<code>:78-107</code>) sets <code>s.bonus = bonusOf(p, row)</code> when defined.</li>
     </ul>
     <section id="sec-task-2-interfaces">
       <h3>Interfaces</h3>
-      <pre><code data-lang="ts">// ProjectColumns, each 0 on a row that is not a bonus start unless said
-bonusBase: Int32Array;     // BonusEnvelope.base of a bonus start
+      <pre><code data-lang="ts">// ProjectColumns (types.ts), typed arrays so structuredClone(world) copies them; each holds the
+// sentinel 0 on a row that is not a bonus start (base, within and a start's limit are all at least 1)
+bonusBase: Int32Array;     // BonusEnvelope.base
 withinUnits: Int32Array;   // the in-limit option's homes after the lot's cap
 withinStories: Uint8Array; // the in-limit option's stories
-limitStories: Int32Array;  // a simulated row's lot story limit at its start (env before a bonus)
+limitStories: Int32Array;  // the lot's story limit at the start (env holds the envelope's stories)
 
 // columns.ts
 export function bonusOf(p: ProjectColumns, row: number): Schedule['bonus'] | undefined;
@@ -439,16 +467,16 @@ export function limitedTo(input: SimInput, lot: number, stories: number): SimInp
       </ul>
     </section>
     <ol>
-      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>columns.spec.ts</code>: <code>addProject</code> leaves the four columns 0 and <code>bonusOf</code> undefined; after setting <code>bonusBase 45, withinUnits 45, withinStories 5</code>, <code>bonusOf</code> is <code>{ base: 45, within: { units: 45, stories: 5 } }</code>; past the first capacity (65 rows) the columns grew with the others; <code>structuredClone(world)</code> keeps them and <code>bonusOf</code> of the copy is equal.</li>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>columns.spec.ts</code>: <code>addProject</code> leaves the four columns 0 and <code>bonusOf</code> undefined; after setting <code>bonusBase 45, withinUnits 45, withinStories 5</code>, <code>bonusOf</code> is <code>{ base: 45, within: { units: 45, stories: 5 } }</code>; past the first capacity (65 rows) the columns grew with the others; <code>structuredClone(world)</code> keeps them and <code>bonusOf</code> of the copy is equal; <code>scheduleAt</code> of a simulated row with <code>bonusBase</code> set carries that <code>bonus</code>, and of one without has no <code>bonus</code> key.</li>
       <li id="t2-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/columns.spec.ts</code></pre>
       </li>
-      <li id="t2-s3"><input type="checkbox"> Add the four columns to <code>emptyProjects</code> (they join <code>PROJECT_ROW_COLUMNS</code> by being typed), <code>bonusOf</code>, the read in <code>simulatedAt</code> (Q2), and the fixture file.</li>
+      <li id="t2-s3"><input type="checkbox"> Add the four columns to <code>ProjectColumns</code> and <code>emptyProjects</code> (they join <code>PROJECT_ROW_COLUMNS</code> by being typed), <code>bonusOf</code>, the read in <code>simulatedAt</code>, and the fixture file.</li>
       <li id="t2-s4"><input type="checkbox"> Run the world specs; all pass, goldens unchanged
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world</code></pre>
       </li>
       <li id="t2-s5"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add src/lib/sim/world/columns.ts src/lib/sim/world/columns.spec.ts src/lib/sim/world/funding/bonus-fixture.ts
+        <pre><code data-lang="sh">git add src/lib/sim/world/types.ts src/lib/sim/world/columns.ts src/lib/sim/world/columns.spec.ts src/lib/sim/world/read.ts src/lib/sim/world/funding/bonus-fixture.ts
 git commit -m "feat(sim): a row keeps its bonus base and the option within its limit"</code></pre>
       </li>
     </ol>
@@ -465,12 +493,12 @@ git commit -m "feat(sim): a row keeps its bonus base and the option within its l
       <h3>Interfaces</h3>
       <ul>
         <li>Consumes: <code>pickBonus</code> (Task 1); the four columns and <code>bonusOf</code> (Task 2); the fixture (Task 2); <code>P.BONUS</code>.</li>
-        <li>Produces: a bonus start's row: <code>level</code> the picked <code>f</code>, <code>btype</code> its type, <code>optCap = envelope.cap</code>, <code>env = envelope.stories</code>, <code>top</code> the in-limit <code>topHomes</code> (equal to <code>base</code>), <code>bonusBase</code>, <code>withinUnits</code>, <code>withinStories</code> from the in-limit pick, <code>limitStories</code> the lot's <code>envelopeStories</code> (set on every simulated row), first revision the picked option.</li>
+        <li>Produces: a bonus start's row: <code>level</code> the picked <code>f</code>, <code>btype</code> its type, <code>optCap = envelope.cap</code>, <code>env = envelope.stories</code>, <code>top</code> the in-limit <code>topHomes</code> (equal to <code>base</code>), <code>bonusBase</code>, <code>withinUnits</code>, <code>withinStories</code> from the in-limit pick, <code>limitStories</code> the lot's <code>envelopeStories</code>, first revision the picked option. A start that takes no bonus leaves the four bonus columns at 0.</li>
       </ul>
       <ul>
-        <li>Order in <code>startRow</code>: today's in-limit row and pick (<code>world.ts:367-375</code>), <code>LOT_DONE</code> on no gain as today; then, with <code>m = from.newCalibration.bonus</code> defined, <code>pickBonus(choice, step, lot, env, cap, existing, m, 'market', 'market', uSize, drawOn(stream, P.BONUS, 0))</code>, <code>uSize</code> the one <code>P.SIZE</code> draw already taken.</li>
+        <li>Order in <code>startRow</code>: today's in-limit row and pick (<code>world.ts:367-375</code>), <code>LOT_DONE</code> on no gain as today; then, with <code>m = from.calibration.bonus</code> defined, <code>pickBonus(choice, step, lot, env, cap, existing, m, 'market', 'market', uSize, drawOn(stream, P.BONUS, 0))</code>, <code>uSize</code> the one <code>P.SIZE</code> draw already taken.</li>
       </ul>
-      <aside data-kind="decision"><strong>Builder's call</strong> A start reads the bonus model from <code>from.newCalibration</code>. Reason: it is the calibration that serves a new project when its route is drawn (<code>policy/frame.ts:20-21</code>, <code>world.ts:377</code>); a recorded row reads <code>frame.calibration</code> (Task 6).</aside>
+      <aside data-kind="decision"><strong>Builder's call</strong> A start reads the bonus model from <code>from.calibration</code>, the calibration <code>bonusArgOf</code> reads (B2), so an ordinary start, its shadow and a funded size read one model.</aside>
     </section>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests (mini city, <code>runMini</code> of <code>world.choice.spec.ts:28-38</code>, inputs from the fixture with <code>localProgramStacks: true</code> so Task 4's gate is not in play):
@@ -485,7 +513,7 @@ git commit -m "feat(sim): a row keeps its bonus base and the option within its l
       <li id="t3-s2"><input type="checkbox"> Run and see the take-up 1 tests fail
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/world.choice.spec.ts</code></pre>
       </li>
-      <li id="t3-s3"><input type="checkbox"> Implement the bonus branch in <code>startRow</code> as the Interfaces block orders it; <code>limitStories</code> on every simulated row.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement the bonus branch in <code>startRow</code> as the Interfaces block orders it.</li>
       <li id="t3-s4"><input type="checkbox"> Run the world specs and the golden; all pass with no golden regenerated
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world</code></pre>
       </li>
@@ -498,15 +526,22 @@ git commit -m "feat(sim): a start may build over its limit with the density bonu
 
   <section id="sec-task-4">
     <h2>Task 4: Local Program lots</h2>
-    <p>Blocked on <a href="#q-local-program">Q1</a> (the dataset's column in the world, and the owner on a derived frame).</p>
     <ul>
-      <li>Modify: <code>src/lib/sim/world/pipeline.ts</code> (the gate), <code>src/lib/sim/world/world.ts</code> (its call before <code>pickBonus</code>)</li>
-      <li>Test: <code>src/lib/sim/world/pipeline.spec.ts</code></li>
-      <li>Assumes (Q1): <code>Statics.localProgram: Uint8Array</code>, the dataset's own column (<code>input.parcels.localProgram</code> in <code>staticsOf</code>); <code>limitsAt</code> answers on a derived frame as on its base.</li>
+      <li>Modify: <code>src/lib/sim/world/statics.ts:8-26</code> (<code>Statics.localProgram</code>, set in <code>staticsOf</code>), <code>src/lib/sim/world/policy/limits.ts</code> (<code>copyAttribution</code> beside <code>attachAttribution</code>, <code>:86</code>), <code>src/lib/sim/world/funding/closing.ts:282</code> and <code>src/lib/sim/world/cars/parking.ts:379</code> (one call each on the frame they return), <code>src/lib/sim/world/pipeline.ts</code> (the gate), <code>src/lib/sim/world/world.ts</code> (its call before <code>pickBonus</code>)</li>
+      <li>Test: <code>src/lib/sim/world/pipeline.spec.ts</code>, <code>src/lib/sim/world/statics.spec.ts</code>, <code>src/lib/sim/world/policy/limits.spec.ts</code></li>
     </ul>
     <section id="sec-task-4-interfaces">
       <h3>Interfaces</h3>
-      <pre><code data-lang="ts">// pipeline.ts
+      <pre><code data-lang="ts">// statics.ts
+export interface Statics {
+  // every field it has, then:
+  /** The dataset's own Local Program column, input.parcels.localProgram (never a view's). */
+  localProgram: Uint8Array;
+}
+// policy/limits.ts
+/** `to` answers limitsAt as `from` does: it shares `from`'s attribution. Throws as limitsAt does when `from` has none. */
+export function copyAttribution(from: PolicyFrame, to: PolicyFrame): void;
+// pipeline.ts
 /** False only when !m.localProgramStacks, localProgram[lot] === 1 and limitsAt(frame, lot).owner.kind === 'fzp'. */
 export function bonusOpenOn(frame: PolicyFrame, lot: number, m: BonusModel,
   localProgram: Uint8Array): boolean;</code></pre>
@@ -517,25 +552,25 @@ export function bonusOpenOn(frame: PolicyFrame, lot: number, m: BonusModel,
       <aside data-kind="decision"><strong>Builder's call</strong> The gate sits in <code>pipeline.ts</code>. Reason: <code>world.ts</code> and <code>funding/clocks.ts</code> can both import it there without a cycle, and <code>choice/bonus.ts</code> stays free of the policy layer.</aside>
     </section>
     <ol>
-      <li id="t4-s1"><input type="checkbox"> Write the failing tests on frames of <code>compileTimeline</code> over <code>miniCompileCtx</code> (as <code>policy/limits.spec.ts:24-30</code>), a dataset Local Program lot <code>L</code>:
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. <code>statics.spec.ts</code>: <code>staticsOf(input).localProgram</code> is <code>input.parcels.localProgram</code>, and stays the dataset's when the view's column is all 0. <code>limits.spec.ts</code>: a frame given <code>copyAttribution(base, frame)</code> answers <code>limitsAt</code> as <code>base</code> on every row; a frame of <code>closedTimeline</code> and of a parking view over a compile answer as their base frames. <code>pipeline.spec.ts</code>, on frames of <code>compileTimeline</code> over <code>miniCompileCtx</code> (as <code>policy/limits.spec.ts:24-30</code>), a dataset Local Program lot <code>L</code>:
         <ul>
           <li>current law, <code>localProgramStacks</code> false: <code>bonusOpenOn</code> false for <code>L</code>, with <code>localProgramStreamlined</code> true and with it false (the view's column all 0 in the second);</li>
           <li>a paint and a transit rule each owning <code>L</code>'s limit: true;</li>
           <li><code>localProgramStacks</code> true: true; a lot outside the Local Program on a hand-built frame (<code>test/timeline.ts</code> <code>frameOf</code>): true, no throw;</li>
           <li><code>the same lot and draws in the plan and the comparison give the same bonus decision</code>: a plan painting another lot and current law; for a lot whose limit is equal in both, the gate and <code>pickBonus</code> with the same draws are equal;</li>
-          <li>a frame of <code>closedTimeline</code> and of a parking view over the compile: the same answer as the base frame, no throw (Review Focus);</li>
+          <li>a frame of <code>closedTimeline</code> and of a parking view over the compile: the same gate answer as the base frame, no throw (Review Focus);</li>
           <li>a mini world on the compiled current-law timeline at take-up 1, stacks false: no simulated row on <code>L</code> has <code>bonusBase</code> above 0.</li>
         </ul>
       </li>
       <li id="t4-s2"><input type="checkbox"> Run and see them fail
-        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/pipeline.spec.ts</code></pre>
+        <pre><code data-lang="sh">npx vitest run src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/statics.spec.ts src/lib/sim/world/policy/limits.spec.ts</code></pre>
       </li>
-      <li id="t4-s3"><input type="checkbox"> Implement <code>bonusOpenOn</code> and its call in <code>startRow</code>.</li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>Statics.localProgram</code>, <code>copyAttribution</code> and its two calls, <code>bonusOpenOn</code>, and its call in <code>startRow</code>.</li>
       <li id="t4-s4"><input type="checkbox"> Run the world specs; all pass
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world</code></pre>
       </li>
       <li id="t4-s5"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add src/lib/sim/world/pipeline.ts src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.ts
+        <pre><code data-lang="sh">git add src/lib/sim/world/statics.ts src/lib/sim/world/statics.spec.ts src/lib/sim/world/policy/limits.ts src/lib/sim/world/policy/limits.spec.ts src/lib/sim/world/funding/closing.ts src/lib/sim/world/cars/parking.ts src/lib/sim/world/pipeline.ts src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.ts
 git commit -m "feat(sim): no bonus where the Local Program sets the limit"</code></pre>
       </li>
     </ol>
@@ -543,36 +578,35 @@ git commit -m "feat(sim): no bonus where the Local Program sets the limit"</code
 
   <section id="sec-task-5">
     <h2>Task 5: A funded size draws the bonus</h2>
-    <p>Delivers row B2: <code>sizeIn</code> with its bonus argument. Blocked on <a href="#q-size-in">Q3</a> (how <code>sizeIn</code> reaches the model and the gate).</p>
+    <p>Delivers row B2: <code>bonusArgOf</code> and <code>sizeIn</code> with its bonus argument.</p>
     <ul>
-      <li>Modify: <code>src/lib/sim/world/funding/clocks.ts:88-150</code> (<code>sizeIn</code>, <code>Size</code>), <code>:199-234</code> (<code>segOn</code>), the largest funded size beside <code>sizeIn</code>; <code>src/lib/sim/world/world.ts:364-365</code> (the funded branch of <code>startRow</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/funding/clocks.ts</code> (<code>bonusArgOf</code>'s body over contracts' stub, <code>sizeIn</code> and <code>Size</code> at <code>:88-150</code>, <code>largestFundedSize</code> beside it); <code>src/lib/sim/world/world.ts:364-365</code> (the funded branch of <code>startRow</code>)</li>
       <li>Create: <code>src/lib/sim/world/funding/funded-size.spec.ts</code></li>
       <li>Test: <code>src/lib/sim/world/funding/clocks.spec.ts</code> (calls updated to the argument)</li>
-      <li>Assumes (Q3): <code>apply.ts</code> <code>remade</code> (<code>:478-490</code>) and <code>shadow.ts</code> (<code>:76-77</code>) pass <code>bonusArgOf(...)</code> as <code>sizeIn</code>'s bonus.</li>
+      <li>Unchanged here: <code>funding/apply.ts</code> and <code>funding/shadow.ts</code>. Their calls, and <code>segOn</code>'s, already build the argument with <code>bonusArgOf</code> from the frame they draw the size in (contracts); this unit changes neither file for it.</li>
     </ul>
     <section id="sec-task-5-interfaces">
       <h3>Interfaces</h3>
-      <pre><code data-lang="ts">// clocks.ts (Q3: SizeBonus widens B2's { u; cohort })
-export interface SizeBonus { u: number; cohort: BonusCohort; model?: BonusModel; open?: boolean }
-export function bonusArgOf(frame: PolicyFrame, statics: Statics, lot: number, stream: number,
-  cohort: BonusCohort): SizeBonus; // u = drawOn(stream, P.BONUS, 0), model = frame.newCalibration.bonus,
-                                   // open = model ? bonusOpenOn(frame, lot, model, statics.localProgram) : false
+      <pre><code data-lang="ts">// clocks.ts, as B2 gives them
+export interface SizeBonus { u: number; cohort: BonusCohort; model: BonusModel | undefined; open: boolean }
+export function bonusArgOf(frame: PolicyFrame, statics: Statics, lot: number, u: number,
+  cohort: BonusCohort): SizeBonus; // model = frame.calibration.bonus;
+                                   // open = model !== undefined &amp;&amp; bonusOpenOn(frame, lot, model, statics.localProgram)
 export function sizeIn(view: ZoningView, step: number | undefined, lot: number, existing: number,
   uS: number, rule: ChoiceRule, bonus: SizeBonus): Size | null;
-export function largestFundedSize(view: ZoningView, lot: number,
-  bonus: { u: number; cohort: BonusCohort }): number; // contracts' signature; widened only if Q3 rules so</code></pre>
+export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonus): number;</code></pre>
       <ul>
-        <li><code>sizeIn</code>: today's in-limit pick first, null on no gain; then with <code>model</code> and <code>open</code>, <code>pickBonus(choice, cstep, lot, env, cap, existing, model, cohort, rule, uS, u)</code>; a pick replaces the size (<code>f</code>, units after the envelope cap, stories, type, its prototype by <code>sizedPrototype</code>).</li>
+        <li><code>sizeIn</code>: today's in-limit pick first, null on no gain; then, with a model and <code>open</code> true, <code>pickBonus(choice, cstep, lot, env, cap, existing, model, cohort, rule, uS, u)</code>; a pick replaces the size (<code>f</code>, units after the envelope cap, stories, type, its prototype by <code>sizedPrototype</code>).</li>
         <li>Cache key: <code>(cstep * total + j) * 2 + (bonus taken ? 1 : 0)</code> under contracts' choice-context and parcels maps.</li>
         <li><code>largestFundedSize</code>: the envelope's cap when a bonus model is present, <code>takesBonus</code> holds for its draw and cohort and the envelope is not null; else the most homes an in-limit option holds after the cap. Its caller passes a draw of 0, so it reads the largest size any draw could give. It is an upper bound: it may skip the Local Program rule (which only removes the bonus), and it never returns less than a size <code>sizeIn</code> could give in the same view.</li>
-        <li><code>segOn</code> passes <code>bonusArgOf(g, statics, lot, spell.stream, kind)</code>.</li>
-        <li>World, funded branch: when <code>funded.f</code> is at or above the in-limit allowed count, the row is a bonus start: envelope recomputed by <code>bonusEnvelope</code> with <code>m.room[funded.kind]</code> at <code>priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)</code>; <code>within</code> the in-limit pick of <code>ruleOf(view, funded.kind)</code> with the stream's <code>P.SIZE</code> draw; the row's fields as in Task 3. A null envelope there throws.</li>
+        <li>World, funded branch: when <code>funded.f</code> is at or above the in-limit allowed count, the row is a bonus start: envelope recomputed by <code>bonusEnvelope</code> with <code>m.room[funded.kind]</code> (<code>m = frame.calibration.bonus</code>) at <code>priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)</code>; <code>within</code> the in-limit pick of <code>ruleOf(view, funded.kind)</code> with the stream's <code>P.SIZE</code> draw; the row's fields as in Task 3. A null envelope there throws.</li>
       </ul>
       <aside data-kind="decision"><strong>Builder's call</strong> The funded start recomputes its envelope instead of carrying it. Reason: <code>FundedStart</code> (<code>types.ts:189-203</code>) and its builder <code>apply.ts</code> are outside the write set; the envelope depends on the cost step only through the C anchor's stories.</aside>
     </section>
     <ol>
       <li id="t5-s1"><input type="checkbox"> Write the failing tests in <code>funded-size.spec.ts</code> (mini city, the fixture):
         <ul>
+          <li><code>bonusArgOf</code> carries the given <code>u</code> and cohort and the frame's <code>calibration.bonus</code>; <code>open</code> is false with no model, false on a Local Program lot whose limit the plan owns while <code>localProgramStacks</code> is false (a compiled frame, as Task 4), and true there with it true;</li>
           <li><code>a funded affordable start with take-up 1 takes the most homes above the limit under the envelope</code>: <code>sizeIn(view, step, lot, existing, 0.5, 'most-homes', { u: 0.5, cohort: 'affordable', model: bonusModel({ takeUp: 1 }), open: true })</code> has <code>units</code> equal to the most <code>capHomes(t.homes[j], env.cap, existing)</code> above the limit and <code>f</code> the first such option;</li>
           <li>a market size with take-up 1 equals the ordinary start's <code>pickBonus</code> on the same draws; with <code>u</code> at the share it is today's size;</li>
           <li>the same lot with and without the bonus gives two sizes, each returned again from the cache;</li>
@@ -584,7 +618,7 @@ export function largestFundedSize(view: ZoningView, lot: number,
       <li id="t5-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/funding/funded-size.spec.ts</code></pre>
       </li>
-      <li id="t5-s3"><input type="checkbox"> Implement <code>SizeBonus</code>, <code>bonusArgOf</code>, the bonus in <code>sizeIn</code> and its key, <code>largestFundedSize</code>, <code>segOn</code>'s argument, and the funded branch of <code>startRow</code>; update <code>clocks.spec.ts</code>'s calls.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>bonusArgOf</code>'s body, the bonus in <code>sizeIn</code> and its key, <code>largestFundedSize</code>, and the funded branch of <code>startRow</code>; update <code>clocks.spec.ts</code> where it pinned the stub's "no model".</li>
       <li id="t5-s4"><input type="checkbox"> Run the world and funding specs and the funded golden; all pass with no golden regenerated
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world</code></pre>
       </li>
@@ -597,7 +631,6 @@ git commit -m "feat(sim): a funded size draws the density bonus"</code></pre>
 
   <section id="sec-task-6">
     <h2>Task 6: Recorded projects in flight</h2>
-    <p>Blocked in part on <a href="#q-recorded">Q4</a> (a recorded project on several lots, and one with no recorded stories).</p>
     <ul>
       <li>Modify: <code>src/lib/sim/world/pipeline.ts:235-264</code> (<code>createPipelineRow</code>)</li>
       <li>Test: <code>src/lib/sim/world/pipeline.spec.ts</code></li>
@@ -609,13 +642,13 @@ git commit -m "feat(sim): a funded size draws the density bonus"</code></pre>
         <li>Produces: on a row that takes it, <code>yieldCap = envelope.cap</code> and <code>envelope = envelope.stories</code>; <code>units</code>, <code>stories</code> and the first revision unchanged.</li>
       </ul>
       <ul>
-        <li>Draws only when: a model; the stage at the dataset date before <code>construction</code>; <code>ip.units &lt;= rs.yieldCap</code>; stories within <code>rs.envelope</code> (Q4 for null); one lot (Q4); the gate open on <code>x.frame</code>; a non-null envelope at <code>x.frame.choiceStep ?? view.pre.choiceStep</code> with the lot's <code>envelopeStories</code>, <code>fzpCap</code> and <code>existingUnits</code>.</li>
+        <li>Draws only when: a model; the project on one lot (<code>rs.rows.length === 1</code>; a project on several keeps today's ceilings, since the envelope and the room are a lot's); the stage at the dataset date before <code>construction</code>; <code>ip.units &lt;= rs.yieldCap</code>, the lot's capacity over in-limit options; <code>ip.stories &lt;= rs.envelope</code>, or <code>ip.stories</code> null (within its limit when its units are within capacity); the gate open on <code>x.frame</code>; a non-null envelope at <code>x.frame.choiceStep ?? view.pre.choiceStep</code> with the lot's <code>envelopeStories</code>, <code>fzpCap</code> and <code>existingUnits</code>.</li>
         <li>Cohort <code>'affordable'</code> when <code>affordableHomes</code> is at least <code>0.95 × units</code>, else <code>'market'</code> (null or absent: market).</li>
         <li>Draw <code>drawOn(streamOf(x.sh, rs.entity, 0), P.BONUS, 0)</code>, the job's stream (<code>pipeline.ts:238</code>). Masters and phases (<code>createMaster</code>, <code>filePhase</code>) are untouched.</li>
       </ul>
     </section>
     <ol>
-      <li id="t6-s1"><input type="checkbox"> Write the failing tests: a single-lot recorded project before construction within its limit and capacity (an edited copy of a mini project if none fits) at take-up 1 has <code>yieldCap</code> equal to its envelope's cap and <code>envelope</code> its stories, and the same units and first revision as at take-up 0; one over its limit, one in construction, a master and its phases keep today's <code>yieldCap</code> and <code>envelope</code>; with <code>affordableHomes</code> 96 of 100 the cap reads <code>affordableRoom</code> 1, with null the market room; take-up 0 leaves the events equal; <code>reviseOnEntry</code> on the bonus row with a revision at probability 1 and ratio 10 revises to the bonus cap, above its lot's capacity, and on the over-limit row to no more than today.</li>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests: a project on two lots and a project with null stories and units above capacity keep today's ceilings at take-up 1; one with null stories within capacity draws; a single-lot recorded project before construction within its limit and capacity (an edited copy of a mini project if none fits) at take-up 1 has <code>yieldCap</code> equal to its envelope's cap and <code>envelope</code> its stories, and the same units and first revision as at take-up 0; one over its limit, one in construction, a master and its phases keep today's <code>yieldCap</code> and <code>envelope</code>; with <code>affordableHomes</code> 96 of 100 the cap reads <code>affordableRoom</code> 1, with null the market room; take-up 0 leaves the events equal; <code>reviseOnEntry</code> on the bonus row with a revision at probability 1 and ratio 10 revises to the bonus cap, above its lot's capacity, and on the over-limit row to no more than today.</li>
       <li id="t6-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/pipeline.spec.ts</code></pre>
       </li>
@@ -632,6 +665,7 @@ git commit -m "feat(sim): a recorded project in flight may resize into the bonus
 
   <section id="sec-task-7">
     <h2>Task 7: Income tiers of a bonus project</h2>
+    <aside data-kind="note"><strong>Note</strong> Run by the sibling operator <code>sim-realism-bonus-engine-7</code>, not in the main lane.</aside>
     <p>Delivers row B2: the tiers. Needs only contracts' <code>Schedule.bonus</code>.</p>
     <ul>
       <li>Modify: <code>src/lib/sim/world/score/finance.ts:214-228</code> (<code>tiersOf</code>), <code>:263-319</code> (<code>TIER_SOURCES</code>)</li>
@@ -673,6 +707,7 @@ git commit -m "feat(score): a bonus project's income tiers follow its base"</cod
 
   <section id="sec-task-8">
     <h2>Task 8: The card carries the bonus and the recorded sizes</h2>
+    <aside data-kind="note"><strong>Note</strong> Run by the sibling operator <code>sim-realism-bonus-engine-8</code>, not in the main lane.</aside>
     <p>Delivers row B2: <code>ProjectCard.bonus</code>. Needs only contracts' types.</p>
     <ul>
       <li>Modify: <code>src/lib/sim/world/score/project-card.ts:236-261</code></li>
@@ -684,7 +719,8 @@ git commit -m "feat(score): a bonus project's income tiers follow its base"</cod
         <li><code>bonus: { within: { ...s.bonus.within } }</code> when <code>s.bonus</code> is set.</li>
         <li><code>sizes</code>: a copy of <code>row.sizes</code> (each entry and its <code>source</code>) on a pipeline card that is not a phase, when the row has them; absent otherwise.</li>
       </ul>
-      <aside data-kind="decision"><strong>Builder's call</strong> The card copies <code>sizes</code> from <code>ctx.rows</code>, the <code>InFlightProject</code> the world was seeded from, not from a world field. Reason: <code>Schedule</code> has no <code>sizes</code> (R1 types only <code>InFlightProject</code> and <code>ProjectCard</code>), and the card already reads that row (<code>project-card.ts:153</code>). A phase shows no sizes: they are its master's project's.</aside>
+      <p>The card builder copies <code>sizes</code> from the project's seeded <code>InFlightProject</code>, <code>ctx.rows</code> (<code>project-card.ts:153</code>); <code>Schedule</code> has no <code>sizes</code> (spec §sec-design-card).</p>
+      <aside data-kind="decision"><strong>Builder's call</strong> A phase card shows no <code>sizes</code>. Reason: they are the sizes of its master's project, not of the phase.</aside>
     </section>
     <ol>
       <li id="t8-s1"><input type="checkbox"> Write the failing tests: a simulated schedule with <code>bonus</code> gives a card whose <code>bonus</code> equals <code>{ within }</code> and is not the schedule's object; a pipeline row with two <code>refiled</code> sizes gives a card with an equal, copied <code>sizes</code>; a phase of that master and a project with neither field give neither key (<code>'bonus' in card</code> false, <code>'sizes' in card</code> false).</li>
@@ -704,6 +740,7 @@ git commit -m "feat(score): the card carries a bonus project's size within its l
 
   <section id="sec-task-9">
     <h2>Task 9: The card's size-change lines</h2>
+    <aside data-kind="note"><strong>Note</strong> Run by the sibling operator <code>sim-realism-bonus-engine-9</code>, not in the main lane.</aside>
     <ul>
       <li>Modify: <code>src/lib/fzp/card.ts</code> (beside <code>revisionLines</code>, <code>:170-187</code>), <code>src/lib/fzp/ProjectCardPanel.svelte:181-183</code></li>
       <li>Test: <code>src/lib/fzp/card.spec.ts</code>, <code>src/lib/fzp/ProjectCardPanel.svelte.spec.ts</code></li>
@@ -757,8 +794,8 @@ git commit -m "feat(fzp): the card says how a project's size changed"</code></pr
       <h3>Interfaces</h3>
       <pre><code data-lang="ts">export interface SimProject {
   // every field it has, with:
-  limit: number;      // the lot's story limit at the start: p.limitStories[row] (Task 2)
-  bonusRoom: boolean; // some option above `limit` holds more homes than p.existing[row]
+  limit: number;      // the lot's story limit at the start: limitStories on a bonus row, else env (Task 2)
+  bonusRoom: boolean; // the lot's bonus envelope is not null: some option above `limit` holds more homes than p.existing[row]
 }
 export function simProjectsOf(world: World, parcels: ScenarioParcels, t: OptionTable): SimProject[];
 export interface SimStats {
@@ -772,11 +809,11 @@ export function checkLines(targets: RecordTargets, sim: SimStats,
         <li><code>checkLines</code>: <code>height ÷ limit {bucket}: mean</code> and <code>: share ≥ 0.9</code> judged on <code>targets.heightRatio</code>; with <code>inLimit</code>, the same two per bucket as report lines named <code>height ÷ limit {bucket}, records within their limit: mean</code> and <code>…: share ≥ 0.9</code>; the existing "records over their limit" report line stays; per <code>targets.overLimit</code> entry, <code>over limit {bucket}: share of starts</code> judged <code>(share, n, t.share)</code> and <code>over limit {bucket}: median stories ÷ limit</code> judged <code>(ratio, overN, t.ratio)</code>; a <code>TargetStat</code> with <code>checked</code> false reports.</li>
         <li><code>main</code> passes <code>worlds.ds.loaded.fzp.options</code> to <code>simProjectsOf</code> and still passes <code>inLimit</code>. <code>scripts/record-check-accepted.ts</code> is not edited.</li>
       </ul>
-      <aside data-kind="decision"><strong>Builder's call</strong> <code>bonusRoom</code> is "an option above the limit holds more homes than are there", uncapped, and ignores the Local Program. Reason: it is the filter B1 takes the target's share over ("records whose lot has an option above its limit that gains a home"), so both sides count the same lots.</aside>
+      <p><code>bonusRoom</code> counts the starts on the lots B1 takes the take-up and <code>overLimit</code> over: those whose bonus envelope (B2) is not null. Every start had an option within its limit gaining a home after its cap (a lot without one is done before it starts), and the envelope's cap is above the existing homes, so for a start the envelope is not null exactly when some option above its limit holds more homes than are there; the room and prices do not enter.</p>
       <aside data-kind="decision"><strong>Builder's call</strong> The line names above. Reason: they follow the existing <code>height ÷ limit {bucket}: …</code> names, and <code>closing</code> keys the accepted list by them.</aside>
     </section>
     <ol>
-      <li id="t10-s1"><input type="checkbox"> Write the failing tests: <code>simStats</code> of ten starts in bucket ≤ 6 with <code>bonusRoom</code>, three at 8, 9, 8 stories on limit 6, and two over-limit starts without <code>bonusRoom</code>, gives <code>overLimit</code> for ≤ 6 of <code>{ n: 10, share: 0.3, overN: 3, ratio: 8 / 6 }</code>; <code>checkLines</code> against an <code>overLimit</code> target of share 0.3 ± 0.14 (n 40) and ratio 1.3 ± 0.1 (n 40) passes both lines; a share target with n 20 gives a report line; the height lines are judged on <code>targets.heightRatio</code> and the in-limit ones print as reports; <code>simProjectsOf</code> on a mini world at take-up 1 gives a bonus start's <code>limit</code> its lot's limit, below its stories.</li>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests: <code>simStats</code> of ten starts in bucket ≤ 6 with <code>bonusRoom</code>, three at 8, 9, 8 stories on limit 6, and two over-limit starts without <code>bonusRoom</code>, gives <code>overLimit</code> for ≤ 6 of <code>{ n: 10, share: 0.3, overN: 3, ratio: 8 / 6 }</code>; <code>checkLines</code> against an <code>overLimit</code> target of share 0.3 ± 0.14 (n 40) and ratio 1.3 ± 0.1 (n 40) passes both lines; a share target with n 20 gives a report line; the height lines are judged on <code>targets.heightRatio</code> and the in-limit ones print as reports; <code>simProjectsOf</code> on a mini world at take-up 1 gives a bonus start's <code>limit</code> its lot's limit, below its stories, and a start without the bonus its <code>env</code>.</li>
       <li id="t10-s2"><input type="checkbox"> Run and see them fail
         <pre><code data-lang="sh">npx vitest run scripts/record-check.spec.ts</code></pre>
       </li>
@@ -798,15 +835,5 @@ git status --short   # no fixture or golden file listed</code></pre>
 git commit -m "feat(record-check): height over limit on all records, and the share and ratio over the limit"</code></pre>
       </li>
     </ol>
-  </section>
-
-  <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <p>Each needs a change outside this unit's write set, or a reading the spec leaves open. Recommendations are mine; the rulings are the conductor's or the partner's.</p>
-    <aside data-kind="question" id="q-local-program"><strong>Q1: blocks Task 4 (and Task 5's gate, Task 6's gate)</strong> The gate needs (a) the dataset's own Local Program column and (b) the owner of a lot's limit on the frame in use. (a) No world module holds the dataset's column: the view's is all 0 with streamlining off (<code>levers/view.ts:20-24</code>), and <code>Statics</code> (<code>statics.ts:8-16</code>) does not carry it. (b) <code>limitsAt</code> throws on any frame no compile handed out (<code>limits.ts:142-146</code>, <code>:167-172</code>), and the world steps on derived frames whenever a pool is closed or parking moved (<code>closing.ts:282</code>, <code>parking.ts:379</code> spread new frame objects), so a funded or car run would throw on its first Local Program bonus check. Recommendation: <code>Statics.localProgram</code> set from <code>input.parcels.localProgram</code> in <code>staticsOf</code>; and the two derived-frame builders attach their base frame's attribution (an exported <code>attributionOf</code>, or a <code>copyAttribution(from, to)</code> in <code>limits.ts</code>). Files: <code>statics.ts</code>, <code>policy/limits.ts</code>, <code>funding/closing.ts</code>, <code>cars/parking.ts</code>.</aside>
-    <aside data-kind="question" id="q-columns"><strong>Q2: blocks Tasks 2, 3, 5, 10</strong> The row's bonus fields must live in <code>ProjectColumns</code> (<code>world/types.ts:95-150</code>): a side table would not survive <code>structuredClone(world)</code> (<code>types.ts:154</code>). <code>Schedule.bonus</code> is built from the row in <code>read.ts</code> <code>simulatedAt</code> (<code>:78-107</code>). Both files are outside the write set though the spec places "the row's bonus fields" in <code>columns.ts</code>. Recommendation: add <code>bonusBase</code>, <code>withinUnits</code>, <code>withinStories</code>, <code>limitStories</code> to <code>ProjectColumns</code>, and one line in <code>simulatedAt</code>: <code>const b = bonusOf(p, row); if (b) s.bonus = b;</code>.</aside>
-    <aside data-kind="question" id="q-size-in"><strong>Q3: blocks Task 5</strong> B2's <code>sizeIn</code> takes a <code>ZoningView</code> and <code>{ u, cohort }</code>. Neither reaches the bonus model (it is on <code>Calibration</code>; a view holds only <code>parcels</code> and <code>Precompute</code>, whose choice context holds <code>calibration.choice</code>, <code>input/build.ts:120-181</code>) nor the frame the Local Program gate reads. As contracted, <code>sizeIn</code> cannot apply the bonus. Recommendation: widen the argument to <code>SizeBonus = { u; cohort; model?; open? }</code> (compatible with <code>{ u, cohort }</code>, which then means no bonus), built by <code>bonusArgOf(frame, statics, lot, stream, cohort)</code> in <code>clocks.ts</code>; <code>apply.ts</code> <code>remade</code> and <code>shadow.ts</code> pass <code>bonusArgOf(ctx.frame, ...)</code> and <code>bonusArgOf(g, ...)</code>, one line each. Without the two caller lines a waiting row re-made by <code>remakeRow</code> and a shadow's displaced homes would read today's size while the clock reads the bonus size. This amends contract row B2, so it is the partner's to rule. Files: <code>funding/apply.ts</code>, <code>funding/shadow.ts</code>, the B2 row.</aside>
-    <aside data-kind="question" id="q-recorded"><strong>Q4: blocks part of Task 6</strong> The spec reads "its lot". (a) A recorded project on several lots: its capacity and limit are sums and maxima over its rows (<code>pipeline.ts:109-119</code>), and the envelope is per lot. Recommendation: only a project on one lot draws; one on several keeps today's ceilings. (b) A recorded project with null stories cannot be shown within its limit. Recommendation: it counts as within when its units are within capacity, since an in-limit building holds them. Task 6 is planned on both recommendations.</aside>
-    <aside data-kind="question" id="q-docs"><strong>Q5: no task blocked</strong> The reference docs the spec's rules land in are outside the write set: <code>docs/dev/building-choice.md</code> (the record-check table at <code>:345</code> still says the bonus is a later spec), <code>world-core.md</code>, <code>world-funding.md</code>, <code>world-score.md</code>, <code>finance-score.md</code>. Recommendation: <code>closing</code>, or a docs pass after it, updates them.</aside>
   </section>
 </article>
