@@ -373,7 +373,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <section id="sec-design-runs">
       <h3>The runs</h3>
       <ul>
-        <li>The script builds each document's world with the record check's <code>openWorlds</code>, passing the document and no world setting, so each runs on the dataset's default outlook.</li>
+        <li>The script opens the dataset once with the record check's <code>openWorlds</code>, passing no world setting, and builds each document's world with its <code>run</code>, so each runs on the dataset's default outlook.</li>
         <li>It steps, over the whole window: the empty document; each of the catalogue's policies alone and on; each round's document with the rounds before it on; every policy on; each round's document with every policy off.</li>
         <li>A document is passed through the game's limits as the page runs it: a policy alone, with the limits of the round that offers it; a round's document, with that round's limits; every policy, with the finished game's.</li>
         <li>From each run it keeps every project row's id, first day, homes, stories, building type, kind, funded flag, and the days it entered construction and completed.</li>
