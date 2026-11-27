@@ -1,7 +1,7 @@
 <article>
   <header>
     <h1>Funding dates data plan</h1>
-    <p>Implements build unit <code>funding-dates-data</code> of the sim-realism package: each baseline source's arrival date, recorded opening amount and the basis of its end, and the correction of any bound its law contradicts.</p>
+    <p>Implements build unit <code>funding-dates-data</code> of the sim-realism package: each baseline source's arrival date, recorded opening amount and the basis of its end; Proposition C (2026) in current law; and the correction of any bound its law contradicts.</p>
     <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use
       superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to
       implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace
@@ -12,15 +12,15 @@
     <h2>Overview</h2>
     <dl>
       <dt>Goal</dt>
-      <dd>Ship <code>pipeline/enrichment/funding-dates.json</code> with one cited entry per baseline source, validate it, report it, fail the build on a missing entry or an entry whose end disagrees with its bound, and correct in <code>funding.json</code> only the <code>bound</code> of a source whose law contradicts it.</dd>
+      <dd>Ship <code>pipeline/enrichment/funding-dates.json</code> with one cited entry per baseline source, validate and report it, and fail the build on a missing entry or an entry whose end disagrees with its bound. Add a dated <code>schedule</code> to a City source, put Proposition C (2026) into current law as the Housing Trust Fund's extended bound and the new source <code>city-housing-trust-fund-2026</code>, hold the <code>htf-2026</code> preset back as in current law, and correct in <code>funding.json</code> only the bound of a source whose law contradicts it.</dd>
       <dt>Architecture</dt>
-      <dd>The types, the empty hooks, the calibration step's reading of the file and <code>boundInflows</code> with arrival dates and openings are all in place from <code>contracts</code>. This unit fills the schema's validation and <code>fundingDatesOf</code>, writes the hooks over pure functions (findings, report lines), then the data: entries first with disagreements as warnings, then the bound corrections landing together with the disagreement sentence. Last, <code>fixture-0</code> and the mini goldens are regenerated.</dd>
+      <dd>The types, the empty hooks, <code>CalOutput.fundingDates</code> and <code>CalOutput.fundingBounds</code>, the calibration step's reading of the file, <code>boundInflows</code> with arrival dates and openings, and the pools' inflow provenance are in place from <code>contracts</code>. The federal level, award rows and lapse in <code>funding.json</code> are <code>money-limited-record</code>'s. This unit fills the dates schema and reader, writes the hooks over pure functions, adds the <code>schedule</code> field (validation in <code>funding-schema.ts</code>, compile in <code>funding.ts</code>), then the data: entries first with disagreements as warnings; then Proposition C's source and the preset's reason; then the bound corrections together with the disagreement sentence. Last, <code>fixture-0</code> and the mini goldens are regenerated.</dd>
       <dt>Tech Stack</dt>
-      <dd>TypeScript, zod (pipeline only), Vitest <code>pipeline</code> project, the data pipeline's <code>fixture</code> command.</dd>
+      <dd>TypeScript, zod (pipeline only), Vitest <code>pipeline</code> and <code>server</code> projects, the data pipeline's <code>fixture</code> command.</dd>
       <dt>Spec</dt>
-      <dd><a href="../specs/2026-11-27-funding-dates-design.html">docs/superpowers/specs/2026-11-27-funding-dates-design.html</a>, this unit's parts only: §sec-if-f2 (<code>SourceDates</code>, <code>fundingDatesOf</code>), §sec-design-arrives, §sec-design-opening, §sec-design-ends, §sec-design-report, §sec-files (the pipeline rows and the corrected bounds), §sec-tests (the file and schema; the problems and the warning line; a corrected bound; the fixture's arrivals and opening). Read with the contracts spec <a href="../specs/2026-11-27-contracts-design.html">2026-11-27-contracts-design.html</a> §sec-if-f2, §sec-design-hooks, §sec-design-inflows, §sec-design-neutral <code>tbl-stubs</code>, §sec-design-wiring, and the build graph row <code>funding-dates-data</code> in <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>. The spec's §sec-out-of-scope excludes "Changing a source's bound that its law agrees with": this unit rewrites only contradicted bounds and leaves agreeing ones as they are, as §sec-design-ends states.</dd>
+      <dd><a href="../specs/2026-11-27-funding-dates-design.html">docs/superpowers/specs/2026-11-27-funding-dates-design.html</a>, this unit's parts: §sec-if-f2 (<code>SourceDates</code>, <code>fundingDatesOf</code>; <code>boundInflows</code> as <code>contracts</code> completed it), §sec-design-arrives, §sec-design-opening, §sec-design-ends, §sec-design-prop-c, §sec-design-report, §sec-files (the pipeline rows, the corrected bounds, the new source, the <code>schedule</code> field, the <code>htf-2026</code> reason), §sec-tests (the file and schema; the problems and the warning line; a corrected bound; the fixture's arrivals and opening; Proposition C), §sec-out-of-scope (no estimated opening; a bound its law agrees with is left as it is). Read with the contracts spec <a href="../specs/2026-11-27-contracts-design.html">2026-11-27-contracts-design.html</a> §sec-if-f2, §sec-design-hooks (<code>CalOutput.fundingDates</code>, <code>CalOutput.fundingBounds</code>), §sec-design-inflows, §sec-design-neutral <code>tbl-stubs</code>, §sec-design-wiring, and the build graph row <code>funding-dates-data</code> in <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>.</dd>
     </dl>
-    <aside data-kind="warning"><strong>Not this unit</strong> <code>EARLIEST</code>, <code>ELECTION_DAYS</code>, <code>presetStartMonth</code>, <code>src/lib/game/offer.ts</code>, <code>AddMenu.svelte</code> and the game are <code>funding-dates-game</code>'s. <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code>, <code>pipeline/steps/calibration.ts</code> and <code>funding.ts</code> are <code>contracts</code>' and are not edited here. The stubs are not created here.</aside>
+    <aside data-kind="warning"><strong>Not this unit</strong> <code>EARLIEST</code>, <code>ELECTION_DAYS</code>, <code>presetStartMonth</code>, <code>src/lib/game/offer.ts</code>, <code>AddMenu.svelte</code> and the game are <code>funding-dates-game</code>'s. <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> and <code>pipeline/steps/calibration.ts</code> are <code>contracts</code>' and are not edited here. In <code>funding.ts</code> and <code>funding-schema.ts</code> this unit adds only the <code>schedule</code> field's compile and validation, on top of <code>money-limited-record</code>'s work. The stubs are not created here.</aside>
   </section>
 
   <section id="sec-global-constraints">
@@ -39,52 +39,52 @@
     <section id="sec-gc-if-f2">
       <h3>F2 Funding dates</h3>
       <pre><code data-lang="ts">// pipeline/enrichment/funding-dates-schema.ts
-export interface SourceCite {
-label: string;
-url: string;
-page: string;
-retrieved: string;
-}
-
-export interface SourceDates {
-arrives: { month: number; day: number; cite: SourceCite };
-opening: { dollars: number; method: string; tier: 0 | 1 | 2; cite: SourceCite } | null;
-ends: { basis: 'date' | 'total' | 'none'; cite: SourceCite };
-}
-
-export interface FundingDatesFile {
-sources: Record&lt;string, SourceDates&gt;;
-}
-
-// pipeline/lib/fzp-cal/funding-dates.ts
-export function fundingDatesOf(raw: unknown): Record&lt;string, SourceDates&gt;;
-
-// pipeline/lib/fzp-cal/funding.ts
-export function boundInflows(
-bound: Bound,
-dollarsPerYear: number,
-asOf: Day,
-arrives: { month: number; day: number },
-opening: number
-): Inflow[];
-
-// src/lib/sim-page/funding-sources.ts
-export interface EarliestStart {
-after: 'election' | 'city-budget' | 'state-budget' | 'federal-year' | 'now';
-lagMonths: number;
-provenance: Provenance;
-}
-
-export const EARLIEST: Record&lt;string, EarliestStart&gt;;
-export const ELECTION_DAYS: Sourced&lt;Day[]&gt;;
-
-// src/lib/sim-page/funding-presets.ts
-export interface FundingPreset {
-// every field it has today, then:
-earliest: EarliestStart;
-}
-
-export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths: number): number;</code></pre>
+  export interface SourceCite {
+  label: string;
+  url: string;
+  page: string;
+  retrieved: string;
+  }
+  
+  export interface SourceDates {
+  arrives: { month: number; day: number; cite: SourceCite };
+  opening: { dollars: number; method: string; tier: 0 | 1 | 2; cite: SourceCite } | null;
+  ends: { basis: 'date' | 'total' | 'none'; cite: SourceCite };
+  }
+  
+  export interface FundingDatesFile {
+  sources: Record&lt;string, SourceDates&gt;;
+  }
+  
+  // pipeline/lib/fzp-cal/funding-dates.ts
+  export function fundingDatesOf(raw: unknown): Record&lt;string, SourceDates&gt;;
+  
+  // pipeline/lib/fzp-cal/funding.ts
+  export function boundInflows(
+  bound: Bound,
+  dollarsPerYear: number,
+  asOf: Day,
+  arrives: { month: number; day: number },
+  opening: number
+  ): Inflow[];
+  
+  // src/lib/sim-page/funding-sources.ts
+  export interface EarliestStart {
+  after: 'election' | 'city-budget' | 'state-budget' | 'federal-year' | 'now';
+  lagMonths: number;
+  provenance: Provenance;
+  }
+  
+  export const EARLIEST: Record&lt;string, EarliestStart&gt;;
+  export const ELECTION_DAYS: Sourced&lt;Day[]&gt;;
+  
+  // src/lib/sim-page/funding-presets.ts
+  export interface FundingPreset {
+  // every field it has today, then:
+  earliest: EarliestStart;
+  }
+  
+  export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths: number): number;</code></pre>
       <dl>
         <dt><code>arrives</code></dt><dd>The date in each year the source's money becomes available.</dd>
         <dt><code>opening</code></dt><dd>Money on hand on the dataset date that a City record gives. Null means none.</dd>
@@ -112,52 +112,52 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
     <section id="sec-gc-if-f1">
       <h3>F1 Money-limited funding</h3>
       <pre><code data-lang="ts">// src/lib/timelapse/types.ts
-export interface Pool {
-id: string;
-kind: PoolKind;
-label: string;
-inflows: Inflow[];
-debt: { rate: number; termYears: number } | null;
-leverage: number;
-lapse?: 'yearly';
-}
-
-export interface FundingRecord {
-federalHomesPerYear: number;
-federalHomesThreeYearRange: [number, number];
-waitingHomes: { homes: number; projects: number; asOf: string }[];
-provenance: Provenance[];
-}
-
-export interface FundingCheck {
-impliedHomesPerYear: number;
-observedHomesPerYear: number;
-record?: FundingRecord;
-provenance: Provenance;
-}
-
-// src/lib/sim/finance/instruments.ts
-export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
-export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
-
-// src/lib/sim/world/score/types.ts
-export interface MoneyLapse {
-lapsed: number[];
-}
-
-// src/lib/sim/world/types.ts
-export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
-
-export interface WorldOptions {
-// every field it has today, then:
-expiry?: boolean;
-}
-
-// pipeline/lib/fzp-cal/ctcac.ts
-export function fundingRecord(input: CalInput): FundingRecord | undefined;
-
-// scripts/lib/funding-checks.ts
-export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
+  export interface Pool {
+  id: string;
+  kind: PoolKind;
+  label: string;
+  inflows: Inflow[];
+  debt: { rate: number; termYears: number } | null;
+  leverage: number;
+  lapse?: 'yearly';
+  }
+  
+  export interface FundingRecord {
+  federalHomesPerYear: number;
+  federalHomesThreeYearRange: [number, number];
+  waitingHomes: { homes: number; projects: number; asOf: string }[];
+  provenance: Provenance[];
+  }
+  
+  export interface FundingCheck {
+  impliedHomesPerYear: number;
+  observedHomesPerYear: number;
+  record?: FundingRecord;
+  provenance: Provenance;
+  }
+  
+  // src/lib/sim/finance/instruments.ts
+  export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
+  export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
+  
+  // src/lib/sim/world/score/types.ts
+  export interface MoneyLapse {
+  lapsed: number[];
+  }
+  
+  // src/lib/sim/world/types.ts
+  export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+  
+  export interface WorldOptions {
+  // every field it has today, then:
+  expiry?: boolean;
+  }
+  
+  // pipeline/lib/fzp-cal/ctcac.ts
+  export function fundingRecord(input: CalInput): FundingRecord | undefined;
+  
+  // scripts/lib/funding-checks.ts
+  export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
       <dl>
         <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
         <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
@@ -168,9 +168,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
       </dl>
       <ul>
-        <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+        <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
         <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
         <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+        <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
         <li>Only the baseline federal pool lapses.</li>
         <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
         <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -211,7 +212,9 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <section id="sec-gc-unit">
       <h3>This unit's own constraints</h3>
       <ul>
-        <li>In <code>pipeline/enrichment/funding.json</code> this unit writes only the <code>bound</code> object of a source whose law contradicts it, by a targeted text edit. No other byte moves; never re-serialise the file.</li>
+        <li>In <code>pipeline/enrichment/funding.json</code> this unit writes only the <code>bound</code> object of a source whose law contradicts it and the new source <code>city-housing-trust-fund-2026</code>, each by a targeted text edit. No other byte moves; never re-serialise the file.</li>
+        <li>A source's law is the law in force on the dataset date, including every measure voters approved at an election held before it, by the Department of Elections' result (certified, or the final count with its tier saying it was not yet certified).</li>
+        <li>A <code>remaining</code> bound from a fund's balance record has basis <code>total</code> citing that record, even where the fund's law sets no sunset. Impact fees and the Housing Stability Fund keep their <code>remaining</code> bounds.</li>
         <li>No opening amount is estimated. Only a figure the City's general obligation bond summary gives counts.</li>
         <li>Evidence ranks: per-record data &gt; official aggregates &gt; inferences &gt; literature &gt; invented. Every cite has <code>label</code>, an https <code>url</code>, <code>page</code> and <code>retrieved</code>.</li>
         <li>Generated files (<code>e2e/fixtures/data/fixture-0</code>, <code>pipeline/test/fixtures/mini/golden/</code>) are regenerated with the documented command, never edited or merged by hand.</li>
@@ -224,10 +227,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Review Focus</h2>
     <ol>
       <li id="rf-1">A misspelt source id in <code>funding-dates.json</code>: the real source has no entry, so the build fails with the missing-entry sentence naming it (Task 2, <code>names a source with no entry</code>).</li>
-      <li id="rf-2">An arrival day that does not exist every year (31 April, 29 February): the schema rejects it rather than letting the engine shift it in some years (Task 1, schema table).</li>
-      <li id="rf-3">A dataset date that is itself an arrival date (1 July): the first arrival is that day, not a year later (Task 3, <code>arrives on the dataset date when it is an arrival date</code>).</li>
-      <li id="rf-4">A source whose bound ends before its first arrival date gets no money at all: the report shows it with no inflow in two years, so a reviewer sees it (Task 2, report test).</li>
-      <li id="rf-5">An opening amount on any source but City debt, or on City debt without the bond summary's cite: the live-file test fails (Task 3).</li>
+      <li id="rf-2">An arrival day, or a schedule run's <code>from</code>, that does not exist every year (31 April, 29 February): the schema rejects it rather than letting the engine shift it in some years (Tasks 1 and 3).</li>
+      <li id="rf-3">A dataset date that is itself an arrival date (1 July): the first arrival is that day, not a year later (Task 4, <code>arrives on the dataset date when it is an arrival date</code>).</li>
+      <li id="rf-4">A dataset date after a schedule run's dates: the run pays nothing in the past and nothing is paid back on the dataset date (Task 3, <code>pays no run before the dataset date</code>).</li>
+      <li id="rf-5">An opening amount on any source but City debt, or on City debt without the bond summary's cite: the live-file test fails (Task 4).</li>
     </ol>
   </section>
 
@@ -240,12 +243,17 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       </thead>
       <tbody>
         <tr><th scope="row"><code>pipeline/enrichment/funding-dates-schema.ts</code></th><td>Modify (types from <code>contracts</code>)</td><td>zod validation and <code>parseFundingDatesFile</code>.</td></tr>
-        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding-dates.ts</code></th><td>Modify (stub from <code>contracts</code>)</td><td><code>fundingDatesOf</code>, the findings, the report lines, the two hooks, <code>CORRECTED_BOUNDS</code>.</td></tr>
-        <tr><th scope="row"><code>pipeline/enrichment/funding-dates.json</code></th><td>Create</td><td>Nine entries by source id.</td></tr>
-        <tr><th scope="row"><code>pipeline/enrichment/funding.json</code></th><td>Modify: the <code>bound</code> of corrected sources only</td><td>The bound the law gives.</td></tr>
-        <tr><th scope="row"><code>pipeline/test/enrichment/funding-dates-schema.test.ts</code></th><td>Create</td><td>The schema table and the live file.</td></tr>
-        <tr><th scope="row"><code>pipeline/test/fzp-cal/funding-dates.test.ts</code></th><td>Create</td><td>Findings, report, problems, corrections, byte identity, fixture arrivals.</td></tr>
-        <tr><th scope="row"><code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code></th><td>Modify only the lines that pin a corrected source's bound (builder's call, see Task 4)</td><td>Pins of the live data.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding-dates.ts</code></th><td>Modify (stub from <code>contracts</code>)</td><td><code>fundingDatesOf</code>, findings, report lines, the two hooks, <code>CORRECTED_BOUNDS</code>, <code>PROP_C_RECORD</code>.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/funding-schema.ts</code></th><td>Modify: the <code>schedule</code> field only</td><td><code>ScheduleRun</code>, <code>CitySource.schedule</code> and its validation.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding.ts</code></th><td>Modify: the <code>schedule</code> compile only</td><td><code>scheduleInflows</code>, and a scheduled source's inflows and City weight in <code>baselineFunding</code>.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/funding-dates.json</code></th><td>Create</td><td>One entry per source by id.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/funding.json</code></th><td>Modify: corrected <code>bound</code>s and the new source only</td><td>The bound the law gives; Proposition C's increase.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/enrichment/funding.json</code></th><td>Modify: the new source's fixture twin only (builder's call, Task 5)</td><td>The fixture twin keeps the live ids.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim-page/funding-presets.ts</code></th><td>Modify: the <code>htf-2026</code> reason only</td><td>"In current law (Proposition C, 2026)".</td></tr>
+        <tr><th scope="row"><code>pipeline/test/enrichment/funding-dates-schema.test.ts</code></th><td>Create</td><td>The dates schema and the live file.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/enrichment/funding-schedule.test.ts</code></th><td>Create</td><td>The <code>schedule</code> validation and compile.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/funding-dates.test.ts</code></th><td>Create</td><td>Findings, report, problems, Proposition C, corrections, byte identity, fixture arrivals.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code>, <code>src/lib/sim-page/funding-presets.spec.ts</code>, and any other test that pins the live sources' list or bounds</th><td>Modify only the pinning lines (builder's call, Tasks 5 and 6)</td><td>Pins of the data this unit changes.</td></tr>
         <tr><th scope="row"><code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code></th><td>Regenerated</td><td>Generated outputs.</td></tr>
       </tbody>
     </table>
@@ -253,16 +261,16 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
 
   <section id="sec-preconditions">
     <h2>Before Task 1: preconditions</h2>
-    <p>This unit builds on <code>contracts</code> (stubs, hooks, wiring) and <code>money-limited-record</code> (the federal level, award rows and lapse in <code>funding.json</code>). Neither is on this branch when the plan is written.</p>
+    <p>This unit builds on <code>contracts</code> (stubs, hooks, wiring) and <code>money-limited-record</code> (the federal level, award rows and lapse in <code>funding.json</code>, and its work in <code>funding-schema.ts</code> and <code>funding.ts</code>).</p>
     <ol>
-      <li id="pre-s1"><input type="checkbox"> The operator merges the integration branch <code>superconductor/sim-realism</code> (holding <code>contracts</code> and <code>money-limited-record</code>) into this branch. If <code>money-limited-record</code> has not merged, Tasks 1 to 3 may proceed; Task 4 waits for it, since its bound edits go on top of that unit's <code>funding.json</code>.</li>
-      <li id="pre-s2"><input type="checkbox"> Verify the stubs exist as the contracts spec describes, and record what you found in the task report:
+      <li id="pre-s1"><input type="checkbox"> The operator merges the integration branch <code>superconductor/sim-realism</code>, holding <code>contracts</code> and <code>money-limited-record</code>, into this branch. Tasks 1, 2 and 4 need only <code>contracts</code>; Tasks 3, 5 and 6 wait for <code>money-limited-record</code>, since they write on top of its work in <code>funding-schema.ts</code>, <code>funding.ts</code> and <code>funding.json</code>.</li>
+      <li id="pre-s2"><input type="checkbox"> Verify the contracts surface the spec names, and record what you found in the task report:
         <pre><code data-lang="sh">grep -n 'export' pipeline/enrichment/funding-dates-schema.ts pipeline/lib/fzp-cal/funding-dates.ts
-grep -n 'boundInflows' pipeline/lib/fzp-cal/funding.ts
-grep -n 'funding-dates\|fundingDates' pipeline/steps/calibration.ts pipeline/lib/fzp-cal/calibrate.ts pipeline/lib/fzp-cal/report.ts pipeline/lib/fzp-cal/invariants.ts</code></pre>
-        Expected: the schema file exports <code>SourceCite</code>, <code>SourceDates</code>, <code>FundingDatesFile</code>; <code>funding-dates.ts</code> exports <code>fundingDatesOf</code> (returning <code>{}</code>), <code>fundingDatesReport(out: CalOutput): string[]</code> and <code>fundingDatesProblems(out: CalOutput): string[]</code> (both <code>[]</code>); <code>boundInflows</code> takes <code>arrives</code> and <code>opening</code>; the calibration step reads <code>funding-dates.json</code> into <code>CalInput</code>; <code>report.ts</code> calls the report hook and <code>invariants.ts</code> the problems hook.</li>
-      <li id="pre-s3"><input type="checkbox"> Find how <code>CalOutput</code> gives a hook (a) the <code>fundingDatesOf</code> result, (b) each funding source's <code>bound</code> (or the parsed <code>FundingFile</code>), (c) <code>calibration.asOf</code> and (d) <code>calibration.baselineFunding.pools</code>. Note the field names; Task 2's adapters read them. If (a) or (b) is not reachable from <code>CalOutput</code>, stop and raise it to the conductor: <code>calibrate.ts</code> is <code>contracts</code>' and is not edited here.</li>
-      <li id="pre-s4"><input type="checkbox"> Run the pipeline tests once on the merged tree and note any failure that predates this unit:
+grep -n 'fundingDates\|fundingBounds' pipeline/lib/fzp-cal/calibrate.ts
+grep -n 'boundInflows\|arrival' pipeline/lib/fzp-cal/funding.ts
+grep -n 'funding-dates\|fundingDates' pipeline/steps/calibration.ts pipeline/lib/fzp-cal/report.ts pipeline/lib/fzp-cal/invariants.ts</code></pre>
+        Expected: the schema file exports <code>SourceCite</code>, <code>SourceDates</code>, <code>FundingDatesFile</code>; <code>funding-dates.ts</code> exports <code>fundingDatesOf</code> (returning <code>{}</code>), <code>fundingDatesReport(out: CalOutput): string[]</code> and <code>fundingDatesProblems(out: CalOutput): string[]</code> (both <code>[]</code>); <code>CalOutput</code> has <code>fundingDates: Record&lt;string, SourceDates&gt;</code> and <code>fundingBounds: Record&lt;string, Bound&gt;</code> (each live source's bound by id, in funding order); <code>boundInflows</code> takes <code>arrives</code> and <code>opening</code>; the pools' inflow provenance states the arrival-date rule; the calibration step reads <code>funding-dates.json</code>; <code>report.ts</code> calls the report hook and <code>invariants.ts</code> the problems hook. If a name differs, use the one in the code and say so; if a field is absent, stop and raise it to the conductor.</li>
+      <li id="pre-s3"><input type="checkbox"> Run the pipeline tests once on the merged tree and note any failure that predates this unit:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal pipeline/test/enrichment</code></pre></li>
     </ol>
   </section>
@@ -271,20 +279,20 @@ grep -n 'funding-dates\|fundingDates' pipeline/steps/calibration.ts pipeline/lib
     <h2>Task 1: Validate the funding-dates file</h2>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>pipeline/enrichment/funding-dates-schema.ts</code> (add below the <code>contracts</code> types)</li>
+      <li>Modify: <code>pipeline/enrichment/funding-dates-schema.ts</code> (below the <code>contracts</code> types)</li>
       <li>Modify: <code>pipeline/lib/fzp-cal/funding-dates.ts</code> (<code>fundingDatesOf</code> body)</li>
       <li>Create: <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code></li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
       <li>Consumes: <code>SourceDates</code>, <code>FundingDatesFile</code>, <code>SourceCite</code> (contracts); <code>BuildError</code> from <code>pipeline/lib/build-error.ts</code>.</li>
-      <li>Produces: <code>export const FundingDatesSchema: z.ZodType&lt;FundingDatesFile&gt;</code>; <code>export function parseFundingDatesFile(json: unknown, path: string): FundingDatesFile</code> (throws <code>BuildError</code>, message <code>`${path}: $${zodPath}: ${message}`</code> joined by <code>'; '</code>, as <code>parseFundingFile</code> does at <code>pipeline/enrichment/funding-schema.ts:330-345</code>); <code>export const FUNDING_DATES_PATH = 'pipeline/enrichment/funding-dates.json'</code> in <code>funding-dates.ts</code>; <code>fundingDatesOf(raw)</code>: <code>raw === undefined</code> gives <code>{}</code>, else <code>parseFundingDatesFile(raw, FUNDING_DATES_PATH).sources</code>.</li>
+      <li>Produces: <code>export const FundingDatesSchema: z.ZodType&lt;FundingDatesFile&gt;</code>; <code>export function parseFundingDatesFile(json: unknown, path: string): FundingDatesFile</code> (throws <code>BuildError</code>, message <code>`${path}: $${zodPath}: ${message}`</code> joined by <code>'; '</code>, as <code>parseFundingFile</code> does in <code>pipeline/enrichment/funding-schema.ts</code>); <code>export function dayExistsEveryYear(month: number, day: number): boolean</code> (also used by Task 3); <code>export const FUNDING_DATES_PATH = 'pipeline/enrichment/funding-dates.json'</code> in <code>funding-dates.ts</code>; <code>fundingDatesOf(raw)</code>: <code>undefined</code> gives <code>{}</code>, else <code>parseFundingDatesFile(raw, FUNDING_DATES_PATH).sources</code>.</li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's call</strong> The cite, date and https helpers are re-declared in the new schema file, not imported, because <code>funding-schema.ts</code> keeps them module-private and is another unit's file. Reason: no edit to a file this unit does not own.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> The cite, date and https helpers are re-declared in the new schema file, not imported. Reason: <code>funding-schema.ts</code> keeps them module-private, and this unit adds only the schedule there.</aside>
     <aside data-kind="decision"><strong>Builder's call</strong> <code>arrives.day</code> must exist in every year: 1 to the month's length in a common year (February at most 28). Reason: a yearly date that some years lack would arrive on a shifted day in those years.</aside>
-    <aside data-kind="decision"><strong>Builder's call</strong> <code>opening.dollars</code> is a positive whole number; no money on hand is written as <code>opening: null</code>. Reason: one spelling for "none" keeps the report and the inflows unambiguous.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> <code>opening.dollars</code> is a positive whole number; no money on hand is <code>opening: null</code>. Reason: one spelling for "none".</aside>
     <ol>
-      <li id="t1-s1"><input type="checkbox"> Write the failing test <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code>. A <code>good()</code> builder returns a file with two entries (one with an opening, one without). One <code>it.each</code> table of mutations, each expected to throw <code>BuildError</code> matching the path:
+      <li id="t1-s1"><input type="checkbox"> Write the failing test <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code>. A <code>good()</code> builder returns a file with two entries (<code>a</code> with an opening, <code>b</code> without). One <code>it.each</code> table of mutations, each expected to throw <code>BuildError</code> with the path:
         <pre><code data-lang="ts">it.each([
   ['a month of 13', (f) =&gt; (f.sources.a.arrives.month = 13), '$.sources.a.arrives.month'],
   ['a month of 0', (f) =&gt; (f.sources.a.arrives.month = 0), '$.sources.a.arrives.month'],
@@ -304,12 +312,12 @@ grep -n 'funding-dates\|fundingDates' pipeline/steps/calibration.ts pipeline/lib
   expect(() =&gt; parseFundingDatesFile(f, 'fd.json')).toThrow(BuildError);
   expect(() =&gt; parseFundingDatesFile(f, 'fd.json')).toThrow(`fd.json: ${path}`);
 });</code></pre>
-        Plus: <code>parseFundingDatesFile(good(), 'fd.json')</code> deep-equals <code>good()</code>; <code>fundingDatesOf(undefined)</code> is <code>{}</code>; <code>fundingDatesOf(good())</code> equals <code>good().sources</code>; <code>fundingDatesOf({ sources: { a: { ...bad } } })</code> throws naming <code>pipeline/enrichment/funding-dates.json</code>.</li>
+        Plus: <code>parseFundingDatesFile(good(), 'fd.json')</code> deep-equals <code>good()</code>; <code>fundingDatesOf(undefined)</code> is <code>{}</code>; <code>fundingDatesOf(good())</code> equals <code>good().sources</code>; a bad file through <code>fundingDatesOf</code> throws naming <code>pipeline/enrichment/funding-dates.json</code>; <code>dayExistsEveryYear</code> of (2, 28), (2, 29), (4, 30), (4, 31) is true, false, true, false.</li>
       <li id="t1-s2"><input type="checkbox"> Run it and see it fail:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/enrichment/funding-dates-schema.test.ts</code></pre>
         Expected: FAIL, <code>parseFundingDatesFile</code> is not exported.</li>
-      <li id="t1-s3"><input type="checkbox"> Implement <code>FundingDatesSchema</code> and <code>parseFundingDatesFile</code> in <code>pipeline/enrichment/funding-dates-schema.ts</code> with <code>z.strictObject</code> throughout; month an integer 1 to 12; day an integer checked by a <code>refine</code> on <code>arrives</code> against <code>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]</code>; tier <code>z.literal([0, 1, 2])</code>; <code>method</code> non-empty; <code>sources</code> a <code>z.record</code> of non-empty ids. Then <code>fundingDatesOf</code> and <code>FUNDING_DATES_PATH</code> in <code>funding-dates.ts</code>.</li>
-      <li id="t1-s4"><input type="checkbox"> Run the test again: PASS. Run the contracts stub test for <code>fundingDatesOf</code> too (it asserts <code>{}</code> for <code>undefined</code>, which still holds).</li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>FundingDatesSchema</code>, <code>dayExistsEveryYear</code> (month lengths <code>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]</code>) and <code>parseFundingDatesFile</code> with <code>z.strictObject</code> throughout; month an integer 1 to 12; the day checked by a <code>refine</code> on <code>arrives</code>; tier <code>z.literal([0, 1, 2])</code>; <code>method</code> non-empty; <code>sources</code> a <code>z.record</code> of non-empty ids. Then <code>fundingDatesOf</code> and <code>FUNDING_DATES_PATH</code>.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the test again: PASS. Run the contracts stub test for <code>fundingDatesOf</code> too: <code>{}</code> for <code>undefined</code> still holds.</li>
       <li id="t1-s5"><input type="checkbox"> Commit:
         <pre><code data-lang="sh">git add pipeline/enrichment/funding-dates-schema.ts pipeline/lib/fzp-cal/funding-dates.ts pipeline/test/enrichment/funding-dates-schema.test.ts
 git commit -m "feat(funding-dates): validate the funding-dates file"</code></pre></li>
@@ -325,34 +333,35 @@ git commit -m "feat(funding-dates): validate the funding-dates file"</code></pre
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: <code>Bound</code>, <code>FundingFile</code> (<code>pipeline/enrichment/funding-schema.ts:23-26</code>, <code>:59</code>); <code>Pool</code>, <code>Inflow</code> (<code>src/lib/timelapse/types.ts:234-250</code>); <code>inflowArrivals</code> (<code>src/lib/sim/world/rules/funding.ts:36</code>); <code>anniversary</code> (<code>pipeline/lib/fzp-cal/funding.ts:191</code>); the <code>CalOutput</code> fields found in <a href="#pre-s3">pre-s3</a>.</li>
+      <li>Consumes: <code>Bound</code>, <code>FundingFile</code> (<code>pipeline/enrichment/funding-schema.ts</code>); <code>Pool</code>, <code>Inflow</code> (<code>src/lib/timelapse/types.ts</code>); <code>inflowArrivals</code> (<code>src/lib/sim/world/rules/funding.ts:36</code>); <code>anniversary</code> (<code>pipeline/lib/fzp-cal/funding.ts:191</code>); <code>CalOutput.fundingDates</code>, <code>CalOutput.fundingBounds</code>, <code>CalOutput.calibration.asOf</code>, <code>CalOutput.calibration.baselineFunding?.pools</code>.</li>
       <li>Produces:
-        <pre><code data-lang="ts">export interface SourceBound { id: string; bound: Bound }
-export interface FundingDatesFindings {
+        <pre><code data-lang="ts">export interface FundingDatesFindings {
   missing: string[]; // source ids with no entry, in funding order
   disagree: { id: string; basis: SourceDates['ends']['basis']; kind: Bound['kind'] }[];
 }
 export interface CorrectedBound { id: string; before: string } // before: boundSummary of the old bound
-export const CORRECTED_BOUNDS: readonly CorrectedBound[]; // [] until Task 4
-export const DISAGREEMENT_FAILS: boolean; // false until Task 4
-export function sourceBounds(file: FundingFile): SourceBound[]; // City sources, then state, then federal
+export const CORRECTED_BOUNDS: readonly CorrectedBound[]; // [] until Task 6
+export const DISAGREEMENT_FAILS: boolean; // false until Task 6
+export interface PropCRecord { approved: boolean; certified: boolean; cite: SourceCite }
+export const PROP_C_RECORD: PropCRecord | null; // null until Task 4
+export function boundsOf(file: FundingFile): Record&lt;string, Bound&gt;; // City sources, state, federal, in file order
 export function basisOf(kind: Bound['kind']): SourceDates['ends']['basis'];
 export function boundSummary(bound: Bound): string; // 'ends 2043-06-30' | 'remaining $260,310,000' | 'no end'
 export function fundingDatesFindings(
   entries: Record&lt;string, SourceDates&gt;,
-  sources: readonly SourceBound[]
+  bounds: Record&lt;string, Bound&gt;
 ): FundingDatesFindings;
 export function missingSentence(id: string): string;
 export function disagreementSentence(d: FundingDatesFindings['disagree'][number]): string;
 export interface FundingDatesView {
   asOf: Day;
   entries: Record&lt;string, SourceDates&gt;;
-  sources: readonly SourceBound[];
+  bounds: Record&lt;string, Bound&gt;;
   pools: readonly Pool[];
 }
 export function fundingDatesLines(view: FundingDatesView): string[];
 export function fundingDatesProblemsOf(view: FundingDatesView): string[];
-// the contracts hooks, now adapters: build a FundingDatesView from CalOutput and delegate
+// the contracts hooks, as adapters: build the view from CalOutput and delegate
 export function fundingDatesReport(out: CalOutput): string[];
 export function fundingDatesProblems(out: CalOutput): string[];</code></pre></li>
     </ul>
@@ -363,149 +372,251 @@ export function fundingDatesProblems(out: CalOutput): string[];</code></pre></li
     </ul>
     <p>The report (<code>fundingDatesLines</code>), in this order, one markdown list item per line:</p>
     <ol>
-      <li>Per source in funding order: <code>- ${id}: arrives ${MM-DD} (${arrives.cite.label}, ${arrives.cite.page}); opening ${money or 'none'}[ tier ${tier}]; ends by ${basis} (${ends.cite.label}, ${ends.cite.page})</code>. A source with no entry reads <code>- ${id}: no entry (arrives on the dataset date, no opening)</code>.</li>
+      <li>Per source in <code>bounds</code> order: <code>- ${id}: arrives ${MM-DD} (${arrives.cite.label}, ${arrives.cite.page}); opening ${money or 'none'}[ tier ${tier}]; ends by ${basis} (${ends.cite.label}, ${ends.cite.page})</code>. A source with no entry reads <code>- ${id}: no entry (arrives on the dataset date, no opening)</code>.</li>
       <li>When <code>city-debt</code> has an entry whose <code>opening</code> is null: <code>- city-debt opening: the bond summary gives no issued and unspent amount; record not found</code>.</li>
-      <li>Per <code>CORRECTED_BOUNDS</code> entry: <code>- corrected ${id}: ${before} → ${boundSummary(live bound)} (${bound.cite.label}, ${bound.cite.page})</code>.</li>
-      <li>Per disagreement, always (also after Task 4): <code>- warning: ${disagreementSentence(d)}</code>.</li>
-      <li>Per pool in pool order, the arrivals from <code>asOf</code> to the day before <code>anniversary(asOf, 2)</code> grouped by month: <code>- ${poolId} inflows: 2027-07 $48,600,000; 2028-07 $48,600,000</code>, or <code>- ${poolId} inflows: none in two years</code>.</li>
+      <li>When <code>PROP_C_RECORD</code> is set: approved, <code>- Proposition C (2026): in current law (${certified ? 'certified' : 'final count, not yet certified'}; ${cite.label}, ${cite.page})</code>; not approved, <code>- Proposition C (2026): not in current law; the record shows it did not pass (${cite.label}, ${cite.page})</code>.</li>
+      <li>Per <code>CORRECTED_BOUNDS</code> entry: <code>- corrected ${id}: ${before} → ${boundSummary(bounds[id])} (${bound.cite.label}, ${bound.cite.page})</code>.</li>
+      <li>Per disagreement, always: <code>- warning: ${disagreementSentence(d)}</code>.</li>
+      <li>Per pool in pool order, arrivals from <code>asOf</code> to the day before <code>anniversary(asOf, 2)</code> summed by month: <code>- ${poolId} inflows: 2027-07 $48,600,000; 2028-07 $48,600,000</code>, or <code>- ${poolId} inflows: none in two years</code>.</li>
     </ol>
-    <aside data-kind="decision"><strong>Builder's call</strong> Corrections are kept as <code>CORRECTED_BOUNDS</code> in <code>funding-dates.ts</code> (id and the old bound's summary), the new bound read from the live data. Reason: <code>FundingDatesFile</code> is a contracts type with no place for a bound's history, and the report must show before and after.</aside>
-    <aside data-kind="decision"><strong>Builder's call</strong> An empty entries record (no file read) gives no problem sentence. Reason: <code>contracts</code> makes a calibration without the file neutral, and synthetic calibrations in existing tests carry none; the live and fixture builds always read the shipped file, and Task 3's live-file test pins that every source has an entry.</aside>
-    <aside data-kind="decision"><strong>Builder's call</strong> The warning-then-fail switch is the module constant <code>DISAGREEMENT_FAILS</code>, <code>false</code> here and set <code>true</code> in Task 4 together with the corrections. Reason: it lets this task land the warning path and Task 4 land the sentence in one reviewed diff, as §sec-design-ends orders.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> Corrections are kept as <code>CORRECTED_BOUNDS</code> (id and the old bound's summary), the new bound read from the live data. Reason: <code>FundingDatesFile</code> has no place for a bound's history, and the report must show before and after.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> An empty entries record (no file read) gives no problem sentence. Reason: <code>contracts</code> makes a calibration without the file neutral, and synthetic calibrations in existing tests carry none; Task 4's live-file test pins that every source has an entry.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> The warning-then-fail switch is the module constant <code>DISAGREEMENT_FAILS</code>, <code>false</code> here and <code>true</code> from Task 6, the task that lands the corrections. Reason: the warning path and the sentence each land in one reviewed diff, in the order §sec-design-ends gives.</aside>
     <ol>
-      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/fzp-cal/funding-dates.test.ts</code> over hand-built entries and sources (two sources: <code>a</code> with a <code>remaining</code> bound, <code>b</code> with <code>none</code>):
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/fzp-cal/funding-dates.test.ts</code> over hand-built entries and bounds (<code>a</code> with a <code>remaining</code> bound, <code>b</code> with <code>none</code>):
         <ul>
-          <li><code>names a source with no entry</code>: entries <code>{ a }</code> only; <code>fundingDatesFindings(...).missing</code> equals <code>['b']</code>; <code>fundingDatesProblemsOf(view)</code> equals <code>[missingSentence('b')]</code>.</li>
+          <li><code>names a source with no entry</code>: entries <code>{ a }</code> only; <code>missing</code> equals <code>['b']</code>; <code>fundingDatesProblemsOf(view)</code> equals <code>[missingSentence('b')]</code>.</li>
           <li><code>finds an entry saying none for a total</code>: <code>a.ends.basis = 'none'</code>; <code>disagree</code> equals <code>[{ id: 'a', basis: 'none', kind: 'remaining' }]</code>.</li>
-          <li><code>gives a disagreement as a warning line while the sentence is not in force</code>: with <code>DISAGREEMENT_FAILS</code> false, <code>fundingDatesProblemsOf(view)</code> is <code>[]</code> and <code>fundingDatesLines(view)</code> contains <code>`- warning: ${disagreementSentence(...)}`</code>. Guard the problems assertion with <code>if (!DISAGREEMENT_FAILS)</code> and add the converse branch (<code>toEqual([disagreementSentence(...)])</code>) so the test holds after Task 4; the warning-line assertion holds in both.</li>
+          <li><code>gives a disagreement as a warning line while the sentence is not in force</code>: <code>fundingDatesLines(view)</code> contains <code>`- warning: ${disagreementSentence(...)}`</code>; when <code>!DISAGREEMENT_FAILS</code>, <code>fundingDatesProblemsOf(view)</code> is <code>[]</code>, otherwise it equals <code>[disagreementSentence(...)]</code>.</li>
           <li><code>maps each bound kind to its basis</code>: <code>basisOf</code> of <code>ends</code>, <code>remaining</code>, <code>none</code> is <code>date</code>, <code>total</code>, <code>none</code>; agreeing entries give no disagreement.</li>
           <li><code>gives no problem without a file</code>: entries <code>{}</code> give <code>[]</code>.</li>
-          <li><code>reports arrivals, openings, ends and two years of inflows</code>: asOf <code>2026-11-27</code>; pool <code>a</code> with <code>{ kind: 'once', day: day('2026-11-27'), dollars: 5 }</code> and <code>{ kind: 'once', day: day('2027-07-01'), dollars: 7 }</code>, pool <code>b</code> with no inflows. The lines include <code>- a inflows: 2026-11 $5; 2027-07 $7</code> and <code>- b inflows: none in two years</code>, and the source line for <code>a</code> with its arrival <code>07-01</code>, opening and tier.</li>
+          <li><code>reports arrivals, openings, ends and two years of inflows</code>: asOf <code>2026-11-27</code>; pool <code>a</code> with <code>{ kind: 'once', day: day('2026-11-27'), dollars: 5 }</code> and <code>{ kind: 'once', day: day('2027-07-01'), dollars: 7 }</code>, pool <code>b</code> with none. Lines include <code>- a inflows: 2026-11 $5; 2027-07 $7</code>, <code>- b inflows: none in two years</code>, and <code>a</code>'s source line with <code>07-01</code>, its opening and tier.</li>
           <li><code>says the City debt record was not found</code>: a <code>city-debt</code> entry with <code>opening: null</code> yields the not-found line; one with an opening does not.</li>
-          <li><code>sourceBounds lists City, state, federal</code>: on the live <code>funding.json</code>, ids equal <code>[...city ids, 'state', 'federal-tax-credits']</code>.</li>
+          <li><code>boundsOf lists City, state, federal</code>: on the live <code>funding.json</code>, keys equal the City source ids in file order, then <code>state</code>, <code>federal-tax-credits</code>.</li>
+          <li><code>the hooks read the calibration output</code>: a <code>CalOutput</code> built as the contracts hook test builds one, with <code>fundingBounds</code> holding one source missing from <code>fundingDates</code>, gives that sentence from <code>fundingDatesProblems</code> and a source line from <code>fundingDatesReport</code>.</li>
         </ul></li>
       <li id="t2-s2"><input type="checkbox"> Run and see it fail:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal/funding-dates.test.ts</code></pre></li>
-      <li id="t2-s3"><input type="checkbox"> Implement the Interfaces block in <code>pipeline/lib/fzp-cal/funding-dates.ts</code>. Money with thousands separators without <code>Intl</code> (as <code>funding.ts:179</code> does). The inflow lines expand each pool's inflows with <code>inflowArrivals(inflow, asOf, anniversary(asOf, 2) - 1)</code> and sum by UTC year-month. <code>fundingDatesProblemsOf</code> returns the missing sentences, then the disagreement sentences only when <code>DISAGREEMENT_FAILS</code>. The two hooks build the view from the <code>CalOutput</code> fields of <a href="#pre-s3">pre-s3</a>.</li>
-      <li id="t2-s4"><input type="checkbox"> Add one adapter test, <code>the hooks read the calibration output</code>: a minimal <code>CalOutput</code> built the way the contracts hook test builds one, with one missing entry, gives that sentence from <code>fundingDatesProblems</code> and a source line from <code>fundingDatesReport</code>.</li>
-      <li id="t2-s5"><input type="checkbox"> Run the file again: PASS. Then run the contracts hook test (<code>a report hook's lines appear in the report, and a problems hook's sentence fails the build</code>) and the calibration tests:
+      <li id="t2-s3"><input type="checkbox"> Implement the Interfaces block. Money with thousands separators without <code>Intl</code>, as <code>funding.ts</code> does. The inflow lines expand each pool's inflows with <code>inflowArrivals(inflow, asOf, anniversary(asOf, 2) - 1)</code> and sum by UTC year-month. <code>fundingDatesProblemsOf</code> returns the missing sentences, then the disagreement sentences only when <code>DISAGREEMENT_FAILS</code>. The hooks build the view from <code>out.fundingDates</code>, <code>out.fundingBounds</code>, <code>out.calibration.asOf</code> and <code>out.calibration.baselineFunding?.pools ?? []</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the file again: PASS. Then the contracts hook test and the calibration tests:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal</code></pre>
-        Expected: PASS (the shipped file does not exist yet, so every real calibration has no entries and no problem).</li>
-      <li id="t2-s6"><input type="checkbox"> Commit:
+        Expected: PASS (no shipped file yet, so real calibrations have no entries and no problem).</li>
+      <li id="t2-s5"><input type="checkbox"> Commit:
         <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/funding-dates.ts pipeline/test/fzp-cal/funding-dates.test.ts
 git commit -m "feat(funding-dates): report and problems hooks, disagreement as a warning"</code></pre></li>
     </ol>
   </section>
 
   <section id="sec-task-3">
-    <h2>Task 3: Research and write the entries</h2>
+    <h2>Task 3: The schedule field of a City source</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/funding-schema.ts</code> (the <code>schedule</code> field only)</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts</code> (the <code>schedule</code> compile only)</li>
+      <li>Create: <code>pipeline/test/enrichment/funding-schedule.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>dayExistsEveryYear</code> (Task 1); <code>Bound</code>, <code>CitySource</code>, <code>FundingSchema</code>, <code>parseFundingFile</code>; <code>baselineFunding</code>'s per-source <code>spec</code> step in <code>funding.ts</code> (today at lines 318-339, with <code>boundInflows</code> as <code>contracts</code> completed it); <code>inflowArrivals</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/enrichment/funding-schema.ts
+export interface ScheduleRun { from: IsoDate; to: IsoDate; dollarsPerYear: number }
+export interface CitySource {
+  // every field it has, then:
+  schedule?: ScheduleRun[];
+}
+// pipeline/lib/fzp-cal/funding.ts
+export function scheduleInflows(schedule: readonly ScheduleRun[], asOf: Day): Inflow[];</code></pre></li>
+    </ul>
+    <p>Validation (in the <code>source</code> object and the file's <code>superRefine</code>), each an issue at <code>city.sources[i].schedule</code> or below:</p>
+    <ul>
+      <li>At least one run; each <code>from</code> and <code>to</code> a real ISO date with <code>from &lt;= to</code>; <code>dollarsPerYear</code> a positive whole number.</li>
+      <li>Runs ascending and not overlapping: each run's <code>from</code> is after the previous run's <code>to</code>.</li>
+      <li>Each <code>from</code>'s month and day pass <code>dayExistsEveryYear</code>.</li>
+      <li>The source's <code>bound</code> is <code>ends</code> with <code>on</code> equal to the last run's <code>to</code>.</li>
+      <li>The source's <code>dollarsPerYear</code> is 0.</li>
+    </ul>
+    <p>Compile: <code>scheduleInflows</code> gives one <code>{ kind: 'yearly', from: day(run.from), to: day(run.to), dollarsPerYear }</code> per run whose <code>to</code> is on or after <code>asOf</code>, in order. In <code>baselineFunding</code>, a source with a <code>schedule</code> takes its inflows from <code>scheduleInflows</code> and not from <code>boundInflows</code>; its <code>arrives</code> and opening are not used.</p>
+    <aside data-kind="decision"><strong>Builder's call</strong> A scheduled source's <code>dollarsPerYear</code> is 0. Reason: it is the source's FY2024-25 spending, which Exhibit E's City total sums (the schema's <code>city sources must sum to total</code>), and a new measure spent nothing that year.</aside>
+    <aside data-kind="question"><strong>Needs a ruling before t3-s5</strong> The City weight (<code>perHome</code> share) of a scheduled source: see <a href="#q-weight">the open question</a>. The plan's default is the recommendation there.</aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/enrichment/funding-schedule.test.ts</code>. A <code>withSchedule(runs)</code> builder appends to the live <code>funding.json</code> (parsed, then cloned) a City source <code>x</code> of kind <code>generalRevenue</code>, <code>dollarsPerYear: 0</code>, bound <code>ends</code> on the last run's <code>to</code>:
+        <ul>
+          <li><code>accepts ascending runs</code>: runs <code>[{ from: '2028-07-01', to: '2028-07-01', dollarsPerYear: 6_000_000 }, { from: '2029-07-01', to: '2058-06-30', dollarsPerYear: 60_000_000 }]</code> parse.</li>
+          <li><code>it.each</code> failing cases, each throwing <code>BuildError</code> containing <code>$.city.sources[N].schedule</code>: runs out of order; overlapping runs (second <code>from</code> on or before the first <code>to</code>); a run with <code>from</code> after <code>to</code>; an empty schedule; a run of 0 dollars; a <code>from</code> on 29 February; a bound ending on another day; a bound of kind <code>none</code>; a <code>dollarsPerYear</code> of 1 on the source.</li>
+          <li><code>pays only on its dates</code>: <code>scheduleInflows</code> of the accepted runs at asOf <code>2026-11-27</code>, expanded by <code>inflowArrivals</code> to 2060, gives exactly <code>2028-07-01</code> with 6,000,000 and each 1 July from 2029 to 2057 with 60,000,000; no other day.</li>
+          <li><code>pays no run before the dataset date</code>: at asOf <code>2030-01-15</code>, the first run is dropped and the first arrival is <code>2030-07-01</code>; nothing arrives on asOf.</li>
+          <li><code>takes a scheduled source's inflows from its schedule</code>: <code>baselineFunding</code> on <code>withSchedule(...)</code> gives pool <code>x</code> exactly <code>scheduleInflows(runs, asOf)</code>, and every other pool's inflows equal those from the file without <code>x</code>.</li>
+        </ul></li>
+      <li id="t3-s2"><input type="checkbox"> Run and see it fail:
+        <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/enrichment/funding-schedule.test.ts</code></pre></li>
+      <li id="t3-s3"><input type="checkbox"> Implement the validation and types in <code>funding-schema.ts</code>; keep <code>schema: 2</code> (the field is optional, so every file that parsed still parses).</li>
+      <li id="t3-s4"><input type="checkbox"> Implement <code>scheduleInflows</code> and the branch in <code>baselineFunding</code>'s per-source step.</li>
+      <li id="t3-s5"><input type="checkbox"> Implement the scheduled source's City weight by the ruling on <a href="#q-weight">q-weight</a>, in one named function in <code>funding.ts</code> (<code>cityWeightOf(source: CitySource, file: FundingFile): number</code>, today's rule <code>perHome.city * dollarsPerYear / city.total</code> for an unscheduled source), so a later ruling changes one place. Add a test that every live unscheduled source's weight is unchanged and the baseline shares still sum to 1,000,000 millionths with <code>x</code> present.</li>
+      <li id="t3-s6"><input type="checkbox"> Run the new file, then the funding and schema tests:
+        <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/enrichment pipeline/test/fzp-cal</code></pre>
+        Expected: PASS; no existing test changes (no live source has a schedule yet).</li>
+      <li id="t3-s7"><input type="checkbox"> Commit:
+        <pre><code data-lang="sh">git add pipeline/enrichment/funding-schema.ts pipeline/lib/fzp-cal/funding.ts pipeline/test/enrichment/funding-schedule.test.ts
+git commit -m "feat(funding): a dated schedule on a City source"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Research and write the entries</h2>
     <h3>Files</h3>
     <ul>
       <li>Create: <code>pipeline/enrichment/funding-dates.json</code></li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding-dates.ts</code> (<code>PROP_C_RECORD</code>)</li>
       <li>Modify: <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code> (live-file tests)</li>
       <li>Modify: <code>pipeline/test/fzp-cal/funding-dates.test.ts</code> (fixture arrivals)</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: <code>parseFundingDatesFile</code>, <code>FUNDING_DATES_PATH</code> (Task 1); <code>sourceBounds</code>, <code>fundingDatesFindings</code> (Task 2); <code>boundInflows(bound, dollarsPerYear, asOf, arrives, opening)</code> (contracts, <code>pipeline/lib/fzp-cal/funding.ts</code>).</li>
-      <li>Produces: <code>funding-dates.json</code> with one entry for each of the nine source ids of the live <code>funding.json</code>: <code>city-debt</code>, <code>city-ocoh</code>, <code>city-general-fund</code>, <code>city-housing-stability-fund</code>, <code>city-impact-fees</code>, <code>city-housing-trust-fund</code>, <code>city-redevelopment</code>, <code>state</code>, <code>federal-tax-credits</code>. File format: 2-space JSON, keys in that order, Prettier-clean.</li>
+      <li>Consumes: <code>parseFundingDatesFile</code>, <code>FUNDING_DATES_PATH</code> (Task 1); <code>boundsOf</code>, <code>fundingDatesFindings</code>, <code>PropCRecord</code> (Task 2); <code>boundInflows(bound, dollarsPerYear, asOf, arrives, opening)</code> (contracts).</li>
+      <li>Produces: <code>funding-dates.json</code> with one entry for each source id of the live <code>funding.json</code> (<code>city-debt</code>, <code>city-ocoh</code>, <code>city-general-fund</code>, <code>city-housing-stability-fund</code>, <code>city-impact-fees</code>, <code>city-housing-trust-fund</code>, <code>city-redevelopment</code>, <code>state</code>, <code>federal-tax-credits</code>), keys in that order, 2-space JSON, Prettier-clean; <code>PROP_C_RECORD</code> filled.</li>
     </ul>
-    <p>Research rules: read each primary source yourself (web access), record every cite with <code>label</code>, https <code>url</code>, <code>page</code> and <code>retrieved</code> (today's date), and keep a research note per source in the task report (what was read, what it says, the quote). Rank evidence per-record data &gt; official aggregates &gt; inferences &gt; literature &gt; invented. Never estimate an opening.</p>
+    <p>Research rules: read each primary source yourself (web access), record every cite with <code>label</code>, https <code>url</code>, <code>page</code> and <code>retrieved</code> (today's date), and keep a research note per source in the task report (what was read, what it says, the quote). Rank evidence per-record data &gt; official aggregates &gt; inferences &gt; literature &gt; invented. Never estimate an opening. A source's law is the law in force on the dataset date.</p>
     <table id="tbl-research">
       <caption>What to establish for each source, with leads to verify</caption>
       <thead>
-        <tr><th scope="col">Source</th><th scope="col">Arrives</th><th scope="col">Opening</th><th scope="col">Ends: law to read</th></tr>
+        <tr><th scope="col">Source</th><th scope="col">Arrives</th><th scope="col">Opening</th><th scope="col">Ends</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row"><code>city-debt</code></th><td>07-01, citing the City's budget calendar (spec §sec-design-arrives: bond sales have no fixed day; spent through the budget). Lead: the Controller's or Mayor's budget instructions giving the 1 July fiscal year.</td><td>From the GO Bond Project Summary already cited in its bound (<code>https://media.api.sf.gov/documents/08c._GOB_Project_Summary_2027_September_2026.pdf</code>), rows [10], [13], [16] (2015, 2019, 2024 Proposition A): proceeds issued less expended less encumbered, if the summary gives those columns. <code>method</code> names the rows and columns and the arithmetic; tier 1 when every figure is read off the summary. If the summary has no such columns: <code>opening: null</code>, and the report's not-found line appears.</td><td>Expected basis <code>total</code>; check the bound's own cite (unissued authorisation, rows [13], [16]) against the summary.</td></tr>
-        <tr><th scope="row"><code>city-ocoh</code></th><td>07-01, City fiscal year (lead: SF Charter budget article, Municipal Code Library, "fiscal year ... July 1").</td><td>null</td><td>Proposition C (2018) text, Business and Tax Regulations Code Article 28; check later amendments (2024 Proposition M) for a sunset.</td></tr>
-        <tr><th scope="row"><code>city-general-fund</code></th><td>07-01, City fiscal year.</td><td>null</td><td>The budget (Annual Appropriation Ordinance): basis <code>none</code>.</td></tr>
-        <tr><th scope="row"><code>city-housing-stability-fund</code></th><td>07-01, City fiscal year.</td><td>null</td><td>Proposition I (2020) and the Administrative Code section creating the fund; the bound says spent down (BLA p. 100).</td></tr>
-        <tr><th scope="row"><code>city-impact-fees</code></th><td>07-01, City fiscal year (fees are spent through appropriation).</td><td>null</td><td>Planning Code sections 413, 415, 419; the bound is the MOHCD annual report's fund balance.</td></tr>
-        <tr><th scope="row"><code>city-housing-trust-fund</code></th><td>07-01, City fiscal year.</td><td>null</td><td>Charter section creating the Housing Trust Fund (2012 Proposition C) and the November 2026 Proposition C. Early reporting says it passed (about 82%) and its legal text moves the sunset "from July 1, 2043 to July 1, 2058". Establish whether it was certified and in effect, and when. See <a href="#q-htf">the open question</a> before writing a correction.</td></tr>
-        <tr><th scope="row"><code>city-redevelopment</code></th><td>07-01, City fiscal year.</td><td>null</td><td>Health and Safety Code section 34176 (housing asset fund); bound says spent down (BLA p. 73).</td></tr>
-        <tr><th scope="row"><code>state</code></th><td>07-01, state fiscal year (lead: California Government Code section 13290).</td><td>null</td><td>The programme statutes and the Budget Act: basis <code>none</code> unless a statute sets an end.</td></tr>
-        <tr><th scope="row"><code>federal-tax-credits</code></th><td>Default 10-01, federal fiscal year (31 U.S.C. 1102). But the credit's own record is a calendar-year ceiling (26 U.S.C. 42(h)(3)(C); its bound's cite is the CDLAC calendar-year ceiling), and §sec-design-arrives says a source's own record's date wins: expected 01-01 citing 26 U.S.C. 42(h)(3)(C). Builder's call, reason: the ceiling the pool models is set per calendar year, and F1 lapses the pool on its arrival dates.</td><td>null</td><td>26 U.S.C. 42 (no sunset): basis <code>none</code>.</td></tr>
+        <tr><th scope="row"><code>city-debt</code></th><td>07-01, citing the City's budget calendar (bond sales have no fixed day; spent through the budget).</td><td>From the GO Bond Project Summary its bound cites (<code>https://media.api.sf.gov/documents/08c._GOB_Project_Summary_2027_September_2026.pdf</code>), rows [10], [13], [16] (2015, 2019, 2024 Proposition A): proceeds issued less expended less encumbered, if the summary gives those columns. <code>method</code> names rows, columns and arithmetic; tier 1 when every figure is read off the summary. If not: <code>opening: null</code>, and the report's not-found line appears.</td><td>Expected <code>total</code>; check the bound's own cite (unissued authorisation) against the summary.</td></tr>
+        <tr><th scope="row"><code>city-ocoh</code></th><td>07-01, City fiscal year (lead: the San Francisco Charter's budget article, "fiscal year ... July 1").</td><td>null</td><td>Proposition C (2018), Business and Tax Regulations Code Article 28, with later amendments (2024 Proposition M): <code>none</code> unless a sunset is found.</td></tr>
+        <tr><th scope="row"><code>city-general-fund</code></th><td>07-01, City fiscal year.</td><td>null</td><td>The Annual Appropriation Ordinance: <code>none</code>.</td></tr>
+        <tr><th scope="row"><code>city-housing-stability-fund</code></th><td>07-01, City fiscal year.</td><td>null</td><td><code>total</code>, citing the balance record its bound already cites (BLA p. 100).</td></tr>
+        <tr><th scope="row"><code>city-impact-fees</code></th><td>07-01, City fiscal year.</td><td>null</td><td><code>total</code>, citing the balance record its bound already cites (MOHCD FY2024-25 Annual Report, Table 2).</td></tr>
+        <tr><th scope="row"><code>city-housing-trust-fund</code></th><td>07-01, City fiscal year.</td><td>null</td><td><code>date</code>, from the Charter section as Proposition C (November 2026) amends it, if approved: its legal text moves the sunset from 1 July 2043 to 1 July 2058. Read as the end of FY2057-58, 2058-06-30, the reading the live bound gives "2043".</td></tr>
+        <tr><th scope="row"><code>city-redevelopment</code></th><td>07-01, City fiscal year.</td><td>null</td><td><code>total</code>, citing BLA p. 73 (spent down); Health and Safety Code section 34176 as the fund's law.</td></tr>
+        <tr><th scope="row"><code>state</code></th><td>07-01, state fiscal year (lead: California Government Code section 13290).</td><td>null</td><td>The programme statutes and the Budget Act: <code>none</code> unless a statute sets an end.</td></tr>
+        <tr><th scope="row"><code>federal-tax-credits</code></th><td>01-01, citing 26 U.S.C. 42(h)(3)(C): the source's own record is a calendar-year ceiling (its bound cites the CDLAC calendar-year ceiling), and §sec-design-arrives gives a source's own record's date over the federal fiscal year (31 U.S.C. 1102). Builder's call: the pool models the yearly credit ceiling, and F1 lapses it on its arrival dates.</td><td>null</td><td>26 U.S.C. 42: <code>none</code>.</td></tr>
+        <tr><th scope="row">Proposition C (2026)</th><td colspan="3">The Department of Elections' result for the November 2026 election: approved or not, certified or the final count, with its cite (the statement of the vote or the certification). This fills <code>PROP_C_RECORD</code>. Also read the measure's text and the Controller's statement for the increase's dated amounts and the last year (Task 5's schedule); the page's <code>PROP_C_SCHEDULE</code> in <code>src/lib/sim-page/funding-sources.ts</code> is a lead, not a source.</td></tr>
       </tbody>
     </table>
     <ol>
-      <li id="t3-s1"><input type="checkbox"> Do the research in <a href="#tbl-research">the table</a> and record a note per source in the task report: the arrival and its cite, the opening (figure, rows, columns, arithmetic, or "not found"), the end's basis and cite, and whether the law agrees with the live bound (kind, date or dollars). List every disagreement found; do not edit <code>funding.json</code> in this task.</li>
-      <li id="t3-s2"><input type="checkbox"> Write the failing live-file tests in <code>funding-dates-schema.test.ts</code>:
+      <li id="t4-s1"><input type="checkbox"> Do the research in <a href="#tbl-research">the table</a> and record a note per source in the task report: the arrival and cite, the opening (figure, rows, columns, arithmetic, or "not found"), the end's basis and cite, and whether the law agrees with the live bound (kind, date or dollars). List every disagreement; do not edit <code>funding.json</code> in this task.</li>
+      <li id="t4-s2"><input type="checkbox"> Write the failing live-file tests in <code>funding-dates-schema.test.ts</code>:
         <ul>
-          <li><code>has an entry for every source of the live funding data and no other</code>: <code>Object.keys(sources).sort()</code> equals the sorted <code>sourceBounds(live)</code> ids.</li>
-          <li><code>opens only City debt, from the bond summary</code>: every entry but <code>city-debt</code> has <code>opening: null</code>; if <code>city-debt.opening</code> is non-null its <code>cite.url</code> equals the live <code>city-debt</code> bound's <code>cite.url</code>.</li>
-          <li><code>arrives on the first day of the fiscal year</code>: every City source and <code>state</code> at <code>{ month: 7, day: 1 }</code>; <code>federal-tax-credits</code> at the researched date (expected <code>{ month: 1, day: 1 }</code>).</li>
-          <li><code>cites a page on every cite</code>: every <code>arrives.cite</code>, <code>opening.cite</code>, <code>ends.cite</code> has non-empty <code>page</code>.</li>
+          <li><code>has an entry for every source of the live funding data and no other</code>: sorted keys of <code>sources</code> equal the sorted keys of <code>boundsOf(live)</code>.</li>
+          <li><code>opens only City debt, from the bond summary</code>: every entry but <code>city-debt</code> has <code>opening: null</code>; a non-null <code>city-debt.opening</code> has <code>cite.url</code> equal to the live <code>city-debt</code> bound's <code>cite.url</code>.</li>
+          <li><code>arrives on the first day of the fiscal year</code>: every City source and <code>state</code> at <code>{ month: 7, day: 1 }</code>; <code>federal-tax-credits</code> at <code>{ month: 1, day: 1 }</code>.</li>
+          <li><code>keeps balance bounds as totals</code>: <code>city-impact-fees</code> and <code>city-housing-stability-fund</code> have basis <code>total</code> and <code>ends.cite</code> deep-equal to their live bound's cite.</li>
+          <li><code>cites a page on every cite</code>: every cite has a non-empty <code>page</code>.</li>
         </ul></li>
-      <li id="t3-s3"><input type="checkbox"> Write the failing fixture arrival tests in <code>funding-dates.test.ts</code>, on the mini fixture's <code>funding.json</code> (<code>pipeline/test/fixtures/mini/enrichment/funding.json</code>, same ids) with the live entries, asOf <code>day('2026-11-27')</code>, each pool's inflows from <code>boundInflows(bound, dollarsPerYear, asOf, entry.arrives, entry.opening?.dollars ?? 0)</code>:
+      <li id="t4-s3"><input type="checkbox"> Write the failing fixture arrival tests in <code>funding-dates.test.ts</code>, on the mini fixture's <code>funding.json</code> (same ids) with the live entries, asOf <code>day('2026-11-27')</code>, each pool's inflows from <code>boundInflows(bound, dollarsPerYear, asOf, entry.arrives, entry.opening?.dollars ?? 0)</code>:
         <ul>
-          <li><code>a City source first arrives on 2027-07-01</code>: for <code>city-ocoh</code>, the earliest of <code>inflowArrivals</code> up to 2030 is <code>day('2027-07-01')</code> and none is before it.</li>
-          <li><code>City debt has its opening on the dataset date</code>: when the entry's opening is non-null, <code>city-debt</code>'s inflows contain <code>{ kind: 'once', day: asOf, dollars: opening }</code> and the <code>once</code> inflows after it still sum to the bound's dollars; when null, no inflow is on asOf.</li>
+          <li><code>a City source first arrives on 2027-07-01</code>: <code>city-ocoh</code>'s earliest arrival up to 2030 is <code>day('2027-07-01')</code>, none before.</li>
+          <li><code>City debt has its opening on the dataset date</code>: with a non-null opening, <code>city-debt</code> has <code>{ kind: 'once', day: asOf, dollars: opening }</code> and its later <code>once</code> inflows still sum to the bound's dollars; with null, nothing arrives on asOf.</li>
           <li><code>arrives on the dataset date when it is an arrival date</code>: asOf <code>day('2027-07-01')</code> gives <code>city-ocoh</code>'s first arrival on asOf.</li>
+          <li><code>states Proposition C's record</code>: <code>PROP_C_RECORD</code> is not null, and the report line for it reads as Task 2 gives.</li>
         </ul></li>
-      <li id="t3-s4"><input type="checkbox"> Run both files and see them fail (no file yet):
+      <li id="t4-s4"><input type="checkbox"> Run both files and see them fail:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/enrichment/funding-dates-schema.test.ts pipeline/test/fzp-cal/funding-dates.test.ts</code></pre></li>
-      <li id="t3-s5"><input type="checkbox"> Write <code>pipeline/enrichment/funding-dates.json</code> from the research. Each <code>ends.basis</code> is what the law says, even where it disagrees with the live bound; such a source then shows a warning line in the report (<code>DISAGREEMENT_FAILS</code> is still false). Run <code>npx prettier --write pipeline/enrichment/funding-dates.json</code>.</li>
-      <li id="t3-s6"><input type="checkbox"> Run both files again: PASS. Then print the warning lines for the record:
+      <li id="t4-s5"><input type="checkbox"> Write <code>pipeline/enrichment/funding-dates.json</code> from the research, each <code>ends.basis</code> what the law says even where it disagrees with the live bound (the Housing Trust Fund's entry cites Proposition C's text when approved); a disagreeing source shows a warning line. Fill <code>PROP_C_RECORD</code>. Run <code>npx prettier --write pipeline/enrichment/funding-dates.json</code>.</li>
+      <li id="t4-s6"><input type="checkbox"> Run the pipeline tests:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal pipeline/test/enrichment</code></pre>
-        Expected: PASS. Tests that print the calibration (calibration step, report snapshots) may now change because inflows moved to their arrival dates; list each such test and its diff in the report, and stop if any other test fails.</li>
-      <li id="t3-s7"><input type="checkbox"> Commit:
-        <pre><code data-lang="sh">git add pipeline/enrichment/funding-dates.json pipeline/test/enrichment/funding-dates-schema.test.ts pipeline/test/fzp-cal/funding-dates.test.ts
+        Expected: PASS. Tests that print the calibration may change because inflows moved to their arrival dates; list each with its diff in the report, and stop if any other test fails.</li>
+      <li id="t4-s7"><input type="checkbox"> Commit:
+        <pre><code data-lang="sh">git add pipeline/enrichment/funding-dates.json pipeline/lib/fzp-cal/funding-dates.ts pipeline/test/enrichment/funding-dates-schema.test.ts pipeline/test/fzp-cal/funding-dates.test.ts
 git commit -m "feat(funding-dates): arrival dates, openings and ends for every source"</code></pre></li>
     </ol>
   </section>
 
-  <section id="sec-task-4">
-    <h2>Task 4: Correct contradicted bounds, and fail on a disagreement</h2>
-    <p><strong>Delivers row F2</strong> (the data half: arrival dates, openings and ends in the data, every entry agreeing with its bound).</p>
+  <section id="sec-task-5">
+    <h2>Task 5: Proposition C's increase as a City source, and the preset held back</h2>
+    <aside data-kind="note"><strong>If the measure did not pass</strong> When <code>PROP_C_RECORD.approved</code> is false, this task writes nothing: no source, no reason change. Task 4's report line says so. Skip to Task 6.</aside>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>pipeline/enrichment/funding.json</code>, the <code>bound</code> object of each contradicted source only</li>
-      <li>Modify: <code>pipeline/lib/fzp-cal/funding-dates.ts</code> (<code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS = true</code>)</li>
-      <li>Modify: <code>pipeline/enrichment/funding-dates.json</code> (an entry's <code>ends.cite</code>, if the correction's cite differs)</li>
-      <li>Modify: <code>pipeline/test/fzp-cal/funding-dates.test.ts</code></li>
-      <li>Modify, only lines that pin a corrected source's bound: <code>pipeline/test/enrichment/funding-schema.test.ts</code> (<code>gives each live source the bound of the bounds table</code>, <code>HTF_PIN</code>, <code>STATE_PIN</code>), <code>pipeline/test/fzp-cal/funding.test.ts</code> (the live <code>end</code> strings and <code>firstYear</code> rows)</li>
+      <li>Modify: <code>pipeline/enrichment/funding.json</code> (append <code>city-housing-trust-fund-2026</code>)</li>
+      <li>Modify: <code>pipeline/test/fixtures/mini/enrichment/funding.json</code> (its fixture twin)</li>
+      <li>Modify: <code>pipeline/enrichment/funding-dates.json</code> (its entry)</li>
+      <li>Modify: <code>src/lib/sim-page/funding-presets.ts</code> (the <code>htf-2026</code> reason)</li>
+      <li>Modify: <code>pipeline/test/fzp-cal/funding-dates.test.ts</code>; the pin lines of the live source list in <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and any test that pins the pool list or indexes pools by position; the reason pins in <code>src/lib/sim-page/funding-presets.spec.ts</code> (lines with <code>'Not yet certified (passed November 2026).'</code>)</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: Task 2's <code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS</code>, <code>boundSummary</code>, <code>sourceBounds</code>, <code>fundingDatesFindings</code>; Task 3's research note and entries.</li>
-      <li>Produces: no disagreement on the live data; <code>fundingDatesProblems</code> fails the build on any later disagreement.</li>
+      <li>Consumes: <code>ScheduleRun</code>, <code>scheduleInflows</code>, <code>cityWeightOf</code> (Task 3); Task 4's research note on the measure's amounts.</li>
+      <li>Produces: the City source <code>city-housing-trust-fund-2026</code>: kind <code>generalRevenue</code>, <code>dollarsPerYear: 0</code>, <code>debt: null</code>, a <code>schedule</code> of the measure's amounts (one run per stated year's amount from 2028-07-01, then one run of the stated yearly amount to the measure's last year), <code>bound</code> <code>ends</code> on the last run's <code>to</code> with the measure's cite, tier by the result's certification. Its entry arrives on 07-01 and <code>ends.basis</code> <code>date</code>, citing the measure. The preset <code>htf-2026</code>'s <code>reason</code> is <code>'In current law (Proposition C, 2026)'</code>.</li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's call</strong> The byte identity is pinned as a SHA-256 of <code>funding.json</code>'s text with each corrected source's <code>"bound": {...}</code> span cut out, recorded from the merged file before the edit. Reason: a test cannot read git history, and the hash proves every other byte unchanged on every later run.</aside>
-    <aside data-kind="decision"><strong>Builder's call</strong> The existing pin tests of the live bounds are edited only on the lines of a corrected source. Reason: they pin the data this unit corrects; the ownership rule for test files covers code, and this is the data's owner changing its pin. Flagged to the conductor in the report.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> The new source is appended after the last City source. Reason: existing pools keep their positions, and only the state and federal indices shift.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> The last run's <code>to</code> is the Housing Trust Fund's corrected end (2058-06-30 when the text gives 1 July 2058), so both sources end together, the last payment on 2057-07-01.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> The mini fixture gets a twin source with an invented schedule (tier 4, labelled "Fixture: invented"), small amounts in the fixture's scale. Reason: the existing test <code>fixture twin parses at schema 2 with the live ids and kinds</code> requires the fixture to carry every live id; the mini file is outside the build graph's list for this unit, flagged in the report.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> Existing tests that pin the live source list, pool order or indices are edited only on those lines. Reason: they pin the data this unit changes; listed in the report.</aside>
     <ol>
-      <li id="t4-s1"><input type="checkbox"> If Task 3 found no disagreement: set <code>DISAGREEMENT_FAILS = true</code>, skip to <a href="#t4-s7">t4-s7</a>, and state "no bound contradicted" in the report. Otherwise, before any edit, record the old bound of each contradicted source as <code>boundSummary</code> and compute the pin:
-        <pre><code data-lang="sh">git show HEAD:pipeline/enrichment/funding.json &gt; /tmp/funding-before.json</code></pre>
-        Compute the hash with the test's own <code>boundSpan</code> helper (next step) over that text, from a scratch script outside the repo.</li>
-      <li id="t4-s2"><input type="checkbox"> Write the failing tests in <code>funding-dates.test.ts</code>:
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests:
         <ul>
-          <li><code>boundSpan(text: string, id: string): [start: number, end: number]</code> (test helper): from the index of <code>`"id": "${id}"`</code>, the next <code>"bound": {</code> to its matching close brace, inclusive; it throws if either is not found.</li>
-          <li><code>corrects each contradicted bound to its law</code>: for every <code>CORRECTED_BOUNDS</code> entry, the live bound's <code>basisOf(kind)</code> equals the entry's <code>ends.basis</code>, the live bound's <code>cite</code> deep-equals the entry's <code>ends.cite</code> (label, url, page, retrieved), and <code>boundSummary(live bound)</code> differs from <code>before</code>.</li>
-          <li><code>changes no other byte of funding.json</code>: SHA-256 of the live text with every corrected span removed (spans cut from last to first) equals <code>FUNDING_JSON_UNBOUND_SHA256</code>, the constant from t4-s1.</li>
-          <li><code>finds no disagreement on the live data</code>: <code>fundingDatesFindings(live entries, sourceBounds(live funding)).disagree</code> is <code>[]</code>, and <code>missing</code> is <code>[]</code>.</li>
-          <li><code>fails on a disagreement</code>: <code>DISAGREEMENT_FAILS</code> is <code>true</code>; with <code>a.ends.basis = 'none'</code> over a <code>remaining</code> bound, <code>fundingDatesProblemsOf</code> equals <code>[disagreementSentence({ id: 'a', basis: 'none', kind: 'remaining' })]</code> and the report still carries the warning line.</li>
-          <li><code>reports each correction</code>: on a view over the live data, the lines contain <code>`- corrected ${id}: ${before} → ${after}`</code> followed by the cite, for each entry.</li>
+          <li>In <code>funding-dates.test.ts</code>, <code>puts Proposition C's increase in current law</code>: the live source <code>city-housing-trust-fund-2026</code> exists; its schedule's runs are the researched amounts on 1 July dates from 2028-07-01; <code>scheduleInflows</code> at <code>day('2026-11-27')</code> expanded by <code>inflowArrivals</code> pays those amounts on those dates and nothing else; its bound is <code>ends</code> on the last run's <code>to</code>; its entry's <code>ends.basis</code> is <code>date</code> and <code>ends.cite</code> deep-equals the bound's cite.</li>
+          <li>In <code>funding-presets.spec.ts</code>, change the two reason pins to <code>'In current law (Proposition C, 2026)'</code>; <code>htf-2026</code> stays <code>available: false</code>.</li>
         </ul></li>
-      <li id="t4-s3"><input type="checkbox"> Run and see them fail:
-        <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal/funding-dates.test.ts</code></pre></li>
-      <li id="t4-s4"><input type="checkbox"> Edit <code>pipeline/enrichment/funding.json</code> with the Edit tool, one edit per contradicted source, replacing only the text of its <code>bound</code> object: its <code>kind</code>; its <code>on</code> or <code>dollars</code> (or <code>reason</code> for <code>none</code>); its <code>method</code> stating what the law says; its <code>tier</code> (1, 2 or 3); and the law's <code>cite</code>. Keep the file's indentation and key order. Then check:
-        <pre><code data-lang="sh">npx prettier --check pipeline/enrichment/funding.json
-git diff --stat pipeline/enrichment/funding.json
+      <li id="t5-s2"><input type="checkbox"> Run and see them fail:
+        <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal/funding-dates.test.ts
+npx vitest --run --project server src/lib/sim-page/funding-presets.spec.ts</code></pre></li>
+      <li id="t5-s3"><input type="checkbox"> Append the source to <code>pipeline/enrichment/funding.json</code> with the Edit tool: one insertion after the last City source's closing brace, matching the file's indentation; no other byte moves. Add its entry to <code>funding-dates.json</code> and its twin to the mini fixture. Change the <code>htf-2026</code> reason string in <code>funding-presets.ts</code>. Check:
+        <pre><code data-lang="sh">npx prettier --check pipeline/enrichment/funding.json pipeline/test/fixtures/mini/enrichment/funding.json pipeline/enrichment/funding-dates.json
 git diff pipeline/enrichment/funding.json</code></pre>
+        Expected: Prettier clean; the diff is one added object.</li>
+      <li id="t5-s4"><input type="checkbox"> Update the pin lines named above (source id lists, <code>POOLS</code>, <code>dollarsPerYear</code> lists, <code>firstYear</code> and <code>end</code> rows, <code>bf.pools[7]</code> and <code>bf.pools[8]</code> for state and federal). Touch no other line; list each changed line in the report.</li>
+      <li id="t5-s5"><input type="checkbox"> Run:
+        <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal pipeline/test/enrichment
+npx vitest --run --project server src/lib/sim-page</code></pre>
+        Expected: PASS, apart from tests that print the calibration (listed for Task 7). The Housing Trust Fund still shows its disagreement as a warning line.</li>
+      <li id="t5-s6"><input type="checkbox"> Commit:
+        <pre><code data-lang="sh">git add pipeline/enrichment/funding.json pipeline/enrichment/funding-dates.json pipeline/test/fixtures/mini/enrichment/funding.json src/lib/sim-page/funding-presets.ts src/lib/sim-page/funding-presets.spec.ts pipeline/test
+git commit -m "feat(funding-dates): Proposition C's increase in current law"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Correct contradicted bounds, and fail on a disagreement</h2>
+    <p><strong>Delivers row F2</strong> (the data half: arrival dates, openings and ends in the data, every entry agreeing with its bound).</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/funding.json</code>, the <code>bound</code> object of each contradicted source only (the Housing Trust Fund's among them when Proposition C passed)</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding-dates.ts</code> (<code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS = true</code>)</li>
+      <li>Modify: <code>pipeline/enrichment/funding-dates.json</code> (an entry's <code>ends.cite</code>, if the correction's cite differs)</li>
+      <li>Modify: <code>pipeline/test/fzp-cal/funding-dates.test.ts</code>; only the lines pinning a corrected source's bound in <code>pipeline/test/enrichment/funding-schema.test.ts</code> (<code>HTF_PIN</code>, the bounds table test) and <code>pipeline/test/fzp-cal/funding.test.ts</code> (the <code>end</code> strings, <code>firstYear</code> rows, the <code>2043-06-30</code> pins of the live source)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS</code>, <code>boundSummary</code>, <code>boundsOf</code>, <code>fundingDatesFindings</code> (Task 2); Task 4's research note and entries; Task 5's source.</li>
+      <li>Produces: no disagreement and no missing entry on the live data; <code>fundingDatesProblems</code> fails the build on any later one.</li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call</strong> The byte identity is pinned as a SHA-256 of <code>funding.json</code>'s text with each corrected source's <code>"bound": {...}</code> span and the new source's span (from the comma closing the previous source to its own closing brace) cut out, recorded from the file at Task 4's commit. Reason: a test cannot read git history, and the hash proves every other byte unchanged on every later run.</aside>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Record each contradicted source's old <code>boundSummary</code>, and save the file as it stood before Task 5:
+        <pre><code data-lang="sh">git show &lt;Task 4 commit&gt;:pipeline/enrichment/funding.json &gt; /tmp/funding-before.json</code></pre>
+        Compute the pin from that text with the test's own span helpers (next step), cutting only the corrected bounds' spans (the new source is absent there), from a scratch script outside the repo. If Task 4 found no disagreement, the pin is the hash of the file with only the new source's span cut.</li>
+      <li id="t6-s2"><input type="checkbox"> Write the failing tests in <code>funding-dates.test.ts</code>:
+        <ul>
+          <li>Helpers <code>boundSpan(text: string, id: string): [number, number]</code> (from <code>`"id": "${id}"`</code>, the next <code>"bound": {</code> to its matching close brace, inclusive) and <code>sourceSpan(text: string, id: string): [number, number]</code> (from the comma before the source's opening brace to its closing brace); each throws if not found.</li>
+          <li><code>corrects each contradicted bound to its law</code>: for every <code>CORRECTED_BOUNDS</code> entry, <code>basisOf</code> of the live bound's kind equals the entry's <code>ends.basis</code>, the live bound's <code>cite</code> deep-equals the entry's <code>ends.cite</code>, and <code>boundSummary</code> of the live bound differs from <code>before</code>.</li>
+          <li><code>ends the Housing Trust Fund on Proposition C's date</code> (when approved): the live <code>city-housing-trust-fund</code> bound is <code>ends</code> on the researched date, equal to the new source's last run's <code>to</code>.</li>
+          <li><code>changes no other byte of funding.json</code>: SHA-256 of the live text with the corrected bound spans and the new source's span cut (last to first) equals <code>FUNDING_JSON_UNBOUND_SHA256</code>.</li>
+          <li><code>finds no disagreement on the live data</code>: <code>fundingDatesFindings(live entries, boundsOf(live))</code> has empty <code>missing</code> and <code>disagree</code>.</li>
+          <li><code>fails on a disagreement</code>: <code>DISAGREEMENT_FAILS</code> is <code>true</code>; <code>a.ends.basis = 'none'</code> over a <code>remaining</code> bound gives <code>[disagreementSentence({ id: 'a', basis: 'none', kind: 'remaining' })]</code> and the report keeps the warning line.</li>
+          <li><code>reports each correction</code>: the live view's lines contain <code>`- corrected ${id}: ${before} → ${after}`</code> with the cite, for each entry.</li>
+        </ul></li>
+      <li id="t6-s3"><input type="checkbox"> Run and see them fail:
+        <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal/funding-dates.test.ts</code></pre></li>
+      <li id="t6-s4"><input type="checkbox"> Edit <code>pipeline/enrichment/funding.json</code> with the Edit tool, one edit per contradicted source, replacing only the text of its <code>bound</code> object: <code>kind</code>; <code>on</code>, <code>dollars</code> or <code>reason</code>; a <code>method</code> stating what the law says (for the Housing Trust Fund: the measure, its result and certification, and the reading of the date); <code>tier</code> (1 certified, 2 a final count not yet certified, or as the law's evidence gives); the law's <code>cite</code>. Keep indentation and key order. Check:
+        <pre><code data-lang="sh">npx prettier --check pipeline/enrichment/funding.json
+git diff &lt;Task 5 commit&gt; -- pipeline/enrichment/funding.json</code></pre>
         Expected: Prettier clean; every changed line lies inside a corrected source's <code>bound</code>.</li>
-      <li id="t4-s5"><input type="checkbox"> Make each corrected entry's <code>ends.cite</code> in <code>funding-dates.json</code> the same cite as the new bound's. Fill <code>CORRECTED_BOUNDS</code> with each id and its old <code>boundSummary</code>; set <code>DISAGREEMENT_FAILS = true</code>; add <code>FUNDING_JSON_UNBOUND_SHA256</code> to the test file.</li>
-      <li id="t4-s6"><input type="checkbox"> Update the pin lines of the corrected sources in <code>funding-schema.test.ts</code> and <code>funding.test.ts</code> to the new bound (kind, date or dollars, tier; <code>end</code> string; <code>firstYear</code>). Touch no other line; list each changed line in the report.</li>
-      <li id="t4-s7"><input type="checkbox"> Run the pipeline tests:
+      <li id="t6-s5"><input type="checkbox"> Make each corrected entry's <code>ends.cite</code> equal the new bound's cite. Fill <code>CORRECTED_BOUNDS</code>; set <code>DISAGREEMENT_FAILS = true</code>; add <code>FUNDING_JSON_UNBOUND_SHA256</code> to the test file.</li>
+      <li id="t6-s6"><input type="checkbox"> Update the pin lines of the corrected sources named in Files to the new bound. Touch no other line; list each changed line in the report.</li>
+      <li id="t6-s7"><input type="checkbox"> Run:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal pipeline/test/enrichment</code></pre>
-        Expected: PASS, except tests that print the calibration (listed in the report for Task 5's regeneration).</li>
-      <li id="t4-s8"><input type="checkbox"> Commit:
+        Expected: PASS, apart from tests that print the calibration (listed for Task 7).</li>
+      <li id="t6-s8"><input type="checkbox"> Commit:
         <pre><code data-lang="sh">git add pipeline/enrichment/funding.json pipeline/enrichment/funding-dates.json pipeline/lib/fzp-cal/funding-dates.ts pipeline/test/fzp-cal/funding-dates.test.ts pipeline/test/enrichment/funding-schema.test.ts pipeline/test/fzp-cal/funding.test.ts
 git commit -m "fix(funding-dates): correct bounds the law contradicts and fail on a disagreement"</code></pre></li>
     </ol>
   </section>
 
-  <section id="sec-task-5">
-    <h2>Task 5: Regenerate the fixture and goldens, and run the suites</h2>
+  <section id="sec-task-7">
+    <h2>Task 7: Regenerate the fixture and goldens, and run the suites</h2>
     <h3>Files</h3>
     <ul>
       <li>Regenerated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code></li>
@@ -514,23 +625,23 @@ git commit -m "fix(funding-dates): correct bounds the law contradicts and fail o
     <h3>Interfaces</h3>
     <ul>
       <li>Consumes: everything above; <code>parseCalibration</code> (<code>src/lib/timelapse/model.ts</code>).</li>
-      <li>Produces: a <code>fixture-0</code> whose calibration carries this unit's arrival dates and opening.</li>
+      <li>Produces: a <code>fixture-0</code> whose calibration carries this unit's arrival dates, opening and scheduled source.</li>
     </ul>
     <ol>
-      <li id="t5-s1"><input type="checkbox"> Write the failing test <code>fixture-0 pays on the arrival dates</code>: parse <code>e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json</code>; for pool <code>city-ocoh</code> the first arrival (<code>inflowArrivals</code> from <code>asOf</code>) is <code>day('2027-07-01')</code> (the fixture's asOf is 2026-10-10); for <code>city-debt</code>, when the entry's opening is non-null, one <code>once</code> inflow on <code>asOf</code> of the opening's dollars, and none when null.</li>
-      <li id="t5-s2"><input type="checkbox"> Run it and see it fail on the old fixture.</li>
-      <li id="t5-s3"><input type="checkbox"> Regenerate with the documented command (never hand-merge; on a later merge, regenerate again on the merged tree):
+      <li id="t7-s1"><input type="checkbox"> Write the failing test <code>fixture-0 pays on the arrival dates</code>: parse <code>e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json</code>; pool <code>city-ocoh</code>'s first arrival from <code>asOf</code> is <code>day('2027-07-01')</code> (the fixture's asOf is 2026-10-10); <code>city-debt</code> has one <code>once</code> inflow on <code>asOf</code> of the opening's dollars when the entry has one, none when null; when Proposition C passed, pool <code>city-housing-trust-fund-2026</code> exists and nothing arrives on it before 2028-07-01.</li>
+      <li id="t7-s2"><input type="checkbox"> Run it and see it fail on the old fixture.</li>
+      <li id="t7-s3"><input type="checkbox"> Regenerate with the documented command (never hand-merge; after a later merge, regenerate again on the merged tree):
         <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
 git status --short e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden</code></pre>
-        Expected: changes in the calibration and <code>report.json</code> (and the report's new funding-dates section); no diff under <code>parcels/</code>, <code>neighborhoods.geojson</code> or <code>transit.json</code>. Review the diff of <code>calibration.json</code>'s pools: inflows on 1 July (and the federal date), the opening on asOf.</li>
-      <li id="t5-s4"><input type="checkbox"> Check the world and funded goldens do not move (they use the mini city's own finance, not <code>fixture-0</code>): run <code>src/lib/sim/world/world.golden.test.ts</code> and <code>src/lib/sim/world/funding/funded.golden.test.ts</code>. Expected: PASS with no regeneration. If either fails, stop and report; do not regenerate them in this unit.</li>
-      <li id="t5-s5"><input type="checkbox"> Run the suites:
+        Expected: changes in the calibration, the calibration report (the funding-dates section) and <code>report.json</code>; no diff under <code>parcels/</code>, <code>neighborhoods.geojson</code> or <code>transit.json</code>. Review the pools' inflows: 1 July (and 1 January federal), the opening on asOf, the scheduled source.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the world and funded goldens (<code>src/lib/sim/world/world.golden.test.ts</code>, <code>src/lib/sim/world/funding/funded.golden.test.ts</code>): they use the mini city's own finance, not <code>fixture-0</code>. Expected: PASS without regeneration; if either fails, stop and report.</li>
+      <li id="t7-s5"><input type="checkbox"> Run the suites:
         <pre><code data-lang="sh">npx vitest --run --project pipeline
 npm run test:unit
 npm run check
 npm run lint</code></pre>
-        Expected: all PASS (tippecanoe and pmtiles are installed, so the pipeline project runs its golden test). Note in the report how the fixture's money moved: the size of City debt's opening against the fixture's yearly City amounts, and whether <code>pipeline/test/fixture-funding.test.ts</code> still funds a start.</li>
-      <li id="t5-s6"><input type="checkbox"> Commit:
+        Expected: all PASS (tippecanoe and pmtiles are installed, so the pipeline project runs its golden test). In the report, say how the fixture's money moved (City debt's opening against the fixture's yearly City amounts) and whether <code>pipeline/test/fixture-funding.test.ts</code> still funds a start.</li>
+      <li id="t7-s6"><input type="checkbox"> Commit:
         <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden pipeline/test/fzp-cal/funding-dates.test.ts
 git commit -m "chore(funding-dates): regenerate fixture-0 and the mini goldens"</code></pre></li>
     </ol>
@@ -538,18 +649,17 @@ git commit -m "chore(funding-dates): regenerate fixture-0 and the mini goldens"<
 
   <section id="sec-open-questions">
     <h2>Open questions</h2>
-    <aside data-kind="question" id="q-htf"><strong>Housing Trust Fund after the November 2026 Proposition C</strong> Early reporting says it passed and moves the sunset to 1 July 2058. If it is in effect on the dataset date, the law contradicts the live bound (<code>ends 2043-06-30</code>, whose method calls the extension "a measure a player adds"), and this unit would correct it to 2058. That makes the game's Housing Trust Fund extension preset (<code>src/lib/sim-page/funding-sources.ts</code>, around line 96) double-count. Recommendation: correct the bound if certified before the dataset date, and raise the preset overlap to the conductor before Task 4 lands, since the catalogue is not this unit's.</aside>
-    <aside data-kind="question" id="q-fixture-opening"><strong>A real opening on the mini fixture</strong> The calibration step reads the one live <code>funding-dates.json</code> for fixture builds too, and the mini sources share the live ids. So City debt's opening arrives in real dollars (likely hundreds of millions) beside fixture amounts of about $1.5 million a year. Recommendation: accept it for this unit, report the fixture's movement in Task 5, and let <code>closing</code> rule on the fixture journeys. The alternative, a fixture's own dates file, would need <code>contracts</code>' calibration step to change.</aside>
-    <aside data-kind="question" id="q-impact-fees"><strong>Impact fees and the Housing Stability Fund</strong> Both bounds are totals from fund balances (<code>remaining</code>), while their laws set no end on the fee or the fund. Recommendation: keep <code>total</code>, citing the record of what is left. The yearly amount is spending from balances (collections were $422,048 in FY2024-25), and switching to <code>none</code> would pay that amount forever. A reviewer may read "the law gives a different basis" otherwise.</aside>
-    <aside data-kind="question" id="q-provenance-text"><strong>The pool provenance's inflow sentence</strong> <code>funding.ts:410</code> says "First inflow on asOf (...), then each anniversary." Once this unit's dates land that sentence is wrong, and <code>funding.ts</code> is <code>contracts</code>' file. Recommendation: check after the merge; if <code>contracts</code> left it, ask the conductor which unit rewrites it.</aside>
+    <aside data-kind="question" id="q-weight"><strong>The City weight of a scheduled source</strong> Baseline programme shares are each City source's FY2024-25 dollars over Exhibit E's total, times the City per-home figure (<code>funding.ts</code>, the <code>specs</code> list); under F1 they are each City pool's weight in splitting the gap. The new source spent nothing in FY2024-25, so today's rule gives it a share of 0, and the build's invariant fails on a programme with a share of 0. Recommendation: weigh a scheduled source by its last run's yearly amount beside the other City sources' FY2024-25 amounts, and renormalise the City weights so they still sum to the City per-home figure. Under share-fill this changes only how the gap is split, not how much the City pays per home; before 2028 the pool is empty, so it is left out like any short pool. Task 3 implements it in <code>cityWeightOf</code> unless a ruling says otherwise.</aside>
+    <aside data-kind="question" id="q-fixture-opening"><strong>A real opening on the mini fixture</strong> Fixture builds read the one live <code>funding-dates.json</code>, and the mini sources share the live ids, so City debt's opening arrives in real dollars beside fixture amounts of about $1.5 million a year. Recommendation: accept it here, report the fixture's movement in Task 7, and let <code>closing</code> rule on the fixture journeys.</aside>
+    <aside data-kind="question" id="q-htf-description"><strong>The <code>htf-2026</code> preset's description</strong> It ends "it is not offered until the result is certified", which no longer holds once its reason is "In current law (Proposition C, 2026)". The build graph lists only the reason for this unit. Recommendation: drop that clause in Task 5 on a ruling, as a one-line copy change.</aside>
   </section>
 
   <section id="sec-self-review">
     <h2>Self-review</h2>
     <ul>
-      <li>Spec coverage: §sec-if-f2 <code>SourceDates</code> and <code>fundingDatesOf</code> (Task 1); §sec-design-arrives (Task 3); §sec-design-opening (Tasks 2 and 3, the not-found line); §sec-design-ends (Tasks 2 and 4, in that order); §sec-design-report (Task 2, corrections in Task 4); §sec-files pipeline rows and corrected bounds (Tasks 1 to 4) and generated files (Task 5); §sec-tests file and schema (Tasks 1 and 3), problems and the warning line (Task 2), a corrected bound with byte identity (Task 4), fixture arrivals and City debt's opening (Tasks 3 and 5).</li>
-      <li>Type consistency: <code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS</code>, <code>boundSummary</code>, <code>sourceBounds</code>, <code>fundingDatesFindings</code>, <code>fundingDatesProblemsOf</code> and <code>fundingDatesLines</code> are named the same in Tasks 2, 4 and 5.</li>
-      <li>Ordering: the warning line (Task 2) lands before any correction; corrections and the disagreement sentence land together (Task 4).</li>
+      <li>Spec coverage: §sec-if-f2 <code>SourceDates</code> and <code>fundingDatesOf</code> (Task 1); §sec-design-arrives (Task 4); §sec-design-opening (Tasks 2 and 4); §sec-design-ends (Tasks 2, 4 and 6, balance bounds kept as totals in Task 4); §sec-design-prop-c (schedule in Task 3, source, entry and preset reason in Task 5, the extended bound in Task 6, a failed measure reported in Tasks 2 and 4); §sec-design-report (Task 2); §sec-files (Tasks 1 to 6, generated files in Task 7); §sec-tests (schema in Tasks 1 and 3, problems and the warning line in Task 2, a corrected bound in Task 6, fixture arrivals in Tasks 4 and 7, Proposition C in Tasks 3, 5 and 6).</li>
+      <li>Type consistency: <code>boundsOf</code>, <code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS</code>, <code>PROP_C_RECORD</code>, <code>scheduleInflows</code>, <code>cityWeightOf</code>, <code>fundingDatesProblemsOf</code> and <code>fundingDatesLines</code> are named the same across tasks.</li>
+      <li>Ordering: the warning line (Task 2) lands before any correction; corrections and the disagreement sentence land together (Task 6).</li>
     </ul>
   </section>
 </article>
