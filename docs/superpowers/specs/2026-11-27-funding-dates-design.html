@@ -9,6 +9,7 @@
     <p>Without funding dates every source starts on the dataset date, a year's money arrives on that day and on each anniversary of it, bond proceeds issued and not yet spent are left out, and a game policy pays from the month after today.</p>
     <ul>
       <li>Give each baseline source its arrival date in the year, its recorded money on hand, and the basis of its end.</li>
+      <li>Correct a source's bound in the funding data where its law says otherwise.</li>
       <li>Give each game preset the earliest it could start, from how past measures ran.</li>
       <li>Start a game's money policy in that month.</li>
     </ul>
@@ -96,7 +97,9 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>A yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date. A finite total is paid on the same dates.</li>
       <li>An opening amount is one inflow on the dataset date. It is money already issued, so it does not reduce a finite total.</li>
       <li>Only an amount a City record gives is an opening amount. No source's opening is estimated.</li>
-      <li>Every live source has an entry, and its <code>ends</code> agrees with the bound the funding data gives it. The pipeline fails when one is missing or disagrees.</li>
+      <li>Every live source has an entry, and its <code>ends</code> states the basis its law gives, with that law's cite.</li>
+      <li>Where the bound the funding data gives a source disagrees with its law, <code>funding-dates</code> corrects that bound in <code>pipeline/enrichment/funding.json</code> to what the law says, with the law's cite, so the entry and the bound agree.</li>
+      <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
       <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
@@ -208,10 +211,13 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>Why each source ends when it does</h3>
       <ul>
         <li>Each entry's <code>ends</code> states the basis of the source's bound: <code>date</code> with the law that sets the date, <code>total</code> with the record that gives what is left, or <code>none</code> with the measure or code section showing no sunset.</li>
-        <li>For a source that ends, the cite is the one its bound already carries in the funding data.</li>
+        <li>For a source that ends, the unit checks the cite its bound carries in the funding data against the law and uses it when the law agrees.</li>
         <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
+        <li>Where the law gives a different basis, date or remaining total from the bound in <code>pipeline/enrichment/funding.json</code>, the unit rewrites that source's <code>bound</code> to what the law says: its kind, its date or dollars, its method, its tier and the law's cite. The entry's <code>ends</code> carries the same cite.</li>
+        <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
+        <li>The report lists each corrected bound, before and after, with its cite.</li>
         <li><code>fundingDatesProblems</code> returns a sentence for a source of the live funding data with no entry, and for an entry whose <code>ends.basis</code> disagrees with the kind of bound the funding data gives that source.</li>
-        <li>This unit changes no source's bound. A bound it finds wrong against the law is reported with the cite, for a ruling.</li>
+        <li>While the unit is building, a disagreement is a warning line of <code>fundingDatesReport</code>. The disagreement sentence of <code>fundingDatesProblems</code> lands with the corrections, so on the merged tree every entry agrees with its bound and a later disagreement fails the pipeline.</li>
       </ul>
     </section>
 
@@ -255,7 +261,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
 
     <section id="sec-design-report">
       <h3>The report</h3>
-      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, and the first two years of inflows by month.</p>
+      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, each bound it corrected with the bound before and after and the cite, each disagreement still open as a warning line, and the first two years of inflows by month.</p>
     </section>
   </section>
 
@@ -263,6 +269,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Files</h2>
     <ul>
       <li>New: <code>pipeline/enrichment/funding-dates.json</code>. Its schema file exists from <code>contracts</code> with the types; this unit adds the validation.</li>
+      <li>The <code>bound</code> of each source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it, and nothing else in that file.</li>
       <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
       <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>) and its spec, where this unit's tests of start months go.</li>
       <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>
@@ -274,7 +281,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Tests</h2>
     <ul>
       <li>The file: every source of the live funding data has an entry; a month of 13, a negative opening and an opening without a cite each fail the schema.</li>
-      <li><code>fundingDatesProblems</code>: a source with no entry, and an entry saying <code>none</code> for a source whose bound is a total, each give a sentence.</li>
+      <li><code>fundingDatesProblems</code>: a source with no entry, and an entry saying <code>none</code> for a source whose bound is a total, each give a sentence; with the disagreement sentence not yet in force the same entry gives a warning line in the report instead.</li>
+      <li>A corrected bound: the live funding data's bound for each corrected source matches its entry's <code>ends</code> and carries the law's cite; every other field of <code>funding.json</code> is byte-identical to before.</li>
       <li>With the file, a City source of the fixture first arrives on 2027-07-01 for a dataset date of 2026-11-27 and has no inflow before it; the City debt source has its opening inflow on the dataset date.</li>
       <li>With the shipped <code>EARLIEST</code> and election list and a dataset date of 2026-11-27: general revenue starts in the month holding 2027-07-01, federal support in the month holding 2027-10-01, and the housing bond in the month holding its election day plus its lag.</li>
       <li>The game: a round's money policy has its span starting in that month and its money dated from it; a saved policy keeps its span; zoning and permitting start in month 1.</li>
@@ -313,7 +321,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Out of scope</h2>
     <ul>
       <li>An estimated opening amount for a source with no record of one.</li>
-      <li>Changing any source's bound.</li>
+      <li>Changing a source's bound that its law agrees with.</li>
       <li>Start dates for zoning and permitting policies.</li>
       <li>The player setting a fixed money policy's start or end in a game's rounds.</li>
       <li>Unpassed bonds in current law.</li>
