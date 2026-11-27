@@ -1031,7 +1031,8 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
     <section id="sec-design-more-seams">
       <h3>Four more seams</h3>
       <ul>
-        <li>The largest size a funded lot can take, which <code>funding/apply.ts</code> computed for itself, is a function beside <code>sizeIn</code> in <code>funding/clocks.ts</code> that takes the same <code>bonus</code> argument and ignores it here. <code>apply.ts</code> calls it.</li>
+        <li>The largest size a funded lot can take is <code>largestFundedSize(view: ZoningView, lot: number, bonus: { u: number; cohort: BonusCohort }): number</code>, beside <code>sizeIn</code> in <code>funding/clocks.ts</code>. It takes the same <code>bonus</code> argument as <code>sizeIn</code> and ignores it here.</li>
+        <li>Its one caller is the eligibility test in <code>funding/apply.ts</code>, which has no attempt and no stream. It passes <code>u</code> 0 and the cohort of the kind it tests. A draw of 0 takes the bonus wherever a band's share is above 0, so the result is the largest size any draw could give, and skipping the clock on it stays exact. The test reads no draw, so its memo for lots with no row stands.</li>
         <li><code>src/lib/sim/world/types.ts</code> has <code>LedgerEventKind</code> with <code>lapse</code>, which nothing emits, and <code>WorldOptions.expiry</code>, which nothing reads.</li>
         <li><code>openWorlds</code> in <code>scripts/record-check.ts</code> takes, in its options, a policy document, the empty one by default, and a world setting, absent by default, and builds its input through <code>applyOutlook</code>. The record check passes neither.</li>
         <li><code>pipeline/steps/calibration.ts</code> reads <code>pipeline/enrichment/ctcac-sf-awards.csv</code> when it exists and passes its text in <code>CalInput</code>, where <code>fundingRecord</code> finds it.</li>
