@@ -953,7 +953,7 @@ editable: boolean
     <section id="sec-design-order">
       <h3>Order</h3>
       <ol>
-        <li>Branch after every other unit is merged. Regenerate on that tree, each with its documented command, <code>fixture-0</code>, the pipeline's mini golden, every golden (the world, funded, model, math, generator and manifest goldens) and the end-to-end map snapshots; read each diff against the units merged; and run the unit tests. A golden whose change no merged unit explains is reported with the unit that owns its generator.</li>
+        <li>Branch after every other unit is merged. Regenerate on that tree, each with its documented command, <code>fixture-0</code>, the pipeline's mini golden, every golden (the world, funded, model, math and generator goldens) and the end-to-end map snapshots; read each diff against the units merged; and run the unit tests. A golden whose change no merged unit explains is reported with the unit that owns its generator. The hand-kept manifest example <code>src/lib/data/fixtures/manifest.golden.json</code> has no generator and is left as it is; its test in <code>test:unit</code> stands for it, and a failure there is reported with the merged unit that changed the manifest's shape.</li>
         <li>Label the live build's re-file candidates and commit the reviews.</li>
         <li>Build the dataset with <code>npm run pipeline -- build</code> and read the calibration report's new sections.</li>
         <li>Run the record check. It must exit 0.</li>
