@@ -344,6 +344,8 @@ sizes?: RecordedSize[];
         <li>When it takes the bonus, and its lot can, its resize ceiling becomes the bonus cap and its story ceiling the envelope's. Its size on the dataset date does not change.</li>
         <li>A recorded project already over its limit keeps today's ceilings.</li>
         <li>Multi-phase masters and phases draw nothing.</li>
+        <li>Only a project on one lot draws: the envelope and the room are a lot's. A project on several lots keeps today's ceilings.</li>
+        <li>A project whose recorded stories are null counts as within its limit when its units are within its lot's capacity, which counts in-limit options only.</li>
       </ul>
     </section>
 
