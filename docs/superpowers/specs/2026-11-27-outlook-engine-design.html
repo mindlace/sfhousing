@@ -1,0 +1,395 @@
+<article>
+  <header>
+    <h1>Applying an outlook in the engine</h1>
+    <p>A world setting becomes dated prices and a dated residual for the plan, the comparison and the pre-plan twin alike.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <ul>
+      <li>Resolve a world setting against the dataset's outlooks and build the engine's input from it.</li>
+      <li>Carry the setting on the worker's messages, and restart both worlds when it changes.</li>
+      <li>Price parking and affordable homes at the step a frame is in.</li>
+      <li>Keep memory and each compile slice independent of how many steps an outlook has.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: K3.</li>
+      <li>Builds against the contracts of: K1, K2.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">K3</th><td><code>outlook-engine</code></td><td>Decomposition choice</td><td>Applying a world setting to the engine's input and the worker's messages.</td><td><a href="#sec-if-k3">K3</a></td></tr>
+        <tr><th scope="row">K1</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Cost per home as sourced parts with shares per prototype.</td><td><a href="#sec-if-k1">K1</a></td></tr>
+        <tr><th scope="row">K2</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Named outlooks in the dataset and the world setting that picks one.</td><td><a href="#sec-if-k2">K2</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-k3">
+    <h3>K3 Applying a world setting</h3>
+    <pre><code data-lang="ts">// src/lib/sim/world/input/outlook.ts
+export interface ResolvedOutlook {
+id: string;
+days: Day[];
+cost: number[][];
+value: number[];
+residual: (number | null)[];
+}
+
+export function resolveOutlook(
+cal: Calibration,
+asOf: Day,
+world: WorldSetting | undefined
+): ResolvedOutlook;
+
+export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput;
+
+// src/lib/sim/world/input/build.ts
+export interface Precompute {
+// every field it has today but byStep, then:
+columns(step: number): ChoiceStepColumns;
+}
+
+// src/lib/sim/finance/prototypes.ts
+export interface Prototype {
+id: 'A' | 'B' | 'C' | 'D' | 'E';
+stories: number;
+homes: number;
+costPerHome: Dollars;
+shortfallPerHome: Dollars;
+costMultiple?: number;
+provenance: Provenance;
+}
+
+// src/lib/sim/timeline-client.ts, methods of TimelineClient
+open(
+manifest: Manifest,
+policy: SimPolicy4,
+lots: Record&lt;string, ParcelId[]&gt;,
+world?: WorldSetting
+): Rev;
+setPolicy(policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting): Rev;
+
+// src/lib/sim/timeline-protocol.ts
+export type OpenTimelineRequest = {
+type: 'openTimeline';
+rev: Rev;
+manifest: Manifest;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+months: number;
+};
+
+export type SetPolicyRequest = {
+type: 'setPolicy';
+rev: Rev;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+};</code></pre>
+    <dl>
+      <dt><code>days</code></dt><dd>The dataset date, then each distinct change day.</dd>
+      <dt><code>cost[i]</code></dt><dd>Each part's multiple in force on <code>days[i]</code>, in parts order.</dd>
+      <dt><code>residual[i]</code></dt><dd>The stated multiple of today's residual in force on <code>days[i]</code>, or null for the fitted fade (S1).</dd>
+      <dt><code>columns(step)</code></dt><dd>The per-lot choice columns of one cost step, built on the first call for that step.</dd>
+      <dt><code>costMultiple</code></dt><dd>On a prototype priced at a later step: its cost per home over the same option's cost on the dataset date. Absent means 1.</dd>
+    </dl>
+    <ul>
+      <li><code>applyOutlook</code> returns <code>base</code> itself when no part, value or residual differs from the dataset's own on any day.</li>
+      <li>Otherwise it returns a new input whose choice model has one price step per day: each anchor's cost times the share-weighted sum of its parts' multiples, its value times the value's multiple.</li>
+      <li>The step's carrying rate and its ratio above the top anchor are the dataset's.</li>
+      <li>The new input's market steps are the residual path: the stated multiples of today's level, and the fitted fade where null.</li>
+      <li>It is memoised by the base input and the canonical JSON of the resolved outlook.</li>
+      <li>The plan, the comparison and the pre-plan twin are all compiled on the applied input.</li>
+      <li>A message's <code>world</code> is the whole setting: an absent one means the dataset's default outlook, on <code>openTimeline</code> and on <code>setPolicy</code> alike.</li>
+      <li>A message whose <code>world</code> resolves differently from the one in force is an accepted edit that withdraws every month: one <code>compiled</code> and one <code>refill</code> from 0.</li>
+      <li>The client passes its <code>world</code> argument in the message, and leaves the key out when the argument is absent.</li>
+      <li>The page reconciles <code>world</code> before sending. The worker answers one that does not resolve with <code>bad-request</code> at that <code>rev</code>.</li>
+      <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
+      <li>Parking prices at the frame's cost step.</li>
+      <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
+    </ul>
+  </section>
+  <section id="sec-if-k1">
+    <h3>K1 Cost parts</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface CostPart {
+id: string;
+label: string;
+provenance: Provenance;
+}
+
+export interface CostParts {
+parts: CostPart[];
+shares: Record&lt;PrototypeId, number[]&gt;;
+}
+
+export interface ChoiceModel {
+prices: DatedStep&lt;PriceStep&gt;[];
+parts: CostParts;
+choiceSpread: number;
+affordableRule: 'most-homes' | 'market';
+provenance: Record&lt;
+  'anchors' | 'aboveTopCostRatio' | 'carrying' | 'choiceSpread' | 'affordableRule' | 'locationValue',
+  Provenance
+&gt;;
+}
+
+// pipeline/lib/fzp-cal/cost-parts.ts
+export function fitCostParts(raw: unknown): CostParts;</code></pre>
+    <dl>
+      <dt><code>CostPart.id</code></dt><dd>Lower-case letters and hyphens, at most 24 characters.</dd>
+      <dt><code>shares</code></dt><dd>Per prototype, each part's share of cost per home on the dataset date, in <code>parts</code> order.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/cost-parts.json</code>, or undefined when the file is absent.</dd>
+    </dl>
+    <ul>
+      <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
+      <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
+      <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
+      <li>A further part is present only when its provenance is tier 3 or better; its share is taken out of the part that held it.</li>
+      <li><code>soft-costs</code>' provenance says which elements it holds.</li>
+      <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
+      <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
+      <li>The pipeline's invariant on the choice model checks all of the above.</li>
+    </ul>
+  </section>
+  <section id="sec-if-k2">
+    <h3>K2 Outlooks and the world setting</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface OutlookChange {
+what: string;
+from: Day;
+to: number;
+size: Provenance;
+date: Provenance;
+}
+
+export interface Outlook {
+id: string;
+label: string;
+line: string;
+changes: OutlookChange[];
+}
+
+export interface OutlookSet {
+default: string;
+outlooks: Outlook[];
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+outlooks?: OutlookSet;
+}
+
+// pipeline/lib/fzp-cal/outlooks.ts
+export function buildOutlooks(
+raw: unknown,
+ctx: { asOf: Day; parts: CostParts; fixture: boolean }
+): OutlookSet;
+
+// src/lib/timeline/world-setting.ts
+export type CustomChange = { what: string; from: Day; to: number };
+
+export type WorldSetting =
+| { kind: 'named'; outlook: string }
+| { kind: 'custom'; changes: CustomChange[] };
+
+export function parseWorldSetting(v: unknown, path: string): WorldSetting;
+export function reconcileWorldSetting(
+w: WorldSetting | undefined,
+cal: Calibration,
+asOf: Day
+): { world: WorldSetting | undefined; dropped: string[] };
+
+// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+schema: 4;
+kind: 'sim';
+datasetVersion: string;
+title?: string;
+world?: WorldSetting;
+policy: SimPolicy4;
+}</code></pre>
+    <dl>
+      <dt><code>what</code></dt><dd>A cost part's id, <code>value</code> for home value, or <code>residual</code> for the start-odds residual.</dd>
+      <dt><code>to</code></dt><dd>The multiple in force from <code>from</code> on: of the dataset-date level for a part or <code>value</code>, and of today's residual for <code>residual</code>.</dd>
+      <dt><code>size</code>, <code>date</code></dt><dd>The source of the amount and the source of the day. An owner's assumption is tier 4 and its label says "owner's assumption".</dd>
+      <dt><code>line</code></dt><dd>One sentence shown on demand.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/outlooks.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>dropped</code></dt><dd>What reconciling removed, for the page's notice.</dd>
+    </dl>
+    <ul>
+      <li>A part's or the value's multiple is from 0.25 to 4. A residual's is from 0 to 2.</li>
+      <li><code>from</code> is the first day of a model month after the dataset date. Reconciling snaps it as it snaps a span.</li>
+      <li>An outlook has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
+      <li>The latest change of a <code>what</code> at or before a day is in force. Before its first change a part and the value are at 1.</li>
+      <li>A named outlook's <code>size</code> is tier 3 or better for every part and value change.</li>
+      <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after that date.</li>
+      <li>A yearly rate is written as one change every 48 model months, the first on month 25's first day, each at the path's value 24 months after its own day.</li>
+      <li>The set holds an outlook with id <code>today-holds</code>: no part or value change, and one <code>residual</code> change to 1 in month 1, which holds today's residual for the whole window.</li>
+      <li>An outlook with no <code>residual</code> change takes the fitted fade (S1). From its first <code>residual</code> change on, the stated multiples hold and the fade does not resume.</li>
+      <li>A live dataset's set also holds <code>controller-low</code>, <code>tariffs-end</code>, and <code>controller-high</code> when its chart can be read, and its default is <code>controller-low</code>.</li>
+      <li>No named outlook changes <code>labour</code>, and no outlook's id is <code>custom</code>.</li>
+      <li>An absent <code>world</code>, and a calibration with no <code>outlooks</code>, mean the default outlook, or no change when there is none. <code>buildOutlooks(undefined, …)</code> returns only <code>today-holds</code>.</li>
+      <li>Reconciling turns a named id the dataset lacks into absent, and drops a custom change whose <code>what</code> the dataset lacks.</li>
+      <li><code>parseWorldSetting</code> rejects an unknown key, as the policy parser does. The strict document parse and the lenient load both call it.</li>
+      <li>A stored document with no <code>world</code> key stays valid.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-resolve">
+      <h3>Resolving</h3>
+      <ol>
+        <li>An absent setting, or a calibration with no outlooks, resolves to the default outlook, or to no change when there is none.</li>
+        <li>A named setting resolves to the outlook of its id. An id the dataset lacks throws a <code>LeverFormatError</code> at <code>world.outlook</code>: the page reconciles before it sends.</li>
+        <li>A custom setting resolves to its changes. A change whose <code>what</code> is neither a part id, <code>value</code> nor <code>residual</code>, or whose day is not a model month's first day after the dataset date, throws the same error at its path.</li>
+        <li><code>days</code> is the dataset date followed by the distinct change days, ascending. For each day and each <code>what</code>, the multiple in force is the latest change at or before it, else 1; for <code>residual</code>, else null.</li>
+      </ol>
+    </section>
+
+    <section id="sec-design-apply">
+      <h3>The applied input</h3>
+      <ul>
+        <li>Price step <em>i</em> is the dataset's shipped step with each anchor's cost times the sum over parts of share times multiple, and each anchor's value times the value's multiple. Dollars are rounded to whole dollars.</li>
+        <li>The step in force on the dataset date is the shipped step itself, the same object, so a prototype priced there is still one of <code>PROTOTYPES</code>' own.</li>
+        <li>The height-time model, the spread, the affordable rule and every other calibration key are the base's own objects.</li>
+        <li>The market steps are <code>residualPath</code>'s where the outlook states no residual. From the outlook's first residual change on, the level is today's level times the stated multiple, on the change days only.</li>
+        <li>The applied input is a new object with a new calibration object holding the new choice model. Nothing of the base is mutated.</li>
+        <li>The memo is a <code>WeakMap</code> on the base input, then a map on the canonical JSON of the resolved outlook, holding at most four entries, the oldest dropped first.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-worker">
+      <h3>The worker</h3>
+      <ul>
+        <li>The runner keeps the base input from the load and the world setting in force.</li>
+        <li>On <code>openTimeline</code> the setting is the message's <code>world</code>.</li>
+        <li>On <code>setPolicy</code> the setting is again the message's <code>world</code>, and an absent one is the dataset's default.</li>
+        <li>A <code>world</code> that resolves to the same outlook as the one in force changes nothing more than the policy does.</li>
+        <li>A <code>world</code> that resolves differently replaces the input of the plan, the comparison and the twin with the applied one. Both sides compile from month 1. The edit is answered by one <code>compiled</code> and one <code>refill</code> with <code>from</code> 0, at its <code>rev</code>.</li>
+        <li>A setting that fails to resolve is answered <code>bad-request</code> at that <code>rev</code>, its message the word "world", the failing path and the reason, and the timelines in force keep filling.</li>
+        <li>The height build and the map's cells restart as they do after any edit that withdraws every month.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-columns">
+      <h3>Step columns on demand</h3>
+      <ul>
+        <li><code>precomputeOf</code> computes one step's columns when <code>columns(step)</code> is first called for it, and keeps them.</li>
+        <li><code>Precompute</code> has no <code>byStep</code>. Its readers already read <code>columns</code>, from <code>contracts</code>.</li>
+        <li>The dataset-date step's columns are built by <code>precomputeOf</code> itself, as today, so an input with one step costs what it costs today.</li>
+        <li>Building a later step's columns is one unit of compile work. The compiler already calls <code>columns</code> for a frame's steps before it assembles the frame; that call is in place from <code>contracts</code>.</li>
+        <li>The candidates list still holds every lot that can start under any step: a lot that gains at the dataset-date step gains at every step, so it is computed from the first step alone.</li>
+        <li>Later market steps' rates are built when a frame first reads them, not all at once.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-pricing">
+      <h3>Parking and affordable homes</h3>
+      <ul>
+        <li>Parking's prototypes are kept per view and cost step, and a frame's parking shift prices at the frame's own cost step.</li>
+        <li>An affordable home's cost and uncovered cost follow <code>costMultiple</code> on the prototype its line row is priced as. That formula, and the funded-size cache keyed by the choice context, are in place from <code>contracts</code>; this unit checks both end to end with a later step.</li>
+        <li>A funded size is priced at the cost step its size was drawn at, as today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-scripts">
+      <h3>Scripts</h3>
+      <ul>
+        <li>The engine runner takes an optional world setting and passes it with <code>openTimeline</code>.</li>
+        <li><code>scripts/reach-check.ts</code> and <code>scripts/cap-measure.ts</code> take <code>--outlook &lt;id&gt;</code>, a named outlook's id, and print the outlook they ran on their first line.</li>
+        <li>An id the dataset lacks is a usage error: exit 2 with the ids it has.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-cost">
+      <h3>Cost</h3>
+      <ul>
+        <li>No compile slice is longer than the longest slice of the same edit on an input with one step, by more than the time of building one step's columns.</li>
+        <li>The unit's report gives the bytes one step's columns take per lot and the time to build them on the bench city.</li>
+        <li>The opening fill's time and the worker's peak memory with the live default outlook are <code>closing</code>'s to measure.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/sim/world/input/outlook.ts</code> and its spec.</li>
+      <li><code>src/lib/sim/world/input/build.ts</code> (<code>columns</code>, built on demand) and <code>src/lib/sim/world/cars/parking.ts</code>.</li>
+      <li><code>src/lib/sim/world/runner/runner.ts</code>, <code>src/lib/sim/world/host.ts</code>.</li>
+      <li><code>scripts/lib/engine-runner.ts</code>, <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Resolving: the default; a named id; a custom list; an unknown id and a bad day each throw at their path.</li>
+      <li>Applying a setting with every multiple 1 and no residual change on a dataset whose default has none returns the base itself.</li>
+      <li>Prices: materials at 0.9 on a prototype with shares 0.49, 0.33, 0.03, 0.15 gives its cost times 0.951; the value's multiple reaches every anchor's value; the dataset-date step is the shipped object.</li>
+      <li>The residual: no residual change gives <code>residualPath</code>'s steps; a change to 1 in month 1 gives one held level; a change to 0.5 in year 5 gives <code>residualPath</code>'s steps before year 5 and half of today's level from it. The test passes a stand-in <code>residualPath</code> with three steps.</li>
+      <li>Both sides: with a policy in force, the comparison's frames carry the outlook's prices, and the plan's effect with an outlook in force is the plan's rows less the comparison's on the same outlook.</li>
+      <li>The worker: a changed <code>world</code> is answered by one <code>compiled</code> and one <code>refill</code> from 0; an unchanged one is not; a bad one is <code>bad-request</code> and the previous timelines keep filling; a <code>setPolicy</code> with no <code>world</code> after a named one returns both worlds to the default outlook.</li>
+      <li>Columns: an input with five steps builds one step's columns before any frame is read, and the fifth only when a frame in its span is assembled.</li>
+      <li>Parking at a later step differs from parking at the first when that step's costs differ.</li>
+      <li>An affordable line row drawn at a step with every cost doubled is priced at twice the affordable average, less the unchanged amount it carries.</li>
+      <li>Two outlooks on one dataset, run one after the other in one worker, give each the results it gives alone.</li>
+      <li>The reach check with <code>--outlook today-holds</code> prints that outlook and exits as it does without the flag on a dataset whose default it is; an unknown id exits 2.</li>
+      <li>Every existing test passes unchanged.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Parsing or reconciling a setting from a document: <code>outlook-ui</code>.</li>
+      <li>The fitted fade and the shipped lag: <code>start-response</code>. Until it lands, <code>residualPath</code> holds today's level.</li>
+      <li>What the outlooks say: <code>cost-parts</code>.</li>
+      <li>Any outlook in the game's rounds other than the default.</li>
+    </ul>
+  </section>
+</article>

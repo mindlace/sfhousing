@@ -1,0 +1,129 @@
+<article>
+  <header>
+    <h1>Construction time by height, with unfinished buildings counted</h1>
+    <p>The height-time fit counts spells that have not finished, so a tall building still under way holds its band's median up.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>A fit on completed spells alone leaves out a tall building that started late in the records and is still under way, so its band's median comes only from its fastest members. On the live build the three bands that survive merging are 23.6, 25.8 and 23.6 months, where the raw pull and every outside source rise with height.</p>
+    <ul>
+      <li>Fit each band's median with unfinished spells counted as unfinished.</li>
+      <li>Keep the model's shape, the bands and the merging rule.</li>
+      <li>Report the fit with and without unfinished spells, beside one outside source.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: no row.</li>
+      <li>Builds against the contracts of: no other row.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+    <section id="sec-design-median">
+      <h3>The median of a band</h3>
+      <ul>
+        <li>A band's spells are every spell of the stage entered in the fit window by a project whose history records at least one proposed story, joined as today.</li>
+        <li>A spell that advanced is an event at its length.</li>
+        <li>A spell still open on the dataset date, one that ended in an exit, and one the purge censored, are each unfinished at their observed length.</li>
+        <li>Reason for counting an exit as unfinished: the fit asks how long a stage takes for a project that gets through it, and an exit only ends what the records can see of that.</li>
+        <li>A spell whose start or end the records do not hold is left out, as today.</li>
+        <li>The band's median is the first length at which the Kaplan-Meier estimate of still being in the stage is 0.5 or less.</li>
+        <li>When the estimate never reaches 0.5 the band has no median and merges as a thin band does.</li>
+        <li>The pooled median of a stage is computed the same way over all bands' spells.</li>
+        <li>When the pooled estimate never reaches 0.5, the stage has one band at multiplier 1, as it has with no completed spell.</li>
+      </ul>
+    </section>
+    <section id="sec-design-merge">
+      <h3>Bands and multipliers</h3>
+      <ul>
+        <li>The band edges stay 4, 7, 12, 20 and 999.</li>
+        <li>A band still merges into the one below when it has fewer completed spells than the fits' shared minimum in either stage; the first merges into the one above.</li>
+        <li>A band's multiplier is its median over the pooled median; its construction months are its median in months.</li>
+        <li>The model has one step from the dataset date.</li>
+        <li>The provenance says the medians count unfinished spells, with each band's completed and unfinished counts.</li>
+      </ul>
+    </section>
+    <section id="sec-design-targets">
+      <h3>The record check's stage targets</h3>
+      <ul>
+        <li>The owner's ruling of 2026-11-27 takes the stage-interval checks on the spells the height-time fit uses. That holds: the targets are taken on the fit's own selection of spells, the same window and the same joins.</li>
+        <li>Within that selection the targets read the completed spells, and so does the simulation's side, which can only count spells completed inside its ten-year window. Both sides leave out unfinished spells alike.</li>
+        <li>This unit changes neither the targets nor the check.</li>
+      </ul>
+    </section>
+    <section id="sec-design-report">
+      <h3>The report</h3>
+      <ul>
+        <li><code>heightTimeReportExtra</code> prints, per band and stage, the completed and unfinished counts, the completed-only median and the fitted median, and the bands after merging.</li>
+        <li>It prints one outside line: Terner Labs' simulator assumes 14, 18 and 24 months for low, mid and high-rise. It is tier 3 and nothing reads it.</li>
+        <li>If the fitted construction medians do not rise from the lowest merged band to the highest, the report says so in one line. Nothing is adjusted.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>pipeline/lib/fzp-cal/height-time.ts</code>, with its report hook, and its test.</li>
+      <li>Generated: <code>fixture-0</code> and the goldens, if the fixture's medians move.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Six completed spells of 20 months, six of 40 and eight open at 30 give a median of 40; the completed-only median is 30.</li>
+      <li>Ten completed spells of 20 months and ten open at 30 give a median of 20: the estimate is exactly 0.5 there.</li>
+      <li>A band of nine completed spells of 20 months and eleven open at 30 never reaches 0.5 and merges into its neighbour.</li>
+      <li>With no unfinished spell and an odd number of spells the fitted median equals the completed-only one.</li>
+      <li>A stage whose pooled estimate never reaches 0.5 gets one band at multiplier 1.</li>
+      <li>An exit at 5 months counts as unfinished at 5 months, not as a completion.</li>
+      <li>The merging rule and the fallback with no completed spell behave as before.</li>
+      <li>The record check's stage targets are byte-identical on the fixture before and after.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>More bands, or a smooth curve of months on stories.</li>
+      <li>The permit-filed stage, which the model does not scale.</li>
+      <li>The transition tables' own treatment of unfinished spells.</li>
+      <li>Any adjustment to make the medians rise with height.</li>
+    </ul>
+  </section>
+</article>

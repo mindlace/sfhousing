@@ -1,0 +1,242 @@
+<article>
+  <header>
+    <h1>The bonus model: room from the Controller, take-up from the records</h1>
+    <p>The dataset says how much larger than its limit a project may build, how often projects have, and whether the bonus stacks on the Local Program.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <ul>
+      <li>Write the bonus room per prototype from the Controller's density-bonus prototypes.</li>
+      <li>Fit the take-up from the permit records, by lot size band and cohort.</li>
+      <li>Establish from the ordinance whether a Local Program project may also take the bonus.</li>
+      <li>Add to the record targets the share of records built over their limit, and how far over.</li>
+    </ul>
+    <p>Pipeline and data only. <code>bonus-engine</code> makes the simulation use it.</p>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: B1.</li>
+      <li>Builds against the contracts of: no other row.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">B1</th><td><code>bonus-fit</code></td><td>Model commitment</td><td>The bonus room by law and the take-up by records.</td><td><a href="#sec-if-b1">B1</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-b1">
+    <h3>B1 The bonus model</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export type BonusCohort = 'market' | 'affordable';
+
+export interface BonusModel {
+room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
+takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
+localProgramStacks: boolean;
+provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+bonus?: BonusModel;
+}
+
+// pipeline/lib/fzp-cal/bonus.ts
+export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+
+// pipeline/lib/building-records.ts
+export interface TargetStat {
+stat: number;
+n: number;
+se: number;
+tol: number;
+checked: boolean;
+}
+
+export interface OverLimitTarget {
+upTo: number;
+share: TargetStat;
+ratio: TargetStat;
+}
+
+export interface RecordTargets {
+// every key it has today, then:
+overLimit: OverLimitTarget[];
+}</code></pre>
+    <dl>
+      <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+      <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
+      <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
+      <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
+      <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
+    </dl>
+    <ul>
+      <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+      <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+      <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
+      <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
+      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
+      <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
+      <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
+      <li>It is true only when the ordinance allows a project both.</li>
+      <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
+      <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+      <li>The fixture build writes a fixed model labelled as the fixture's.</li>
+      <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-room">
+      <h3>The room</h3>
+      <p><code>pipeline/enrichment/bonus-law.json</code> holds the two tables of the Controller's 2026 review, page 11: each prototype's stories and homes under the base programme and under the State Density Bonus programme.</p>
+      <table id="tbl-room">
+        <caption>The Controller's base and density-bonus prototypes</caption>
+        <thead>
+          <tr><th scope="col">Prototype</th><th scope="col">Base</th><th scope="col">With the bonus</th><th scope="col">Room</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>5 stories, 45 homes</td><td>7 stories, 60 homes</td><td>0.333333</td></tr>
+          <tr><th scope="row">B</th><td>8 stories, 130 homes</td><td>11 stories, 172 homes</td><td>0.323077</td></tr>
+          <tr><th scope="row">C</th><td>13 stories, 227 homes</td><td>18 stories, 301 homes</td><td>0.325991</td></tr>
+          <tr><th scope="row">D</th><td>24 stories, 341 homes</td><td>32 stories, 452 homes</td><td>0.325513</td></tr>
+          <tr><th scope="row">E</th><td>4 stories, 13 homes</td><td>6 stories, 20 homes</td><td>0.538462</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>The market room of a prototype is its bonus homes over its base homes, less 1, to six decimals.</li>
+        <li>The file cites the report's URL, page and the day it was read. The provenance is tier 1.</li>
+        <li>The affordable room: the unit reads the state density bonus statute's general share for a project whose homes are all affordable, and writes it with the section and its effective date. Where that share is above a prototype's market room, it is that prototype's affordable room.</li>
+        <li>If the statute cannot be read at the source, the affordable room equals the market room and its provenance says so at tier 4.</li>
+        <li>The statute's rule of no limit on homes near major transit is not written: the room has no place for a location.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-stacks">
+      <h3>The Local Program</h3>
+      <ul>
+        <li>The unit reads the Family Zoning Plan's Local Program in the Planning Code and writes into <code>bonus-law.json</code> whether a project may use both it and the state density bonus, with the section and a quote.</li>
+        <li><code>localProgramStacks</code> is false when the ordinance bars the bonus on a Local Program project or makes the two alternatives, at tier 1.</li>
+        <li>It is true when the ordinance allows a project both, at tier 1.</li>
+        <li>The report counts the Local Program lots where the bonus on the base limit would allow more homes than the Local Program's envelope holds.</li>
+        <li>If the ordinance cannot be read at the source it is false at tier 3, citing <code>docs/superpowers/research/2026-10-16-fzp-calibration-literature.md</code>, which records the Local Program as an alternative to the state density bonus, not both.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-takeup">
+      <h3>The take-up</h3>
+      <ul>
+        <li>The records are the choice fit's records before it drops any: histories first recorded in the latest ten record years to the dataset date, not before 2015, with proposed stories and base stories at filing of at least 1, on their largest parcel's panel row.</li>
+        <li>A record is over its limit when its proposed stories exceed its base stories at filing. This is the measure the engine's limit uses, feet divided by ten, so the same bias sits on both sides.</li>
+        <li>The take-up counts every record over its limit, whatever programme allowed it.</li>
+        <li>A record's size is the most homes among its panel options at or below its base stories, after its base cap: the quantity the engine calls the base.</li>
+        <li>The starting band edges on that size are 9, 49 and 999999, a tier 4 choice.</li>
+        <li>A record counts toward a band only when its lot has a panel option above its base stories that holds more homes than the lot had: the lots on which a start can take the bonus.</li>
+        <li>A band's share is its over-limit records over those records.</li>
+        <li>A band with fewer records than the fits' shared minimum merges into the band below; the first into the one above.</li>
+        <li>The cohort is the record's start cohort. With fewer affordable records than the minimum in total, the affordable cohort takes the market's bands and shares, and its provenance says so.</li>
+        <li>The provenance is tier 0, with each band's counts. It cites, as a cross-check at tier 3, the research note's figure that more than half of projects of ten or more homes used a density bonus from 2018 to 2021.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-targets">
+      <h3>Record targets</h3>
+      <ul>
+        <li>The targets gain <code>overLimit</code>, one entry per limit bucket.</li>
+        <li>Its <code>share</code> is the share of the bucket's records built over their limit, among the records that count toward the take-up, with a binomial standard error and a tolerance of two standard errors.</li>
+        <li>Its <code>ratio</code> is the median of proposed stories over base stories among the bucket's over-limit records, with the tolerance the other medians use: 1.25 times the interquartile range over 1.35 times the root of the count, doubled.</li>
+        <li>Each is checked only where its count is at least 30.</li>
+        <li>The existing targets on all records and on in-limit records keep their definitions.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-fixture">
+      <h3>The fixture, the report and the invariant</h3>
+      <ul>
+        <li>The fixture build writes the room from the same file, <code>localProgramStacks</code> from the same file, and a take-up of 0 in one band for both cohorts, labelled the fixture's, so the fixture's forecasts are what they were.</li>
+        <li><code>bonusReport</code> gives the calibration report a section "Building over the limit": the room, the Local Program finding with its quote, the bands with counts and shares by cohort, and the share over the limit by five-year band of first recorded day.</li>
+        <li><code>bonusProblems</code> checks B1's ranges and that a live build's take-up has at least one band above 0.</li>
+        <li><code>fitBonus(undefined, …)</code> returns undefined.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li>New: <code>pipeline/enrichment/bonus-law.json</code> and <code>bonus-law-schema.ts</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/bonus.ts</code>, with its fit, its report hook and its problems hook, and its test.</li>
+      <li><code>pipeline/lib/building-records.ts</code> for the two new targets.</li>
+      <li>Generated: <code>fixture-0</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>The room: the five values of the table from the file; a file with bonus homes below base homes fails its schema.</li>
+      <li>The affordable room: a statute share of 0.8 gives 0.8 for every prototype; with none read it equals the market room at tier 4.</li>
+      <li><code>localProgramStacks</code>: false from a file that says alternatives, true from one that says both, false at tier 3 from a file with no finding.</li>
+      <li>The take-up: ten records in a band, three over their limit, give 0.3; a record at exactly its limit is not over.</li>
+      <li>Merging: a band under the minimum joins the band below; the first joins the one above.</li>
+      <li>The affordable cohort takes the market's when it has too few records, and its own when it has enough.</li>
+      <li>The window: a record first recorded eleven years before the dataset date is left out.</li>
+      <li>The targets: a bucket of 40 counted records with 16 over has share 0.4 and a tolerance of twice the binomial error; its ratio is the median of those 16 records' ratios and is not checked, having 16; a bucket of 20 has an unchecked share.</li>
+      <li>A record on a lot with no option above its limit counts toward no band and no share.</li>
+      <li>The fixture's model has take-up 0 and parses.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>The limit in force when a record filed.</li>
+      <li>Height in feet. Records give stories.</li>
+      <li>A take-up that depends on cost, on the outlook or on the lot's zoning.</li>
+      <li>A room that depends on distance to transit.</li>
+      <li>Resizes and re-filed projects: <code>refile-links</code>.</li>
+    </ul>
+  </section>
+</article>

@@ -1,0 +1,314 @@
+<article>
+  <header>
+    <h1>Funding on real dates</h1>
+    <p>Baseline money arrives when its source makes it available, recorded money on hand counts, each source says why it ends when it does, and a game money policy starts when it realistically could.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>Without funding dates every source starts on the dataset date, a year's money arrives on that day and on each anniversary of it, bond proceeds issued and not yet spent are left out, and a game policy pays from the month after today.</p>
+    <ul>
+      <li>Give each baseline source its arrival date in the year, its recorded money on hand, and the basis of its end.</li>
+      <li>Give each game preset the earliest it could start, from how past measures ran.</li>
+      <li>Start a game's money policy in that month.</li>
+    </ul>
+    <p>The inflow rule itself, and the readers of this unit's data, are in place from <code>contracts</code>. This unit supplies the data and the game's use of it.</p>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: F2.</li>
+      <li>Builds against the contracts of: F1.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">F2</th><td><code>funding-dates</code></td><td>Model commitment</td><td>Arrival dates, opening amounts and each preset's earliest start.</td><td><a href="#sec-if-f2">F2</a></td></tr>
+        <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, the lapsing federal ceiling, expiry and the City ceiling.</td><td><a href="#sec-if-f1">F1</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-f2">
+    <h3>F2 Funding dates</h3>
+    <pre><code data-lang="ts">// pipeline/enrichment/funding-dates-schema.ts
+export interface SourceCite {
+label: string;
+url: string;
+page: string;
+retrieved: string;
+}
+
+export interface SourceDates {
+arrives: { month: number; day: number; cite: SourceCite };
+opening: { dollars: number; method: string; tier: 0 | 1 | 2; cite: SourceCite } | null;
+ends: { basis: 'date' | 'total' | 'none'; cite: SourceCite };
+}
+
+export interface FundingDatesFile {
+sources: Record&lt;string, SourceDates&gt;;
+}
+
+// pipeline/lib/fzp-cal/funding-dates.ts
+export function fundingDatesOf(raw: unknown): Record&lt;string, SourceDates&gt;;
+
+// pipeline/lib/fzp-cal/funding.ts
+export function boundInflows(
+bound: Bound,
+dollarsPerYear: number,
+asOf: Day,
+arrives: { month: number; day: number },
+opening: number
+): Inflow[];
+
+// src/lib/sim-page/funding-sources.ts
+export interface EarliestStart {
+after: 'election' | 'city-budget' | 'state-budget' | 'federal-year' | 'now';
+lagMonths: number;
+provenance: Provenance;
+}
+
+export const EARLIEST: Record&lt;string, EarliestStart&gt;;
+export const ELECTION_DAYS: Sourced&lt;Day[]&gt;;
+
+// src/lib/sim-page/funding-presets.ts
+export interface FundingPreset {
+// every field it has today, then:
+earliest: EarliestStart;
+}
+
+export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths: number): number;</code></pre>
+    <dl>
+      <dt><code>arrives</code></dt><dd>The date in each year the source's money becomes available.</dd>
+      <dt><code>opening</code></dt><dd>Money on hand on the dataset date that a City record gives. Null means none.</dd>
+      <dt><code>ends</code></dt><dd>Why the source's bound is what it is: a date in its law, a finite total, or no end in its law, each with the cite that says so.</dd>
+      <dt><code>EARLIEST</code></dt><dd>By preset id. A preset with no entry starts at once.</dd>
+      <dt><code>ELECTION_DAYS</code></dt><dd>The scheduled statewide election days through 2040, ascending, with the law that sets them.</dd>
+      <dt><code>after</code></dt><dd>What must happen first: the next election that could carry the measure, the next budget of that government, the next federal fiscal year, or nothing.</dd>
+      <dt><code>lagMonths</code></dt><dd>Months from that event to first money, from past measures of the kind.</dd>
+    </dl>
+    <ul>
+      <li><code>fundingDatesOf(undefined)</code> returns no entry. A source with no entry arrives on the dataset date's month and day and has no opening amount.</li>
+      <li>A yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date. A finite total is paid on the same dates.</li>
+      <li>An opening amount is one inflow on the dataset date. It is money already issued, so it does not reduce a finite total.</li>
+      <li>Only an amount a City record gives is an opening amount. No source's opening is estimated.</li>
+      <li>Every live source has an entry, and its <code>ends</code> agrees with the bound the funding data gives it. The pipeline fails when one is missing or disagrees.</li>
+      <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
+      <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
+      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
+      <li>The game adds a money policy with its span starting in <code>presetStartMonth</code>. The money inside it is dated from that month by the existing rule.</li>
+      <li>Adding a preset by hand on the page keeps the month the player chose.</li>
+    </ul>
+  </section>
+  <section id="sec-if-f1">
+    <h3>F1 Money-limited funding</h3>
+    <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface Pool {
+id: string;
+kind: PoolKind;
+label: string;
+inflows: Inflow[];
+debt: { rate: number; termYears: number } | null;
+leverage: number;
+lapse?: 'yearly';
+}
+
+export interface FundingRecord {
+federalHomesPerYear: number;
+federalHomesThreeYearRange: [number, number];
+waitingHomes: { homes: number; projects: number; asOf: string }[];
+provenance: Provenance[];
+}
+
+export interface FundingCheck {
+impliedHomesPerYear: number;
+observedHomesPerYear: number;
+record?: FundingRecord;
+provenance: Provenance;
+}
+
+// src/lib/sim/finance/instruments.ts
+export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
+export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
+
+// src/lib/sim/world/score/types.ts
+export interface MoneyLapse {
+lapsed: number[];
+}
+
+// pipeline/lib/fzp-cal/ctcac.ts
+export function fundingRecord(input: CalInput): FundingRecord | undefined;
+
+// scripts/lib/funding-checks.ts
+export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
+    <dl>
+      <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
+      <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
+      <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
+      <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+      <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
+    </dl>
+    <ul>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
+      <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>Only the baseline federal pool lapses.</li>
+      <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
+      <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
+      <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
+      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+      <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
+      <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
+      <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
+      <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
+      <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-arrives">
+      <h3>Arrival dates</h3>
+      <ul>
+        <li><code>pipeline/enrichment/funding-dates.json</code> has one entry for every source of the funding data, by source id.</li>
+        <li>A source appropriated in a government's budget arrives on the first day of that government's fiscal year: 1 July for the City and the state, 1 October for the federal government. The cite is the law that sets the fiscal year.</li>
+        <li>The City debt source arrives on 1 July, citing the City's budget calendar: bond sales have no fixed day, and its money is spent through the budget.</li>
+        <li>Where a source's own record gives another date, that date and its cite are used.</li>
+        <li>A lapsing pool lapses on its arrival dates, by F1.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-opening">
+      <h3>Money on hand</h3>
+      <ul>
+        <li>The City debt source's opening amount is the housing bonds' proceeds issued and not yet spent or committed, from the City's general obligation bond summary the funding data already cites, with the rows used and the record's tier.</li>
+        <li>If that summary does not give issued and unspent amounts, the City debt source has no opening amount and the report says the record was not found.</li>
+        <li>Every other source's <code>opening</code> is null.</li>
+        <li>A source with no opening amount has no money before its first arrival date.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-ends">
+      <h3>Why each source ends when it does</h3>
+      <ul>
+        <li>Each entry's <code>ends</code> states the basis of the source's bound: <code>date</code> with the law that sets the date, <code>total</code> with the record that gives what is left, or <code>none</code> with the measure or code section showing no sunset.</li>
+        <li>For a source that ends, the cite is the one its bound already carries in the funding data.</li>
+        <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
+        <li><code>fundingDatesProblems</code> returns a sentence for a source of the live funding data with no entry, and for an entry whose <code>ends.basis</code> disagrees with the kind of bound the funding data gives that source.</li>
+        <li>This unit changes no source's bound. A bound it finds wrong against the law is reported with the cite, for a ruling.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-presets">
+      <h3>The earliest a preset could start</h3>
+      <table id="tbl-earliest">
+        <caption>Each game preset's earliest start</caption>
+        <thead>
+          <tr><th scope="col">Preset</th><th scope="col">After</th><th scope="col">Lag</th><th scope="col">Source of the lag</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Housing bond</th><td>election</td><td>Months from election day to the first bond sale.</td><td>The median over the 2015, 2019 and 2024 housing bonds, from the bond summary.</td></tr>
+          <tr><th scope="row">General revenue</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
+          <tr><th scope="row">Revolving fund</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
+          <tr><th scope="row">Federal support</th><td>federal-year</td><td>0</td><td>The appropriation is the fiscal year's.</td></tr>
+          <tr><th scope="row">State money doubled</th><td>state-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
+          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's own public bank plan if it gives one; else 36, tier 4, labelled invented.</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><code>EARLIEST</code> in <code>src/lib/sim-page/funding-sources.ts</code> holds those six entries, each lag with its provenance.</li>
+        <li>If the bond summary does not give the three sale dates, the housing bond's lag is 12, tier 4, labelled invented.</li>
+        <li><code>ELECTION_DAYS</code> holds the scheduled statewide election days from the dataset year through 2040, read from the Elections Code sections that set them and cited. The unit reads the code; it does not compute a day from a rule of its own.</li>
+        <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it.</li>
+        <li>Every preset with no entry, the free measures included, starts at once.</li>
+        <li><code>presetStartMonth</code> is in place from <code>contracts</code> and reads these two values.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-game">
+      <h3>The game</h3>
+      <ul>
+        <li>When a round offers a money policy, its span starts on the first day of <code>presetStartMonth</code> and has no end. The money inside it is dated from that day by the existing rule for a moved measure.</li>
+        <li>A policy already in a saved game keeps the span it has.</li>
+        <li>The reach check and every script that builds the catalogue's documents get the same start, because they build them with the game's own function.</li>
+        <li>On the page, adding a preset by hand starts it in the month the player is at, as today. The add menu shows each preset's earliest month as one short line, "Earliest: Jul 2028".</li>
+        <li>In a game's rounds a fixed money policy's bar starts at its month; nothing else about its row changes.</li>
+        <li>Zoning and permitting policies still start in month 1.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-report">
+      <h3>The report</h3>
+      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, and the first two years of inflows by month.</p>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li>New: <code>pipeline/enrichment/funding-dates.json</code>. Its schema file exists from <code>contracts</code> with the types; this unit adds the validation.</li>
+      <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
+      <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>).</li>
+      <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>
+      <li>Generated: <code>fixture-0</code> and the goldens.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>The file: every source of the live funding data has an entry; a month of 13, a negative opening and an opening without a cite each fail the schema.</li>
+      <li><code>fundingDatesProblems</code>: a source with no entry, and an entry saying <code>none</code> for a source whose bound is a total, each give a sentence.</li>
+      <li>With the file, a City source of the fixture first arrives on 2027-07-01 for a dataset date of 2026-11-27 and has no inflow before it; the City debt source has its opening inflow on the dataset date.</li>
+      <li>With the shipped <code>EARLIEST</code> and election list and a dataset date of 2026-11-27: general revenue starts in the month holding 2027-07-01, federal support in the month holding 2027-10-01, and the housing bond in the month holding its election day plus its lag.</li>
+      <li>The game: a round's money policy has its span starting in that month and its money dated from it; a saved policy keeps its span; zoning and permitting start in month 1.</li>
+      <li>The fixture: the game's fixture journeys still pass at their fixture amount, or the unit reports which need <code>closing</code>'s attention.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>An estimated opening amount for a source with no record of one.</li>
+      <li>Changing any source's bound.</li>
+      <li>Start dates for zoning and permitting policies.</li>
+      <li>The player setting a fixed money policy's start or end in a game's rounds.</li>
+      <li>Unpassed bonds in current law.</li>
+      <li>Funding amounts that change with prices.</li>
+      <li>Award rounds within a year.</li>
+    </ul>
+  </section>
+</article>

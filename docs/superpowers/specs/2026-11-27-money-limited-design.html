@@ -1,0 +1,292 @@
+<article>
+  <header>
+    <h1>Money-limited affordable production</h1>
+    <p>Funded affordable homes are limited by money, as real ones are: City money fills the gap last, federal credits are capped and lapse, grants are required, and a waiting application expires.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>Under the award rule in <code>main</code>, money hardly ever binds. Affordable output is set by start odds and by how much of the gap a bundle covers, not by how much is in the pools, and City money is a fixed proportional share. Doubling state money changes nothing, and upzoning adds funded homes with no added money.</p>
+    <ul>
+      <li>Make the City's pools one pot that pays the gap left after every other source.</li>
+      <li>Require grants and let loans and guarantees be optional.</li>
+      <li>Set the federal level from the per-record awards and let unspent federal money lapse.</li>
+      <li>Expire an application that has waited 24 months.</li>
+      <li>Cap what the City pays per home.</li>
+      <li>Check the result against records.</li>
+    </ul>
+    <p>Every rule is in the world engine only. The game's tuning is not touched here: <code>closing</code> retunes it to the model.</p>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: F1.</li>
+      <li>Builds against the contracts of: no other row.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, the lapsing federal ceiling, expiry and the City ceiling.</td><td><a href="#sec-if-f1">F1</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-f1">
+    <h3>F1 Money-limited funding</h3>
+    <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface Pool {
+id: string;
+kind: PoolKind;
+label: string;
+inflows: Inflow[];
+debt: { rate: number; termYears: number } | null;
+leverage: number;
+lapse?: 'yearly';
+}
+
+export interface FundingRecord {
+federalHomesPerYear: number;
+federalHomesThreeYearRange: [number, number];
+waitingHomes: { homes: number; projects: number; asOf: string }[];
+provenance: Provenance[];
+}
+
+export interface FundingCheck {
+impliedHomesPerYear: number;
+observedHomesPerYear: number;
+record?: FundingRecord;
+provenance: Provenance;
+}
+
+// src/lib/sim/finance/instruments.ts
+export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
+export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
+
+// src/lib/sim/world/score/types.ts
+export interface MoneyLapse {
+lapsed: number[];
+}
+
+// pipeline/lib/fzp-cal/ctcac.ts
+export function fundingRecord(input: CalInput): FundingRecord | undefined;
+
+// scripts/lib/funding-checks.ts
+export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
+    <dl>
+      <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
+      <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
+      <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
+      <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+      <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
+    </dl>
+    <ul>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
+      <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>Only the baseline federal pool lapses.</li>
+      <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
+      <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
+      <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
+      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+      <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
+      <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
+      <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
+      <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
+      <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-p1">
+      <h3>P1. City money fills the gap last</h3>
+      <ul>
+        <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay exactly the gap: the uncovered cost less federal grants, state grants and the value of City loans, never below 0, never above <code>CITY_GAP_CEILING</code>.</li>
+        <li>The City tier is every grant programme on a pool of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> or <code>dedicatedTax</code>.</li>
+        <li>Each City pool's share is its weight in splitting the gap. Leaving a short City pool out scales the others up, so any subset of City pools that can pay the whole gap settles the award.</li>
+        <li>A City tier short of the gap scales up as well as down. Reason: the City sizes its loan to the gap left after every other source; a fixed share made each added City pool a co-requirement of every project.</li>
+        <li>The price depends on the set of programmes, never on a balance, so pricing stays pure and its cache stands.</li>
+        <li>Share-fill applies wherever City grants sit in a bundle, which today is affordable bundles.</li>
+        <li>The gap is computed with federal and state grants at their full shares, whether or not their pools are short.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-p2">
+      <h3>P2. Grants are required; loans and guarantees are optional</h3>
+      <ul>
+        <li>A short pool whose programmes in the bundle include a grant keeps the application waiting.</li>
+        <li>A short pool whose programmes in the bundle are all loans or guarantees is dropped, and the award goes ahead without it.</li>
+        <li>The baseline federal credits pool and the state pool are never dropped and the City never stands in for them. Reason: the 5,835 credit-financed homes of 2018 to 2025 match the 5,702 homes completed in fully affordable projects, so a project without credits does not close.</li>
+        <li>The federal-support preset's pool is a grant that pays the City's part of a home. It takes the City grant test: dropped when short, with the City paying if it can.</li>
+        <li>The award test and the award set agree in every case; the existing check that they do stays.</li>
+        <li>The finite start odds at full coverage stay as they are.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-p3">
+      <h3>P3. The federal level and its lapse</h3>
+      <ul>
+        <li>The level is the per-record mean of San Francisco's new-construction tax-credit awards, 2018 to 2025, in low-income units: 46 awards, 5,835 homes, 729 a year, at the federal amount per home the data already holds.</li>
+        <li>The pipeline derives it from the awards workbook, a pinned source in the lock, through a committed transcription of the San Francisco sheet. If the fetched workbook differs from the transcription the build fails.</li>
+        <li>The funding data's award rows come from the transcription.</li>
+        <li>The funding schema's check on the federal level compares it with the mean, not the best year.</li>
+        <li>The baseline federal pool has <code>lapse: 'yearly'</code>. On each arrival date of its yearly inflow, money of that pool that is neither spent nor committed is lost, before the day's arrival is added.</li>
+        <li>An opening amount is not an arrival, and no lapse falls on the dataset date.</li>
+        <li>Money released back to the pool lapses at the next arrival date like any other balance.</li>
+        <li>A lapse is a ledger event with its dollars. The pool's ledger identity gains a term for lapsed dollars, and the money results gain the <code>lapsed</code> series, shown as its own row.</li>
+        <li>A lapsing pool that is switched off or scaled to 0 still lapses what it holds on each arrival date its inflow would have had.</li>
+        <li>The state pool does not lapse: no record splits state money by project.</li>
+        <li>A pool a policy adds never lapses.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-p4">
+      <h3>P4. Expiry</h3>
+      <ul>
+        <li>An application's clock starts on the day it applied. A re-make that keeps its place does not reset it.</li>
+        <li>At the first month start on or after <code>WAIT_EXPIRY_MONTHS</code> model months of waiting, the application lapses with its own reason, and its spell restarts on the same draws, behind earlier applications.</li>
+        <li>An application that expires and applies again has a fresh clock.</li>
+        <li>No money is committed while an application waits, so no ledger identity changes.</li>
+        <li>With federal credits withdrawn every affordable application waits and cycles; the line stays bounded and no row is older than the expiry at a month's end.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-p6">
+      <h3>P6. The City's ceiling</h3>
+      <ul>
+        <li><code>CITY_GAP_CEILING</code> is 490,000 a home, the top of the City's own tier estimates, at tier 1.</li>
+        <li>It binds only when federal or state money shrinks. A bundle it caps leaves part of the cost uncovered, and that application waits as any uncovered one does.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-checks">
+      <h3>Record checks</h3>
+      <p><code>fundingCheckLines</code> in <code>scripts/lib/funding-checks.ts</code> returns these lines for the record check, from a current-law run.</p>
+      <table id="tbl-checks">
+        <caption>Funding lines of the record check</caption>
+        <thead>
+          <tr><th scope="col">Line</th><th scope="col">Model output</th><th scope="col">Record</th><th scope="col">Tolerance and its basis</th><th scope="col">Gate</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Federal-backed homes</th><td>Homes in awards holding the baseline federal programme, mean of the first three whole calendar years.</td><td>729 a year, tier 0.</td><td>Inside the record's own range of three-year means.</td><td>Yes</td></tr>
+          <tr><th scope="row">Longest wait</th><td>Months from applying to award, the largest in the same years.</td><td>24 months to secure financing, tier 1.</td><td>At most 25: the month in which the clock ends.</td><td>Yes</td></tr>
+          <tr><th scope="row">Mean wait</th><td>The mean of the same.</td><td>17 months after a failed first application, tier 3.</td><td>Printed beside it; literature sets no band.</td><td>No</td></tr>
+          <tr><th scope="row">Homes waiting</th><td>Homes waiting for money plus affordable homes awarded and not yet in construction, at the third December.</td><td>Each entry of <code>waitingHomes</code>: 3,883 in 26 developments on 2023-09-30; 12,600 in 59 projects in December 2025.</td><td>Warns outside half to double the first, a tier 4 convention; the second is printed.</td><td>No</td></tr>
+          <tr><th scope="row">Pools in awards</th><td>Share of awarded affordable homes whose programmes include each pool.</td><td>Credit-financed homes over fully affordable completions, 1.02, tier 2.</td><td>Printed.</td><td>No</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>The window is the first three whole calendar years after the dataset date, while current law still holds today's mix of money.</li>
+        <li>The December 2025 count's source and page are read and cited by this unit. If they cannot be read at the source, that entry is left out and the report says so.</li>
+        <li>On a dataset without the record fields <code>fundingCheckLines</code> returns one report line saying the record is absent, and the check's exit code is its other lines'.</li>
+        <li>The fixture build writes a fixed record labelled the fixture's, and on it every funding line is a report line.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-copy">
+      <h3>Words on the page</h3>
+      <ul>
+        <li>A preset's description says what the preset is and nothing about its effect. A City preset's reads as money toward the City's part of each home.</li>
+        <li>The state-double preset's description is "Twice today's state money for ten years."</li>
+        <li>The money results show lapsed dollars as one row, named "Lapsed", only when above 0.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-expiry-measure">
+      <h3>The expiry measurement</h3>
+      <ul>
+        <li><code>npx tsx scripts/expiry-measure.ts &lt;datasetDir&gt;</code> runs current law twice, with <code>WAIT_EXPIRY_MONTHS</code> as sourced and with expiry off, and prints both: affordable completions a year, the peak homes waiting, the longest wait and the count of expiries.</li>
+        <li>Expiry off is an option of the funding system's context that only this script sets.</li>
+        <li>It is a report. Nothing gates on it.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-monotone">
+      <h3>The monotone report</h3>
+      <ul>
+        <li><code>scripts/money-monotone.ts</code> stays a report with its tolerance of 5 homes.</li>
+        <li>Each drop it lists becomes a flag of the effect audit.</li>
+        <li>It is never a gate of its own.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/sim/finance/instruments.ts</code> (share-fill, the ceiling) and its tests.</li>
+      <li><code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code>: the award rule, the pools' lapse, expiry, closing, the ledger.</li>
+      <li><code>src/lib/sim/world/rules/funding.ts</code> where the award test lives; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code> for <code>lapsed</code>.</li>
+      <li>New: <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>scripts/expiry-measure.ts</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/ctcac.ts</code>; the workbook's entry in <code>pipeline/sources.lock.json</code>.</li>
+      <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook.</li>
+      <li><code>scripts/lib/funding-checks.ts</code> and its spec.</li>
+      <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row).</li>
+      <li>Generated: <code>fixture-0</code>, the finance golden and the funded-events golden.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Share-fill: a City tier short of the gap is scaled up to exactly the gap; one above it is scaled down; the ceiling caps it.</li>
+      <li>An added City grant pool never turns an award into a wait, as a property over random bundles.</li>
+      <li>The award split: a short loan pool is dropped and the award goes ahead; a short grant pool keeps the application waiting; short federal credits are never dropped; a short federal-support pool is dropped and the City pays.</li>
+      <li>The grouped line equals the direct scan under the new rule.</li>
+      <li>The lapse: unspent, uncommitted federal money on an arrival date is lost and booked; committed money is not; an opening amount does not lapse on the dataset date; released money lapses at the next arrival; a pool switched off still lapses; the ledger identity holds after every event.</li>
+      <li>The expiry measurement prints both runs, and with expiry off no row expires.</li>
+      <li>A world cloned or resumed in mid-run keeps its lapsed column, and a pool id it has not seen starts at 0.</li>
+      <li>Expiry: a row waiting 24 months lapses at the next month start and re-applies behind the line; a re-make does not reset the clock; with credits withdrawn the line stays bounded.</li>
+      <li>The federal record: 46 rows, 5,835 homes, 729 a year, and the three-year range, from the transcription; a changed workbook fails the build.</li>
+      <li>The check lines on a synthetic run: inside and outside each gate.</li>
+      <li>A dataset without the new fields loads and runs as before.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Serving state and federal awards only at their round dates.</li>
+      <li>The two-stage award, with City money first and a start deadline.</li>
+      <li>The cost each added public source adds.</li>
+      <li>A state lapse.</li>
+      <li>A rule that the public bank lends only in line order.</li>
+      <li>Unpassed bonds in current law.</li>
+      <li>Arrival dates and opening amounts: <code>funding-dates</code>.</li>
+      <li>Retuning the game: <code>closing</code>.</li>
+    </ul>
+  </section>
+</article>

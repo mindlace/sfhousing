@@ -1,0 +1,410 @@
+<article>
+  <header>
+    <h1>The Outlook on the page</h1>
+    <p>One fixed row on the timeline says which future of costs and values the forecast runs on, shows each change with its sources, and lets it be chosen where the game allows.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <ul>
+      <li>Parse, reconcile and store the world setting with the document.</li>
+      <li>Send it to the worker with every policy message.</li>
+      <li>Show the Outlook row and its details; let it be chosen and edited in the open game.</li>
+      <li>Explain it in About, with its sources credited.</li>
+    </ul>
+    <p>The outlook is a setting of the world. It is never a row among the policies, and it is never counted as what a policy added.</p>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: U1.</li>
+      <li>Builds against the contracts of: K2, K3.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">U1</th><td><code>outlook-ui</code></td><td>Decomposition choice</td><td>The Outlook row and its details on the timeline.</td><td><a href="#sec-if-u1">U1</a></td></tr>
+        <tr><th scope="row">K2</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Named outlooks in the dataset and the world setting that picks one.</td><td><a href="#sec-if-k2">K2</a></td></tr>
+        <tr><th scope="row">K3</th><td><code>outlook-engine</code></td><td>Decomposition choice</td><td>Applying a world setting to the engine's input and the worker's messages.</td><td><a href="#sec-if-k3">K3</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-u1">
+    <h3>U1 The Outlook on the page</h3>
+    <pre><code data-lang="ts">// src/lib/timeline/outlook-view.ts
+export interface OutlookLine {
+what: string;
+label: string;
+from: Day;
+text: string;
+size: Provenance | null;
+date: Provenance | null;
+}
+
+export interface OutlookView {
+id: string;
+label: string;
+line: string;
+lines: OutlookLine[];
+fade: string | null;
+choices: { id: string; label: string }[];
+editable: boolean;
+}
+
+export function outlookViewOf(
+cal: Calibration,
+asOf: Day,
+world: WorldSetting | undefined,
+editable: boolean
+): OutlookView;</code></pre>
+    <dl>
+      <dt><code>text</code></dt><dd>The change in words, for example "Materials 6% lower from Jan 2028".</dd>
+      <dt><code>size</code>, <code>date</code></dt><dd>Null on a custom change, which reads "custom, not sourced".</dd>
+      <dt><code>fade</code></dt><dd>The sentence on today's slowdown for an outlook with no residual change; null otherwise.</dd>
+      <dt><code>choices</code></dt><dd>The named outlooks, then "Custom" when <code>editable</code>.</dd>
+    </dl>
+    <ul>
+      <li>The timeline shows one fixed row, "Outlook", above the kinds, in the world colour, with a mark at each change day.</li>
+      <li>Its bar reads the outlook's label. Selecting it shows the lines, each with its two sources on demand.</li>
+      <li>A change's month is the calendar month of its <code>from</code> day.</li>
+      <li><code>fade</code> reads "Today's slowdown is held" at a persistence of 1 and "Today's slowdown ends after a year" at 0. Otherwise it reads "Today's slowdown halves about every N years", N being the whole number nearest log 0.5 over log persistence and at least 1, written "every year" when N is 1.</li>
+      <li><code>editable</code> is true on the simulation in the open game, in a finished game and with no game. It is false in a game's rounds and on a published policy's page.</li>
+      <li>Choosing an outlook or editing a custom change is one undoable edit that sends the document's <code>world</code> with the next policy message.</li>
+      <li>A document whose setting was reconciled shows one notice naming what was dropped.</li>
+      <li>About gains a section on costs and values over time: the parts, their shares, the outlooks and their sources.</li>
+      <li>Every control is at least 24 pixels and passes the page's accessibility check.</li>
+    </ul>
+  </section>
+  <section id="sec-if-k2">
+    <h3>K2 Outlooks and the world setting</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface OutlookChange {
+what: string;
+from: Day;
+to: number;
+size: Provenance;
+date: Provenance;
+}
+
+export interface Outlook {
+id: string;
+label: string;
+line: string;
+changes: OutlookChange[];
+}
+
+export interface OutlookSet {
+default: string;
+outlooks: Outlook[];
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+outlooks?: OutlookSet;
+}
+
+// pipeline/lib/fzp-cal/outlooks.ts
+export function buildOutlooks(
+raw: unknown,
+ctx: { asOf: Day; parts: CostParts; fixture: boolean }
+): OutlookSet;
+
+// src/lib/timeline/world-setting.ts
+export type CustomChange = { what: string; from: Day; to: number };
+
+export type WorldSetting =
+| { kind: 'named'; outlook: string }
+| { kind: 'custom'; changes: CustomChange[] };
+
+export function parseWorldSetting(v: unknown, path: string): WorldSetting;
+export function reconcileWorldSetting(
+w: WorldSetting | undefined,
+cal: Calibration,
+asOf: Day
+): { world: WorldSetting | undefined; dropped: string[] };
+
+// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+schema: 4;
+kind: 'sim';
+datasetVersion: string;
+title?: string;
+world?: WorldSetting;
+policy: SimPolicy4;
+}</code></pre>
+    <dl>
+      <dt><code>what</code></dt><dd>A cost part's id, <code>value</code> for home value, or <code>residual</code> for the start-odds residual.</dd>
+      <dt><code>to</code></dt><dd>The multiple in force from <code>from</code> on: of the dataset-date level for a part or <code>value</code>, and of today's residual for <code>residual</code>.</dd>
+      <dt><code>size</code>, <code>date</code></dt><dd>The source of the amount and the source of the day. An owner's assumption is tier 4 and its label says "owner's assumption".</dd>
+      <dt><code>line</code></dt><dd>One sentence shown on demand.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/outlooks.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>dropped</code></dt><dd>What reconciling removed, for the page's notice.</dd>
+    </dl>
+    <ul>
+      <li>A part's or the value's multiple is from 0.25 to 4. A residual's is from 0 to 2.</li>
+      <li><code>from</code> is the first day of a model month after the dataset date. Reconciling snaps it as it snaps a span.</li>
+      <li>An outlook has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
+      <li>The latest change of a <code>what</code> at or before a day is in force. Before its first change a part and the value are at 1.</li>
+      <li>A named outlook's <code>size</code> is tier 3 or better for every part and value change.</li>
+      <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after that date.</li>
+      <li>A yearly rate is written as one change every 48 model months, the first on month 25's first day, each at the path's value 24 months after its own day.</li>
+      <li>The set holds an outlook with id <code>today-holds</code>: no part or value change, and one <code>residual</code> change to 1 in month 1, which holds today's residual for the whole window.</li>
+      <li>An outlook with no <code>residual</code> change takes the fitted fade (S1). From its first <code>residual</code> change on, the stated multiples hold and the fade does not resume.</li>
+      <li>A live dataset's set also holds <code>controller-low</code>, <code>tariffs-end</code>, and <code>controller-high</code> when its chart can be read, and its default is <code>controller-low</code>.</li>
+      <li>No named outlook changes <code>labour</code>, and no outlook's id is <code>custom</code>.</li>
+      <li>An absent <code>world</code>, and a calibration with no <code>outlooks</code>, mean the default outlook, or no change when there is none. <code>buildOutlooks(undefined, …)</code> returns only <code>today-holds</code>.</li>
+      <li>Reconciling turns a named id the dataset lacks into absent, and drops a custom change whose <code>what</code> the dataset lacks.</li>
+      <li><code>parseWorldSetting</code> rejects an unknown key, as the policy parser does. The strict document parse and the lenient load both call it.</li>
+      <li>A stored document with no <code>world</code> key stays valid.</li>
+    </ul>
+  </section>
+  <section id="sec-if-k3">
+    <h3>K3 Applying a world setting</h3>
+    <pre><code data-lang="ts">// src/lib/sim/world/input/outlook.ts
+export interface ResolvedOutlook {
+id: string;
+days: Day[];
+cost: number[][];
+value: number[];
+residual: (number | null)[];
+}
+
+export function resolveOutlook(
+cal: Calibration,
+asOf: Day,
+world: WorldSetting | undefined
+): ResolvedOutlook;
+
+export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput;
+
+// src/lib/sim/world/input/build.ts
+export interface Precompute {
+// every field it has today but byStep, then:
+columns(step: number): ChoiceStepColumns;
+}
+
+// src/lib/sim/finance/prototypes.ts
+export interface Prototype {
+id: 'A' | 'B' | 'C' | 'D' | 'E';
+stories: number;
+homes: number;
+costPerHome: Dollars;
+shortfallPerHome: Dollars;
+costMultiple?: number;
+provenance: Provenance;
+}
+
+// src/lib/sim/timeline-client.ts, methods of TimelineClient
+open(
+manifest: Manifest,
+policy: SimPolicy4,
+lots: Record&lt;string, ParcelId[]&gt;,
+world?: WorldSetting
+): Rev;
+setPolicy(policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting): Rev;
+
+// src/lib/sim/timeline-protocol.ts
+export type OpenTimelineRequest = {
+type: 'openTimeline';
+rev: Rev;
+manifest: Manifest;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+months: number;
+};
+
+export type SetPolicyRequest = {
+type: 'setPolicy';
+rev: Rev;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+};</code></pre>
+    <dl>
+      <dt><code>days</code></dt><dd>The dataset date, then each distinct change day.</dd>
+      <dt><code>cost[i]</code></dt><dd>Each part's multiple in force on <code>days[i]</code>, in parts order.</dd>
+      <dt><code>residual[i]</code></dt><dd>The stated multiple of today's residual in force on <code>days[i]</code>, or null for the fitted fade (S1).</dd>
+      <dt><code>columns(step)</code></dt><dd>The per-lot choice columns of one cost step, built on the first call for that step.</dd>
+      <dt><code>costMultiple</code></dt><dd>On a prototype priced at a later step: its cost per home over the same option's cost on the dataset date. Absent means 1.</dd>
+    </dl>
+    <ul>
+      <li><code>applyOutlook</code> returns <code>base</code> itself when no part, value or residual differs from the dataset's own on any day.</li>
+      <li>Otherwise it returns a new input whose choice model has one price step per day: each anchor's cost times the share-weighted sum of its parts' multiples, its value times the value's multiple.</li>
+      <li>The step's carrying rate and its ratio above the top anchor are the dataset's.</li>
+      <li>The new input's market steps are the residual path: the stated multiples of today's level, and the fitted fade where null.</li>
+      <li>It is memoised by the base input and the canonical JSON of the resolved outlook.</li>
+      <li>The plan, the comparison and the pre-plan twin are all compiled on the applied input.</li>
+      <li>A message's <code>world</code> is the whole setting: an absent one means the dataset's default outlook, on <code>openTimeline</code> and on <code>setPolicy</code> alike.</li>
+      <li>A message whose <code>world</code> resolves differently from the one in force is an accepted edit that withdraws every month: one <code>compiled</code> and one <code>refill</code> from 0.</li>
+      <li>The client passes its <code>world</code> argument in the message, and leaves the key out when the argument is absent.</li>
+      <li>The page reconciles <code>world</code> before sending. The worker answers one that does not resolve with <code>bad-request</code> at that <code>rev</code>.</li>
+      <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
+      <li>Parking prices at the frame's cost step.</li>
+      <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-doc">
+      <h3>The document</h3>
+      <ul>
+        <li><code>parseWorldSetting</code> accepts exactly K2's two shapes, told apart by <code>kind</code>. A named setting's <code>outlook</code> is 1 to 40 lower-case letters, digits and hyphens.</li>
+        <li>A custom setting has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
+        <li>Each <code>what</code> is 1 to 24 lower-case letters and hyphens, each <code>to</code> is in K2's range for its kind, and each <code>from</code> is a whole day from 2000-01-01 to 2100-01-01.</li>
+        <li>The strict parse, the lenient load and the open of a document read <code>world</code> through it. A bad one fails as a bad field under <code>/world</code>.</li>
+        <li>The server loads a stored policy through the same lenient load, so no server file changes.</li>
+        <li>Serialising writes <code>world</code> after <code>title</code> and before <code>policy</code>, and leaves it out when absent.</li>
+        <li>A document made before this unit has no <code>world</code> and stays valid, on the page and on the server.</li>
+        <li>Publishing sends the document's <code>world</code> as it is. A published policy opens on the outlook it was published with.</li>
+        <li>The size limit counts <code>world</code>.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-reconcile">
+      <h3>Reconciling</h3>
+      <ul>
+        <li>Opening a document reconciles its setting against the dataset: a named id the dataset lacks becomes absent; a custom change whose <code>what</code> the dataset lacks is dropped; a custom day is snapped to the first day of its model month and one at or before the dataset date is dropped.</li>
+        <li>A custom setting left with no change becomes absent.</li>
+        <li>Each thing dropped is named in <code>dropped</code>, and the page shows one notice: "Outlook reset: …".</li>
+        <li>A setting already clean comes back as the same object.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-session">
+      <h3>The session</h3>
+      <ul>
+        <li>The page's store holds the document's <code>world</code>. A change to it is one step of the same undo history the policy has.</li>
+        <li>Every call of the client's <code>open</code> and <code>setPolicy</code> passes the store's <code>world</code>. An absent one sends no key, which the worker reads as the default outlook.</li>
+        <li>After a change of outlook the page is stale until the edit's <code>refill</code> arrives and the filled months reach the playhead, as after any edit.</li>
+        <li>A <code>bad-request</code> naming <code>world</code> undoes the change, as a rejected policy edit is undone.</li>
+        <li>In a game's rounds the page passes no <code>world</code>, whatever the document holds, so the rounds run on the default outlook. A document's own setting is kept and used once the game is open.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-row">
+      <h3>The row</h3>
+      <ul>
+        <li>The timeline shows one fixed row above the three kinds: label "Outlook", the world colour, a bar over the whole window whose text is the outlook's label.</li>
+        <li>A small mark sits on the bar at each change day. Marks are decoration: the details carry the same facts as text.</li>
+        <li>The row cannot be moved, switched or removed. Selecting it opens its details in the Inspector, like any fixed row.</li>
+        <li>It shows on the simulation in every state after the opening, and on a published policy's page.</li>
+        <li>Below the width where the timeline's label column collapses, it behaves as the other fixed rows do.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-details">
+      <h3>The details</h3>
+      <ul>
+        <li>The Inspector shows the outlook's <code>line</code>, then one line per change, in day order, from <code>outlookViewOf</code>.</li>
+        <li>For a part or the value, a change's text is the name, the percent against today and the month: "Materials 6% lower from Jan 2028", "Home values 7% higher from Nov 2028".</li>
+        <li>For the residual it is "Today's slowdown held" at 1, "Today's slowdown ended from Nov 2031" at 0, and "Today's slowdown at 50% from Nov 2031" between.</li>
+        <li>A change's month is the calendar month of its <code>from</code> day, in the page's short month format.</li>
+        <li>An outlook with no residual change ends with the view's <code>fade</code> sentence, by U1's rule.</li>
+        <li>Each sourced change has a "Sources" disclosure with its two provenance labels, each linked, the tier in words. An owner's assumption reads "Owner's assumption".</li>
+        <li>A custom change reads "custom, not sourced".</li>
+        <li>Percentages are whole numbers; a change under half a percent reads "unchanged".</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-choose">
+      <h3>Choosing and editing</h3>
+      <ul>
+        <li>When <code>editable</code>, the details start with a select of the named outlooks and "Custom", labelled "Outlook". The dataset's default is marked "(default)".</li>
+        <li>Choosing the default stores an absent setting. Choosing another stores its id.</li>
+        <li>Choosing "Custom" stores a custom setting that copies the changes of the outlook shown, so the editor never starts empty when the outlook had changes.</li>
+        <li>The custom editor is a list of rows: what (materials, labour, City fees, soft costs, home values, today's slowdown), month, and percent against today. Rows can be added and removed, up to the limits.</li>
+        <li>A percent field takes -75 to 300 for a part or the value and 0 to 200 for the slowdown. Out of range, the field shows its error and nothing is stored.</li>
+        <li>When not <code>editable</code>, there is no select and no editor: the details are read-only text.</li>
+        <li><code>editable</code> is true on the simulation in the open game, in a finished game and with no game. It is false in a game's rounds and on every published policy's page.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-about">
+      <h3>About and credits</h3>
+      <ul>
+        <li>About gains a section "Costs and values over time", under the assumptions: what the four parts are and their shares, that the forecast runs on one outlook, the named outlooks in a short table, and that no source gives a size for labour.</li>
+        <li>It states the limit in one sentence: home values are an input and do not respond to what gets built.</li>
+        <li>New sources are added to the attribution list: the Controller's Family Zoning Plan report, and the study the tariff size comes from.</li>
+        <li>The section's text follows the terse-copy rule and the link rule of the existing About pages.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code> and their specs.</li>
+      <li><code>src/lib/timeline/sim-doc4.ts</code>.</li>
+      <li><code>src/lib/timeline/session.svelte.ts</code>, <code>src/lib/sim-page/policy-store.svelte.ts</code>, <code>SimPage.svelte</code> (the store and the two messages).</li>
+      <li><code>src/lib/timeline/Timeline.svelte</code>, <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
+      <li><code>src/lib/about/</code> (the new section and its copy), <code>src/lib/attribution.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Parsing: both shapes; an unknown key, an unknown <code>kind</code>, a thirteenth day, two changes of one <code>what</code> on one day, changes out of order, a multiple of 5 and a slowdown of 3 each fail at their path.</li>
+      <li>A document with <code>world</code> round-trips through serialise and parse; one without it parses and serialises to the same bytes as before this unit.</li>
+      <li>Reconciling: an unknown id becomes absent with one <code>dropped</code> entry; a custom change on an unknown part is dropped; a mid-month day snaps; a clean setting is the same object.</li>
+      <li><code>outlookViewOf</code>, dataset date 2026-11-27: the default's lines; "Materials 6% lower from Jan 2028" for a materials change on 2028-01-28; "Today's slowdown halves about every 2 years" from a persistence of 0.7, "every year" from 0.5, "is held" from 1 and "ends after a year" from 0; a custom change reads "custom, not sourced".</li>
+      <li>On a published policy's page the details are read-only and show the document's outlook.</li>
+      <li>The row renders with the outlook's label and one mark per change day, and selecting it opens the details.</li>
+      <li>In a game's rounds there is no select and the messages carry no <code>world</code>; in the open game choosing an outlook sends one <code>setPolicy</code> with it, and Undo sends one without.</li>
+      <li>A <code>bad-request</code> on <code>world</code> restores the previous setting.</li>
+      <li>The custom editor: adding a row, an out-of-range percent, the limits.</li>
+      <li>The details and the editor pass the page's accessibility check; every control is at least 24 pixels; the select and each field have a visible label.</li>
+      <li>About renders the new section, and the attribution list holds the new sources.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>An outlook choice inside a game's rounds.</li>
+      <li>A chart of the outlook's paths.</li>
+      <li>Showing the outlook in the header or the goal headline.</li>
+      <li>End-to-end tests: <code>closing</code> adds them.</li>
+      <li>The opening editor and a published plan's page, which run no forecast.</li>
+    </ul>
+  </section>
+</article>

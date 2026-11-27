@@ -1,0 +1,446 @@
+<article>
+  <header>
+    <h1>Bonus projects in the world</h1>
+    <p>A start may build over its lot's limit, a project's details say how its size changed, and the record check reads all records again.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <ul>
+      <li>Draw the bonus at a start and on a funded size, and choose among the buildings the bonus allows.</li>
+      <li>Give a recorded project in flight the bonus as a resize ceiling.</li>
+      <li>Show on the card that a project was upsized, re-filed or resized.</li>
+      <li>Count a bonus project's income-restricted homes.</li>
+      <li>Check height against limit on all records, the share over the limit, and how far over.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: B2.</li>
+      <li>Builds against the contracts of: B1, R1.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">B2</th><td><code>bonus-engine</code></td><td>Decomposition choice</td><td>A bonus project in the world: its draw, envelope, card and tiers.</td><td><a href="#sec-if-b2">B2</a></td></tr>
+        <tr><th scope="row">B1</th><td><code>bonus-fit</code></td><td>Model commitment</td><td>The bonus room by law and the take-up by records.</td><td><a href="#sec-if-b1">B1</a></td></tr>
+        <tr><th scope="row">R1</th><td><code>refile-links</code></td><td>Model commitment</td><td>Reviewed re-file pairs tie two filings into one project.</td><td><a href="#sec-if-r1">R1</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-b2">
+    <h3>B2 A bonus project in the world</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/bonus.ts
+export interface BonusEnvelope {
+stories: number;
+cap: number;
+base: number;
+}
+
+export function bonusEnvelope(
+t: OptionTable,
+lot: number,
+limitStories: number,
+cap: number | null,
+existing: number,
+room: Record&lt;PrototypeId, number&gt;,
+prices: PriceStep
+): BonusEnvelope | null;
+
+export function takesBonus(m: BonusModel, cohort: BonusCohort, base: number, u: number): boolean;
+
+// src/lib/sim/world/rules/rng.ts
+export const P = {
+// every purpose it has today, then:
+BONUS: 13
+} as const;
+
+// src/lib/sim/world/funding/clocks.ts
+export function sizeIn(
+view: ZoningView,
+step: number | undefined,
+lot: number,
+existing: number,
+uS: number,
+rule: ChoiceRule,
+bonus: { u: number; cohort: BonusCohort }
+): Size | null;
+
+// src/lib/sim/world/input/types.ts
+export interface Schedule {
+// every field it has today, then:
+bonus?: { base: number; within: { units: number; stories: number } };
+}
+
+export type ProjectCard = {
+// every field it has today, then:
+bonus?: { within: { units: number; stories: number } };
+};</code></pre>
+    <dl>
+      <dt><code>base</code></dt><dd>The most homes an in-limit option holds after the cap.</dd>
+      <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
+      <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
+      <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
+      <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw and the start's cohort.</dd>
+    </dl>
+    <ul>
+      <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
+      <li>The base's option prices as E for Type V under 25 homes, A for other Type V, B for Type III, C for Type I up to the C anchor's stories, and D above.</li>
+      <li>A start draws <code>P.BONUS</code> on its attempt's stream. When <code>takesBonus</code>, it chooses among the lot's options above its story limit, with homes capped at the envelope's cap, by the same choice rule and the same size draw.</li>
+      <li>While <code>localProgramStacks</code> is false, a lot takes no bonus when the dataset marks it a Local Program lot and the frame's limits name the plan, owner kind <code>fzp</code>, as the owner of its limit.</li>
+      <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
+      <li>The project's row keeps the bonus envelope's stories and cap, so its resizes stay within them.</li>
+      <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
+      <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
+      <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
+      <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
+      <li>The map draws a bonus project at its chosen option from its first day.</li>
+      <li>The card shows one line for a bonus project, from <code>within</code> to its own first size: "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories".</li>
+      <li>The card shows one line for each of a recorded project's earlier sizes (R1), and keeps its line for each resize on or before the day shown, larger or smaller: "Resized: 24 → 30 homes, Mar 2028, simulated".</li>
+      <li>The record check compares height over limit on all records, and checks each bucket's <code>overLimit</code> share and ratio.</li>
+      <li>An accepted miss that passes is removed from the accepted list.</li>
+    </ul>
+  </section>
+  <section id="sec-if-b1">
+    <h3>B1 The bonus model</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export type BonusCohort = 'market' | 'affordable';
+
+export interface BonusModel {
+room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
+takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
+localProgramStacks: boolean;
+provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+bonus?: BonusModel;
+}
+
+// pipeline/lib/fzp-cal/bonus.ts
+export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+
+// pipeline/lib/building-records.ts
+export interface TargetStat {
+stat: number;
+n: number;
+se: number;
+tol: number;
+checked: boolean;
+}
+
+export interface OverLimitTarget {
+upTo: number;
+share: TargetStat;
+ratio: TargetStat;
+}
+
+export interface RecordTargets {
+// every key it has today, then:
+overLimit: OverLimitTarget[];
+}</code></pre>
+    <dl>
+      <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+      <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
+      <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
+      <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
+      <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
+    </dl>
+    <ul>
+      <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+      <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+      <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
+      <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
+      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
+      <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
+      <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
+      <li>It is true only when the ordinance allows a project both.</li>
+      <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
+      <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+      <li>The fixture build writes a fixed model labelled as the fixture's.</li>
+      <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+    </ul>
+  </section>
+  <section id="sec-if-r1">
+    <h3>R1 Re-file links</h3>
+    <pre><code data-lang="ts">// pipeline/enrichment/refiles-schema.ts
+export type RefileLabel = 'refile' | 'not-a-project' | 'unrelated';
+
+export interface RefileReview {
+earlier: string;
+later: string;
+label: RefileLabel;
+confidence: 'high' | 'low';
+reason: string;
+inputHash: string;
+}
+
+// pipeline/project-records/refile.ts
+export interface RefileCandidate {
+earlier: string;
+later: string;
+inputHash: string;
+}
+
+export interface RefileLinks {
+tied: Map&lt;string, string&gt;;
+notProjects: Set&lt;string&gt;;
+unreviewed: RefileCandidate[];
+}
+
+export function refileCandidates(projects: readonly LinkedProject[]): RefileCandidate[];
+export function refileLinks(
+candidates: readonly RefileCandidate[],
+reviews: readonly RefileReview[]
+): RefileLinks;
+
+// pipeline/project-records/derive.ts
+export function deriveProjects(
+input: ProjectRecordsInput,
+opts?: { counts?: Record&lt;string, number&gt;; refileReviews?: readonly RefileReview[] }
+): DeriveResult;
+
+// src/lib/timelapse/projects.ts
+export interface RecordedSize {
+units: number;
+stories: number | null;
+until: Day;
+change: 'refiled' | 'resized';
+source: { dataset: string; id: string };
+}
+
+export interface InFlightProject {
+// every field it has today, then:
+sizes?: RecordedSize[];
+}
+
+// src/lib/sim/world/input/types.ts
+export type ProjectCard = {
+// every field it has today, then:
+sizes?: RecordedSize[];
+};</code></pre>
+    <dl>
+      <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
+      <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
+      <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
+      <dt><code>notProjects</code></dt><dd>The later ids labelled not a project.</dd>
+      <dt><code>refileReviews</code></dt><dd>The parsed <code>pipeline/enrichment/refiles.json</code>, passed by the projects step; absent means no review.</dd>
+      <dt><code>RecordedSize</code></dt><dd>A size the project had before its present one, the day the next size was recorded, how it changed, and the record that held it.</dd>
+      <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
+    </dl>
+    <ul>
+      <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction.</li>
+      <li>A review applies only while its <code>inputHash</code> equals the candidate's. Otherwise the candidate is unreviewed.</li>
+      <li>An unreviewed candidate is treated as <code>unrelated</code>, counted as <code>refiles.unreviewed</code> and listed in the build report.</li>
+      <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
+      <li>A chain of re-files ties in order of first recorded day.</li>
+      <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
+      <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
+      <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+      <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
+      <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
+      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+      <li>The card's line for an earlier size reads "Re-filed: 62 → 89 homes, Aug 2026" or "Resized: 24 → 30 homes, Mar 2025, recorded", with the month of <code>until</code> and a link to its record.</li>
+      <li>The calibration report prints, by five-year band of first recorded day, the share of projects that changed size and the median change, with and without the tied pairs.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-envelope">
+      <h3>The bonus envelope</h3>
+      <ul>
+        <li>The base is the most homes among the lot's options at or below its story limit, after its cap. With no cap it is that option's homes.</li>
+        <li>The room is the cohort's, for the prototype the base's option prices as on the given price step: E for Type V under 25 homes, A for other Type V, B for Type III, C for Type I up to the C anchor's stories, D above.</li>
+        <li>The envelope's stories are the lot's last option's stories, and its cap is <code>round(base × (1 + room))</code>.</li>
+        <li><code>bonusEnvelope</code> returns null when the base does not exceed the homes there now.</li>
+        <li>It returns null when no option above the story limit holds, after the envelope's cap, more homes than are there now.</li>
+        <li><code>takesBonus</code> is true when the draw is below the share of the band holding the base.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-local">
+      <h3>Local Program lots</h3>
+      <ul>
+        <li>While the bonus model's <code>localProgramStacks</code> is false, a lot takes no bonus when the dataset's parcels mark it a Local Program lot and the frame's limits give owner kind <code>fzp</code> for it.</li>
+        <li>The dataset's own column is read, not the view's, which is all zero when Local Program streamlining is switched off.</li>
+        <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
+        <li>While <code>localProgramStacks</code> is true, every lot can take it.</li>
+        <li>The owner of a lot's limit is read with <code>limitsAt</code> of the frame in use.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-start">
+      <h3>A start</h3>
+      <ol>
+        <li>The start builds its choice row within the limit and picks an option with its size draw, as today. That option is <code>within</code>.</li>
+        <li>It draws <code>P.BONUS</code> at index 0 on the attempt's stream. With no bonus model, a lot that takes no bonus, a null envelope, or a draw that does not take the bonus, the start is today's.</li>
+        <li>Otherwise it chooses among the lot's options above the story limit, each with its homes capped at the envelope's cap, by the market choice rule at the same cost step: the options within the limit have probability 0, and the same size draw picks.</li>
+        <li>The project's row holds the picked option, its homes after the envelope's cap, the envelope's stories as its story limit and the envelope's cap as its cap.</li>
+        <li>Its schedule carries <code>bonus</code> with the base and <code>within</code>, and its first revision is the picked option.</li>
+        <li>A lot with no in-limit gain is done, as today. The bonus never makes a lot host.</li>
+      </ol>
+    </section>
+
+    <section id="sec-design-funded">
+      <h3>A funded size</h3>
+      <ul>
+        <li><code>sizeIn</code> applies the same steps with the draw and cohort its callers pass.</li>
+        <li>Under the affordable rule "most homes", a bonus affordable start takes the option above the limit with the most homes after the envelope's cap.</li>
+        <li>The size's cache key gains whether the bonus was taken.</li>
+        <li>The largest size a funded lot can take is the envelope's cap when its attempt takes the bonus.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-flight">
+      <h3>Recorded projects in flight</h3>
+      <ul>
+        <li>A recorded project not yet in construction, whose units do not exceed its lot's capacity and whose stories do not exceed its limit, draws <code>P.BONUS</code> at index 0 on its job's stream when the world is seeded.</li>
+        <li>Its cohort is affordable when its record proposes at least 95% affordable homes, else market.</li>
+        <li>When it takes the bonus, and its lot can, its resize ceiling becomes the bonus cap and its story ceiling the envelope's. Its size on the dataset date does not change.</li>
+        <li>A recorded project already over its limit keeps today's ceilings.</li>
+        <li>Multi-phase masters and phases draw nothing.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-revisions">
+      <h3>Resizes</h3>
+      <p>The resize code reads the row's story limit and cap, which for a bonus project are the envelope's, so a bonus project resizes within its bonus room and within its construction type. This unit does not change that code.</p>
+    </section>
+
+    <section id="sec-design-card">
+      <h3>The card</h3>
+      <ul>
+        <li>The card of a bonus project carries <code>bonus.within</code>. The card of a recorded project carries its <code>sizes</code>, copied when the world is seeded.</li>
+        <li>A bonus line reads "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories", ending with the project's first size.</li>
+        <li>A <code>refiled</code> entry reads "Re-filed: 62 → 89 homes, Aug 2026": its units, the units of the next entry or of the project's first revision, and the month of its <code>until</code>.</li>
+        <li>A <code>resized</code> entry reads "Resized: 24 → 30 homes, Mar 2025, recorded", by the same rule.</li>
+        <li>Each entry's line links its record as the card's other sources are linked.</li>
+        <li>These lines sit above the simulated resize lines, oldest first, and show on every day the card shows.</li>
+        <li>The simulated resize lines stay as they are: one per resize on or before the day, larger or smaller.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-map">
+      <h3>The map</h3>
+      <p>The map draws a project from its schedule's revisions. A bonus project's first revision is its picked option, so the map draws it at that size from its first day with no change to the map's code.</p>
+    </section>
+
+    <section id="sec-design-tiers">
+      <h3>Income tiers</h3>
+      <ul>
+        <li>For a market bonus schedule the on-site requirement is taken on <code>min(units, bonus.base)</code> homes, and its other homes are above moderate.</li>
+        <li>An affordable bonus schedule's tiers are its programmes', as today.</li>
+        <li>The provenance of this rule is tier 4, labelled invented.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-check">
+      <h3>The record check</h3>
+      <ul>
+        <li>The height-over-limit lines compare the simulation's starts with the targets on all records, by limit bucket: the mean within 0.10 and the share at 0.9 or more within two standard errors, checked where the records' count is at least 30.</li>
+        <li>A line per bucket compares the share of starts built over their limit, among starts on lots that could take the bonus, with the bucket's <code>overLimit</code> share.</li>
+        <li>A line per bucket compares the median of stories over limit among those starts with the bucket's <code>overLimit</code> ratio.</li>
+        <li>Each of the two is checked where its target's count is at least 30, and is a report line below that.</li>
+        <li>A start's limit, for these lines, is its lot's story limit, not its bonus envelope.</li>
+        <li>The in-limit targets are still printed, as report lines.</li>
+        <li>The accepted misses the check prints as passing are removed from the accepted list. This unit adds no miss to it.</li>
+        <li>A new miss on the fixture or on the last live dataset on disk is reported with its figures.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-unchanged">
+      <h3>What does not read the bonus</h3>
+      <ul>
+        <li>The start-odds features, hosting, the candidates, capacity and the room box.</li>
+        <li>The cap report's story caps.</li>
+        <li>The height lids on the map, which show the limit. A bonus building stands above its lid.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/sim/choice/bonus.ts</code> and its spec.</li>
+      <li><code>src/lib/sim/world/world.ts</code> (the start), <code>src/lib/sim/world/pipeline.ts</code> (seeding, and copying <code>sizes</code>), <code>src/lib/sim/world/columns.ts</code> (the row's bonus fields), <code>src/lib/sim/world/funding/clocks.ts</code> (<code>sizeIn</code>).</li>
+      <li><code>src/lib/sim/world/score/project-card.ts</code> and <code>finance.ts</code>.</li>
+      <li><code>src/lib/fzp/card.ts</code> and <code>ProjectCardPanel.svelte</code>.</li>
+      <li><code>scripts/record-check.ts</code>, <code>scripts/record-check-accepted.ts</code>.</li>
+      <li>Generated: the goldens, when a fixture with take-up above 0 is used in a test.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>The envelope: base 45 as prototype A gives cap 60; base 13 as E gives cap 20; null when the base does not exceed the existing homes; null on a lot whose limit is its physical maximum; a cap of 30 on a lot whose largest in-limit option holds 45 gives base 30.</li>
+      <li><code>takesBonus</code>: a draw of 0.2 against a share of 0.3 takes it, 0.3 does not.</li>
+      <li>A start with take-up 1 on a lot limited to 5 stories builds an option above 5 stories with at most the bonus cap's homes; its schedule's <code>within</code> is the option the same draw picks at 5 stories, and its first revision is the option built.</li>
+      <li>With take-up 0, and with no bonus model, every start is what it was: the world golden is unchanged.</li>
+      <li>A Local Program lot whose limit the plan owns takes no bonus at take-up 1 while <code>localProgramStacks</code> is false, with streamlining on and with it off; it takes the bonus when a rule owns its limit, and when <code>localProgramStacks</code> is true.</li>
+      <li>The same lot and draws in the plan and the comparison give the same bonus decision when the lot's limit is the same.</li>
+      <li>A bonus project's resize never exceeds the bonus cap and never leaves its construction type.</li>
+      <li>A funded affordable start with take-up 1 takes the most homes above the limit under the envelope.</li>
+      <li>A recorded project within its limit with take-up 1 can resize above its lot's capacity up to the bonus cap; one already over its limit cannot grow further than today.</li>
+      <li>Tiers: a 60-home bonus project with base 45 has the on-site requirement of a 45-home project and 15 more homes above moderate.</li>
+      <li>The card's lines, to the character, for a bonus project, a re-filed project with two earlier filings, and a recorded resize; none of them on a project with neither field.</li>
+      <li>Capacity and the start-odds features of a lot are the same with and without a bonus model.</li>
+      <li>The record check: a synthetic run with over-limit starts matches a target share and ratio and passes; the in-limit lines print as reports.</li>
+      <li>The card passes the page's accessibility check with every line.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>A bonus on a lot that hosts nothing within its limit.</li>
+      <li>A take-up that depends on cost or on the outlook.</li>
+      <li>A different value or cost for a bonus project's homes.</li>
+      <li>A bonus on multi-phase sites.</li>
+      <li>A change to how likely a resize is.</li>
+      <li>Any change to the map's code.</li>
+    </ul>
+  </section>
+</article>

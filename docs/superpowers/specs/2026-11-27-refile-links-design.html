@@ -1,0 +1,278 @@
+<article>
+  <header>
+    <h1>Re-filed projects tied to their earlier filing</h1>
+    <p>A project filed again as a new Planning record becomes one project whose size changed, by a reviewed list of pairs.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>The records hold each filing's current count only. A project that was withdrawn and filed again, larger or smaller, is two projects in the histories the fits read: an exit, a new start, and no change of size. The pipeline ties such pairs only while both are in flight and within 25% of each other in units.</p>
+    <ul>
+      <li>Find the candidate pairs, and read a reviewed label for each from a data file.</li>
+      <li>Make a re-file one history, and leave out a record that is not a project.</li>
+      <li>Let the resize fit read a tied project's change of size.</li>
+      <li>Take the earlier filing out of flight, and give each project in flight the earlier sizes its records show.</li>
+    </ul>
+    <p>Reason for a reviewed list: read one by one, the pairs are redesigns of a site, paperwork recorded as a project, a unit added by a separate filing, and buildings within a larger site. Nothing in parcels, dates and unit counts separates them.</p>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: R1.</li>
+      <li>Builds against the contracts of: no other row.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">R1</th><td><code>refile-links</code></td><td>Model commitment</td><td>Reviewed re-file pairs tie two filings into one project.</td><td><a href="#sec-if-r1">R1</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-r1">
+    <h3>R1 Re-file links</h3>
+    <pre><code data-lang="ts">// pipeline/enrichment/refiles-schema.ts
+export type RefileLabel = 'refile' | 'not-a-project' | 'unrelated';
+
+export interface RefileReview {
+earlier: string;
+later: string;
+label: RefileLabel;
+confidence: 'high' | 'low';
+reason: string;
+inputHash: string;
+}
+
+// pipeline/project-records/refile.ts
+export interface RefileCandidate {
+earlier: string;
+later: string;
+inputHash: string;
+}
+
+export interface RefileLinks {
+tied: Map&lt;string, string&gt;;
+notProjects: Set&lt;string&gt;;
+unreviewed: RefileCandidate[];
+}
+
+export function refileCandidates(projects: readonly LinkedProject[]): RefileCandidate[];
+export function refileLinks(
+candidates: readonly RefileCandidate[],
+reviews: readonly RefileReview[]
+): RefileLinks;
+
+// pipeline/project-records/derive.ts
+export function deriveProjects(
+input: ProjectRecordsInput,
+opts?: { counts?: Record&lt;string, number&gt;; refileReviews?: readonly RefileReview[] }
+): DeriveResult;
+
+// src/lib/timelapse/projects.ts
+export interface RecordedSize {
+units: number;
+stories: number | null;
+until: Day;
+change: 'refiled' | 'resized';
+source: { dataset: string; id: string };
+}
+
+export interface InFlightProject {
+// every field it has today, then:
+sizes?: RecordedSize[];
+}
+
+// src/lib/sim/world/input/types.ts
+export type ProjectCard = {
+// every field it has today, then:
+sizes?: RecordedSize[];
+};</code></pre>
+    <dl>
+      <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
+      <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
+      <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
+      <dt><code>notProjects</code></dt><dd>The later ids labelled not a project.</dd>
+      <dt><code>refileReviews</code></dt><dd>The parsed <code>pipeline/enrichment/refiles.json</code>, passed by the projects step; absent means no review.</dd>
+      <dt><code>RecordedSize</code></dt><dd>A size the project had before its present one, the day the next size was recorded, how it changed, and the record that held it.</dd>
+      <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
+    </dl>
+    <ul>
+      <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction.</li>
+      <li>A review applies only while its <code>inputHash</code> equals the candidate's. Otherwise the candidate is unreviewed.</li>
+      <li>An unreviewed candidate is treated as <code>unrelated</code>, counted as <code>refiles.unreviewed</code> and listed in the build report.</li>
+      <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
+      <li>A chain of re-files ties in order of first recorded day.</li>
+      <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
+      <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
+      <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+      <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
+      <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
+      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+      <li>The card's line for an earlier size reads "Re-filed: 62 → 89 homes, Aug 2026" or "Resized: 24 → 30 homes, Mar 2025, recorded", with the month of <code>until</code> and a link to its record.</li>
+      <li>The calibration report prints, by five-year band of first recorded day, the share of projects that changed size and the median change, with and without the tied pairs.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-candidates">
+      <h3>Candidates</h3>
+      <ul>
+        <li>Candidates are found inside <code>deriveProjects</code>, among linked projects with a primary Planning record, after linking and before histories are derived.</li>
+        <li>The reviews reach it as <code>opts.refileReviews</code>, which the projects step already passes.</li>
+        <li>Two such projects are a candidate when their primary records differ, their parcel lists share an id, the later's first recorded day is strictly after the earlier's, and the earlier has no completion and never entered construction.</li>
+        <li>Split parts of one Planning record are never a candidate.</li>
+        <li>The <code>inputHash</code> is the SHA-256, in hex, of the canonical JSON of both primary records' address, open day, status, proposed units and description, the earlier first.</li>
+        <li>Candidates are sorted by earlier id, then later id.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-labels">
+      <h3>Labels</h3>
+      <dl>
+        <dt><code>refile</code></dt>
+        <dd>The later record proposes housing on the site in place of the earlier proposal. Signs: it began while the earlier was open; it names the earlier case, or says "previously approved", "previously proposed", "revision" or "modification" with a new programme; the same site within two years of the earlier's end.</dd>
+        <dt><code>not-a-project</code></dt>
+        <dd>The later record is paperwork on the earlier project and proposes no building of its own: an extension of time, a change of conditions, a unit added to the earlier building by a separate filing, an empty or test record.</dd>
+        <dt><code>unrelated</code></dt>
+        <dd>Two projects: a phase or one building of a larger site, a temporary use, or a different proposal long after the earlier one ended.</dd>
+      </dl>
+      <ul>
+        <li><code>pipeline/enrichment/refiles.json</code> holds the reviews, each with the label, a confidence, a one-sentence reason and the hash.</li>
+        <li>This unit ships the file with no review. <code>closing</code> labels the live build's candidates.</li>
+        <li>A label the reader is not sure of is <code>low</code> confidence. Low-confidence reviews apply like any other, and the build report lists them for the owner.</li>
+        <li><code>npm run pipeline -- refiles</code> prints the candidates with no current review, each with both records' id, address, open day, status, proposed units and description, and the hash to record. It changes nothing.</li>
+        <li>Reviews are added to the file by hand or by a labelling run, never by the build.</li>
+        <li>The schema rejects a review whose two ids are equal, an unknown label, an empty reason, a hash that is not 64 hex characters, and two <code>refile</code> reviews that share an earlier or share a later.</li>
+        <li>Where two later projects could each be the re-file of one earlier, the reviewer labels the first of them <code>refile</code> and the other <code>unrelated</code>, and says so in the reason.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-tie">
+      <h3>Tying</h3>
+      <ul>
+        <li>For a <code>refile</code> pair, one history is written under the later's id.</li>
+        <li>Its stage days are the earlier's for every stage the earlier entered before the later's first recorded day, then the later's.</li>
+        <li>Its units at first filing are the earlier's. Its other units, its stories, its parcels, its pathway and its end are the later's.</li>
+        <li>Its sources list both projects' records, the earlier's first.</li>
+        <li>It carries the quality rule <code>pr.history.refiled</code>.</li>
+        <li>In a chain, each link is applied in order of first recorded day, so the one history starts at the first filing and ends as the last.</li>
+        <li>A <code>not-a-project</code> later project writes no history and no in-flight project, under the rule <code>pr.projects.not-a-project</code>.</li>
+        <li>An <code>unrelated</code> or unreviewed pair changes nothing.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-flight">
+      <h3>In flight</h3>
+      <ul>
+        <li>A <code>refile</code>'s earlier project leaves flight, as a superseded one does, and counts under <code>projects.excludedSuperseded</code>.</li>
+        <li>The project that stays gets one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, oldest first: that filing's units and stories, the day the next filing was first recorded as <code>until</code>, and that filing's primary record.</li>
+        <li>A project in flight whose units at first filing differ from its units at permit filing gets one <code>resized</code> entry: the first filing's units, null stories, the permit's filing day as <code>until</code>, and the Planning record.</li>
+        <li>Entries are in order of <code>until</code>. A project with none has no <code>sizes</code> key.</li>
+        <li>The existing rule for pairs within 25% of each other runs after this one, on the projects still in flight, with its present conditions.</li>
+        <li>The engine copies <code>sizes</code> from a recorded project to its card. That copy and the card's lines are <code>bonus-engine</code>'s.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-several">
+      <h3>Several Planning records in one project</h3>
+      <ul>
+        <li>For a linked project with more than one Planning record, the units at first filing are those of the earliest opened record that states a count above 0.</li>
+        <li>A history changed by this carries the quality rule <code>pr.units.filed-earliest</code>.</li>
+        <li>A history already carrying a carried-count rule keeps today's handling: the resize fit leaves its first pair out.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-resize">
+      <h3>The resize fit</h3>
+      <ul>
+        <li>The fit's first pair type reads from the units at first filing to the units at permit filing. For a tied history with no permit filing yet, it reads to the later record's proposed units, and the pair counts at <code>permitFiled</code>.</li>
+        <li>No other history gains a pair without a permit filing.</li>
+        <li>The ratio is clamped as every ratio is.</li>
+        <li><code>revisionReportExtra</code> prints the fit's pairs and changed-size pairs with and without the tied histories, and, by five-year band of first recorded day, the share of projects that changed size and the median change.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-counts">
+      <h3>Counts and the report</h3>
+      <ul>
+        <li>The build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+        <li>The build report lists each unreviewed candidate and each low-confidence review with both ids and addresses.</li>
+        <li>The fixture has no candidate, and its file of reviews is empty.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>supersede.ts</code> (its caller's order only).</li>
+      <li><code>pipeline/enrichment/refiles.json</code> and <code>refiles-schema.ts</code>.</li>
+      <li>The <code>refiles</code> command in <code>pipeline/cli.ts</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/revision.ts</code>, with its report hook.</li>
+      <li>The quality rule ids in <code>pipeline/lib/quality-rules/</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Candidates: two projects sharing a parcel in order are one candidate; split parts of one record, a completed earlier project, and an earlier project that reached construction are none.</li>
+      <li>The hash changes when either record's description changes, and a review with the old hash does not apply.</li>
+      <li>A <code>refile</code> pair gives one history under the later's id, starting on the earlier's first day, with the earlier's units at first filing and the later's end; the earlier's exit is not in any history.</li>
+      <li>A chain of three gives one history from the first filing to the last.</li>
+      <li>A <code>not-a-project</code> record gives no history and no in-flight project, and the earlier is unchanged.</li>
+      <li>An unreviewed candidate changes nothing and is counted and listed.</li>
+      <li>In flight: a <code>refile</code> pair of 13 then 20 homes leaves one project in flight whose <code>sizes</code> is one <code>refiled</code> entry of 13 homes; a chain of three gives two entries, oldest first; an unreviewed pair within 25% is still superseded by the existing rule.</li>
+      <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key.</li>
+      <li>The resize fit: a tied history of 62 then 89 homes with no permit adds one changed-size pair at <code>permitFiled</code> with ratio 1.435; an untied history with no permit adds none.</li>
+      <li>The schema's five rejections.</li>
+      <li>On the fixture every history, every in-flight project and the resize model are what they were.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>A change of size made inside one record.</li>
+      <li>Candidates that share a block but no parcel, and pairs involving a project with no Planning record.</li>
+      <li>A resize that depends on the lot's limit or the bonus.</li>
+      <li>Making the build fail on an unreviewed candidate.</li>
+      <li>A classifier inside the build. Labels are data.</li>
+    </ul>
+  </section>
+</article>

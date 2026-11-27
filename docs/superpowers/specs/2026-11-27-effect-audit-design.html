@@ -1,0 +1,337 @@
+<article>
+  <header>
+    <h1>The effect audit</h1>
+    <p>Every policy's effect is taken apart project by project, and each effect that looks perverse needs a verdict that it is real before a dataset is uploaded.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>The owner's test is that a policy with no effect or a negative effect is acceptable only when that effect is present in reality. The audit is where the test is applied and kept.</p>
+    <ul>
+      <li>Run each policy alone, each round, and every policy together, against current law.</li>
+      <li>Class every project by what the policy did to it, and sum homes by class.</li>
+      <li>Raise a flag for each effect that needs explaining, and fail when a flag has no verdict.</li>
+      <li>Check that a policy switched off changes nothing.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: A1.</li>
+      <li>Builds against the contracts of: K3.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">A1</th><td><code>effect-audit</code></td><td>Decomposition choice</td><td>Per-lot classes, flags and the verdict list.</td><td><a href="#sec-if-a1">A1</a></td></tr>
+        <tr><th scope="row">K3</th><td><code>outlook-engine</code></td><td>Decomposition choice</td><td>Applying a world setting to the engine's input and the worker's messages.</td><td><a href="#sec-if-k3">K3</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-a1">
+    <h3>A1 The effect audit</h3>
+    <pre><code data-lang="ts">// scripts/lib/effect-audit.ts
+export type LotClass =
+| 'same'
+| 'retimed'
+| 'earlier'
+| 'later'
+| 'planOnly'
+| 'comparisonOnly'
+| 'resized';
+
+export interface EffectRow {
+subject: string;
+horizon: string;
+net: number;
+funded: number;
+affordable: number;
+waiting: number;
+byClass: Record&lt;LotClass, { lots: number; homes: number }&gt;;
+byType: Record&lt;'V' | 'III' | 'I', number&gt;;
+}
+
+export type FlagKind = 'no-effect' | 'below-comparison' | 'money-drop' | 'kept-fall' | 'off-differs';
+
+export interface Flag {
+key: string;
+subject: string;
+kind: FlagKind;
+horizon: string;
+homes: number;
+}
+
+export interface Verdict {
+key: string;
+mechanism: string;
+evidence: string;
+tier: 0 | 1 | 2 | 3;
+ruled: string;
+dataset: string;
+}
+
+export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
+export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
+
+// scripts/effect-audit-verdicts.ts
+export const VERDICTS: readonly Verdict[];</code></pre>
+    <dl>
+      <dt><code>subject</code></dt><dd>A policy key, <code>round-1</code> to <code>round-4</code>, <code>every-policy</code>, <code>money:</code> followed by a preset set and the preset added (for a money drop), or <code>start-model</code> (for a kept fall).</dd>
+      <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
+      <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
+      <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
+      <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
+    </dl>
+    <ul>
+      <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+      <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
+      <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
+      <li><code>money-drop</code>: each drop the monotone report finds.</li>
+      <li><code>kept-fall</code>: each entry of the start model's <code>keptFalls</code>.</li>
+      <li><code>off-differs</code>: a round's document with every policy off whose series differs from current law's in any month.</li>
+      <li>A verdict says a flagged effect is real. Its evidence is tier 3 or better.</li>
+      <li>A flagged effect with no such evidence is an artifact. An artifact is a defect: it is fixed in the unit that owns its mechanism, and no verdict is written for it.</li>
+      <li><code>off-differs</code> is always a defect and takes no verdict.</li>
+      <li>The command exits 1 when a flag has no verdict for the dataset, and prints each verdict that matches no flag so it can be removed.</li>
+      <li>It prints the plan's effect at December 2045 beside 8,504 to 14,646, and each zoning subject beside the outside bounds, as report lines.</li>
+      <li>It runs before every dataset upload, after the record check and before the reach check.</li>
+      <li><code>docs/dev/policy-effects.md</code> holds the verdicts for a reader, one row a flag.</li>
+    </ul>
+  </section>
+  <section id="sec-if-k3">
+    <h3>K3 Applying a world setting</h3>
+    <pre><code data-lang="ts">// src/lib/sim/world/input/outlook.ts
+export interface ResolvedOutlook {
+id: string;
+days: Day[];
+cost: number[][];
+value: number[];
+residual: (number | null)[];
+}
+
+export function resolveOutlook(
+cal: Calibration,
+asOf: Day,
+world: WorldSetting | undefined
+): ResolvedOutlook;
+
+export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput;
+
+// src/lib/sim/world/input/build.ts
+export interface Precompute {
+// every field it has today but byStep, then:
+columns(step: number): ChoiceStepColumns;
+}
+
+// src/lib/sim/finance/prototypes.ts
+export interface Prototype {
+id: 'A' | 'B' | 'C' | 'D' | 'E';
+stories: number;
+homes: number;
+costPerHome: Dollars;
+shortfallPerHome: Dollars;
+costMultiple?: number;
+provenance: Provenance;
+}
+
+// src/lib/sim/timeline-client.ts, methods of TimelineClient
+open(
+manifest: Manifest,
+policy: SimPolicy4,
+lots: Record&lt;string, ParcelId[]&gt;,
+world?: WorldSetting
+): Rev;
+setPolicy(policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting): Rev;
+
+// src/lib/sim/timeline-protocol.ts
+export type OpenTimelineRequest = {
+type: 'openTimeline';
+rev: Rev;
+manifest: Manifest;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+months: number;
+};
+
+export type SetPolicyRequest = {
+type: 'setPolicy';
+rev: Rev;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+};</code></pre>
+    <dl>
+      <dt><code>days</code></dt><dd>The dataset date, then each distinct change day.</dd>
+      <dt><code>cost[i]</code></dt><dd>Each part's multiple in force on <code>days[i]</code>, in parts order.</dd>
+      <dt><code>residual[i]</code></dt><dd>The stated multiple of today's residual in force on <code>days[i]</code>, or null for the fitted fade (S1).</dd>
+      <dt><code>columns(step)</code></dt><dd>The per-lot choice columns of one cost step, built on the first call for that step.</dd>
+      <dt><code>costMultiple</code></dt><dd>On a prototype priced at a later step: its cost per home over the same option's cost on the dataset date. Absent means 1.</dd>
+    </dl>
+    <ul>
+      <li><code>applyOutlook</code> returns <code>base</code> itself when no part, value or residual differs from the dataset's own on any day.</li>
+      <li>Otherwise it returns a new input whose choice model has one price step per day: each anchor's cost times the share-weighted sum of its parts' multiples, its value times the value's multiple.</li>
+      <li>The step's carrying rate and its ratio above the top anchor are the dataset's.</li>
+      <li>The new input's market steps are the residual path: the stated multiples of today's level, and the fitted fade where null.</li>
+      <li>It is memoised by the base input and the canonical JSON of the resolved outlook.</li>
+      <li>The plan, the comparison and the pre-plan twin are all compiled on the applied input.</li>
+      <li>A message's <code>world</code> is the whole setting: an absent one means the dataset's default outlook, on <code>openTimeline</code> and on <code>setPolicy</code> alike.</li>
+      <li>A message whose <code>world</code> resolves differently from the one in force is an accepted edit that withdraws every month: one <code>compiled</code> and one <code>refill</code> from 0.</li>
+      <li>The client passes its <code>world</code> argument in the message, and leaves the key out when the argument is absent.</li>
+      <li>The page reconciles <code>world</code> before sending. The worker answers one that does not resolve with <code>bad-request</code> at that <code>rev</code>.</li>
+      <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
+      <li>Parking prices at the frame's cost step.</li>
+      <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-runs">
+      <h3>The runs</h3>
+      <ul>
+        <li>The script loads the dataset as the record check does, and builds each document's world as the record check builds current law's, on the input <code>applyOutlook</code> gives for an absent setting: the dataset's default outlook.</li>
+        <li>It steps, over the whole window: the empty document; each of the catalogue's policies alone and on; each round's document with the rounds before it on; every policy on; each round's document with every policy off.</li>
+        <li>A document is passed through the game's limits as the page runs it: a policy alone, with the limits of the round that offers it; a round's document, with that round's limits; every policy, with the finished game's.</li>
+        <li>From each run it keeps every project row's id, first day, homes, stories, building type, kind, funded flag, and the days it entered construction and completed.</li>
+        <li>It keeps each run's month series, which give net completed, funded and affordable homes and homes waiting for money.</li>
+        <li>The empty document's run is the comparison for every subject.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-classes">
+      <h3>Classes</h3>
+      <p>A simulated project's id names its lot and its attempt, and the plan and the comparison share each lot's draws, so the same id in two runs is the same lot's same attempt.</p>
+      <ul>
+        <li><code>same</code>: in both runs, with the same first day, homes and completion day.</li>
+        <li><code>retimed</code>: in both, with the same first day and homes and a different completion day, or completed in one run only.</li>
+        <li><code>earlier</code>, <code>later</code>: in both, the plan's first day before or after the comparison's.</li>
+        <li><code>resized</code>: in both, on the same first day, with different homes.</li>
+        <li><code>planOnly</code>, <code>comparisonOnly</code>: in one run.</li>
+        <li>A recorded project is classed the same way by its own id.</li>
+        <li>A class's homes at a horizon are the plan's net completed homes of its projects less the comparison's, at that month.</li>
+        <li>The classes' homes sum to the subject's net effect at each horizon. The script checks it and exits 2 when they do not.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-flags">
+      <h3>Flags and their keys</h3>
+      <ul>
+        <li><code>no-effect</code> and <code>below-comparison</code> are raised for a policy, a round or every policy, with the tolerance of 5 homes the monotone report uses. Their horizon is one of A1's six.</li>
+        <li><code>money-drop</code>: one per drop the monotone report prints. Its subject is <code>money:</code>, the set's preset ids joined by <code>+</code> in catalogue order, <code>&gt;</code> and the preset added. Its horizon is the drop's own reading: the measure and the year.</li>
+        <li><code>kept-fall</code>: one per entry of the dataset's start model's <code>keptFalls</code>. Its subject is <code>start-model</code>, its horizon the feature and the bin, and its homes 0.</li>
+        <li><code>off-differs</code>: a round's all-off series that differs from the empty document's in any month. Its subject is the round, its horizon the first month that differs, and its homes the largest difference.</li>
+        <li>A key is the subject, the kind and the horizon joined by colons, with spaces as hyphens. Keys are compared whole and never split.</li>
+        <li>For each flag on a policy or a round the report prints the subject's rows at that horizon by class and by building type, and the ten projects with the largest negative difference, with their ids, classes, days and homes in both runs.</li>
+        <li>Flags are sorted by subject, kind and horizon.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-verdicts">
+      <h3>Verdicts</h3>
+      <ul>
+        <li><code>scripts/effect-audit-verdicts.ts</code> holds the list. A verdict matches a flag by key and by dataset version.</li>
+        <li>A verdict states the mechanism in one sentence and cites evidence at tier 3 or better that the mechanism exists outside the model. The engine doing what its code says is not evidence.</li>
+        <li>The list refuses, when loaded, a verdict at tier 4, one with an empty mechanism or evidence, and one whose key's kind is <code>off-differs</code>.</li>
+        <li><code>auditExit</code> is 1 when a flag has no matching verdict, else 0.</li>
+        <li>The script prints each verdict of the dataset that matches no flag, so it can be removed.</li>
+        <li>An effect with no evidence is an artifact and gets no verdict: the flag stands, the upload waits, and the artifact is fixed in the unit that owns its mechanism.</li>
+        <li>A verdict on a zoning subject may cite the outside bounds the report prints.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-lines">
+      <h3>Report lines</h3>
+      <ul>
+        <li>The plan's effect at December 2045: the empty document's run against the zoning before the plan, beside the Controller's 8,504 to 14,646 units by 2045, with the note that the Controller's figures are its own two scenarios.</li>
+        <li>Each zoning subject's effect at the end as a share of current law's homes, beside the outside bounds from the landscape survey, each with its place and source.</li>
+        <li>Each money subject's added funded homes beside its added homes.</li>
+        <li>The longest run's wall-clock time.</li>
+        <li>These lines never change the exit code.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-cli">
+      <h3>The command</h3>
+      <ul>
+        <li>The command is A1's. Exit 0: no flag without a verdict. Exit 1: at least one. Exit 2: the audit could not run, with the reason.</li>
+        <li>With <code>--json</code> it prints one object with four keys, <code>rows</code>, <code>flags</code>, <code>verdicts</code> and <code>lines</code>, and nothing else.</li>
+        <li>Its spec runs it on <code>fixture-0</code> inside the unit tests, with a fixture verdict list.</li>
+        <li>It is not a step of signoff. It runs before a dataset upload, after the record check and before the reach check.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>scripts/effect-audit.ts</code> and its spec.</li>
+      <li><code>scripts/lib/effect-audit.ts</code> and its spec.</li>
+      <li><code>scripts/effect-audit-verdicts.ts</code>, with no verdict: <code>closing</code> writes the first ones.</li>
+      <li>It reads, and does not change, <code>scripts/record-check.ts</code>' world builders, <code>scripts/money-monotone.ts</code>, <code>src/lib/game/offer.ts</code> and <code>limits.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Classes on two hand-built runs: one project of each of the seven classes, and the classes' homes summing to the net effect at a horizon.</li>
+      <li>A row's funded, affordable and waiting figures are the plan's series less the comparison's at the horizon's month.</li>
+      <li>A permitting-only change puts its projects in <code>retimed</code>, not <code>same</code>.</li>
+      <li>Flags: a subject 3 homes from 0 at the end is <code>no-effect</code>; 7 homes is not; a horizon 6 homes below the comparison is flagged and 5 is not.</li>
+      <li>Keys: a money drop's, a kept fall's and an all-off difference's keys, to the character; the same flag in two runs has the same key.</li>
+      <li><code>off-differs</code>: an all-off run equal to the empty one raises nothing; one differing by a home in one month raises it.</li>
+      <li><code>auditExit</code>: 1 with an unmatched flag; 0 when every flag has a verdict for this dataset; a verdict for another dataset does not match.</li>
+      <li>The verdict list refuses a tier 4 verdict, an empty mechanism, and a verdict for <code>off-differs</code>.</li>
+      <li>On <code>fixture-0</code>: the script runs, every round's all-off document equals current law, and the JSON has the four keys.</li>
+      <li>The script exits 2 with a reason on a directory that is not a dataset.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Deciding any verdict. The first verdicts are <code>closing</code>'s, on the new dataset.</li>
+      <li>Fixing an artifact the audit finds. That is the work of the unit that owns its mechanism.</li>
+      <li>An outlook other than the dataset's default.</li>
+      <li>Seeds, bands or any measure of noise. The simulation shows one future.</li>
+      <li>A page for the audit. Its reader is <code>docs/dev/policy-effects.md</code>.</li>
+    </ul>
+  </section>
+</article>
