@@ -51,7 +51,12 @@ bonus?: BonusModel;
 }
 
 // pipeline/lib/fzp-cal/bonus.ts
-export function fitBonus(raw: unknown, input: CalInput, cal: CalProfile): BonusModel | undefined;
+export function fitBonus(
+raw: unknown,
+input: CalInput,
+cal: CalProfile,
+records: readonly ChoiceRecord[]
+): BonusModel | undefined;
 
 // pipeline/lib/building-records.ts
 export interface TargetStat {
@@ -71,13 +76,16 @@ ratio: TargetStat;
 export interface RecordTargets {
 // every key it has today, then:
 overLimit: OverLimitTarget[];
-}</code></pre>
+}
+
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
@@ -86,7 +94,7 @@ overLimit: OverLimitTarget[];
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
-      <li>A band's share is taken over the records whose lot has an option above its limit that gains a home: the lots on which a start can take the bonus.</li>
+      <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
       <li>A band with too few records, by the fits' shared minimum, merges into the band below, the first into the one above.</li>
       <li>The affordable cohort has its own bands when it has enough records, else it takes the market's and its provenance says so.</li>
       <li><code>localProgramStacks</code> is false when the Local Program's ordinance bars the state density bonus on a Local Program project or makes the two alternatives, read at the ordinance and cited.</li>
@@ -95,6 +103,7 @@ overLimit: OverLimitTarget[];
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
+      <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
     </ul>
   </section>
   </section>
@@ -146,7 +155,7 @@ overLimit: OverLimitTarget[];
         <li>The take-up counts every record over its limit, whatever programme allowed it.</li>
         <li>A record's size is the most homes among its panel options at or below its base stories, after its base cap: the quantity the engine calls the base.</li>
         <li>The starting band edges on that size are 9, 49 and 999999, a tier 4 choice.</li>
-        <li>A record counts toward a band only when its lot has a panel option above its base stories that holds more homes than the lot had: the lots on which a start can take the bonus.</li>
+        <li>A record counts toward a band only when its lot has a panel option at or below its base stories that holds, after its base cap, more homes than the lot had, and a panel option above its base stories that holds more homes than the lot had: the lots whose bonus envelope is not null, on which a start can take the bonus. A record with no in-limit gain counts toward no band, as a lot that hosts nothing within its limit hosts nothing with the bonus.</li>
         <li>A band's share is its over-limit records over those records.</li>
         <li>A band with fewer records than the fits' shared minimum merges into the band below; the first into the one above.</li>
         <li>The cohort is the record's start cohort. With fewer affordable records than the minimum in total, the affordable cohort takes the market's bands and shares, and its provenance says so.</li>
@@ -170,6 +179,8 @@ overLimit: OverLimitTarget[];
       <ul>
         <li>The fixture build writes the room from the same file, <code>localProgramStacks</code> from the same file, and a take-up of 0 in one band for both cohorts, labelled the fixture's, so the fixture's forecasts are what they were.</li>
         <li><code>bonusReport</code> gives the calibration report a section "Building over the limit": the room, the Local Program finding with its quote, the bands with counts and shares by cohort, and the share over the limit by five-year band of first recorded day.</li>
+        <li>The hook reads these from the model it reports on. <code>bonus.ts</code> exports <code>bonusDiagnostics(model: BonusModel): BonusDiagnostics | undefined</code>, a <code>WeakMap</code> lookup keyed by the model object: <code>fitBonus</code> records there, for the model it returns, each band's counts by cohort, the Local Program finding's section and quote, the share over the limit by five-year band, and the count of Local Program lots where the bonus would allow more. The calibration writes that same object as <code>bonus</code>, so the hook calls <code>bonusDiagnostics(out.calibration.bonus)</code>. <code>CalOutput</code> gains no field.</li>
+        <li>For an absent model the section says no bonus model was written. For a model with no recorded figures, such as one parsed from JSON, it prints the room, the bands and shares and the finding from the model itself and one line saying the counts are not available.</li>
         <li><code>bonusProblems</code> checks B1's ranges and that a live build's take-up has at least one band above 0.</li>
         <li><code>fitBonus(undefined, …)</code> returns undefined.</li>
       </ul>
@@ -182,7 +193,7 @@ overLimit: OverLimitTarget[];
       <li>New: <code>pipeline/enrichment/bonus-law.json</code> and <code>bonus-law-schema.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/bonus.ts</code>, with its fit, its report hook and its problems hook, and its test.</li>
       <li><code>pipeline/lib/building-records.ts</code> for the two new targets.</li>
-      <li>Generated: <code>fixture-0</code>.</li>
+      <li>Generated: <code>fixture-0</code> and the pipeline's mini golden under <code>pipeline/test/fixtures/mini/golden/</code>, regenerated together with their documented command.</li>
     </ul>
   </section>
 
@@ -197,8 +208,9 @@ overLimit: OverLimitTarget[];
       <li>The affordable cohort takes the market's when it has too few records, and its own when it has enough.</li>
       <li>The window: a record first recorded eleven years before the dataset date is left out.</li>
       <li>The targets: a bucket of 40 counted records with 16 over has share 0.4 and a tolerance of twice the binomial error; its ratio is the median of those 16 records' ratios and is not checked, having 16; a bucket of 20 has an unchecked share.</li>
-      <li>A record on a lot with no option above its limit counts toward no band and no share.</li>
+      <li>A record on a lot with no option above its limit counts toward no band and no share, and neither does one on a lot whose only gaining options are above its limit.</li>
       <li>The fixture's model has take-up 0 and parses.</li>
+      <li>The report hook: on a calibration output whose <code>bonus</code> is the model <code>fitBonus</code> returned, its lines carry each band's counts, the quote, the five-year shares and the Local Program lot count; on a model built by hand, its lines carry the model's figures and the one line saying the counts are not available.</li>
     </ul>
   </section>
 
