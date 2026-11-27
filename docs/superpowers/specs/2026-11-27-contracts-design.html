@@ -1091,7 +1091,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
         <li><code>pipeline/steps/projects.ts</code> reads <code>refiles.json</code> when it exists and passes the reviews to <code>deriveProjects</code>, which ignores them here.</li>
         <li><code>buildSimInput</code> takes its market steps from <code>residualPath</code>.</li>
-        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>.</li>
+        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>, but for one deletion: <code>start-response</code> removes the report lines on the margin's correlation with the slope, and the code that serves only them, from <code>calibrate.ts</code> and <code>report.ts</code>.</li>
       </ul>
     </section>
 
