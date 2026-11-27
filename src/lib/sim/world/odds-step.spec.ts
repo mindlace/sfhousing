@@ -2,14 +2,19 @@
 // month, sizes the one in force on its first day; a frame keeps `oddsStep` only where they differ.
 import { describe, expect, it, vi } from 'vitest';
 import { seedHash, streamOf } from '$lib/sim/world/rules/rng';
-import { precomputeOf } from '$lib/sim/world/input/build';
+import { precomputeOf, type Precompute } from '$lib/sim/world/input/build';
+import { lineKey } from '$lib/sim/world/rules/funding';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
+import { joinLine, remakeRow } from './funding/apply';
 import { kindClock, type Spell } from './funding/clocks';
+import { KIND_AFFORDABLE, fundOf } from './funding/columns';
+import { frameMoney } from './funding/frame-money';
+import { createFundingSystem } from './funding/system';
 import { fundedMini, oneMoneyTimeline } from './funding/test/fixtures';
-import { monthFirstDay } from './months';
+import { monthFirstDay, monthLastDay } from './months';
 import { compileTimeline } from './policy/compile';
-import type { PolicyFrame, PolicyTimeline } from './policy/frame';
+import type { PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
 import { frameIdOf } from './policy/intern';
 import { fakeClock, miniCompileCtx } from './policy/test/compile-fixtures';
 import { miniDoc } from './policy/test/fixtures';
@@ -17,6 +22,10 @@ import { lotEntity, oddsStepOf, ordinaryStart } from './rates';
 import { staticsOf } from './statics';
 import { Recorder, runWorld } from './test/run';
 import { changingAt, frameOf } from './test/timeline';
+import type { StepCtx, StepSink, World } from './types';
+import { withFunding } from './world';
+
+const NOWHERE: StepSink = { event() {} };
 
 type Lag = 0 | 12 | 24;
 
@@ -189,6 +198,136 @@ describe('the odds step in the clocks', () => {
     expect(moved).toBeGreaterThan(0);
     expect(sized).toBeGreaterThan(0);
   });
+
+  /**
+   * The view of `base`'s frames with step 1's logits replaced by `logit` (every other column, the
+   * choice and the parcels as they are): a frame on it with `choiceStep` 1 sizes at step 1 and reads
+   * `logit` as its start odds.
+   */
+  function stepOneLogits(logit: Float64Array): ZoningView {
+    const view = base.frameAt(1).view;
+    const pre = view.pre;
+    const patched: Precompute = {
+      ...pre,
+      columns: (s) => (s === 1 ? { ...pre.columns(1), logit } : pre.columns(s))
+    };
+    return { parcels: view.parcels, pre: patched };
+  }
+
+  it("pins the funded clocks' start odds to the odds step and their sizes to the cost step", () => {
+    // T1 reads odds at step 0 and sizes at step 1. Tw is the same on a view whose step 1 carries
+    // step 0's logits, with no odds step: the two clocks are equal, both kinds, only if every odds
+    // read of `segOn` takes the odds step and every size read the cost step.
+    const pre = precomputeOf(input);
+    const view = stepOneLogits(pre.columns(0).logit);
+    const T1 = from49('pin-t1', (f) => ({ ...f, choiceStep: 1, oddsStep: 0 }));
+    const Tw = from49('pin-tw', (f) => ({ ...f, view, choiceStep: 1 }));
+    const T2 = from49('pin-t2', (f) => ({ ...f, choiceStep: 1 })); // odds at the cost step
+    const r = monthFirstDay(input.asOf, 50);
+    let differ = 0;
+    let sized = 0;
+    for (let seed = 1; seed <= 3; seed++) {
+      const sh = seedHash(seed);
+      for (const lot of pre.candidates) {
+        const spell: Spell = {
+          lot,
+          k: 0,
+          stream: streamOf(sh, lotEntity(statics, lot), 0),
+          r,
+          existing: input.parcels.existingUnits[lot]
+        };
+        for (const kind of ['market', 'affordable'] as const) {
+          const c = kindClock(statics, T1, 60, sh, spell, kind);
+          expect(c).toEqual(kindClock(statics, Tw, 60, sh, spell, kind));
+          if (c.proto !== null) {
+            expect(c.cstep).toBe(1);
+            sized++;
+          }
+          const two = kindClock(statics, T2, 60, sh, spell, kind);
+          if (kind === 'affordable' && (two.T !== c.T || two.keyDay !== c.keyDay)) differ++;
+        }
+      }
+    }
+    // the affordable odds read z directly: at the cost step they would move
+    expect(differ).toBeGreaterThan(0);
+    expect(sized).toBeGreaterThan(0);
+  });
+
+  it("pins a waiting row's remake to the odds step's chance and the cost step's size", () => {
+    // Step 1's logits all -Infinity: a frame reading its odds at step 1 sees no chance and lapses
+    // every row; one reading them at step 0 (oddsStep 0) remakes rows its step-1 size can fund.
+    const pre = precomputeOf(input);
+    const none = new Float64Array(pre.columns(1).logit.length).fill(-Infinity);
+    const view = stepOneLogits(none);
+    const T1 = from49('remake-t1', (f) => ({ ...f, view, choiceStep: 1, oddsStep: 0 }));
+    const T2 = from49('remake-t2', (f) => ({ ...f, view, choiceStep: 1 }));
+    const lots = Array.from(pre.candidates);
+    const remakes = (t: PolicyTimeline) => {
+      const world = withFunding(createFundingSystem()).createWorld(statics, t, 1, NOWHERE);
+      const { line } = fundOf(world);
+      joinLine(
+        line,
+        1,
+        lots.map((lot, j) => ({
+          lot,
+          kind: KIND_AFFORDABLE,
+          applied: input.asOf,
+          keyDay: input.asOf + j,
+          key: lineKey(input.asOf + j, statics.rank[lot], 'affordable'),
+          bundle: 'p',
+          f: 0,
+          btype: 0,
+          cstep: 0,
+          price: '',
+          units: 1,
+          stories: 1,
+          level: 0,
+          viewMonth: 1
+        }))
+      );
+      const ctx = ctxAt(world, t, 60);
+      const fm = frameMoney(t, ctx.frame);
+      const out: { lapsed: boolean; cstep: number }[] = [];
+      for (let i = 0; i < line.n; i++)
+        out.push({ lapsed: remakeRow(ctx, fm, line, i), cstep: line.cstep[i] });
+      return out;
+    };
+    const one = remakes(T1);
+    const two = remakes(T2);
+    expect(two.every((x) => x.lapsed)).toBe(true);
+    const kept = one.filter((x) => !x.lapsed);
+    expect(kept.length).toBeGreaterThan(0);
+    // a kept row is sized at the cost step
+    for (const x of kept) expect(x.cstep).toBe(1);
+  });
+
+  /** A hand-made `StepCtx` for `month` (no starts, no displacement). */
+  function ctxAt(world: World, t: PolicyTimeline, month: number): StepCtx {
+    return {
+      world,
+      due: {
+        take() {
+          throw new Error('no take');
+        },
+        put() {},
+        drop() {}
+      },
+      statics,
+      timeline: t,
+      frame: t.frameAt(month),
+      month,
+      seed: 1,
+      out: NOWHERE,
+      firstDay: monthFirstDay(statics.asOf, month),
+      lastDay: monthLastDay(statics.asOf, month),
+      startProject() {
+        throw new Error('no starts here');
+      },
+      displace() {
+        throw new Error('no displacement here');
+      }
+    };
+  }
 
   it('replans every free lot when only the odds step changes', () => {
     const plain = withCostStep(miniCompileCtx().input, monthFirstDay(asOf, 49));
