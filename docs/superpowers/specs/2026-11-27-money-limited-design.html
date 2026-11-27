@@ -97,6 +97,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -134,6 +135,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>A short pool whose programmes in the bundle are all loans or guarantees is dropped, and the award goes ahead without it.</li>
         <li>The baseline federal credits pool and the state pool are never dropped and the City never stands in for them. Reason: the 5,835 credit-financed homes of 2018 to 2025 match the 5,702 homes completed in fully affordable projects, so a project without credits does not close.</li>
         <li>The federal-support preset's pool is a grant that pays the City's part of a home. It takes the City grant test: dropped when short, with the City paying if it can.</li>
+        <li>An affordable application is awarded only on a kept set that covers its whole uncovered cost. A set the City ceiling caps, or one missing a required programme because that programme is not offered (as when federal credits are switched off), leaves part of the cost uncovered, and the application waits. Reason: a tax-credit project closes only when every source of its gap is committed.</li>
+        <li>A market application, whose loans and guarantees cover part of its cost by design, is awarded on any kept set whose level is above 0.</li>
         <li>The award test and the award set agree in every case; the existing check that they do stays.</li>
         <li>The finite start odds at full coverage stay as they are.</li>
       </ul>
@@ -250,7 +253,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <ul>
       <li>Share-fill: a City tier short of the gap is scaled up to exactly the gap; one above it is scaled down; the ceiling caps it.</li>
       <li>An added City grant pool never turns an award into a wait, as a property over random bundles.</li>
-      <li>The award split: a short loan pool is dropped and the award goes ahead; a short grant pool keeps the application waiting; short federal credits are never dropped; a short federal-support pool is dropped and the City pays.</li>
+      <li>The award split: a short loan pool is dropped and the award goes ahead; a short grant pool keeps the application waiting; short federal credits are never dropped; a short federal-support pool is dropped and the City pays; an affordable bundle the City ceiling caps waits; with federal credits switched off an affordable application waits; a market loan covering part of the cost is awarded.</li>
       <li>The grouped line equals the direct scan under the new rule.</li>
       <li>The lapse: unspent, uncommitted federal money on an arrival date is lost and booked; committed money is not; an opening amount does not lapse on the dataset date; released money lapses at the next arrival; a pool switched off still lapses; the ledger identity holds after every event.</li>
       <li>The expiry measurement prints both runs, and with expiry off no row expires.</li>

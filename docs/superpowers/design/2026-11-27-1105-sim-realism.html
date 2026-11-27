@@ -326,7 +326,7 @@
       <p>The absorbed spec's rules, in the world engine only.</p>
       <ul>
         <li><strong>P1.</strong> City money fills the gap last, from one pot: the City tier's grants are scaled so that together they pay exactly the residual gap.</li>
-        <li><strong>P2.</strong> Grants are required; loans and guarantees are optional. Baseline federal credits and state grants are never dropped. Federal support takes the City grant test.</li>
+        <li><strong>P2.</strong> Grants are required; loans and guarantees are optional. Baseline federal credits and state grants are never dropped. Federal support takes the City grant test. An affordable application is awarded only when its kept set covers its whole uncovered cost; otherwise it waits.</li>
         <li><strong>P3.</strong> The federal ceiling is the per-record mean of 2018 to 2025, 729 homes a year, derived in the pipeline from the pinned workbook. Unspent federal money lapses on each arrival date. A lapse is booked in the ledger.</li>
         <li><strong>P4.</strong> A waiting application expires after 24 months and applies again behind the line. Its effect is measured, with expiry on and off.</li>
         <li><strong>P6.</strong> The City pays at most 490,000 a home.</li>
@@ -1142,6 +1142,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
         <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
         <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+        <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
         <li>Only the baseline federal pool lapses.</li>
         <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
         <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
