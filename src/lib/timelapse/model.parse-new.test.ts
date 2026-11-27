@@ -234,6 +234,24 @@ const CASES: [string, (c: any) => void, string][] = [
     'outlooks.outlooks[1].changes'
   ],
   [
+    'named size tier 4',
+    (c) => (c.outlooks = setWith(c.asOf, { size: { ...size, tier: 4 } })),
+    'outlooks.outlooks[1].changes[0].size'
+  ],
+  [
+    'labour changed',
+    (c) => {
+      c.choice.parts = fourParts(FOUR);
+      c.outlooks = setWith(c.asOf, { what: 'labour' });
+    },
+    'outlooks.outlooks[1].changes[0].what'
+  ],
+  [
+    'no today-holds',
+    (c) => (c.outlooks = { default: 'late', outlooks: [outlook('late', [])] }),
+    'outlooks.outlooks'
+  ],
+  [
     'id custom',
     (c) => (c.outlooks = withOutlook(c.asOf, outlook('custom', []))),
     'outlooks.outlooks[1].id'

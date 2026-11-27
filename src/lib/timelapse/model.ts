@@ -1,8 +1,9 @@
 /**
  * Calibration model (design doc T12): pure, free of any schema library and worker-safe. Only
- * `./types`, `./time`, `./math`, the cost parts' neutral value `../sim/choice/types` and the finance checks `../sim/finance/{instruments,debt}` (the
- * one validation every pool and programme validator calls) are imported, and `exp`/`log` come
- * from `./math` so results are bit-reproducible. Per-transition constants are memoised by object
+ * `./types`, `./time`, `./math`, the cost parts' neutral value `../sim/choice/types` and the
+ * finance checks `../sim/finance/{instruments,debt}` (the one validation every pool and programme
+ * validator calls) are imported, and `exp`/`log` come from `./math` so results are
+ * bit-reproducible. Per-transition constants are memoised by object
  * identity (`Constants`), so a Transition must not be mutated after its first use here.
  */
 import { exp, log } from './math';
@@ -1143,10 +1144,11 @@ function checkBaselineFunding(v: unknown): void {
 /**
  * Validate a parsed `calibration.json` (design doc T12, spec section 4.2). Throws a
  * `CalibrationFormatError` naming the path of the first violation; otherwise returns the same
- * value, typed, or, when a baseline pool carries an older dataset's `uncapped` key, a copy with
- * that key dropped (an `uncapped: true` pool with no inflows gains one yearly inflow of
- * `LEGACY_UNCAPPED_DOLLARS` from `asOf`, no end). The input is never mutated. A `size` key (the fill-level size model,
- * retired by building-choice) is not read.
+ * value, typed, or a copy when something is filled: a baseline pool's older `uncapped` key is
+ * dropped (an `uncapped: true` pool with no inflows gains one yearly inflow of
+ * `LEGACY_UNCAPPED_DOLLARS` from `asOf`, no end), and a key an older dataset lacks reads
+ * neutrally (`withNeutralReads`). The input is never mutated. A `size` key (the fill-level size
+ * model, retired by building-choice) is not read.
  */
 export function parseCalibration(json: unknown): Calibration {
   const c = record(json, '$');
@@ -1258,7 +1260,8 @@ function checkCostParts(v: unknown, path: string): void {
   if (!single && !ordered) {
     fail(
       `${path}.parts`,
-      `expected soft-costs alone, or ${PART_ORDER.join(', ')} then at most 4 more, got ${ids.join(', ')}`
+      `expected soft-costs alone, or ${PART_ORDER.join(', ')} then at most 4 more, ` +
+        `got ${ids.join(', ')}`
     );
   }
   const all = record(p.shares, `${path}.shares`);
@@ -1379,6 +1382,7 @@ function checkOutlooks(v: unknown, asOf: number, partIds: readonly string[]): vo
       if (!isPart && what !== 'value' && what !== 'residual') {
         fail(`${cp}.what`, `expected a part id, value or residual, got ${String(what)}`);
       }
+      if (what === 'labour') fail(`${cp}.what`, 'expected no outlook to change labour');
       const from = integer(c.from, `${cp}.from`);
       if (!isModelMonthDay(from, asOf)) {
         fail(`${cp}.from`, 'expected the first day of a model month after the dataset date');
@@ -1387,7 +1391,10 @@ function checkOutlooks(v: unknown, asOf: number, partIds: readonly string[]): vo
       const [lo, hi] = what === 'residual' ? [0, 2] : [0.25, 4];
       if (to < lo || to > hi)
         fail(`${cp}.to`, `expected a multiple from ${lo} to ${hi}, got ${to}`);
-      record(c.size, `${cp}.size`);
+      const sizeTier = record(c.size, `${cp}.size`).tier;
+      if (what !== 'residual' && (typeof sizeTier !== 'number' || sizeTier > 3)) {
+        fail(`${cp}.size`, `expected a size of tier 3 or better, got ${String(sizeTier)}`);
+      }
       record(c.date, `${cp}.date`);
       if (from < prev) fail(`${op}.changes`, 'expected changes ascending by day');
       prev = from;
@@ -1400,6 +1407,7 @@ function checkOutlooks(v: unknown, asOf: number, partIds: readonly string[]): vo
       fail(`${op}.changes`, `expected at most ${MAX_OUTLOOK_DAYS} distinct days, got ${days.size}`);
     }
   });
+  if (!ids.has('today-holds')) fail(`${path}.outlooks`, 'expected an outlook with id today-holds');
   if (typeof set.default !== 'string' || !ids.has(set.default)) {
     fail(`${path}.default`, `expected the id of an outlook, got ${String(set.default)}`);
   }

@@ -809,19 +809,29 @@ describe('parseCalibration', () => {
       expect(cal.baselineFunding!.pools[i]).toEqual(rest);
     });
     // The neutral reads (a dataset from before the new keys): the sections that gain one.
-    const filled = ['initiation', 'market', 'choice'];
+    const filled = ['initiation', 'market'];
+    expect(raw.choice).toBeUndefined();
     expect(cal.initiation).toEqual({ ...raw.initiation, valueLagMonths: 0, keptFalls: [] });
+    expect(cal.market).toEqual({
+      ...raw.market,
+      persistence: expect.objectContaining({ yearly: 1, standardError: 0, years: 0 }),
+      slope: {
+        ...raw.market.slope,
+        crossChecks: {
+          ...raw.market.slope.crossChecks,
+          fromResidual: raw.market.slope.perCostShare
+        }
+      }
+    });
     expect({
       ...cal,
       initiation: undefined,
       market: undefined,
-      choice: undefined,
       baselineFunding: { ...cal.baselineFunding, pools: [] }
     }).toEqual({
       ...raw,
       initiation: undefined,
       market: undefined,
-      choice: undefined,
       baselineFunding: { ...raw.baselineFunding, pools: [] }
     });
     for (const k of Object.keys(raw)) {
