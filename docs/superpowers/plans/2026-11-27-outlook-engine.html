@@ -559,7 +559,7 @@ git commit -m "feat(sim): carry the world setting on the worker's messages"</cod
     <ul>
       <li>Modify: <code>src/lib/sim/world/input/build.ts</code> (<code>Precompute</code> <code>:120-183</code>, <code>precomputeOf</code> <code>:352-505</code>)</li>
       <li>Modify: <code>src/lib/sim/world/policy/compile.ts</code> (the columns call in <code>advance</code>, <code>:332-344</code>, only)</li>
-      <li>Test: <code>src/lib/sim/world/input/build.spec.ts</code>, <code>src/lib/sim/world/policy/compile.spec.ts</code></li>
+      <li>Test: <code>src/lib/sim/world/input/build.spec.ts</code>, <code>src/lib/sim/world/policy/compile.spec.ts</code>, and the one <code>byStep</code> assertion in <code>src/lib/sim/world/funding/shadow.spec.ts</code> (<code>:253</code>; nothing else in that file)</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -606,7 +606,7 @@ it('the fifth step is built only when a frame in its span is assembled, one unit
   }
   // and across step(0) calls, readyThrough() and builtOf(pre).steps.length never both grow in one call
 });</code></pre>
-        Rewrite the existing <code>byStep</code> reads in <code>build.spec.ts</code> (<code>:409-435</code>, <code>:470-480</code>) to <code>columns(k)</code>, and <code>expect(pre.byStep).toHaveLength(n)</code> to <code>expect(pre.choice.from).toHaveLength(n)</code>, with the same values.
+        Rewrite the existing <code>byStep</code> reads in <code>build.spec.ts</code> (<code>:409-435</code>, <code>:470-480</code>) to <code>columns(k)</code>, and <code>expect(pre.byStep).toHaveLength(n)</code> to <code>expect(pre.choice.from).toHaveLength(n)</code>, with the same values. Likewise <code>shadow.spec.ts:253</code>, <code>view.pre.byStep</code>, becomes <code>view.pre.choice.from</code> with the same <code>toHaveLength(2)</code>; this unit rewrites every assertion that reads <code>byStep</code>.
       </li>
       <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/input/build.spec.ts src/lib/sim/world/policy/compile.spec.ts</code></pre>
@@ -618,7 +618,7 @@ it('the fifth step is built only when a frame in its span is assembled, one unit
 npm run check &amp;&amp; npm run lint</code></pre>
       </li>
       <li id="t3-s6"><input type="checkbox"> Commit.
-        <pre><code data-lang="sh">git add src/lib/sim/world/input/build.ts src/lib/sim/world/input/build.spec.ts src/lib/sim/world/policy/compile.ts src/lib/sim/world/policy/compile.spec.ts
+        <pre><code data-lang="sh">git add src/lib/sim/world/input/build.ts src/lib/sim/world/input/build.spec.ts src/lib/sim/world/policy/compile.ts src/lib/sim/world/policy/compile.spec.ts src/lib/sim/world/funding/shadow.spec.ts
 git commit -m "perf(sim): build a cost step's choice columns when a frame first reads it"</code></pre>
       </li>
     </ol>
