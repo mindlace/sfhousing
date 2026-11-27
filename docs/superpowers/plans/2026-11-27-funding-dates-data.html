@@ -20,7 +20,7 @@
       <dt>Spec</dt>
       <dd><a href="../specs/2026-11-27-funding-dates-design.html">docs/superpowers/specs/2026-11-27-funding-dates-design.html</a>, this unit's parts: §sec-if-f2 (<code>SourceDates</code>, <code>fundingDatesOf</code>; <code>boundInflows</code> as <code>contracts</code> completed it), §sec-design-arrives, §sec-design-opening, §sec-design-ends, §sec-design-prop-c, §sec-design-report, §sec-files (the pipeline rows, the corrected bounds, the new source, the <code>schedule</code> field, the <code>htf-2026</code> reason), §sec-tests (the file and schema; the problems and the warning line; a corrected bound; the fixture's arrivals and opening; Proposition C), §sec-out-of-scope (no estimated opening; a bound its law agrees with is left as it is). Read with the contracts spec <a href="../specs/2026-11-27-contracts-design.html">2026-11-27-contracts-design.html</a> §sec-if-f2, §sec-design-hooks (<code>CalOutput.fundingDates</code>, <code>CalOutput.fundingBounds</code>), §sec-design-inflows, §sec-design-neutral <code>tbl-stubs</code>, §sec-design-wiring, and the build graph row <code>funding-dates-data</code> in <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>.</dd>
     </dl>
-    <aside data-kind="warning"><strong>Not this unit</strong> <code>EARLIEST</code>, <code>ELECTION_DAYS</code>, <code>presetStartMonth</code>, <code>src/lib/game/offer.ts</code>, <code>AddMenu.svelte</code> and the game are <code>funding-dates-game</code>'s. <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> and <code>pipeline/steps/calibration.ts</code> are <code>contracts</code>' and are not edited here. In <code>funding.ts</code> and <code>funding-schema.ts</code> this unit adds only the <code>schedule</code> field's compile and validation, on top of <code>money-limited-record</code>'s work. The stubs are not created here.</aside>
+    <aside data-kind="warning"><strong>Not this unit</strong> <code>EARLIEST</code>, <code>ELECTION_DAYS</code>, <code>presetStartMonth</code>, <code>src/lib/game/offer.ts</code>, <code>AddMenu.svelte</code> and the game are <code>funding-dates-game</code>'s. <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> and <code>pipeline/steps/calibration.ts</code> are <code>contracts</code>' and are not edited here. In <code>funding-schema.ts</code> this unit adds only the <code>schedule</code> field's validation and the City total's sum; in <code>funding.ts</code> only the schedule's compile, the City weights and the implied check's pools; both on top of <code>money-limited-record</code>'s work. The stubs are not created here.</aside>
   </section>
 
   <section id="sec-global-constraints">
@@ -245,11 +245,11 @@
         <tr><th scope="row"><code>pipeline/enrichment/funding-dates-schema.ts</code></th><td>Modify (types from <code>contracts</code>)</td><td>zod validation and <code>parseFundingDatesFile</code>.</td></tr>
         <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding-dates.ts</code></th><td>Modify (stub from <code>contracts</code>)</td><td><code>fundingDatesOf</code>, findings, report lines, the two hooks, <code>CORRECTED_BOUNDS</code>, <code>PROP_C_RECORD</code>.</td></tr>
         <tr><th scope="row"><code>pipeline/enrichment/funding-schema.ts</code></th><td>Modify: the <code>schedule</code> field only</td><td><code>ScheduleRun</code>, <code>CitySource.schedule</code> and its validation.</td></tr>
-        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding.ts</code></th><td>Modify: the <code>schedule</code> compile only</td><td><code>scheduleInflows</code>, and a scheduled source's inflows and City weight in <code>baselineFunding</code>.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding.ts</code></th><td>Modify: the schedule's compile, the City weights, the implied check's pools</td><td><code>scheduleInflows</code>; in <code>baselineFunding</code>, a scheduled source's inflows, the City split over every City source's <code>dollarsPerYear</code>, and the implied homes a year over pools with first-year money.</td></tr>
         <tr><th scope="row"><code>pipeline/enrichment/funding-dates.json</code></th><td>Create</td><td>One entry per source by id.</td></tr>
         <tr><th scope="row"><code>pipeline/enrichment/funding.json</code></th><td>Modify: corrected <code>bound</code>s and the new source only</td><td>The bound the law gives; Proposition C's increase.</td></tr>
-        <tr><th scope="row"><code>pipeline/test/fixtures/mini/enrichment/funding.json</code></th><td>Modify: the new source's fixture twin only (builder's call, Task 5)</td><td>The fixture twin keeps the live ids.</td></tr>
-        <tr><th scope="row"><code>src/lib/sim-page/funding-presets.ts</code></th><td>Modify: the <code>htf-2026</code> reason only</td><td>"In current law (Proposition C, 2026)".</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/enrichment/funding.json</code></th><td>Modify: the new source's twin only</td><td>The fixture keeps the live ids and kinds.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim-page/funding-presets.ts</code></th><td>Modify: the <code>htf-2026</code> reason and description only</td><td>"In current law (Proposition C, 2026)"; a description of the measure.</td></tr>
         <tr><th scope="row"><code>pipeline/test/enrichment/funding-dates-schema.test.ts</code></th><td>Create</td><td>The dates schema and the live file.</td></tr>
         <tr><th scope="row"><code>pipeline/test/enrichment/funding-schedule.test.ts</code></th><td>Create</td><td>The <code>schedule</code> validation and compile.</td></tr>
         <tr><th scope="row"><code>pipeline/test/fzp-cal/funding-dates.test.ts</code></th><td>Create</td><td>Findings, report, problems, Proposition C, corrections, byte identity, fixture arrivals.</td></tr>
@@ -408,16 +408,16 @@ git commit -m "feat(funding-dates): report and problems hooks, disagreement as a
   </section>
 
   <section id="sec-task-3">
-    <h2>Task 3: The schedule field of a City source</h2>
+    <h2>Task 3: The schedule field, the City split by weight and the implied check's pools</h2>
     <h3>Files</h3>
     <ul>
-      <li>Modify: <code>pipeline/enrichment/funding-schema.ts</code> (the <code>schedule</code> field only)</li>
-      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts</code> (the <code>schedule</code> compile only)</li>
+      <li>Modify: <code>pipeline/enrichment/funding-schema.ts</code> (the <code>schedule</code> field and the City total's sum only)</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts</code> (the <code>schedule</code> compile, the City weights and the implied check's pools only)</li>
       <li>Create: <code>pipeline/test/enrichment/funding-schedule.test.ts</code></li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: <code>dayExistsEveryYear</code> (Task 1); <code>Bound</code>, <code>CitySource</code>, <code>FundingSchema</code>, <code>parseFundingFile</code>; <code>baselineFunding</code>'s per-source <code>spec</code> step in <code>funding.ts</code> (today at lines 318-339, with <code>boundInflows</code> as <code>contracts</code> completed it); <code>inflowArrivals</code>.</li>
+      <li>Consumes: <code>dayExistsEveryYear</code> (Task 1); <code>Bound</code>, <code>CitySource</code>, <code>FundingSchema</code>, <code>parseFundingFile</code>; <code>baselineFunding</code> in <code>funding.ts</code>: its per-source <code>spec</code> step (with <code>boundInflows</code> as <code>contracts</code> completed it), the City sources' <code>perHome</code> (today <code>(perHome.city * s.dollarsPerYear) / city.total</code>), and <code>implied</code> / <code>impliedHomesPerYear</code>; <code>inflowArrivals</code>.</li>
       <li>Produces:
         <pre><code data-lang="ts">// pipeline/enrichment/funding-schema.ts
 export interface ScheduleRun { from: IsoDate; to: IsoDate; dollarsPerYear: number }
@@ -428,37 +428,43 @@ export interface CitySource {
 // pipeline/lib/fzp-cal/funding.ts
 export function scheduleInflows(schedule: readonly ScheduleRun[], asOf: Day): Inflow[];</code></pre></li>
     </ul>
-    <p>Validation (in the <code>source</code> object and the file's <code>superRefine</code>), each an issue at <code>city.sources[i].schedule</code> or below:</p>
+    <p>Validation (in the <code>source</code> object and the file's <code>superRefine</code>), each an issue at <code>city.sources[i].schedule</code> or below unless named:</p>
     <ul>
-      <li>At least one run; each <code>from</code> and <code>to</code> a real ISO date with <code>from &lt;= to</code>; <code>dollarsPerYear</code> a positive whole number.</li>
+      <li>At least one run; each <code>from</code> and <code>to</code> a real ISO date with <code>from &lt;= to</code>; each run's <code>dollarsPerYear</code> a positive whole number.</li>
       <li>Runs ascending and not overlapping: each run's <code>from</code> is after the previous run's <code>to</code>.</li>
       <li>Each <code>from</code>'s month and day pass <code>dayExistsEveryYear</code>.</li>
       <li>The source's <code>bound</code> is <code>ends</code> with <code>on</code> equal to the last run's <code>to</code>.</li>
-      <li>The source's <code>dollarsPerYear</code> is 0.</li>
+      <li>The source's <code>dollarsPerYear</code> equals the largest <code>dollarsPerYear</code> of its runs.</li>
+      <li><code>city.total</code> equals the sum of <code>dollarsPerYear</code> over the City sources without a schedule (the message stays <code>'city sources must sum to total'</code>, with "without a schedule" added).</li>
     </ul>
-    <p>Compile: <code>scheduleInflows</code> gives one <code>{ kind: 'yearly', from: day(run.from), to: day(run.to), dollarsPerYear }</code> per run whose <code>to</code> is on or after <code>asOf</code>, in order. In <code>baselineFunding</code>, a source with a <code>schedule</code> takes its inflows from <code>scheduleInflows</code> and not from <code>boundInflows</code>; its <code>arrives</code> and opening are not used.</p>
-    <aside data-kind="decision"><strong>Builder's call</strong> A scheduled source's <code>dollarsPerYear</code> is 0. Reason: it is the source's FY2024-25 spending, which Exhibit E's City total sums (the schema's <code>city sources must sum to total</code>), and a new measure spent nothing that year.</aside>
-    <aside data-kind="question"><strong>Needs a ruling before t3-s5</strong> The City weight (<code>perHome</code> share) of a scheduled source: see <a href="#q-weight">the open question</a>. The plan's default is the recommendation there.</aside>
+    <p>In <code>baselineFunding</code>:</p>
+    <ul>
+      <li>Inflows: a source with a <code>schedule</code> takes them from <code>scheduleInflows</code>, never from <code>boundInflows</code>, and its <code>dollarsPerYear</code>, <code>arrives</code> and opening are not used for them. <code>scheduleInflows</code> gives one <code>{ kind: 'yearly', from: day(run.from), to: day(run.to), dollarsPerYear: run.dollarsPerYear }</code> per run whose <code>to</code> is on or after <code>asOf</code>, in order.</li>
+      <li>The City split: each City source's <code>perHome</code> is <code>perHome.city * s.dollarsPerYear / sum of every City source's dollarsPerYear</code>. With no scheduled source the denominator equals <code>city.total</code>, so no existing share moves. A scheduled source's pool provenance is tier 2, an inference from the measure's amounts beside the City's FY2024-25 spending.</li>
+      <li>The implied check: <code>impliedHomesPerYear</code> is taken over the pools with a programme and <code>firstYear &gt; 0</code>; a pool whose first money arrives later is left out.</li>
+    </ul>
     <ol>
-      <li id="t3-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/enrichment/funding-schedule.test.ts</code>. A <code>withSchedule(runs)</code> builder appends to the live <code>funding.json</code> (parsed, then cloned) a City source <code>x</code> of kind <code>generalRevenue</code>, <code>dollarsPerYear: 0</code>, bound <code>ends</code> on the last run's <code>to</code>:
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/enrichment/funding-schedule.test.ts</code>. A <code>withSchedule(runs)</code> builder appends to the live <code>funding.json</code> (parsed, then cloned) a City source <code>x</code> of kind <code>generalRevenue</code>, <code>dollarsPerYear</code> the largest run's amount, bound <code>ends</code> on the last run's <code>to</code>. <code>RUNS</code> is <code>[{ from: '2028-07-01', to: '2028-07-01', dollarsPerYear: 6_000_000 }, { from: '2029-07-01', to: '2058-06-30', dollarsPerYear: 60_000_000 }]</code>.
         <ul>
-          <li><code>accepts ascending runs</code>: runs <code>[{ from: '2028-07-01', to: '2028-07-01', dollarsPerYear: 6_000_000 }, { from: '2029-07-01', to: '2058-06-30', dollarsPerYear: 60_000_000 }]</code> parse.</li>
-          <li><code>it.each</code> failing cases, each throwing <code>BuildError</code> containing <code>$.city.sources[N].schedule</code>: runs out of order; overlapping runs (second <code>from</code> on or before the first <code>to</code>); a run with <code>from</code> after <code>to</code>; an empty schedule; a run of 0 dollars; a <code>from</code> on 29 February; a bound ending on another day; a bound of kind <code>none</code>; a <code>dollarsPerYear</code> of 1 on the source.</li>
-          <li><code>pays only on its dates</code>: <code>scheduleInflows</code> of the accepted runs at asOf <code>2026-11-27</code>, expanded by <code>inflowArrivals</code> to 2060, gives exactly <code>2028-07-01</code> with 6,000,000 and each 1 July from 2029 to 2057 with 60,000,000; no other day.</li>
-          <li><code>pays no run before the dataset date</code>: at asOf <code>2030-01-15</code>, the first run is dropped and the first arrival is <code>2030-07-01</code>; nothing arrives on asOf.</li>
-          <li><code>takes a scheduled source's inflows from its schedule</code>: <code>baselineFunding</code> on <code>withSchedule(...)</code> gives pool <code>x</code> exactly <code>scheduleInflows(runs, asOf)</code>, and every other pool's inflows equal those from the file without <code>x</code>.</li>
+          <li><code>accepts ascending runs</code>: <code>withSchedule(RUNS)</code> parses, with <code>city.total</code> unchanged.</li>
+          <li><code>it.each</code> failing cases, each throwing <code>BuildError</code> containing <code>$.city.sources[N].schedule</code> (or <code>$.city</code> for the total): runs out of order; overlapping runs (second <code>from</code> on or before the first <code>to</code>); a run with <code>from</code> after <code>to</code>; an empty schedule; a run of 0 dollars; a <code>from</code> on 29 February; a bound ending on another day; a bound of kind <code>none</code>; a source <code>dollarsPerYear</code> other than the largest run's; a <code>city.total</code> that counts the scheduled source.</li>
+          <li><code>pays only on its dates</code>: <code>scheduleInflows(RUNS, day('2026-11-27'))</code>, expanded by <code>inflowArrivals</code> to 2060, gives exactly <code>2028-07-01</code> with 6,000,000 and each 1 July from 2029 to 2057 with 60,000,000; no other day.</li>
+          <li><code>pays no run before the dataset date</code>: at asOf <code>day('2030-01-15')</code> the first run is dropped and the first arrival is <code>2030-07-01</code>; nothing arrives on asOf.</li>
+          <li><code>takes a scheduled source's inflows from its schedule</code>: <code>baselineFunding</code> on <code>withSchedule(RUNS)</code> gives pool <code>x</code> exactly <code>scheduleInflows(RUNS, asOf)</code>, and every other pool's inflows equal those from the live file.</li>
+          <li><code>splits the City part by weight</code>: on <code>withSchedule(RUNS)</code>, <code>x</code>'s <code>perHome</code> is <code>perHome.city * 60_000_000 / (city.total + 60_000_000)</code>, each other City source's is <code>perHome.city * dollarsPerYear / (city.total + 60_000_000)</code>, the City <code>perHome</code>s sum to <code>perHome.city</code> (to the cent), the shares sum to 1,000,000 millionths, and on the live file alone every share equals today's.</li>
+          <li><code>reads a scheduled source's dollarsPerYear only for the split</code>: parse <code>withSchedule(RUNS)</code>, then set <code>x.dollarsPerYear</code> to 90,000,000 on the parsed object (past the schema) and run <code>baselineFunding</code> on both: every pool's inflows, every report row's <code>firstYear</code> and <code>check.impliedHomesPerYear</code> are identical; the programmes' shares differ.</li>
+          <li><code>leaves a pool with no first-year money out of the implied check</code>: on <code>withSchedule(RUNS)</code> at asOf <code>day('2026-11-27')</code>, <code>x</code>'s report row has <code>firstYear</code> 0 and <code>impliedHomesPerYear</code> null, and <code>check.impliedHomesPerYear</code> equals the minimum over the other pools' implied homes.</li>
         </ul></li>
       <li id="t3-s2"><input type="checkbox"> Run and see it fail:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/enrichment/funding-schedule.test.ts</code></pre></li>
-      <li id="t3-s3"><input type="checkbox"> Implement the validation and types in <code>funding-schema.ts</code>; keep <code>schema: 2</code> (the field is optional, so every file that parsed still parses).</li>
-      <li id="t3-s4"><input type="checkbox"> Implement <code>scheduleInflows</code> and the branch in <code>baselineFunding</code>'s per-source step.</li>
-      <li id="t3-s5"><input type="checkbox"> Implement the scheduled source's City weight by the ruling on <a href="#q-weight">q-weight</a>, in one named function in <code>funding.ts</code> (<code>cityWeightOf(source: CitySource, file: FundingFile): number</code>, today's rule <code>perHome.city * dollarsPerYear / city.total</code> for an unscheduled source), so a later ruling changes one place. Add a test that every live unscheduled source's weight is unchanged and the baseline shares still sum to 1,000,000 millionths with <code>x</code> present.</li>
-      <li id="t3-s6"><input type="checkbox"> Run the new file, then the funding and schema tests:
+      <li id="t3-s3"><input type="checkbox"> Implement the types and validation in <code>funding-schema.ts</code>; keep <code>schema: 2</code> (the field is optional, so every file that parsed still parses).</li>
+      <li id="t3-s4"><input type="checkbox"> Implement <code>scheduleInflows</code>, the schedule branch of <code>baselineFunding</code>'s per-source step, the City split over every City source's <code>dollarsPerYear</code> with the scheduled pool's tier 2 provenance, and the implied check over pools with <code>firstYear &gt; 0</code>.</li>
+      <li id="t3-s5"><input type="checkbox"> Run the new file, then the funding and schema tests:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/enrichment pipeline/test/fzp-cal</code></pre>
         Expected: PASS; no existing test changes (no live source has a schedule yet).</li>
-      <li id="t3-s7"><input type="checkbox"> Commit:
+      <li id="t3-s6"><input type="checkbox"> Commit:
         <pre><code data-lang="sh">git add pipeline/enrichment/funding-schema.ts pipeline/lib/fzp-cal/funding.ts pipeline/test/enrichment/funding-schedule.test.ts
-git commit -m "feat(funding): a dated schedule on a City source"</code></pre></li>
+git commit -m "feat(funding): a dated schedule on a City source, weighed in the City split"</code></pre></li>
     </ol>
   </section>
 
@@ -526,38 +532,39 @@ git commit -m "feat(funding-dates): arrival dates, openings and ends for every s
 
   <section id="sec-task-5">
     <h2>Task 5: Proposition C's increase as a City source, and the preset held back</h2>
-    <aside data-kind="note"><strong>If the measure did not pass</strong> When <code>PROP_C_RECORD.approved</code> is false, this task writes nothing: no source, no reason change. Task 4's report line says so. Skip to Task 6.</aside>
+    <aside data-kind="note"><strong>If the measure did not pass</strong> When <code>PROP_C_RECORD.approved</code> is false, this task writes nothing: no source, no preset change. Task 4's report line says so. Skip to Task 6.</aside>
     <h3>Files</h3>
     <ul>
       <li>Modify: <code>pipeline/enrichment/funding.json</code> (append <code>city-housing-trust-fund-2026</code>)</li>
-      <li>Modify: <code>pipeline/test/fixtures/mini/enrichment/funding.json</code> (its fixture twin)</li>
+      <li>Modify: <code>pipeline/test/fixtures/mini/enrichment/funding.json</code> (append the twin of <code>city-housing-trust-fund-2026</code>)</li>
       <li>Modify: <code>pipeline/enrichment/funding-dates.json</code> (its entry)</li>
-      <li>Modify: <code>src/lib/sim-page/funding-presets.ts</code> (the <code>htf-2026</code> reason)</li>
-      <li>Modify: <code>pipeline/test/fzp-cal/funding-dates.test.ts</code>; the pin lines of the live source list in <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and any test that pins the pool list or indexes pools by position; the reason pins in <code>src/lib/sim-page/funding-presets.spec.ts</code> (lines with <code>'Not yet certified (passed November 2026).'</code>)</li>
+      <li>Modify: <code>src/lib/sim-page/funding-presets.ts</code> (the <code>htf-2026</code> reason and description)</li>
+      <li>Modify: <code>pipeline/test/fzp-cal/funding-dates.test.ts</code>; the pin lines of the live source list in <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and any test that pins the pool list, the fixture twin's list or indexes pools by position; the reason and description pins of <code>htf-2026</code> in <code>src/lib/sim-page/funding-presets.spec.ts</code></li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: <code>ScheduleRun</code>, <code>scheduleInflows</code>, <code>cityWeightOf</code> (Task 3); Task 4's research note on the measure's amounts.</li>
-      <li>Produces: the City source <code>city-housing-trust-fund-2026</code>: kind <code>generalRevenue</code>, <code>dollarsPerYear: 0</code>, <code>debt: null</code>, a <code>schedule</code> of the measure's amounts (one run per stated year's amount from 2028-07-01, then one run of the stated yearly amount to the measure's last year), <code>bound</code> <code>ends</code> on the last run's <code>to</code> with the measure's cite, tier by the result's certification. Its entry arrives on 07-01 and <code>ends.basis</code> <code>date</code>, citing the measure. The preset <code>htf-2026</code>'s <code>reason</code> is <code>'In current law (Proposition C, 2026)'</code>.</li>
+      <li>Consumes: <code>ScheduleRun</code>, <code>scheduleInflows</code>, the City split by weight (Task 3); Task 4's research note on the measure's amounts.</li>
+      <li>Produces: the City source <code>city-housing-trust-fund-2026</code>: kind <code>generalRevenue</code>, <code>dollarsPerYear</code> the largest run's amount (its weight in the City split), <code>debt: null</code>, a <code>schedule</code> of the measure's amounts (one run per stated year's amount from 2028-07-01, then one run of the stated yearly amount to the measure's last year), <code>bound</code> <code>ends</code> on the last run's <code>to</code> with the measure's cite, tier by the result's certification. Its entry arrives on 07-01 and <code>ends.basis</code> <code>date</code>, citing the measure. The preset <code>htf-2026</code>'s <code>reason</code> is <code>'In current law (Proposition C, 2026)'</code>, and its <code>description</code> says what the measure is (the Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35) and nothing about certification. The mini fixture's twin: the same id and kind, an invented schedule in the fixture's scale (two runs from 2028-07-01, bound <code>ends</code> on the last run's <code>to</code>), <code>dollarsPerYear</code> its largest run, bound tier 2 with a method starting <code>Fixture: invented</code>, as the fixture's other bounds are.</li>
     </ul>
     <aside data-kind="decision"><strong>Builder's call</strong> The new source is appended after the last City source. Reason: existing pools keep their positions, and only the state and federal indices shift.</aside>
     <aside data-kind="decision"><strong>Builder's call</strong> The last run's <code>to</code> is the Housing Trust Fund's corrected end (2058-06-30 when the text gives 1 July 2058), so both sources end together, the last payment on 2057-07-01.</aside>
-    <aside data-kind="decision"><strong>Builder's call</strong> The mini fixture gets a twin source with an invented schedule (tier 4, labelled "Fixture: invented"), small amounts in the fixture's scale. Reason: the existing test <code>fixture twin parses at schema 2 with the live ids and kinds</code> requires the fixture to carry every live id; the mini file is outside the build graph's list for this unit, flagged in the report.</aside>
     <aside data-kind="decision"><strong>Builder's call</strong> Existing tests that pin the live source list, pool order or indices are edited only on those lines. Reason: they pin the data this unit changes; listed in the report.</aside>
     <ol>
       <li id="t5-s1"><input type="checkbox"> Write the failing tests:
         <ul>
           <li>In <code>funding-dates.test.ts</code>, <code>puts Proposition C's increase in current law</code>: the live source <code>city-housing-trust-fund-2026</code> exists; its schedule's runs are the researched amounts on 1 July dates from 2028-07-01; <code>scheduleInflows</code> at <code>day('2026-11-27')</code> expanded by <code>inflowArrivals</code> pays those amounts on those dates and nothing else; its bound is <code>ends</code> on the last run's <code>to</code>; its entry's <code>ends.basis</code> is <code>date</code> and <code>ends.cite</code> deep-equals the bound's cite.</li>
-          <li>In <code>funding-presets.spec.ts</code>, change the two reason pins to <code>'In current law (Proposition C, 2026)'</code>; <code>htf-2026</code> stays <code>available: false</code>.</li>
+          <li>In <code>funding-presets.spec.ts</code>, change the two reason pins to <code>'In current law (Proposition C, 2026)'</code>; <code>htf-2026</code> stays <code>available: false</code>; its description does not match <code>/certif/i</code>.</li>
+          <li>In <code>funding-dates.test.ts</code>, <code>weighs the new source by its largest run</code>: on the live data, the new pool's programme share is <code>perHome.city * largest run / sum of every City source's dollarsPerYear</code> over the uncovered cost (rounded as <code>roundShares</code> does), the City shares sum to <code>perHome.city</code>'s share, and its report row's <code>impliedHomesPerYear</code> is null.</li>
+          <li><code>fixture twin parses at schema 2 with the live ids and kinds</code> (existing, in <code>funding-schema.test.ts</code>) fails until the twin is added.</li>
         </ul></li>
       <li id="t5-s2"><input type="checkbox"> Run and see them fail:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal/funding-dates.test.ts
 npx vitest --run --project server src/lib/sim-page/funding-presets.spec.ts</code></pre></li>
-      <li id="t5-s3"><input type="checkbox"> Append the source to <code>pipeline/enrichment/funding.json</code> with the Edit tool: one insertion after the last City source's closing brace, matching the file's indentation; no other byte moves. Add its entry to <code>funding-dates.json</code> and its twin to the mini fixture. Change the <code>htf-2026</code> reason string in <code>funding-presets.ts</code>. Check:
+      <li id="t5-s3"><input type="checkbox"> Append the source to <code>pipeline/enrichment/funding.json</code> with the Edit tool: one insertion after the last City source's closing brace, matching the file's indentation; no other byte moves. Add its entry to <code>funding-dates.json</code>, and its twin to the mini fixture the same way (one appended object). Change the <code>htf-2026</code> reason and description strings in <code>funding-presets.ts</code>. Check:
         <pre><code data-lang="sh">npx prettier --check pipeline/enrichment/funding.json pipeline/test/fixtures/mini/enrichment/funding.json pipeline/enrichment/funding-dates.json
 git diff pipeline/enrichment/funding.json</code></pre>
         Expected: Prettier clean; the diff is one added object.</li>
-      <li id="t5-s4"><input type="checkbox"> Update the pin lines named above (source id lists, <code>POOLS</code>, <code>dollarsPerYear</code> lists, <code>firstYear</code> and <code>end</code> rows, <code>bf.pools[7]</code> and <code>bf.pools[8]</code> for state and federal). Touch no other line; list each changed line in the report.</li>
+      <li id="t5-s4"><input type="checkbox"> Update the pin lines named above (source id lists, <code>POOLS</code>, the live and fixture <code>dollarsPerYear</code> lists, the fixture twin's bound list, <code>firstYear</code> and <code>end</code> rows, <code>bf.pools[7]</code> and <code>bf.pools[8]</code> for state and federal). Touch no other line; list each changed line in the report.</li>
       <li id="t5-s5"><input type="checkbox"> Run:
         <pre><code data-lang="sh">npx vitest --run --project pipeline pipeline/test/fzp-cal pipeline/test/enrichment
 npx vitest --run --project server src/lib/sim-page</code></pre>
@@ -649,16 +656,14 @@ git commit -m "chore(funding-dates): regenerate fixture-0 and the mini goldens"<
 
   <section id="sec-open-questions">
     <h2>Open questions</h2>
-    <aside data-kind="question" id="q-weight"><strong>The City weight of a scheduled source</strong> Baseline programme shares are each City source's FY2024-25 dollars over Exhibit E's total, times the City per-home figure (<code>funding.ts</code>, the <code>specs</code> list); under F1 they are each City pool's weight in splitting the gap. The new source spent nothing in FY2024-25, so today's rule gives it a share of 0, and the build's invariant fails on a programme with a share of 0. Recommendation: weigh a scheduled source by its last run's yearly amount beside the other City sources' FY2024-25 amounts, and renormalise the City weights so they still sum to the City per-home figure. Under share-fill this changes only how the gap is split, not how much the City pays per home; before 2028 the pool is empty, so it is left out like any short pool. Task 3 implements it in <code>cityWeightOf</code> unless a ruling says otherwise.</aside>
     <aside data-kind="question" id="q-fixture-opening"><strong>A real opening on the mini fixture</strong> Fixture builds read the one live <code>funding-dates.json</code>, and the mini sources share the live ids, so City debt's opening arrives in real dollars beside fixture amounts of about $1.5 million a year. Recommendation: accept it here, report the fixture's movement in Task 7, and let <code>closing</code> rule on the fixture journeys.</aside>
-    <aside data-kind="question" id="q-htf-description"><strong>The <code>htf-2026</code> preset's description</strong> It ends "it is not offered until the result is certified", which no longer holds once its reason is "In current law (Proposition C, 2026)". The build graph lists only the reason for this unit. Recommendation: drop that clause in Task 5 on a ruling, as a one-line copy change.</aside>
   </section>
 
   <section id="sec-self-review">
     <h2>Self-review</h2>
     <ul>
-      <li>Spec coverage: §sec-if-f2 <code>SourceDates</code> and <code>fundingDatesOf</code> (Task 1); §sec-design-arrives (Task 4); §sec-design-opening (Tasks 2 and 4); §sec-design-ends (Tasks 2, 4 and 6, balance bounds kept as totals in Task 4); §sec-design-prop-c (schedule in Task 3, source, entry and preset reason in Task 5, the extended bound in Task 6, a failed measure reported in Tasks 2 and 4); §sec-design-report (Task 2); §sec-files (Tasks 1 to 6, generated files in Task 7); §sec-tests (schema in Tasks 1 and 3, problems and the warning line in Task 2, a corrected bound in Task 6, fixture arrivals in Tasks 4 and 7, Proposition C in Tasks 3, 5 and 6).</li>
-      <li>Type consistency: <code>boundsOf</code>, <code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS</code>, <code>PROP_C_RECORD</code>, <code>scheduleInflows</code>, <code>cityWeightOf</code>, <code>fundingDatesProblemsOf</code> and <code>fundingDatesLines</code> are named the same across tasks.</li>
+      <li>Spec coverage: §sec-if-f2 <code>SourceDates</code> and <code>fundingDatesOf</code> (Task 1); §sec-design-arrives (Task 4); §sec-design-opening (Tasks 2 and 4); §sec-design-ends (Tasks 2, 4 and 6, balance bounds kept as totals in Task 4); §sec-design-prop-c (schedule, the City split by weight, <code>city.total</code> over unscheduled sources and the implied check's pools in Task 3; source, entry, fixture twin and the preset's reason and description in Task 5; the extended bound in Task 6, a failed measure reported in Tasks 2 and 4); §sec-design-report (Task 2); §sec-files (Tasks 1 to 6, generated files in Task 7); §sec-tests (schema in Tasks 1 and 3, problems and the warning line in Task 2, a corrected bound in Task 6, fixture arrivals in Tasks 4 and 7, Proposition C in Tasks 3, 5 and 6).</li>
+      <li>Type consistency: <code>boundsOf</code>, <code>CORRECTED_BOUNDS</code>, <code>DISAGREEMENT_FAILS</code>, <code>PROP_C_RECORD</code>, <code>scheduleInflows</code>, <code>fundingDatesProblemsOf</code> and <code>fundingDatesLines</code> are named the same across tasks.</li>
       <li>Ordering: the warning line (Task 2) lands before any correction; corrections and the disagreement sentence land together (Task 6).</li>
     </ul>
   </section>
