@@ -266,7 +266,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
         <li>Each <code>what</code> is 1 to 24 lower-case letters and hyphens, each <code>to</code> is in K2's range for its kind, and each <code>from</code> is a whole day from 2000-01-01 to 2100-01-01.</li>
         <li>The strict parse, the lenient load and the open of a document read <code>world</code> through it. A bad one fails as a bad field under <code>/world</code>.</li>
         <li>The server loads a stored policy through the same lenient load, so no server file changes.</li>
-        <li>Serialising writes <code>world</code> after <code>title</code> and before <code>policy</code>, and leaves it out when absent.</li>
+        <li>Serialising writes <code>world</code> in the envelope's canonical order, the sorted key order <code>canonicalJson</code> gives, so equal documents give equal text; it leaves <code>world</code> out when absent.</li>
         <li>A document made before this unit has no <code>world</code> and stays valid, on the page and on the server.</li>
         <li>Publishing sends the document's <code>world</code> as it is. A published policy opens on the outlook it was published with.</li>
         <li>The size limit counts <code>world</code>.</li>
