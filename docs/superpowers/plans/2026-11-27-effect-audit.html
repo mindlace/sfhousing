@@ -1,0 +1,736 @@
+<article>
+  <header>
+    <h1>Effect audit implementation plan</h1>
+    <p>Every policy's effect taken apart project by project, flagged, and held to a verdict list before a dataset is uploaded.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd><code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code> (and <code>--version &lt;v&gt; [--from &lt;origin&gt;]</code>): runs the empty document, each catalogue policy alone, each round, every policy and each round with every policy off; classes every project; raises flags with stable keys; exits 1 when a flag has no verdict for the dataset, 2 when the audit could not run.</dd>
+      <dt>Architecture</dt>
+      <dd>A pure library, <code>scripts/lib/effect-audit.ts</code>, turns hand-made or real runs (<code>AuditRuns</code>) into rows and flags and owns the exit rule. <code>scripts/effect-audit-verdicts.ts</code> holds the verdict list and refuses bad verdicts when loaded. The command, <code>scripts/effect-audit.ts</code>, builds each document through the game's limits, runs it twice on the same engine (the engine runner's view for the month series, the record check's <code>openWorlds</code> for the project rows), reuses the money monotone report's drops unchanged, and prints the flags and the report lines.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript run by <code>tsx</code>; Vitest server project (<code>scripts/**/*.spec.ts</code>, <code>vite.config.ts:59</code>); the world engine through <code>scripts/record-check.ts</code> and <code>scripts/lib/engine-runner.ts</code>; fixture dataset <code>e2e/fixtures/data/fixture-0</code>.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-27-effect-audit-design.html</code> (in the package worktree <code>.claude/worktrees/sim-realism</code>), with rows A1, K3 and S1, the stub table <code>tbl-stubs</code> and <code>sec-design-more-seams</code> of <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code>.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Prerequisite</strong> The contracts unit lands first. It creates <code>scripts/lib/effect-audit.ts</code> with A1's types and throwing <code>auditOf</code>/<code>auditExit</code>, <code>scripts/effect-audit-verdicts.ts</code> with <code>VERDICTS = []</code>, <code>KeptFall</code> and <code>InitiationModel.keptFalls</code> in <code>src/lib/timelapse/types.ts</code>, and <code>openWorlds(dir, { warn, doc?, world? })</code> building through <code>applyOutlook</code>. This plan writes over the two stubs and reads everything else. If a stub is not there when a task starts, the task creates the file with A1's types verbatim.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <section id="sec-gc-a1">
+      <h3>Row A1, verbatim</h3>
+      <pre><code data-lang="ts">// scripts/lib/effect-audit.ts
+export type LotClass =
+| 'same'
+| 'retimed'
+| 'earlier'
+| 'later'
+| 'planOnly'
+| 'comparisonOnly'
+| 'resized';
+
+export interface EffectRow {
+subject: string;
+horizon: string;
+net: number;
+funded: number;
+affordable: number;
+waiting: number;
+byClass: Record&lt;LotClass, { lots: number; homes: number }&gt;;
+byType: Record&lt;'V' | 'III' | 'I', number&gt;;
+}
+
+export type FlagKind = 'no-effect' | 'below-comparison' | 'money-drop' | 'kept-fall' | 'off-differs';
+
+export interface Flag {
+key: string;
+subject: string;
+kind: FlagKind;
+horizon: string;
+homes: number;
+}
+
+export interface Verdict {
+key: string;
+mechanism: string;
+evidence: string;
+tier: 0 | 1 | 2 | 3;
+ruled: string;
+dataset: string;
+}
+
+export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
+export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
+
+// scripts/effect-audit-verdicts.ts
+export const VERDICTS: readonly Verdict[];</code></pre>
+      <dl>
+        <dt><code>subject</code></dt><dd>A policy key, <code>round-1</code> to <code>round-4</code>, <code>every-policy</code>, <code>money:</code> followed by a preset set and the preset added (for a money drop), or <code>start-model</code> (for a kept fall).</dd>
+        <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
+        <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
+        <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
+        <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
+      </dl>
+      <ul>
+        <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+        <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
+        <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
+        <li><code>money-drop</code>: each drop the monotone report finds.</li>
+        <li><code>kept-fall</code>: each entry of the start model's <code>keptFalls</code>.</li>
+        <li><code>off-differs</code>: a round's document with every policy off whose series differs from current law's in any month.</li>
+        <li>A verdict says a flagged effect is real. Its evidence is tier 3 or better.</li>
+        <li>A flagged effect with no such evidence is an artifact. An artifact is a defect: it is fixed in the unit that owns its mechanism, and no verdict is written for it.</li>
+        <li><code>off-differs</code> is always a defect and takes no verdict.</li>
+        <li>The command exits 1 when a flag has no verdict for the dataset, and prints each verdict that matches no flag so it can be removed.</li>
+        <li>It prints the plan's effect at December 2045 beside 8,504 to 14,646, and each zoning subject beside the outside bounds, as report lines.</li>
+        <li>It runs before every dataset upload, after the record check and before the reach check.</li>
+        <li><code>docs/dev/policy-effects.md</code> holds the verdicts for a reader, one row a flag.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-list">
+      <h3>The spec's global constraints, verbatim</h3>
+      <ul>
+        <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+        <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+        <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+        <li>No cost, value or duration is fitted to the model's own output.</li>
+        <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+        <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+        <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+        <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+        <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+        <li>A stored or published document that parsed before this package still parses and runs.</li>
+        <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+        <li>No slice of a compile grows with the number of an outlook's steps.</li>
+        <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+        <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+        <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+        <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+        <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+        <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+        <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-unit">
+      <h3>This unit's file limits</h3>
+      <ul>
+        <li>Written: <code>scripts/lib/effect-audit.ts</code>, <code>scripts/lib/effect-audit.spec.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/effect-audit.ts</code>, <code>scripts/effect-audit.spec.ts</code>. Nothing else.</li>
+        <li>Read, never changed: <code>scripts/record-check.ts</code>, <code>scripts/money-monotone.ts</code>, <code>scripts/lib/engine-runner.ts</code>, <code>scripts/data-local.ts</code>, <code>src/lib/game/offer.ts</code>, <code>src/lib/game/limits.ts</code>, the catalogue.</li>
+        <li><code>VERDICTS</code> stays empty: <code>closing</code> writes the first verdicts. No verdict is decided here.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>The two runs of one document disagree.</strong> Series come from the engine runner's host and projects from <code>openWorlds</code>; on a real dataset a difference in seed, cars or outlook between the two would surface as an exit 2 "classes sum to" on every subject. Expected: they agree. Pinned by Task 2's fixture test (<code>auditOf</code> on fixture runs does not throw).</li>
+      <li><strong>Spellings this plan chose where the spec left them open</strong> (review them before verdicts exist, since a verdict's key must match to the character): a month horizon is <code>YYYY-MM</code> (<code>2030-12</code>, the window's last month likewise, <code>2066-10</code> on a live window); a money drop's horizon is <code>&lt;reading&gt; &lt;year&gt;</code> giving <code>funded-2040</code>; a kept fall's is <code>&lt;feature&gt; &lt;atBin&gt;</code> giving <code>valueOverCost-1.25</code>; a money subject with an empty set is <code>money:&gt;housing-bond</code>. Pinned by Task 1's key tests.</li>
+      <li><strong>A December the window does not reach</strong> (a short window, or a hand-built series): that horizon is left out, never a throw. Pinned by Task 1's flag tests, whose series end in January 2031.</li>
+      <li><strong>A catalogue policy the dataset does not offer</strong> (a preset the fixture lacks): <code>addEntry</code> leaves the document unchanged (<code>offer.ts:67</code>), so the subject's run equals the comparison and a <code>no-effect</code> flag is raised with homes 0, not a crash. Pinned by Task 1's identical-runs test.</li>
+      <li><strong><code>--version</code> on a published dataset</strong>: the files the world loader reads are copied to a temporary directory; a glyph range or sprite the source does not ship is skipped, any other missing file is exit 2 with its path, and the directory is removed afterwards. Pinned by Task 3's download test.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files and what each holds</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>scripts/lib/effect-audit.ts</code></th><td>Pure: A1's types, <code>AuditRuns</code>, a project's net at a month, classes, horizons, keys, rows, flags, the class-sum check, <code>auditOf</code>, <code>auditExit</code>, <code>unmatchedVerdicts</code>, per-project differences. Imports types only from the engine.</td><td>1</td></tr>
+        <tr><th scope="row"><code>scripts/lib/effect-audit.spec.ts</code></th><td>Hand-built runs; every pure test of the spec.</td><td>1</td></tr>
+        <tr><th scope="row"><code>scripts/effect-audit-verdicts.ts</code></th><td><code>checkVerdicts</code> (the loader's refusals) and <code>VERDICTS = checkVerdicts([])</code>.</td><td>1</td></tr>
+        <tr><th scope="row"><code>scripts/effect-audit.ts</code></th><td>The documents through the game's limits, the runs (engine view and world), project rows from a world, the month series from a view, the report lines, the dataset download for <code>--version</code>, <code>main</code>.</td><td>2, 3</td></tr>
+        <tr><th scope="row"><code>scripts/effect-audit.spec.ts</code></th><td>The documents, the fixture run, the lines, the command's exits and JSON.</td><td>2, 3</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The audit library and the verdict list</h2>
+    <p>Delivers row A1.</p>
+    <h3 id="t1-files-h">Files</h3>
+    <ul>
+      <li>Modify (contracts stub) or create: <code>scripts/lib/effect-audit.ts</code></li>
+      <li>Modify (contracts stub) or create: <code>scripts/effect-audit-verdicts.ts</code></li>
+      <li>Test: <code>scripts/lib/effect-audit.spec.ts</code></li>
+    </ul>
+    <h3 id="t1-if-h">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>Day</code> (<code>src/lib/timelapse/time.ts:7</code>); <code>utcParts</code>, <code>dayFromUtc</code> (<code>src/lib/fzp/time.ts:10,15</code>); <code>BuildingType</code> (<code>src/lib/sim/choice/types.ts:7</code>); <code>KeptFall</code> (S1, <code>src/lib/timelapse/types.ts</code>, from contracts); <code>Offender</code>, <code>SetReadings</code>, <code>MONOTONE_TOLERANCE</code> (<code>scripts/money-monotone.ts:21,30,36</code>), types and the constant only.</li>
+      <li>Produces: A1 as given above, plus:</li>
+    </ul>
+    <pre><code data-lang="ts">// scripts/lib/effect-audit.ts (beside A1)
+/** One project of one run, by its id (the same id in two runs is the same lot's same attempt). */
+export interface ProjectRow {
+  /** `scheduleAt(...).projectId`: `sim:&lt;parcelId&gt;:&lt;attempt&gt;`, a record's id, or `&lt;id&gt;:phase:&lt;i&gt;`. */
+  id: string;
+  /** Its first stage's day. */
+  first: Day;
+  /** Homes now (after any revision). */
+  homes: number;
+  /** Homes it replaces; subtracted once it enters construction after the dataset date. */
+  existing: number;
+  stories: number | null;
+  type: BuildingType | null;
+  kind: 'market' | 'affordable';
+  funded: boolean;
+  construction: Day | null;
+  complete: Day | null;
+}
+
+/** One run's month series; entry i is calendar month i (`months[i]` its first day). */
+export interface MonthSeries {
+  months: Day[];
+  /** The window's last month: the view's `lastIndex`. */
+  last: number;
+  net: number[];
+  funded: number[];
+  affordable: number[];
+  waiting: number[];
+  /** The view's `planEffect[i].completedNetNew`: the run against the zoning before the plan. */
+  planEffect: number[];
+}
+
+export interface AuditRun {
+  projects: ProjectRow[];
+  series: MonthSeries;
+  /** Wall-clock seconds of both runs of the document. */
+  secs: number;
+}
+
+export interface AuditRuns {
+  datasetVersion: string;
+  asOf: Day;
+  /** The empty document's run: the comparison for every subject. */
+  comparison: AuditRun;
+  /** Each policy key in catalogue order, then `round-1`..`round-4`, then `every-policy`. */
+  subjects: { subject: string; run: AuditRun }[];
+  /** `round-1`..`round-4`, each round's document with every policy off. */
+  allOff: { subject: string; run: AuditRun }[];
+  money: {
+    /** Preset ids in catalogue order, then any other offered preset in offered order. */
+    order: string[];
+    drops: Offender[];
+    sets: SetReadings[];
+  };
+  keptFalls: KeptFall[];
+}
+
+export const TOLERANCE: number; // = MONOTONE_TOLERANCE (5)
+export const HORIZON_YEARS: readonly number[]; // [2030, 2035, 2040, 2050, 2060]
+
+/** Net completed homes of `p` at the end of calendar month `i`. */
+export function netOf(p: ProjectRow, i: number, months: readonly Day[], asOf: Day): number;
+/** The class of one id, given its row in the plan and in the comparison (at least one present). */
+export function classOf(plan: ProjectRow | undefined, comparison: ProjectRow | undefined): LotClass;
+/** `YYYY-MM` of `months[i]`. */
+export function monthText(day: Day): string;
+/** A1's six: each December of HORIZON_YEARS inside [0, last], then `last`; deduplicated. */
+export function horizonsOf(s: MonthSeries): { horizon: string; index: number }[];
+/** subject:kind:horizon, every space a hyphen. */
+export function flagKey(subject: string, kind: FlagKind, horizon: string): string;
+/** `money:&lt;from ids in order, joined by +&gt;&gt;&lt;added&gt;`. */
+export function moneySubject(from: readonly string[], added: string, order: readonly string[]): string;
+/** Per id: class and net at month i in both runs, sorted by plan less comparison, ascending. */
+export function projectDiffs(
+  plan: AuditRun,
+  comparison: AuditRun,
+  i: number,
+  asOf: Day
+): { id: string; cls: LotClass; plan: ProjectRow | null; comparison: ProjectRow | null;
+     planNet: number; comparisonNet: number }[];
+/** The dataset's verdicts that match no flag. */
+export function unmatchedVerdicts(
+  flags: readonly Flag[],
+  verdicts: readonly Verdict[],
+  dataset: string
+): Verdict[];
+
+// scripts/effect-audit-verdicts.ts
+/** `list` itself; throws on the first refused verdict. */
+export function checkVerdicts(list: readonly Verdict[]): readonly Verdict[];
+export const VERDICTS: readonly Verdict[]; // = checkVerdicts([])</code></pre>
+    <aside data-kind="question"><strong>Pending a ruling: who declares <code>AuditRuns</code>?</strong> A1 names <code>AuditRuns</code> in <code>auditOf</code>'s signature but no spec gives its fields. The shape above (with <code>ProjectRow</code>, <code>MonthSeries</code> and <code>AuditRun</code>) is proposed from <code>sec-design-runs</code>. If the contracts unit declares a different shape, this task adopts it and maps the script's runs onto it; if contracts declares none, this task adds the shape above to <code>scripts/lib/effect-audit.ts</code>. Two fields go beyond the spec's list and are needed by it: <code>existing</code> (the net rule subtracts replaced homes) and <code>planEffect</code> (the 2045 report line).</aside>
+    <aside data-kind="decision"><strong>Rules this task fixes</strong>
+      <ul>
+        <li>Net rule (builder's call, mirrors <code>series.ts:533-575</code> so the sum check holds): <code>netOf</code> is <code>-existing</code> when <code>construction</code> is after <code>asOf</code> and in month ≤ i, plus <code>homes</code> when <code>complete</code> is in month ≤ i. A day's month is the largest j with <code>months[j] ≤ day</code>; a day before <code>months[0]</code> is month 0.</li>
+        <li>Class order: absent in comparison → <code>planOnly</code>; absent in plan → <code>comparisonOnly</code>; first days differ → <code>earlier</code> or <code>later</code>; homes differ → <code>resized</code>; completion days differ (one null counts) → <code>retimed</code>; else <code>same</code>.</li>
+        <li>Rows: one per subject in <code>subjects</code> and per horizon of the comparison's series. <code>net</code>, <code>funded</code>, <code>affordable</code>, <code>waiting</code> are the plan's series less the comparison's at the horizon's month. <code>byClass[c].homes</code> sums <code>netOf(plan) - netOf(comparison)</code> over the ids of class c; <code>lots</code> counts them. <code>byType[t]</code> is the plan's net of its projects of type t less the comparison's of its own of type t; untyped projects are left out.</li>
+        <li>Sum check: if the classes' homes differ from <code>net</code> at any row, <code>auditOf</code> throws <code>classes sum to &lt;sum&gt;, net effect is &lt;net&gt;: &lt;subject&gt; at &lt;horizon&gt;</code>. The command turns the throw into exit 2.</li>
+        <li><code>no-effect</code>: subject's <code>net</code> at the last month has absolute value ≤ <code>TOLERANCE</code>; homes the net. <code>below-comparison</code>: <code>net &lt; -TOLERANCE</code> at a horizon; homes the net.</li>
+        <li><code>money-drop</code>: one per <code>Offender</code>; subject <code>moneySubject(from, added, order)</code>, horizon <code>`${reading} ${year}`</code>, homes <code>after - before</code>.</li>
+        <li><code>kept-fall</code>: subject <code>start-model</code>, horizon <code>`${feature} ${atBin}`</code> (<code>String(atBin)</code>), homes 0.</li>
+        <li><code>off-differs</code> (builder's call: all four series are compared, since a defect in any of them is a defect): the first month i at which any of <code>net</code>, <code>funded</code>, <code>affordable</code>, <code>waiting</code> differs from the comparison's; horizon <code>monthText(months[i])</code>; homes the signed difference of largest absolute value over every month and series.</li>
+        <li>Flags sorted by subject, then kind, then horizon, by code-unit order.</li>
+        <li><code>moneySubject</code> order (builder's call: the monotone report lists sets in offered order, <code>money-monotone.ts:58-74</code>): ids sorted by their place in <code>order</code>; an id not in <code>order</code> goes last, by its own text.</li>
+        <li><code>checkVerdicts</code> refusals, in this order, exact messages: <code>verdict &lt;key&gt;: tier &lt;t&gt; is refused</code> for any tier outside 0 to 3; <code>verdict &lt;key&gt;: empty mechanism</code>; <code>verdict &lt;key&gt;: empty evidence</code> (empty after trimming); <code>verdict &lt;key&gt;: off-differs takes no verdict</code> when the key contains <code>:off-differs:</code> (a whole-substring test; the key is never split).</li>
+      </ul>
+    </aside>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests for the net rule, the seven classes and the sum. The test file holds a helper <code>run(projects, series overrides)</code> whose <code>net</code> defaults to <code>netOf</code> summed over the projects for each month, and the shared calendar below.
+        <pre><code data-lang="ts">const M = [dayFromUtc(2030, 10, 1), dayFromUtc(2030, 11, 1), dayFromUtc(2030, 12, 1),
+  dayFromUtc(2031, 1, 1)];
+const AS_OF = M[0] + 14; // the window's months: 2030-10 .. 2031-01, last = 3
+const row = (id: string, o: Partial&lt;ProjectRow&gt;): ProjectRow =&gt; ({ id, first: M[0] + 20,
+  homes: 4, existing: 0, stories: 5, type: 'V', kind: 'market', funded: false,
+  construction: null, complete: M[1] + 5, ...o });
+
+describe('netOf', () =&gt; {
+  it('subtracts replaced homes at construction after the dataset date, adds homes at completion',
+    () =&gt; {
+      const p = row('sim:x:1', { homes: 10, existing: 2, construction: M[1] + 3, complete: M[3] + 1 });
+      expect([0, 1, 2, 3].map((i) =&gt; netOf(p, i, M, AS_OF))).toEqual([0, -2, -2, 8]);
+      const before = { ...p, construction: AS_OF - 30 };
+      expect(netOf(before, 3, M, AS_OF)).toBe(10);
+    });
+});
+
+describe('classes', () =&gt; {
+  // comparison | plan, at horizon 2030-12 (index 2)
+  const comparison = [
+    row('sim:a:1', {}),                                                  // same
+    row('sim:b:1', {}),                                                  // retimed
+    row('sim:c:1', { first: M[1] + 1, homes: 5, complete: M[3] + 10 }), // earlier
+    row('sim:d:1', { homes: 5, complete: M[1] + 10 }),                   // later
+    row('sim:g:1', {}),                                                  // resized
+    row('sim:f:1', { homes: 2, complete: M[1] + 2 })                     // comparisonOnly
+  ];
+  const plan = [
+    row('sim:a:1', {}),
+    row('sim:b:1', { complete: M[3] + 5 }),
+    row('sim:c:1', { homes: 5, complete: M[1] + 10 }),
+    row('sim:d:1', { first: M[1] + 20, homes: 5, complete: M[3] + 10 }),
+    row('sim:g:1', { homes: 6 }),
+    row('sim:e:1', { homes: 3, complete: M[2] + 1 })                     // planOnly
+  ];
+  it('one project of each class, and the classes sum to the net effect', () =&gt; {
+    const { rows } = auditOf(runsOf({ comparison, subjects: [['transit-rail', plan]] }));
+    const r = rows.find((x) =&gt; x.horizon === '2030-12')!;
+    expect(r.byClass).toEqual({
+      same: { lots: 1, homes: 0 }, retimed: { lots: 1, homes: -4 },
+      earlier: { lots: 1, homes: 5 }, later: { lots: 1, homes: -5 },
+      resized: { lots: 1, homes: 2 }, planOnly: { lots: 1, homes: 3 },
+      comparisonOnly: { lots: 1, homes: -2 }
+    });
+    expect(r.net).toBe(-1);
+    expect(r.byType).toEqual({ V: -1, III: 0, I: 0 });
+  });
+  it('a permitting-only change is retimed, not same', () =&gt; {
+    expect(classOf(row('sim:b:1', { complete: M[3] + 5 }), row('sim:b:1', {}))).toBe('retimed');
+    expect(classOf(row('sim:b:1', { complete: null }), row('sim:b:1', {}))).toBe('retimed');
+  });
+  it('throws when the classes do not sum to the net effect', () =&gt; {
+    const runs = runsOf({ comparison, subjects: [['transit-rail', plan]] });
+    runs.comparison.series.net[2] += 1;
+    expect(() =&gt; auditOf(runs)).toThrow(
+      'classes sum to -1, net effect is -2: transit-rail at 2030-12'
+    );
+  });
+});</code></pre>
+        <p><code>runsOf({ comparison, subjects, allOff?, drops?, keptFalls?, series? })</code> is the test file's helper: it builds an <code>AuditRuns</code> on <code>M</code>, <code>AS_OF</code>, <code>last: 3</code>, <code>datasetVersion: 'test-1'</code>, money order <code>['housing-bond', 'general-revenue', 'revolving-fund']</code>, and series arrays defaulting to zeros but <code>net</code>.</p>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Write the failing tests for the series columns, flags and keys.
+        <pre><code data-lang="ts">it('funded, affordable and waiting are the plan less the comparison at the horizon', () =&gt; {
+  const runs = runsOf({
+    comparison: [], subjects: [['housing-bond', []]],
+    series: { comparison: { funded: [0, 0, 2, 2], affordable: [0, 0, 4, 4], waiting: [0, 0, 33, 33] },
+              'housing-bond': { funded: [0, 0, 7, 9], affordable: [0, 0, 11, 11], waiting: [0, 0, 30, 30] } }
+  });
+  expect(auditOf(runs).rows.find((r) =&gt; r.horizon === '2030-12')).toMatchObject({
+    funded: 5, affordable: 7, waiting: -3
+  });
+});
+
+it('no-effect: 3 homes from 0 at the end is flagged, 7 is not', () =&gt; {
+  const three = runsOf({ comparison: [], subjects: [['transit-rail', [row('sim:e:1', { homes: 3 })]]] });
+  expect(auditOf(three).flags).toEqual([{ key: 'transit-rail:no-effect:2031-01',
+    subject: 'transit-rail', kind: 'no-effect', horizon: '2031-01', homes: 3 }]);
+  const seven = runsOf({ comparison: [], subjects: [['transit-rail', [row('sim:e:1', { homes: 7 })]]] });
+  expect(auditOf(seven).flags).toEqual([]);
+});
+
+it('below-comparison: 6 homes below at a horizon is flagged, 5 is not', () =&gt; {
+  // comparison only: 6 (or 5) homes complete in November 2030 and again 20 more in January
+  const at = (n: number) =&gt; runsOf({
+    comparison: [row('sim:f:1', { homes: n }), row('sim:h:1', { homes: 20, complete: M[3] + 1 })],
+    subjects: [['round-1', [row('sim:h:1', { homes: 20, complete: M[3] + 1 })]]]
+  });
+  expect(auditOf(at(6)).flags.map((f) =&gt; f.key)).toEqual([
+    'round-1:below-comparison:2030-12', 'round-1:below-comparison:2031-01'
+  ]);
+  expect(auditOf(at(6)).flags[0].homes).toBe(-6);
+  expect(auditOf(at(5)).flags.map((f) =&gt; f.kind)).toEqual(['no-effect']);
+});
+
+it('identical runs (an offer the dataset lacks) raise no-effect with 0 homes', () =&gt; {
+  const same = [row('sim:a:1', {})];
+  expect(auditOf(runsOf({ comparison: same, subjects: [['public-bank', same]] })).flags).toEqual([
+    { key: 'public-bank:no-effect:2031-01', subject: 'public-bank', kind: 'no-effect',
+      horizon: '2031-01', homes: 0 }
+  ]);
+});
+
+it('keys to the character', () =&gt; {
+  const runs = runsOf({
+    comparison: [], subjects: [],
+    drops: [{ from: ['general-revenue', 'housing-bond'], added: 'revolving-fund',
+      reading: 'funded', year: 2040, before: 120, after: 100 }],
+    keptFalls: [{ feature: 'valueOverCost', atBin: 1.25, fall: 0.4, standardError: 0.1 }],
+    allOff: [['round-2', { net: [0, 0, 0, 1] }]]
+  });
+  expect(auditOf(runs).flags).toEqual([
+    { key: 'money:housing-bond+general-revenue&gt;revolving-fund:money-drop:funded-2040',
+      subject: 'money:housing-bond+general-revenue&gt;revolving-fund', kind: 'money-drop',
+      horizon: 'funded 2040', homes: -20 },
+    { key: 'round-2:off-differs:2031-01', subject: 'round-2', kind: 'off-differs',
+      horizon: '2031-01', homes: 1 },
+    { key: 'start-model:kept-fall:valueOverCost-1.25', subject: 'start-model',
+      kind: 'kept-fall', horizon: 'valueOverCost 1.25', homes: 0 }
+  ]);
+  expect(moneySubject([], 'housing-bond', ['housing-bond'])).toBe('money:&gt;housing-bond');
+});
+
+it('the same flag in two runs has the same key', () =&gt; {
+  const a = runsOf({ comparison: [], subjects: [['transit-rail', [row('sim:e:1', { homes: 3 })]]] });
+  const b = runsOf({ comparison: [], subjects: [['transit-rail', [row('sim:e:1', { homes: 3 })]]] });
+  expect(auditOf(a).flags.map((f) =&gt; f.key)).toEqual(auditOf(b).flags.map((f) =&gt; f.key));
+});
+
+it('off-differs: equal to the empty run raises nothing; one home in one month raises it', () =&gt; {
+  expect(auditOf(runsOf({ comparison: [], subjects: [], allOff: [['round-1', {}]] })).flags)
+    .toEqual([]);
+  expect(auditOf(runsOf({ comparison: [], subjects: [],
+    allOff: [['round-1', { waiting: [0, 1, 0, 0] }]] })).flags.map((f) =&gt; f.key))
+    .toEqual(['round-1:off-differs:2030-11']);
+});</code></pre>
+        <p>In the <code>allOff</code> entries the second element is the series overrides; projects are empty. The flag order in "keys to the character" is subject order: <code>money:</code> &lt; <code>round-2</code> &lt; <code>start-model</code>.</p>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Write the failing tests for the exit and the verdict list.
+        <pre><code data-lang="ts">const flag: Flag = { key: 'transit-rail:no-effect:2031-01', subject: 'transit-rail',
+  kind: 'no-effect', horizon: '2031-01', homes: 3 };
+const verdict = (o: Partial&lt;Verdict&gt; = {}): Verdict =&gt; ({ key: flag.key,
+  mechanism: 'Few lots near rail are under their new limit.', evidence: 'A source, page 4.',
+  tier: 1, ruled: '2026-12-01', dataset: 'test-1', ...o });
+
+describe('auditExit', () =&gt; {
+  it('1 with an unmatched flag; 0 when every flag has a verdict for this dataset', () =&gt; {
+    expect(auditExit([flag], [], 'test-1')).toBe(1);
+    expect(auditExit([flag], [verdict()], 'test-1')).toBe(0);
+    expect(auditExit([], [], 'test-1')).toBe(0);
+  });
+  it('a verdict for another dataset does not match', () =&gt; {
+    expect(auditExit([flag], [verdict({ dataset: 'test-0' })], 'test-1')).toBe(1);
+  });
+  it('lists the dataset verdicts that match no flag', () =&gt; {
+    const stale = verdict({ key: 'transit-bus:no-effect:2031-01' });
+    expect(unmatchedVerdicts([flag], [verdict(), stale, verdict({ dataset: 'x' })], 'test-1'))
+      .toEqual([stale]);
+  });
+});
+
+describe('the verdict list', () =&gt; {
+  it('refuses tier 4, an empty mechanism or evidence, and off-differs', () =&gt; {
+    expect(() =&gt; checkVerdicts([verdict({ tier: 4 as never })]))
+      .toThrow('verdict transit-rail:no-effect:2031-01: tier 4 is refused');
+    expect(() =&gt; checkVerdicts([verdict({ mechanism: ' ' })]))
+      .toThrow('verdict transit-rail:no-effect:2031-01: empty mechanism');
+    expect(() =&gt; checkVerdicts([verdict({ evidence: '' })]))
+      .toThrow('verdict transit-rail:no-effect:2031-01: empty evidence');
+    expect(() =&gt; checkVerdicts([verdict({ key: 'round-2:off-differs:2031-01' })]))
+      .toThrow('verdict round-2:off-differs:2031-01: off-differs takes no verdict');
+  });
+  it('passes a good list and ships empty', () =&gt; {
+    const ok = [verdict()];
+    expect(checkVerdicts(ok)).toBe(ok);
+    expect(VERDICTS).toEqual([]);
+  });
+});</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Run them and see them fail (the stubs throw "not implemented").
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/lib/effect-audit.spec.ts</code></pre>
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Implement in <code>scripts/lib/effect-audit.ts</code> the interfaces above: <code>netOf</code>, <code>classOf</code>, <code>monthText</code>, <code>horizonsOf</code>, <code>flagKey</code>, <code>moneySubject</code>, <code>projectDiffs</code>, <code>auditOf</code>, <code>auditExit</code>, <code>unmatchedVerdicts</code>; and in <code>scripts/effect-audit-verdicts.ts</code>, <code>checkVerdicts</code> and <code>VERDICTS = checkVerdicts([])</code>. Keep A1's declarations as written (field names, the union order). The library imports only types from outside <code>scripts/lib/</code>, plus <code>MONOTONE_TOLERANCE</code> and the two time helpers; the verdict file imports the <code>Verdict</code> type from the library, never the reverse.</li>
+      <li id="t1-s6"><input type="checkbox"> Run the tests and see them pass; then <code>npx prettier --check</code> and <code>npx eslint</code> on the three files.
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/lib/effect-audit.spec.ts
+npx prettier --check scripts/lib/effect-audit.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit-verdicts.ts
+npx eslint scripts/lib/effect-audit.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit-verdicts.ts</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/lib/effect-audit.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit-verdicts.ts
+git commit -m "feat(effect-audit): classes, flags, keys and the verdict list"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The documents and the runs</h2>
+    <h3 id="t2-files-h">Files</h3>
+    <ul>
+      <li>Create: <code>scripts/effect-audit.ts</code> (the run half; Task 3 adds the command)</li>
+      <li>Test: <code>scripts/effect-audit.spec.ts</code></li>
+    </ul>
+    <h3 id="t2-if-h">Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>AuditRuns</code>, <code>AuditRun</code>, <code>ProjectRow</code>, <code>MonthSeries</code>, <code>auditOf</code>. <code>openWorlds</code> and <code>Worlds.run</code> (<code>scripts/record-check.ts:108-115, 211</code>); <code>openEngine</code>, <code>Engine.view</code> (<code>scripts/lib/engine-runner.ts:42-51, 210</code>); <code>runMonotone(engine, { presets })</code> (<code>scripts/money-monotone.ts:139</code>); <code>CATALOGUE</code>, <code>ROUNDS</code> (<code>src/lib/game/catalogue/rounds.ts:29, 108</code>); <code>catalogueDoc</code>, <code>offerThrough</code> (<code>src/lib/game/offer.ts:126, 141</code>); <code>limitsOf</code>, <code>runnable</code> (<code>src/lib/game/limits.ts:35, 79</code>); <code>NEW_GAME</code> (<code>src/lib/game/state.ts:30</code>); <code>scheduleAt</code> (<code>src/lib/sim/world/read.ts:109</code>; ids at <code>:82, :130, :146</code>); <code>ORIGIN_MASTER</code>, <code>NO_BTYPE</code>, <code>ProjectColumns.kind/funded/existing/entered</code> (<code>src/lib/sim/world/types.ts:20, 77-131</code>); <code>STAGE_ORDER</code> (<code>src/lib/timelapse/types.ts:26</code>); <code>monthLastDay</code> (<code>src/lib/sim/world/months.ts:15</code>); <code>WINDOW_MONTHS</code> (<code>src/lib/sim/timeline-client.ts:42</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// scripts/effect-audit.ts
+export interface AuditDoc {
+  subject: string;
+  /** Already passed through the limits it runs under. */
+  doc: SimPolicy4;
+  allOff: boolean;
+}
+/** The 21 documents after the empty one, in AuditRuns order: 12 policies, 4 rounds,
+ *  every-policy, then the 4 all-off rounds. */
+export function auditDocs(cal: Calibration): AuditDoc[];
+/** The limits of a game in its runs at `round`, or a finished game's. */
+export function roundLimits(round: number | 'finished'): Limits;
+/** Every row but a master's, by its id on the window's last day. */
+export function projectRowsOf(world: World, statics: Statics, asOf: Day): ProjectRow[];
+/** The five series and planEffect of a filled view, through `view.lastIndex`. */
+export function seriesOf(view: TimelineView): MonthSeries;
+/** Opens the dataset at `dir` twice (engine runner and worlds), runs every document,
+ *  the money monotone report and reads the start model's kept falls. */
+export function runAudit(
+  dir: string,
+  opts?: { warn?: (msg: string) =&gt; void; presets?: string[] }
+): Promise&lt;AuditRuns&gt;;</code></pre>
+    <aside data-kind="decision"><strong>Builder's calls in this task</strong>
+      <ul>
+        <li><strong>Two engines per document.</strong> <code>Worlds.run</code> returns only <code>MonthRow</code>s (<code>record-check.ts:100-106, 286-292</code>), with no funded, affordable or waiting series; the engine runner's view has all of them (<code>score/types.ts:219-238</code>), read as <code>money-monotone.ts:99-104</code> reads them (<code>funded = money?.fundedHomes[i] ?? 0</code>, <code>affordable = veryLow + low + moderate</code>, <code>waiting = waitingMoney?.[i] ?? 0</code>). So the series come from <code>engine.view(doc)</code> and the projects from <code>worlds.run(doc).world</code>. The sum check catches any disagreement. Reason: neither file may change, and the monotone report needs an <code>Engine</code> anyway.</li>
+        <li><strong>One <code>openWorlds</code>, the document per run.</strong> Open once with <code>{ warn }</code> (no document, no world setting: the default outlook) and call <code>worlds.run(doc)</code> for each document. Reason: loading the dataset 22 times costs time for the same result. See the question below.</li>
+        <li><strong>Limits.</strong> A policy alone: <code>runnable(catalogueDoc(cal, [key]), roundLimits(entry.round))</code>. Round k: <code>runnable(catalogueDoc(cal, keys of rounds 1..k), roundLimits(k))</code>. Every policy: <code>runnable(catalogueDoc(cal, POLICY_KEYS), roundLimits('finished'))</code>. Round k all off: <code>runnable(offerThrough(DEFAULT_POLICY4, k, cal), roundLimits(k))</code>. <code>roundLimits(k)</code> is <code>limitsOf({ ...NEW_GAME, phase: 'runs', round: k })</code>; finished adds <code>round: ROUNDS, finished: true</code>.</li>
+        <li><strong>Project rows.</strong> Skip <code>ORIGIN_MASTER</code> rows (their phases are rows) and any row <code>scheduleAt</code> answers null for on <code>monthLastDay(asOf, WINDOW_MONTHS)</code>. <code>first</code> is the least entered day, as <code>record-check.ts:327-331</code> takes it; <code>stories</code> NaN is null; <code>type</code> <code>NO_BTYPE</code> is null; <code>kind</code> 1 is affordable.</li>
+        <li><strong>Money.</strong> <code>runMonotone(engine, { presets: opts.presets })</code>; <code>order</code> is the catalogue's money presets in catalogue order, then the remaining offered ids. <code>keptFalls</code> is <code>engine.cal.initiation.keptFalls ?? []</code>.</li>
+        <li><strong><code>presets</code> is a test seam only</strong>, not a flag: the fixture test runs two presets (4 sets) as <code>money-monotone.spec.ts:100</code> does, to keep the run inside the unit tests.</li>
+      </ul>
+    </aside>
+    <aside data-kind="question"><strong>For the conductor: does <code>openWorlds</code>' document option replace <code>run(doc)</code>?</strong> The contracts seam gives <code>openWorlds</code> "a policy document, the empty one by default" in its options, while <code>Worlds.run(doc)</code> already takes one (<code>record-check.ts:114</code>). This plan assumes <code>run(doc)</code> survives and opens once. If contracts makes the option the only way in, the task opens one <code>Worlds</code> per document instead (slower, same result); no other line of the plan changes.</aside>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">const FIXTURE = 'e2e/fixtures/data/fixture-0';
+const RUN_MS = 900_000; // a hook argument, not a wait
+
+describe('auditDocs', () =&gt; {
+  it('names 21 documents in order, each through its limits', async () =&gt; {
+    const worlds = await openWorlds(FIXTURE);
+    const docs = auditDocs(worlds.cal);
+    expect(docs.map((d) =&gt; d.subject)).toEqual([
+      ...CATALOGUE.map((e) =&gt; e.key), 'round-1', 'round-2', 'round-3', 'round-4',
+      'every-policy', 'round-1', 'round-2', 'round-3', 'round-4'
+    ]);
+    expect(docs.filter((d) =&gt; d.allOff).map((d) =&gt; d.subject)).toEqual(
+      ['round-1', 'round-2', 'round-3', 'round-4']);
+    const off = docs.find((d) =&gt; d.allOff &amp;&amp; d.subject === 'round-2')!.doc;
+    const all = [...off.kinds.zoning, ...off.kinds.permitting, ...off.kinds.money];
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.every((p) =&gt; !p.on)).toBe(true);
+    expect(docs.find((d) =&gt; d.subject === 'every-policy')!.doc).toEqual(
+      runnable(catalogueDoc(worlds.cal, POLICY_KEYS), roundLimits('finished')));
+  });
+});
+
+describe('runAudit on fixture-0', () =&gt; {
+  let runs: AuditRuns;
+  beforeAll(async () =&gt; {
+    runs = await runAudit(FIXTURE, { presets: twoPresets });
+  }, RUN_MS);
+  it('keeps project rows and the window series for every run', () =&gt; {
+    expect(runs.datasetVersion).toBe('fixture-0');
+    expect(runs.comparison.projects.length).toBeGreaterThan(0);
+    expect(runs.subjects).toHaveLength(17);
+    const ids = runs.comparison.projects.map((p) =&gt; p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(runs.comparison.series.net).toHaveLength(runs.comparison.series.last + 1);
+  });
+  it('every round with every policy off equals current law', () =&gt; {
+    for (const o of runs.allOff) expect(o.run.series).toEqual(runs.comparison.series);
+  });
+  it('the classes sum to the net effect on every subject (the two engines agree)', () =&gt; {
+    expect(() =&gt; auditOf(runs)).not.toThrow();
+  });
+});</code></pre>
+        <p><code>twoPresets</code> is <code>offeredPresets(cal).slice(0, 2)</code> (<code>money-monotone.ts:52</code>), computed in a top-level <code>beforeAll</code> from the fixture's calibration read through <code>openWorlds(FIXTURE)</code>, and shared with Task 3's <code>main</code> test.</p>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail (<code>scripts/effect-audit.ts</code> does not exist).
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/effect-audit.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>auditDocs</code>, <code>roundLimits</code>, <code>projectRowsOf</code>, <code>seriesOf</code> and <code>runAudit</code> in <code>scripts/effect-audit.ts</code>, by the rules above. Each document runs as one <code>await engine.view(doc)</code> then one <code>worlds.run(doc)</code>, timed together into <code>secs</code>; the engine is closed in a <code>finally</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests and see them pass; prettier and eslint on both files.
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/effect-audit.spec.ts</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/effect-audit.ts scripts/effect-audit.spec.ts
+git commit -m "feat(effect-audit): run each document through the game's limits"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The report lines and the command</h2>
+    <h3 id="t3-files-h">Files</h3>
+    <ul>
+      <li>Modify: <code>scripts/effect-audit.ts</code></li>
+      <li>Test: <code>scripts/effect-audit.spec.ts</code></li>
+    </ul>
+    <h3 id="t3-if-h">Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>auditOf</code>, <code>auditExit</code>, <code>unmatchedVerdicts</code>, <code>projectDiffs</code>, <code>horizonsOf</code>; <code>VERDICTS</code>; Task 2's <code>runAudit</code>. <code>parseSourceArgs</code>, <code>DataSource</code> (<code>engine-runner.ts:38, 435</code>); <code>collectDataPaths</code>, <code>isOptionalPath</code> (<code>scripts/data-local.ts:34, 40</code>); <code>parseManifest</code> (<code>src/lib/data/manifest</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// scripts/effect-audit.ts
+export const CONTROLLER_2045 = { low: 8504, high: 14646 } as const;
+export const OUTSIDE_BOUNDS: readonly { place: string; finding: string; source: string }[];
+export interface AuditIo { out(line: string): void; err(line: string): void }
+/** Every line the text mode prints; also the JSON's `lines`. */
+export function auditLines(
+  runs: AuditRuns,
+  audit: { rows: EffectRow[]; flags: Flag[] },
+  verdicts: readonly Verdict[]
+): string[];
+/** A directory holding the dataset: `src.dir` itself, or a temporary copy of a published one. */
+export function datasetDir(
+  src: DataSource,
+  fetchImpl?: typeof fetch
+): Promise&lt;{ dir: string; remove(): void }&gt;;
+export function main(
+  argv: string[],
+  io?: AuditIo,
+  seams?: { verdicts?: readonly Verdict[]; presets?: string[] }
+): Promise&lt;0 | 1 | 2&gt;;</code></pre>
+    <aside data-kind="decision"><strong>What the lines say (exact formats; counts with <code>toLocaleString('en-US')</code>, signed with + or -)</strong>
+      <ul>
+        <li><code>Dataset &lt;version&gt;</code>, then one line per flag: <code>flag &lt;key&gt;: &lt;homes&gt; homes</code>.</li>
+        <li>For a flag on a policy or a round at a month horizon: <code>  by class: same 0 (1 lots), retimed -4 (1 lots), ...</code> in A1's union order; <code>  by type: V -1, III 0, I 0</code>; then up to ten <code>  &lt;id&gt; &lt;class&gt;: plan &lt;first YYYY-MM-DD&gt; to &lt;complete or "open"&gt; &lt;homes&gt; homes, comparison ... (&lt;difference&gt;)</code>, from <code>projectDiffs</code>, negative differences only, most negative first. A one-line <code>none</code> stands for a missing side.</li>
+        <li><code>unmatched verdict: &lt;key&gt;</code> for each of <code>unmatchedVerdicts</code>.</li>
+        <li><code>Plan effect Dec 2045: &lt;n&gt; homes; the Controller's 8,504 to 14,646 units by 2045 are its own two scenarios</code>, from the comparison's <code>planEffect</code> at December 2045 (left out when the window lacks it).</li>
+        <li>For each zoning catalogue key: <code>&lt;key&gt; at &lt;YYYY-MM&gt;: &lt;n&gt; homes, &lt;p&gt;% of current law's &lt;m&gt;</code> (one decimal), then once: <code>Outside bounds: &lt;place&gt;: &lt;finding&gt; (&lt;source&gt;)</code> per entry.</li>
+        <li>For each money-drop flag: <code>&lt;subject&gt; &lt;year&gt;: &lt;f&gt; funded homes, &lt;n&gt; homes</code>, the added preset's set less its base set at that year, from <code>money.sets</code>.</li>
+        <li><code>Longest run: &lt;subject&gt;, &lt;s&gt; s</code> (one decimal).</li>
+        <li>Last: <code>&lt;k&gt; flags, &lt;u&gt; without a verdict</code>.</li>
+      </ul>
+      <p><code>OUTSIDE_BOUNDS</code> is the four rows of <code>docs/superpowers/research/2026-11-27-landscape-survey.md:189-192</code>, findings copied as written: Auckland (Greenaway-McGrevy), the Urban Institute panel and the AEI critique, Houston's lot-size reform, California's SB 9 (Terner Center, "SB 9 Turns One").</p>
+    </aside>
+    <aside data-kind="decision"><strong>The command (builder's calls marked)</strong>
+      <ul>
+        <li>Arguments: <code>parseSourceArgs(argv, { json: 'bool' })</code>; its error, or the usage line <code>usage: npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; | --version &lt;v&gt; [--from &lt;origin&gt;] [--json]</code>, goes to stderr as <code>effect-audit: &lt;reason&gt;</code>; exit 2.</li>
+        <li>Any throw (no dataset, a load failure, the class-sum check, a refused verdict list) is exit 2 with one stderr line <code>effect-audit: &lt;message&gt;</code> and nothing on stdout. Warnings go to stderr.</li>
+        <li><code>--json</code> prints <code>JSON.stringify({ rows, flags, verdicts, lines }, null, 2)</code> and nothing else on stdout. <code>verdicts</code> (builder's call: the reader needs which are stale) is the dataset's verdicts, each with <code>matched: boolean</code>.</li>
+        <li>Without <code>--json</code>, stdout is <code>auditLines</code>.</li>
+        <li>Exit: <code>auditExit(flags, verdicts, datasetVersion)</code>. The lines never change it.</li>
+        <li><code>--version</code> (builder's call: <code>openWorlds</code> reads only a directory, <code>record-check.ts:211-222</code>): <code>datasetDir</code> fetches the manifest and every path of <code>collectDataPaths</code> but <code>*.pmtiles</code>, <code>fonts/</code> and sprite files (the map's, which the world never reads) into <code>mkdtemp(tmpdir(), 'effect-audit-')</code>; a 404 on a path <code>isOptionalPath</code> allows is skipped, any other failure throws <code>fetch &lt;path&gt; failed: &lt;status&gt;</code>; <code>remove()</code> runs in a <code>finally</code>.</li>
+      </ul>
+    </aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">describe('auditLines', () =&gt; {
+  it('prints the plan effect at December 2045 beside the Controller range', () =&gt; {
+    // hand-built runs whose comparison months include 2045-12 with planEffect 9876 there
+    expect(auditLines(runs2045, auditOf(runs2045), [])).toContain(
+      "Plan effect Dec 2045: 9,876 homes; the Controller's 8,504 to 14,646 units by 2045 " +
+        'are its own two scenarios');
+  });
+  it('prints each unmatched verdict, and the count line last', () =&gt; {
+    const lines = auditLines(runs2045, auditOf(runs2045), [staleVerdict]);
+    expect(lines).toContain(`unmatched verdict: ${staleVerdict.key}`);
+    expect(lines.at(-1)).toMatch(/^\d+ flags, \d+ without a verdict$/);
+  });
+  it('holds four outside bounds', () =&gt; {
+    expect(OUTSIDE_BOUNDS.map((b) =&gt; b.place)).toHaveLength(4);
+  });
+});
+
+describe('main', () =&gt; {
+  it('runs on fixture-0 with a fixture verdict list: four JSON keys, rounds off equal law',
+    async () =&gt; {
+      const fixtureVerdict: Verdict = { key: 'transit-rail:no-effect:2099-12',
+        mechanism: 'A fixture verdict.', evidence: 'None; a test value.', tier: 3,
+        ruled: '2026-11-27', dataset: 'fixture-0' };
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await main([FIXTURE, '--json'], { out: (l) =&gt; out.push(l),
+        err: (l) =&gt; err.push(l) }, { verdicts: [fixtureVerdict], presets: twoPresets });
+      const json = JSON.parse(out.join('\n'));
+      expect(Object.keys(json).sort()).toEqual(['flags', 'lines', 'rows', 'verdicts']);
+      expect(json.flags.filter((f: Flag) =&gt; f.kind === 'off-differs')).toEqual([]);
+      expect(json.rows.length).toBeGreaterThan(0);
+      expect(json.verdicts).toEqual([{ ...fixtureVerdict, matched: false }]);
+      expect(json.lines).toContain('unmatched verdict: transit-rail:no-effect:2099-12');
+      expect(code).toBe(auditExit(json.flags, [fixtureVerdict], 'fixture-0'));
+    }, RUN_MS);
+
+  it('exits 2 with a reason on a directory that is not a dataset', async () =&gt; {
+    const dir = mkdtempSync(join(tmpdir(), 'effect-audit-'));
+    const out: string[] = [];
+    const err: string[] = [];
+    expect(await main([dir], { out: (l) =&gt; out.push(l), err: (l) =&gt; err.push(l) })).toBe(2);
+    expect(out).toEqual([]);
+    expect(err).toEqual([`effect-audit: no dataset at ${dir}`]);
+  });
+
+  it('exits 2 on bad arguments', async () =&gt; {
+    const err: string[] = [];
+    const io = { out: () =&gt; {}, err: (l: string) =&gt; err.push(l) };
+    expect(await main([], io)).toBe(2);
+    expect(await main([FIXTURE, '--nope'], io)).toBe(2);
+    expect(err).toEqual([expect.stringMatching(/^effect-audit: usage/),
+      'effect-audit: unknown flag --nope']);
+  });
+});
+
+describe('datasetDir', () =&gt; {
+  it('copies a published dataset the world reads, skipping map-only files', async () =&gt; {
+    // fetchImpl serves e2e/fixtures/data/fixture-0 files at /data/fixture-0/&lt;path&gt;; 404 otherwise
+    const d = await datasetDir({ version: 'fixture-0', origin: 'http://test' }, serveFixture);
+    expect(existsSync(join(d.dir, 'manifest.json'))).toBe(true);
+    expect(existsSync(join(d.dir, 'basemap.pmtiles'))).toBe(false);
+    d.remove();
+    expect(existsSync(d.dir)).toBe(false);
+  });
+  it('throws on a required file the source lacks', async () =&gt; {
+    await expect(datasetDir({ version: 'fixture-0', origin: 'http://test' },
+      serveFixtureWithout('transit.json'))).rejects.toThrow('fetch transit.json failed: 404');
+  });
+});</code></pre>
+        <p><code>runs2045</code> is a small <code>AuditRuns</code> on months 2045-11 to 2046-01 with no projects and <code>planEffect</code> 9876 at December 2045; <code>staleVerdict</code> is a good verdict for <code>runs2045.datasetVersion</code> on a key no flag has. If <code>transit.json</code> is optional in the fixture's manifest, pick a required path from <code>collectDataPaths</code> that is not.</p>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/effect-audit.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>CONTROLLER_2045</code>, <code>OUTSIDE_BOUNDS</code>, <code>auditLines</code>, <code>datasetDir</code> and <code>main</code>, plus the entry guard as in <code>money-monotone.ts:227-237</code> (exit code from <code>main</code>, an escaped rejection is exit 2 with <code>effect-audit: &lt;message&gt;</code>). <code>main</code> loads verdicts from <code>seams.verdicts ?? VERDICTS</code>, passing seam verdicts through <code>checkVerdicts</code> too. Head the file with a comment giving the command line, what it runs and its three exits, in the style of <code>money-monotone.ts:1-6</code>.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests and see them pass; then the whole server project's scripts, prettier and eslint.
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/effect-audit.spec.ts scripts/lib/effect-audit.spec.ts
+npx prettier --check scripts/effect-audit.ts scripts/effect-audit.spec.ts
+npx eslint scripts/effect-audit.ts scripts/effect-audit.spec.ts
+npm run check</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Run the command on the fixture by hand and read its text output: a <code>Dataset fixture-0</code> line, the flags, the report lines, the count line; exit 0 or 1, never 2.
+        <pre><code data-lang="sh">npx tsx scripts/effect-audit.ts e2e/fixtures/data/fixture-0; echo "exit $?"</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/effect-audit.ts scripts/effect-audit.spec.ts
+git commit -m "feat(effect-audit): report lines and the command"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>Who declares <code>AuditRuns</code></strong> (Task 1). Recommendation: this unit, with the shape in Task 1; contracts only names it.</li>
+      <li><strong>Whether <code>openWorlds</code>' document option replaces <code>Worlds.run(doc)</code></strong> (Task 2). Recommendation: keep <code>run(doc)</code>; the option only sets the default.</li>
+      <li>No question on <code>money-monotone.ts</code>: <code>runMonotone</code>, <code>offenders</code> and <code>offeredPresets</code> are exported (<code>money-monotone.ts:52, 112, 139</code>) and the audit reorders the sets itself, so nothing there changes.</li>
+    </ul>
+  </section>
+</article>
