@@ -808,12 +808,24 @@ describe('parseCalibration', () => {
       const { uncapped: _u, ...rest } = p;
       expect(cal.baselineFunding!.pools[i]).toEqual(rest);
     });
-    expect({ ...cal, baselineFunding: { ...cal.baselineFunding, pools: [] } }).toEqual({
+    // The neutral reads (a dataset from before the new keys): the sections that gain one.
+    const filled = ['initiation', 'market', 'choice'];
+    expect(cal.initiation).toEqual({ ...raw.initiation, valueLagMonths: 0, keptFalls: [] });
+    expect({
+      ...cal,
+      initiation: undefined,
+      market: undefined,
+      choice: undefined,
+      baselineFunding: { ...cal.baselineFunding, pools: [] }
+    }).toEqual({
       ...raw,
+      initiation: undefined,
+      market: undefined,
+      choice: undefined,
       baselineFunding: { ...raw.baselineFunding, pools: [] }
     });
     for (const k of Object.keys(raw)) {
-      if (k === 'baselineFunding') continue;
+      if (k === 'baselineFunding' || filled.includes(k)) continue;
       expect((cal as any)[k]).toBe(raw[k]);
     }
     for (const k of Object.keys(raw.baselineFunding)) {
@@ -1098,12 +1110,14 @@ describe('parseCalibration', () => {
         provenance: src()
       },
       crossCheck: { logOdds: -0.5, provenance: { ...prov, tier: 3 } },
+      persistence: { yearly: 1, standardError: 0, years: 0, provenance: prov },
       slope: {
         perCostShare: 1.2,
         provenance: src(),
         crossChecks: {
           costCoefficient: -0.4,
           priceCoefficient: 0.7,
+          fromResidual: 1.2,
           provenance: { ...prov, tier: 3 }
         }
       }
@@ -1118,10 +1132,16 @@ describe('parseCalibration', () => {
         provenance: prov
       },
       crossCheck: { logOdds: 0, provenance: prov },
+      persistence: { yearly: 1, standardError: 0, years: 0, provenance: prov },
       slope: {
         perCostShare: 1,
         provenance: prov,
-        crossChecks: { costCoefficient: 0, priceCoefficient: 0, provenance: prov }
+        crossChecks: {
+          costCoefficient: 0,
+          priceCoefficient: 0,
+          fromResidual: 1,
+          provenance: prov
+        }
       }
     });
     const withMarket = (m: unknown): any => ({ ...clone(), market: m });
@@ -1247,10 +1267,10 @@ describe('parseCalibration', () => {
         'expected a number in [-10, 10], got 11'
       ],
       [
-        'perCostShare 0',
-        (m) => (m.slope.perCostShare = 0),
+        'perCostShare NaN',
+        (m) => (m.slope.perCostShare = NaN),
         'market.slope.perCostShare',
-        'expected a positive number, got 0'
+        'expected a finite number'
       ],
       [
         'today.provenance.sources []',
@@ -1294,7 +1314,7 @@ describe('parseCalibration', () => {
     expect(specifiers.length).toBeGreaterThan(0);
     for (const sp of specifiers)
       expect(sp).toMatch(
-        /^(\.\/(types|time|math)|\.\.\/sim\/finance\/(instruments|debt)|\.\.\/sim\/cars\/types)$/
+        /^(\.\/(types|time|math)|\.\.\/sim\/finance\/(instruments|debt)|\.\.\/sim\/(cars|choice)\/types)$/
       );
     expect(src).not.toContain('zod');
   });
