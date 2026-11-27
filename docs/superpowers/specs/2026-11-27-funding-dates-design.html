@@ -212,6 +212,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>Why each source ends when it does</h3>
       <ul>
         <li>Each entry's <code>ends</code> states the basis of the source's bound: <code>date</code> with the law that sets the date, <code>total</code> with the record that gives what is left, or <code>none</code> with the measure or code section showing no sunset.</li>
+        <li>A source whose bound is a remaining balance, from a fund's balance record, has basis <code>total</code> citing that record, even where the law behind the fund sets no sunset: the bound says how much money is on record, not how long the law lasts. Future collections with no record of their size are not added. So the impact fees and the Housing Stability Fund keep their <code>remaining</code> bounds.</li>
         <li>For a source that ends, the unit checks the cite its bound carries in the funding data against the law and uses it when the law agrees.</li>
         <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
         <li>Where the law gives a different basis, date or remaining total from the bound in <code>pipeline/enrichment/funding.json</code>, the unit rewrites that source's <code>bound</code> to what the law says: its kind, its date or dollars, its method, its tier and the law's cite. The entry's <code>ends</code> carries the same cite.</li>
