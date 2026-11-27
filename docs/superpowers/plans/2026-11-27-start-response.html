@@ -673,7 +673,7 @@ git commit -m "feat(fzp-cal): fit the start model at three lags and ship the bes
 
   <section id="sec-task-6">
     <h2>Task 6: Yearly residuals and their persistence</h2>
-    <p>§sec-design-residual: the residual of year y, 2007 to 2025, is log observed over implied starts; a year with no observed start is left out; <code>persistence.yearly</code> is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1; fewer than five pairs, or every earlier residual 0, gives 1 at tier 4 "held: too few years"; tier 2 otherwise, stating the pairs; the fixture's is 1, labelled the fixture's. <code>today</code> keeps its present rule against the shipped fit.</p>
+    <p>§sec-design-residual: the residual of year y, 2007 to 2025, is log observed over implied starts; a year with no observed start is left out; <code>persistence.yearly</code> is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1; fewer than five pairs, or every earlier residual 0, gives 1 at tier 4 "held: too few years (invented)"; tier 2 otherwise, stating the pairs; the fixture's is 1, labelled the fixture's. <code>today</code> keeps its present rule against the shipped fit.</p>
     <h3>Files</h3>
     <ul>
       <li>Modify: <code>pipeline/lib/fzp-cal/market.ts</code> (<code>marketModel</code> <code>:381-614</code>; contracts' persistence)</li>
@@ -714,7 +714,7 @@ export function persistenceOf(
   it('four year pairs give 1 at tier 4', () =&gt; {
     const p = persistenceOf(series((k) =&gt; 2 ** -k, 5), src);
     expect(p).toMatchObject({ yearly: 1, years: 4 });
-    expect(p.provenance).toMatchObject({ tier: 4, label: 'held: too few years' });
+    expect(p.provenance).toMatchObject({ tier: 4, label: 'held: too few years (invented)' });
   });
   it('a fitted persistence is tier 2 and states its pairs', () =&gt; {
     const p = persistenceOf(series((k) =&gt; 2 ** -k), src);
@@ -818,7 +818,7 @@ it("the fixture keeps today's rule for the slope", () =&gt; {
 });
 it('marketReportExtra prints the correlation and the persistence', () =&gt; {
   // a line with 'valueOverCost', 'r = ', the slope read from the valueOverCost term;
-  // a line with the persistence and its standard error, or 'held: too few years'
+  // a line with the persistence and its standard error, or 'held: too few years (invented)'
 });</code></pre>
         <p><code>fixtureCalibration</code> is <code>e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json</code> as contracts left it.</p>
       </li>
