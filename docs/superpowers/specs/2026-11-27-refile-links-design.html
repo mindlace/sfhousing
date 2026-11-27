@@ -109,7 +109,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -149,6 +149,8 @@ sizes?: RecordedSize[];
         <li>This unit ships the file with no review. <code>closing</code> labels the live build's candidates.</li>
         <li>A label the reader is not sure of is <code>low</code> confidence. Low-confidence reviews apply like any other, and the build report lists them for the owner.</li>
         <li><code>npm run pipeline -- refiles</code> prints the candidates with no current review, each with both records' id, address, open day, status, proposed units and description, and the hash to record. It changes nothing.</li>
+        <li>The command reads them from the build report, <code>report.json</code>, of the tree's dataset version, which lists each unreviewed candidate with those fields and its hash. It leaves out a candidate whose hash a review in <code>refiles.json</code> now carries. With no report for that version it exits 2 and says to build first.</li>
+        <li><code>refiles-schema.ts</code> exports the validation of the reviews. <code>deriveProjects</code> runs it on <code>opts.refileReviews</code> before it reads them, and a failure throws an error naming <code>pipeline/enrichment/refiles.json</code>, the review's index and the rule it breaks.</li>
         <li>Reviews are added to the file by hand or by a labelling run, never by the build.</li>
         <li>The schema rejects a review whose two ids are equal, an unknown label, an empty reason, a hash that is not 64 hex characters, and two <code>refile</code> reviews that share an earlier or share a later.</li>
         <li>Where two later projects could each be the re-file of one earlier, the reviewer labels the first of them <code>refile</code> and the other <code>unrelated</code>, and says so in the reason.</li>
@@ -174,7 +176,7 @@ sizes?: RecordedSize[];
       <ul>
         <li>A <code>refile</code>'s earlier project leaves flight, as a superseded one does, and counts under <code>projects.excludedSuperseded</code>.</li>
         <li>The project that stays gets one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, oldest first: that filing's units and stories, the day the next filing was first recorded as <code>until</code>, and that filing's primary record.</li>
-        <li>A project in flight whose units at first filing differ from its units at permit filing gets one <code>resized</code> entry: the first filing's units, null stories, the permit's filing day as <code>until</code>, and the Planning record.</li>
+        <li>A project in flight whose present filing proposed, when it was filed, a number of units other than its units at permit filing gets one <code>resized</code> entry: the present filing's units at filing, null stories, the permit's filing day as <code>until</code>, and that Planning record. The present filing is the project's own for an untied project and the last re-file for a tied one, so a project filed at 13, re-filed at 20 and permitted at 30 carries a <code>refiled</code> entry of 13 and a <code>resized</code> entry of 20.</li>
         <li>Entries are in order of <code>until</code>. A project with none has no <code>sizes</code> key.</li>
         <li>The existing rule for pairs within 25% of each other runs after this one, on the projects still in flight, with its present conditions.</li>
         <li>The engine copies <code>sizes</code> from a recorded project to its card. That copy and the card's lines are <code>bonus-engine</code>'s.</li>
@@ -197,6 +199,8 @@ sizes?: RecordedSize[];
         <li>No other history gains a pair without a permit filing.</li>
         <li>The ratio is clamped as every ratio is.</li>
         <li><code>revisionReportExtra</code> prints the fit's pairs and changed-size pairs with and without the tied histories, and, by five-year band of first recorded day, the share of projects that changed size and the median change.</li>
+        <li>The hook reads these from the model it reports on. <code>revision.ts</code> exports <code>revisionDiagnostics(model: RevisionModel): RevisionDiagnostics | undefined</code>, a <code>WeakMap</code> lookup keyed by the model object: the revision fit records the figures there for the model it returns, telling tied histories by their <code>pr.history.refiled</code> rule. The calibration ships that same object as <code>revision</code>, so the hook calls <code>revisionDiagnostics(out.calibration.revision)</code>. <code>CalOutput</code> gains no field.</li>
+        <li>For a model with no recorded figures, such as one parsed from JSON, the hook prints one line saying the resize figures are not available.</li>
       </ul>
     </section>
 
@@ -204,8 +208,8 @@ sizes?: RecordedSize[];
       <h3>Counts and the report</h3>
       <ul>
         <li>The build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
-        <li>The build report lists each unreviewed candidate and each low-confidence review with both ids and addresses.</li>
-        <li>The fixture has no candidate, and its file of reviews is empty.</li>
+        <li>The build report lists each unreviewed candidate, with both records' id, address, open day, status, proposed units and description and the candidate's hash, and each low-confidence review with both ids and addresses.</li>
+        <li>The fixture's file of reviews is empty. Its candidates are found by the same definition, so they are counted and listed as unreviewed, and its histories, in-flight projects and resize model stay as they are.</li>
       </ul>
     </section>
   </section>
@@ -213,7 +217,9 @@ sizes?: RecordedSize[];
   <section id="sec-files">
     <h2>Files</h2>
     <ul>
-      <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>inflight.ts</code> (units by stage); <code>assemble.ts</code> (the list of history-only quality rules); <code>supersede.ts</code> (its caller's order only).</li>
+      <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>inflight.ts</code> (units by stage); <code>assemble.ts</code> (the list of history-only quality rules, and <code>orderProject</code> keeping <code>sizes</code> when a project has it); <code>supersede.ts</code> (its caller's order only).</li>
+      <li><code>pipeline/test/project-records/quality.test.ts</code>: its table of rule ids gains the three new ids.</li>
+      <li>Generated: the pipeline's mini golden under <code>pipeline/test/fixtures/mini/golden/</code> and <code>fixture-0</code>, regenerated with their documented command, where the new counts and report lines appear. Histories, <code>projects.json</code> and <code>calibration.json</code> stay byte-identical on the fixture.</li>
       <li>The generated data-quality section of <code>docs/dev/pipeline.md</code>, regenerated with its command because the new rule ids appear in it.</li>
       <li><code>pipeline/enrichment/refiles.json</code> and <code>refiles-schema.ts</code>.</li>
       <li>The <code>refiles</code> command in <code>pipeline/cli.ts</code>.</li>
@@ -232,8 +238,9 @@ sizes?: RecordedSize[];
       <li>A <code>not-a-project</code> record gives no history and no in-flight project, and the earlier is unchanged.</li>
       <li>An unreviewed candidate changes nothing and is counted and listed.</li>
       <li>In flight: a <code>refile</code> pair of 13 then 20 homes leaves one project in flight whose <code>sizes</code> is one <code>refiled</code> entry of 13 homes; a chain of three gives two entries, oldest first; an unreviewed pair within 25% is still superseded by the existing rule.</li>
-      <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key.</li>
+      <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key; a <code>refile</code> pair of 13 then 20 homes with a permit filed at 30 has a <code>refiled</code> entry of 13 and a <code>resized</code> entry of 20.</li>
       <li>The resize fit: a tied history of 62 then 89 homes with no permit adds one changed-size pair at <code>permitFiled</code> with ratio 1.435; an untied history with no permit adds none.</li>
+      <li>The report hook: on a calibration output whose <code>revision</code> is the model the fit returned, its lines carry the pair counts with and without tied histories and the five-year bands; on a model built by hand, its one line says the figures are not available.</li>
       <li>The schema's five rejections.</li>
       <li>On the fixture every history, every in-flight project and the resize model are what they were.</li>
     </ul>
