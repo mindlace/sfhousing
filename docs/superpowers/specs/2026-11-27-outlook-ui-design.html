@@ -299,6 +299,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <ul>
         <li>The timeline shows one fixed row above the three kinds: label "Outlook", the world colour, a bar over the whole window whose text is the outlook's label.</li>
         <li>A small mark sits on the bar at each change day. Marks are decoration: the details carry the same facts as text.</li>
+        <li>The row renders through <code>FixedRow.svelte</code>, which takes an optional <code>marks</code> list of days; a fixed row given none renders as it does. The Outlook row's bar, the one target that opens its details, is at least 24 pixels in each dimension.</li>
         <li>The row cannot be moved, switched or removed. Selecting it opens its details in the Inspector, like any fixed row.</li>
         <li>It shows on the simulation in every state after the opening, and on a published policy's page.</li>
         <li>Below the width where the timeline's label column collapses, it behaves as the other fixed rows do.</li>
@@ -350,7 +351,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li><code>src/lib/timeline/sim-doc4.ts</code>.</li>
       <li><code>src/lib/timeline/session4.ts</code>: the open reconciles <code>world</code>, and <code>reportNotices</code> builds the "Outlook reset: …" notice under the id <code>'outlook-reset'</code>, among the open's other notices.</li>
       <li><code>src/lib/timeline/session.svelte.ts</code>, <code>src/lib/sim-page/policy-store.svelte.ts</code>, <code>SimPage.svelte</code> (the store and the two messages).</li>
-      <li><code>src/lib/timeline/Timeline.svelte</code>, <code>TimelineMode.svelte</code> (its client adapter passes <code>world</code>), <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
+      <li><code>src/lib/timeline/Timeline.svelte</code>, <code>TimelineMode.svelte</code> (its client adapter passes <code>world</code>), <code>FixedRow.svelte</code> (the optional <code>marks</code>), <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
       <li><code>src/lib/about/</code> (the new section and its copy), <code>src/lib/attribution.ts</code>.</li>
     </ul>
   </section>
