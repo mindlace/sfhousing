@@ -94,9 +94,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -117,8 +118,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <section id="sec-design-p1">
       <h3>P1. City money fills the gap last</h3>
       <ul>
-        <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay exactly the gap: the uncovered cost less federal grants, state grants and the value of City loans, never below 0, never above <code>CITY_GAP_CEILING</code>.</li>
-        <li>The City tier is every grant programme on a pool of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> or <code>dedicatedTax</code>.</li>
+        <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay exactly the gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, never below 0, never above <code>CITY_GAP_CEILING</code>.</li>
+        <li>The City tier is every grant programme on a pool of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> or <code>dedicatedTax</code>. A <code>bank</code> pool is outside it: a public bank lends its own capital rather than appropriating the City's gap money, so a grant on a bank pool keeps the fit-or-scale rule and is priced before the City tier fills.</li>
         <li>Each City pool's share is its weight in splitting the gap. Leaving a short City pool out scales the others up, so any subset of City pools that can pay the whole gap settles the award.</li>
         <li>A City tier short of the gap scales up as well as down. Reason: the City sizes its loan to the gap left after every other source; a fixed share made each added City pool a co-requirement of every project.</li>
         <li>The price depends on the set of programmes, never on a balance, so pricing stays pure and its cache stands.</li>
@@ -134,6 +135,9 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>A short pool whose programmes in the bundle are all loans or guarantees is dropped, and the award goes ahead without it.</li>
         <li>The baseline federal credits pool and the state pool are never dropped and the City never stands in for them. Reason: the 5,835 credit-financed homes of 2018 to 2025 match the 5,702 homes completed in fully affordable projects, so a project without credits does not close.</li>
         <li>The federal-support preset's pool is a grant that pays the City's part of a home. It takes the City grant test: dropped when short, with the City paying if it can.</li>
+        <li>Only the baseline federal and state pools are required. A pool a policy adds, whatever its kind, a player's own state or federal pool included, takes the City grant test like the federal-support preset's.</li>
+        <li>An affordable application is awarded only on a kept set that covers its whole uncovered cost. A set the City ceiling caps, or one missing a required programme because that programme is not offered (as when federal credits are switched off), leaves part of the cost uncovered, and the application waits. Reason: a tax-credit project closes only when every source of its gap is committed.</li>
+        <li>A market application, whose loans and guarantees cover part of its cost by design, is awarded on any kept set whose level is above 0.</li>
         <li>The award test and the award set agree in every case; the existing check that they do stays.</li>
         <li>The finite start odds at full coverage stay as they are.</li>
       </ul>
@@ -143,7 +147,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>P3. The federal level and its lapse</h3>
       <ul>
         <li>The level is the per-record mean of San Francisco's new-construction tax-credit awards, 2018 to 2025, in low-income units: 46 awards, 5,835 homes, 729 a year, at the federal amount per home the data already holds.</li>
-        <li>The pipeline derives it from the awards workbook, a pinned source in the lock that the fetch step knows, through a committed transcription of the San Francisco sheet. If the fetched workbook differs from the transcription the build fails.</li>
+        <li>The pipeline derives it from the awards workbook, a pinned source in the lock that the fetch step knows, through a committed transcription of the San Francisco sheet. If the fetched workbook differs from the transcription the build fails, three ways: the fetch step refuses a workbook whose San Francisco rows differ from the transcription, so the lock never names one; a pipeline test fails when the transcription does not match the lock's entry; and on a live build the calibration step calls <code>ctcacLockProblem(lock, csvText)</code>, exported from <code>pipeline/lib/fzp-cal/ctcac.ts</code>, and fails with the sentence it returns.</li>
         <li><code>fundingRecord</code> reads the transcription's text from <code>CalInput</code>, where the calibration step already puts it.</li>
         <li>The pipeline's mini fixture's funding file is edited so its federal level passes the check against the mean.</li>
         <li>The funding data's award rows come from the transcription.</li>
@@ -153,6 +157,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>Money released back to the pool lapses at the next arrival date like any other balance.</li>
         <li>A lapse is a ledger event of kind <code>lapse</code> with its dollars. The pool's ledger identity gains a term for lapsed dollars, and the money results gain the <code>lapsed</code> series, shown as its own row.</li>
         <li>A lapsing pool that is switched off or scaled to 0 still lapses what it holds on each arrival date its inflow would have had.</li>
+        <li>A month's frame carries those days as <code>FinanceFrame.lapses</code>, a list of pool index and day, taken from the dataset's unscaled baseline pool whatever the policy does to its inflows. Like <code>arrivals</code>, it is outside the frame's identity. The funding step lapses on these days and on no other.</li>
         <li>The state pool does not lapse: no record splits state money by project.</li>
         <li>A pool a policy adds never lapses.</li>
       </ul>
@@ -234,12 +239,16 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <ul>
       <li><code>src/lib/sim/finance/instruments.ts</code> (share-fill, the ceiling) and its tests.</li>
       <li><code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec: the award rule, the pools' lapse, expiry, closing, the ledger.</li>
+      <li>The ledger identity's lapsed term in the test helpers <code>src/lib/sim/world/funding/test/identities.ts</code> and <code>src/lib/sim/world/score/test/money-identities.ts</code>, so every test that checks the identity on lapsing data holds.</li>
+      <li><code>src/lib/sim/world/policy/money.ts</code> and its spec, and the <code>lapses</code> field of <code>FinanceFrame</code> in <code>src/lib/sim/world/policy/frame.ts</code>: a month's lapse days.</li>
       <li><code>src/lib/sim/world/rules/funding.ts</code> where the award test lives; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code> for <code>lapsed</code>.</li>
+      <li>The path of <code>lapsed</code> to the page, each with its spec: <code>src/lib/sim/world/score/view.ts</code>; the pool series type of <code>TimelineScore['money']</code> in <code>src/lib/sim/world/input/types.ts</code>; <code>src/lib/timeline/chunk-log.ts</code>, <code>reveal.ts</code> and <code>pool-level.ts</code>, where the money a pool has left is its money less the dollars lapsed through the month.</li>
       <li>New: <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>scripts/expiry-measure.ts</code>.</li>
-      <li><code>pipeline/lib/fzp-cal/ctcac.ts</code>; the workbook's entry in <code>pipeline/sources.lock.json</code> and its registration in <code>pipeline/steps/fetch.ts</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/ctcac.ts</code>; the workbook's entry in <code>pipeline/sources.lock.json</code> and its registration in <code>pipeline/steps/fetch.ts</code>; the one call of <code>ctcacLockProblem</code> in <code>pipeline/steps/calibration.ts</code>.</li>
       <li><code>pipeline/test/fixtures/mini/enrichment/funding.json</code>.</li>
       <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook. In <code>funding.json</code> this unit writes the federal level, the award rows and the federal pool's lapse; a source's <code>bound</code> is <code>funding-dates</code>' to correct where its law contradicts it. Neither unit reformats the file, and the one that merges second rebases on the first.</li>
       <li><code>scripts/lib/funding-checks.ts</code> and its spec.</li>
+      <li>In the existing tests <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code>, the expectations that pin the federal level, the award rows or the best-year rule, set to this spec's values. No other expectation in them changes.</li>
       <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row).</li>
       <li>Generated: <code>fixture-0</code>, the finance golden and the funded-events golden.</li>
     </ul>
@@ -250,7 +259,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <ul>
       <li>Share-fill: a City tier short of the gap is scaled up to exactly the gap; one above it is scaled down; the ceiling caps it.</li>
       <li>An added City grant pool never turns an award into a wait, as a property over random bundles.</li>
-      <li>The award split: a short loan pool is dropped and the award goes ahead; a short grant pool keeps the application waiting; short federal credits are never dropped; a short federal-support pool is dropped and the City pays.</li>
+      <li>The award split: a short loan pool is dropped and the award goes ahead; a short grant pool keeps the application waiting; short federal credits are never dropped; a short federal-support pool is dropped and the City pays; an affordable bundle the City ceiling caps waits; with federal credits switched off an affordable application waits; a market loan covering part of the cost is awarded.</li>
       <li>The grouped line equals the direct scan under the new rule.</li>
       <li>The lapse: unspent, uncommitted federal money on an arrival date is lost and booked; committed money is not; an opening amount does not lapse on the dataset date; released money lapses at the next arrival; a pool switched off still lapses; the ledger identity holds after every event.</li>
       <li>The expiry measurement prints both runs, and with expiry off no row expires.</li>
