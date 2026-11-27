@@ -378,6 +378,11 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <h3>The runs</h3>
       <ul>
         <li>The script opens the dataset once with the record check's <code>openWorlds</code>, passing no world setting, and builds each document's world with its <code>run</code>, so each runs on the dataset's default outlook.</li>
+        <li><code>openWorlds</code> takes its source as the engine runner's <code>DataSource</code> from <code>scripts/lib/engine-runner.ts</code>, or a directory path as a string: <code>{ dir }</code> reads the files under the directory, and <code>{ version, origin }</code> reads each file the manifest names from <code>&lt;origin&gt;/data/&lt;version&gt;/&lt;path&gt;</code>, brush files included. The command reads its source with the engine runner's <code>parseSourceArgs</code>, so <code>--version</code> and <code>--from</code> mean what they mean to the reach check.</li>
+        <li><code>run(doc, { series: true, money: true })</code> also returns <code>money: { funded: number[]; affordable: number[]; waiting: number[] }</code>, one value per row of <code>rows</code>: the funded homes, the very low, low and moderate homes, and the homes waiting for money, as the page's money view reads them from the same score series. Without <code>money</code> the key is absent.</li>
+        <li><code>run(doc, { base: 'preFzp' })</code> compiles the document from the zoning before the plan, as the runner compiles the comparison of an empty document; absent, the base is <code>'plan'</code>.</li>
+        <li>Each of these options is optional and absent by default, so the record check, which passes none of them, runs and prints as it does.</li>
+        <li>The money drops are the monotone report's own: the command opens the same source with the engine runner's <code>openEngine</code> and passes it to <code>runMonotone</code>, and its <code>offenders</code> are <code>drops</code>.</li>
         <li>It steps, over the whole window: the empty document; each of the catalogue's policies alone and on; each round's document with the rounds before it on; every policy on; each round's document with every policy off.</li>
         <li>A document is passed through the game's limits as the page runs it: a policy alone, with the limits of the round that offers it; a round's document, with that round's limits; every policy, with the finished game's.</li>
         <li>From each run it keeps every project row's id, first day, homes, existing homes, stories, building type, kind, funded flag, and the days it entered construction and completed.</li>
@@ -431,7 +436,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <section id="sec-design-lines">
       <h3>Report lines</h3>
       <ul>
-        <li>The plan's effect at December 2045: the empty document's run against the zoning before the plan, beside the Controller's 8,504 to 14,646 units by 2045, with the note that the Controller's figures are its own two scenarios.</li>
+        <li>The plan's effect at December 2045: the empty document's run less the same document's run with <code>base: 'preFzp'</code>, beside the Controller's 8,504 to 14,646 units by 2045, with the note that the Controller's figures are its own two scenarios.</li>
         <li>Each zoning subject's effect at the end as a share of current law's homes, beside the outside bounds from the landscape survey, each with its place and source.</li>
         <li>Each money subject's added funded homes beside its added homes.</li>
         <li>The longest run's wall-clock time.</li>
@@ -456,7 +461,8 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li><code>scripts/effect-audit.ts</code> and its spec.</li>
       <li><code>scripts/lib/effect-audit.ts</code> and its spec.</li>
       <li><code>scripts/effect-audit-verdicts.ts</code>, with no verdict: <code>closing</code> writes the first ones.</li>
-      <li>It reads, and does not change, <code>scripts/record-check.ts</code>' world builders, <code>scripts/money-monotone.ts</code>, <code>src/lib/game/offer.ts</code> and <code>limits.ts</code>.</li>
+      <li>In <code>scripts/record-check.ts</code>, the three optional additions to its world builders that <a href="#sec-design-runs">the runs</a> name: the <code>DataSource</code> argument of <code>openWorlds</code>, and the <code>money</code> and <code>base</code> options of <code>run</code> with the <code>money</code> field of <code>WorldRun</code>, and nothing else in that file. <code>contracts</code> writes the file first and <code>bonus-engine</code> writes its check lines; each changes only its own lines, and the unit that merges second rebases on the first.</li>
+      <li>It reads, and does not change, <code>scripts/money-monotone.ts</code>, <code>scripts/lib/engine-runner.ts</code>, <code>src/lib/game/offer.ts</code> and <code>limits.ts</code>.</li>
     </ul>
   </section>
 
