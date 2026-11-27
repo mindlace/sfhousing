@@ -1,0 +1,788 @@
+<article>
+  <header>
+    <h1>Money-limited engine: implementation plan</h1>
+    <p>Build unit <code>money-limited-engine</code> of the sim-realism package: share-fill City money with a ceiling, required grants, the yearly federal lapse, the 24-month expiry, the lapsed dollars in the money rows, the page's words and the expiry measurement.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+    <aside data-kind="question" id="q-files-lapse-days"><strong>Question 1 (file outside the write set): the lapse days of a switched-off pool.</strong> Spec <code>money-limited</code> §sec-design-p3: "A lapsing pool that is switched off or scaled to 0 still lapses what it holds on each arrival date its inflow would have had." The funding step sees a pool only through the month's frame (<code>frame.finance.pools</code> and <code>frame.finance.arrivals</code>, <code>src/lib/sim/world/policy/frame.ts:62-73</code>). Under a scale of 0 the frame's pool definition has lost those days: <code>scaleInflows</code> skips every run at scale 0 (<code>src/lib/sim/levers/finance.ts:320</code>) and turns a bounded run's yearly inflow into <code>once</code> inflows (<code>:329-331</code>), and the arrivals skip off days (<code>src/lib/sim/world/policy/money.ts:163-164</code>). Neither the statics (<code>src/lib/sim/world/statics.ts:8-16</code>) nor the timeline carry the unscaled baseline. So the rule needs <code>src/lib/sim/world/policy/frame.ts</code> (a field <code>FinanceFrame.lapses: { pool: number; day: Day }[]</code>, outside the frame id as <code>arrivals</code> is) and <code>src/lib/sim/world/policy/money.ts</code> (filling it from the unscaled base pool with this plan's <code>lapseDays</code>), plus their specs. <strong>Recommendation:</strong> add those two files and <code>policy/money.spec.ts</code> to this unit's set; it is about ten lines beside the arrivals loop at <code>money.ts:158-167</code>. The one in-set alternative (learning the anniversary from frame definitions) never lapses money on hand when the federal credits are switched off before their first anniversary, which is exactly the <code>federal-credits-off</code> preset's default (<code>src/lib/sim-page/funding-presets.ts</code>, <code>start ?? nextCalendar(asOf)</code>). Task 3 is written against the recommendation; its compile step is marked as waiting on this ruling.</aside>
+    <aside data-kind="question" id="q-files-lapsed-series"><strong>Question 2 (files outside the write set): the <code>lapsed</code> series past the money rows.</strong> Spec §sec-design-p3 ("the money results gain the <code>lapsed</code> series, shown as its own row") and §sec-design-copy ("Lapsed" only above 0), with contract <code>MoneyLapse</code> "joined into each pool's money series". This unit owns <code>score/money.ts</code> and <code>score/types.ts</code>, where the per-month rows are made (Task 5). The rows become the page's series in files outside the set: <code>src/lib/sim/world/score/view.ts:31-51</code> (rows to <code>MoneyView</code> pools), the series type <code>TimelineScore['money'].pools</code> in <code>src/lib/sim/world/input/types.ts:193-205</code>, <code>src/lib/timeline/chunk-log.ts:66-78</code> (<code>zeroPool</code>), <code>src/lib/timeline/reveal.ts:103-111</code> (<code>POOL_FIELDS</code>), and <code>src/lib/timeline/pool-level.ts:36-62</code>, whose "money left" would count lapsed dollars as left. Also <code>poolSeries</code> (<code>src/lib/sim/world/score/finance.ts:338-403</code>) throws on any event whose programme is null other than <code>in</code> (<code>:355-357</code>); Task 5 keeps lapse events away from it inside <code>money.ts</code>, so this file need not change. <strong>Recommendation:</strong> add <code>score/view.ts</code>, <code>input/types.ts</code> (join <code>MoneyLapse</code> into the pool series), <code>timeline/chunk-log.ts</code>, <code>timeline/reveal.ts</code> and <code>timeline/pool-level.ts</code> (left less lapsed), with their specs, to this unit. Task 6's "Lapsed" row reads the joined series and waits on this ruling.</aside>
+    <aside data-kind="question" id="q-files-identities"><strong>Question 3 (an existing test helper): the ledger identity's lapse term.</strong> Spec §sec-design-p3 and §sec-tests ("the ledger identity holds after every event"). The world's identity checker is <code>src/lib/sim/world/funding/test/identities.ts</code> (E4 at <code>:132-137</code>), and the dispatch allows only new files under <code>funding/test/</code>. A lapse event there is reported as "unknown programme" (<code>:76-80</code>), so once <code>money-limited-record</code> gives a dataset pool <code>lapse: 'yearly'</code>, any test that runs <code>checkStep</code> on that data fails. The same holds for I4 in <code>src/lib/sim/world/score/test/money-identities.ts</code>. <strong>Recommendation:</strong> allow this unit to add the <code>− lapsed</code> term to both helpers. Until then Task 3 checks the identity with a new helper, <code>funding/test/lapse-ledger.ts</code>.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Funded affordable homes are limited by money in the world engine: the City's grants fill the residual gap up to 490,000 a home, grants are required and loans optional, unspent baseline federal money lapses each year and is booked, and an application that has waited 24 model months expires and applies again behind the line.</dd>
+      <dt>Architecture</dt>
+      <dd>Pricing stays pure: <code>fundBundle</code> (<code>src/lib/sim/finance/instruments.ts:258-326</code>) gains share-fill for the City tier. The award rule (<code>awardSet</code>, <code>awardPasses</code>, <code>src/lib/sim/world/rules/funding.ts:259-356</code>) gains required pools and the City grant test, the two kept in step. The world's pool columns (<code>src/lib/sim/world/funding/columns.ts:72-109</code>) gain <code>lapsed</code>; <code>moneyIn</code> (<code>pools.ts:70-83</code>) books a <code>lapse</code> before each arrival of a lapsing pool. A new <code>funding/expiry.ts</code> runs every funded month from the funding system's <code>moneyIn</code> hook (<code>system.ts:150-153</code>, system 2, which the core calls every month before the due lots are taken, <code>src/lib/sim/world/world.ts:620-623</code>). The plan world's money rows (<code>score/money.ts</code>) carry the month's lapsed dollars. The page's words and a measurement script follow.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, Svelte 5, Vitest (<code>server</code> and <code>client</code> projects), <code>tsx</code> scripts.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-27-money-limited-design.html</code> (read it from the integration worktree <code>.claude/worktrees/sim-realism</code>), its contract row F1 in <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> §sec-if-f1, and the design <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code>. The sibling unit <code>money-limited-record</code> owns the pipeline, <code>funding.json</code>'s <code>lapse</code> and the record checks; nothing here touches them.</dd>
+      <dt>Needs</dt>
+      <dd>The F1 shape from <code>contracts</code>, merged before Task 1: <code>Pool.lapse?: 'yearly'</code>, <code>CITY_GAP_CEILING</code> (490,000) and <code>WAIT_EXPIRY_MONTHS</code> (24) with their provenance in <code>instruments.ts</code>, <code>MoneyLapse</code> in <code>score/types.ts</code>, <code>LedgerEventKind</code> with <code>'lapse'</code> and <code>WorldOptions.expiry</code> in <code>src/lib/sim/world/types.ts</code>. This plan consumes them as contracts defines them and re-defines none.</dd>
+    </dl>
+    <aside data-kind="note"><strong>Goldens.</strong> The only golden these rules move is the funded-events golden, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>. Regenerate it on this branch so the tests pass, in the task whose change moves it, and read the diff before committing: <code>npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code> (prints <code>wrote …: N events, M ledger events</code>). <code>closing</code> regenerates it again on the merged tree; on a merge conflict take either side and regenerate, never merge it by hand. There is no separate finance golden on this base: the old engine's <code>golden-finance-seed1.json</code> was deleted in <code>98e13d01</code>. The world golden (<code>build-world-golden.ts</code>) runs no funding and must not change; Task 2's step checks that.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <section id="sec-gc-row">
+      <h3>The interface row, from the contracts</h3>
+      <p>The F1 line of the contracts' interface table, verbatim:</p>
+      <table id="tbl-gc-f1">
+        <caption>Interface table (contracts), row F1</caption>
+        <thead>
+          <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, the lapsing federal ceiling, expiry and the City ceiling.</td><td>F1</td></tr>
+        </tbody>
+      </table>
+      <p>The parts of §sec-if-f1 the engine builds against, verbatim:</p>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface Pool {
+id: string;
+kind: PoolKind;
+label: string;
+inflows: Inflow[];
+debt: { rate: number; termYears: number } | null;
+leverage: number;
+lapse?: 'yearly';
+}
+
+// src/lib/sim/finance/instruments.ts
+export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
+export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
+
+// src/lib/sim/world/score/types.ts
+export interface MoneyLapse {
+lapsed: number[];
+}
+
+// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
+export interface WorldOptions {
+// every field it has today, then:
+expiry?: boolean;
+}</code></pre>
+      <dl>
+        <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
+        <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+        <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+        <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
+      </dl>
+      <ul>
+        <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+        <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
+        <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+        <li>Only the baseline federal pool lapses.</li>
+        <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
+        <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
+        <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
+        <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+        <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-design">
+      <h3>The spec's and the design's global constraints</h3>
+      <p>The spec's <code>sec-global-constraints</code> ("Copied from the design") and the design's <code>sec-global-constraints</code> are word for word the same list; it is copied once, verbatim:</p>
+      <ul>
+        <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+        <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+        <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+        <li>No cost, value or duration is fitted to the model's own output.</li>
+        <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+        <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+        <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+        <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+        <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+        <li>A stored or published document that parsed before this package still parses and runs.</li>
+        <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+        <li>No slice of a compile grows with the number of an outlook's steps.</li>
+        <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+        <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+        <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+        <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+        <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+        <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+        <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-project">
+      <h3>Project conventions and this unit's bounds</h3>
+      <ul>
+        <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>. Specs are colocated <code>*.spec.ts</code>.</li>
+        <li>Conventional Commits; no Claude or assistant attribution in commits, code, comments or docs. Multi-line messages go through a file and <code>git commit -F</code>.</li>
+        <li>Files this unit writes, and nothing else: <code>src/lib/sim/finance/instruments.ts</code>; <code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and <code>clocks.spec.ts</code> (helpers under <code>funding/test/</code> only in new files); <code>src/lib/sim/world/rules/funding.ts</code>; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code>; <code>src/lib/sim-page/funding-presets.ts</code> (descriptions); <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code>; <code>scripts/expiry-measure.ts</code>; the colocated spec of each; the funded-events golden. Questions 1 to 3 name the files the spec needs beyond these.</li>
+        <li><code>docs/dev/</code> is not written here: <code>closing</code> writes the docs.</li>
+        <li>The game's tuning is not touched: <code>closing</code> retunes it.</li>
+        <li>Run everything in the foreground. Never kill whatever holds port 4173.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>Federal credits switched off before their next arrival.</strong> Money on hand from the dataset date must still lapse on the next anniversary, and every later one, though no arrival comes. Pinned in Task 3 (<code>lapseDays</code> ignores off spans and scales; <code>moneyIn</code> lapses with no arrival that day).</li>
+      <li><strong>Grouped serving under the new award rule.</strong> <code>serveLine</code> bisects on the rule being monotone in size and money (<code>src/lib/sim/world/funding/serve.ts:70</code>, <code>:120</code>) and throws when <code>awardPasses</code> and <code>awardSet</code> disagree (<code>:231</code>). A short required pool, a dropped City pool and a dropped loan in the same line must leave the grouped line equal to the direct scan. Pinned in Task 2 (the monotone property over required pools, and 8a in <code>remedies.spec.ts</code> on a finance with short federal money).</li>
+      <li><strong>The ceiling binding when federal or state money shrinks.</strong> With federal grants absent the City tier pays exactly 490,000 a home and the application's level is below 1, and a dropped City pool must still be measured against that capped level, not against 1. Pinned in Task 1 (ceiling test) and Task 2 (a short City pool beside the capped tier is awarded at the capped level).</li>
+      <li><strong>A world cloned or resumed mid-run.</strong> <code>lapsed</code> and the expiry count must survive <code>structuredClone</code>; a resumed world meeting a pool id it has not seen (<code>funding/policy.ts:57</code>) starts it at 0. Pinned in Task 3 and Task 4.</li>
+      <li><strong>The expiry month at the edges.</strong> A row applied on a model month's first day expires 24 months on; one applied later in the month expires at the start of month 25, so the longest wait is at most 25 months and no waiting row is more than 24 whole model months old at a month's end, also with the federal credits off. Pinned in Task 4.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files created or changed, what each holds, and the task</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/sim/finance/instruments.ts</code>, <code>instruments.spec.ts</code>, <code>bundle.spec.ts</code></th><td>Share-fill and the ceiling in <code>fundBundle</code>; <code>isCityTier</code></td><td>1</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/rules/funding.ts</code>, <code>funding.spec.ts</code></th><td>Required pools and the City grant test in <code>leaveOut</code>, <code>awardSet</code>, <code>awardPasses</code>; <code>lapseDays</code></td><td>2, 3</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/remedies.spec.ts</code></th><td>Grouped line equals direct scan under the new rule</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/columns.ts</code>, <code>columns.spec.ts</code></th><td>The <code>lapsed</code> pool column; the line's <code>expired</code> count</td><td>3, 4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/pools.ts</code>, <code>pools.spec.ts</code></th><td>The lapse in <code>moneyIn</code>; <code>availableOf</code> less lapsed</td><td>3</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/test/lapse-ledger.ts</code> (new), <code>funding/lapse-ledger.spec.ts</code> (new)</th><td>The identities with the lapse term over whole runs; clone and resume</td><td>3</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/expiry.ts</code> (new), <code>expiry.spec.ts</code> (new), <code>system.ts</code>, <code>system.spec.ts</code></th><td>The 24-month expiry and its switch</td><td>4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/score/money.ts</code>, <code>types.ts</code>, <code>money.spec.ts</code></th><td>Lapsed dollars in the plan world's money rows</td><td>5</td></tr>
+        <tr><th scope="row"><code>src/lib/sim-page/funding-presets.ts</code>, <code>funding-presets.spec.ts</code></th><td>Preset descriptions</td><td>6</td></tr>
+        <tr><th scope="row"><code>src/lib/fzp/money-view.ts</code>, <code>money-view.spec.ts</code>, <code>MoneyResults.svelte</code>, <code>MoneyResults.svelte.spec.ts</code></th><td>The "Lapsed" row</td><td>6</td></tr>
+        <tr><th scope="row"><code>scripts/expiry-measure.ts</code> (new), <code>expiry-measure.spec.ts</code> (new)</th><td>Current law with expiry on and off</td><td>7</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code></th><td>Generated: regenerated in Tasks 1 to 4</td><td>1 to 4</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: City grants fill the residual gap, up to the ceiling (P1, P6)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/finance/instruments.ts:235-326</code> (<code>tierOf</code> comment, <code>fundBundle</code>'s doc comment and second pass).</li>
+      <li>Test: <code>src/lib/sim/finance/bundle.spec.ts</code> (new <code>describe('share-fill')</code>; existing City-tier cases at <code>:76-111</code>, <code>:125-160</code> updated where they asserted a City grant below the gap), <code>src/lib/sim/finance/instruments.spec.ts</code>.</li>
+      <li>Generated: the funded-events golden.</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>CITY_GAP_CEILING: Sourced&lt;Dollars&gt;</code> from contracts (<code>instruments.ts</code>), value 490000, tier 1.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** P1's City tier: a grant on a pool of kind goBond, cop, generalRevenue or dedicatedTax. */
+export function isCityTier(poolKind: PoolKind): boolean;
+// unchanged signature; second pass changed as below
+export function fundBundle(
+  items: readonly BundleItem[],
+  kind: ProjectKind,
+  p: Prototype,
+  terms: MarketTerms | ResolvedTerms
+): BundleFunding;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: a grant on a <code>bank</code> pool keeps today's rule.</strong> <code>tierOf</code> puts <code>bank</code> in tier 2 (<code>instruments.ts:242</code>) but the spec's City tier names four kinds only. A bank grant (no preset makes one) fits or scales down after tier 2's loans and before the City tier fills, so the City still pays what is left after every other source.</aside>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>bundle.spec.ts</code>, with its <code>U = 861525</code>, <code>B</code>, <code>TERMS</code>, <code>grant</code> and <code>loan</code> helpers; <code>FED = 0.51433</code>, <code>ST = 0.137419</code>, <code>GAP = U * (1 - FED - ST)</code>.
+        <pre><code data-lang="ts">describe('share-fill', () =&gt; {
+  it('a City tier short of the gap is scaled up to exactly the gap', () =&gt; {
+    const b = fundBundle([grant(FED, 'federal'), grant(ST, 'state'), grant(0.2, 'goBond')], 'affordable', B, TERMS);
+    expect(b.items[2].granted).toBeCloseTo(GAP, 6);
+    expect(b.certain).toBe(true);
+  });
+  it('a City tier above the gap is scaled down to it', () =&gt; {
+    const b = fundBundle([grant(FED, 'federal'), grant(ST, 'state'), grant(0.9, 'cop')], 'affordable', B, TERMS);
+    expect(b.items[2].granted).toBeCloseTo(GAP, 6);
+  });
+  it('the gap is split between City grants by their shares', () =&gt; {
+    const b = fundBundle(
+      [grant(FED, 'federal'), grant(ST, 'state'), grant(0.1, 'generalRevenue'), grant(0.3, 'dedicatedTax')],
+      'affordable', B, TERMS
+    );
+    expect(b.items[2].granted).toBeCloseTo(GAP / 4, 6);
+    expect(b.items[3].granted).toBeCloseTo((3 * GAP) / 4, 6);
+  });
+  it('the City tier pays at most CITY_GAP_CEILING a home', () =&gt; {
+    const b = fundBundle([grant(ST, 'state'), grant(0.5, 'goBond')], 'affordable', B, TERMS);
+    expect(CITY_GAP_CEILING.value).toBe(490000);
+    expect(CITY_GAP_CEILING.provenance.tier).toBe(1);
+    expect(b.items[1].granted).toBe(490000);
+    expect(b.coverage).toBeCloseTo((ST * U + 490000) / U, 12);
+    expect(b.certain).toBe(false);
+  });
+  it('City loans count at their value before the gap', () =&gt; {
+    const b = fundBundle(
+      [grant(FED, 'federal'), grant(ST, 'state'), loan(0.1, 0, null, 'generalRevenue'), grant(0.2, 'goBond')],
+      'affordable', B, TERMS
+    );
+    expect(b.items[3].granted).toBeCloseTo(GAP - b.items[2].grantEquivalent, 6);
+  });
+  it('federal and state grants still only fit or scale down', () =&gt; {
+    const b = fundBundle([grant(0.3, 'federal')], 'affordable', B, TERMS);
+    expect(b.items[0].granted).toBeCloseTo(0.3 * U, 6);
+    expect(b.coverage).toBeCloseTo(0.3, 12);
+  });
+  it('a bank grant fits before the City tier fills', () =&gt; {
+    const b = fundBundle(
+      [grant(FED, 'federal'), grant(ST, 'state'), grant(0.1, 'bank'), grant(0.2, 'goBond')],
+      'affordable', B, TERMS
+    );
+    expect(b.items[2].granted).toBeCloseTo(0.1 * U, 6);
+    expect(b.items[3].granted).toBeCloseTo(GAP - 0.1 * U, 6);
+  });
+  it('isCityTier names the four kinds', () =&gt; {
+    expect(['goBond', 'cop', 'generalRevenue', 'dedicatedTax', 'bank', 'state', 'federal']
+      .map((k) =&gt; isCityTier(k as PoolKind))).toEqual([true, true, true, true, false, false, false]);
+  });
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see the share-fill cases fail (the scale-up, ceiling and loan cases; <code>isCityTier</code> is not exported).
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/finance/bundle.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>isCityTier</code> and the second pass. Tiers 0 and 1 keep today's loop (<code>:306-317</code>). Tier 2: count its loans and guarantees (<code>L[2]</code>, bank loans included), then the bank grants by today's fit-or-scale rule, then the City tier:
+        <pre><code data-lang="ts">// R: what remains after tiers 0, 1, tier 2's loans and the bank grants (never below 0)
+if (cityShares &gt; 0) {
+  const pay = Math.min(R, CITY_GAP_CEILING.value);
+  cityFactor = pay / cityShares; // may be above 1: share-fill scales up as well as down
+  total += pay;
+  R -= pay;
+}</code></pre>
+        Grants then take the factor of their group (federal, state, bank, City). The doc comment says the City's grants are one pot that pays the gap left after every other source, at most <code>CITY_GAP_CEILING</code> a home, and that pricing reads no balance.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the finance folder. Update the existing City-tier cases whose City grant was below the gap (each now pays the gap); a case that fails for any other reason is a defect. Then the server project: the funded golden fails.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/finance
+npm run test:unit -- --project server</code></pre>
+        Expected: the finance folder passes; the server project fails only in <code>funded.golden.test.ts</code> and in tests that assert today's City-tier dollars.</li>
+      <li id="t1-s5"><input type="checkbox"> Fix the tests that assert today's City-tier dollars (in <code>src/lib/sim/world/rules/funding.spec.ts</code>, <code>funding/*.spec.ts</code>; none outside the write set is expected, and one there is reported, not edited). Regenerate the funded golden and read its diff: every changed award must be a City grant paying the gap.
+        <pre><code data-lang="sh">npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts
+npm run test:unit -- --project server</code></pre>
+        Expected: all pass.</li>
+      <li id="t1-s6"><input type="checkbox"> Check, lint and commit.
+        <pre><code data-lang="sh">npm run check
+npx prettier --check src/lib/sim src/lib/sim-page
+npx eslint src/lib/sim/finance src/lib/sim/world
+git add src/lib/sim/finance src/lib/sim/world
+git commit -m "feat(finance): City grants fill the gap left by every other source, up to 490,000 a home"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Grants required, loans optional (P2)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/rules/funding.ts:92-178</code> (<code>FinanceIndex</code>, <code>financeIndexOf</code>), <code>:224-252</code> (<code>leaveOut</code>), <code>:254-272</code> (<code>awardSet</code>), <code>:295-356</code> (<code>awardPasses</code>).</li>
+      <li>Test: <code>src/lib/sim/world/rules/funding.spec.ts</code> (the award rule at <code>:161-360</code>; the properties at <code>:448-614</code>), <code>src/lib/sim/world/funding/remedies.spec.ts</code> (8a at <code>:84-140</code>).</li>
+      <li>Generated: the funded-events golden.</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 1's share-fill (a dropped City pool leaves the others to fill the gap).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** A pool whose grants are required (P2): a baseline pool (id not starting 'u-') of kind federal or state. */
+export function isRequiredPool(pool: Pool): boolean;
+export interface FinanceIndex {
+  // every field it has, then:
+  /** by programme: 1 for a grant on a required pool */
+  required: Uint8Array;
+  /** by programme: 1 for a grant */
+  grant: Uint8Array;
+}
+/** `waits`: a required programme's pool was short. `droppedGrant`: a grant programme was left out. */
+export function leaveOut(
+  bundle: readonly number[], kind: ProjectKind, proto: Prototype, units: number,
+  avail: (pool: number) =&gt; number, f: FinanceIndex
+): { set: number[]; rounds: number; waits: boolean; droppedGrant: boolean };
+// awardSet and awardPasses keep their signatures</code></pre>
+      </li>
+    </ul>
+    <p>The rule, for bundle B: run the leave-out rounds as today; in a round where a short pool holds a programme of the current set with <code>required[g] === 1</code>, stop and wait. Otherwise leave out every programme of every short pool, noting whether any of them is a grant. At the end, S is awarded when it is not empty, its level is above 0, and, if a grant was left out, <code>level(S)</code> is not below <code>level(B)</code> (<code>below</code>, <code>funding.ts:88-90</code>). <code>awardPasses</code> applies the same tests in its allocation-free loop; <code>level(B)</code> comes from the memoised <code>f.price(kind, bundle, proto)</code>.</p>
+    <aside data-kind="decision"><strong>Builder's call: required means baseline.</strong> Added pools have ids starting <code>u-</code> and baseline ids never do (<code>src/lib/sim/levers/finance.ts:76</code>, <code>:90</code>), and the dataset has one state and one federal pool (<code>docs/dev/sim-funding.md:56</code>). So the baseline federal and state grants are required and <code>federal-support</code> (kind <code>federal</code>, id <code>u-federal-support-n</code>, <code>funding-presets.ts</code>) takes the City grant test, as P2 says.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the City grant test compares with the whole bundle's level.</strong> "Any subset of City pools that can pay the whole gap settles the award" (P1) is <code>!below(level(S), level(B))</code>. Comparing with B, not with B less the dropped loans, keeps the rule monotone in money and size, which the grouped bisection needs (<code>serve.ts:70</code>): with less money S is a subset and its level no higher, and a required pool short with more money is short with less.</aside>
+    <aside data-kind="question" id="q-uncovered-waits"><strong>Question 4 (spec): does an uncovered application wait?</strong> §sec-design-p6 says a bundle the ceiling caps "leaves part of the cost uncovered, and that application waits as any uncovered one does", and §sec-design-p4 says that "with federal credits withdrawn every affordable application waits". In <code>main</code> an application is awarded on any kept set whose level is above 0 (<code>rules/funding.ts:254-272</code>; <code>docs/dev/finance-engine.md</code>, "The award rule", step 3), and with the credits switched off the federal programme is not offered (<code>isOffered</code>, <code>:189-193</code>), so it is not in any bundle and the required rule never sees it. Nothing in the spec removes the level-above-0 award. This plan keeps it: a capped or partly covered application is awarded when its pools can pay, and waits only on short money. <strong>Recommendation:</strong> keep it and read "waits" in P6 and P4 as waiting on City money, which the ceiling makes run out sooner; if the owner means coverage below 1 never awards, that is a new award rule and belongs in the spec.</aside>
+    <aside data-kind="question" id="q-added-required"><strong>Question 5 (spec silent): a hand-made state or federal pool.</strong> P2 names the baseline federal credits, the state pool and the <code>federal-support</code> preset. A pool the player adds by hand (<code>u-pool-n</code>, <code>docs/dev/sim-funding.md:32</code>) of kind <code>state</code> or <code>federal</code> is not named. This plan gives it the City grant test (only baseline grants are required). <strong>Recommendation:</strong> keep that; the player's own money is a gap source like a preset's.</aside>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>rules/funding.spec.ts</code>, inside <code>describe('the award rule')</code> with its <code>proto</code>, <code>u</code>, <code>bundleOf</code>, <code>availOf</code> and <code>names</code>. Finances: <code>ample()</code> (<code>tinyStack</code>: pools <code>t-fed</code>, <code>t-state</code>, <code>t-city</code>), <code>loanStack()</code> (<code>:276-291</code>, adds <code>t-loan</code>), <code>bondStack(0.2)</code> (adds <code>t-bond</code>, programme <code>t-bond-grant</code>), and a local <code>withSupport(ample())</code> adding a <code>federal</code> pool <code>u-federal-support-1</code> with a grant <code>u-federal-support-1</code> of share 0.348251. <code>short(f, ...ids)</code> gives each named pool its ask on the whole bundle less 1 and every other pool <code>1e15</code>.
+        <pre><code data-lang="ts">it('a short baseline federal pool keeps the application waiting', () =&gt; {
+  const f = financeIndexOf(ample());
+  const B = bundleOf(f);
+  expect(awardSet(B, 'affordable', proto, u, short(f, 't-fed'), f)).toBeNull();
+  expect(awardPasses(B, 'affordable', proto, u, short(f, 't-fed'), f)).toBe(false);
+});
+it('a short state pool keeps it waiting', () =&gt; {
+  const f = financeIndexOf(ample());
+  expect(awardSet(bundleOf(f), 'affordable', proto, u, short(f, 't-state'), f)).toBeNull();
+});
+it('a short loan pool is dropped and the award goes ahead', () =&gt; {
+  const f = financeIndexOf(loanStack());
+  const a = awardSet(bundleOf(f), 'affordable', proto, u, short(f, 't-loan'), f)!;
+  expect(names(f, a.set)).toEqual(['t-fed', 't-state', 't-city']);
+  expect(coverageLevel(a.priced.coverage)).toBe(1);
+});
+it('a short City pool beside another City pool is dropped and the other pays the gap', () =&gt; {
+  const f = financeIndexOf(bondStack(0.2));
+  const a = awardSet(bundleOf(f), 'affordable', proto, u, short(f, 't-city'), f)!;
+  expect(names(f, a.set)).toEqual(['t-fed', 't-state', 't-bond-grant']);
+  expect(coverageLevel(a.priced.coverage)).toBe(1);
+});
+it('a short sole City pool keeps the application waiting', () =&gt; {
+  const f = financeIndexOf(ample());
+  expect(awardSet(bundleOf(f), 'affordable', proto, u, short(f, 't-city'), f)).toBeNull();
+});
+it('a short federal-support pool is dropped and the City pays', () =&gt; {
+  const f = financeIndexOf(withSupport(ample()));
+  const a = awardSet(bundleOf(f), 'affordable', proto, u, short(f, 'u-federal-support-1'), f)!;
+  expect(names(f, a.set)).toEqual(['t-fed', 't-state', 't-city']);
+  expect(coverageLevel(a.priced.coverage)).toBe(1);
+});
+it('a short federal-support pool waits when the City pool is short too', () =&gt; {
+  const f = financeIndexOf(withSupport(ample()));
+  expect(awardSet(bundleOf(f), 'affordable', proto, u, short(f, 'u-federal-support-1', 't-city'), f)).toBeNull();
+});
+it('a short City pool beside a capped City tier is awarded at the capped level', () =&gt; {
+  const f = financeIndexOf(bondStack(0.2));
+  const noFed = [1, 2, 3]; // t-state, t-city, t-bond-grant: the City tier pays CITY_GAP_CEILING
+  const capped = coverageLevel(f.price('affordable', noFed, proto).coverage);
+  expect(capped).toBeLessThan(1);
+  const a = awardSet(noFed, 'affordable', proto, u, short(f, 't-city'), f)!;
+  expect(coverageLevel(a.priced.coverage)).toBeCloseTo(capped, 12);
+});
+it('isRequiredPool: baseline federal and state only', () =&gt; {
+  const f = withSupport(bondStack(0.2));
+  expect(f.pools.map((p) =&gt; [p.id, isRequiredPool(p)])).toEqual([
+    ['t-fed', true], ['t-state', true], ['t-city', false], ['t-bond', false], ['u-federal-support-1', false]
+  ]);
+});</code></pre>
+        Change <code>'an application short on the federal pool is awarded on the others'</code> (<code>:301-319</code>) to the wait above. Narrow the property at <code>:497-570</code> to the spec's: <code>'an added City grant pool never turns an award into a wait (property)'</code>, the added programme a grant on a new pool of a City-tier kind (<code>goBond</code>, <code>cop</code>, <code>generalRevenue</code>, <code>dedicatedTax</code>), 500 cases, asserting the award stands and its level is not lower. Keep the monotone property (<code>:448-495</code>) and the agreement property (<code>:571-614</code>) and make both draw bundles that hold a required pool and an added (<code>u-</code>) grant pool.</li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see the required-pool and City-test cases fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/rules/funding.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>isRequiredPool</code>, the two index arrays in <code>financeIndexOf</code>, the extended <code>leaveOut</code>, and the same tests in <code>awardSet</code> and <code>awardPasses</code>. Rewrite the three doc comments to state the rule as above.</li>
+      <li id="t2-s4"><input type="checkbox"> Add to <code>remedies.spec.ts</code> 8a a case on a finance whose federal pool receives a quarter of what the line asks: <code>'8a under required grants: grouped serving awards the same rows on the same days as the direct scan, with waits on the federal pool'</code>, asserting equal award lists and that at least one row waited on the federal pool. Run the rules spec, the funding folder and the server project.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/rules/funding.spec.ts src/lib/sim/world/funding
+npm run test:unit -- --project server</code></pre>
+        Expected: all pass except <code>funded.golden.test.ts</code> and tests asserting an award on a short federal or state pool; fix the latter in the files of this unit.</li>
+      <li id="t2-s5"><input type="checkbox"> Regenerate the funded golden and read the diff (awards that now wait on a short federal or state pool); confirm the world golden did not move.
+        <pre><code data-lang="sh">npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts
+git diff --stat src/lib/sim/world/fixtures/world-events-mini-seed1.json
+npm run test:unit -- --project server</code></pre>
+        Expected: no change to the world golden; all pass.</li>
+      <li id="t2-s6"><input type="checkbox"> Check, lint and commit.
+        <pre><code data-lang="sh">npm run check
+npx eslint src/lib/sim/world
+git add src/lib/sim/world
+git commit -m "feat(funding): baseline federal and state grants are required, loans and guarantees optional"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Unspent federal money lapses each year (P3)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/rules/funding.ts</code> (add <code>lapseDays</code> beside <code>inflowArrivals</code>, <code>:31-52</code>); <code>src/lib/sim/world/funding/columns.ts:72-109</code> (<code>FundPools.lapsed</code>), <code>:111-122</code> (<code>POOL_ROWS</code>), <code>:197-224</code> (<code>emptyPools</code>); <code>src/lib/sim/world/funding/pools.ts:70-95</code> (<code>moneyIn</code>, <code>availableOf</code>).</li>
+      <li>Waiting on Question 1: <code>src/lib/sim/world/policy/frame.ts:62-73</code> (<code>FinanceFrame.lapses</code>) and <code>src/lib/sim/world/policy/money.ts:156-167</code> (fill it), with <code>policy/money.spec.ts</code>.</li>
+      <li>Create: <code>src/lib/sim/world/funding/test/lapse-ledger.ts</code>, <code>src/lib/sim/world/funding/lapse-ledger.spec.ts</code>.</li>
+      <li>Test: <code>src/lib/sim/world/rules/funding.spec.ts</code>, <code>src/lib/sim/world/funding/pools.spec.ts</code>, <code>columns.spec.ts</code>.</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: contracts' <code>Pool.lapse</code> and <code>LedgerEventKind</code> with <code>'lapse'</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// rules/funding.ts
+/**
+ * The days a lapsing pool lapses in lo..last: each arrival day of each of its yearly inflows
+ * (inflowArrivals), after asOf, ascending, once each. [] unless pool.lapse === 'yearly' and the
+ * pool's id does not start 'u-'. Reads the pool as given: callers pass the unscaled base pool.
+ */
+export function lapseDays(pool: Pool, asOf: Day, lo: Day, last: Day): Day[];
+// policy/frame.ts (Question 1), outside the frame id as arrivals is
+lapses: { pool: number; day: Day }[]; // ascending by day, then pool; off and scaled pools included
+// funding/columns.ts
+lapsed: Float64Array; // FundPools, by pool row: whole dollars lost at lapse days
+// funding/pools.ts
+// availableOf = leverage × received − committed − spentGrant − outLoan − lostLoan − lostGuarantee − lapsed
+// funding/test/lapse-ledger.ts
+export function withLapses(timeline: PolicyTimeline, base: Finance, asOf: Day): PolicyTimeline;
+export function checkLapseStep(
+  events: readonly LedgerEvent[], world: World, fin: FinanceFrame, prev: LapseSums | null
+): LapseSums;</code></pre>
+      </li>
+    </ul>
+    <p>In <code>moneyIn</code>, the month's lapses and arrivals are taken in day order, every lapse of a day before that day's arrivals. A lapse on pool row <code>q</code> takes <code>v = availableOf(pools, q, def)</code>; when <code>v &gt; 0</code>, <code>lapsed[q] += v</code> and the ledger gets <code>{ day, pool: id, programme: null, kind: 'lapse', dollars: v }</code>. A lapse sets no money day (<code>noteMoney</code>, <code>pools.ts:36-41</code>). Committed money is outside <code>availableOf</code>, so it never lapses; money released after a lapse day is in <code>availableOf</code> and lapses at the next one. <code>closeSpent</code> and serving read availability only through <code>availableOf</code> (<code>closing.ts:37</code>, <code>serve.ts:43</code>), so they need no change.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// rules/funding.spec.ts
+describe('lapseDays', () =&gt; {
+  it('each anniversary of a yearly inflow, never the dataset date', () =&gt; {
+    const p = pool({ lapse: 'yearly', inflows: [{ kind: 'yearly', from: A, to: null, dollarsPerYear: 9 }] });
+    expect(lapseDays(p, A, A, dayOf(2028, 12, 31))).toEqual([dayOf(2027, 1, 1), dayOf(2028, 1, 1)]);
+  });
+  it('an opening amount is not an arrival', () =&gt; {
+    expect(lapseDays(pool({ lapse: 'yearly', inflows: [{ kind: 'once', day: A, dollars: 9 }] }), A, A, LAST)).toEqual([]);
+  });
+  it('none without lapse, and none on an added pool', () =&gt; {
+    expect(lapseDays(pool({ inflows: YEARLY }), A, A, LAST)).toEqual([]);
+    expect(lapseDays(pool({ id: 'u-pool-1', lapse: 'yearly', inflows: YEARLY }), A, A, LAST)).toEqual([]);
+  });
+});
+// pools.spec.ts: a lapsing pool, 100 a year from asOf, 30 committed in its first year
+it('unspent, uncommitted money lapses on the arrival date, before the arrival', () =&gt; {
+  const { ledger, pools } = stepTo(ANNIV, { lapses: [ANNIV], arrivals: [[ANNIV, 100]] });
+  expect(ledger.slice(-2)).toEqual([
+    { day: ANNIV, pool: 'fed', programme: null, kind: 'lapse', dollars: 70 },
+    { day: ANNIV, pool: 'fed', programme: null, kind: 'in', dollars: 100 }
+  ]);
+  expect(pools.committed[0]).toBe(30);
+  expect(availableOf(pools, 0, FED)).toBe(100);
+});
+it('no lapse in a month without a lapse day', () =&gt; {
+  expect(stepTo(MONTH1, { lapses: [], arrivals: [[A, 100]] }).ledger.map((e) =&gt; e.kind)).toEqual(['in']);
+});
+it('money released after a lapse day lapses at the next one', () =&gt; {
+  const { ledger } = releaseThenStepTo(ANNIV2, 30);
+  expect(ledger.filter((e) =&gt; e.kind === 'lapse').map((e) =&gt; e.dollars)).toEqual([70, 130]);
+});
+it('a switched-off pool still lapses on its lapse day', () =&gt; {
+  const { ledger } = stepTo(ANNIV, { lapses: [ANNIV], arrivals: [] });
+  expect(ledger.filter((e) =&gt; e.kind === 'lapse').map((e) =&gt; e.dollars)).toEqual([70]);
+});
+it('nothing to lapse emits nothing', () =&gt; {
+  expect(stepTo(ANNIV, { lapses: [ANNIV], arrivals: [], committed: 100 }).ledger.some((e) =&gt; e.kind === 'lapse')).toBe(false);
+});
+// columns.spec.ts
+it('a new pool row starts with lapsed 0, and structuredClone keeps the column', () =&gt; {
+  const pools = poolsWithLapsed(70); // one pool row, lapsed 70
+  expect(pools.lapsed[poolRowOf(pools, 'new')]).toBe(0);
+  expect(structuredClone(pools).lapsed[0]).toBe(70);
+});
+// lapse-ledger.spec.ts: the mini city (miniFinance) with its federal pool given lapse 'yearly',
+// through withLapses
+it('the identities with the lapse term hold after every step to month 480', () =&gt; {
+  const { ledger, failures } = runChecked(480);
+  expect(failures).toEqual([]);
+  expect(ledger.filter((e) =&gt; e.kind === 'lapse').length).toBeGreaterThan(0);
+});
+it('a world cloned at month 120 and stepped on gives the same ledger and lapsed column', () =&gt; {
+  const whole = runChecked(240);
+  const resumed = runFrom(structuredClone(worldAt(120)), 120, 240);
+  expect(resumed.ledger).toEqual(whole.ledger.filter((e) =&gt; e.day &gt; LAST_DAY_120));
+  expect(Array.from(resumed.lapsed)).toEqual(Array.from(whole.lapsed));
+});
+it('a world resumed under a timeline with an added pool starts that pool at lapsed 0', () =&gt; {
+  const r = runFrom(structuredClone(worldAt(120)), 120, 132, WITH_ADDED_POOL);
+  expect(r.lapsedOf('u-pool-1')).toBe(0);
+});
+it('a finance without lapse gives no lapse event and the ledger of today', () =&gt; {
+  expect(runPlain(240).ledger).toEqual(runPlainWithLapses(240).ledger);
+  expect(runPlain(240).ledger.some((e) =&gt; e.kind === 'lapse')).toBe(false);
+});</code></pre>
+        Under Question 1, also in <code>policy/money.spec.ts</code>: <code>'lapses lists every lapse day of a lapsing pool in the month, off or scaled to 0 or not, and none for other pools'</code>.</li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/rules/funding.spec.ts src/lib/sim/world/funding/pools.spec.ts src/lib/sim/world/funding/columns.spec.ts src/lib/sim/world/funding/lapse-ledger.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>lapseDays</code>, the <code>lapsed</code> column, <code>availableOf</code> less <code>lapsed</code>, and the lapse in <code>moneyIn</code> reading <code>fin.lapses ?? []</code>. Write <code>lapse-ledger.ts</code>: <code>withLapses</code> returns a timeline whose frames carry <code>lapses</code> from <code>lapseDays</code> on <code>base</code>'s pools (for tests until the compile fills it), and <code>checkLapseStep</code> checks E1 to E5 and E7 as <code>funding/test/identities.ts:44-150</code> does, with E4 <code>leverage × received − committed − Sg − outLoan − Ll − Lh − lapsed</code>, a <code>lapse</code> event's programme null, and the world's <code>lapsed</code> equal to the ledger's.</li>
+      <li id="t3-s4"><input type="checkbox"> Under Question 1's ruling: fill <code>FinanceFrame.lapses</code> in <code>policy/money.ts</code> from the base pool (<code>base.pools</code>, not <code>fin.pools</code>) over <code>lo..last</code> (<code>:158</code>), sorted by day then pool. Run its spec.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy/money.spec.ts</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Run the world folder. The funded golden's mini finance has no lapsing pool (<code>src/lib/sim/world/fixtures/mini-finance.ts:51-55</code>), so it must not move.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world</code></pre>
+        Expected: all pass, the golden unchanged.</li>
+      <li id="t3-s6"><input type="checkbox"> Check, lint and commit.
+        <pre><code data-lang="sh">npm run check
+npx eslint src/lib/sim/world
+git add src/lib/sim/world
+git commit -m "feat(funding): unspent federal money lapses on each arrival date, booked in the ledger"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: A waiting application expires after 24 months (P4)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/funding/expiry.ts</code>, <code>expiry.spec.ts</code>.</li>
+      <li>Modify: <code>src/lib/sim/world/funding/system.ts:126-153</code> (read <code>opts.expiry</code>; call <code>expireWaiting</code> in the <code>moneyIn</code> hook before <code>moneyIn</code>); <code>src/lib/sim/world/funding/columns.ts:13-69</code> (<code>FundLine.expired</code>) and <code>emptyLine</code>.</li>
+      <li>Test: <code>expiry.spec.ts</code>, <code>system.spec.ts</code>.</li>
+      <li>Generated: the funded-events golden.</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>WAIT_EXPIRY_MONTHS</code> and <code>WorldOptions.expiry</code> (contracts); <code>setSpell</code> (<code>columns.ts:399-410</code>), <code>spellsOf</code> (<code>apply.ts:74-87</code>), <code>planAgain</code> (<code>policy.ts:26-37</code>), <code>monthOfDay</code> and <code>monthFirstDay</code> (<code>src/lib/sim/world/months.ts:10-27</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// funding/expiry.ts
+/**
+ * The model month at whose first day an application applied on `applied` has waited
+ * WAIT_EXPIRY_MONTHS model months: m + 24 when `applied` is month m's first day, else m + 25.
+ */
+export function expiryMonthOf(asOf: Day, applied: Day): number;
+/**
+ * Each waiting row of a free lot whose expiryMonthOf is ctx.month or earlier leaves the line
+ * (gone); its kind's spell restarts on ctx.firstDay - 1 on the same attempt k (same draws), the
+ * line's version moves once, `line.expired` counts it, and the lots go to planAgain. No money moves.
+ */
+export function expireWaiting(ctx: StepCtx): void;
+// funding/columns.ts
+expired: number; // FundLine: expiries so far
+// funding/system.ts
+createFundingSystem(opts: WorldOptions = {}) // opts.expiry !== false runs expireWaiting</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: expiry runs from the <code>moneyIn</code> hook.</strong> The core calls <code>moneyIn</code> every funded month, before it takes the month's due lots (<code>world.ts:620-623</code>) and before system 4 applies, so a restarted spell can apply in the same month and <code>planAgain</code>'s put is safe (<code>types.ts</code>, <code>StepCtx.due</code>). <code>policyChanged</code> runs only when the frame changes (<code>world.ts:616-619</code>). No new core hook, so <code>world.ts</code> and <code>types.ts</code> stay as they are.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the clock is <code>line.applied</code> in model months.</strong> <code>remakeRow</code> keeps <code>applied</code> (<code>apply.ts:509-534</code>), so a re-make that keeps its place keeps its clock; a new application gets its own <code>applied</code> in <code>joinLine</code> (<code>apply.ts:371</code>), so a re-applied one has a fresh clock. The rule applies to both kinds, as the spec writes "an application".</aside>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests in <code>expiry.spec.ts</code> on the funding test fixtures (<code>funding/test/fixtures.ts</code>, read only; any new helper goes in a new file under <code>funding/test/</code>).
+        <pre><code data-lang="ts">it('expiryMonthOf: 24 months from a month's first day, 25 from later in it', () =&gt; {
+  expect(expiryMonthOf(AS_OF, monthFirstDay(AS_OF, 7))).toBe(31);
+  expect(expiryMonthOf(AS_OF, monthFirstDay(AS_OF, 7) + 3)).toBe(32);
+  expect(WAIT_EXPIRY_MONTHS.value).toBe(24);
+});
+it('a row still waits in its 24th month and is gone at the next month start', () =&gt; {
+  const r = runWaiting({ appliedMonth: 7, appliedOffset: 3 });
+  expect(r.waitingAtEndOf(31)).toContain(r.lot);
+  expect(r.waitingAtEndOf(32)).not.toContain(r.lot);
+});
+it('its spell restarts on the month start with the same attempt, and it re-applies behind earlier rows', () =&gt; {
+  const r = runWaiting({ appliedMonth: 7, appliedOffset: 3 });
+  expect(r.spellAfter).toEqual({ k: r.kBefore, r: monthFirstDay(AS_OF, 32) - 1 });
+  expect(r.reappliedKeyAbove(r.earlierRowKeys)).toBe(true);
+});
+it('a re-make that keeps its place does not reset the clock', () =&gt; {
+  expect(runWaiting({ appliedMonth: 7, appliedOffset: 3, remakeIn: 20 }).goneIn).toBe(32);
+});
+it('a re-applied row has a fresh clock', () =&gt; {
+  const r = runWaiting({ appliedMonth: 7, appliedOffset: 3 });
+  expect(expiryMonthOf(AS_OF, r.reapplied!)).toBeGreaterThanOrEqual(32 + 24);
+});
+it('no money moves and the counters are unchanged at an expiry', () =&gt; {
+  expect(runWaiting({ appliedMonth: 7, appliedOffset: 3 }).ledgerIn(32).filter((e) =&gt; e.kind !== 'in')).toEqual([]);
+});
+it('line.expired counts the expiries and survives structuredClone', () =&gt; {
+  const r = runWaiting({ appliedMonth: 7, appliedOffset: 3 });
+  expect(structuredClone(r.world).line.expired).toBe(r.expired);
+  expect(r.expired).toBeGreaterThan(0);
+});
+it('with the federal credits off the line stays bounded: no waiting row past 24 whole months at a month end', () =&gt; {
+  const run = runCreditsOff(240); // the federal pool off from month 1
+  for (const m of run.monthEnds) expect(m.oldestWholeMonths).toBeLessThanOrEqual(24);
+  expect(run.expired).toBeGreaterThan(0);
+});
+// system.spec.ts
+it('createFundingSystem({ expiry: false }) never expires a row', () =&gt; {
+  expect(runWaiting({ appliedMonth: 7, appliedOffset: 3, expiry: false }).waitingAtEndOf(60)).toHaveLength(1);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/funding/expiry.spec.ts src/lib/sim/world/funding/system.spec.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>expiry.ts</code>, the <code>expired</code> count (0 in <code>emptyLine</code>) and the hook in <code>system.ts</code>. A row whose lot is no longer free is left to the existing lazy guard and not counted.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the world folder. The funded golden moves where a row waited past 24 months: regenerate it and read the diff (each new event pair is a row gone at a month start and its kind applying again later).
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world
+npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts
+npm run test:unit -- --project server</code></pre>
+        Expected: all pass.</li>
+      <li id="t4-s5"><input type="checkbox"> Check, lint and commit.
+        <pre><code data-lang="sh">npm run check
+npx eslint src/lib/sim/world
+git add src/lib/sim/world
+git commit -m "feat(funding): an application waiting 24 months expires and applies again behind the line"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Lapsed dollars in the plan world's money rows</h2>
+    <p><strong>Delivers row F1</strong>: after this task the award rule, the lapse, the expiry and the ceiling are in the engine, and a run whose ledger holds lapse events still scores (today <code>poolSeries</code> throws on one, <code>score/finance.ts:355-357</code>). If Question 1 is still open, F1 is delivered without the compile's lapse days and says so.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/score/types.ts:27-48</code> (<code>MoneyRow.pools</code>), <code>src/lib/sim/world/score/money.ts:21-86</code>.</li>
+      <li>Test: <code>src/lib/sim/world/score/money.spec.ts</code>.</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 3's <code>'lapse'</code> ledger events; <code>monthsOf</code>, <code>monthIndexer</code> (<code>score/targets.ts:18</code>, <code>:30</code>); <code>MoneyLapse</code> (contracts).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// score/types.ts, MoneyRow.pools[number]
+/** Dollars lapsed in this calendar month (MoneyLapse's entry); a row without it reads 0. */
+lapsed?: number;
+// score/money.ts
+/** Per pool of `poolIds`, per month of `months`: the dollars of its 'lapse' events, as poolSeries indexes days. */
+export function lapsedByMonth(
+  ledger: readonly LedgerEvent[], poolIds: readonly string[], months: Day[], horizon: Day
+): number[][];</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: lapse events are filed in <code>money.ts</code>, not in <code>poolSeries</code>.</strong> <code>moneyRowsOf</code> is the only production caller of <code>poolSeries</code> (<code>score/money.ts:31</code>; the other is the test oracle <code>score/test/oracles.ts:256</code>), and the spec's file list names <code>money.ts</code> for <code>lapsed</code>. <code>moneyRowsOf</code> passes <code>poolSeries</code> the ledger without lapse events and sets each row's <code>lapsed</code> from <code>lapsedByMonth</code>. The field is optional so the row builders outside this unit (<code>timeline/chunk-log.ts:66-78</code>) still compile until Question 2 is ruled.</aside>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests in <code>money.spec.ts</code>.
+        <pre><code data-lang="ts">it('lapse events land in their month as lapsed and nowhere else', () =&gt; {
+  const rows = moneyRowsOf(feedWith([IN_100_AT_ASOF, LAPSE_70_AT_ANNIV, IN_100_AT_ANNIV]), extras, 0, 13);
+  const at = rows.map((r) =&gt; r.pools[0].lapsed ?? 0);
+  expect(at[ANNIV_INDEX]).toBe(70);
+  expect(at.reduce((a, b) =&gt; a + b, 0)).toBe(70);
+  expect(rows[13].pools[0].received).toBe(200);
+  expect(rows[13].publicSpent).toBe(0);
+});
+it('a ledger without lapse events gives the rows of today, lapsed 0', () =&gt; {
+  // the funded mini of the existing 'plan world money, funded mini' block
+  expect(rowsNow.every((r) =&gt; r.pools.every((p) =&gt; (p.lapsed ?? 0) === 0))).toBe(true);
+});</code></pre>
+        Keep <code>'pool series equal poolSeries of the same ledger'</code> (<code>:599</code>) passing on its ledger.</li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail (<code>poolSeries</code> throws <code>moneyOf: unknown programme null</code>).
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/money.spec.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>lapsedByMonth</code> and the filtered call; update the doc comment of <code>moneyRowsOf</code>.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the score folder and the server project.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score
+npm run test:unit -- --project server</code></pre>
+        Expected: all pass.</li>
+      <li id="t5-s5"><input type="checkbox"> Check, lint and commit.
+        <pre><code data-lang="sh">npm run check
+npx eslint src/lib/sim/world/score
+git add src/lib/sim/world/score
+git commit -m "feat(score): the plan world's money rows carry each month's lapsed dollars"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Words on the page</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/sim-page/funding-presets.ts</code> (the description arguments of the list at <code>:276-499</code>); <code>src/lib/fzp/money-view.ts:49-133</code> (<code>MoneyAt</code>, <code>moneyAt</code>); <code>src/lib/fzp/MoneyResults.svelte:55-90</code>.</li>
+      <li>Test: <code>src/lib/sim-page/funding-presets.spec.ts</code> (<code>TABLE</code> at <code>:91</code>, <code>'dates and descriptions'</code> at <code>:485</code>), <code>src/lib/fzp/money-view.spec.ts</code>, <code>src/lib/fzp/MoneyResults.svelte.spec.ts</code>.</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the <code>lapsed</code> series in <code>TimelineScore['money'].pools</code> (<code>MoneyLapse</code> joined), which waits on Question 2.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// money-view.ts
+MoneyAt.lapsed: Dollars; // the sum over pools of lapsed[0..i]
+/** "Lapsed: $X" when MoneyAt.lapsed is above 0, else null. */
+export function lapsedLine(m: MoneyAt): string | null;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: "one row" is one line of the money results.</strong> The By source table's rows are pools (<code>MoneyResults.svelte:112-121</code>), so the lapsed dollars of all pools through the month are one line, <code>&lt;p class="tabular-nums" data-testid="fzp-money-lapsed"&gt;</code>, after the all-public-money line (<code>:86</code>), shown only when <code>lapsedLine</code> is not null.</aside>
+    <table id="tbl-copy">
+      <caption>Preset descriptions (each says what the preset is; nothing about its effect)</caption>
+      <thead>
+        <tr><th scope="col">Preset</th><th scope="col">Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>housing-bond</code></th><td>A City bond, repaid with interest over 20 years, toward the City's part of each new affordable home; it needs a two-thirds vote.</td></tr>
+        <tr><th scope="row"><code>general-revenue</code></th><td>More City general-fund money every year for 30 years toward the City's part of each new affordable home.</td></tr>
+        <tr><th scope="row"><code>htf-2026</code></th><td>The Housing Trust Fund increase voters passed in November 2026, toward the City's part of each new affordable home, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.</td></tr>
+        <tr><th scope="row"><code>revolving-fund</code></th><td>A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.</td></tr>
+        <tr><th scope="row"><code>public-bank</code></th><td>The planned public bank's lending to affordable housing over its first five years at its planned rate; the loan size is a guess, not from any source.</td></tr>
+        <tr><th scope="row"><code>state-off</code></th><td>No state money from a date you choose.</td></tr>
+        <tr><th scope="row"><code>state-double</code></th><td>Twice today's state money for ten years.</td></tr>
+        <tr><th scope="row"><code>federal-support</code></th><td>A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own.</td></tr>
+        <tr><th scope="row"><code>federal-credits-off</code></th><td>Federal tax credits withdrawn from a date you choose.</td></tr>
+      </tbody>
+    </table>
+    <p>The three <code>unavailable</code> presets keep their text. The <code>state-double</code> line is the spec's exact copy; the rest are builder's calls under §sec-design-copy, reason: each old text named an effect ("so more homes get built", "adds no homes", "far fewer of them start").</p>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests: <code>TABLE</code> in <code>funding-presets.spec.ts</code> takes the descriptions above, and
+        <pre><code data-lang="ts">it('no description says what the preset does to homes', () =&gt; {
+  for (const p of fundingPresets(cal, asOf)) expect(p.description).not.toMatch(/homes? (get|start|built)|adds no homes|fewer/);
+});
+// money-view.spec.ts
+it('lapsed line: the sum over pools through month i, absent at 0', () =&gt; {
+  expect(lapsedLine(moneyAt(withLapsed([0, 70, 0, 130]), 3))).toBe('Lapsed: $200');
+  expect(lapsedLine(moneyAt(withLapsed([0, 0, 0, 0]), 3))).toBeNull();
+});
+// MoneyResults.svelte.spec.ts
+it('shows the Lapsed row only above 0', async () =&gt; {
+  // render at a month with lapsed 200, then 0
+  expect(screen.getByTestId('fzp-money-lapsed')).toHaveTextContent('Lapsed: $200');
+  expect(screen.queryByTestId('fzp-money-lapsed')).toBeNull();
+});</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/funding-presets.spec.ts src/lib/fzp/money-view.spec.ts
+npx vitest run --project client src/lib/fzp/MoneyResults.svelte.spec.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement the descriptions, <code>MoneyAt.lapsed</code>, <code>lapsedLine</code> (dollars through <code>formatDollars</code>, as <code>allLine</code>) and the row. The row's text has the contrast of the lines beside it; nothing in it is a control.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the server and client projects.
+        <pre><code data-lang="sh">npm run test:unit</code></pre>
+        Expected: all pass.</li>
+      <li id="t6-s5"><input type="checkbox"> Check, lint and commit.
+        <pre><code data-lang="sh">npm run check
+npx eslint src/lib/sim-page src/lib/fzp
+git add src/lib/sim-page src/lib/fzp
+git commit -m "feat(sim-page): presets say what they are; the money results show lapsed dollars"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The expiry measurement</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>scripts/expiry-measure.ts</code>, <code>scripts/expiry-measure.spec.ts</code>.</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>openWorlds</code> (<code>scripts/record-check.ts:211-306</code>), <code>simProjectsOf</code> (<code>:316</code>), <code>DEFAULT_POLICY4</code> (<code>src/lib/timeline/policy4.ts:58</code>), <code>withFunding</code> (<code>src/lib/sim/world/world.ts:113</code>), <code>createFundingSystem</code>, <code>fundOf</code>; Task 4's <code>line.expired</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface ExpiryRun {
+  expiry: boolean;
+  affordablePerYear: number; // affordable completions in the run over its years
+  peakWaiting: number; // max of fundOf(world).line.waitHomes
+  longestWaitMonths: number; // max over funded rows of monthOfDay(start) - monthOfDay(applied)
+  expiries: number; // fundOf(world).line.expired
+}
+export function expiryRunOf(world: World, parcels: ScenarioParcels, asOf: Day, months: number, expiry: boolean): ExpiryRun;
+export function expiryLines(on: ExpiryRun, off: ExpiryRun): string[];
+export async function main(argv: string[], io?: ExpiryIo): Promise&lt;0 | 2&gt;;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: the off run swaps <code>worlds.ds.core</code>.</strong> <code>openWorlds</code>'s <code>run</code> reads <code>ds.core</code> on each call (<code>record-check.ts:276</code>) and <code>Dataset.core</code> is a plain field (<code>src/lib/sim/world/runner/dataset.ts:104</code>), so the script runs current law once as loaded, then sets <code>worlds.ds.core = withFunding(createFundingSystem({ expiry: false }), worlds.ds.cars)</code> and runs it again. No runner code is copied, and this script is the only place <code>expiry: false</code> is set.</aside>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('expiryLines prints both runs, on first', () =&gt; {
+  const lines = expiryLines(RUN_ON, RUN_OFF);
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toMatch(/^expiry on: /);
+  expect(lines[1]).toMatch(/^expiry off: /);
+});
+it('on fixture-0: both runs print, and with expiry off no row expires', async () =&gt; {
+  const out: string[] = [];
+  expect(await main(['e2e/fixtures/data/fixture-0'], { out: (l) =&gt; out.push(l), err: () =&gt; {} })).toBe(0);
+  expect(out.filter((l) =&gt; l.startsWith('expiry '))).toHaveLength(2);
+  expect(out.find((l) =&gt; l.startsWith('expiry off'))).toMatch(/expiries 0$/);
+}, 600_000);
+it('a missing directory exits 2 with the reason', async () =&gt; {
+  const err: string[] = [];
+  expect(await main(['/nowhere'], { out: () =&gt; {}, err: (l) =&gt; err.push(l) })).toBe(2);
+  expect(err.join('\n')).toMatch(/no dataset at \/nowhere/);
+});</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/expiry-measure.spec.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Implement. Each line reads <code>expiry on: affordable 123.4 a year · peak waiting 4,567 homes · longest wait 25 months · expiries 89</code>. Usage <code>npx tsx scripts/expiry-measure.ts &lt;datasetDir&gt;</code>; a bad argument or a load failure prints the reason and exits 2; otherwise 0, whatever the numbers (a report, never a gate).</li>
+      <li id="t7-s4"><input type="checkbox"> Run the spec, then the script on the fixture.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/expiry-measure.spec.ts
+npx tsx scripts/expiry-measure.ts e2e/fixtures/data/fixture-0</code></pre>
+        Expected: the spec passes; the script prints the two lines, the off line ending <code>expiries 0</code>, and exits 0.</li>
+      <li id="t7-s5"><input type="checkbox"> Check, lint and commit.
+        <pre><code data-lang="sh">npm run check
+npx eslint scripts/expiry-measure.ts scripts/expiry-measure.spec.ts
+git add scripts/expiry-measure.ts scripts/expiry-measure.spec.ts
+git commit -m "feat(scripts): measure current law with the waiting expiry on and off"</code></pre>
+      </li>
+      <li id="t7-s6"><input type="checkbox"> Whole-branch check before handing back.
+        <pre><code data-lang="sh">npm run lint
+npm run check
+npm run test:unit</code></pre>
+        Expected: all pass. <code>npm run signoff</code> is the conductor's, after the merge.</li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <p>Questions 1 to 5 are the asides above (<a href="#q-files-lapse-days">1</a>, <a href="#q-files-lapsed-series">2</a>, <a href="#q-files-identities">3</a>, <a href="#q-uncovered-waits">4</a>, <a href="#q-added-required">5</a>), each with a recommendation. One more:</p>
+    <aside data-kind="question" id="q-lapsed-per-month"><strong>Question 6 (contract against the series it joins): per month or so far?</strong> <code>MoneyLapse.lapsed</code> is "dollars lapsed in each month", while every other pool series is a running total (<code>score/finance.ts:391-400</code>; <code>received</code>, <code>spent</code> and the rest). This plan follows the contract: rows carry the month's dollars and the money view sums them through the month. <strong>Recommendation:</strong> keep the contract as written; the reveal and pool-level code that Question 2 adds must then sum it rather than read it at month i.</aside>
+  </section>
+</article>
