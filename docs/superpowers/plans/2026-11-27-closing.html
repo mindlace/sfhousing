@@ -719,8 +719,8 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
 
       <section id="sec-gc-if-f1">
         <h4>F1 Money-limited funding</h4>
-        <pre><code data-lang="ts">// src/lib/timelapse/types.ts
-export interface Pool {
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+  export interface Pool {
   id: string;
   kind: PoolKind;
   label: string;
@@ -728,68 +728,69 @@ export interface Pool {
   debt: { rate: number; termYears: number } | null;
   leverage: number;
   lapse?: 'yearly';
-}
-
-export interface FundingRecord {
+  }
+  
+  export interface FundingRecord {
   federalHomesPerYear: number;
   federalHomesThreeYearRange: [number, number];
   waitingHomes: { homes: number; projects: number; asOf: string }[];
   provenance: Provenance[];
-}
-
-export interface FundingCheck {
+  }
+  
+  export interface FundingCheck {
   impliedHomesPerYear: number;
   observedHomesPerYear: number;
   record?: FundingRecord;
   provenance: Provenance;
-}
-
-// src/lib/sim/finance/instruments.ts
-export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
-export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
-
-// src/lib/sim/world/score/types.ts
-export interface MoneyLapse {
+  }
+  
+  // src/lib/sim/finance/instruments.ts
+  export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
+  export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
+  
+  // src/lib/sim/world/score/types.ts
+  export interface MoneyLapse {
   lapsed: number[];
-}
-
-// src/lib/sim/world/types.ts
-export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
-
-export interface WorldOptions {
+  }
+  
+  // src/lib/sim/world/types.ts
+  export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+  
+  export interface WorldOptions {
   // every field it has today, then:
   expiry?: boolean;
-}
-
-// pipeline/lib/fzp-cal/ctcac.ts
-export function fundingRecord(input: CalInput): FundingRecord | undefined;
-
-// scripts/lib/funding-checks.ts
-export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
-        <dl>
-          <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
-          <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
-          <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
-          <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
-          <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
-          <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
-          <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
-        </dl>
-        <ul>
-          <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
-          <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
-          <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
-          <li>Only the baseline federal pool lapses.</li>
-          <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
-          <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
-          <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-          <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
-          <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
-          <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
-          <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
-          <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
-          <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
-        </ul>
+  }
+  
+  // pipeline/lib/fzp-cal/ctcac.ts
+  export function fundingRecord(input: CalInput): FundingRecord | undefined;
+  
+  // scripts/lib/funding-checks.ts
+  export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
+      <dl>
+        <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
+        <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
+        <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
+        <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
+        <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
+        <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
+        <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
+      </dl>
+      <ul>
+        <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
+        <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
+        <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+        <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
+        <li>Only the baseline federal pool lapses.</li>
+        <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
+        <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
+        <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
+        <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+        <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
+        <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
+        <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
+        <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
+        <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
+      </ul>
       </section>
 
       <section id="sec-gc-if-f2">
@@ -1325,7 +1326,7 @@ git commit -m "docs: outlooks, the density bonus and re-files, policy effects"</
     </ul>
     <ol>
       <li id="t8-s1"><input type="checkbox"> Model docs. <code>building-choice.md</code>: the start features (<code>valueOverCost</code>, no <code>choiceMargin</code> term), the lag and its three likelihoods, every kept fall, the known misses as now listed (Task 3), the live figures and cap report of the new dataset. <code>market.md</code>: the residual and its fade, persistence with its standard error, the slope beside its three cross-checks (fixing the slope "unused" line). <code>cars.md</code>: parking prices at the frame's cost step.</li>
-      <li id="t8-s2"><input type="checkbox"> Money docs. <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>: the award rule (share-fill, required grants, <code>CITY_GAP_CEILING</code>), the federal lapse, expiry (<code>WAIT_EXPIRY_MONTHS</code>, the two expiry runs from Task 5), real arrival dates and openings, the record check's funding lines; in <code>finance-levers.md</code> also the bonus on a funded size and its income tiers. <code>sim-funding.md</code>: each preset's earliest start and the add menu's "Earliest:" line. World docs, the bonus rules where they land: <code>world-core.md</code> (the start's bonus draw, the row's bonus columns, the Local Program column in the statics, derived frames' limits) and <code>world-score.md</code> (the card's upsized, re-filed and resized lines); <code>bonus.md</code> (Task 7) links them rather than repeating them.</li>
+      <li id="t8-s2"><input type="checkbox"> Money docs. <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code>: the award rule (share-fill, required grants, <code>CITY_GAP_CEILING</code>; an affordable application is awarded only when the set it keeps covers its whole uncovered cost, otherwise it waits; the City tier is every grant programme on a pool of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> or <code>dedicatedTax</code>, a <code>bank</code> pool outside it), the federal lapse, expiry (<code>WAIT_EXPIRY_MONTHS</code>, the two expiry runs from Task 5), real arrival dates and openings, the record check's funding lines; in <code>finance-levers.md</code> also the bonus on a funded size and its income tiers. <code>sim-funding.md</code>: each preset's earliest start and the add menu's "Earliest:" line. World docs, the bonus rules where they land: <code>world-core.md</code> (the start's bonus draw, the row's bonus columns, the Local Program column in the statics, derived frames' limits) and <code>world-score.md</code> (the card's upsized, re-filed and resized lines); <code>bonus.md</code> (Task 7) links them rather than repeating them.</li>
       <li id="t8-s3"><input type="checkbox"> Game and page docs. <code>game.md</code>: replace the reach-check result block (<code>game.md:515-552</code>) with Task 5's output naming the dataset, each policy's and each round's effect; the round's money policy starting in <code>presetStartMonth</code>; the fixed policy's controls corrected; the probe's constants if Task 6 moved them. <code>policy-timeline.md</code>: the <code>world</code> key of the schema 4 document; fix the schema 4 switch-over and the stale production note. <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>: <code>world</code> on <code>openTimeline</code> and <code>setPolicy</code>, a changed resolution withdrawing every month, the Outlook row; the fill and heap figures from Task 5 beside <code>main</code>'s (ballpark where so measured). <code>about.md</code>: the "Costs and values over time" section.</li>
       <li id="t8-s4"><input type="checkbox"> Process docs. <code>pipeline.md</code>: the upload order as record check (2b), effect audit (new step), reach check (3); the <code>refiles</code> command in the commands table; the re-file reviews in enrichment; the funding-dates file and its failure on a missing entry or a disagreeing <code>ends</code>; run <code>npm run pipeline -- quality-doc</code> only if the generated section is stale (<code>pipeline/test/quality.test.ts</code> fails). <code>testing.md</code>: the record check's inputs corrected; the effect audit's tests on fixture-0; the new e2e spec. The line on who runs signoff in a multi-unit build (<code>pipeline.md:78</code>) follows open question Q2.</li>
       <li id="t8-s5"><input type="checkbox"> Sweep for what each doc says about before: <code>grep -n -i 'used to\|previously\|no longer\|before this\|was replaced' docs/dev/*.md</code> on the changed files. Expected: no line describing earlier behaviour. Then <code>npx prettier --check docs</code> and <code>npx vitest run --project server scripts/docs-index.spec.ts</code> and <code>npx vitest run --project pipeline pipeline/test/quality.test.ts</code>: pass.</li>
