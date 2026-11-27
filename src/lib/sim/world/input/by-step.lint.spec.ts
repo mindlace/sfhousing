@@ -9,14 +9,16 @@ const SKIP_DIRS = new Set(['node_modules', 'test', 'fixtures', 'out', '.svelte-k
 function tsFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     if (e.isDirectory()) return SKIP_DIRS.has(e.name) ? [] : tsFiles(join(dir, e.name));
-    const ok = e.name.endsWith('.ts') && !/\.(spec|test)\.ts$/.test(e.name);
+    const ok = /\.(ts|js|svelte)$/.test(e.name) && !/\.(spec|test)\.(ts|js)$/.test(e.name);
     return ok ? [join(dir, e.name)] : [];
   });
 }
 
 describe('the per-step choice columns', () => {
   it('no code but precomputeOf reads byStep', () => {
-    const files = ['src/lib', 'scripts', 'pipeline'].flatMap((d) => tsFiles(join(ROOT, d)));
+    const files = ['src/lib', 'src/routes', 'scripts', 'pipeline'].flatMap((d) =>
+      tsFiles(join(ROOT, d))
+    );
     expect(files.length).toBeGreaterThan(100);
     const hits = files
       .filter((f) => /\bbyStep\b/.test(readFileSync(f, 'utf8')))

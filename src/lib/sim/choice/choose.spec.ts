@@ -246,10 +246,12 @@ describe('valueOverCostOf', () => {
     expect(valueOverCostOf(ctxLocationValue(0.6), 0, lot, 3, null, 0)).toBeLessThan(1);
   });
   it('is never lowered by a higher cap', () => {
-    const existing = 4;
-    const caps = [existing + 1, existing + 5, existing + 50, null];
+    // existing 40: the 30-home option never gains; a cap at or below existing removes the rest
+    const existing = 40;
+    const caps = [10, existing, existing + 5, existing + 20, null];
     const v = caps.map((c) => valueOverCostOf(ctx, 0, lot, 3, c, existing));
     for (let i = 1; i < v.length; i++) expect(v[i]).toBeGreaterThanOrEqual(v[i - 1]);
+    expect(new Set(v).size).toBeGreaterThanOrEqual(2);
   });
   it('is 0 with no gaining option', () => {
     expect(valueOverCostOf(ctx, 0, lot, 3, 10, 12)).toBe(0);
