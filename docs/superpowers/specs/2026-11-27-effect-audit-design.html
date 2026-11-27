@@ -80,6 +80,7 @@ export interface AuditProject {
 id: string;
 first: Day;
 homes: number;
+existing: number;
 stories: number | null;
 type: BuildingType | null;
 kind: ProjectKind;
@@ -113,13 +114,16 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
       <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
       <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
-      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
-      <dt><code>AuditRun.series</code></dt><dd>Net completed, funded and affordable homes and homes waiting for money, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+      <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
+      <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
       <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
     <ul>
       <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+      <li>A project's part of net completed homes at a month is minus <code>existing</code> from its construction day, then <code>homes</code> in all from its completion day. The parts of a run's projects sum to its <code>series.net</code> in every month, and a class's homes are its projects' parts in the plan less the comparison's.</li>
       <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
       <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
       <li><code>money-drop</code>: each drop the monotone report finds.</li>
@@ -376,8 +380,8 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
         <li>The script opens the dataset once with the record check's <code>openWorlds</code>, passing no world setting, and builds each document's world with its <code>run</code>, so each runs on the dataset's default outlook.</li>
         <li>It steps, over the whole window: the empty document; each of the catalogue's policies alone and on; each round's document with the rounds before it on; every policy on; each round's document with every policy off.</li>
         <li>A document is passed through the game's limits as the page runs it: a policy alone, with the limits of the round that offers it; a round's document, with that round's limits; every policy, with the finished game's.</li>
-        <li>From each run it keeps every project row's id, first day, homes, stories, building type, kind, funded flag, and the days it entered construction and completed.</li>
-        <li>It keeps each run's month series, which give net completed, funded and affordable homes and homes waiting for money.</li>
+        <li>From each run it keeps every project row's id, first day, homes, existing homes, stories, building type, kind, funded flag, and the days it entered construction and completed.</li>
+        <li>It keeps each run's month series as the engine gives them: net completed, funded and affordable homes and homes waiting for money. <code>series.net</code> is the figure the page and the goal read, with a project's existing homes taken away when it enters construction.</li>
         <li>The empty document's run is the comparison for every subject.</li>
       </ul>
     </section>
@@ -386,14 +390,15 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <h3>Classes</h3>
       <p>A simulated project's id names its lot and its attempt, and the plan and the comparison share each lot's draws, so the same id in two runs is the same lot's same attempt.</p>
       <ul>
-        <li><code>same</code>: in both runs, with the same first day, homes and completion day.</li>
-        <li><code>retimed</code>: in both, with the same first day and homes and a different completion day, or completed in one run only.</li>
+        <li><code>same</code>: in both runs, with the same first day, homes, construction day and completion day.</li>
+        <li><code>retimed</code>: in both, with the same first day and homes and a different construction or completion day, or one reached in one run only.</li>
         <li><code>earlier</code>, <code>later</code>: in both, the plan's first day before or after the comparison's.</li>
         <li><code>resized</code>: in both, on the same first day, with different homes.</li>
         <li><code>planOnly</code>, <code>comparisonOnly</code>: in one run.</li>
         <li>A recorded project is classed the same way by its own id.</li>
-        <li>A class's homes at a horizon are the plan's net completed homes of its projects less the comparison's, at that month.</li>
-        <li>The classes' homes sum to the subject's net effect at each horizon. The script checks it and exits 2 when they do not.</li>
+        <li>A project's part of net completed homes at a month is minus its existing homes from its construction day on, and its <code>homes</code> in all from its completion day on. A project under construction at a horizon therefore counts its replaced homes as gone, as the engine's series does.</li>
+        <li>A class's homes at a horizon are the plan's parts of its projects less the comparison's, at that month.</li>
+        <li>In each run the projects' parts sum to <code>series.net</code> in every month, and so the classes' homes sum to the subject's net effect at each horizon. The script checks both and exits 2 when either fails: a failure means a row and the series disagree, which is a defect to report.</li>
       </ul>
     </section>
 
@@ -459,6 +464,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <h2>Tests</h2>
     <ul>
       <li>Classes on two hand-built runs: one project of each of the seven classes, and the classes' homes summing to the net effect at a horizon.</li>
+      <li>A 20-home project with <code>existing</code> 4 and <code>homes</code> 16, under construction at a horizon in the plan and absent from the comparison, gives its class −4 homes there and 16 once complete; on <code>fixture-0</code> each run's projects' parts equal its engine <code>series.net</code> in every month.</li>
       <li>A row's funded, affordable and waiting figures are the plan's series less the comparison's at the horizon's month.</li>
       <li>A permitting-only change puts its projects in <code>retimed</code>, not <code>same</code>.</li>
       <li>Flags: a subject 3 homes from 0 at the end is <code>no-effect</code>; 7 homes is not; a horizon 6 homes below the comparison is flagged and 5 is not.</li>
@@ -481,7 +487,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>
