@@ -78,7 +78,7 @@ export function fitCostParts(raw: unknown): CostParts;</code></pre>
       <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
       <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
       <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
-      <li>A further part is present only when its provenance is tier 3 or better; its share is taken out of the part that held it.</li>
+      <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
       <li><code>soft-costs</code>' provenance says which elements it holds.</li>
       <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
       <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
@@ -392,9 +392,9 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
       <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
-      <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
+      <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
       <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
-      <li>A slope of 0 or less is a calibration error naming the fit.</li>
+      <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
       <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
       <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
       <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>
@@ -759,7 +759,9 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>A yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date. A finite total is paid on the same dates.</li>
       <li>An opening amount is one inflow on the dataset date. It is money already issued, so it does not reduce a finite total.</li>
       <li>Only an amount a City record gives is an opening amount. No source's opening is estimated.</li>
-      <li>Every live source has an entry, and its <code>ends</code> agrees with the bound the funding data gives it. The pipeline fails when one is missing or disagrees.</li>
+      <li>Every live source has an entry, and its <code>ends</code> states the basis its law gives, with that law's cite.</li>
+      <li>Where the bound the funding data gives a source disagrees with its law, <code>funding-dates</code> corrects that bound in <code>pipeline/enrichment/funding.json</code> to what the law says, with the law's cite, so the entry and the bound agree.</li>
+      <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
       <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
@@ -809,6 +811,33 @@ ruled: string;
 dataset: string;
 }
 
+export interface AuditProject {
+id: string;
+first: Day;
+homes: number;
+stories: number | null;
+type: BuildingType | null;
+kind: ProjectKind;
+funded: boolean;
+construction: Day | null;
+completed: Day | null;
+}
+
+export interface AuditRun {
+projects: AuditProject[];
+series: { net: number[]; funded: number[]; affordable: number[]; waiting: number[] };
+}
+
+export interface AuditRuns {
+dataset: string;
+asOf: Day;
+comparison: AuditRun;
+subjects: { subject: string; run: AuditRun }[];
+allOff: { subject: string; run: AuditRun }[];
+drops: Offender[];
+keptFalls: KeptFall[];
+}
+
 export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] };
 export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1;
 
@@ -819,6 +848,9 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
       <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
       <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
+      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>Net completed, funded and affordable homes and homes waiting for money, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
     <ul>
@@ -876,7 +908,7 @@ editable: boolean
       <li>Its bar reads the outlook's label. Selecting it shows the lines, each with its two sources on demand.</li>
       <li>A change's month is the calendar month of its <code>from</code> day.</li>
       <li><code>fade</code> reads "Today's slowdown is held" at a persistence of 1 and "Today's slowdown ends after a year" at 0. Otherwise it reads "Today's slowdown halves about every N years", N being the whole number nearest log 0.5 over log persistence and at least 1, written "every year" when N is 1.</li>
-      <li><code>editable</code> is true on the simulation in the open game, in a finished game and with no game. It is false in a game's rounds and on a published policy's page.</li>
+      <li><code>editable</code> is true on the simulation at <code>/</code> in the open game, the game after every round is unlocked, and with no game. It is false in a game's rounds and on a published policy's page, <code>/s/&lt;id&gt;</code>, which shows the document frozen as it was published and lets a reader edit nothing in it.</li>
       <li>Choosing an outlook or editing a custom change is one undoable edit that sends the document's <code>world</code> with the next policy message.</li>
       <li>A document whose setting was reconciled shows one notice naming what was dropped.</li>
       <li>About gains a section on costs and values over time: the parts, their shares, the outlooks and their sources.</li>
@@ -908,7 +940,7 @@ editable: boolean
           <tr><th scope="row"><code>refileCandidates</code>, <code>refileLinks</code></th><td><code>pipeline/project-records/refile.ts</code></td><td>Return no candidate and no link.</td></tr>
           <tr><th scope="row"><code>fundingCheckLines</code></th><td><code>scripts/lib/funding-checks.ts</code></td><td>Returns no line.</td></tr>
           <tr><th scope="row"><code>resolveOutlook</code>, <code>applyOutlook</code></th><td><code>src/lib/sim/world/input/outlook.ts</code></td><td>Identity for a setting that changes nothing; throw for one that does.</td></tr>
-          <tr><th scope="row"><code>residualPath</code></th><td><code>src/lib/sim/world/input/market.ts</code></td><td>Returns today's one step.</td></tr>
+          <tr><th scope="row"><code>residualPath</code></th><td><code>src/lib/sim/world/input/market.ts</code></td><td>Returns today's one step, on the dataset date.</td></tr>
           <tr><th scope="row"><code>parseWorldSetting</code>, <code>reconcileWorldSetting</code></th><td><code>src/lib/timeline/world-setting.ts</code></td><td>Throw.</td></tr>
           <tr><th scope="row"><code>outlookViewOf</code></th><td><code>src/lib/timeline/outlook-view.ts</code></td><td>Throws.</td></tr>
           <tr><th scope="row"><code>bonusEnvelope</code>, <code>takesBonus</code></th><td><code>src/lib/sim/choice/bonus.ts</code></td><td>Throw.</td></tr>
@@ -1053,6 +1085,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>outlooks</code>: K2's rules, with each change's <code>what</code> a part id, <code>value</code> or <code>residual</code>.</li>
         <li><code>bonus</code>: B1's ranges.</li>
         <li><code>market.persistence.yearly</code> in 0 to 1.</li>
+        <li><code>market.slope.perCostShare</code> any finite number, 0 and below included, as S1 ships it.</li>
         <li><code>initiation.valueLagMonths</code> one of 0, 12, 24.</li>
         <li>A pool's <code>lapse</code> absent or <code>'yearly'</code>.</li>
         <li>An unknown key is ignored, as today. Each failure is a <code>CalibrationFormatError</code> naming its path.</li>
