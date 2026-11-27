@@ -278,7 +278,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <ul>
         <li>Opening a document reconciles its setting against the dataset: a named id the dataset lacks becomes absent; a custom change whose <code>what</code> the dataset lacks is dropped; a custom day is snapped to the first day of its model month and one at or before the dataset date is dropped.</li>
         <li>A custom setting left with no change becomes absent.</li>
-        <li>Each thing dropped is named in <code>dropped</code>, and the page shows one notice: "Outlook reset: …".</li>
+        <li>Each thing dropped is named in <code>dropped</code>, and the page shows one notice: "Outlook reset: …". It is one of the open's notices, with the id <code>'outlook-reset'</code>, in the same live region as the others.</li>
         <li>A setting already clean comes back as the same object.</li>
       </ul>
     </section>
@@ -348,6 +348,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
     <ul>
       <li><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code> and their specs.</li>
       <li><code>src/lib/timeline/sim-doc4.ts</code>.</li>
+      <li><code>src/lib/timeline/session4.ts</code>: the open reconciles <code>world</code>, and <code>reportNotices</code> builds the "Outlook reset: …" notice under the id <code>'outlook-reset'</code>, among the open's other notices.</li>
       <li><code>src/lib/timeline/session.svelte.ts</code>, <code>src/lib/sim-page/policy-store.svelte.ts</code>, <code>SimPage.svelte</code> (the store and the two messages).</li>
       <li><code>src/lib/timeline/Timeline.svelte</code>, <code>TimelineMode.svelte</code> (its client adapter passes <code>world</code>), <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
       <li><code>src/lib/about/</code> (the new section and its copy), <code>src/lib/attribution.ts</code>.</li>
