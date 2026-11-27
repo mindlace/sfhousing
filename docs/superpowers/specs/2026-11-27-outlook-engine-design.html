@@ -478,6 +478,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <ul>
       <li><code>src/lib/sim/world/input/outlook.ts</code> and its spec.</li>
       <li><code>src/lib/sim/world/input/build.ts</code> (<code>columns</code>, built on demand) and <code>src/lib/sim/world/cars/parking.ts</code>.</li>
+      <li>In <code>src/lib/sim/world/funding/shadow.spec.ts</code>, the one assertion that reads <code>byStep</code>, and nothing else in that file.</li>
       <li><code>src/lib/sim/world/runner/runner.ts</code>, <code>runner/dataset.ts</code>, <code>src/lib/sim/world/host.ts</code>.</li>
       <li><code>src/lib/sim/world/policy/compile.ts</code> (the columns call only).</li>
       <li><code>scripts/lib/engine-runner.ts</code>, <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>.</li>
@@ -498,7 +499,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>An affordable line row drawn at a step with every cost doubled is priced at twice the affordable average, less the unchanged amount it carries.</li>
       <li>Two outlooks on one dataset, run one after the other in one worker, give each the results it gives alone.</li>
       <li>The reach check with <code>--outlook today-holds</code> prints that outlook and exits as it does without the flag on a dataset whose default it is; an unknown id exits 2.</li>
-      <li>Every existing test passes unchanged.</li>
+      <li>Every existing test passes unchanged, but for the assertions that read <code>Precompute.byStep</code>: in <code>input/build.spec.ts</code> and the one at <code>funding/shadow.spec.ts</code> that counts a view's cost steps. Each reads the same values through <code>columns(k)</code>, or counts the steps by <code>pre.choice.from</code>, and asserts what it asserted.</li>
     </ul>
   </section>
 
