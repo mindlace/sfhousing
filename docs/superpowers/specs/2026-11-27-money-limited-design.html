@@ -238,7 +238,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>New: <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>scripts/expiry-measure.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/ctcac.ts</code>; the workbook's entry in <code>pipeline/sources.lock.json</code> and its registration in <code>pipeline/steps/fetch.ts</code>.</li>
       <li><code>pipeline/test/fixtures/mini/enrichment/funding.json</code>.</li>
-      <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook.</li>
+      <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook. In <code>funding.json</code> this unit writes the federal level, the award rows and the federal pool's lapse; a source's <code>bound</code> is <code>funding-dates</code>' to correct where its law contradicts it. Neither unit reformats the file, and the one that merges second rebases on the first.</li>
       <li><code>scripts/lib/funding-checks.ts</code> and its spec.</li>
       <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row).</li>
       <li>Generated: <code>fixture-0</code>, the finance golden and the funded-events golden.</li>
