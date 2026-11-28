@@ -54,14 +54,15 @@ Type I up to the C anchor's stories, D above).
 `nearTransitOf` (`pipeline/lib/fzp-cal/bonus.ts`) writes `{ addedStories, lots }` when
 `bonus-law.json`'s statute block holds the rule (its `nearTransitRules`, `nearTransitStories`,
 `majorTransitStop` and `majorStopBusIntervalMinutes`, all four or none), else null. `addedStories`
-is 3, tier 1 (§65915(d)(2)(D)). `lots` is a base64 bit set over the rows of `parcels.bin`: a lot is
+is 3, the statute's own number (§65915(d)(2)(D)); the `nearTransit` provenance is tier 2, since its
+lots are an inference from the statute's definition on the transit network. `lots` is a base64 bit set over the rows of `parcels.bin`: a lot is
 in it when it lies within `NEAR_TRANSIT_METRES` (805, half a mile) of a major transit stop
 (`nearTransitBits`). A major transit stop (`majorStopPoints`, Public Resources Code §21064.3 by way
 of §65915(o)(5) and §21155(b)) is a stop on a pattern of any mode but bus, or a bus stop where two or
 more routes each run at least 60 ÷ 20 = 3 peak trips an hour. Ferry terminals and planned stops are
-out of scope. On `2026-11-28-24799002` the set holds 97.45% of the dataset's lots (151,067 of
-155,020) and 98.10% of the lots open to the bonus (57,587 of 58,700), so the rule's reach is set by
-the cohort, not the place. <!-- closing-figure: near-transit set share of lots, refreshed on the final dataset -->
+out of scope. On `2026-11-28-f5e0c65e` the set holds 97.45% of the dataset's lots (151,067 of
+155,020) and 98.10% of the lots open to the bonus (57,587 of 58,700): the cohort, more than the place,
+sets the rule's reach.
 
 The engine reads the set with `nearTransitOn` (`src/lib/sim/world/pipeline.ts`). It applies only to
 an affordable-cohort bonus: a funded affordable start (`sizeIn`, `funding/clocks.ts`) and an
@@ -90,7 +91,9 @@ the records in each band.
   (`bonusProblems`).
 - fixture-0's model has the law's room and `takeUp` `[0]` in one band for both cohorts
   (`fixtureBonus`): no bonus fires on the fixture.
-- Live bands: <!-- closing-figure: live take-up bands and shares by cohort, with record counts -->.
+- Live bands (`2026-11-28-f5e0c65e`): up to 9 homes 0.152985 (41 of 268 records over), 10 to 49
+  0.416667 (35 of 84), 50 and more 0.410959 (30 of 73). The affordable cohort has too few counted
+  records and takes the market's bands.
 - Known limit (ruling closing-31): a multi-building project's permit can set a record against the
   whole project's primary parcel. On `2026-11-28-8c36a64c`: 11 in-year site-part records, 2 over;
   take-up 0.150376/0.416667/0.410959 against left out 0.151163/0.416667/0.422535; largest
@@ -182,9 +185,8 @@ later, label, confidence: 'high' | 'low', reason, inputHash }`.
   building's homes once. Counted as `refiles.additions`.
 - `unrelated`: two projects. Nothing changes.
 
-On `2026-11-28-24799002`, 6 of the 71 additions act, 11 homes: 81 Ervine +2, three on Twin Peaks
+On `2026-11-28-f5e0c65e`, 6 of the 71 additions act, 11 homes: 81 Ervine +2, three on Twin Peaks
 +1 each, 65 Fresno +5 and 97 Leland +1 (the 97 Leland pair in flight at 8 homes, not 15).
-<!-- closing-figure: additions acting, refreshed on the final dataset -->
 
 A review applies only while its `inputHash` is the candidate's; otherwise the candidate is
 unreviewed, treated as unrelated and listed in the build report. A review whose pair is not a
@@ -197,17 +199,28 @@ added by hand or a labelling run, never by the build.
 the tree's dataset version, each with both records and the hash to record; it changes nothing and
 exits 2 with no report.
 
-The build's counts on dataset <!-- closing-figure: dataset version -->:
+The build's counts on dataset `2026-11-28-f5e0c65e`:
 
-- `refiles.candidates`: <!-- closing-figure: refiles.candidates -->
-- `refiles.tied`: <!-- closing-figure: refiles.tied -->
-- `refiles.additions`: <!-- closing-figure: refiles.additions -->
-- `refiles.unrelated`: <!-- closing-figure: refiles.unrelated -->
-- `refiles.unreviewed`: <!-- closing-figure: refiles.unreviewed -->
-- `refiles.lowConfidence`: <!-- closing-figure: refiles.lowConfidence -->
+- `refiles.candidates`: 85
+- `refiles.tied`: 50
+- `refiles.additions`: 6
+- `refiles.unrelated`: 29
+- `refiles.unreviewed`: 0
+- `refiles.lowConfidence`: 11
 
 Low-confidence reviews (listed in the build report as `refiles: low confidence …`):
-<!-- closing-figure: low-confidence reviews list -->
+
+- refile PRJ:2016-000556PRJ → PRJ:2018-001982PRJ (284 Roosevelt Way)
+- refile PRJ:2017-004921PRJ → PRJ:2024-000223PRJ (650 Harrison St)
+- refile PRJ:2020-001600PRJ → PRJ:2020-002325PRJ (no address, 94131)
+- refile PRJ:2021-010891PRJ → PRJ:2026-007180PRJ (2513 Irving St)
+- refile PRJ:2021-012570PRJ → PRJ:2022-011376PRJ (424 Texas St)
+- refile PRJ:2022-000613PRJ → PRJ:2025-011975PRJ (249 Pennsylvania Ave)
+- unrelated PRJ:2016-011099PRJ → PRJ:2024-008190PRJ (1010 and 1000 Broadway)
+- unrelated PRJ:2016-011104PRJ → PRJ:2024-008190PRJ (1623 Taylor St and 1000 Broadway)
+- unrelated PRJ:2017-016050PRJ → PRJ:2024-002394PRJ (49 Hopkins Ave)
+- unrelated PRJ:2018-014766PRJ → PRJ:2025-004954PRJ (1045 and 1027 Clayton St)
+- unrelated PRJ:2025-011323PRJ → PRJ:2025-011852PRJ (no address, 94105; 329 Bryant St)
 
 ### Earlier sizes in flight
 
@@ -218,12 +231,11 @@ filed on or after its first recorded day, carries `pr.units.site-part`: its perm
 building's, so it gets no `resized` entry. Another project is any other, in flight or not, whatever
 its permit's status; one in the same refile chain is the same project.
 
-**Known limit: weak fires.** On `2026-11-28-24799002` the test fires nine times where the other
+**Known limit: weak fires.** On `2026-11-28-f5e0c65e` the test fires nine times where the other
 project may not be a second building of the site: 1275 Fell, 2608 Post, 384 Holladay, 1100 25th St,
 2011 Bayshore, 445-701 Wawona, "0 V", 43-45 Lansing and PRJ:2006.0625. Each loses a `resized`
 entry it may deserve. The rule is not narrowed now; if refile-links has another round, the
 condition to add is that the other project's permit proposes at least one home.
-<!-- closing-figure: second site test fires, refreshed on the final dataset -->
 
 `recordedSizes` gives a project in flight its `sizes` (`RecordedSize`,
 `src/lib/timelapse/projects.ts`), oldest first: one `refiled` entry per filing it replaced (that

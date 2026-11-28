@@ -11,16 +11,17 @@ line and its order, the award rule, re-pricing and lapse, `sampleAdvance` and
 
 Code:
 
-| File                                      | Holds                                                                                                                                                                                                                          |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/lib/sim/world/rules/funding.ts`      | `inflowArrivals`, `PIPELINE_FUNDED`, `coverageLevel`, `cappedShift`, `below`, pool state, `FinanceIndex`, `poolRuleOf`, `streamPoolsOf`, `requiredAbsentShare`, `passesAward`, `chooseStream`, `holdOf`, `awardSet`, `lineKey` |
-| `src/lib/sim/finance/instruments.ts`      | `fundBundle`, `isCityTier`, `CITY_GAP_CEILING`                                                                                                                                                                                 |
-| `src/lib/sim/world/rules/stages.ts`       | `pathwayFrom` and the stage rules a funded start shares with an ordinary one                                                                                                                                                   |
-| `src/lib/sim/world/input/build.ts`        | `buildSimInput`, `Precompute.logit`, `parcelRankOf`                                                                                                                                                                            |
-| `src/lib/sim/world/input/market.ts`       | `marketLevel`, `residualPath`                                                                                                                                                                                                  |
-| `src/lib/sim/world/score/project-card.ts` | `projectCard` copies `kind` and `funding`                                                                                                                                                                                      |
-| `src/lib/timelapse/model.ts`              | `sampleAdvance`                                                                                                                                                                                                                |
-| `src/lib/sim/world/funding/`              | the funding system: the line, serving, re-making, the ledger events                                                                                                                                                            |
+| File                                      | Holds                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/sim/world/rules/funding.ts`      | `inflowArrivals`, `PIPELINE_FUNDED`, `coverageLevel`, `cappedShift`, `below`, pool state, `FinanceIndex`, `poolRuleOf`, `streamPoolsOf`, `requiredAbsentShare`, `passesAward`, `chooseStream`, `everAwardable`, `awardSet`, `lineKey` |
+| `src/lib/sim/world/funding/roster.ts`     | `admit`, `overSize`, `federalLimits`, `largestArrival`, `homesWaiting`: who joins the line                                                                                                                                            |
+| `src/lib/sim/finance/instruments.ts`      | `fundBundle`, `isCityTier`, `CITY_GAP_CEILING`                                                                                                                                                                                        |
+| `src/lib/sim/world/rules/stages.ts`       | `pathwayFrom` and the stage rules a funded start shares with an ordinary one                                                                                                                                                          |
+| `src/lib/sim/world/input/build.ts`        | `buildSimInput`, `Precompute.logit`, `parcelRankOf`                                                                                                                                                                                   |
+| `src/lib/sim/world/input/market.ts`       | `marketLevel`, `residualPath`                                                                                                                                                                                                         |
+| `src/lib/sim/world/score/project-card.ts` | `projectCard` copies `kind` and `funding`                                                                                                                                                                                             |
+| `src/lib/timelapse/model.ts`              | `sampleAdvance`                                                                                                                                                                                                                       |
+| `src/lib/sim/world/funding/`              | the funding system: the line, serving, re-making, the ledger events                                                                                                                                                                   |
 
 ## The latents of an attempt
 
@@ -183,8 +184,9 @@ Why each part:
 - Everything about the award comes from S's price: the commitments, the ledger, `funding.programmes`,
   the dollars, the certainty and the stage rule. Pools outside S are not touched.
 
-Worked examples (the design's tier 1 baseline per-home figures: federal 443,108, state 118,390,
-City 300,027, over an uncovered cost of 861,525; the City's pools folded into one for brevity;
+Worked examples (the design's tier 1 baseline per-home figures: federal 443,108, state 118,390
+(the Analyst's average, standing in for one stream's award here; nothing prices from it), City
+300,027, over an uncovered cost of 861,525; the City's pools folded into one for brevity;
 `rules/funding.spec.ts`, "the award rule"):
 
 - **A bond stacked on the City tier.** Federal and state leave 300,027 for the City tier. An added
@@ -224,22 +226,45 @@ floating point a difference of one ulp could move a rounded dollar; the confirmi
 
 The line is served once a month, in key order within the month's order: each application is tested by the award rule against the money available at that moment. One that passes is awarded and its asks reduce the pools before the next is tested. One that fails stays in line; a later, smaller application, or one whose bundle leans on other pools, may be awarded in the same scan. Serving is grouped by default: per award group the largest passing size H is found by bisection, which relies on the monotonicity above, and every member is confirmed with `awardPasses` at its own size. Money returned during a scan waits for the next month's scan ([world-funding.md](world-funding.md), rule 10).
 
-**City money comes last** (`holdOf`, `world/funding/serve.ts`). Source: the Budget and
+**Joining: the roster and the size rule** (`admit`, `world/funding/roster.ts`; ruling
+conductor-17). A month's applications join in key order. A market application always joins. An
+affordable one joins only while the affordable homes already waiting, with the month's earlier
+joiners, are fewer than `rosterHomes`, and never when it asks the baseline federal pool more than
+that pool's largest arrival under the policy in force that month (`overSize`, `federalLimits`,
+`largestArrival`; the size rule). Waiting rows over the size rule this month are left out of the
+count (`homesWaiting`). One turned away has spent its chance: no retry in that attempt and no second
+list. A re-make keeps its place and is held to the size rule only. With no roster in the data there
+is no cap. `rosterHomes` is 9,421, tier 1: the City's 100% affordable developments in
+pre-construction, July 2025, less rehabilitation (12,616 homes in 59 less 3,195 in 21: 38
+developments; SF Planning, _Affordable Housing Sites Analysis and Strategies_, December 2025,
+Figure 2, p. 23; [finance-data.md](finance-data.md)).
+
+**City money comes last** (`serveLine`, `world/funding/serve.ts`). Source: the Budget and
 Legislative Analyst's report of 2026-06-05, p. 46: "Once the project secures all state and federal
-funding, MOHCD provides the final gap financing" (tier 1). A waiting affordable application
-**holds** when the federal pool, less what earlier holders in this serving took, can pay its
-federal ask. A holder also takes its state award, if a state pool can pay one. Its federal ask and
-state award come out of what every later application in that serving is offered, awarded or not.
-Only an application that would be awarded with every pool it asks full may hold: one the City
-ceiling caps, or whose federal programme is not offered, holds nothing. A holder is awarded by the
-award rule on the money the awards before it left; the City tier is never held, so it pays holders
-in line order, each whose whole gap it covers. A holder the City cannot cover commits nothing, keeps
-its place and is read again next month. An affordable application that does not hold is not
-awarded. Federal or state money held and not spent lapses with its pool on the pool's next arrival
-date. A market application holds nothing and is served in its place as before. The grouped line
-gives the same awards as the direct scan. Out of scope: rounds of state and federal awards within a year, a City
-commitment made before the federal award with a deadline to start, layering cost, and more than one
-state award for a project.
+funding, MOHCD provides the final gap financing" (tier 1). Each waiting affordable application is
+read in its place:
+
+- One that could not be awarded whatever the pools held (`payable`: the City ceiling caps it, its
+  federal programme is not offered, or it is over the size rule this month) is passed over. It keeps
+  its place and ends nothing.
+- The City commits in line order, on what its earlier commitments in this serving left: the award
+  rule must pass with the federal pool taken as full, the gap priced with the state award a state
+  pool can pay then, else without (`Serving.commit`).
+- The first application the City cannot cover ends its commitments for that serving. Every later
+  affordable application is offered the City tier at 0, so only one whose gap asks nothing of the
+  City can still be awarded. One with no City gap is never what ends them.
+- An application the City commits to is awarded when the award rule passes on the pools as the
+  awards before it left them. Federal and state money moves only at an award.
+- One the federal pool cannot pay is not awarded and commits nothing. Its City money is withheld
+  from every later application in that serving (`Serving.withheld`), and it is read again next
+  month.
+- A market application is served in its place, on the pools less the awards and the City money
+  withheld before it (`Serving.market`); the end of the City's commitments does not bind it.
+
+Keeping City money for the earliest uncovered application is the model's reading of MOHCD's
+allocation plan: tier 4, labelled so. The grouped line gives the same awards as the direct scan.
+Out of scope: rounds of state and federal awards within a year, a City commitment made before the
+federal award with a deadline to start, layering cost, and more than one state award for a project.
 
 **Leaving the line**: awarded; the lot started by another route (its other kind's award, or its ordinary start); lapsed; or the horizon. No application expires.
 
@@ -286,22 +311,47 @@ A level that stays within 1e-9 or rises keeps its place, even if dollars or prog
 **New spells.** A lapsed application leaves the line and that kind's latent is computed again as a new spell from the month's first day, on the same draws `u` and `v` (so no new purpose), with the rates from then on and a fresh `keyDay`. `respell` is in `world/funding/policy.ts`.
 
 **Waiting** (P4). A waiting application keeps its place, by the month and day it applied, for as
-long as it waits; a re-make keeps it. No application expires and none applies a second time. It
-leaves the line only by an award, a lapse or its lot ceasing to be free. Source: HCD's 24 months
-(Disencumbrance Policy, Administrative Notice 2022-02) is the time an awarded project has to secure
-the rest of its financing, not a limit on waiting; MOHCD's pipeline holds a project from the day its
-site is acquired (the Analyst's report of 2026-06-05). No money is committed while a row waits, so
-no ledger identity changes.
+long as it waits; a re-make keeps it. None expires, none is cancelled, none is paid from outside the
+pools, and none applies a second time. It leaves the line only by an award, a lapse or its lot
+ceasing to be free. Sources: HCD's 24 months (Disencumbrance Policy, Administrative Notice 2022-02)
+is the time an awarded project has to secure the rest of its financing; "A project enters the
+pipeline when the site is acquired" (SF Planning, _Affordable Housing Sites Analysis and
+Strategies_, December 2025, p. 18). No money is committed while a row waits, so no ledger identity
+changes.
 
-**Known limit: the waiting stock grows.** The homes waiting are affordable homes proposed that the
-money does not reach. No sourced rate exists at which an unfunded affordable site gives up, so none
-is modelled: where capped money funds fewer homes a year than are proposed, the stock rises through
-the window. Current law on `2026-11-28-24799002`: 366 homes waiting at December 2028, 12,124 at
-December 2040 and 62,590 at November 2066, still rising; the stock passes December 2025's 12,600 in
-May 2042. In the model the 106 awards came 115.3 months after applying on average (at most 296.2),
-and 170 rows are still unfunded at the window's end. These are the model's queue times, a measure
-of the money limit, not a forecast of how long a real project waits.
-<!-- closing-figure: waiting stock without expiry (peak and month, Dec 2028, 2040, 2066, still rising, longest and mean wait) beside December 2025's 12,600, refreshed on the final dataset -->
+**Known limit: the waiting stock.** The homes waiting are affordable homes proposed that the money
+does not reach. No sourced rate exists at which an unfunded affordable site gives up, so none is
+modelled; the roster caps who joins. Current law on `2026-11-28-f5e0c65e`:
+
+| Month   | Homes waiting | Rows |
+| ------- | ------------- | ---- |
+| 2028-12 | 366           | 1    |
+| 2030-12 | 1,037         | 4    |
+| 2035-12 | 6,427         | 36   |
+| 2040-12 | 9,475         | 48   |
+| 2050-12 | 9,656         | 52   |
+| 2066-11 | 10,244        | 47   |
+
+The stock peaks at 10,503 in October 2065 (month 467). In November 2066 one row of 734 homes is
+over the size rule. Counted against the cap the peak is 10,058: a joiner enters while the count is
+under 9,421, so the stock can pass the cap by one application. Of 309 applications that reached the
+roster, 158 joined (31,527 homes) and 151 were turned away: 145 by the cap (45,317 homes, from
+January 2039) and 6 by the size rule (9,138 homes, from October 2032). The 91 awards (17,604 homes)
+came 117.9 months after applying on average, at most 255.1. These are the model's queue times, a
+measure of the money limit, never a forecast of a real project's wait.
+
+**Known limit: approvals while waiting, and awards at readiness** (next package). A real project
+gets its approvals and permits while it waits, an award is held to readiness, and pipeline projects
+join the line; the model has none of these. An awarded project runs every stage from its award. On
+`2026-11-28-f5e0c65e`, 85 of 91 awards reached construction, a median 36.1 months after the award
+(p10 11.7, p90 81.6); 3, 7, 9 and 30 within 6, 10, 12 and 24 months; 6 had not started at the run's
+end, none dropped out. Committed and not yet spent: $1,465.5 million in December 2030 (federal
+753.7, state 255.6, City 456.1) and $2,099.5 million in December 2040 (federal 1,079.9, state
+216.5, City 803.2).
+
+**Known limit: no affordable home without City money** (next package). Every funded affordable
+home in the model takes City money. In the record 4 of the 46 credit awards of 2018–2025 had none
+(815 of 5,835 homes, all in 2024–2025). The project type is the next package's.
 
 **Reservations** (`reservedFrom`). No application is made on or after the reservation day while it is kept, no award happens on or after it, and on that day every waiting application of the lot lapses for good (no new spell). An award before it voids the reservation unless the project exits before it, as an ordinary start does.
 

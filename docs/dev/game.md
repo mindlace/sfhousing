@@ -149,15 +149,15 @@ height it holds, even above today's maxima. Its plan and policy text pass throug
 
 `limitsOf(state)` (`limits.ts`) is what the game offers:
 
-| Field      | Holds                                                               |
-| ---------- | ------------------------------------------------------------------- |
-| `open`     | False: a game                                                       |
-| `whole`    | `finished`: every lever but painted zoning                          |
-| `own`      | The state's `own`                                                   |
-| `offered`  | The known keys (`KNOWN`) of rounds 1 to `round`, plus `editable`    |
-| `editable` | `editable` (only known keys); every key when whole                  |
-| `stops`    | The offered transit entries' stop types; every stop type when whole |
-| `money`    | Any money entry offered: the free measures run and "+" offers them  |
+| Field      | Holds                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| `open`     | False: a game                                                                                            |
+| `whole`    | `finished`: every lever but painted zoning                                                               |
+| `own`      | The state's `own`                                                                                        |
+| `offered`  | The known keys (`KNOWN`) of rounds 1 to `round`, plus `editable`                                         |
+| `editable` | `editable` (only known keys); every key when whole                                                       |
+| `stops`    | The offered transit entries' stop types; every stop type when whole                                      |
+| `money`    | Any money entry offered: the free measures run, and "+" offers those not retired (`federal-credits-off`) |
 
 **A retired key.** `state-double` ("State money doubled") is `RETIRED`: in no round's offer, never
 added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it

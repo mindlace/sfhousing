@@ -330,7 +330,7 @@ change twice once costs move over time. The slope is read from the `valueOverCos
 private starts of the slope's weight years, of `valueOverCost` with the slope's cost share of the
 start's prototype (`uncoveredPerHome ÷ costPerHome`).
 
-**Live figures** (dataset `2026-11-28-24799002`, calibration report sections 5, 11 and 16):
+**Live figures** (dataset `2026-11-28-f5e0c65e`, calibration report sections 5, 11 and 16):
 
 - choiceSpread 0.0906154, tier 2, fitted inside the search, from 529 records (781 measured, 2
   without a panel row, 193 over their limit, 57 with no gaining option; the affordable rule is

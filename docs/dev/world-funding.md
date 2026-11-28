@@ -97,12 +97,17 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   affordable total passes, evaluated when the lot applies; `NEVER_KEY_DAY` when never.
 - **Line order** (rule 9): `joinLine` appends a month's applications after every waiting row, in
   key order. Order is (month applied, key); `applied` orders nothing.
+- **Joining** (`admit`, `roster.ts`): an affordable application joins only while the homes waiting
+  (rows over the size rule not counted) are under `rosterHomes`, and never when it asks the federal
+  pool more than its largest arrival this month. One turned away is not joined and gets no retry in
+  that attempt ([finance-engine.md](finance-engine.md), Joining).
 - **Once-a-month scan** (rule 10): `serve` runs once after the month's applications joined; money
   that moves after it waits for next month. Money returned during the scan (a release or repayment
   by an award's chain) waits for next month's scan too, and does not set the pool's money day;
   commits and losses apply at once (`holdingReturns`, `heldOf` in `pools.ts`). Grouped serving (rule 1's decision): per award group
   (kind, bundle, market price tag) the largest passing size H, then the earliest member at most H
-  in line order, confirmed with `awardPasses`; every H is dropped after an award.
+  in line order, confirmed with `awardPasses`; every H is found again after an award, a withholding
+  or the end of the City's commitments.
 - **Award rule** (rule 16 as amended 2026-11-25; money-limited P2): `awardSet` and `awardPasses`
   (`rules/funding.ts`) take the state award `chooseStream` gives (one stream's or none), then
   leave every programme of a short City-tier, state or added pool out, in rounds; a short required
@@ -110,10 +115,12 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   the application waiting. What is left is awarded when it is not empty and
   passes for its kind: an affordable set at full coverage, a market set at a level above 0
   ([finance-engine.md](finance-engine.md), The award rule).
-- **City money last** (`serve.ts`, `holdOf`): a waiting affordable row whose federal ask the
-  federal pool, less earlier holders', can pay holds that ask and its state award out of what later
-  rows are offered; the City tier pays holders in line order, each whose whole gap it covers. A
-  holder not awarded commits nothing and is read in its place next month
+- **City money last** (`serve.ts`, `Serving`): the City commits in line order and its first
+  application it cannot cover ends its commitments for the serving. One it commits to is awarded
+  when the federal pool pays; federal and state money move only at an award. One the federal pool
+  cannot pay commits nothing and its City money is withheld from later rows. A row that could never
+  be awarded, or is over the size rule, is passed over and keeps its place. Market rows see the
+  pools less the awards and City money withheld before them
   ([finance-engine.md](finance-engine.md), City money comes last).
 - **No expiry**: a row leaves the line only by an award, a lapse or its lot ceasing to be free
   ([finance-engine.md](finance-engine.md), Waiting).
@@ -162,7 +169,7 @@ writing**, or the index goes stale silently (a write without a bump is not detec
 | 1 policy | `policyChanged`  | Unless view and money identity (`sameMoney`) are unchanged: re-make or lapse.                                 |
 | 2        | `moneyIn`        | The frame's `finance.arrivals` and `finance.lapses` (rule 12).                                                |
 | 3, 5, 6  | `onProjectEvent` | `'start'` of an ordinary lot start: its rows leave the line. Else money events.                               |
-| 4        | `apply`          | The due lots' applications, joined in key order; `appliedThrough`.                                            |
+| 4        | `apply`          | The due lots' applications, admitted (`admit`) and joined in key order; `appliedThrough`.                     |
 | 5        | `serve`          | Grouped scan, awards (`startProject` with a `FundedStart`), `'award'`, then the closing check (`closeSpent`). |
 | 7        | `shadow`         | Shadow starts and `'displaced'`, the amortized compaction, then `recordWaiting`.                              |
 | any      | `planLot`        | The first month the lot applies, or 0. Pure (it may build caches).                                            |

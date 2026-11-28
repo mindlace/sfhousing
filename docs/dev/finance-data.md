@@ -268,7 +268,7 @@ own, kind `state`, with one grant programme.
 A stream's award per home is the dollars of its award rows with a home count over those homes;
 its share is that ÷ 861,525. A scheduled stream ends with a run of 0 a year after its last paying run,
 so what is unawarded lapses. The order of the streams is the order an application tries them in:
-tier 4, labelled so in the group's method. Figures from `2026-11-28-24799002`'s calibration report.
+tier 4, labelled so in the group's method. Figures from `2026-11-28-f5e0c65e`'s calibration report.
 
 - **One award, none required.** An application takes at most one state award, whole, from the first
   stream's pool that can pay it ([finance-engine.md](finance-engine.md), The state award). Of 23 San
@@ -319,14 +319,26 @@ the record check's funding lines read ([finance-engine.md](finance-engine.md)):
   December 2025 count (`WAITING_REPORT`, _Affordable Housing Sites Analysis and Strategies_, p. 4:
   12,600 homes in 59, tier 1). A count that could not be read is left out, and the report says so.
 
+### The City's roster (`baselineFunding.roster`)
+
+`funding.json`'s `roster` (`RosterTable`, `funding-schema.ts`) is the City's 100% affordable
+developments in pre-construction by project type, from SF Planning, _Affordable Housing Sites
+Analysis and Strategies_, December 2025, Figure 2, p. 23 (MOHCD pipeline data, July 2025). The
+build writes `baselineFunding.roster` as `{ homes, developments, asOf, provenance }`; `rosterSums`
+counts the rows that are not rehabilitation. Live: 9,421 homes in 38 developments (12,616 in 59
+less the Rehabilitation and Preservation row's 3,195 in 21), dated 2025-07-01, tier 1. The engine
+reads it as `rosterHomes`, the cap on who joins the line ([finance-engine.md](finance-engine.md),
+Joining). Absent, the line has no cap. The same report's p. 4 gives the 12,600 homes and says that at
+about 650 homes a year the pipeline "could take over ten years" to build; p. 18: "A project enters
+the pipeline when the site is acquired".
+
 Report section 12 prints the record, the waiting stocks and a line per lapsing pool
 (`fundingReportExtra`).
 
 **Known limit: the waiting stock.** The homes waiting are affordable homes proposed that the money
-does not reach. No application expires, so where the money funds fewer homes a year than are
-proposed the stock grows through the window: on `2026-11-28-24799002` 12,124 at
-December 2040 and 62,590 at November 2066, still rising, against December 2025's 12,600
-([finance-engine.md](finance-engine.md), Waiting). <!-- closing-figure: waiting stock, refreshed on the final dataset -->
+does not reach. No application expires; the roster (`roster`, below) caps who joins. On
+`2026-11-28-f5e0c65e` the stock is 9,475 homes at December 2040 and 10,244 at November 2066 (peak
+10,503), beside December 2025's 12,600 ([finance-engine.md](finance-engine.md), Waiting).
 
 **What the $443,108 is.** Exhibit F's slice is "Federal", not tax credits alone: the Analyst says
 federal funding "includes the Low-Income Housing Tax Credit" (p. 6) and gives no split. The pool
@@ -437,7 +449,7 @@ programme really changed. Re-read the primary sources before trusting a rebuilt 
 |                              | implied | observed | warning |
 | ---------------------------- | ------- | -------- | ------- |
 | Fixture                      | 22      | 25       | none    |
-| Live (`2026-11-28-24799002`) | 729     | 729      | none    |
+| Live (`2026-11-28-f5e0c65e`) | 729     | 729      | none    |
 
 ### What current law builds against the check
 

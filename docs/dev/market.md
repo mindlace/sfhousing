@@ -158,7 +158,7 @@ section 11):
   `costCoefficient` 11.4345, `priceCoefficient` 2.01297.
 - `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.64737.
 
-**Live values** (dataset `2026-11-28-24799002`; calibration report section 11):
+**Live values** (dataset `2026-11-28-f5e0c65e`; calibration report section 11):
 
 | year | observed | affordable cohort | private | implied (published hazard) | hold-out predicted |
 | ---- | -------- | ----------------- | ------- | -------------------------- | ------------------ |
