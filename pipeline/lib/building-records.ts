@@ -11,6 +11,7 @@ import type { Day, ProjectHistory, Provenance } from '../../src/lib/timelapse/ty
 import { isoOf } from '../project-records/parse';
 import { isoToDay, median } from '../project-records/multiphase';
 import { startCohort } from './affordable-cohort';
+import type { ChoiceRecord } from './fzp-cal/choice-fit';
 import { HEIGHT_BANDS, bandIndex, completedByBand, storiedById } from './fzp-cal/height-time';
 import { datasf } from './fzp-cal/provenance';
 import { buildSpells, normalise, qualifies } from './fzp-cal/spells';
@@ -54,6 +55,22 @@ export interface CohortMean {
   se: number;
 }
 
+/** B1: one record statistic (the shape of `Target`). */
+export interface TargetStat {
+  stat: number;
+  n: number;
+  se: number;
+  tol: number;
+  checked: boolean;
+}
+
+/** B1: by limit bucket, the share of records built over their limit and how far over. */
+export interface OverLimitTarget {
+  upTo: number;
+  share: TargetStat;
+  ratio: TargetStat;
+}
+
 export interface RecordTargets {
   schema: 1;
   asOf: Day;
@@ -77,6 +94,13 @@ export interface RecordTargets {
   largeLotTypeI: Target;
   /** Built height ÷ limit by start cohort; `diff` is affordable − private, `se` its SE. */
   cohort: { affordable: CohortMean; private: CohortMean; diff: number; se: number };
+  /** The over-limit targets of the density bonus; the calibration step sets them. */
+  overLimit: OverLimitTarget[];
+}
+
+/** B1: the over-limit targets of the records the bonus fit reads. This stub gives none. */
+export function overLimitTargets(_records: readonly ChoiceRecord[], _asOf: Day): OverLimitTarget[] {
+  return [];
 }
 
 /** Linear-interpolation quantile (R type 7) of sorted values; NaN when empty. */
@@ -274,7 +298,8 @@ export function recordTargets(
       private: priv,
       diff: affordable.mean - priv.mean,
       se: Math.sqrt(affordable.se ** 2 + priv.se ** 2)
-    }
+    },
+    overLimit: []
   };
 }
 

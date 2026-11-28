@@ -29,6 +29,7 @@ import type { PanelStart } from './panel';
 import { datasf } from './provenance';
 import { sig6 } from './tail';
 import { CalibrationError } from './types';
+import type { CalOutput } from './calibrate';
 
 /** F2: the last three panel years. */
 export const RECENT_YEARS = 3;
@@ -622,4 +623,8 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
       counts
     }
   };
+}
+
+export function marketReportExtra(_out: CalOutput): string[] {
+  return [];
 }

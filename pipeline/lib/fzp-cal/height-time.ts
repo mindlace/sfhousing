@@ -12,6 +12,7 @@ import { isoOf } from '../../project-records/parse';
 import { median } from '../../project-records/multiphase';
 import { datasf } from './provenance';
 import type { CalProfile, NormHistory, Spell } from './types';
+import type { CalOutput } from './calibrate';
 
 /** Band edges in proposed stories (builder's call, the raw pull's bands); 999 is any. */
 export const HEIGHT_BANDS = [4, 7, 12, 20, 999] as const;
@@ -194,4 +195,8 @@ export function fitHeightTime(
     },
     filedToIssued
   };
+}
+
+export function heightTimeReportExtra(_out: CalOutput): string[] {
+  return [];
 }

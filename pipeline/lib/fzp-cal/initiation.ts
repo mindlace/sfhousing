@@ -12,6 +12,7 @@ import { PANEL_FEATURES, type FitCell, type PanelResult } from './panel';
 import { datasf } from './provenance';
 import { sig6 } from './tail';
 import { CalibrationError, type CalProfile } from './types';
+import type { CalOutput } from './calibrate';
 
 /** Initial bin edges (spec §4.6 "Bins"; tier 4 binning choice). */
 export const INITIAL_EDGES: Record<FeatureId, number[]> = {
@@ -595,4 +596,12 @@ export function backcastGate(r: InitiationReport): { ok: boolean; detail: string
     );
   }
   return { ok, detail: parts.join('; ') };
+}
+
+export function initiationReportExtra(_out: CalOutput): string[] {
+  return [];
+}
+
+export function initiationProblems(_out: CalOutput): string[] {
+  return [];
 }
