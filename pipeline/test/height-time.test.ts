@@ -9,10 +9,13 @@ import {
   fitHeightTime,
   HEIGHT_BANDS,
   heightTimeDiagnostics,
+  heightTimeReportExtra,
   spellsByBand,
   storiedById,
   survivalMedian
 } from '../lib/fzp-cal/height-time';
+import type { CalOutput } from '../lib/fzp-cal/calibrate';
+import type { HeightTimeModel } from '../../src/lib/timelapse/types';
 import type { CalStage, NormHistory, Spell } from '../lib/fzp-cal/types';
 import { isoToDay, median } from '../project-records/multiphase';
 
@@ -486,5 +489,117 @@ describe('spellsByBand', () => {
       win
     );
     expect(out.flat()).toEqual([]);
+  });
+});
+
+describe('heightTimeReportExtra', () => {
+  const outOf = (model: HeightTimeModel) =>
+    ({ calibration: { heightTime: model } }) as unknown as CalOutput;
+  const handBuilt = (constructionMonths: number[]): HeightTimeModel => ({
+    upTo: constructionMonths.length === 1 ? [999] : [7, 999],
+    steps: [
+      {
+        from: ASOF,
+        value: {
+          permitIssued: constructionMonths.map(() => 1),
+          construction: constructionMonths.map(() => 1),
+          constructionMonths
+        }
+      }
+    ],
+    provenance: {
+      tier: 0,
+      label: 'by hand',
+      sources: [],
+      method: 'by hand'
+    }
+  });
+  const risingFit = () => {
+    const low = band('l', 4, 3, [300, 90, 300]);
+    const high = band('h', 4, 30, [500, 270, 1200]);
+    return fitHeightTime([...low.ss, ...high.ss], [...low.hs, ...high.hs], CAL, WINDOW, ASOF);
+  };
+  const outsideLines = (lines: string[]) => lines.filter((l) => l.includes('Terner Labs'));
+  const risingLines = (lines: string[]) => lines.filter((l) => /do not rise/.test(l));
+
+  it('prints each band and stage with counts and both medians', () => {
+    const m = (months: number) => months * MONTH_DAYS;
+    const hs2 = Array.from({ length: 20 }, (_, i) => hist(`u${i}`, 3));
+    const ss2 = hs2.flatMap((h, i) => [
+      spell(h.id, 'permitIssued', 90),
+      i < 6
+        ? spell(h.id, 'construction', m(20))
+        : i < 12
+          ? spell(h.id, 'construction', m(40))
+          : spell(h.id, 'construction', m(30), { outcome: 'censored' })
+    ]);
+    const f = fitHeightTime(ss2, hs2, CAL, WINDOW, ASOF);
+    const permitMonths = Math.round((90 / MONTH_DAYS) * 100) / 100;
+    const lines = heightTimeReportExtra(outOf(f.model));
+    // the raw band up to 4 holds all twenty spells: construction 12 completed, 8 unfinished
+    expect(lines).toContain('| 4 | construction | 12 | 8 | 30 | 40 |');
+    expect(lines).toContain(`| 4 | permitIssued | 20 | 0 | ${permitMonths} | ${permitMonths} |`);
+    // a band with no spell prints a dash for both medians
+    expect(lines).toContain('| 7 | construction | 0 | 0 | — | — |');
+    // the shipped band after merging: one band, up to 999
+    const shipped = lines.slice(lines.findIndex((l) => /after merging/i.test(l)));
+    expect(shipped).toContain('| 999 | construction | 12 | 8 | 30 | 40 |');
+  });
+
+  it('lists a re-merge entry', () => {
+    const low = band('l', 20, 3, [300, 90, 300]);
+    const mid = band('m', 33, 6, [400, 180, 400]);
+    const midSpells = mid.ss.map((s) =>
+      s.stage === 'construction' && Number(s.projectId.slice(1)) >= 3
+        ? { ...s, x: 1000, outcome: 'censored' as const }
+        : s
+    );
+    const upper = band('u', 20, 10, [400, 90, 300]);
+    const high = band('h', 10, 30, [500, 270, 600]);
+    const f = fitHeightTime(
+      [...low.ss, ...midSpells, ...upper.ss, ...high.ss],
+      [...low.hs, ...mid.hs, ...upper.hs, ...high.hs],
+      CAL,
+      WINDOW,
+      ASOF
+    );
+    expect(heightTimeDiagnostics(f.model)!.merges).toContain(
+      '1 to 7 into the band above (no median after merging)'
+    );
+    const lines = heightTimeReportExtra(outOf(f.model));
+    expect(
+      lines.some((l) => l.includes('1 to 7 into the band above (no median after merging)'))
+    ).toBe(true);
+  });
+
+  it('says the per-band figures are not available for a hand-built model', () => {
+    const lines = heightTimeReportExtra(outOf(handBuilt([10, 20])));
+    expect(lines.filter((l) => /not available/.test(l))).toHaveLength(1);
+    expect(lines).toContain('| 7 | 1 | 1 | 10 |');
+    expect(lines).toContain('| 999 | 1 | 1 | 20 |');
+  });
+
+  it('prints the outside line', () => {
+    const lines = outsideLines(heightTimeReportExtra(outOf(risingFit().model)));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('14, 18 and 24 months');
+    expect(lines[0]).toContain('low, mid and high-rise');
+    expect(lines[0]).toContain('tier 3');
+    expect(lines[0]).toContain('nothing reads it');
+  });
+
+  it('says once when construction medians do not rise', () => {
+    expect(risingLines(heightTimeReportExtra(outOf(handBuilt([20, 10]))))).toHaveLength(1);
+    expect(risingLines(heightTimeReportExtra(outOf(handBuilt([20, 20]))))).toHaveLength(1);
+    expect(risingLines(heightTimeReportExtra(outOf(handBuilt([10, 20]))))).toHaveLength(0);
+    expect(risingLines(heightTimeReportExtra(outOf(handBuilt([20]))))).toHaveLength(0);
+    expect(risingLines(heightTimeReportExtra(outOf(risingFit().model)))).toHaveLength(0);
+  });
+
+  it('prints only the unavailable and outside lines with no model', () => {
+    const lines = heightTimeReportExtra({} as CalOutput);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/not available/);
+    expect(lines[1]).toContain('Terner Labs');
   });
 });

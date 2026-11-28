@@ -140,10 +140,14 @@ export interface HeightBandFit {
   fittedMedianMonths: number | null;
 }
 
-/** The fit's figures: `bands` per edge of `HEIGHT_BANDS` before merging, `merged` as shipped. */
+/**
+ * The fit's figures: `bands` per edge of `HEIGHT_BANDS` before merging, `merged` as shipped, and
+ * `merges` the merge entries the provenance lists (empty when none).
+ */
 export interface HeightTimeDiagnostics {
   bands: HeightBandFit[];
   merged: HeightBandFit[];
+  merges: string[];
 }
 
 const diagnostics = new WeakMap<HeightTimeModel, HeightTimeDiagnostics>();
@@ -311,7 +315,7 @@ export function fitHeightTime(
       ],
       provenance: fallback
     };
-    diagnostics.set(model, { bands: rawBands, merged: shipped(one) });
+    diagnostics.set(model, { bands: rawBands, merged: shipped(one), merges: [...merged] });
     return { model, filedToIssued: filedRow(999, allBands) };
   }
 
@@ -343,10 +347,70 @@ export function fitHeightTime(
       window: isoWindow
     }
   };
-  diagnostics.set(model, { bands: rawBands, merged: shipped(groups) });
+  diagnostics.set(model, { bands: rawBands, merged: shipped(groups), merges: [...merged] });
   return { model, filedToIssued };
 }
 
-export function heightTimeReportExtra(_out: CalOutput): string[] {
-  return [];
+const UNAVAILABLE =
+  'Per-band counts and medians are not available for this model (it was not fitted in this run).';
+const OUTSIDE =
+  "Outside: Terner Labs' simulator assumes 14, 18 and 24 months for low, mid and high-rise (tier 3); nothing reads it.";
+const TABLE_HEAD = [
+  '| up to (stories) | stage | completed | unfinished | completed median (months) | fitted median (months) |',
+  '| --- | --- | ---: | ---: | ---: | ---: |'
+];
+const cell = (x: number | null) => (x === null ? '—' : String(x));
+const fitRow = (b: HeightBandFit) =>
+  `| ${b.upTo} | ${b.stage} | ${b.completed} | ${b.unfinished} | ${cell(b.completedMedianMonths)} | ${cell(b.fittedMedianMonths)} |`;
+
+/** The height-band fit's lines for the calibration report; it only prints, nothing is adjusted. */
+export function heightTimeReportExtra(out: CalOutput): string[] {
+  const model = out?.calibration?.heightTime;
+  if (!model) return [UNAVAILABLE, OUTSIDE];
+  const fitted = heightTimeDiagnostics(model);
+  const lines: string[] = [];
+  let construction: (number | null)[];
+  if (fitted) {
+    lines.push(
+      'Height bands, per band and stage (before merging):',
+      '',
+      ...TABLE_HEAD,
+      ...fitted.bands.map(fitRow),
+      '',
+      'Bands as shipped (after merging):',
+      '',
+      ...TABLE_HEAD,
+      ...fitted.merged.map(fitRow)
+    );
+    if (fitted.merges.length > 0) lines.push('', `Merged: ${fitted.merges.join('; ')}.`);
+    construction = fitted.merged
+      .filter((b) => b.stage === 'construction')
+      .map((b) => b.fittedMedianMonths);
+  } else {
+    const value = model.steps[0]?.value;
+    construction = value ? [...value.constructionMonths] : [];
+    lines.push(
+      'Bands as shipped (after merging):',
+      '',
+      '| up to (stories) | permitIssued multiplier | construction multiplier | construction months |',
+      '| --- | ---: | ---: | ---: |',
+      ...model.upTo.map(
+        (upTo, i) =>
+          `| ${upTo} | ${value?.permitIssued[i] ?? '—'} | ${value?.construction[i] ?? '—'} | ${value?.constructionMonths[i] ?? '—'} |`
+      ),
+      '',
+      UNAVAILABLE
+    );
+  }
+  const rises = construction.every(
+    (m, i) => i === 0 || (m !== null && m > (construction[i - 1] ?? NaN))
+  );
+  if (construction.length > 1 && !rises) {
+    lines.push(
+      '',
+      'Construction medians do not rise from the lowest shipped band to the highest; nothing is adjusted.'
+    );
+  }
+  lines.push('', OUTSIDE);
+  return lines;
 }
