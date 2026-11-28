@@ -170,7 +170,7 @@
         "kind": "generalRevenue",
         "dollarsPerYear": 27400000,
         "debt": null,
-        "note": "Housing Trust Fund, a charter baseline approved in 2012 (Proposition C) and running to 2043, about $52 million a year in all, of which $27.4 million went to multifamily housing in FY2024-25 (p. 44).",
+        "note": "Housing Trust Fund, a charter baseline approved in 2012 (Proposition C) and extended to 2058 by Proposition C (2026), about $52 million a year in all, of which $27.4 million went to multifamily housing in FY2024-25 (p. 44).",
         "cite": {
           "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
           "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
@@ -179,15 +179,14 @@
         },
         "bound": {
           "kind": "ends",
-          "on": "2043-06-30",
-          "method": "The Charter's Housing Trust Fund runs to 2043; the Controller's statement on the 2026 measure extends it 'from 2043 to 2058'. Read as the end of fiscal year 2042-43, 30 June 2043. The 2026 extension (Proposition C) was not certified when this was read and is a measure a player adds.",
+          "on": "2058-06-30",
+          "method": "Charter section 16.110(h), as Proposition C (November 2026) amends it: 'This Section shall become inoperative on July 1, 2058'. Proposition C was approved by the Department of Elections' latest published result, Summary Report 13 of 23 November 2026, p. 16 (Measure C 81.80% yes, all precincts). The count is preliminary; certification is due by 3 December 2026. Inoperative on 1 July 2058 is read as the end of fiscal year 2057-58, 30 June 2058.",
           "tier": 2,
           "cite": {
-            "label": "Controller, Proposition C: Contributions to the Housing Fund, statement of 2026-08-10",
-            "url": "https://media.api.sf.gov/documents/Proposition_C__Contributions_to_the_Housing_Fund_-_Signed.pdf",
-            "page": "p. 1",
-            "retrieved": "2026-11-22",
-            "quote": "from 2043 to 2058"
+            "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+            "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+            "page": "p. 10 of the amendment (PDF p. 13)",
+            "retrieved": "2026-11-27"
           }
         }
       },
@@ -217,6 +216,42 @@
             "quote": "that source has now been spent down"
           }
         }
+      },
+      {
+        "id": "city-housing-trust-fund-2026",
+        "label": "City: Housing Trust Fund increase (Proposition C, 2026)",
+        "kind": "generalRevenue",
+        "dollarsPerYear": 60000000,
+        "debt": null,
+        "note": "The increase in the City's Housing Trust Fund contributions under Proposition C (November 2026), which amends Charter section 16.110 and extends the fund from 2043 to 2058. The amounts are the Controller's projections: about $6 million in FY2028-29 and $13 million in FY2029-30, then $9 million more each year, reaching about $60 million from FY2034-35. FY2030-31 to FY2033-34 ($22, $31, $40 and $49 million) follow from the statement's 'additional $9 million annually'. The measure's legal text gives a formula; the dollars are the Controller's. The full increase is counted, an upper bound on what goes to building: the Fund also pays for down-payment loans and infrastructure (the statement, p. 2). Each run is paid on 1 July, the start of the City's fiscal year; the largest run, $60 million, weighs the City split.",
+        "cite": {
+          "label": "Controller, Proposition C: Contributions to the Housing Fund, statement of 2026-08-10",
+          "url": "https://media.api.sf.gov/documents/Proposition_C__Contributions_to_the_Housing_Fund_-_Signed.pdf",
+          "page": "p. 1",
+          "retrieved": "2026-11-27",
+          "quote": "increase contributions to the fund by approximately $6 million in FY2028-29 and $13 million in FY2029-30. In subsequent years, the General Fund cost of the proposal is projected to grow by an additional $9 million annually, reaching approximately $60 million in additional growth by FY2034-35"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2058-06-30",
+          "method": "Charter section 16.110(h), as Proposition C amends it: 'This Section shall become inoperative on July 1, 2058'; the last fiscal year is FY2057-58, ending 30 June 2058, so the last payment is on 1 July 2057. Proposition C was approved by the Department of Elections' latest published result, Summary Report 13 of 23 November 2026, p. 16 (Measure C 81.80% yes, all 514 precincts). The count is preliminary; certification is due by 3 December 2026.",
+          "tier": 2,
+          "cite": {
+            "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+            "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+            "page": "p. 10 of the amendment (PDF p. 13)",
+            "retrieved": "2026-11-27"
+          }
+        },
+        "schedule": [
+          { "from": "2028-07-01", "to": "2028-07-01", "dollarsPerYear": 6000000 },
+          { "from": "2029-07-01", "to": "2029-07-01", "dollarsPerYear": 13000000 },
+          { "from": "2030-07-01", "to": "2030-07-01", "dollarsPerYear": 22000000 },
+          { "from": "2031-07-01", "to": "2031-07-01", "dollarsPerYear": 31000000 },
+          { "from": "2032-07-01", "to": "2032-07-01", "dollarsPerYear": 40000000 },
+          { "from": "2033-07-01", "to": "2033-07-01", "dollarsPerYear": 49000000 },
+          { "from": "2034-07-01", "to": "2058-06-30", "dollarsPerYear": 60000000 }
+        ]
       }
     ]
   },

@@ -20,6 +20,7 @@ import {
   main,
   openWorlds,
   recordExit,
+  simProjectsOf,
   simStats,
   stageMonthTargets,
   type CheckLine,
@@ -40,6 +41,15 @@ import { CATALOGUE } from '../src/lib/game/catalogue/rounds';
 import { catalogueDoc } from '../src/lib/game/offer';
 import { openEngine, type Engine } from './lib/engine-runner';
 import type { Worlds } from './record-check';
+import { bonusEnvelope, priceStepOf } from '../src/lib/sim/choice/bonus';
+import { capFrom } from '../src/lib/sim/choice/choose';
+import { bonusModel, limitedTo, withBonus } from '../src/lib/sim/world/funding/bonus-fixture';
+import { precomputeOf } from '../src/lib/sim/world/input/build';
+import { staticsOf } from '../src/lib/sim/world/statics';
+import { miniInput } from '../src/lib/sim/world/test/mini';
+import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
+import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
+import { ORIGIN_SIM } from '../src/lib/sim/world/types';
 
 // Seams for the money option's narrowing: `tiersError` makes the series' tiers throw, and
 // `noFinance` gives the score statics no tier baseline (a dataset without finance). Both pass
@@ -288,25 +298,77 @@ describe('the height ÷ limit checks on records at or under their limit', () => 
     expect(b.overLimit).toBe(0);
   });
 
-  it('checks against the in-limit targets and reports the share over the limit per bucket', () => {
+  it('judges height on all records and reports the in-limit lines and the share over the limit', () => {
     const t = targets();
     // all records: mean 1.3 with 25 of 100 over their limit
     for (const b of t.heightRatio) Object.assign(b, { mean: target(1.3, 100, 0.1), overLimit: 25 });
     const within = targets().heightRatio; // mean 0.72, as meeting() simulates
     const lines = checkLines(t, meeting(), within);
     expect(line(lines, 'height ÷ limit ≤ 6: mean')).toMatchObject({
-      status: 'pass',
+      status: 'miss',
+      target: 1.3,
+      n: 100
+    });
+    expect(line(lines, 'height ÷ limit ≤ 6: share ≥ 0.9').status).toBe('pass');
+    expect(line(lines, 'height ÷ limit ≤ 6, records within their limit: mean')).toMatchObject({
+      status: 'report',
+      sim: 0.72,
+      simN: 200,
       target: 0.72,
       n: 100
     });
+    expect(
+      line(lines, 'height ÷ limit ≤ 6, records within their limit: share ≥ 0.9')
+    ).toMatchObject({ status: 'report', sim: 0.5, target: 0.5 });
     expect(line(lines, 'height ÷ limit ≤ 6: records over their limit')).toMatchObject({
       status: 'report',
       sim: null,
       target: 0.25,
       n: 100
     });
-    // without the in-limit targets the all-record mean of 1.3 misses
-    expect(line(checkLines(t, meeting()), 'height ÷ limit ≤ 6: mean').status).toBe('miss');
+    // without the in-limit targets there are no in-limit lines
+    const bare = checkLines(t, meeting());
+    expect(bare.some((l) => l.check.includes('records within their limit'))).toBe(false);
+    expect(line(bare, 'height ÷ limit ≤ 6: mean').status).toBe('miss');
+  });
+});
+
+describe('the over-limit checks', () => {
+  const overTarget = (shareN: number): RecordTargets['overLimit'] => [
+    { upTo: 6, share: target(0.3, shareN, 0.14), ratio: target(1.3, 40, 0.1) }
+  ];
+
+  it('passes the share of starts over the limit and their median ratio within tolerance', () => {
+    const t = targets();
+    t.overLimit = overTarget(40);
+    const sim = meeting();
+    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6 };
+    const lines = checkLines(t, sim);
+    expect(line(lines, 'over limit ≤ 6: share of starts')).toMatchObject({
+      status: 'pass',
+      sim: 0.3,
+      simN: 10,
+      target: 0.3,
+      tol: 0.14,
+      n: 40
+    });
+    expect(line(lines, 'over limit ≤ 6: median stories ÷ limit')).toMatchObject({
+      status: 'pass',
+      sim: 8 / 6,
+      simN: 3,
+      target: 1.3,
+      n: 40
+    });
+    expect(recordExit(lines)).toBe(0);
+  });
+
+  it('reports a share target of fewer than 30 records', () => {
+    const t = targets();
+    t.overLimit = overTarget(20);
+    const sim = meeting();
+    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.9, overN: 9, ratio: 8 / 6 };
+    const l = line(checkLines(t, sim), 'over limit ≤ 6: share of starts');
+    expect(l).toMatchObject({ status: 'report', n: 20 });
   });
 });
 
@@ -417,6 +479,7 @@ describe('simStats', () => {
     start: 1100,
     stories: 5,
     limit: 5,
+    bonusRoom: false,
     type: 'V',
     units: 20,
     lotAreaM2: 500,
@@ -478,6 +541,75 @@ describe('simStats', () => {
     expect(s.homesPerProject[3]).toMatchObject({ upTo: 20, n: 1, median: 300 });
     expect(s.homesPerProject[1].n).toBe(0);
   });
+
+  it('takes the share and median ratio over the limit on starts with bonus room', () => {
+    const roomy = (stories: number) => p({ stories, limit: 6, bonusRoom: true });
+    const s = simStats(
+      [
+        ...Array.from({ length: 7 }, () => roomy(6)),
+        roomy(8),
+        roomy(9),
+        roomy(8),
+        p({ stories: 9, limit: 6 }),
+        p({ stories: 8, limit: 5 })
+      ],
+      [from, to]
+    );
+    expect(s.overLimit[1]).toEqual({ upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6 });
+    expect(s.overLimit[0]).toEqual({ upTo: 4, n: 0, share: 0, overN: 0, ratio: 0 });
+    expect(s.overLimit.map((b) => b.upTo)).toEqual([4, 6, 8, 12, 999]);
+  });
+});
+
+describe('simProjectsOf', () => {
+  const input = miniInput();
+  const t = input.options;
+  const m = bonusModel({ takeUp: 1, localProgramStacks: true });
+
+  /** The first mini lot above 5 stories whose envelope at a 5-story limit opens. */
+  function bonusLot(): number {
+    const pre = precomputeOf(input);
+    const prices = priceStepOf(pre.choice, pre.choiceStep);
+    for (const lot of pre.candidates) {
+      const cap = capFrom(input.parcels.fzpCap[lot]);
+      const existing = input.parcels.existingUnits[lot];
+      if (input.parcels.envelopeStories[lot] <= 5) continue;
+      if (bonusEnvelope(t, lot, 5, cap, existing, m.room.market, prices) !== null) return lot;
+    }
+    throw new Error('no mini lot opens a bonus at 5 stories');
+  }
+
+  it("gives a bonus start its lot's limit and a start without the bonus its env", () => {
+    const lot = bonusLot();
+    const inp = limitedTo(withBonus(input, m), lot, 5);
+    let bonus = 0;
+    let plain = 0;
+    for (const seed of SEEDS) {
+      const w = runWorld(staticsOf(inp), oneFrame(frameOf(inp)), seed, horizonMonth(inp.asOf));
+      const sims = simProjectsOf(w, inp.parcels, t);
+      const p = w.projects;
+      let k = 0;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM) continue;
+        const s = sims[k++];
+        if (p.limitStories[r] > 0) {
+          expect(s.limit).toBe(p.limitStories[r]);
+          expect(s.stories).toBeGreaterThan(s.limit);
+          expect(s.bonusRoom).toBe(true);
+          if (p.src[r] === lot) {
+            expect(s.limit).toBe(5);
+            bonus++;
+          }
+        } else {
+          expect(s.limit).toBe(p.env[r]);
+          plain++;
+        }
+      }
+      expect(k).toBe(sims.length);
+    }
+    expect(bonus).toBeGreaterThan(0);
+    expect(plain).toBeGreaterThan(0);
+  });
 });
 
 describe('main', () => {
@@ -510,9 +642,14 @@ describe('main', () => {
         json.sim.heightRatio.reduce((a: number, b: { n: number }) => a + b.n, 0)
       ).toBeGreaterThan(0);
       expect(code).toBe(recordExit(json.lines));
-      // the height ÷ limit targets come from the histories at or under their limit: one record
+      // the height ÷ limit check is on every record; the in-limit histories (one) report
       expect(
         json.lines.find((l: CheckLine) => l.check === 'height ÷ limit ≤ 4: mean')
+      ).toMatchObject({ target: 0.72, n: 100 });
+      expect(
+        json.lines.find(
+          (l: CheckLine) => l.check === 'height ÷ limit ≤ 4, records within their limit: mean'
+        )
       ).toMatchObject({ status: 'report', target: 0.75, n: 1 });
     },
     RUN_MS

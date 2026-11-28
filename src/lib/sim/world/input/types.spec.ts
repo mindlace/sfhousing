@@ -167,6 +167,7 @@ interface RowTimelineScore {
       repaid: number[];
       lost: number[];
       lostCredit: number[];
+      lapsed: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];

@@ -5,6 +5,7 @@ import type { ChoiceCtx } from '$lib/sim/choice/choose';
 import { optionPrototype, type PriceKey } from '$lib/sim/choice/pricing';
 import { BUILDING_TYPES, stepAt } from '$lib/sim/choice/types';
 import type { Prototype } from '$lib/sim/finance';
+import type { ProjectKind } from '$lib/timelapse/types';
 import type { PolicyTimeline } from '../policy/frame';
 import type { FundLine } from './columns';
 
@@ -39,6 +40,15 @@ export function sizedPrototype(
  */
 export function priceTag(choice: ChoiceCtx, proto: PricedPrototype, cstep: number): string {
   return `${proto.id}@${priceStepOf(choice, cstep)}`;
+}
+
+/**
+ * The line's price tag of a row of `kind` priced as `proto`: a market row's is `marketTag` (its
+ * `priceTag`); an affordable row's is its prototype's cost multiple, `costMultiple ?? 1`, since
+ * affordable pricing reads only that (`finance` costPerHome). Rows with one tag are priced alike.
+ */
+export function rowPriceTag(kind: ProjectKind, proto: PricedPrototype, marketTag: string): string {
+  return kind === 'market' ? marketTag : `${proto.costMultiple ?? 1}`;
 }
 
 /** Line row `i`'s prototype: its option priced at its own cost step, in its view's choice. */

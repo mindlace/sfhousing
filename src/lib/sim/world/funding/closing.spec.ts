@@ -234,7 +234,7 @@ describe('withFunding and the closing hooks', () => {
 /** Enough for one affordable project on the mini city: its first award on the pool asks 2,713,804. */
 const ONE_PROJECT = 3_000_000;
 /** A seed whose project paid by CLOSE_POOL (on SOLO, `releaseDoc`) exits before construction after D. */
-const RELEASE_SEED = 80;
+const RELEASE_SEED = 3;
 /**
  * A seed on whose mini city an application asks CLOSE_POOL in month 6 (picked from 1 to 60 on
  * the option rows: few lots size up to a funded bundle early on).
@@ -254,8 +254,22 @@ const TERMS: Policy = {
   spans: [span(asOf, 1, null, { tag: 'terms', terms: { guaranteeRateCut: 0.01 } })]
 };
 
-/** A money document on the mini city: `policies` with TERMS. */
-const docOf = (...policies: Policy[]): SimPolicy4 => miniDoc(...policies, TERMS);
+/**
+ * CLOSE_POOL as an added pool of kind `federal` (P2): dropped when short like any added pool, and
+ * priced before the City tier, so its share-1 grant covers a home alone (on SOLO), as a City grant
+ * capped at CITY_GAP_CEILING cannot.
+ */
+const federalClose = (p: Policy): Policy => ({
+  ...p,
+  spans: p.spans.map((s) => {
+    if (s.what.tag !== 'fund' || s.what.pool?.id !== CLOSE_POOL) return s;
+    const pool: Pool = { ...s.what.pool, kind: 'federal' };
+    return { ...s, what: { ...s.what, pool } };
+  })
+});
+
+/** A money document on the mini city: `policies` with TERMS, CLOSE_POOL `federalClose`. */
+const docOf = (...policies: Policy[]): SimPolicy4 => miniDoc(...policies.map(federalClose), TERMS);
 
 /** One span from month 1, one `once` inflow of ONE_PROJECT in month 2. */
 const closingDocA = docOf(
@@ -284,13 +298,17 @@ const withMinHomes = (p: Policy, n: number): Policy =>
  */
 const SOLO: SimInput = fundedMini({ ...miniFinance(asOf), programmes: [] });
 
-/** On SOLO: CLOSE_GRANT at share 0.5 (an uncertain project can exit), ONE_PROJECT in month 2. */
+/**
+ * On SOLO: CLOSE_GRANT reaching market homes at share 0.5 (an uncertain project can exit; P2: an
+ * affordable award covers the whole cost, so it is certain and never exits), ONE_PROJECT in
+ * month 2.
+ */
 const releaseDoc = docOf(
   mapProgrammes(
     closingPolicy(asOf, [
       { from: 1, to: null, inflows: [once(monthFirstDay(asOf, 2), ONE_PROJECT)] }
     ]),
-    (g) => ({ ...g, instrument: { kind: 'grant', share: 0.5 } })
+    (g) => ({ ...g, reach: 'market', tiers: null, instrument: { kind: 'grant', share: 0.5 } })
   )
 );
 
@@ -353,8 +371,8 @@ interface Closing {
 
 /**
  * The mini city with its federal pool at 20,000,000 a year: every pool of an affordable bundle
- * runs short at times, so applications wait on the line (rule 16 as amended awards on whatever
- * pool can pay, so a short CLOSE_POOL alone keeps no one waiting).
+ * runs short at times, so applications wait on the line (P2: a short federal pool keeps them
+ * waiting; a short CLOSE_POOL alone is dropped).
  */
 const capped = (asOf: Day) => withFederalYearly(miniFinance(asOf), asOf, 20_000_000);
 const MINI = fundedMini(capped(asOf));
@@ -597,7 +615,9 @@ describe('closeSpent: a spent pool closes', () => {
 
   it('past its last arrival and asked by no one, or able to pay every ask, it stays open', () => {
     const unasked = closing(unaskedDoc, 120);
-    const rich = closing(richDoc, 120);
+    // P2: on MINI the capped federal pool keeps rows waiting, whatever CLOSE_POOL holds; the rich
+    // case runs on the mini city's own money, where only a short CLOSE_POOL could hold a row back
+    const rich = closing(richDoc, 120, { input: fundedMini() });
     // CLOSE_POOL has no shut row.
     for (const r of [unasked, rich]) expect(r.closedDayOf(CLOSE_POOL)).toBe(NO_DAY);
     // Not vacuous. Unasked: applications waited after the last arrival (month 2), none on it.
@@ -686,10 +706,10 @@ describe('closeSpent: a spent pool closes', () => {
     expect(pools.closedDay[pools.id.indexOf(CLOSE_POOL)]).toBe(D);
   });
 
-  it('poolClosing false: no shut row; an application waits on a spent pool to the horizon', () => {
+  it('poolClosing false: no shut row; an application waits on a spent pool until it expires', () => {
     const r = closing(closingDocA, 48, { poolClosing: false, seed: WAITING_SEED });
     expect(fundOf(r.world).pools.shutN).toBe(0);
-    expect(r.waitingWith(48, CLOSE_GRANT)).toBeGreaterThan(0);
+    expect(r.waitingWith(41, CLOSE_GRANT)).toBeGreaterThan(0);
     // With closing on, the same document has no application on it by then.
     expect(closing(closingDocA, 48, { seed: WAITING_SEED }).waitingWith(48, CLOSE_GRANT)).toBe(0);
   });

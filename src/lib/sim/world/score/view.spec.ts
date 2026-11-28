@@ -83,6 +83,7 @@ describe('viewOf', () => {
       repaid: 0,
       lost: 0,
       lostCredit: 0,
+      lapsed: 0,
       ...(closed === undefined ? {} : { closed }),
       ...(shut === undefined ? {} : { shut })
     });
@@ -113,6 +114,16 @@ describe('viewOf', () => {
         a: null,
         b: null
       });
+    });
+
+    it('viewOf gives each pool lapsed as the rows values in order', () => {
+      const lapsedRows = rows.map((r, i) => ({
+        ...r,
+        pools: r.pools.map((p, q) => ({ ...p, lapsed: 10 * i + q }))
+      }));
+      const m = viewOf([moneyChunk(0, lapsedRows)], moneyStatics).money!;
+      expect(m.pools[0].lapsed).toEqual([0, 10, 20]);
+      expect(m.pools[1].lapsed).toEqual([1, 11, 21]);
     });
 
     it('viewOf joins waiting into waitingMoney with filledThrough + 1 entries', () => {

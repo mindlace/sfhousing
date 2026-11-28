@@ -7,6 +7,7 @@ import { lotRow } from '../columns';
 import { monthFirstDay, monthOfDay } from '../months';
 import type { PolicyFrame, PolicyTimeline } from '../policy/frame';
 import { frameIdOf } from '../policy/intern';
+import { copyAttribution } from '../policy/limits';
 import type { Statics } from '../statics';
 import { LOT_FREE, NO_DAY, type StepCtx, type World } from '../types';
 import {
@@ -280,6 +281,7 @@ function buildView(base: PolicyTimeline, rows: Shut[], asOf: Day): PolicyTimelin
         if (shut.has(g.pool)) offered[i] = 0;
       });
       out = { ...frame, id: frameIdOf(`closed|${frame.id}|${ids}`), finance: { ...fin, offered } };
+      copyAttribution(frame, out);
       cache.set(ids, out);
     }
     return out;

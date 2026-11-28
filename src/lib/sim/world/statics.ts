@@ -13,6 +13,8 @@ export interface Statics {
   rank: Uint32Array;
   projects: InFlightProject[];
   districtMaxStories: number | null;
+  /** The dataset's own Local Program column, input.parcels.localProgram (never a view's). */
+  localProgram: Uint8Array;
 }
 
 /** Builds the statics from the loaded dataset. */
@@ -22,6 +24,7 @@ export function staticsOf(input: SimInput): Statics {
     parcelId: input.parcels.id,
     rank: parcelRankOf(input.parcels.id),
     projects: input.projects,
-    districtMaxStories: input.districtMaxStories
+    districtMaxStories: input.districtMaxStories,
+    localProgram: input.parcels.localProgram
   };
 }
