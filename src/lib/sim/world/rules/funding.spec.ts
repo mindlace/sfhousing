@@ -1126,6 +1126,58 @@ describe('a state award: one stream, or none', () => {
     );
   });
 
+  it("a state award is one programme: a policy's grant on a stream's pool is never taken with the stream's own", () => {
+    // F1: every grant programme on a pool of kind state is a state award, and an application
+    // takes at most one; options are tried by pool, then programme, in index order.
+    const progs = [
+      ...PROGS,
+      grant('u-state-grant', 'u-state', 0.05),
+      grant('u-sa-grant', 'state-a', 0.07)
+    ];
+    const g = financeIndexOf({ pools: POOLS, programmes: progs, off: [], slope: 1, terms });
+    const six = [0, 1, 2, 3, 4, 5];
+    const idsOf = (set: readonly number[]) => set.map((i) => progs[i].id);
+    const a = awardSet(six, 'affordable', P0, units, () => 1e12, g)!;
+    expect(idsOf(a.set)).toEqual(['fed-grant', 'sa-grant', 'city-grant']);
+    expect(a.asks.get(g.poolOf.get('state-a')!)).toBe(projectDollars(0.1 * U, units));
+    // the price of a set holding both prices the stream's own only
+    const r = g.price('affordable', six, P0);
+    expect(r.items[1].granted).toBeCloseTo(0.1 * U, 6);
+    expect(r.items[5].granted).toBe(0);
+    // state-a short of its own grant but not of the policy's: the policy's grant alone
+    const saAsk = projectDollars(0.1 * U, units);
+    const uAsk = projectDollars(0.07 * U, units);
+    const mid = (p: number) => (POOLS[p].id === 'state-a' ? saAsk - 1 : 1e12);
+    expect(uAsk).toBeLessThan(saAsk - 1);
+    const b = awardSet(six, 'affordable', P0, units, mid, g)!;
+    expect(idsOf(b.set)).toEqual(['fed-grant', 'city-grant', 'u-sa-grant']);
+    expect(b.asks.get(g.poolOf.get('state-a')!)).toBe(uAsk);
+    expect(holdOf(six, 'affordable', P0, units, mid, g)!.get(g.poolOf.get('state-a')!)).toBe(uAsk);
+    // awardPasses agrees with awardSet, and no set holds two state programmes
+    const rng = mulberry32(0x0e5a);
+    let passes = 0;
+    let policyGrant = 0;
+    for (let n = 0; n < 400; n++) {
+      const bundle = progs.map((_, i) => (rng() < 0.75 ? i : -1)).filter((i) => i >= 0);
+      const u = 1 + Math.floor(rng() * 200);
+      const money = POOLS.map(() => {
+        const x = rng();
+        return x < 0.3 ? 0 : x < 0.6 ? Math.floor(rng() * 6e5 * u) : 1e12;
+      });
+      const avail = (p: number) => money[p];
+      const got = awardSet(bundle, 'affordable', P0, u, avail, g);
+      expect(awardPasses(bundle, 'affordable', P0, u, avail, g), `case ${n}`).toBe(got !== null);
+      if (got === null) continue;
+      passes++;
+      const state = got.set.filter((i) => g.streamPool[i] >= 0);
+      expect(state.length, `case ${n}`).toBeLessThanOrEqual(1);
+      expect(got.set.includes(1) && got.set.includes(5)).toBe(false);
+      if (state[0] === 5) policyGrant++;
+    }
+    expect(passes).toBeGreaterThan(30);
+    expect(policyGrant).toBeGreaterThan(0);
+  });
+
   it('holdOf: federal and the state award are taken; none when never awardable', () => {
     const fed = projectDollars(0.5 * U, units);
     const sa = projectDollars(0.1 * U, units);

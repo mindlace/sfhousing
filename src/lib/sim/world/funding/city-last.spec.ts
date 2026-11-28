@@ -550,6 +550,56 @@ describe.each(SCANS)('State awards in serving (%s scan)', (_name, scan) => {
   });
 });
 
+describe('A state award is one programme in serving', () => {
+  const [big] = bigSmall();
+  // A policy's grant on the dataset stream state-a's pool, beside state-a's own grant.
+  const withUserGrant = (): Finance => {
+    const f = twoStreams();
+    return { ...f, programmes: [...f.programmes, grant('u-sa-grant', 'state-a', 0.07)] };
+  };
+  const serve = (
+    scan: (ctx: StepCtx) => void,
+    money: (line: FundLine, t: PolicyTimeline) => Record<string, number>
+  ) => serveOnce(withUserGrant(), [{ lot: big, bundle: `${FULL},u-sa-grant` }], money, scan);
+  const ample = { federal: AMPLE, 'state-a': AMPLE, 'state-b': AMPLE, city: AMPLE };
+  const cases: [string, (line: FundLine, t: PolicyTimeline) => Record<string, number>][] = [
+    ['every pool ample', () => ample],
+    ['state-a empty', () => ({ ...ample, 'state-a': 0 })],
+    [
+      'state-a short of its own grant',
+      (line, t) => ({ ...ample, 'state-a': askOf(t, line, 0, 'state-a', 2) - 1, 'state-b': 0 })
+    ]
+  ];
+
+  it.each(cases)(
+    "%s: never the stream's grant with the policy's, and grouped equals direct",
+    (_name, money) => {
+      const [grouped, direct] = SCANS.map(([, scan]) => serve(scan, money));
+      for (const r of [grouped, direct]) {
+        expect(r.starts).toHaveLength(1);
+        const progs = r.starts[0].funded!.programmes;
+        expect(progs.includes('sa-grant') && progs.includes('u-sa-grant')).toBe(false);
+        expect(
+          progs.filter((id) => ['sa-grant', 'sb-grant', 'u-sa-grant'].includes(id)).length
+        ).toBeLessThanOrEqual(1);
+      }
+      // As JSON: the funded record carries no typed state the scans must share.
+      const seen = (r: typeof grouped) =>
+        JSON.stringify({ starts: r.starts.map((s) => [s.lot, s.day, s.funded]), ledger: r.ledger });
+      expect(seen(direct)).toBe(seen(grouped));
+    }
+  );
+
+  it('takes the policy grant alone when state-a cannot pay its own grant but can pay it', () => {
+    const r = serve(SCANS[0][1], (line, t) => ({
+      ...ample,
+      'state-a': askOf(t, line, 0, 'state-a', 2) - 1,
+      'state-b': 0
+    }));
+    expect(r.starts[0].funded!.programmes).toEqual(['fed-grant', 'city-grant', 'u-sa-grant']);
+  });
+});
+
 describe('City money last over months', () => {
   it('a holder that is not awarded commits nothing, and the ledger identity holds after every step', () => {
     // Federal money limited, no City money: every holder waits, nothing is committed.

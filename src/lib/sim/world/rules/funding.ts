@@ -127,10 +127,11 @@ export function isStreamPool(pool: Pool): boolean {
 /**
  * The state award pool index of each programme, by programme: an affordable grant programme on
  * a pool of kind `state`, the dataset's stream (`isStreamPool`) or one a policy adds (id `u-`);
- * -1 otherwise (sec-design-state-awards, sec-design-state-bond). An application takes at most
- * one state award, trying pools in index order: the dataset's pools come before every added pool
- * and added pools follow in the policy's order (`buildFinance`, `moneyOrder`), so the dataset's
- * streams are tried in their listed order, then a policy's added state pools. A market programme
+ * -1 otherwise (sec-design-state-awards, sec-design-state-bond). Each such programme is a state
+ * award of its own, and an application takes at most one, trying them by pool index, then by
+ * programme index (`stateAwardBefore`): the dataset's pools and programmes come before every
+ * added one, and added ones follow in the policy's order (`buildFinance`, `moneyOrder`), so the
+ * dataset's streams are tried in their listed order, then a policy's grants. A market programme
  * is never a state award: only an affordable application takes one.
  */
 export function streamPoolsOf(
@@ -149,19 +150,22 @@ export function streamPoolsOf(
   });
 }
 
+/** Whether state award programme `a` is tried before `b`: by pool index, then programme index. */
+function stateAwardBefore(streamPool: Int32Array, a: number, b: number): boolean {
+  return streamPool[a] < streamPool[b] || (streamPool[a] === streamPool[b] && a < b);
+}
+
 /**
- * The programmes of `items` (indices into `programmes`) left when only the first state stream
- * among them is kept (sec-design-state-awards): a stream programme whose pool is not the least
- * stream pool index among `items` is left out. The page's preview prices this, an application
- * served with every pool full.
+ * The programmes of `items` (indices into `programmes`) left when only the first state award
+ * among them is kept (sec-design-state-awards: one programme's award): every other state award
+ * programme is left out. The page's preview prices this, an application served with every pool
+ * full.
  */
 export function firstStreamOnly(streamPool: Int32Array, items: readonly number[]): number[] {
   let first = -1;
-  for (const g of items) {
-    const q = streamPool[g];
-    if (q >= 0 && (first < 0 || q < first)) first = q;
-  }
-  return items.filter((g) => streamPool[g] < 0 || streamPool[g] === first);
+  for (const g of items)
+    if (streamPool[g] >= 0 && (first < 0 || stateAwardBefore(streamPool, g, first))) first = g;
+  return items.filter((g) => streamPool[g] < 0 || g === first);
 }
 
 /** Whether a kept set of coverage `coverage` is awarded: full coverage when affordable (P2). */
@@ -443,44 +447,47 @@ export function leaveOut(
   return { set, rounds, waits: false };
 }
 
-/** The state stream options of an affordable bundle (`streamOptionsOf`). */
+/** The state award options of an affordable bundle (`streamOptionsOf`). */
 interface StreamOptions {
-  /** The stream pools among the bundle's programmes, in listed (pool) order. */
+  /** The state award programmes among the bundle's, in the order they are tried. */
+  progs: number[];
+  /** By `progs` entry: that programme's pool. */
   pools: number[];
-  /** By `pools` entry: the bundle without the other streams' programmes. */
+  /** By `progs` entry: the bundle without the other state award programmes. */
   sets: number[][];
-  /** The bundle without any stream's programmes. */
+  /** The bundle without any state award programme. */
   none: number[];
 }
 
 /** Each finance index's stream options of a bundle array (bundles never mutate); null: none. */
 const streamOptions = new WeakMap<FinanceIndex, WeakMap<readonly number[], StreamOptions | null>>();
 
-/** The stream options of affordable `bundle`: null when it holds no stream's programme. */
+/**
+ * The state award options of affordable `bundle`: one per state award programme in it (each is
+ * an award of its own, F1), tried by pool index, then programme index; null when it holds none.
+ */
 function streamOptionsOf(f: FinanceIndex, bundle: readonly number[]): StreamOptions | null {
   let byBundle = streamOptions.get(f);
   if (byBundle === undefined) streamOptions.set(f, (byBundle = new WeakMap()));
   const hit = byBundle.get(bundle);
   if (hit !== undefined) return hit;
-  const pools: number[] = [];
-  for (const g of bundle) {
-    const q = f.streamPool[g];
-    if (q >= 0 && !pools.includes(q)) pools.push(q);
-  }
-  pools.sort((a, b) => a - b);
+  const sp = f.streamPool;
+  const progs: number[] = [];
+  for (const g of bundle) if (sp[g] >= 0 && !progs.includes(g)) progs.push(g);
+  progs.sort((a, b) => sp[a] - sp[b] || a - b);
   let out: StreamOptions | null = null;
-  if (pools.length > 0) {
+  if (progs.length > 0) {
     // Stable arrays: the price memo and `subsetOf` key on the array itself.
-    const keep = (q: number): number[] => {
+    const keep = (only: number): number[] => {
       let mask = 0;
       bundle.forEach((g, i) => {
-        if (f.streamPool[g] < 0 || f.streamPool[g] === q) mask |= 1 << i;
+        if (sp[g] < 0 || g === only) mask |= 1 << i;
       });
       return bundle.length <= 30
         ? subsetOf(bundle, mask)
-        : bundle.filter((g) => f.streamPool[g] < 0 || f.streamPool[g] === q);
+        : bundle.filter((g) => sp[g] < 0 || g === only);
     };
-    out = { pools, sets: pools.map(keep), none: keep(-1) };
+    out = { progs, pools: progs.map((g) => sp[g]), sets: progs.map(keep), none: keep(-1) };
   }
   byBundle.set(bundle, out);
   return out;
@@ -510,11 +517,12 @@ function poolAsk(
 }
 
 /**
- * The state award of an application (sec-design-state-awards): at most one, whole, from the first
- * state stream's pool, in listed order, that can pay that stream's award for all its homes. The
- * set is `bundle` without the other streams' programmes, or without any when no stream's pool
- * can pay (the City tier's gap is then larger by it). `pool` is the stream's pool, -1 for none. A
- * market bundle, or one with no stream, is `bundle` itself.
+ * The state award of an application (sec-design-state-awards): at most one programme's, whole:
+ * the first state award programme, by pool index then programme index (the dataset's streams in
+ * listed order, then a policy's grants), whose pool can pay its award for all the homes. The set
+ * is `bundle` without the other state award programmes, or without any when no pool can pay
+ * (the City tier's gap is then larger by it). `pool` is the award's pool, -1 for none. A market
+ * bundle, or one with no state award programme, is `bundle` itself.
  */
 export function chooseStream(
   bundle: readonly number[],
@@ -527,7 +535,7 @@ export function chooseStream(
   if (kind !== 'affordable') return { set: bundle, pool: -1 };
   const o = streamOptionsOf(f, bundle);
   if (o === null) return { set: bundle, pool: -1 };
-  for (let k = 0; k < o.pools.length; k++) {
+  for (let k = 0; k < o.progs.length; k++) {
     const q = o.pools[k];
     if (avail(q) >= poolAsk(f, kind, o.sets[k], proto, units, q))
       return { set: o.sets[k], pool: q };
