@@ -133,11 +133,15 @@ export function auditProjectsOf(
           : statics.projects[src].id;
     const construction = day(row, CONSTRUCTION);
     const existing = construction !== null && construction <= asOf ? 0 : p.existing[row];
-    const stories = p.stories[row];
+    // The row's size as last revised (revisions come only before construction), as the engine's
+    // series counts it at completion; the start's size without a revision.
+    const rev = p.revLast[row];
+    const units = rev >= 0 ? p.revUnits[rev] : p.units[row];
+    const stories = rev >= 0 ? p.revStories[rev] : p.stories[row];
     out.push({
       id,
       first,
-      homes: p.units[row] - existing,
+      homes: units - existing,
       existing,
       stories: Number.isNaN(stories) ? null : stories,
       type: p.btype[row] === NO_BTYPE ? null : BUILDING_TYPES[p.btype[row]],
