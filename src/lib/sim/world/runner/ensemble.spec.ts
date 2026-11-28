@@ -57,13 +57,16 @@ const CLOSE_DOLLARS = 3_000_000;
 
 /**
  * The default document plus one `fund` policy adding CLOSE_POOL, one arrival, and CLOSE_GRANT,
- * with every baseline pool scaled to 0: CLOSE_POOL is then the only pool that can pay, so its
- * applications wait on it and it closes (rule 16 as amended awards on whatever pool can pay).
+ * with every baseline pool but the required federal and state grants scaled to 0: CLOSE_POOL is
+ * then the only pool that can complete the cover, so its applications wait on it and it closes (rule 16 as amended awards on whatever pool can pay).
  */
 function closingPlan(): PolicyTimeline {
   const doc: SimPolicy4 = structuredClone(DEFAULT_POLICY4);
   const asOf = ctx.input.asOf;
-  const pools = timeline.frameAt(1).finance!.pools.map((p) => p.id);
+  const pools = timeline
+    .frameAt(1)
+    .finance!.pools.filter((p) => p.kind !== 'federal' && p.kind !== 'state')
+    .map((p) => p.id);
   doc.kinds.money.push({
     id: 'baseline-off',
     label: 'baseline off',
