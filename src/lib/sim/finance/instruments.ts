@@ -32,31 +32,6 @@ export const CITY_GAP_CEILING: Sourced<Dollars> = deepFreeze({
   }
 });
 
-/**
- * Months of waiting after which an application loses its place in the line and applies again
- * (money-limited spec, sec-design-p4). Tier 2, an inference labelled so.
- */
-export const WAIT_EXPIRY_MONTHS: Sourced<number> = deepFreeze({
-  value: 24,
-  provenance: {
-    tier: 2,
-    label:
-      "Inference: the State's 24 months for an awarded project to secure all its permanent " +
-      "financing, read as the time after which a project's place in the line lapses",
-    sources: [
-      {
-        label: 'HCD, Disencumbrance Policy, Administrative Notice 2022-02',
-        url: 'https://www.hcd.ca.gov/docs/grants-and-funding/Disencumberance-Policy-Final.pdf'
-      }
-    ],
-    method:
-      'Administrative Notice 2022-02: an awarded project has 24 months to secure all its ' +
-      'permanent financing; the discretionary 6-month extension left out. The source covers ' +
-      "awarded funds; the model reads it for the line's order, as the time after which a " +
-      "project's place in the line lapses."
-  }
-});
-
 /** A project is certain when its coverage reaches 1, to within floating-point noise. */
 export function isCertain(coverage: number): boolean {
   return coverage >= 1 - CERTAIN_TOLERANCE;

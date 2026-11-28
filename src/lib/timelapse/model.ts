@@ -1114,11 +1114,12 @@ function checkBaselineFunding(v: unknown): void {
     }
   });
   const prov = array(b.provenance, `${path}.provenance`);
-  if (prov.length !== pools.length + 1) {
+  // one per pool, then the programmes' tiers and minHomes, then optionally the state group's
+  if (prov.length !== pools.length + 1 && prov.length !== pools.length + 2) {
     fail(
       `${path}.provenance`,
-      `expected ${pools.length + 1} entries (one per pool, then the programmes' tiers and ` +
-        `minHomes), got ${prov.length}`
+      `expected ${pools.length + 1} or ${pools.length + 2} entries (one per pool, then the ` +
+        `programmes' tiers and minHomes, then optionally the state group's), got ${prov.length}`
     );
   }
   prov.forEach((p, i) => checkProvenance(p, `${path}.provenance[${i}]`));
@@ -1447,8 +1448,26 @@ function checkBonus(v: unknown): void {
   // only present: a tier-1 law citation has no n or window, so the full provenance check would fail
   const provenance = record(b.provenance, `${path}.provenance`);
   record(provenance.storyRoom, `${path}.provenance.storyRoom`);
+  record(provenance.nearTransit, `${path}.provenance.nearTransit`);
   if (typeof b.localProgramStacks !== 'boolean') {
     fail(`${path}.localProgramStacks`, 'expected a boolean');
+  }
+  checkNearTransit(b, `${path}.nearTransit`);
+}
+
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+/** B1: present, and null or a positive whole number of added stories with a base64 lot set. */
+function checkNearTransit(b: Record<string, unknown>, path: string): void {
+  if (!('nearTransit' in b)) fail(path, 'expected null or a near-transit rule');
+  if (b.nearTransit === null) return;
+  const n = record(b.nearTransit, path);
+  const stories = finite(n.addedStories, `${path}.addedStories`);
+  if (!Number.isInteger(stories) || stories < 1) {
+    fail(`${path}.addedStories`, `expected a positive whole number, got ${stories}`);
+  }
+  if (typeof n.lots !== 'string' || !BASE64.test(n.lots)) {
+    fail(`${path}.lots`, 'expected a base64 bit set');
   }
 }
 

@@ -386,6 +386,27 @@ describe('lapse days', () => {
     expect(new Set(lapsesOver(doc, plain).map(([, id]) => id))).toEqual(new Set(['federal']));
   });
 
+  it('gives no lapse days to a state pool a policy adds, beside two dataset streams that lapse', () => {
+    // sec-design-state-bond: as a pool a policy adds, the second state bond never lapses.
+    const fin = lapsing();
+    const state = fin.pools.find((p) => p.id === 'state')!;
+    state.inflows = [{ kind: 'yearly', from: AS_OF + 3, to: null, dollarsPerYear: 9 }];
+    state.lapse = 'yearly';
+    fin.pools.push({ ...structuredClone(state), id: 'state-b', label: 'state-b' });
+    const added: Pool = {
+      ...pool('u-state-bond-next-1', [
+        { kind: 'yearly', from: AS_OF + 10, to: AS_OF + 2000, dollarsPerYear: 9 }
+      ]),
+      kind: 'state',
+      lapse: 'yearly'
+    };
+    const doc = miniDoc(fund('f', added, [prog('u-state-bond-next-1', added.id)]));
+    const got = lapsesOver(doc, fin);
+    expect([...new Set(got.map(([, id]) => id))].sort()).toEqual(['federal', 'state', 'state-b']);
+    const rs = track(doc, N, fin);
+    expect(rs.some(({ frame }) => frame.pools.some((p) => p.id === added.id))).toBe(true);
+  });
+
   it('leaves the lapse days out of the frame key', () => {
     const m = monthOfAnniversary();
     const a = track(EMPTY_DOC, m, lapsing());

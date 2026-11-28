@@ -19,6 +19,7 @@ import {
   inLimitHeightRatio,
   main,
   openWorlds,
+  RECORD_MONTHS,
   recordExit,
   simProjectsOf,
   simStats,
@@ -1024,7 +1025,7 @@ describe('simProjectsOf', () => {
       const existing = input.parcels.existingUnits[lot];
       if (input.parcels.envelopeStories[lot] <= 5) continue;
       if (lp !== undefined && input.parcels.localProgram[lot] !== lp) continue;
-      const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices);
+      const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices, null);
       if (env !== null) return lot;
     }
     throw new Error('no mini lot opens a bonus at 5 stories');
@@ -1068,6 +1069,64 @@ describe('simProjectsOf', () => {
     }
     expect(counted.closed).toBeGreaterThan(0);
     expect(counted.open).toBeGreaterThan(0);
+  });
+
+  it('an affordable start on a near-transit lot whose ordinary envelope is null has room', () => {
+    // story room 0: the ordinary envelope reaches only the limit (null), the near-transit one 3 more
+    const lots = input.parcels.count;
+    const all = Array.from({ length: lots }, (_, i) => i);
+    const near = bonusModel({
+      takeUp: 0,
+      localProgramStacks: true,
+      storyRoom: 0,
+      nearTransit: { addedStories: 3, rows: all, count: lots }
+    });
+    const off = bonusModel({ takeUp: 0, localProgramStacks: true, storyRoom: 0 });
+    const pre = precomputeOf(input);
+    const prices = priceStepOf(pre.choice, pre.choiceStep);
+    let opened = 0;
+    for (const seed of SEEDS.slice(0, 4)) {
+      const inp = withBonus(input, near);
+      const statics = staticsOf(inp);
+      const timeline = oneFrame(frameOf(inp));
+      const w = runWorld(statics, timeline, seed, horizonMonth(inp.asOf));
+      const p = w.projects;
+      const read: number[] = [];
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || !Number.isFinite(p.stories[r])) continue;
+        p.kind[r] = 1;
+        read.push(r);
+      }
+      const sims = simProjectsOf(w, inp.parcels, timeline, statics);
+      const offInp = withBonus(input, off);
+      const offTimeline = oneFrame(frameOf(offInp));
+      const offSims = simProjectsOf(w, offInp.parcels, offTimeline, staticsOf(offInp));
+      expect(sims).toHaveLength(read.length);
+      read.forEach((r, k) => {
+        const lot = p.src[r];
+        const envelopeOf = (added: number | null) =>
+          bonusEnvelope(
+            t,
+            lot,
+            sims[k].limit,
+            capFrom(input.parcels.fzpCap[lot]),
+            p.existing[r],
+            near.room.affordable,
+            near.storyRoom,
+            prices,
+            added
+          );
+        const nearEnv = envelopeOf(3);
+        expect(sims[k].affordable).toBe(true);
+        expect(sims[k].bonusRoom).toBe(nearEnv !== null);
+        expect(offSims[k].bonusRoom).toBe(envelopeOf(null) !== null);
+        if (envelopeOf(null) === null && nearEnv !== null) {
+          expect(offSims[k].bonusRoom).toBe(false);
+          opened++;
+        }
+      });
+    }
+    expect(opened).toBeGreaterThan(0);
   });
 
   it("gives a bonus start its lot's limit and a start without the bonus its env", () => {
@@ -1245,9 +1304,10 @@ describe('main funding lines', () => {
         out: () => {},
         err: () => {}
       });
-      const run = funding.runs[0] as { rows: unknown[]; months: unknown[] };
+      const run = funding.runs[0] as { rows: unknown[]; months: unknown[]; ledger?: unknown[] };
       expect(run.rows.length).toBeGreaterThan(0);
       expect(run.months.length).toBeGreaterThan(0);
+      expect(Array.isArray(run.ledger)).toBe(true);
     },
     RUN_MS
   );
@@ -1302,6 +1362,19 @@ describe('the world builders with no option', () => {
       expect(d.datasetVersion).toBe(w.datasetVersion);
       expect(d.asOf).toBe(w.asOf);
       expect(d.run(DEFAULT_POLICY4, { series: true }).rows).toEqual(r.rows);
+    },
+    FILL_HOOK_MS
+  );
+});
+
+describe("the world builders' ledger", () => {
+  it(
+    'a run asked for its ledger carries commit events; one not asked carries none',
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      const asked = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, ledger: true });
+      expect(asked.ledger?.some((e) => e.kind === 'commit' && e.dollars > 0)).toBe(true);
+      expect(w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS }).ledger).toBeUndefined();
     },
     FILL_HOOK_MS
   );

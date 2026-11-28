@@ -23,10 +23,17 @@ import {
 export interface BonusEnvelope {
   /**
    * The bonus story limit: `round(limitStories × (1 + storyRoom))`, with the story room of the
-   * prototype the base's option prices as, never above the lot's last option's stories.
+   * prototype the base's option prices as; with `addedStories`, the larger of that and
+   * `limitStories + addedStories`. Never above the lot's physical maximum (its last option's
+   * stories).
    */
   stories: number;
-  /** `round(base × (1 + room))`, with the room of the prototype the base's option prices as. */
+  /**
+   * `round(base × (1 + room))`, with the room of the prototype the base's option prices as; with
+   * `addedStories`, the larger of that and the most homes any option above the limit and at or
+   * below the envelope's stories holds, so the near-transit rule never allows fewer homes than the
+   * ordinary bonus.
+   */
   cap: number;
   /** The most homes an in-limit option holds after the cap. */
   base: number;
@@ -52,10 +59,13 @@ export function priceStepOf(ctx: ChoiceCtx, step: number): PriceStep {
 
 /**
  * The bonus envelope of `lot` under story limit `limitStories` and cap `cap` against `existing`
- * homes, its room and story room those of the prototype the base's option prices as. Null when
- * no in-limit option gains a home over the existing ones, and when no option above the limit and
- * at or below the envelope's stories holds, after the envelope's cap, more homes than the
- * existing ones.
+ * homes, its room and story room those of the prototype the base's option prices as.
+ * `addedStories` is the near-transit rule's added stories for an affordable-cohort bonus on a lot
+ * in the rule's set, else null: given it, the stories are the larger of the story room's and
+ * `limitStories + addedStories`, and the cap is the larger of the ordinary one and the most homes
+ * any option above the limit within those stories holds. Null when no in-limit option gains a
+ * home over the existing ones, and when no option above the limit and at or below the envelope's
+ * stories holds, after the envelope's cap, more homes than the existing ones.
  */
 export function bonusEnvelope(
   t: OptionTable,
@@ -65,7 +75,8 @@ export function bonusEnvelope(
   existing: number,
   room: Record<PrototypeId, number>,
   storyRoom: Record<PrototypeId, number>,
-  prices: PriceStep
+  prices: PriceStep,
+  addedStories: number | null
 ): BonusEnvelope | null {
   const from = t.offset[lot];
   const end = t.offset[lot + 1];
@@ -80,9 +91,16 @@ export function bonusEnvelope(
     homes: t.homes[j]
   };
   const proto = roomPrototype(own, prices);
-  const envelopeCap = Math.round(base * (1 + room[proto]));
-  const stories = Math.min(Math.round(limitStories * (1 + storyRoom[proto])), t.stories[end - 1]);
+  const roomStories = Math.round(limitStories * (1 + storyRoom[proto]));
+  const stories = Math.min(
+    addedStories === null ? roomStories : Math.max(roomStories, limitStories + addedStories),
+    t.stories[end - 1]
+  );
   const upTo = from + allowedCount(t, lot, stories);
+  let envelopeCap = Math.round(base * (1 + room[proto]));
+  if (addedStories !== null) {
+    for (let k = from + allowed; k < upTo; k++) envelopeCap = Math.max(envelopeCap, t.homes[k]);
+  }
   let opens = false;
   for (let k = from + allowed; k < upTo; k++) {
     if (capHomes(t.homes[k], envelopeCap, existing) > existing) {
@@ -108,8 +126,9 @@ let rlv = new Float64Array(64);
 /**
  * Cumulative probabilities of all the lot's options into out[0..n), n its option count: the options
  * at or below limitStories 0; those above it and at or below env.stories by `rule` with homes after
- * env.cap; those above env.stories add nothing (1, as the tail). False, row 0, when none above the
- * limit and within env.stories gains a home over `existing`.
+ * env.cap; those above env.stories add nothing (1, as the tail). Only options holding more homes
+ * than `over` (default `existing`) count. False, row 0, when none above the limit and within
+ * env.stories holds more than `over`.
  */
 export function bonusRow(
   ctx: ChoiceCtx,
@@ -119,7 +138,8 @@ export function bonusRow(
   env: BonusEnvelope,
   existing: number,
   rule: ChoiceRule,
-  out: Float32Array
+  out: Float32Array,
+  over = existing
 ): boolean {
   const t = ctx.t;
   const from = t.offset[lot];
@@ -129,7 +149,7 @@ export function bonusRow(
   out.fill(0, 0, n);
   if (rule === 'most-homes') {
     let best = -1;
-    let most = existing;
+    let most = over;
     for (let k = allowed; k < upTo; k++) {
       const h = capHomes(t.homes[from + k], env.cap, existing);
       if (h > most) {
@@ -148,7 +168,7 @@ export function bonusRow(
   for (let k = allowed; k < upTo; k++) {
     const j = from + k;
     const h = capHomes(t.homes[j], env.cap, existing);
-    if (h <= existing) {
+    if (h <= over) {
       rlv[k] = NaN;
       continue;
     }
@@ -183,7 +203,12 @@ export interface BonusPick {
 
 let row = new Float32Array(64);
 
-/** The envelope, the take-up test on uBonus, then bonusRow picked by uSize; null at any no. */
+/**
+ * The envelope (given `addedStories`, the near-transit one), the take-up test on uBonus, then
+ * bonusRow picked by uSize; null at any no. A near-transit pick is taken only for more homes: its
+ * candidates hold more than `within`, the in-limit option the same uSize draw picks (its index in
+ * the lot's row, homes after `cap`), so with none it is null and the start is that in-limit size.
+ */
 export function pickBonus(
   ctx: ChoiceCtx,
   step: number,
@@ -195,7 +220,9 @@ export function pickBonus(
   cohort: BonusCohort,
   rule: ChoiceRule,
   uSize: number,
-  uBonus: number
+  uBonus: number,
+  addedStories: number | null = null,
+  within = -1
 ): BonusPick | null {
   const t = ctx.t;
   const envelope = bonusEnvelope(
@@ -206,12 +233,19 @@ export function pickBonus(
     existing,
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(ctx, step)
+    priceStepOf(ctx, step),
+    addedStories
   );
   if (!envelope || !takesBonus(m, cohort, envelope.base, uBonus)) return null;
   const n = t.offset[lot + 1] - t.offset[lot];
   if (row.length < n) row = new Float32Array(n);
-  if (!bonusRow(ctx, step, lot, limitStories, envelope, existing, rule, row)) return null;
+  let over = existing;
+  if (addedStories !== null) {
+    if (within < 0)
+      throw new Error(`pickBonus: lot ${lot}'s near-transit pick has no in-limit size`);
+    over = Math.max(existing, capHomes(t.homes[t.offset[lot] + within], cap, existing));
+  }
+  if (!bonusRow(ctx, step, lot, limitStories, envelope, existing, rule, row, over)) return null;
   const f = pickOption(row, n, uSize);
   if (f < 0) return null;
   const j = t.offset[lot] + f;

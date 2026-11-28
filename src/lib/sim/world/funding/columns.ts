@@ -71,8 +71,6 @@ export interface FundLine extends LineColumns {
   waitHomes: Int32Array;
   /** The last model month recorded in `waitHomes`; 0 before any. */
   waitThrough: number;
-  /** Applications expired so far (`expireRows`). */
-  expiries: number;
 }
 
 export interface FundPools extends PoolColumns {
@@ -196,8 +194,7 @@ function emptyLine(): FundLine {
     shadowExisting: new Int32Array(0),
     shadowMonth: new Int32Array(0),
     waitHomes: new Int32Array(1),
-    waitThrough: 0,
-    expiries: 0
+    waitThrough: 0
   };
 }
 

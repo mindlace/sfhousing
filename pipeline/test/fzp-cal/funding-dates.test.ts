@@ -147,12 +147,12 @@ describe('funding dates report', () => {
 });
 
 describe('funding dates bounds and hooks', () => {
-  it('boundsOf lists City, state, federal', () => {
+  it('boundsOf lists City, each state stream, federal', () => {
     const p = 'pipeline/enrichment/funding.json';
     const file = parseFundingFile(JSON.parse(readFileSync(p, 'utf8')), p);
     expect(Object.keys(boundsOf(file))).toEqual([
       ...file.city.sources.map((s) => s.id),
-      file.state.id,
+      ...file.state.streams.map((s) => s.id),
       file.federal.id
     ]);
   });
@@ -242,12 +242,18 @@ describe('the live entries on the mini fixture', () => {
   });
 
   it("states State Proposition 1's record", () => {
+    expect(STATE_PROP_1_RECORD.passed).toBe(true);
     expect(STATE_PROP_1_RECORD.certified).toBe(false);
-    expect(STATE_PROP_1_RECORD.passed).toBeNull();
-    expect(STATE_PROP_1_RECORD.cite).toBeNull();
+    const cite = STATE_PROP_1_RECORD.cite;
+    expect(cite?.url).toBe('https://electionresults.sos.ca.gov/returns/ballot-measures');
+    expect(cite?.retrieved).toBe('2026-11-28');
+    expect(cite?.page).toBe('Proposition 1');
+    expect(cite?.label).toContain('Secretary of State');
+    expect(cite?.label).toContain('27 November 2026');
     const lines = fundingDatesLines(view());
     expect(lines).toContain(
-      '- State Proposition 1 (2026): statewide result not read; not modelled'
+      '- State Proposition 1 (2026): in force, modelled as state-prop-1-2026 (latest count, ' +
+        `not yet certified; ${cite?.label}, ${cite?.page})`
     );
     const at = (s: string) => lines.findIndex((l) => l.startsWith(s));
     expect(at('- State Proposition 1')).toBe(at('- Proposition C') + 1);
@@ -258,7 +264,7 @@ describe('the live entries on the mini fixture', () => {
     expect(
       fundingDatesLines(view({ stateProp1: { passed: true, certified: true, cite } }))
     ).toContain(
-      "- State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published (SOS result, Prop 1)"
+      '- State Proposition 1 (2026): in force, modelled as state-prop-1-2026 (certified; SOS result, Prop 1)'
     );
     expect(
       fundingDatesLines(view({ stateProp1: { passed: false, certified: true, cite } }))
@@ -360,6 +366,13 @@ describe("Proposition C's increase on the live data", () => {
   });
 });
 
+/** From the newline before `"state": {` to its matching close brace: the state group's value. */
+function stateSpan(text: string): [number, number] {
+  const start = text.indexOf('\n  "state": {');
+  if (start < 0) throw new Error('no state group');
+  return [start, closeOf(text, text.indexOf('{', start))];
+}
+
 /** The index just past the brace that closes the one at `open`, skipping strings. */
 function closeOf(text: string, open: number): number {
   let depth = 0;
@@ -411,12 +424,13 @@ const HTF_END_CLAUSE = {
 
 /**
  * SHA-256 of funding.json at the Task 4 commit (ffe8a455) with each corrected source's bound
- * span and the HTF note's end clause (`HTF_END_CLAUSE.before`) cut, last to first; the new source
+ * span, the HTF note's end clause (`HTF_END_CLAUSE.before`) and the state value (`stateSpan`,
+ * rewritten as a group of streams by the state-streams unit) cut, last to first; the new source
  * was absent there. Recompute: `git show ffe8a455:pipeline/enrichment/funding.json`, cut those
- * spans with boundSpan and clauseSpan, then `shasum -a 256` the rest.
+ * spans with boundSpan, clauseSpan and stateSpan, then `shasum -a 256` the rest.
  */
 const FUNDING_JSON_UNBOUND_SHA256 =
-  'f3125aac3124138b9f56d01672837f90fa482e63ebe7627df292e5ee49ba877d';
+  'ae41b27d678f303290e8ad85a8f4a604359bacc34a7520b635bd73ca21f842a9';
 
 describe('the corrected bounds on the live data', () => {
   const LIVE = 'pipeline/enrichment/funding.json';
@@ -451,7 +465,8 @@ describe('the corrected bounds on the live data', () => {
     const spans = [
       ...CORRECTED_BOUNDS.map((c) => boundSpan(t, c.id)),
       clauseSpan(t, 'city-housing-trust-fund', HTF_END_CLAUSE.after),
-      sourceSpan(t, 'city-housing-trust-fund-2026')
+      sourceSpan(t, 'city-housing-trust-fund-2026'),
+      stateSpan(t)
     ].sort((a, b) => b[0] - a[0]);
     const cut = spans.reduce((s, [from, to]) => s.slice(0, from) + s.slice(to), t);
     expect(createHash('sha256').update(cut).digest('hex')).toBe(FUNDING_JSON_UNBOUND_SHA256);

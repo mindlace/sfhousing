@@ -409,7 +409,18 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(inflows('city-redevelopment')).toEqual([]);
     expect(inflows('city-ocoh')).toEqual([yearly(1_200_000)]);
     expect(inflows('city-general-fund')).toEqual([yearly(600_000)]);
-    expect(inflows('state')).toEqual([yearly(2_959_750)]);
+    expect(inflows('state-ahsc')).toEqual([yearly(3_000_000)]);
+    const run = (iso: string, dollarsPerYear: number) => ({
+      kind: 'yearly',
+      from: d(iso),
+      to: d(iso),
+      dollarsPerYear
+    });
+    expect(inflows('state-prop-1-2026')).toEqual([
+      run('2028-07-01', 5_000_000),
+      run('2029-07-01', 5_000_000),
+      run('2030-07-01', 0)
+    ]);
     expect(inflows('federal-tax-credits')).toEqual([yearly(11_077_700)]);
   });
 
@@ -445,7 +456,8 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(twelve).toContain('minHomes');
     expect(twelve).toContain('fallback');
     expect(twelve).toContain('| 1, federal | baseline-federal-tax-credits |');
-    expect(twelve).toContain('| 2, state | baseline-state |');
+    expect(twelve).toContain('| 2, state | baseline-state-ahsc |');
+    expect(twelve).toContain('| 2, state | baseline-state-prop-1-2026 |');
     expect(twelve).toContain('| 3, City | baseline-city-debt |');
     expect(twelve).toContain('spent');
     expect(twelve).toContain('no end');
