@@ -1,13 +1,121 @@
 import { describe, expect, it } from 'vitest';
+import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
+import { dayOf, isoOf } from '$lib/sim/world/dates';
+import { monthOfDay } from '$lib/sim/world/months';
+import { fundingPresets, presetStartMonth } from './funding-presets';
 import { ELECTION_DAYS, EARLIEST } from './funding-sources';
+import { fundingCalibration } from './test/funding';
 
-describe('earliest starts', () => {
-  it('ELECTION_DAYS lists no day yet, at tier 4 labelled invented', () => {
-    expect(ELECTION_DAYS.value).toEqual([]);
-    expect(ELECTION_DAYS.provenance).toMatchObject({
-      tier: 4,
-      label: 'Election days: none listed yet (invented)'
-    });
-    expect(EARLIEST).toEqual({});
+const ASOF = dayOf(2026, 11, 27);
+const preset = (id: string) => fundingPresets(fundingCalibration()).find((p) => p.id === id)!;
+const startOf = (id: string) => presetStartMonth(preset(id), ASOF, WINDOW_MONTHS);
+
+const GOB_SUMMARY =
+  'https://media.api.sf.gov/documents/08c._GOB_Project_Summary_2027_September_2026.pdf';
+const MFC_PLAN = 'https://lafco.archive.sf.gov/sites/default/files/rwg051823_MFC-Final.pdf';
+
+describe('EARLIEST', () => {
+  it('holds the six presets with their events', () => {
+    expect(Object.keys(EARLIEST).sort()).toEqual([
+      'federal-support',
+      'general-revenue',
+      'housing-bond',
+      'public-bank',
+      'revolving-fund',
+      'state-double'
+    ]);
+    expect(EARLIEST['housing-bond'].after).toBe('election');
+    expect(EARLIEST['general-revenue']).toMatchObject({ after: 'city-budget', lagMonths: 0 });
+    expect(EARLIEST['revolving-fund']).toMatchObject({ after: 'city-budget', lagMonths: 0 });
+    expect(EARLIEST['federal-support']).toMatchObject({ after: 'federal-year', lagMonths: 0 });
+    expect(EARLIEST['state-double']).toMatchObject({ after: 'state-budget', lagMonths: 0 });
+    expect(EARLIEST['public-bank'].after).toBe('city-budget');
+  });
+  it('every lag is a whole number of months with a sourced or invented provenance', () => {
+    for (const e of Object.values(EARLIEST)) {
+      expect(Number.isInteger(e.lagMonths) && e.lagMonths >= 0).toBe(true);
+      if (e.provenance.tier === 4) expect(e.provenance.label).toMatch(/\(invented\)$/);
+      else expect(e.provenance.sources.length).toBeGreaterThan(0);
+    }
+  });
+  it('folds the invented six-month rule into each entry: tier 4, both named', () => {
+    for (const e of Object.values(EARLIEST)) {
+      expect(e.provenance.tier).toBe(4);
+      expect(e.provenance.label).toMatch(/six months/);
+      expect(e.provenance.label).toMatch(/\(invented\)$/);
+    }
+  });
+  it('each lag is the one its source gives', () => {
+    // The fold makes every entry tier 4, so the spec's fallbacks (12 and 36) are told apart
+    // from a sourced lag by the lag's source, not by the entry's tier.
+    expect(EARLIEST['housing-bond'].lagMonths).toBe(11);
+    expect(EARLIEST['housing-bond'].provenance.sources.map((s) => s.url)).toContain(GOB_SUMMARY);
+    expect(EARLIEST['public-bank'].lagMonths).toBe(2);
+    expect(EARLIEST['public-bank'].provenance.sources.map((s) => s.url)).toContain(MFC_PLAN);
+  });
+});
+
+describe('ELECTION_DAYS', () => {
+  it('is ascending, 2026 through 2040, cited', () => {
+    const d = ELECTION_DAYS.value;
+    expect(d.length).toBeGreaterThan(0);
+    for (let i = 1; i < d.length; i++) expect(d[i]).toBeGreaterThan(d[i - 1]);
+    expect(d[0]).toBeGreaterThanOrEqual(dayOf(2026, 1, 1));
+    expect(d.at(-1)!).toBeLessThanOrEqual(dayOf(2040, 12, 31));
+    expect(d.some((x) => x >= dayOf(2040, 1, 1))).toBe(true);
+    expect(ELECTION_DAYS.provenance.sources.some((s) => s.url.includes('lawCode=ELEC'))).toBe(true);
+  });
+  it('holds a November general election in each even year', () => {
+    for (let y = 2026; y <= 2040; y += 2)
+      expect(ELECTION_DAYS.value.some((x) => isoOf(x).startsWith(`${y}-11-`))).toBe(true);
+  });
+  it('holds the days the Elections Code sets, 2026 through 2040', () => {
+    expect(ELECTION_DAYS.value.map(isoOf)).toEqual([
+      '2026-06-02',
+      '2026-11-03',
+      '2028-03-07',
+      '2028-11-07',
+      '2030-06-04',
+      '2030-11-05',
+      '2032-03-02',
+      '2032-11-02',
+      '2034-06-06',
+      '2034-11-07',
+      '2036-03-04',
+      '2036-11-04',
+      '2038-06-08',
+      '2038-11-02',
+      '2040-03-06',
+      '2040-11-06'
+    ]);
+  });
+});
+
+describe('shipped start months from 2026-11-27', () => {
+  it('general revenue starts in the month holding 2027-07-01', () => {
+    expect(startOf('general-revenue')).toBe(monthOfDay(ASOF, dayOf(2027, 7, 1)));
+    expect(startOf('general-revenue')).toBe(8);
+    expect(startOf('revolving-fund')).toBe(8);
+    expect(startOf('state-double')).toBe(8);
+  });
+  it('federal support starts in the month holding 2027-10-01', () => {
+    expect(startOf('federal-support')).toBe(monthOfDay(ASOF, dayOf(2027, 10, 1)));
+    expect(startOf('federal-support')).toBe(11);
+  });
+  it('the housing bond starts in the month holding its election day plus its lag', () => {
+    const election = ELECTION_DAYS.value.find((d) => d >= dayOf(2027, 5, 27))!;
+    // The first statewide election day the code sets on or after 2027-05-27: the March 2028
+    // consolidated presidential primary (Elections Code sections 1001(b), 1201, 1202).
+    expect(isoOf(election)).toBe('2028-03-07');
+    const lag = EARLIEST['housing-bond'].lagMonths;
+    // presetStartMonth adds the lag in model months to the month holding the event's day.
+    expect(startOf('housing-bond')).toBe(monthOfDay(ASOF, election) + lag);
+  });
+  it('the public bank starts its lag after the City budget of 2027-07-01', () => {
+    const lag = EARLIEST['public-bank'].lagMonths;
+    expect(startOf('public-bank')).toBe(monthOfDay(ASOF, dayOf(2027, 7, 1)) + lag);
+  });
+  it('a preset with no entry starts at once', () => {
+    expect(startOf('state-off')).toBe(1);
   });
 });
