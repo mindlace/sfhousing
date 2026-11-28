@@ -499,6 +499,9 @@ export function simProjectsOf(
     const stories = p.stories[row];
     if (!Number.isFinite(start) || !Number.isFinite(stories)) continue;
     const limit = p.limitStories[row] > 0 ? p.limitStories[row] : p.env[row];
+    // The start's frame is read from its calendar month: an approximation of the engine's
+    // frameAt(min(frameMonth, month)), differing only for a start whose month straddles a frame
+    // change.
     const month = Math.min(Math.max(monthOfDay(statics.asOf, start), 1), timeline.readyThrough());
     const affordable = p.kind[row] === 1;
     out.push({

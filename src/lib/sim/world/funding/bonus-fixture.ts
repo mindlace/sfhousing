@@ -31,8 +31,8 @@ function roomOf(share: (id: PrototypeId) => number): Record<PrototypeId, number>
 /**
  * A bonus model: room a third for A to D and a half for E in both cohorts (`affordableRoom`
  * replaces the affordable cohort's every prototype); story room `storyRoom` for every prototype
- * (default A 0.4, B 0.375, C 0.384615, D 0.333333, E 0.5); one band with share `takeUp` (default 0), the affordable band's
- * `affordableTakeUp ?? takeUp`.
+ * (default A 0.4, B 0.375, C 0.384615, D 0.333333, E 0.5); one band with share `takeUp`
+ * (default 0), the affordable band's `affordableTakeUp ?? takeUp`.
  */
 export function bonusModel(
   o: {

@@ -196,8 +196,9 @@ let cum = new Float32Array(64);
  * ('market' the draw, 'most-homes' the first option with the most homes, `uS` unread). Null when
  * no option gains a home. Then, with a bonus model and the lot open, the bonus (`pickBonus` on
  * `bonus.u` for `bonus.cohort`, the same `uS` and `rule`): a pick replaces the size by its option
- * above the limit and at or below the envelope's stories, its homes after the envelope's cap. Priced by its option's type, stories and
- * homes on that cost step's price step (`optionPrototype`).
+ * above the limit and at or below the envelope's stories, its homes after the envelope's cap.
+ * Priced by its option's type, stories and homes on that cost step's price step
+ * (`optionPrototype`).
  */
 export function sizeIn(
   view: ZoningView,
