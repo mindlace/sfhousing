@@ -14,21 +14,14 @@ import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, Programme, ProjectKind } from '$lib/timelapse/types';
 import { DEFAULT_POLICY4, type Policy } from '$lib/timeline/policy4';
-import { addProject, lotRow } from '../columns';
+import { addProject } from '../columns';
 import { monthFirstDay, monthLastDay } from '../months';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf } from '../statics';
-import {
-  NO_DAY,
-  ORIGIN_SIM,
-  type FundedStart,
-  type StepCtx,
-  type StepSink,
-  type World
-} from '../types';
+import { ORIGIN_SIM, type FundedStart, type StepCtx, type StepSink, type World } from '../types';
 import { withFunding } from '../world';
 import { applyLots, joinLine, type Application } from './apply';
-import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, spellOf, type FundLine } from './columns';
+import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
 import { linePrototype, priceTag, sizedPrototype } from './line-price';
 import { policyChanged } from './policy';
@@ -77,13 +70,14 @@ const grant = (id: string, p: string, share: number): Programme => ({
  * Federal, two state streams (state-a then state-b, one grant each) and one City pool, with a
  * market guarantee on the City pool. Shares are of the uncovered cost: federal `fed`, state-a
  * `sa`, state-b `sb`; the City grant fills the gap. With `lapse` the federal pool lapses yearly on
- * a yearly inflow of `fedPerYear`.
+ * a yearly inflow of `fedPerYear` (default ten trillion, so the size rule turns no row away; the
+ * serving tests set the pools' money by hand).
  */
 function twoStreams(
   o: { fed?: number; sa?: number; sb?: number; lapse?: boolean; fedPerYear?: number } = {}
 ): Finance {
   const fedPool = pool('federal', 'federal', [
-    { kind: 'yearly', from: asOf, to: null, dollarsPerYear: o.fedPerYear ?? 0 }
+    { kind: 'yearly', from: asOf, to: null, dollarsPerYear: o.fedPerYear ?? 1e13 }
   ]);
   if (o.lapse) fedPool.lapse = 'yearly';
   return {
@@ -1012,7 +1006,7 @@ describe('The roster', () => {
     expect(Math.max(...waitingHomes(off(bench.finance!)).homes)).toBeGreaterThanOrEqual(R + most);
   });
 
-  it('a re-make of a waiting application keeps its place with the roster full, and leaves when over the size rule', () => {
+  it('a re-make of a waiting application keeps its place with the roster full, and over the size rule', () => {
     // sb-grant is offered from month 13: the money changes and every waiting row is re-made.
     const withLater = (fedPerYear: number): Finance => {
       const f = twoStreams({ fedPerYear });
@@ -1049,12 +1043,121 @@ describe('The roster', () => {
     expect(Array.from(kept.line.gone.subarray(0, 2))).toEqual([0, 0]);
     expect(kept.line.lot[0]).toBe(lot);
     expect(kept.line.bundle[0]).toBe(FULL);
-    // A federal pool of one dollar a year: the re-made row is over the size rule and leaves,
-    // its chance spent (no new spell).
+    // A federal pool of one dollar a year: the re-made row is over the size rule and keeps its
+    // place all the same (no waiting application leaves the line for its size).
     const over = remakeAt13(1, lot);
-    expect(over.line.gone[0]).toBe(1);
-    const li = lotRow(over.w.lots, lot);
-    const k = li < 0 ? 0 : over.w.lots.k[li];
-    expect(spellOf(over.line, lot, KIND_AFFORDABLE, k)).toBe(NO_DAY);
+    expect(Array.from(over.line.gone.subarray(0, 2))).toEqual([0, 0]);
+    expect(over.line.lot[0]).toBe(lot);
+    expect(over.line.bundle[0]).toBe(FULL);
+  });
+});
+
+// sec-design-p4 and sec-design-city-last: a waiting application over the size rule under the
+// policy in force that month keeps its place, is not counted for the cap and is passed over in
+// serving; when a later step restores the pool it is counted and served again. Production terms:
+// months 12, 13 and 25 share one frame id, and only their inflows differ.
+describe('A waiting application over the size rule', () => {
+  const [big, small] = bigSmall();
+  const PER_YEAR = 600_000_000;
+  const both = twoStreams({ fedPerYear: PER_YEAR });
+  const base: Finance = {
+    ...both,
+    programmes: both.programmes.filter((g) => g.reach === 'affordable'),
+    terms: resolveTerms(MARKET_TERMS, {})
+  };
+  /** Federal credits halved from month 13 through month 24, then restored. */
+  const halving: Policy = {
+    id: 'half',
+    label: 'half',
+    preset: null,
+    on: true,
+    where: { tag: 'baseline' },
+    spans: [
+      span(asOf, 13, 24, {
+        tag: 'scales',
+        entries: [{ pool: 'federal', from: monthFirstDay(asOf, 13), scale: 0.5 }]
+      })
+    ]
+  };
+  const timelineOf = (f: Finance) => moneyTimeline(fundedMini(f), miniDoc(halving));
+  /** What an application of `units` homes on `lot` asks of the federal pool, every pool full. */
+  const fedAskOf = (t: PolicyTimeline, lot: number, units: number): number => {
+    const a = { ...app(lot, 'affordable', day(1, 1), FULL, t), units };
+    const fm = frameMoney(t, t.frameAt(1));
+    const choice = t.frameAt(1).view.pre.choice;
+    const proto = sizedPrototype(choice, a.btype, a.stories, a.units, a.cstep);
+    const { set } = chooseStream(
+      fm.bundleIds(FULL)!,
+      'affordable',
+      proto,
+      units,
+      () => Infinity,
+      fm.index
+    );
+    return asksOf(fm.index, 'affordable', set, proto, units).get(fm.pool.get('federal')!)!;
+  };
+  /** Homes on `big` asking three quarters of the yearly arrival: over only under the halving. */
+  const overUnits = (t: PolicyTimeline): number => {
+    const per = fedAskOf(t, big, 100) / 100;
+    const u = Math.round((0.75 * PER_YEAR) / per);
+    const ask = fedAskOf(t, big, u);
+    expect(ask).toBeGreaterThan(PER_YEAR / 2);
+    expect(ask).toBeLessThanOrEqual(PER_YEAR);
+    return u;
+  };
+
+  it('is not counted for the cap while over, and is counted again once the pool is restored', () => {
+    const fin: Finance = { ...base, rosterHomes: 100 };
+    const t = timelineOf(fin);
+    expect(t.frameAt(13).id).toBe(t.frameAt(12).id);
+    const u = overUnits(t);
+    expect(u).toBeGreaterThanOrEqual(100);
+    const joins = (m: number): number => {
+      const w = worldWith(t, {});
+      const { line } = fundOf(w);
+      joinLine(line, 1, [{ ...app(big, 'affordable', day(1, 1), FULL, t), units: u }]);
+      const ctx = harness(w, m, t).ctx;
+      const x = { ...app(small, 'affordable', day(m, 2), FULL, t, m), units: 10 };
+      return admit(ctx, frameMoney(t, t.frameAt(m)), line, [x]).length;
+    };
+    expect(joins(12)).toBe(0);
+    expect(joins(13)).toBe(1);
+    expect(joins(25)).toBe(0);
+  });
+
+  describe.each(SCANS)('in serving (%s scan)', (_name, scan) => {
+    it('is passed over without ending the City commitments while over, and read again once restored', () => {
+      const t = timelineOf(base);
+      const u = overUnits(t);
+      const served = (m: number) => {
+        const w = worldWith(t, {});
+        const { line, pools } = fundOf(w);
+        joinLine(line, 1, [
+          { ...app(big, 'affordable', day(1, 1), FULL, t), units: u },
+          app(small, 'affordable', day(1, 2), FULL, t)
+        ]);
+        const cityBig = askOf(t, line, 0, 'city', m);
+        const citySmall = askOf(t, line, 1, 'city', m);
+        expect(citySmall).toBeLessThan(cityBig);
+        for (const [id, dollars] of Object.entries({
+          federal: AMPLE,
+          'state-a': AMPLE,
+          'state-b': AMPLE,
+          city: citySmall
+        }))
+          pools.received[poolRowOf(pools, id)] = dollars;
+        const h = harness(w, m, t);
+        scan(h.ctx);
+        return { starts: h.starts.map((s) => s.lot), line };
+      };
+      // Not over: the City cannot cover it, so its commitments end and the later one waits.
+      expect(served(12).starts).toEqual([]);
+      // Over: passed over, no commitment, no end; the later one is awarded; it keeps its place.
+      const over = served(13);
+      expect(over.starts).toEqual([small]);
+      expect(over.line.gone[0]).toBe(0);
+      // Restored: read in its place again.
+      expect(served(25).starts).toEqual([]);
+    });
   });
 });

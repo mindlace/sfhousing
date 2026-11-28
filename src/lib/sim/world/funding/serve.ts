@@ -24,6 +24,7 @@ import { frameMoney, type FrameMoney } from './frame-money';
 import { firstAtMost, lineIndex, rowOfSeq, startAfter, type Group } from './line-index';
 import { linePrototype, sizedPrototype } from './line-price';
 import { availableOf, commitAward, heldOf, holdingReturns } from './pools';
+import { federalLimits, overSize } from './roster';
 import { shadowAward } from './shadow';
 
 /** Line row `i`'s kind as the award rule reads it. */
@@ -64,8 +65,9 @@ export function servingMoney(ctx: StepCtx): ServingMoney {
  *
  * The City commits in line order, and federal money moves only at an award
  * (sec-design-city-last). Each waiting affordable application is read in its place:
- * - one that could not be awarded whatever the pools held (`everAwardable`: the City ceiling caps
- *   it, or its required federal programme is not offered) is passed over;
+ * - one that could not be awarded whatever the pools held (`payable`: the City ceiling caps it, its
+ *   required federal programme is not offered, or it asks the baseline federal pool more than its
+ *   largest arrival this month, sec-design-p4) is passed over;
  * - the City commits to it when the award rule passes with every required (federal) pool taken as
  *   full and the City tier at what it holds less what its earlier commitments in this serving
  *   withheld (`Serving.commit`); the first it cannot commit to ends its commitments: from then on
@@ -97,8 +99,9 @@ export function servingMoney(ctx: StepCtx): ServingMoney {
  * `line-index.ts` across months): applications with one award rule (kind, joined bundle ids and,
  * for market, prototype) share a group, and in a group each test read here is monotone in the
  * size, so it passes for exactly the members of size at most the group's threshold H. A market
- * group's H is the award rule's on `Serving.market`; an affordable group's is `everAwardable`'s
- * before the City's end (it reads no money) and the award rule's on `Serving.afford` after it. A
+ * group's H is the award rule's on `Serving.market`; an affordable group's is `payable`'s before
+ * the City's end (it reads no money) and, after it, `payable` and the award rule on
+ * `Serving.afford`. A
  * pass takes the earliest member, after the last row decided, among the groups' members at most
  * H, and decides it as the direct scan does; every H is found again after an award, a withholding
  * or the end. The rows awarded, their order and their days are the direct scan's
@@ -131,6 +134,8 @@ interface Serving {
   afford: (q: number) => number;
   /** The City's test: as `afford`, every required (federal) pool taken as full. */
   commit: (q: number) => number;
+  /** The size rule's limit this month, from the month's own money frame (`federalLimits`). */
+  limit: ReadonlyMap<number, number>;
 }
 
 function servingOf(ctx: StepCtx): Serving {
@@ -147,7 +152,8 @@ function servingOf(ctx: StepCtx): Serving {
     ended: false,
     market: (q) => avail(q) - withheld[q],
     afford: (q) => (s.ended && isCity[q] === 1 ? 0 : avail(q) - withheld[q]),
-    commit: (q) => (required[q] === POOL_REQUIRED ? Infinity : s.afford(q))
+    commit: (q) => (required[q] === POOL_REQUIRED ? Infinity : s.afford(q)),
+    limit: federalLimits(fm, ctx.frame.finance!, ctx.firstDay)
   };
   return s;
 }
@@ -170,6 +176,19 @@ function guard(ctx: StepCtx, line: FundLine, i: number): boolean {
   return true;
 }
 
+/**
+ * Whether an affordable application could be awarded whatever the pools held: `everAwardable`
+ * (not capped by the City ceiling, its federal programme offered) and not over the size rule this
+ * month (sec-design-p4). One that is not is passed over: no commitment, no end. Monotone in `units`.
+ */
+function payable(s: Serving, bundle: readonly number[], proto: Prototype, units: number): boolean {
+  const f = s.fm.index;
+  return (
+    everAwardable(bundle, 'affordable', proto, units, f) &&
+    !overSize(f, bundle, proto, units, s.limit)
+  );
+}
+
 /** Waiting affordable line row `i` read in its place (sec-design-city-last, `serveLine`). */
 function decideAffordable(
   ctx: StepCtx,
@@ -181,7 +200,7 @@ function decideAffordable(
 ): Outcome {
   const f = s.fm.index;
   const units = line.units[i];
-  if (!everAwardable(bundle, 'affordable', proto, units, f)) return NONE;
+  if (!payable(s, bundle, proto, units)) return NONE;
   if (s.ended) {
     if (!awardPasses(bundle, 'affordable', proto, units, s.afford, f)) return NONE;
     return serveRow(ctx, s.fm, line, i, bundle, proto, s.afford, s.rowOf) ? AWARDED : LEFT;
@@ -239,8 +258,13 @@ function scanLine(ctx: StepCtx, opts: ServeOpts): void {
       const f = fm.index;
       if (g.kind !== KIND_AFFORDABLE)
         h = threshold(g, (u) => awardPasses(bundle, 'market', proto, u, s.market, f));
-      else if (!s.ended) h = threshold(g, (u) => everAwardable(bundle, 'affordable', proto, u, f));
-      else h = threshold(g, (u) => awardPasses(bundle, 'affordable', proto, u, s.afford, f));
+      else if (!s.ended) h = threshold(g, (u) => payable(s, bundle, proto, u));
+      else
+        h = threshold(
+          g,
+          (u) =>
+            payable(s, bundle, proto, u) && awardPasses(bundle, 'affordable', proto, u, s.afford, f)
+        );
       hs.set(g, h);
     }
     return h;

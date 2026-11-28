@@ -18,7 +18,7 @@ import type { Application } from './apply';
 import { KIND_AFFORDABLE, type FundLine } from './columns';
 import type { FinanceFrame } from '../policy/frame';
 import type { FrameMoney } from './frame-money';
-import { sizedPrototype } from './line-price';
+import { linePrototype, sizedPrototype } from './line-price';
 
 /**
  * The largest arrival `pool` has on or after `from`: a yearly inflow's yearly dollars when it
@@ -71,9 +71,43 @@ export function federalLimits(
 const FULL = (): number => Infinity;
 
 /**
+ * The asks of an affordable bundle on the required pools, every pool full and the first state
+ * award taken, by bundle array (one per frame money and set), then cost multiple (the only part of
+ * the prototype affordable pricing reads), then size.
+ */
+const requiredAsks = new WeakMap<
+  FinanceIndex,
+  WeakMap<readonly number[], Map<number, Map<number, [number, number][]>>>
+>();
+
+function requiredAsksOf(
+  f: FinanceIndex,
+  bundle: readonly number[],
+  proto: Parameters<typeof asksOf>[3],
+  units: number
+): [number, number][] {
+  let byBundle = requiredAsks.get(f);
+  if (byBundle === undefined) requiredAsks.set(f, (byBundle = new WeakMap()));
+  let byCost = byBundle.get(bundle);
+  if (byCost === undefined) byBundle.set(bundle, (byCost = new Map()));
+  const cost = proto.costMultiple ?? 1;
+  let bySize = byCost.get(cost);
+  if (bySize === undefined) byCost.set(cost, (bySize = new Map()));
+  let out = bySize.get(units);
+  if (out === undefined) {
+    const { set } = chooseStream(bundle, 'affordable', proto, units, FULL, f);
+    out = [];
+    for (const [q, ask] of asksOf(f, 'affordable', set, proto, units))
+      if (f.poolRule[q] === POOL_REQUIRED) out.push([q, ask]);
+    bySize.set(units, out);
+  }
+  return out;
+}
+
+/**
  * True when an affordable application of `bundle` (programme indices of `f`) and `units` homes,
  * priced as `proto`, asks some required pool more than `limit` gives it: its asks with every pool
- * full, the first state award taken.
+ * full, the first state award taken (the size rule, sec-design-p4). Monotone in `units`.
  */
 export function overSize(
   f: FinanceIndex,
@@ -82,22 +116,36 @@ export function overSize(
   units: number,
   limit: ReadonlyMap<number, number>
 ): boolean {
-  const { set } = chooseStream(bundle, 'affordable', proto, units, FULL, f);
-  for (const [q, ask] of asksOf(f, 'affordable', set, proto, units)) {
+  if (limit.size === 0) return false;
+  for (const [q, ask] of requiredAsksOf(f, bundle, proto, units)) {
     const most = limit.get(q);
     if (most !== undefined && ask > most) return true;
   }
   return false;
 }
 
-/** The homes of the affordable applications waiting on `line` on lots still free. */
-export function homesWaiting(ctx: StepCtx, line: FundLine): number {
+/**
+ * The homes of the affordable applications waiting on `line` on lots still free, less those over
+ * the size rule this month (`limit`, sec-design-p4): one over keeps its place but not its room.
+ */
+export function homesWaiting(
+  ctx: StepCtx,
+  fm: FrameMoney,
+  line: FundLine,
+  limit: ReadonlyMap<number, number>
+): number {
   const lots = ctx.world.lots;
   let homes = 0;
   for (let i = 0; i < line.n; i++) {
     if (line.gone[i] === 1 || line.kind[i] !== KIND_AFFORDABLE) continue;
     const li = lotRow(lots, line.lot[i]);
     if (li >= 0 && lots.state[li] !== LOT_FREE) continue;
+    const bundle = fm.bundleIds(line.bundle[i]);
+    if (
+      bundle !== null &&
+      overSize(fm.index, bundle, linePrototype(ctx.timeline, line, i), line.units[i], limit)
+    )
+      continue;
     homes += line.units[i];
   }
   return homes;
@@ -120,7 +168,7 @@ export function admit(
   if (!sorted.some((a) => a.kind === KIND_AFFORDABLE)) return sorted;
   const roster = ctx.frame.finance!.rosterHomes;
   const limit = federalLimits(fm, ctx.frame.finance!, ctx.firstDay);
-  let waiting = roster === undefined ? 0 : homesWaiting(ctx, line);
+  let waiting = roster === undefined ? 0 : homesWaiting(ctx, fm, line, limit);
   const out: Application[] = [];
   for (const a of sorted) {
     if (a.kind !== KIND_AFFORDABLE) {

@@ -30,8 +30,8 @@ import {
   type FundLine
 } from './columns';
 import { beforeChange, isWaiting, leaveRows, noteAdded } from './line-index';
-import { rowPriceTag, sizedPrototype } from './line-price';
-import { admit, federalLimits, overSize } from './roster';
+import { rowPriceTag } from './line-price';
+import { admit } from './roster';
 
 const KINDS: readonly ProjectKind[] = ['market', 'affordable'];
 const CODE: Record<ProjectKind, number> = { market: KIND_MARKET, affordable: KIND_AFFORDABLE };
@@ -521,8 +521,8 @@ function remade(
 
 /**
  * Re-makes waiting line row `i` of a free lot under `ctx.frame` (rule 17, `remade`). A lapse marks
- * the row `gone` and records the kind's new spell from the month's first day (rule 18). An
- * affordable re-make over the size rule (`overSize`) is marked `gone` with no new spell. Otherwise
+ * the row `gone` and records the kind's new spell from the month's first day (rule 18). A re-make
+ * keeps its place whatever the cap and the size rule say of it (sec-design-p4). Otherwise
  * the row takes the bundle's ids, the size, the level and `viewMonth = ctx.month`, keeping its
  * place, `month`, `applied`, `keyDay` and `key`. Writes columns directly: the caller bumps
  * `line.version`. True when it lapsed.
@@ -537,12 +537,6 @@ export function remakeRow(ctx: StepCtx, fm: FrameMoney, line: FundLine, i: numbe
     setSpell(line, lot, line.kind[i], spell.k, ctx.firstDay - 1);
     return true;
   }
-  // sec-design-p4: a re-make keeps its place, held to the size rule and not to the roster's cap.
-  // One over it leaves, its chance spent: no new spell.
-  if (kind === 'affordable' && overSizeRemade(ctx, fm, re)) {
-    line.gone[i] = 1;
-    return false;
-  }
   line.bundle[i] = re.bundle;
   line.f[i] = re.f;
   line.btype[i] = re.btype;
@@ -553,17 +547,6 @@ export function remakeRow(ctx: StepCtx, fm: FrameMoney, line: FundLine, i: numbe
   line.level[i] = re.level;
   line.viewMonth[i] = ctx.month;
   return false;
-}
-
-/** Whether affordable re-make `re` is over the size rule under `ctx.frame` (`overSize`). */
-function overSizeRemade(ctx: StepCtx, fm: FrameMoney, re: Remade): boolean {
-  const limit = federalLimits(fm, ctx.frame.finance!, ctx.firstDay);
-  if (limit.size === 0) return false;
-  const bundle = fm.bundleIds(re.bundle);
-  if (bundle === null) return false;
-  const choice = ctx.frame.view.pre.choice;
-  const proto = sizedPrototype(choice, re.btype, re.stories, re.units, re.cstep);
-  return overSize(fm.index, bundle, proto, re.units, limit);
 }
 
 /** Rule 8: marks both of the lot's waiting applications `gone` (through the line's index). */
