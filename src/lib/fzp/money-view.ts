@@ -68,6 +68,8 @@ export interface MoneyAt {
     repaid: Dollars;
     lost: Dollars;
     lostCredit: Dollars;
+    /** Dollars lapsed through the month, summed from the series. */
+    lapsed: Dollars;
   }[];
 }
 
@@ -123,9 +125,16 @@ export function moneyAt(money: Money, i: number): MoneyAt {
       out: p.out[i],
       repaid: p.repaid[i],
       lost: p.lost[i],
-      lostCredit: p.lostCredit[i]
+      lostCredit: p.lostCredit[i],
+      lapsed: p.lapsed.slice(0, i + 1).reduce((a, b) => a + b, 0)
     }))
   };
+}
+
+/** "Lapsed: $X" over every pool through the month; null when 0. */
+export function lapsedLine(m: MoneyAt): string | null {
+  const total = m.pools.reduce((a, p) => a + p.lapsed, 0);
+  return total > 0 ? `Lapsed: ${formatDollars(total)}` : null;
 }
 
 /** Homes by income tier at month `i`: the dataset's baseline plus what the run completed. */

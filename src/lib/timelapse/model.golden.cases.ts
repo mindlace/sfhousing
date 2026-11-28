@@ -127,6 +127,8 @@ function syntheticCalibration(): Calibration {
       { feature: 'rentControlLikely', bins: [0, 1], coef: [0.09, -0.37] },
       { feature: 'storiesGap', bins: [-2, 0, 1, 3], coef: [-0.2, 0.05, 0.28, 0.44] }
     ],
+    valueLagMonths: 0,
+    keptFalls: [],
     provenance: cal.initiation.provenance
   };
   return parseCalibration(cal);
@@ -180,7 +182,8 @@ function smallInitiationCases(cal: Calibration): GoldenCase[] {
       improvementShare: 0,
       rentControlLikely: 0,
       landUseClass: 0,
-      choiceMargin: 0
+      choiceMargin: 0,
+      valueOverCost: 0
     };
     return {
       fn: 'initiationHazard',
@@ -203,7 +206,8 @@ function syntheticInitiationCases(cal: Calibration): GoldenCase[] {
       improvementShare: ((i * 29) % 97) / 97,
       rentControlLikely: i % 2,
       landUseClass: i % 6,
-      choiceMargin: 0
+      choiceMargin: 0,
+      valueOverCost: 0
     };
     const described = (Object.keys(f) as FeatureId[]).map((k) => `${k}=${f[k]}`).join(' ');
     out.push({

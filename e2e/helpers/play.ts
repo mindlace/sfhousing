@@ -20,7 +20,9 @@ export const monthDay = (year: number, month: number): Day =>
 // alone at every amount up to current law's 462 homes at the window's end; today is 10 Oct 2026.
 // Re-run after the building-choice engine (2026-11-27): from 434 to 442 homes current law reaches
 // the goal in Aug 2038 and the rail rule alone in Sep 2033, 59 months earlier (the SB 423 clock: no
-// change). 438 sits in the middle of that window. Below 434 the rail rule is no earlier than current
+// change). On the cost-parts fixture (prototype E's cost and value raised) the rail rule reaches it
+// a month sooner, Aug 2033, 60 months earlier; 434 and 442 still bound the window
+// (`scripts/reach-check.ts --amount`). 438 sits in the middle of that window. Below 434 the rail rule is no earlier than current
 // law; at 445 to 448 and 449 to 462 it also wins, but each play from today is longer at 3x, which a
 // 30 s test cannot spare. Branch A: the rail rule switched on wins.
 
@@ -34,8 +36,8 @@ export const FIXTURE_ROUTE: 'switch' | 'edit' = 'switch';
 export const FIXTURE_TARGET: Day | null = null;
 /** Current law's goal month at FIXTURE_AMOUNT (the probe): Aug 2038. */
 export const FIXTURE_LAW_MONTH: Day = monthDay(2038, 8);
-/** The rail rule's goal month at FIXTURE_AMOUNT, at its fixed values (the probe): Sep 2033. */
-export const FIXTURE_RAIL_MONTH: Day = monthDay(2033, 9);
+/** The rail rule's goal month at FIXTURE_AMOUNT, at its fixed values (the probe): Aug 2033. */
+export const FIXTURE_RAIL_MONTH: Day = monthDay(2033, 8);
 
 /**
  * Before the first load: the goal amount (default 1) and a game seeded with `state` (default: in

@@ -253,7 +253,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
-      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself. The engine's bundle-price memo keys an affordable application by <code>p.costMultiple</code>, so a price taken at one cost step is never reused at a step whose multiple differs. The funding line's groups of waiting applications likewise group an affordable application by <code>p.costMultiple</code>, so every member of a group is priced alike.</li>
       <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
@@ -639,7 +639,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -790,7 +790,7 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
-      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
+      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>. The lag counts calendar months: the day of month is kept, held to the month's last day. The add menu's earliest month is the calendar month holding that same day, so the span and the line never disagree.</li>
       <li>The game adds a money policy with its span starting in <code>presetStartMonth</code>. The money inside it is dated from that month by the existing rule.</li>
       <li>Adding a preset by hand on the page keeps the month the player chose.</li>
     </ul>
@@ -878,7 +878,7 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
       <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
       <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
-      <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them: one value per calendar month row, index <code>i</code> for the row whose first day is the score statics' <code>months[i]</code>, from the dataset date's calendar month through <code>lastIndex</code>, as the record check's <code>WorldRun.rows</code> and <code>months</code> give them.</dd>
       <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
@@ -973,6 +973,8 @@ editable: boolean
         <li>Each is read, with both records' address, status, units and description, and given a label, a confidence and a one-sentence reason, by the label definitions of the <code>refile-links</code> spec.</li>
         <li>The reviews are added to <code>pipeline/enrichment/refiles.json</code> and the dataset is built with them.</li>
         <li>The low-confidence reviews are listed in this unit's report for the owner.</li>
+        <li>The live build's shares of the three re-file quality rules are written into this unit's report. A share that fails its bound is reported with the <code>refile-links</code> rule and its figures, for a ruling; this unit does not change a rule's bound.</li>
+        <li>The build report's <code>resized</code> entries are read, a sample of them against their records; an entry that is one phase's permit set beside a whole site's Planning count is reported with the <code>refile-links</code> rule that wrote it, for a ruling.</li>
       </ul>
     </section>
 
@@ -1006,7 +1008,7 @@ editable: boolean
         <li>The reach check's gate is unchanged: every policy on reaches the goal inside the window. Current law's own answer is a report line.</li>
         <li>If every policy on does not reach the goal, nothing in the model is tuned. The unit reports the shortfall, each round's effect and the default outlook's part in it, as a question for a ruling.</li>
         <li>The catalogue's fixed values, the goal and the window are changed only by such a ruling, and then by this unit, in <code>src/lib/game/catalogue/</code> and the game's constants.</li>
-        <li>The end-to-end game journeys run on the fixture at their fixture amount. Where a journey's months moved, its amount and expected months are measured again by the method the game doc gives, and both are updated together.</li>
+        <li>The end-to-end game journeys run on the fixture at their fixture amount. Where a journey's months, target or outcome moved, its amount, expected months and route (which policies it switches on to win each round) are measured again by the method the game doc gives, and all are updated together. The merged units' reports name the journeys that moved.</li>
         <li>The game doc's reach-check results, each policy's effect and each round's effect are replaced by the new dataset's, naming the dataset.</li>
       </ul>
     </section>

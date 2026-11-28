@@ -117,7 +117,7 @@ describe('rule 14: with and without a ledger, the same events', () => {
   });
 });
 
-describe('rule 16 as amended: a spent pool is left out and the others award', () => {
+describe('P2: a spent City pool keeps the rest waiting', () => {
   const units = [10, 10, 10, 10, 10];
   const one = 300027 * 10;
   const city: Inflow[] = [{ kind: 'once', day: asOf, dollars: Math.round(one * 1.5) }];
@@ -131,27 +131,28 @@ describe('rule 16 as amended: a spent pool is left out and the others award', ()
   const tt = oneMoneyTimeline(tiny, tiny.finance!);
 
   it.each(seeds(5))(
-    'seed %i: one award spends the City once inflow; the other four award on the federal and state shares',
+    'seed %i: one award spends the City once inflow; the other four wait on the City pool',
     (seed) => {
       const got = checked(ts, tt, seed, MONTHS, false);
       expect(got.steps).toBe(MONTHS);
-      // the first month's awards, attempt 0 (a partial award can exit, and its lot apply again)
+      // P2: the spent City pool is dropped, and the federal and state shares alone leave part of
+      // the cost uncovered, so the four other applications wait
       const all = awards(got.events);
-      const aw = all.filter((e) => e.month === 1);
-      expect(aw.length).toBe(5);
+      expect(all.length).toBe(1);
+      expect(all[0].month).toBe(1);
       const ins = got.ledger.filter((e) => e.kind === 'in' && e.pool === 't-city');
       expect(ins.length).toBe(1);
       const { line } = fundOf(got.world);
-      expect(line.n).toBe(0);
+      let waiting = 0;
+      for (let i = 0; i < line.n; i++) if (line.gone[i] === 0) waiting++;
+      expect(waiting).toBe(4);
       // Every project started is a funded one: no ordinary start.
       const starts = got.events.filter((e) => e.kind === 'start');
-      expect(starts.filter((e) => e.month === 1).length).toBe(5);
+      expect(starts.filter((e) => e.month === 1).length).toBe(1);
       const awarded = new Set(all.map((e) => (e.kind === 'award' ? e.row : -1)));
       expect(starts.every((e) => e.kind === 'start' && awarded.has(e.row))).toBe(true);
-      // One certain award on the whole bundle; four partial ones, not certain.
-      const certain = aw.map((e) => (e.kind === 'award' ? got.world.projects.certain[e.row] : -1));
-      expect(certain.filter((c) => c === 1).length).toBe(1);
-      expect(certain.filter((c) => c === 0).length).toBe(4);
+      // The one award is certain, on the whole bundle.
+      expect(got.world.projects.certain[all[0].kind === 'award' ? all[0].row : -1]).toBe(1);
       expect(got.ledger.filter((e) => e.kind === 'commit' && e.pool === 't-city').length).toBe(1);
     }
   );

@@ -188,7 +188,8 @@ function makeMoney(): NonNullable<TimelineScore['money']> {
         spent: idx.map((i) => 1_000_000 * i),
         repaid: zeros(),
         lost: zeros(),
-        lostCredit: zeros()
+        lostCredit: zeros(),
+        lapsed: zeros()
       },
       {
         id: 'federal',
@@ -200,7 +201,8 @@ function makeMoney(): NonNullable<TimelineScore['money']> {
         spent: idx.map((i) => 1_500_000 * i),
         repaid: zeros(),
         lost: zeros(),
-        lostCredit: zeros()
+        lostCredit: zeros(),
+        lapsed: zeros()
       }
     ],
     fundedHomes: idx.map((i) => 4 * i),

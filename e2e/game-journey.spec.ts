@@ -2,7 +2,7 @@
 // opening through current law's win and the gift to a win with a round-1 policy and its edit; the
 // same loop by keyboard only; a late round; the ending; and a saved version 2 game. Runs against
 // the VITE_E2E build on fixture-0 at the probe's amount (helpers/play.ts, FIXTURE_AMOUNT: current
-// law reaches it in Aug 2038, the rail rule alone in Sep 2033). Every wait is a state: the goal's
+// law reaches it in Aug 2038, the rail rule alone in Aug 2033). Every wait is a state: the goal's
 // `data-state`, the debug hook's day, the saved game or a visible element.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SfhFzpDebug } from '../src/lib/fzp/debug';
@@ -237,11 +237,11 @@ test.describe('by pointer', () => {
     await waitResult(page, 'pending');
     await closeKindSheet(page, 'Zoning');
 
-    // 6. Played to the win: Sep 2033, 4 yr 11 mo before Aug 2038; the gift offers round 2.
+    // 6. Played to the win: Aug 2033, 5 years before Aug 2038; the gift offers round 2.
     await waitFilled(page);
     expect(await playToResult(page)).toBe('win');
-    await expect(page.getByTestId('goal-line1')).toHaveText(/by Sep 2033$/);
-    await expect(page.getByTestId('goal-line2')).toHaveText('4 yr 11 mo early');
+    await expect(page.getByTestId('goal-line1')).toHaveText(/by Aug 2033$/);
+    await expect(page.getByTestId('goal-line2')).toHaveText('5 years early');
     expect(await takeGift(page, 'pointer')).toEqual(ROUND_2);
     const two = await waitSaved(page, (s) => s.state.round === 2);
     expect(two.state.editable).toEqual([RAIL]);
@@ -365,7 +365,7 @@ test.describe('by keyboard only', () => {
     // Space again pauses (playback would run on to the window's end).
     await page.keyboard.press('Space');
     await expect.poll(() => fzp(page, 'playing'), FAST).toBe(false);
-    await expect(page.getByTestId('goal-line2')).toHaveText('4 yr 11 mo early');
+    await expect(page.getByTestId('goal-line2')).toHaveText('5 years early');
     expect(await takeGift(page, 'keys')).toEqual(ROUND_2);
     const two = await waitSaved(page, (s) => s.state.round === 2);
     expect(two.state.editable).toEqual([RAIL]);

@@ -3,16 +3,20 @@
      box that is no box. With `height`, the timeline sits in a box that many px tall. -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
+  import { outlookViewOf } from '../outlook-view';
   import Timeline from '../Timeline.svelte';
 
   let {
     height,
+    outlook = undefined,
     ...props
   }: Omit<
     ComponentProps<typeof Timeline>,
-    'playhead' | 'chart' | 'goalShown' | 'inForce' | 'pinHeight'
+    'playhead' | 'chart' | 'goalShown' | 'inForce' | 'pinHeight' | 'outlook'
   > & {
     height?: number;
+    /** Default: the view of the calibration's own default outlook. */
+    outlook?: ComponentProps<typeof Timeline>['outlook'];
   } = $props();
   let pinHeight = $state(0);
 </script>
@@ -23,7 +27,13 @@
   data-testid="host-pin"
   data-pin-height={pinHeight}
 >
-  <Timeline {...props} goalShown={false} inForce={false} bind:pinHeight>
+  <Timeline
+    {...props}
+    outlook={outlook ?? outlookViewOf(props.calibration, props.asOf, undefined, false)}
+    goalShown={false}
+    inForce={false}
+    bind:pinHeight
+  >
     {#snippet playhead()}
       <div data-testid="ph-part" style="grid-column: 1 / -1">playhead</div>
     {/snippet}

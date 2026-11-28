@@ -30,6 +30,7 @@ import { parsePolicy4 } from './parse4';
 import { DEFAULT_POLICY4, nothingInForce, type SimPolicy4 } from './policy4';
 import { programmeTermGaps, reconcilePolicy4, type Policy4Report } from './reconcile4';
 import { upgradePolicy } from './upgrade';
+import { parseWorldSetting, type WorldSetting } from './world-setting';
 
 export const SIM_DOC4_SCHEMA = 4;
 /** The autosave key for the schema 4 /sim policy; `sfhousing:sim:v1` keeps the schema 3 one. */
@@ -40,6 +41,8 @@ export interface SimDoc4 {
   kind: 'sim';
   datasetVersion: string;
   title?: string;
+  /** K2: the world setting; absent means the dataset's default outlook. */
+  world?: WorldSetting;
   policy: SimPolicy4;
 }
 
@@ -177,6 +180,14 @@ function parseDoc4(
   }
   const d: SimDoc4 = { schema: 4, kind: 'sim', datasetVersion: r.datasetVersion, policy };
   if (title !== undefined) d.title = title;
+  if ('world' in r) {
+    try {
+      d.world = parseWorldSetting(r.world, 'world');
+    } catch (e) {
+      if (e instanceof PolicyFormatError) return fail(pointer(e.path), 'bad-field', e.message);
+      throw e;
+    }
+  }
   const problems = simDoc4Problems(d);
   return problems.length > 0 ? { ok: false, errors: problems } : { ok: true, value: d };
 }

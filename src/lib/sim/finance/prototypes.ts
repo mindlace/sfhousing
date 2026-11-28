@@ -3,7 +3,7 @@
 import type { Dollars, ProjectKind, Provenance } from '../../timelapse/types';
 import type { Sourced } from './evidence';
 
-function deepFreeze<T>(o: T): T {
+export function deepFreeze<T>(o: T): T {
   if (o && typeof o === 'object' && !Object.isFrozen(o)) {
     Object.freeze(o);
     for (const v of Object.values(o)) deepFreeze(v);
@@ -17,6 +17,11 @@ export interface Prototype {
   homes: number;
   costPerHome: Dollars;
   shortfallPerHome: Dollars;
+  /**
+   * How many times the shipped cost this prototype's step prices its option; absent at the
+   * shipped step. An affordable home's cost and uncovered cost follow it.
+   */
+  costMultiple?: number;
   provenance: Provenance;
 }
 export type PrototypeId = Prototype['id'];
@@ -31,19 +36,28 @@ const TAC_DECK = {
   label: 'Controller, TAC meeting 2 presentation, 2026-02-11, slide 14 (cost footnote (a))',
   url: 'https://media.api.sf.gov/documents/TAC_Meeting_2_Presentation_-_2-11-2026.pdf'
 };
-const BLA = {
+export const BLA = {
   label:
     'Budget and Legislative Analyst, "Funding and Incentivizing Affordable Housing in San ' +
     'Francisco", 2026-06-05',
   url: 'https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf'
 };
 
+const E_COST_NOTE =
+  "costPerHome for E is the sum of p. 11's three rows, hard costs 754,600, impact fees 28,600 " +
+  'and other soft costs 176,500, which is 959,700; the cost per square foot on the same page ' +
+  "gives the same. The printed total, 929,700, is 30,000 lower. This is the composer's " +
+  "correction, approved by the owner on 2026-11-27. Cross-check: the report's net operating " +
+  'income for E over its 6% return gives about 618,700 a home, against 576,700 with the ' +
+  'printed cost.';
+
 function prototype(
   id: PrototypeId,
   stories: number,
   homes: number,
   costPerHome: Dollars,
-  shortfallPerHome: Dollars
+  shortfallPerHome: Dollars,
+  costNote?: string
 ): Prototype {
   return Object.freeze<Prototype>({
     id,
@@ -63,6 +77,7 @@ function prototype(
         `"Residual Land Value per Unit", apartments, row 1 "Base - Current Projects", with ` +
         `"current" the requirements that will apply, absent legislative action, on November 1, ` +
         `2026 (p. 3, footnote 2). ` +
+        (costNote ? `${costNote} ` : '') +
         `Assigning a project to this prototype by its stories and homes is a tier 4 binning ` +
         `(PROTOTYPE_BINNING).`
     }
@@ -74,7 +89,7 @@ export const PROTOTYPES: readonly Prototype[] = Object.freeze([
   prototype('B', 8, 130, 736_700, 152_000),
   prototype('C', 13, 227, 857_700, 206_000),
   prototype('D', 24, 341, 918_700, 292_000),
-  prototype('E', 4, 13, 929_700, 353_000)
+  prototype('E', 4, 13, 959_700, 353_000, E_COST_NOTE)
 ]);
 
 export const PROTOTYPE_BINNING: Sourced<null> = deepFreeze({
@@ -150,11 +165,14 @@ export function uncoveredPerHome(kind: ProjectKind, p: Prototype): Dollars {
   checkKind(kind);
   return kind === 'market'
     ? Math.max(0, p.shortfallPerHome + LAND_PER_HOME.value)
-    : AFFORDABLE.value.costPerHome - AFFORDABLE.value.ownPerHome;
+    : costPerHome('affordable', p) - AFFORDABLE.value.ownPerHome;
 }
 
-/** Total cost per home, excluding land for market homes; the prototype is ignored for affordable. */
+/**
+ * Total cost per home, excluding land for market homes; for affordable, the average scaled by the
+ * prototype's cost multiple (1 when it has none).
+ */
 export function costPerHome(kind: ProjectKind, p: Prototype): Dollars {
   checkKind(kind);
-  return kind === 'market' ? p.costPerHome : AFFORDABLE.value.costPerHome;
+  return kind === 'market' ? p.costPerHome : AFFORDABLE.value.costPerHome * (p.costMultiple ?? 1);
 }

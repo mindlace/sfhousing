@@ -46,7 +46,7 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
 
 const USAGE =
   'usage: npx tsx scripts/reach-check.ts <datasetDir> | --version <v> ' +
-  '[--from <origin>] [--amount <homes>] [--cars on|off]';
+  '[--from <origin>] [--amount <homes>] [--cars on|off] [--outlook <id>]';
 
 /** The goal over a filled view: when its amount is first met, and the homes at the window's end. */
 export function readReading(view: TimelineView, asOf: Day, amount?: number): Reading {
@@ -131,10 +131,13 @@ export function reportLines(
   datasetVersion: string,
   amount: number,
   end: Day,
-  rep: Report
+  rep: Report,
+  outlook?: string
 ): string[] {
   const lines = [
-    `Dataset ${datasetVersion}`,
+    outlook === undefined
+      ? `Dataset ${datasetVersion}`
+      : `Dataset ${datasetVersion}, outlook ${outlook}`,
     `Goal: ${count(amount)} homes`,
     `Every policy: ${reachedText(rep.all, end)}`,
     `Current law: ${reachedText(rep.law, end)}`,
@@ -191,9 +194,9 @@ export function parseAmount(v: string | true | undefined): number | undefined | 
 /** The command's arguments, or the reason they are refused. */
 export function parseCheckArgs(
   argv: string[]
-): { src: DataSource; amount?: number; cars: CarsSwitch } | { error: string } {
+): { src: DataSource; amount?: number; cars: CarsSwitch; outlook?: string } | { error: string } {
   if (argv.length === 0) return { error: USAGE };
-  const parsed = parseSourceArgs(argv, { amount: 'value', cars: 'value' });
+  const parsed = parseSourceArgs(argv, { amount: 'value', cars: 'value', outlook: 'value' });
   if ('error' in parsed) {
     return parsed.error === '--cars needs a value'
       ? { error: '--cars must be on or off, got nothing' }
@@ -206,7 +209,13 @@ export function parseCheckArgs(
   const cars: CarsSwitch = given ?? 'on';
   const amount = parseAmount(parsed.flags.amount);
   if (typeof amount === 'object') return amount;
-  return amount === undefined ? { src: parsed.src, cars } : { src: parsed.src, amount, cars };
+  const outlook = parsed.flags.outlook;
+  return {
+    src: parsed.src,
+    ...(amount === undefined ? {} : { amount }),
+    cars,
+    ...(typeof outlook === 'string' ? { outlook } : {})
+  };
 }
 
 export interface CheckIo {
@@ -232,12 +241,18 @@ export async function main(argv: string[], io: CheckIo = CONSOLE_IO): Promise<0 
   const warnings: string[] = [];
   let engine: Engine | null = null;
   try {
-    engine = await open(args.src, { warn: (msg) => warnings.push(msg), cars: args.cars });
+    engine = await open(args.src, {
+      warn: (msg) => warnings.push(msg),
+      cars: args.cars,
+      ...(args.outlook === undefined
+        ? {}
+        : { world: { kind: 'named' as const, outlook: args.outlook } })
+    });
     const rep = await measure(engine, args.amount);
     const law = await engine.view(DEFAULT_POLICY4);
     const amount = args.amount ?? defaultGoal(engine.asOf).amount;
     const lines = [
-      ...reportLines(engine.datasetVersion, amount, law.months[law.lastIndex], rep),
+      ...reportLines(engine.datasetVersion, amount, law.months[law.lastIndex], rep, engine.outlook),
       fillLine(engine.fillMs, args.cars)
     ];
     for (const w of warnings) io.err(w);
