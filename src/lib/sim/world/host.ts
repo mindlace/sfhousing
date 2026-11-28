@@ -35,6 +35,7 @@ import {
   type TimelineHostResponse
 } from '$lib/sim/timeline-protocol';
 import type { SimPolicy4 } from '$lib/timeline/policy4';
+import type { WorldSetting } from '$lib/timeline/world-setting';
 import { limitsAt, limitsOf } from './policy/limits';
 import { cardAt } from './score';
 import {
@@ -97,6 +98,8 @@ interface Opening {
   months: number;
   /** The document is a `setPolicy`'s taken before the load: its `refill` is owed (S14). */
   edited: boolean;
+  /** K3: the message's whole world setting; absent means the dataset's default outlook. */
+  world?: WorldSetting;
 }
 
 interface Session {
@@ -212,7 +215,8 @@ export function createTimelineHost(deps: TimelineHostDeps): TimelineHost {
         policy: req.policy,
         lots: req.lots,
         months: req.months,
-        edited: false
+        edited: false,
+        world: req.world
       },
       view: null,
       lids: null
@@ -291,7 +295,7 @@ export function createTimelineHost(deps: TimelineHostDeps): TimelineHost {
     runner.wantCells(st.chunks.wanted);
     const o = st.opening;
     st.rev = o.rev;
-    runner.open(o.rev, o.policy, o.lots, o.months, o.edited);
+    runner.open(o.rev, o.policy, o.lots, o.months, o.edited, o.world);
     const lids = st.lids;
     st.lids = null;
     if (lids !== null) runner.heightLids(lids.reqId, lids.bbox);
@@ -304,16 +308,24 @@ export function createTimelineHost(deps: TimelineHostDeps): TimelineHost {
     const st = s;
     if (st === null) return error(rev, 'bad-request', 'setPolicy needs an open timeline');
     if (st.runner === null) {
-      // before the load: the latest edit is the one opened (Review Focus 1)
+      // before the load: the latest edit is the one opened (Review Focus 1); K3: its world, absent
+      // included, replaces the open's
       if (rev >= st.opening.rev)
-        st.opening = { ...st.opening, rev, policy: req.policy, lots: req.lots, edited: true };
+        st.opening = {
+          ...st.opening,
+          rev,
+          policy: req.policy,
+          lots: req.lots,
+          edited: true,
+          world: req.world
+        };
       return;
     }
     // M5: as before the load, an edit older than the latest one taken is ignored
     if (rev < st.rev) return;
     // the runner's rev becomes this one only when it accepts the edit (rule 12); `st.rev` is the
     // latest rev the session has taken
-    st.runner.setPolicy(rev, req.policy, req.lots);
+    st.runner.setPolicy(rev, req.policy, req.lots, req.world);
     st.rev = rev;
   }
 

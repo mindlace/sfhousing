@@ -6,6 +6,8 @@ import { createLru } from '$lib/sim/lru';
 import type { ChunksResponse } from '$lib/sim/protocol';
 import { simInputUrls } from '$lib/sim/world/input/load';
 import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
+import { applyOutlook } from '../input/outlook';
+import { monthFirstDay } from '../months';
 import { compileTimeline } from '../policy/compile';
 import { staticsOf } from '../statics';
 import { createChunkSet, loadDataset, type Dataset, type DatasetDeps } from './dataset';
@@ -69,6 +71,24 @@ describe('loadDataset', () => {
     expect(ds.statics).toEqual(staticsOf(ds.loaded.fzp));
     expect(ds.massing.input).toBe(ds.loaded.fzp);
     expect(compileTimeline(DEFAULT_POLICY4, {}, ctx, 'plan').step(Infinity)).toBe(true);
+  });
+
+  it('compiles on the input it is given, the loaded one by default (K3)', async () => {
+    const ds = await fixture();
+    const base = ds.loaded.fzp;
+    expect(ds.ctx(12).input).toBe(base);
+    const applied = applyOutlook(base, {
+      kind: 'custom',
+      changes: [{ what: 'soft-costs', from: monthFirstDay(base.asOf, 13), to: 1.5 }]
+    });
+    expect(applied).not.toBe(base);
+    const ctx = ds.ctx(12, applied);
+    expect(ctx.input).toBe(applied);
+    expect(ctx.layers).toBe(ds.layers);
+    expect(ctx.windowMonths).toBe(12);
+    // the world statics stay the dataset's: an outlook changes none of what they read
+    expect(staticsOf(applied)).toEqual(staticsOf(base));
+    expect(staticsOf(applied)).toEqual(ds.statics);
   });
 
   it('answers a load failure as the LoadFailure', async () => {
