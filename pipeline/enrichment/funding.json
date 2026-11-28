@@ -1999,5 +1999,61 @@
       }
     ]
   },
-  "retiredIds": []
+  "retiredIds": [],
+  "roster": {
+    "asOf": "2025-07-01",
+    "tier": 1,
+    "method": "The City's 100% affordable developments in pre-construction stages (project design, approvals, assembling funding and financing, permitting) by project type, as Figure 2 on p. 23 gives them. The roster's homes and developments are the rows that are not rehabilitation: 9,421 homes in 38 developments of the table's 12,616 homes in 59; the Rehabilitation and Preservation row (3,195 homes in 21) is existing housing and is left out. The prose on p. 22 counts developments differently for two rows (OCII: 4 redevelopment areas against the table's 7; Large Development Agreements: 2 developments against the table's 5), because it counts redevelopment areas and named developments where the table counts projects; the table's rows are used, and the roster's homes rest on units, which agree in both places. The figure's note: \"The list includes longer-term DAs and approximately 1,500 seismic retrofit units and 400 religious and non-profit owned site units.\" The roughly 400 homes on religious and non-profit sites are new-construction sites and are in the 9,421; the roughly 1,500 seismic retrofit homes sit in the rehabilitation row, which is left out.",
+    "cite": {
+      "label": "SF Planning, Affordable Housing Sites Analysis and Strategies, Final Report, December 2025",
+      "url": "https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf",
+      "page": "p. 23, Figure 2 (source: MOHCD Affordable Housing Pipeline Data, July 2025)",
+      "retrieved": "2026-11-28",
+      "quote": "The list includes longer-term DAs and approximately 1,500 seismic retrofit units and 400 religious and non-profit owned site units."
+    },
+    "rows": [
+      {
+        "type": "Sites Acquired in the Market",
+        "developments": 13,
+        "homes": 2087,
+        "rehabilitation": false
+      },
+      {
+        "type": "Private Development Agreements",
+        "developments": 5,
+        "homes": 634,
+        "rehabilitation": false
+      },
+      {
+        "type": "HOPE SF",
+        "developments": 3,
+        "homes": 1415,
+        "rehabilitation": false
+      },
+      {
+        "type": "OCII",
+        "developments": 7,
+        "homes": 2494,
+        "rehabilitation": false
+      },
+      {
+        "type": "Large Development Agreements on Formerly Publicly-owned Sites",
+        "developments": 5,
+        "homes": 2320,
+        "rehabilitation": false
+      },
+      {
+        "type": "Individual Publicly-owned Sites",
+        "developments": 5,
+        "homes": 471,
+        "rehabilitation": false
+      },
+      {
+        "type": "Rehabilitation and Preservation",
+        "developments": 21,
+        "homes": 3195,
+        "rehabilitation": true
+      }
+    ]
+  }
 }

@@ -373,6 +373,13 @@ function stateSpan(text: string): [number, number] {
   return [start, closeOf(text, text.indexOf('{', start))];
 }
 
+/** The roster table (ruling conductor-17), with the comma before it; [0, 0] when absent. */
+function rosterSpan(text: string): [number, number] {
+  const start = text.indexOf(',\n  "roster": {');
+  if (start < 0) return [0, 0];
+  return [start, closeOf(text, text.indexOf('{', start))];
+}
+
 /** The index just past the brace that closes the one at `open`, skipping strings. */
 function closeOf(text: string, open: number): number {
   let depth = 0;
@@ -466,7 +473,8 @@ describe('the corrected bounds on the live data', () => {
       ...CORRECTED_BOUNDS.map((c) => boundSpan(t, c.id)),
       clauseSpan(t, 'city-housing-trust-fund', HTF_END_CLAUSE.after),
       sourceSpan(t, 'city-housing-trust-fund-2026'),
-      stateSpan(t)
+      stateSpan(t),
+      rosterSpan(t)
     ].sort((a, b) => b[0] - a[0]);
     const cut = spans.reduce((s, [from, to]) => s.slice(0, from) + s.slice(to), t);
     expect(createHash('sha256').update(cut).digest('hex')).toBe(FUNDING_JSON_UNBOUND_SHA256);
