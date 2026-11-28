@@ -1,5 +1,37 @@
 {
   "checks": ["npm run lint", "npm run check", "npm run test:unit"],
   "attest": "npm run signoff",
-  "needs": ["playwright"]
+  "needs": ["playwright"],
+  "holds": [
+    {
+      "package": "typescript",
+      "allow": "<7",
+      "reason": "svelte-kit sync fails on TypeScript 7 (typescript_compiler_api_missing), so the install's prepare step fails; typescript-eslint 8.x (peer typescript <6.1.0) also refuses to load on TypeScript 7, so lint cannot pass",
+      "exit": "SvelteKit and typescript-eslint support TS 7"
+    },
+    {
+      "package": "@sveltejs/kit",
+      "allow": "<3",
+      "reason": "@sveltejs/kit 3 does not install beside @sveltejs/adapter-cloudflare 7 (peer @sveltejs/kit ^2), and is a breaking migration",
+      "exit": "SvelteKit 3 migration (@sveltejs/kit 3 and @sveltejs/adapter-cloudflare 8 or later together)"
+    },
+    {
+      "package": "@sveltejs/adapter-cloudflare",
+      "allow": "<8",
+      "reason": "@sveltejs/adapter-cloudflare 8 and later requires @sveltejs/kit 3",
+      "exit": "SvelteKit 3 migration (@sveltejs/kit 3 and @sveltejs/adapter-cloudflare 8 or later together)"
+    },
+    {
+      "package": "vitest",
+      "allow": "<5",
+      "reason": "vitest 5 does not install beside the vitest 4 browser package (@vitest/browser-playwright 4 pins vitest 4)",
+      "exit": "vitest 5 migration (vitest and @vitest/* together)"
+    },
+    {
+      "package": "@vitest/browser-playwright",
+      "allow": "<5",
+      "reason": "@vitest/browser-playwright 5 requires vitest 5, which does not install here yet",
+      "exit": "vitest 5 migration (vitest and @vitest/* together)"
+    }
+  ]
 }
