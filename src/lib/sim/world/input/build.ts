@@ -24,8 +24,8 @@ import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import {
   FUNDING_WITHOUT_MARKET_WARNING,
   marketLevel,
-  marketSteps,
-  NO_MARKET_WARNING
+  NO_MARKET_WARNING,
+  residualPath
 } from './market';
 import { simEntity } from '../rules/rng';
 import type { SimInput } from './types';
@@ -74,7 +74,9 @@ export function buildSimInput(
     warn?.(NO_MARKET_WARNING);
     if (calibration.baselineFunding) warn?.(FUNDING_WITHOUT_MARKET_WARNING);
   }
-  const market = marketSteps(calibration.market, projects.asOf, marketLevel(calibration));
+  const market = calibration.market
+    ? residualPath(calibration.market, projects.asOf, marketLevel(calibration))
+    : [];
   const bf = calibration.baselineFunding;
   const m = calibration.market;
   return {

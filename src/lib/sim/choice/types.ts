@@ -121,6 +121,27 @@ export interface OutlookSet {
   outlooks: Outlook[];
 }
 
+const HOLD: Provenance = deepFreeze({
+  tier: 4,
+  label: "Today holds (owner's assumption)",
+  sources: [],
+  method: "Today's residual held for the whole window."
+});
+
+/**
+ * K2: the one definition of the `today-holds` outlook: no part or value change, and one residual
+ * change to 1 on model month 1's first day (`asOf + 1`), which holds today's residual for the
+ * whole window.
+ */
+export function todayHolds(asOf: Day): Outlook {
+  return {
+    id: 'today-holds',
+    label: 'Today holds',
+    line: "Costs, values and today's market stay as they are.",
+    changes: [{ what: 'residual', from: asOf + 1, to: 1, size: HOLD, date: HOLD }]
+  };
+}
+
 export type BonusCohort = 'market' | 'affordable';
 
 export interface BonusModel {
