@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import { parseProjectsFile } from '../../../src/lib/timelapse/projects';
 import type { Calibration, ProjectHistoriesFile } from '../../../src/lib/timelapse/types';
+import { todayHolds } from '../../../src/lib/sim/choice/types';
 import { FIXTURE_PROFILE } from '../../config';
 import { QUALITY_RULES } from '../../lib/quality';
 import { openDuck } from '../../lib/duck';
@@ -190,6 +191,8 @@ describe('calibration invariants on fixture-0', () => {
     const d = copy();
     editCal(d, (c) => {
       c.asOf += 1;
+      // A calibration made on that day: its outlooks are dated from its asOf.
+      c.outlooks = { default: 'today-holds', outlooks: [todayHolds(c.asOf)] };
     });
     const r = (await run(d)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(false);

@@ -24,16 +24,25 @@ import { OUTCOMES, ajEnd } from './aalen-johansen';
 import {
   FZP_BAND,
   INITIAL_EDGES,
+  initiationReportExtra,
   type InitiationReport,
   type InitiationTermReport
 } from './initiation';
+import { bonusReport } from './bonus';
+import type { CalOutput } from './calibrate';
+import { costPartsReport } from './cost-parts';
+import { fundingReportExtra } from './funding';
+import { fundingDatesReport } from './funding-dates';
+import { heightTimeReportExtra } from './height-time';
+import { marketReportExtra } from './market';
+import { outlooksReport } from './outlooks';
 import type { RecordTargets } from '../building-records';
 import { PROFILE_SPREADS, SPREAD_RANGE, type ChoiceSpreadFit } from './choice-fit';
 import type { MarketReport } from './market';
 import type { FitCell, InitiationEvents, PanelResult } from './panel';
 import { sig6 } from './tail';
 import type { PurgeExit } from './purge';
-import { REVISION_EDGES } from './revision';
+import { REVISION_EDGES, revisionReportExtra } from './revision';
 import type { CellReport, FitResult, NoFcdCell } from './transitions';
 import {
   SC_RULE_IDS,
@@ -105,7 +114,53 @@ export interface ReportInput {
   /** Section 15's body (the car back-cast's lines); empty without its inputs, no section 15. */
   carsBackcast?: string[];
   warnings: string[];
+  /** The report hooks' lines (contracts spec, "Hooks this unit adds beside the rows"). */
+  extra: ReportExtras;
 }
+
+/**
+ * The report hooks' lines: the first five are appended to the section of their fit (5, 6, 11, 12
+ * and 16), the last four are the new fits' sections, 17 to 20, written only when they have lines.
+ * Empty lists change no byte of the report.
+ */
+export interface ReportExtras {
+  initiation: string[];
+  revision: string[];
+  market: string[];
+  funding: string[];
+  heightTime: string[];
+  costParts: string[];
+  outlooks: string[];
+  bonus: string[];
+  fundingDates: string[];
+}
+
+/** Every report hook's lines for one calibration output. */
+export function reportExtras(out: CalOutput): ReportExtras {
+  return {
+    initiation: initiationReportExtra(out),
+    revision: revisionReportExtra(out),
+    market: marketReportExtra(out),
+    funding: fundingReportExtra(out),
+    heightTime: heightTimeReportExtra(out),
+    costParts: costPartsReport(out),
+    outlooks: outlooksReport(out),
+    bonus: bonusReport(out),
+    fundingDates: fundingDatesReport(out)
+  };
+}
+
+/** The new fits' sections after section 16, each present only when its hook has lines. */
+export const HOOK_SECTIONS = {
+  costParts: '## 17. Cost parts',
+  outlooks: '## 18. Outlooks',
+  bonus: '## 19. Building over the limit',
+  fundingDates: '## 20. Funding dates'
+} as const;
+
+/** A section with a hook's lines after a blank line; the section unchanged when there are none. */
+const withLines = (section: string[], lines: string[]): string[] =>
+  lines.length > 0 ? [...section, '', ...lines] : section;
 
 /**
  * The section headings, in order (spec §4.10; market-baseline spec §4.7; finance-data spec 4.7,
@@ -1117,25 +1172,32 @@ function choiceSection(x: ReportInput): string[] {
 
 /** The calibration report (spec §4.10): its sections in order, deterministic. */
 export function calibrationReport(x: ReportInput): string {
+  const e = x.extra;
+  const hookSection = (k: keyof typeof HOOK_SECTIONS): string[][] =>
+    e[k].length > 0 ? [[HOOK_SECTIONS[k], '', ...e[k]]] : [];
   const sections = [
     header(x),
     windows(x),
     transitionsSection(x),
     tcoSection(x),
-    initiationSection(x),
-    sizeRevisionSection(x),
+    withLines(initiationSection(x), e.initiation),
+    withLines(sizeRevisionSection(x), e.revision),
     newProjectsSection(x),
     indexSection(x),
     constantsSection(x),
     rulesSection(x),
-    marketSection(requireMarket(x.calibration), x.market),
-    fundedSection(x),
+    withLines(marketSection(requireMarket(x.calibration), x.market), e.market),
+    withLines(fundedSection(x), e.funding),
     siteChoiceSection(x),
     ...(x.cars && x.cars.length > 0 ? [[REPORT_SECTIONS[13], '', ...x.cars]] : []),
     ...(x.carsBackcast && x.carsBackcast.length > 0
       ? [[REPORT_SECTIONS[14], '', ...x.carsBackcast]]
       : []),
-    choiceSection(x)
+    withLines(choiceSection(x), e.heightTime),
+    ...hookSection('costParts'),
+    ...hookSection('outlooks'),
+    ...hookSection('bonus'),
+    ...hookSection('fundingDates')
   ];
   return sections.map((s) => s.join('\n')).join('\n\n') + '\n';
 }

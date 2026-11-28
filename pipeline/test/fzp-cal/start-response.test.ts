@@ -48,15 +48,15 @@ const LOCATION_VALUE = { tier: 2 as const, label: 'test location value', sources
 /** A live profile on the small input: the start model is fitted, not the fixture's fixed one. */
 const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiation: false };
 
-/** sha256 of calibrate()'s json and reportMd on each input, taken before the seam landed; re-taken when the pools' provenance gained the arrival sentence. */
+/** sha256 of calibrate()'s json and reportMd on each input, taken before the seam landed; re-taken when the pools' provenance gained the arrival sentence, and when the calibration gained `outlooks` (the json without it, and the report but for its byte count, unchanged). */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: '934f7544a9621bc2a1c5fde56126a96a53816b14f154171e51ffbfc777689ad9',
-    report: '48e0bbaa2f6a859afa2d20643cdf7e411fc92ec6a678010491510604ba23206a'
+    json: 'b4e784d208477f4565a151702ef29e0465f1e9ff582829dc902559c28e079cc8',
+    report: '559b47add14e449cd3a5ee986f5276d05d69e18276dca88ecdab29c6408ca0b8'
   },
   LIVE_DIGEST: {
-    json: 'f3b74bd366eb2def43d305ad9339500a8055b7930db230922f910aac0ec04326',
-    report: '1bf70a12a19eb97e326951b9e426cb6e42e6ac78d0c1818934c37fecf603bcee'
+    json: '24ec246bcae9e702653c0a0c6f692476eb74fdd23f5eb8a9b9676608eda41d18',
+    report: '1c3182a57753346107a60987c36435830bb00b55921e73baffbb2c167c947317'
   }
 };
 
