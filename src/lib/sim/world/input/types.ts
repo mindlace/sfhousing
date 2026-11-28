@@ -142,9 +142,9 @@ export type ProjectCard = {
   kind?: 'affordable';
   /** F10: copied from the schedule */
   funding?: { programmes: string[]; certain: boolean };
-  /** Copied from the schedule's `bonus.within` (typed for the bonus unit; nothing sets it yet). */
+  /** Copied from the schedule's `bonus.within` (set by `projectCard` from a bonus schedule). */
   bonus?: { within: { units: number; stories: number } };
-  /** Copied from the project's earlier sizes (typed for the re-file unit; nothing sets it yet). */
+  /** Copied from the project's earlier sizes (set by `projectCard`, not on a phase). */
   sizes?: RecordedSize[];
   localProgram: boolean; // the project's parcel is a Local Program parcel and the project is simulated
   lookups: 'inFlight' | 'fresh'; // the chance table of the calibration it runs on: fresh for a simulated project and a pipeline row at preApplication at asOf (newProjects), else inFlight
