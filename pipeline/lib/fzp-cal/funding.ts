@@ -15,6 +15,8 @@ import {
 import { isoOf, num } from '../../project-records/parse';
 import type { RawRow } from '../../project-records/types';
 import { tierOf } from '../../../src/lib/sim/finance/instruments';
+import { WINDOW_MONTHS } from '../../../src/lib/sim/timeline-client';
+import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import { PROTOTYPES, uncoveredPerHome } from '../../../src/lib/sim/finance/prototypes';
 import type { Day } from '../../../src/lib/timelapse/time';
 import {
@@ -942,5 +944,134 @@ export function fundingReportExtra(out: CalOutput): string[] {
   for (const p of bf.pools.filter((x) => x.lapse === 'yearly')) {
     lines.push(`${p.label} lapses: money unspent at a yearly arrival is lost.`);
   }
+  const asOf = out.calibration?.asOf;
+  if (asOf !== undefined) lines.push(...stateGroupLines(bf, asOf));
+  return lines;
+}
+
+const isoDay = (d: Day): string => isoOf(d);
+const monthsAfter = (asOf: Day, months: number): Day => {
+  const s = new Date(asOf * DAY_MS);
+  return Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + months, s.getUTCDate()) / DAY_MS;
+};
+
+/** A state pool's bound and money as the report words them, from its inflows alone. */
+function streamMoneyText(inflows: readonly Inflow[]): { money: string; bound: string } {
+  const yearly = inflows.filter(
+    (f): f is Extract<Inflow, { kind: 'yearly' }> => f.kind === 'yearly'
+  );
+  const paying = yearly.filter((f) => f.dollarsPerYear > 0);
+  const closing = yearly.filter((f) => f.dollarsPerYear === 0);
+  if (paying.length === 0) return { money: 'no money', bound: 'no end' };
+  const first = paying[0];
+  if (paying.length === 1 && first.to === null && closing.length === 0) {
+    return { money: `${money(first.dollarsPerYear)} a year`, bound: 'no end' };
+  }
+  const close = closing.map((f) => `, $0 on ${isoDay(f.from)}`).join('');
+  if (paying.length === 1 && first.to !== null && first.to > first.from && closing.length === 0) {
+    return {
+      money: `${money(first.dollarsPerYear)} a year`,
+      bound: `ends ${isoDay(first.to)}`
+    };
+  }
+  const same = paying.every((f) => f.dollarsPerYear === first.dollarsPerYear);
+  const amount = same
+    ? money(first.dollarsPerYear)
+    : paying.map((f) => money(f.dollarsPerYear)).join(', ');
+  const last = paying[paying.length - 1];
+  const span =
+    paying.length === 1
+      ? `on ${isoDay(first.from)}`
+      : `from ${isoDay(first.from)} to ${isoDay(last.from)}`;
+  return {
+    money: `${paying.length} run${paying.length === 1 ? '' : 's'} of ${amount} ${span}${close}`,
+    bound: closing.length > 0 ? `ends ${isoDay(last.from)}` : `ends ${isoDay(last.to ?? last.from)}`
+  };
+}
+
+/**
+ * The report's state lines, from the calibration alone (state-streams-2): each stream's money,
+ * rows, bound, award per home and homes a year; the stream order; the ended programmes; the state
+ * pools' total in each calendar year of the window; the Analyst's cross-check; the acquisitions.
+ * Nothing for a calibration with no state pool.
+ */
+export function stateGroupLines(
+  bf: NonNullable<Calibration['baselineFunding']>,
+  asOf: Day
+): string[] {
+  const states = bf.pools
+    .map((pool, i) => ({ pool, prov: bf.provenance[i] as Provenance | undefined }))
+    .filter((x) => x.pool.kind === 'state');
+  if (states.length === 0) return [];
+  const uncovered = uncoveredPerHome('affordable', PROTOTYPES[0]);
+  const lines: string[] = [];
+  const group = [...bf.provenance].reverse().find((p) => p.method.includes('Order (tier 4):'));
+  const gm = group?.method ?? '';
+  const order =
+    /Order \(tier 4\): ([^.]+)\./.exec(gm)?.[1] ?? states.map((x) => x.pool.id).join(', ');
+  lines.push(`State order (tier 4): ${order}`);
+  for (const { pool, prov } of states) {
+    const { money: what, bound } = streamMoneyText(pool.inflows);
+    const programme = bf.programmes.find((p) => p.id === `baseline-${pool.id}`);
+    const share = programme?.instrument.kind === 'grant' ? programme.instrument.share : null;
+    const perHome = share === null ? null : Math.round(share * uncovered);
+    const paying = pool.inflows.filter(
+      (f) => (f.kind === 'yearly' ? f.dollarsPerYear : f.dollars) > 0
+    );
+    const yearly = Math.max(
+      0,
+      ...paying.map((f) => (f.kind === 'yearly' ? f.dollarsPerYear : f.dollars))
+    );
+    const homes =
+      perHome === null || perHome <= 0
+        ? 'homes a year: left out'
+        : `${count(halfUp(yearly / perHome))} homes a year at its award per home`;
+    const prelim =
+      prov !== undefined && /preliminary/.test(prov.method)
+        ? /certification is due by (\d{4}-\d{2}-\d{2})/.exec(prov.method)?.[1]
+        : undefined;
+    lines.push(
+      [
+        `State stream ${pool.id}: ${what}`,
+        prov === undefined ? 'rows left out' : `${prov.n ?? 0} row${prov.n === 1 ? '' : 's'}`,
+        bound,
+        perHome === null ? 'award per home left out' : `award per home ${money(perHome)}`,
+        homes,
+        ...(prelim === undefined ? [] : [`preliminary until ${prelim}`])
+      ].join(', ')
+    );
+  }
+  for (const m of gm.matchAll(/Ended: ([^,]+), (\$[\d,]+), last award (\d{4}-\d{2}-\d{2})\./g)) {
+    lines.push(`Ended: ${m[1]}, ${m[2]}, last award ${m[3]}`);
+  }
+  const horizon = monthsAfter(asOf, WINDOW_MONTHS);
+  const first = new Date(asOf * DAY_MS).getUTCFullYear();
+  const last = new Date(horizon * DAY_MS).getUTCFullYear();
+  const byYear = new Map<number, number>();
+  for (const { pool } of states) {
+    for (const f of pool.inflows) {
+      const per = f.kind === 'yearly' ? f.dollarsPerYear : f.dollars;
+      for (const d of inflowArrivals(f, asOf, horizon)) {
+        const y = new Date(d * DAY_MS).getUTCFullYear();
+        byYear.set(y, (byYear.get(y) ?? 0) + per);
+      }
+    }
+  }
+  const years: string[] = [];
+  for (let y = first; y <= last; y++) years.push(`${y}: ${money(byYear.get(y) ?? 0)}`);
+  lines.push(`State pools by year: ${years.join('; ')}`);
+  const analyst = /more than (\$[\d.,]+ (?:billion|million))/.exec(gm)?.[1];
+  const rows = /award rows 2018 to 2025, each round counted once: (\$[\d,]+)/.exec(gm)?.[1];
+  lines.push(
+    `Analyst cross-check: ${analyst === undefined ? 'Analyst total: left out' : `more than ${analyst} (Budget and Legislative Analyst, since 2018)`}; ` +
+      `award rows 2018 to 2025: ${rows ?? 'left out'} (each round counted once)`
+  );
+  const acq = /(\d+) awards, (\$[\d,]+)\./.exec(gm);
+  lines.push(
+    acq === null || !/Acquisitions \(Homekey/.test(gm)
+      ? 'Acquisitions (Homekey): left out'
+      : `Acquisitions (Homekey): ${acq[1]} awards, ${acq[2]}` +
+          `${/Homekey Rounds 1 and 2: not read/.test(gm) ? '; Homekey Rounds 1 and 2: not read, left out' : ''}`
+  );
   return lines;
 }
