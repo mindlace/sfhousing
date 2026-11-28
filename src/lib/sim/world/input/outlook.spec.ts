@@ -11,19 +11,10 @@ import { miniProjectsJson } from '../fixtures/mini-projects';
 import { miniFzpInput } from '../test/mini';
 import { monthFirstDay } from '../months';
 import { buildSimInput } from './build';
-import { marketSteps, residualPath } from './market';
-import { applyOutlook, resolveOutlook } from './outlook';
+import { marketLevel, marketSteps, residualPath } from './market';
+import type { WorldSetting } from '$lib/timeline/world-setting';
+import { applyOutlook, outlookMarketSteps, resolveOutlook } from './outlook';
 import type { SimInput } from './types';
-
-function withOutlooks(base: SimInput, extra: Outlook[] = []): SimInput {
-  return {
-    ...base,
-    calibration: {
-      ...base.calibration,
-      outlooks: { default: 'today-holds', outlooks: [todayHolds(base.asOf), ...extra] }
-    }
-  };
-}
 
 describe('todayHolds', () => {
   it('is one residual change to 1 on model month 1, tier 4 owner’s assumption', () => {
@@ -38,106 +29,280 @@ describe('todayHolds', () => {
   });
 });
 
-describe('applyOutlook', () => {
-  const base = withOutlooks(miniFzpInput());
+const PART_IDS = ['materials', 'labour', 'city-fees', 'soft-costs'];
+const SHARES = [0.49, 0.33, 0.03, 0.15];
+const IDS = ['A', 'B', 'C', 'D', 'E'] as const;
 
-  it('returns the same object for an absent setting, today-holds and an empty custom one', () => {
-    expect(applyOutlook(base, undefined)).toBe(base);
-    expect(applyOutlook(base, { kind: 'named', outlook: 'today-holds' })).toBe(base);
-    expect(applyOutlook(base, { kind: 'custom', changes: [] })).toBe(base);
-  });
+/** The mini input with four cost parts and an outlook set holding today-holds and dearer. */
+function withParts(base: SimInput, setOutlooks = true): SimInput {
+  const choice = base.calibration.choice!;
+  const m = (k: number) => monthFirstDay(base.asOf, k);
+  const dearer: Outlook = {
+    id: 'dearer',
+    label: 'Dearer',
+    line: 'Materials 10% cheaper from year 3.',
+    changes: [{ ...todayHolds(base.asOf).changes[0], what: 'materials', from: m(25), to: 0.9 }]
+  };
+  return {
+    ...base,
+    calibration: {
+      ...base.calibration,
+      choice: {
+        ...choice,
+        parts: {
+          parts: PART_IDS.map((id) => ({ ...choice.parts.parts[0], id, label: id })),
+          shares: Object.fromEntries(IDS.map((id) => [id, SHARES])) as never
+        }
+      },
+      ...(setOutlooks
+        ? { outlooks: { default: 'dearer', outlooks: [todayHolds(base.asOf), dearer] } }
+        : {})
+    }
+  };
+}
 
-  it('returns the same object on a calibration with no outlook set', () => {
-    const bare = miniFzpInput();
-    expect(bare.calibration.outlooks).toBeUndefined();
-    expect(applyOutlook(bare, undefined)).toBe(bare);
-  });
-
-  it('throws not implemented for a setting that changes something', () => {
-    expect(() =>
-      applyOutlook(base, {
-        kind: 'custom',
-        changes: [{ what: 'soft-costs', from: base.asOf + 1, to: 1.1 }]
-      })
-    ).toThrow('not implemented: applyOutlook');
-  });
-
-  it('throws for an unknown named outlook', () => {
-    expect(() => applyOutlook(base, { kind: 'named', outlook: 'nope' })).toThrow(
-      'unknown outlook: nope'
-    );
-  });
-
-  it('throws not implemented for today-holds while persistence is not 1', () => {
-    const faded: SimInput = {
-      ...base,
-      calibration: {
-        ...base.calibration,
-        market: { ...miniMarket(), persistence: { ...miniMarket().persistence, yearly: 0.5 } }
-      }
-    };
-    expect(() => applyOutlook(faded, undefined)).toThrow('not implemented: applyOutlook');
-  });
+const custom = (...changes: { what: string; from: number; to: number }[]): WorldSetting => ({
+  kind: 'custom',
+  changes
 });
 
 describe('resolveOutlook', () => {
-  const base = withOutlooks(miniFzpInput());
-  const parts = base.calibration.choice!.parts.parts;
-  const ones = parts.map(() => 1);
-  const month1 = monthFirstDay(base.asOf, 1);
+  const base = withParts(miniFzpInput());
+  const cal = base.calibration;
+  const asOf = base.asOf;
+  const m = (k: number) => monthFirstDay(asOf, k);
 
-  it('no change resolves to the dataset date alone, residual on the fitted fade', () => {
-    const none = { days: [base.asOf], cost: [ones], value: [1], residual: [null] };
-    expect(resolveOutlook(miniFzpInput().calibration, base.asOf, undefined)).toEqual({
-      id: 'today-holds',
-      ...none
-    });
-    expect(resolveOutlook(base.calibration, base.asOf, { kind: 'custom', changes: [] })).toEqual({
-      id: 'custom',
-      ...none
+  it('an absent setting is the default outlook', () => {
+    expect(resolveOutlook(cal, asOf, undefined)).toEqual({
+      id: 'dearer',
+      days: [asOf, m(25)],
+      cost: [
+        [1, 1, 1, 1],
+        [0.9, 1, 1, 1]
+      ],
+      value: [1, 1],
+      residual: [null, null]
     });
   });
 
-  it('today-holds resolves to the dataset date, then 1 times the residual from month 1', () => {
-    const held = {
-      days: [base.asOf, month1],
-      cost: [ones, ones],
+  it('a named id, and today-holds', () => {
+    expect(resolveOutlook(cal, asOf, { kind: 'named', outlook: 'today-holds' })).toEqual({
+      id: 'today-holds',
+      days: [asOf, asOf + 1],
+      cost: [
+        [1, 1, 1, 1],
+        [1, 1, 1, 1]
+      ],
       value: [1, 1],
       residual: [null, 1]
-    };
-    expect(resolveOutlook(base.calibration, base.asOf, undefined)).toEqual({
-      id: 'today-holds',
-      ...held
-    });
-    expect(
-      resolveOutlook(base.calibration, base.asOf, { kind: 'named', outlook: 'today-holds' })
-    ).toEqual({ id: 'today-holds', ...held });
-  });
-
-  it('each day holds the latest change of each what at or before it', () => {
-    const d2 = monthFirstDay(base.asOf, 13);
-    expect(
-      resolveOutlook(base.calibration, base.asOf, {
-        kind: 'custom',
-        changes: [
-          { what: 'soft-costs', from: month1, to: 1.1 },
-          { what: 'value', from: d2, to: 0.9 },
-          { what: 'soft-costs', from: d2, to: 1.2 }
-        ]
-      })
-    ).toEqual({
-      id: 'custom',
-      days: [base.asOf, month1, d2],
-      cost: [ones, parts.map(() => 1.1), parts.map(() => 1.2)],
-      value: [1, 1, 0.9],
-      residual: [null, null, null]
     });
   });
 
-  it('throws for an unknown named outlook', () => {
-    expect(() =>
-      resolveOutlook(base.calibration, base.asOf, { kind: 'named', outlook: 'nope' })
-    ).toThrow('unknown outlook: nope');
+  it('a custom list, in any order', () => {
+    const r = resolveOutlook(
+      cal,
+      asOf,
+      custom(
+        { what: 'residual', from: m(25), to: 0.5 },
+        { what: 'value', from: m(13), to: 1.1 },
+        { what: 'materials', from: m(25), to: 0.9 }
+      )
+    );
+    expect(r.id).toBe('custom');
+    expect(r.days).toEqual([asOf, m(13), m(25)]);
+    expect(r.value).toEqual([1, 1.1, 1.1]);
+    expect(r.residual).toEqual([null, null, 0.5]);
+    expect(r.cost[2]).toEqual([0.9, 1, 1, 1]);
+  });
+
+  it('no outlooks is id none with no change', () => {
+    const bare = miniFzpInput().calibration;
+    const one = bare.choice!.parts.parts.map(() => 1);
+    expect(resolveOutlook(bare, asOf, undefined)).toEqual({
+      id: 'none',
+      days: [asOf],
+      cost: [one],
+      value: [1],
+      residual: [null]
+    });
+  });
+
+  const thirteen = Array.from({ length: 13 }, (_, i) => ({
+    what: 'value',
+    from: m(13 + i),
+    to: 1.1
+  }));
+  it.each([
+    [{ kind: 'named', outlook: 'nope' }, 'world.outlook'],
+    [{ kind: 'x' }, 'world.kind'],
+    [{ kind: 'custom', changes: 3 }, 'world.changes'],
+    [custom({ what: 'steel', from: m(13), to: 1 }), 'world.changes[0].what'],
+    [custom({ what: 'value', from: m(13) + 1, to: 1 }), 'world.changes[0].from'],
+    [custom({ what: 'value', from: asOf, to: 1 }), 'world.changes[0].from'],
+    [custom({ what: 'materials', from: m(13), to: 0 }), 'world.changes[0].to'],
+    [custom({ what: 'residual', from: m(13), to: 2.5 }), 'world.changes[0].to'],
+    [custom({ what: 'value', from: m(13), to: NaN }), 'world.changes[0].to'],
+    [
+      custom({ what: 'value', from: m(13), to: 1 }, { what: 'value', from: m(13), to: 2 }),
+      'world.changes[1]'
+    ],
+    [custom(...thirteen), 'world.changes']
+  ])('%j throws at %s', (w, path) => {
+    expect(() => resolveOutlook(cal, asOf, w as WorldSetting)).toThrow(
+      expect.objectContaining({ name: 'LeverFormatError', path })
+    );
+  });
+
+  it('an unknown id names the ids the dataset has', () => {
+    expect(() => resolveOutlook(cal, asOf, { kind: 'named', outlook: 'nope' })).toThrow(
+      'world.outlook: no outlook nope; the dataset has today-holds, dearer'
+    );
+  });
+
+  it('more than 24 changes throws', () => {
+    const many = Array.from({ length: 25 }, () => ({ what: 'value', from: m(13), to: 1.1 }));
+    expect(() => resolveOutlook(cal, asOf, custom(...many))).toThrow(
+      expect.objectContaining({ path: 'world.changes' })
+    );
+  });
+});
+
+describe('applyOutlook', () => {
+  const base = withParts(miniFzpInput());
+  const asOf = base.asOf;
+  const m = (k: number) => monthFirstDay(asOf, k);
+  const prices = base.calibration.choice!.prices;
+
+  it('materials at 0.9 gives cost times 0.951; the dataset-date step is the shipped object', () => {
+    const a = applyOutlook(base, custom({ what: 'materials', from: m(13), to: 0.9 }));
+    const [p0, p1] = a.calibration.choice!.prices;
+    expect(p0).toBe(prices[0]);
+    expect(p1.from).toBe(m(13));
+    for (const id of IDS) {
+      const s = p0.value.anchors[id];
+      expect(p1.value.anchors[id].costPerHome).toBe(Math.round(s.costPerHome * 0.951));
+      expect(p1.value.anchors[id].valuePerHome).toBe(s.valuePerHome);
+    }
+    expect(p1.value.carrying).toBe(p0.value.carrying);
+    expect(p1.value.aboveTopCostRatio).toBe(p0.value.aboveTopCostRatio);
+  });
+
+  it("the value's multiple reaches every anchor's value", () => {
+    const a = applyOutlook(base, custom({ what: 'value', from: m(13), to: 1.2 }));
+    const p1 = a.calibration.choice!.prices[1];
+    for (const id of IDS) {
+      const s = prices[0].value.anchors[id];
+      expect(p1.value.anchors[id].valuePerHome).toBe(Math.round(s.valuePerHome * 1.2));
+      expect(p1.value.anchors[id].costPerHome).toBe(s.costPerHome);
+    }
+  });
+
+  it('returns base for an absent setting with no change, every multiple 1, and today-holds', () => {
+    const plain = withParts(miniFzpInput());
+    plain.calibration.outlooks!.default = 'today-holds';
+    expect(applyOutlook(plain, undefined)).toBe(plain);
+    expect(applyOutlook(plain, custom({ what: 'materials', from: m(13), to: 1 }))).toBe(plain);
+    expect(applyOutlook(plain, { kind: 'named', outlook: 'today-holds' })).toBe(plain);
+    const bare = withParts(miniFzpInput(), false);
+    expect(applyOutlook(bare, undefined)).toBe(bare);
+  });
+
+  it('mutates nothing and shares every other key', () => {
+    const before = structuredClone(base.calibration);
+    const a = applyOutlook(base, { kind: 'named', outlook: 'dearer' });
+    expect(base.calibration).toEqual(before);
+    expect(a).not.toBe(base);
+    expect(a.calibration).not.toBe(base.calibration);
+    expect(a.calibration.heightTime).toBe(base.calibration.heightTime);
+    expect(a.calibration.choice!.parts).toBe(base.calibration.choice!.parts);
+    expect(a.parcels).toBe(base.parcels);
+    expect(a.options).toBe(base.options);
+    expect(a.projects).toBe(base.projects);
+  });
+
+  it('is memoised by base and canonical resolution, four entries, least recent dropped', () => {
+    const w = [1.1, 1.2, 1.3, 1.4, 1.5].map((to) => custom({ what: 'value', from: m(13), to }));
+    const first = applyOutlook(base, w[0]);
+    expect(
+      applyOutlook(base, { kind: 'custom', changes: [{ to: 1.1, from: m(13), what: 'value' }] })
+    ).toBe(first);
+    for (const x of w.slice(1)) applyOutlook(base, x);
+    expect(applyOutlook(base, w[0])).not.toBe(first);
+    expect(applyOutlook(base, w[4])).toBe(applyOutlook(base, w[4]));
+  });
+
+  it('a hit becomes the newest entry', () => {
+    const b = withParts(miniFzpInput());
+    const w = [1.1, 1.2, 1.3, 1.4, 1.5].map((to) => custom({ what: 'value', from: m(13), to }));
+    const kept = applyOutlook(b, w[0]);
+    applyOutlook(b, w[1]);
+    applyOutlook(b, w[2]);
+    applyOutlook(b, w[3]);
+    expect(applyOutlook(b, w[0])).toBe(kept);
+    applyOutlook(b, w[4]);
+    expect(applyOutlook(b, w[0])).toBe(kept);
+  });
+
+  describe('outlookMarketSteps', () => {
+    const FADE = [
+      { from: asOf, logOdds: -1 },
+      { from: m(37), logOdds: -0.6 },
+      { from: m(85), logOdds: 0 }
+    ];
+    const TODAY = -1;
+
+    it('no residual change gives the fade', () => {
+      const s = outlookMarketSteps(FADE, TODAY, [asOf, m(13)], [null, null]);
+      expect(s).toEqual(FADE);
+      expect(s).not.toBe(FADE);
+    });
+
+    it('a change to 1 in month 1 gives one held level', () => {
+      expect(outlookMarketSteps(FADE, TODAY, [asOf, asOf + 1], [null, 1])).toEqual([
+        { from: asOf, logOdds: -1 }
+      ]);
+    });
+
+    it("a change to 0.5 in year 5 gives the fade before it and half of today's level from it", () => {
+      expect(outlookMarketSteps(FADE, TODAY, [asOf, m(61)], [null, 0.5])).toEqual([
+        { from: asOf, logOdds: -1 },
+        { from: m(37), logOdds: -0.6 },
+        { from: m(61), logOdds: -0.5 }
+      ]);
+    });
+  });
+
+  describe('with a market model', () => {
+    const withMarket = (input: SimInput): SimInput => ({
+      ...input,
+      calibration: { ...input.calibration, market: miniMarket() }
+    });
+
+    it('the applied market is the residual laid over residualPath', () => {
+      const b = withMarket(base);
+      const a = applyOutlook(b, custom({ what: 'residual', from: m(13), to: 0.5 }));
+      const mm = b.calibration.market!;
+      const level = marketLevel(b.calibration);
+      const r = resolveOutlook(
+        b.calibration,
+        asOf,
+        custom({ what: 'residual', from: m(13), to: 0.5 })
+      );
+      expect(a.market).toEqual(
+        outlookMarketSteps(residualPath(mm, asOf, level), mm.today[level], r.days, r.residual)
+      );
+      expect(a.market).toEqual([
+        { from: asOf, logOdds: mm.today[level] },
+        { from: m(13), logOdds: mm.today[level] * 0.5 }
+      ]);
+    });
+
+    it('without a market model a residual change leaves market as it was', () => {
+      const a = applyOutlook(base, custom({ what: 'residual', from: m(13), to: 0.5 }));
+      expect(a).toBe(base);
+      const b = applyOutlook(base, custom({ what: 'value', from: m(13), to: 1.2 }));
+      expect(b.market).toBe(base.market);
+    });
   });
 });
 

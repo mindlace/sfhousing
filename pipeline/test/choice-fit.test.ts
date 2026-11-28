@@ -18,7 +18,6 @@ import {
   atSearchBound,
   choiceRecords,
   marketRecords,
-  measureOverlap,
   SPREAD_RANGE,
   fitChoiceSpread,
   optionsOf,
@@ -377,23 +376,5 @@ describe('a spread fitted at a search bound', () => {
     );
     expect(choiceSpreadWarning(fit(0.4), LIVE_CAL)).toBeNull();
     expect(choiceSpreadWarning({ ...fit(100), n: 1 }, FIXTURE_CAL)).toBeNull();
-  });
-});
-
-describe('measureOverlap', () => {
-  it('reads every year once and counts the hostable rows with choice inputs', async () => {
-    const ctx = choiceCtxOf(panelTable, choiceModel(0.5), heightTime);
-    const reads: number[] = [];
-    const src: PanelSource = {
-      years: panelSrc.years,
-      async read(y) {
-        reads.push(y);
-        return panelSrc.read(y);
-      }
-    };
-    const out = await measureOverlap(src, ctx);
-    expect(reads).toEqual([2018, 2019]);
-    // rows A and B each year; C has no choice inputs
-    expect(out.n).toBe(4);
   });
 });

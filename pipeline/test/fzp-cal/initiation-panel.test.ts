@@ -282,7 +282,7 @@ describe('aggregatePanel', () => {
     );
     const [cell] = [...res.cells.values()];
     expect(cell.bins).toEqual(PANEL_FEATURES.map((f) => binIndex(EDGES[f], feats[f])));
-    expect(cell.bins).toEqual([3, 0, 2, 0, 0, 0, 0, 4, 2]);
+    expect(cell.bins).toEqual([3, 0, 2, 0, 0, 0, 0, 4, 1]);
     expect(res.maxAtRisk).toEqual({ potentialRatio: 7.5, storiesGap: -2 });
   });
 

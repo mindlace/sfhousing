@@ -166,6 +166,16 @@ const TABLE: Record<string, Spec> = {
     label:
       "A Planning record's home count of zero was replaced by the next recorded count (building permit, else completion)"
   },
+  'pr.units.filed-earliest': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 2,
+    valueTier: 2,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label: "A project's home count at first filing is its earliest Planning record's"
+  },
   'pr.projects.superseded': {
     kind: 'shape',
     action: 'drop',
