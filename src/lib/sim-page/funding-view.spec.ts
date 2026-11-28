@@ -55,6 +55,7 @@ import {
   coverageSteps,
   fieldSource,
   groupOf,
+  groupProvenance,
   isOff,
   moneyOnly,
   poolMoneySentence,
@@ -1064,5 +1065,38 @@ describe('moneyOnly', () => {
       localProgramStreamlined: !timed.timing.current.localProgramStreamlined
     };
     expect(moneyOnly(timed)).toBe(false);
+  });
+});
+
+describe('groupProvenance and the state group entry', () => {
+  const base = F0.baselineFunding!;
+  const groupEntry = base.provenance[base.pools.length + 1];
+  const labels = (b: typeof base, g: 'city' | 'state' | 'federal') =>
+    groupProvenance(b, g).map((p) => p.label);
+  /** The rule before the state group entry: own pools' entries, then every entry naming none. */
+  const before = (b: typeof base, g: 'city' | 'state' | 'federal') => {
+    const names = (ps: Pool[]) => ps.map((p) => `${p.label}:`);
+    const own = names(b.pools.filter((p) => groupOf(p.kind) === g));
+    const all = names(b.pools);
+    const has = (l: string, ns: string[]) => ns.some((n) => l.includes(n));
+    const ls = b.provenance.map((p) => p.label);
+    return [...ls.filter((l) => has(l, own)), ...ls.filter((l) => !has(l, all))];
+  };
+
+  it('fixture-0 has the group entry last; only State lists it, last', () => {
+    expect(base.provenance).toHaveLength(base.pools.length + 2);
+    expect(labels(base, 'state').at(-1)).toBe(groupEntry.label);
+    expect(labels(base, 'city')).not.toContain(groupEntry.label);
+    expect(labels(base, 'federal')).not.toContain(groupEntry.label);
+    expect(labels(base, 'city')).toEqual(
+      before(base, 'city').filter((l) => l !== groupEntry.label)
+    );
+  });
+
+  it('a calibration without the group entry groups exactly as before', () => {
+    const without = { ...base, provenance: base.provenance.slice(0, base.pools.length + 1) };
+    for (const g of ['city', 'state', 'federal'] as const) {
+      expect(labels(without, g), g).toEqual(before(without, g));
+    }
   });
 });
