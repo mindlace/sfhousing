@@ -50,6 +50,7 @@ import { miniInput } from '../src/lib/sim/world/test/mini';
 import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
 import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
 import { ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { MONTH_DAYS } from '../src/lib/timelapse/time';
 
 // Seams for the money option's narrowing: `tiersError` makes the series' tiers throw, and
 // `noFinance` gives the score statics no tier baseline (a dataset without finance). Both pass
@@ -462,7 +463,7 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
     expect(entry.unfinished).toBe(0);
     // 40 at 500 days and 40 at 900: the Kaplan-Meier estimate is 0.5 at 500 days, 16.4274 months,
     // the fit's own construction months for that band (the same median on the same spells)
-    expect(c4.stat).toBeCloseTo(500 / 30.436875, 9);
+    expect(c4.stat).toBeCloseTo(500 / MONTH_DAYS, 9);
     expect(c4.stat).toBeCloseTo(16.4274, 4);
     expect(c4.stat).toBeCloseTo(fit.steps[0].value.constructionMonths[0], 4);
     // the latest-ten-years selection the calibration writes differs: only the later 40
@@ -502,7 +503,10 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
     const c4 = checked.construction.find((b) => b.upTo === 4)!;
     // n and the tolerance from the 40 completed alone; the median counts the open 30
     expect(c4.n).toBe(40);
-    expect(c4.stat).not.toBeNull();
+    // completions at 300..690 days (fcd 2019-09-09); the 30 open are unfinished at the dataset
+    // date (over 7 years), longer than every completion, so they stay at risk throughout: the
+    // estimate reaches 0.5 at the 35th of 70 spells, 300 + 340 = 640 days (completed-only: 495)
+    expect(c4.stat).toBeCloseTo(640 / MONTH_DAYS, 9);
   });
 });
 
@@ -519,8 +523,9 @@ describe('simStats', () => {
     lotAreaM2: 500,
     affordable: false,
     issued: 1200,
-    construction: 1200 + 6 * 30.436875,
-    complete: 1200 + 30 * 30.436875,
+    construction: 1200 + 6 * MONTH_DAYS,
+    complete: 1200 + 30 * MONTH_DAYS,
+    exit: null,
     ...o
   });
 
@@ -572,7 +577,7 @@ describe('simStats', () => {
 
   describe('Kaplan-Meier stage months (height-time spec, stage targets)', () => {
     const end = 3000;
-    const monthDays = 30.436875;
+    const monthDays = MONTH_DAYS;
     /** Spells of `stage` entered so that an open one is 30 months old at `end`. */
     const entered = end - 30 * monthDays;
     const constructionSpell = (months: number | null) =>
@@ -631,6 +636,60 @@ describe('simStats', () => {
       );
       expect(s.stageMonths.construction[1]).toMatchObject({ n: 12, unfinished: 8 });
       expect(s.stageMonths.construction[1].median).toBeCloseTo(40, 9);
+    });
+
+    it('a row that exits 6 months into construction is unfinished at 6 months, not at the end', () => {
+      const exited = () =>
+        p({ issued: 1100, construction: entered, complete: null, exit: entered + 6 * monthDays });
+      // two done at 10, two exiting at 6, one done at 20: cut at 6 the exits leave 3 at risk at 10
+      // (2 events, estimate 1/3): median 10; at risk to the window end (30 months) they would leave
+      // 5 at risk at 10 (estimate 0.6) and make the median 20
+      const s = simStats(
+        [...many(2, () => constructionSpell(10)), ...many(2, exited), constructionSpell(20)],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 3, unfinished: 2 });
+      expect(s.stageMonths.construction[1].median).toBeCloseTo(10, 9);
+    });
+
+    it('an exit ends the issued-to-completion and permit spells at the exit day too', () => {
+      const exitAt = (months: number) =>
+        p({
+          issued: entered,
+          construction: null,
+          complete: null,
+          exit: entered + months * monthDays
+        });
+      const doneIn = (months: number) =>
+        p({
+          issued: entered,
+          construction: entered + months * monthDays,
+          complete: entered + months * monthDays
+        });
+      const s = simStats(
+        [...many(2, () => doneIn(10)), ...many(2, () => exitAt(6)), doneIn(20)],
+        [from, end]
+      );
+      expect(s.stageMonths.permitIssued[1].median).toBeCloseTo(10, 9);
+      expect(s.stageMonths.issuedToComplete[1].median).toBeCloseTo(10, 9);
+      expect(s.stageMonths.issuedToComplete[1]).toMatchObject({ n: 3, unfinished: 2 });
+    });
+
+    it('an exit before a stage is entered gives no spell in that stage', () => {
+      // a row whose exit day falls before its construction entry has no construction spell
+      const s = simStats(
+        [
+          p({
+            issued: entered,
+            construction: entered + 12 * monthDays,
+            complete: null,
+            exit: entered + 6 * monthDays
+          })
+        ],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 0, unfinished: 0 });
+      expect(s.stageMonths.issuedToComplete[1]).toMatchObject({ n: 0, unfinished: 1 });
     });
 
     it('nine completed at 20 and eleven open at 30 have no median', () => {

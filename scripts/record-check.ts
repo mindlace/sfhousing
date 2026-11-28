@@ -85,6 +85,7 @@ import {
 import { extrasOf } from '../src/lib/sim/world/score/series';
 import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
 import {
+  END_EXIT,
   NO_BTYPE,
   NO_DAY,
   ORIGIN_SIM,
@@ -431,6 +432,8 @@ export interface SimProject {
   issued: Day | null;
   construction: Day | null;
   complete: Day | null;
+  /** The day the world ended the row with an exit (a withdrawal or a lapse), else null. */
+  exit: Day | null;
 }
 
 const S = STAGE_ORDER.length;
@@ -481,7 +484,8 @@ export function simProjectsOf(
       affordable: p.kind[row] === 1,
       issued: day(row, STAGE('permitIssued')),
       construction: day(row, STAGE('construction')),
-      complete: day(row, STAGE('complete'))
+      complete: day(row, STAGE('complete')),
+      exit: p.endKind[row] === END_EXIT ? p.endDay[row] : null
     });
   }
   return out;
@@ -608,11 +612,16 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
     construction: HEIGHT_BANDS.map((): TimedSpell[] => []),
     issuedToComplete: HEIGHT_BANDS.map((): TimedSpell[] => [])
   };
-  // A spell from `entry`, done at `end` when that falls by `to`, else unfinished at `to`; months.
-  const spell = (entry: Day, end: Day | null): TimedSpell =>
-    end !== null && end <= to
-      ? { x: (end - entry) / MONTH_DAYS, done: true }
-      : { x: (to - entry) / MONTH_DAYS, done: false };
+  // A spell from `entry`, in months: done at `end` when that falls by `to`, else unfinished at
+  // min(exit, to); none when the row exited before `entry` (it never entered the stage).
+  const spell = (entry: Day, end: Day | null, exit: Day | null): TimedSpell | null => {
+    if (end !== null && end <= to) return { x: (end - entry) / MONTH_DAYS, done: true };
+    if (exit !== null && exit < entry) return null;
+    return { x: (Math.min(exit ?? to, to) - entry) / MONTH_DAYS, done: false };
+  };
+  const push = (xs: TimedSpell[], x: TimedSpell | null) => {
+    if (x !== null) xs.push(x);
+  };
   const homes = HEIGHT_BANDS.map((): number[] => []);
   for (const p of projects) {
     const band = bandIndex(HEIGHT_BANDS, p.stories);
@@ -645,11 +654,11 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
         }
       }
       if (p.units >= PROJECT_MIN_HOMES) homes[band].push(p.units);
-      months.permitIssued[band].push(spell(p.issued, p.construction));
-      months.issuedToComplete[band].push(spell(p.issued, p.complete));
+      push(months.permitIssued[band], spell(p.issued, p.construction, p.exit));
+      push(months.issuedToComplete[band], spell(p.issued, p.complete, p.exit));
     }
     if (inWindow(p.construction)) {
-      months.construction[band].push(spell(p.construction, p.complete));
+      push(months.construction[band], spell(p.construction, p.complete, p.exit));
     }
   }
   ratios.forEach((rs, i) => {
