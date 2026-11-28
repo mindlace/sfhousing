@@ -26,7 +26,7 @@ import { logitsAt, oddsStepOf, rateOf } from '../rates';
 import type { Statics } from '../statics';
 import { NO_BTYPE } from '../types';
 import { frameMoney } from './frame-money';
-import { priceTag, sizedPrototype, type PricedPrototype } from './line-price';
+import { priceTag, rowPriceTag, sizedPrototype, type PricedPrototype } from './line-price';
 
 const EMPTY: number[] = [];
 const logistic = (x: number) => 1 / (1 + exp(-x));
@@ -96,7 +96,7 @@ interface Size {
   btype: number;
   cstep: number;
   proto: PricedPrototype;
-  /** The line's price tag (`priceTag`). */
+  /** The market row's price tag (`priceTag`); a row's own is `rowPriceTag`'s. */
   price: string;
 }
 
@@ -401,7 +401,7 @@ export function kindClock(
     btype: s.size ? s.size.btype : NO_BTYPE,
     cstep: s.size ? s.size.cstep : 0,
     proto: s.size ? s.size.proto : null,
-    price: s.size && market ? s.size.price : '',
+    price: s.size ? rowPriceTag(kind, s.size.proto, s.size.price) : '',
     bundle: s.bundle,
     level: s.level
   };

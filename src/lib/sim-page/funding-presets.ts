@@ -320,7 +320,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     grantPreset(
       'housing-bond',
       'A housing bond',
-      "A City bond, repaid with interest over 20 years, that shares the City's part of each new affordable home with today's City money, so more homes get built while there are projects waiting for money; it needs a two-thirds vote.",
+      "A City bond, repaid with interest over 20 years, toward the City's part of each new affordable home; it needs a two-thirds vote.",
       'Housing bond',
       'Housing bond: grant toward an affordable home',
       'goBond',
@@ -332,7 +332,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     grantPreset(
       'general-revenue',
       'General revenue, yearly',
-      "More City general-fund money every year for 30 years, shared with today's City money toward new affordable homes, so more homes get built each year while there are projects waiting for money.",
+      "More City general-fund money every year for 30 years toward the City's part of each new affordable home.",
       'General revenue for housing',
       'General revenue: grant toward an affordable home',
       'generalRevenue',
@@ -351,20 +351,20 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     grantPreset(
       'htf-2026',
       'Housing Trust Fund increase (Proposition C, 2026)',
-      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.',
+      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35.',
       'Housing Trust Fund increase (Proposition C)',
       'Housing Trust Fund increase: grant toward an affordable home',
       'generalRevenue',
       PROP_C_SCHEDULE.value.map((f) => ({ ...f })),
       {},
       [PROP_C_SCHEDULE.provenance],
-      () => 'Not yet certified (passed November 2026).',
+      () => 'In current law (Proposition C, 2026)',
       true
     ),
     mk(
       'revolving-fund',
       'A revolving construction-loan fund',
-      'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the saving on each home is small, so it adds only a few private starts, and the loan size is a guess, not from any source.',
+      'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.',
       'city',
       () => loanTerms(revolvingLoan) ?? needsModel(),
       () => {
@@ -401,7 +401,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     mk(
       'public-bank',
       'The SF public bank, as planned',
-      "The planned public bank's lending to affordable housing over its first five years at its planned rate; each loan saves a project little, so it stretches City money only slightly, and the loan size is a guess, not from any source.",
+      "The planned public bank's lending to affordable housing over its first five years at its planned rate; the loan size is a guess, not from any source.",
       'bank',
       () => loanTerms(bankLoan) ?? needsGrantBase(),
       () => {
@@ -441,14 +441,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     unavailable(
       'state-bond-2026',
       'State housing bond (Proposition 1, 2026)',
-      "The state housing bond passed in November 2026; it is not offered because the result is not certified and San Francisco's share is not published, so to try an amount of your own, add a state source yourself.",
+      'The state housing bond passed in November 2026; to try an amount of your own, add a state source yourself.',
       'state',
       "Not yet certified, and San Francisco's share is not published."
     ),
     scalePreset(
       'state-off',
       'No state money from a date',
-      'No state money from a date you choose, so new affordable homes are no longer fully paid for and far fewer of them start.',
+      'No state money from a date you choose.',
       'state',
       'state',
       fiscal,
@@ -457,7 +457,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     scalePreset(
       'state-double',
       'State money doubled from a date',
-      "Twice today's state money for ten years from a date you choose; on its own this adds no homes while the City's money is the limit, so pair it with more City or federal money.",
+      "Twice today's state money for ten years.",
       'state',
       'state',
       fiscal,
@@ -467,7 +467,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     mk(
       'federal-support',
       'Federal support from a year',
-      "A new yearly federal grant for ten years from a year you choose that pays the City's part of each affordable home while it lasts; no law provides it yet, so the amount is your own.",
+      "A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own.",
       'federal',
       () =>
         needsGrantBase() ??
@@ -509,7 +509,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     scalePreset(
       'federal-credits-off',
       'Federal tax credits withdrawn from a date',
-      'Federal tax credits withdrawn from a date you choose, which shows how few affordable homes start when the City and the state cannot cover what the credits paid.',
+      'Federal tax credits withdrawn from a date you choose.',
       'federal',
       'federal',
       start ?? nextCalendar(asOf),
@@ -518,7 +518,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     unavailable(
       'regional-bond',
       'A regional bond',
-      'A Bay Area housing bond; it is not offered until a measure is put to voters.',
+      'A Bay Area housing bond.',
       'state',
       'There is no regional measure yet.'
     )

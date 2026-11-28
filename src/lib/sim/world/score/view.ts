@@ -37,7 +37,8 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
     spent: [],
     repaid: [],
     lost: [],
-    lostCredit: []
+    lostCredit: [],
+    lapsed: []
   }));
   for (const r of rows) {
     r.pools.forEach((p, q) => {
@@ -49,6 +50,7 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
       s.repaid.push(p.repaid);
       s.lost.push(p.lost);
       s.lostCredit.push(p.lostCredit);
+      s.lapsed.push(p.lapsed);
     });
   }
   const last = rows.length - 1;

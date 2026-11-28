@@ -1,0 +1,122 @@
+<article>
+  <header>
+    <h1>Outlooks: controller-high, the report and the problems hook</h1>
+    <p>Finishes unit outlooks of the cost-parts spec on top of the outlooks file, its schema and buildOutlooks.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> add <code>controller-high</code> from slide 15's high-growth chart, write <code>outlooksReport</code> and <code>outlooksProblems</code>, then regenerate fixture-0 and the mini golden when the conductor says it is this unit's turn.</p>
+    <p><strong>Architecture:</strong> the existing <code>pipeline/lib/fzp-cal/outlooks.ts</code> already builds <code>today-holds</code>, <code>controller-low</code> and <code>tariffs-end</code> and throws <code>not implemented</code> on a <code>chart</code> value path. Task 1 fills that path and the file's chart entry. Task 2 replaces the two empty hooks. <code>report.ts</code> already writes the heading <code>## 18. Outlooks</code> and <code>invariants.ts</code> already calls <code>outlooksProblems</code>; <code>pipeline/steps/calibration.ts</code> already reads <code>outlooks.json</code>.</p>
+    <p><strong>Tech Stack:</strong> TypeScript, zod, Vitest (project <code>pipeline</code>).</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-cost-parts-design.html</code>, read from the package worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/sim-realism</code>: sections <code>sec-if-k2</code>, <code>sec-design-outlooks</code>, <code>sec-design-report</code>, <code>sec-files</code>, <code>sec-tests</code>.</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Interface row K2 (contracts), as the spec states it:</p>
+    <pre><code data-lang="ts">export interface OutlookChange { what: string; from: Day; to: number; size: Provenance; date: Provenance; }
+export interface Outlook { id: string; label: string; line: string; changes: OutlookChange[]; }
+export interface OutlookSet { default: string; outlooks: Outlook[]; }
+export function buildOutlooks(raw: unknown, ctx: { asOf: Day; parts: CostParts; fixture: boolean }): OutlookSet;</code></pre>
+    <ul>
+      <li>A part's or the value's multiple is from 0.25 to 4. A residual's is from 0 to 2.</li>
+      <li>from is the first day of a model month after the dataset date.</li>
+      <li>An outlook has at most 24 changes on at most 12 distinct days, ascending by from, with no two changes of one what on one day.</li>
+      <li>A named outlook's size is tier 3 or better for every part and value change.</li>
+      <li>A yearly rate is written as one change every 48 model months, the first on month 25's first day, each at the path's value 24 months after its own day.</li>
+      <li>The set holds an outlook with id today-holds: no part or value change, and one residual change to 1 in month 1.</li>
+      <li>A live dataset's set also holds controller-low, tariffs-end, and controller-high when its chart can be read, and its default is controller-low.</li>
+      <li>No named outlook changes labour, and no outlook's id is custom.</li>
+      <li>buildOutlooks(undefined, …) returns only today-holds.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls expect.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Tests: run only the tests of the files a task touches, plus <code>npx vitest run --project pipeline pipeline/test/golden.test.ts</code> when a task changes the build report or a fit; never the whole of test:unit or test:e2e.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>A dataset date between two charted years: the multiple's denominator is the path on the dataset date by log-linear interpolation, not the nearest year (Task 1 test with 2026-11-27 and 2026-01-31).</li>
+      <li>A chart change whose path would pass 4: written at exactly 4 and its size label says the path was held at the limit (Task 1).</li>
+      <li>Chart values that fail the 10% test: the set leaves controller-high out without throwing, and the report says so (Tasks 1 and 2).</li>
+      <li>A calibration with no <code>outlooks</code> key (an older dataset): the problems hook reads it as the neutral set, and a live build still flags it because its default is not controller-low (Task 2).</li>
+      <li>A change on a day that is not a model month's first day: the problems hook names the outlook and the day (Task 2).</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: controller-high from slide 15's chart</h2>
+    <p>Delivers row K2 (the full named set; the row's shape is already merged).</p>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/outlooks.json</code>, <code>pipeline/enrichment/outlooks-schema.ts</code>, <code>pipeline/lib/fzp-cal/outlooks.ts</code></li>
+      <li>Test: <code>pipeline/test/fzp-cal/outlooks.test.ts</code>, <code>pipeline/test/fzp-cal/outlooks-schema.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces.</strong> Produces: <code>ValuePath</code>'s chart member becomes <code>{ kind: 'chart'; years: Record&lt;string, number&gt;; lastYear: number; method: string; cite: Cite }</code>, with <code>years</code> holding exactly the keys 2025 to <code>lastYear</code>, each to one decimal. <code>OutlooksFile</code> gains <code>pastChartLabel: string</code>. New exports from <code>outlooks.ts</code>: <code>chartPathAt(years: Record&lt;string, number&gt;, lastYear: number, day: Day): number</code> and <code>chartGrowthTo2030(years: Record&lt;string, number&gt;): number</code> (the yearly rate from 2025 to 2030). Task 2 reads <code>outlooks.json</code>'s <code>sources</code> through the built provenances only.</p>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Measure the chart. Download the Controller report from the URL in <code>pipeline/enrichment/market.json</code>'s <code>source</code> into <code>$CLAUDE_JOB_DIR/tmp</code> or the session's scratch directory (never into the repo), render slide 15 with <code>pdftoppm -png -r 300 -f &lt;page&gt; -l &lt;page&gt;</code>, and read the high-growth line's index value at each year the line shows, from 2025 (its first point) to its last point (2043), by its height against the chart's axis, to one decimal, the way <code>market.json</code>'s <code>costIndex</code> was read from slide 16. Measure pixel rows of the line at each year's x position and the axis ticks' pixel rows, and convert linearly; record the pixel readings in the method text. Also confirm the slide's text "to 2030" and that slides 12, 15 and 16 are the cited ones.</li>
+      <li id="t1-s2"><input type="checkbox"> Write the failing schema tests in <code>outlooks-schema.test.ts</code>: a chart path with years 2025 to 2043 and <code>lastYear: 2043</code> parses; one missing 2031 fails; one with a 2044 key and <code>lastYear: 2043</code> fails; a value with two decimals fails; a file without <code>pastChartLabel</code> fails.</li>
+      <li id="t1-s3"><input type="checkbox"> Change the schema: the chart path takes <code>lastYear</code> (an integer from 2030 to 2045) and its <code>years</code> must hold exactly the keys 2025 to <code>lastYear</code>; add <code>pastChartLabel</code> to the file. Run the schema tests and see them pass.</li>
+      <li id="t1-s4"><input type="checkbox"> Add the entry to <code>outlooks.json</code>, between controller-low and tariffs-end: <code>id</code> <code>controller-high</code>, <code>label</code> "Controller, high growth", a <code>line</code> of one plain sentence of at most 120 characters, <code>value</code> <code>{ kind: 'chart', years, lastYear: 2043, method, cite: { source: 'controller', locator: 'slides 12, 15 and 16', quote } }</code> with the measured values. The method says the values were read on slide 15's chart by height against its axis to one decimal, and that the line ends at 2043, short of the axis's 2045. Add <code>"pastChartLabel": "Rate of the chart's last five years continued past its 2043"</code>.</li>
+      <li id="t1-s5"><input type="checkbox"> Write the failing tests in <code>outlooks.test.ts</code>, replacing <code>chart value paths are task 3</code>:
+        <ul>
+          <li><code>chartPathAt</code>: on 1 July of a charted year it returns that year's value; halfway in days between two 1 Julys it returns their geometric mean; after 1 July of <code>lastYear</code> it grows at <code>(v[lastYear] / v[lastYear - 5]) ^ (1 / 5)</code> a year (days over 365.25); before 1 July 2025 it uses the 2025 to 2026 rate.</li>
+          <li>For a dataset date of 2026-11-27 the set's ids are <code>today-holds, controller-low, controller-high, tariffs-end</code>; controller-high has ten value changes on the first days of months 25, 73 … 457, each <code>to</code> equal to <code>min(4, chartPathAt(read) / chartPathAt(asOf))</code> with <code>read = monthFirstDay(asOf, m + 24)</code>; no part and no residual change.</li>
+          <li>A change whose read day is on or before 1 July 2043 has the Controller's label at tier 3; one after it has <code>pastChartLabel</code> at tier 3; a change written at 4 has a size label ending "; path held at 4, K2's limit".</li>
+          <li>With years whose 2025 to 2030 growth is 10% a year or less, <code>buildOutlooks</code> returns the set without controller-high and does not throw.</li>
+          <li>The Controller source in <code>outlooks.json</code> equals <code>market.json</code>'s <code>source</code> (label, URL, retrieved).</li>
+        </ul>
+      </li>
+      <li id="t1-s6"><input type="checkbox"> Run them and see them fail: <code>npx vitest run --project pipeline pipeline/test/fzp-cal/outlooks.test.ts</code>.</li>
+      <li id="t1-s7"><input type="checkbox"> Implement. Each charted value stands on 1 July of its year (<code>dayOf(year, 7, 1)</code>); between two such days the log is linear in days; after the last one the last five years' rate continues; use <code>exp</code> and <code>log</code> from <code>src/lib/timelapse/math</code>. A chart path's changes use the rate path's days (months 25 to 457, step 48, read 24 months ahead) and its date provenance. The 10% test is <code>chartGrowthTo2030(years) &gt; 0.10</code>; a failing chart outlook is dropped in <code>buildOutlooks</code>. Add <code>controller-high</code> to <code>ORDER</code> after controller-low.</li>
+      <li id="t1-s8"><input type="checkbox"> Run the outlooks and schema tests and see them pass; run <code>npx vitest run --project pipeline pipeline/test/golden.test.ts</code> and note in the report which golden files differ (expected: the calibration's outlooks; they are regenerated in Task 3, not here).</li>
+      <li id="t1-s9"><input type="checkbox"> Commit: <code>git commit -m "feat(outlooks): controller-high from the Controller's high-growth chart"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: outlooksReport and outlooksProblems</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/outlooks.ts</code> (the two hooks at its end)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/outlooks-hooks.test.ts</code> (new)</li>
+    </ul>
+    <p><strong>Interfaces.</strong> Consumes: <code>CalOutput</code> from <code>calibrate.ts</code>: <code>out.calibration.outlooks</code> (optional on <code>Calibration</code>), <code>out.calibration.asOf</code>, <code>out.costParts</code>, <code>out.profile</code> (<code>'live' | 'fixture'</code>). <code>monthOfDay</code> and <code>monthFirstDay</code> from <code>src/lib/sim/world/months.ts</code>. Produces: <code>outlooksReport(out: CalOutput): string[]</code> and <code>outlooksProblems(out: CalOutput): string[]</code>, signatures unchanged.</p>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests. Build a <code>CalOutput</code>-shaped stub with only the fields the hooks read (cast through <code>unknown</code>), its outlooks from <code>buildOutlooks</code> on the real <code>outlooks.json</code> and <code>fitCostParts</code> on the real <code>cost-parts.json</code>:
+        <ul>
+          <li><code>outlooksReport</code> on the neutral set (<code>buildOutlooks(undefined, …)</code>) returns <code>[]</code>; so does a calibration with no <code>outlooks</code>.</li>
+          <li>On the full set it returns lines, none starting with <code>#</code>; one names each outlook's id and label and marks the default; each change appears with its <code>what</code>, ISO day, multiple to four places, and its size and date labels with tiers; both sources appear with label and URL; one line lists what has no source: a labour size, a tariff end date, a split by building type, financing as a line.</li>
+          <li>On a non-neutral set without controller-high it has a line saying controller-high was left out because its chart did not show growth above 10% a year from 2025 to 2030.</li>
+          <li><code>outlooksProblems</code> returns <code>[]</code> on the full set built live and on the fixture set; <code>[]</code> on the neutral set with profile <code>fixture</code>.</li>
+          <li>It returns a sentence naming the outlook for: a thirteenth distinct day; more than 24 changes; a labour change in a named outlook; a part or value change with size tier 4; a change day that is not a model month's first day or not after the dataset date; changes out of order; two changes of one what on one day; a multiple outside its bounds; a what that is neither a cost part, <code>value</code> nor <code>residual</code>; a residual change outside today-holds; an id <code>custom</code>; a line over 120 characters; today-holds absent or not exactly one residual change to 1 on month 1's first day; a default the set lacks.</li>
+          <li>With profile <code>live</code>: a default other than controller-low, or a set without controller-low or tariffs-end, each returns a sentence; so does the neutral set and a calibration with no outlooks.</li>
+        </ul>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest run --project pipeline pipeline/test/fzp-cal/outlooks-hooks.test.ts</code>.</li>
+      <li id="t2-s3"><input type="checkbox"> Implement. A calibration with no <code>outlooks</code> reads as <code>buildOutlooks(undefined, { asOf, parts, fixture: true })</code>. The neutral set is one outlook, today-holds, which is the default. Problem sentences start <code>outlooks: &lt;id&gt;: </code>. The report's line for a left-out controller-high is written when the set is not neutral and has no controller-high.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the hooks and outlooks tests and see them pass; run <code>npx vitest run --project pipeline pipeline/test/golden.test.ts</code> and note which golden files differ (expected: the report's Outlooks section and the calibration's outlooks; regenerated in Task 3).</li>
+      <li id="t2-s5"><input type="checkbox"> Commit: <code>git commit -m "feat(outlooks): the Outlooks report section and K2's problems"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: regenerate fixture-0 and the mini golden</h2>
+    <p>Run only when the conductor says it is this unit's turn, on the tree merged with the integration branch. The operator sends "ready to regenerate" and waits before this task.</p>
+    <ul>
+      <li>Modify (generated): <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code></li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Merge the integration branch with <code>git merge --no-ff --no-edit</code>.</li>
+      <li id="t3-s2"><input type="checkbox"> Regenerate fixture-0 with <code>npm run pipeline -- fixture</code> and the mini golden by the update path <code>pipeline/test/golden.test.ts</code> documents (see <code>docs/dev/pipeline.md</code> and <code>docs/dev/testing.md</code>); never edit either by hand.</li>
+      <li id="t3-s3"><input type="checkbox"> Check the diff: the calibrations' <code>outlooks</code> hold all four outlooks with default today-holds, the report gains the Outlooks section, and nothing else moves except bytes and counts that follow from them.</li>
+      <li id="t3-s4"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/golden.test.ts</code> and the outlooks tests; see them pass.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit: <code>git commit -m "chore(fixture): regenerate fixture-0 and the mini golden with the outlooks"</code></li>
+    </ol>
+  </section>
+</article>

@@ -75,7 +75,7 @@ function protosOf(view: ZoningView, step: number): ViewProtos {
     o.type = BUILDING_TYPES[t.type[j]];
     o.stories = t.stories[j];
     o.homes = optionHomes(t, j, capFrom(parcels.fzpCap[lot]), parcels.existingUnits[lot]);
-    const p = optionPrototype(o, prices);
+    const p = optionPrototype(o, prices, choice.m.prices[0].value);
     let i = at.get(p);
     if (i === undefined) {
       at.set(p, (i = list.length));

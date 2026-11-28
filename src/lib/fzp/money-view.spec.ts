@@ -26,6 +26,7 @@ import {
   cityLine,
   displacementLine,
   fundedLine,
+  lapsedLine,
   limitLines,
   lostGrantsLine,
   marketText,
@@ -65,7 +66,8 @@ describe('moneyAt and tiersAt', () => {
           out: s.out[i],
           repaid: s.repaid[i],
           lost: s.lost[i],
-          lostCredit: s.lostCredit[i]
+          lostCredit: s.lostCredit[i],
+          lapsed: s.lapsed.slice(0, i + 1).reduce((a, b) => a + b, 0)
         });
       });
 
@@ -347,5 +349,26 @@ describe('plainSources', () => {
     expect(plainSources([{ tier: 0, label: 'Other', sources: [], method: 'm' }])[0].label).toBe(
       'Other'
     );
+  });
+});
+
+describe('lapsed', () => {
+  const withLapsed = (series: number[][]): Money => ({
+    ...money,
+    pools: series.map((lapsed, k) => ({ ...money.pools[k % money.pools.length], lapsed }))
+  });
+  it("sums each pool's lapsed dollars through the month", () => {
+    const m = withLapsed([[0, 1_000_000, 0, 2_000_000]]);
+    expect(moneyAt(m, 2).pools[0].lapsed).toBe(1_000_000);
+    expect(moneyAt(m, 3).pools[0].lapsed).toBe(3_000_000);
+  });
+  it('lapsedLine shows only above 0', () => {
+    const m = withLapsed([
+      [0, 1_000_000, 0, 2_000_000],
+      [0, 0, 0, 0]
+    ]);
+    expect(lapsedLine(moneyAt(m, 3))).toBe(`Lapsed: ${formatDollars(3_000_000)}`);
+    expect(lapsedLine(moneyAt(m, 0))).toBeNull();
+    expect(lapsedLine(moneyAt(money, L))).toBeNull();
   });
 });

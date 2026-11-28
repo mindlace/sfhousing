@@ -36,7 +36,8 @@ function series(id: string, rows: [number, number, number, number, number][]): S
     out: col(3),
     repaid: rows.map(() => 0),
     lost: col(4),
-    lostCredit: col(4)
+    lostCredit: col(4),
+    lapsed: rows.map(() => 0)
   };
 }
 
@@ -271,6 +272,26 @@ describe('lifetimes', () => {
 });
 
 describe('poolLevel with lifetimes', () => {
+  it('reads money left less the dollars lapsed through the month', () => {
+    const pool = {
+      ...series(
+        'p',
+        [0, 0, 0, 0].map(() => [0, 0, 0, 0, 0])
+      ),
+      lapsed: [0, 10, 0, 5]
+    };
+    expectLevels(poolLevel(money([pool]), [capped('p', 100)]), [1, 0.9, 0.9, 0.85]);
+  });
+
+  it('reads lapsed zeros as before', () => {
+    const pool = series('p', [
+      [0, 0, 0, 0, 0],
+      [0, 20, 0, 0, 0],
+      [0, 0, 30, 0, 0]
+    ]);
+    expectLevels(poolLevel(money([pool]), [capped('p', 100)]), [1, 0.8, 0.7]);
+  });
+
   it('1 before the first payment; drains as money is committed; no rise at a yearly payment; rises when a loan is repaid', () => {
     const city = series('city', [
       [0, 0, 0, 0, 0],
