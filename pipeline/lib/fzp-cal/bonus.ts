@@ -1,5 +1,6 @@
 import { optionTableOf, type OptionTable } from '../../../src/lib/data/option-table';
 import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
+import type { TransitNetwork } from '../../../src/lib/data/transit';
 import {
   allowedCount,
   capFrom,
@@ -14,6 +15,7 @@ import {
   type BuildingType
 } from '../../../src/lib/sim/choice/types';
 import { PROTOTYPES, type PrototypeId } from '../../../src/lib/sim/finance/prototypes';
+import { createLotIndex } from '../../../src/lib/sim/levers/brushes';
 import type { Day, Provenance } from '../../../src/lib/timelapse/types';
 import { isoOf } from '../../project-records/parse';
 import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
@@ -28,6 +30,67 @@ import { PLANNING_START } from './window';
 export const RESEARCH_NOTE = 'docs/superpowers/research/2026-10-16-fzp-calibration-literature.md';
 
 const PROTOTYPE_IDS: readonly PrototypeId[] = ['A', 'B', 'C', 'D', 'E'];
+
+/** Half a mile, as the statute measures it (bonus-fit spec, lots near a major transit stop). */
+export const NEAR_TRANSIT_METRES = 805;
+
+/**
+ * The network's major transit stops under `intervalMinutes`: a stop on a pattern of any mode but
+ * bus, or a bus stop where two or more bus routes each run at least 60 ÷ intervalMinutes peak trips
+ * an hour. Each stop once, [lng, lat], in stop order.
+ */
+export function majorStopPoints(net: TransitNetwork, intervalMinutes: number): [number, number][] {
+  const rail = new Set<number>();
+  // Peak trips an hour per route at each stop. A route is its operator and route id, never its
+  // pattern: two variants or both directions of one route at a stop add up to one route.
+  const busTph = new Map<number, Map<string, number>>();
+  for (const p of net.patterns) {
+    const route = `${p.operatorId}:${p.routeId}`;
+    for (const ps of p.stops) {
+      if (p.mode !== 'bus') rail.add(ps.stop);
+      else {
+        const routes = busTph.get(ps.stop) ?? new Map<string, number>();
+        routes.set(route, (routes.get(route) ?? 0) + ps.tph);
+        busTph.set(ps.stop, routes);
+      }
+    }
+  }
+  const minTph = 60 / intervalMinutes;
+  const major = new Set(rail);
+  for (const [stop, routes] of busTph) {
+    let counting = 0;
+    // The brushes' 0.1-tph rounding, so 2.9 + 0.1 counts as 3.
+    for (const tph of routes.values()) if (Math.round(tph * 10) / 10 >= minTph) counting++;
+    if (counting >= 2) major.add(stop);
+  }
+  return [...major]
+    .sort((a, b) => a - b)
+    .map((s) => [net.stops[s].lngLat[0], net.stops[s].lngLat[1]]);
+}
+
+/**
+ * Row i of `parcels` in bit (i mod 8) of byte floor(i ÷ 8); ceil(count ÷ 8) bytes, all 0 with no
+ * network.
+ */
+export function nearTransitBits(
+  net: TransitNetwork | null,
+  parcels: ScenarioParcels,
+  intervalMinutes: number
+): Uint8Array {
+  const bits = new Uint8Array(Math.ceil(parcels.count / 8));
+  if (!net) return bits;
+  const rows = createLotIndex(parcels).nearPoints(
+    majorStopPoints(net, intervalMinutes),
+    NEAR_TRANSIT_METRES
+  );
+  for (const i of rows) bits[i >> 3] |= 1 << (i & 7);
+  return bits;
+}
+
+/** Standard base64 with padding, no whitespace. */
+export function encodeLotSet(bits: Uint8Array): string {
+  return Buffer.from(bits).toString('base64');
+}
 
 /**
  * The share a bonus adds to a prototype's homes. Market: the Controller's bonus homes over its
