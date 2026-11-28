@@ -1,16 +1,20 @@
 // `npx tsx scripts/ctcac-extract.ts [--workbook <path> --out <path>]`: transcribes the CTCAC List
 // of Projects workbook's San Francisco sheet to pipeline/enrichment/ctcac-sf-awards.csv. With no
 // arguments it reads the lock's `ctcac-list-of-projects` entry and its raw file in the shared cache.
+// `--awards` instead prints funding.json's `awards` block from the committed CSV.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { rawPath, readLock } from '../pipeline/lib/lock';
+import { awardRowsOf } from '../pipeline/lib/fzp-cal/ctcac';
 import {
   CTCAC_AWARDS_CSV,
   CTCAC_PROJECTS_ID,
   CTCAC_PROJECTS_URL,
   ctcacAwardsOf,
-  ctcacCsv
+  ctcacCsv,
+  parseCtcacCsv,
+  readCtcacHeader
 } from '../pipeline/sources/ctcac';
 import { LOCK_PATH } from '../pipeline/steps/fetch';
 
@@ -19,6 +23,17 @@ const flag = (name: string): string | undefined => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
+
+if (args.includes('--awards')) {
+  const csv = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
+  const header = readCtcacHeader(csv);
+  if (header === null) {
+    console.error(`${CTCAC_AWARDS_CSV} has no "# original sha256=..." header line`);
+    process.exit(2);
+  }
+  console.log(JSON.stringify(awardRowsOf(parseCtcacCsv(csv), header), null, 2));
+  process.exit(0);
+}
 
 const workbook = flag('--workbook');
 const out = flag('--out') ?? CTCAC_AWARDS_CSV;

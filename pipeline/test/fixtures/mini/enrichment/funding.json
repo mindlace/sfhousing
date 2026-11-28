@@ -244,9 +244,10 @@
   "federal": {
     "id": "federal-tax-credits",
     "label": "Federal: low-income housing tax credits",
-    "dollarsPerYear": 13293240,
+    "dollarsPerYear": 11077700,
+    "lapse": "yearly",
     "tier": 2,
-    "method": "The fixture ceiling is 30 homes in 2025 times $443,108; invented (tier 4).",
+    "method": "The fixture level is the mean of 25 homes a year over 2024 and 2025 times $443,108; invented (tier 4).",
     "cite": {
       "label": "Fixture: invented funding (tier 4)",
       "url": "https://fixture.invalid/funding",
