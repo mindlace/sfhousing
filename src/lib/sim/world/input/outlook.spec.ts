@@ -10,10 +10,14 @@ import { miniCity } from '../fixtures/mini-parcels';
 import { miniProjectsJson } from '../fixtures/mini-projects';
 import { miniFzpInput } from '../test/mini';
 import { monthFirstDay } from '../months';
-import { buildSimInput } from './build';
 import { marketLevel, marketSteps, residualPath } from './market';
 import type { WorldSetting } from '$lib/timeline/world-setting';
 import { applyOutlook, outlookMarketSteps, resolveOutlook } from './outlook';
+import { capFrom, optionHomes } from '$lib/sim/choice/choose';
+import { costPerHome, uncoveredPerHome } from '$lib/sim/finance';
+import { sizedPrototype } from '../funding/line-price';
+import { miniInput } from '../test/mini';
+import { buildSimInput, choiceCtxFor, precomputeOf } from './build';
 import type { SimInput } from './types';
 
 describe('todayHolds', () => {
@@ -324,5 +328,31 @@ describe('residualPath', () => {
     };
     const files = { parcels: city.parcels, projects, calibration, options: miniOptions(city) };
     expect(buildSimInput(files).market).toEqual(marketSteps(m, projects.asOf, 'private'));
+  });
+});
+
+describe('an affordable home at a later cost step', () => {
+  it('an affordable home priced at a step with every cost doubled', () => {
+    const plain = miniInput();
+    const m = (k: number) => monthFirstDay(plain.asOf, k);
+    const doubled = applyOutlook(plain, custom({ what: 'soft-costs', from: m(13), to: 2 }));
+    const pre = precomputeOf(doubled);
+    const best = pre.columns(1).best;
+    const lot = best.findIndex((b) => b >= 0); // a gaining lot
+    expect(lot).toBeGreaterThanOrEqual(0);
+    const t = pre.choice.t;
+    const j = t.offset[lot] + best[lot];
+    const p = doubled.parcels;
+    const btype = t.type[j];
+    const stories = t.stories[j];
+    const homes = optionHomes(t, j, capFrom(p.fzpCap[lot]), p.existingUnits[lot]);
+    const ctx = choiceCtxFor(doubled);
+    const proto = sizedPrototype(ctx, btype, stories, homes, 1);
+    expect(proto.costMultiple).toBe(2);
+    expect(costPerHome('affordable', proto)).toBe(954_127 * 2);
+    expect(uncoveredPerHome('affordable', proto)).toBe(954_127 * 2 - 92_602);
+    expect(
+      sizedPrototype(choiceCtxFor(plain), btype, stories, homes, 0).costMultiple
+    ).toBeUndefined();
   });
 });

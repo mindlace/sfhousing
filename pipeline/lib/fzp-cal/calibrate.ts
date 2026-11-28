@@ -420,6 +420,7 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   const mk = marketModel({
     fixture: cal.fixtureInitiation,
     impliedPerYear: r.impliedPerYear,
+    backcastByYear: r.backcast.byYear,
     observedPerYear: r.observedPerYear,
     recentCells: r.recentCells,
     holdOut: r.holdOut,

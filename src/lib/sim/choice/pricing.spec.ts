@@ -38,8 +38,8 @@ describe('pricing by option', () => {
     expect(costPerHome({ type: 'III', stories: 5, homes: 24 }, m)).toBe(736_700);
     expect(valuePerHome({ type: 'III', stories: 5, homes: 24 }, m)).toBe(584_700);
     expect(costPerHome({ type: 'I', stories: 3, homes: 10 }, m)).toBe(857_700);
-    expect(optionPrototype({ type: 'III', stories: 5, homes: 24 }, m).id).toBe('B');
-    expect(optionPrototype({ type: 'V', stories: 3, homes: 24 }, m).id).toBe('E');
+    expect(optionPrototype({ type: 'III', stories: 5, homes: 24 }, m, m).id).toBe('B');
+    expect(optionPrototype({ type: 'V', stories: 3, homes: 24 }, m, m).id).toBe('E');
   });
   it('prices Type III as B and Type I below 13 as C', () => {
     expect(costPerHome({ type: 'III', stories: 7, homes: 80 }, m)).toBe(736_700);
@@ -73,17 +73,17 @@ describe('pricing by option', () => {
     expect(bandOf({ upTo }, 80)).toBe(4);
   });
   it('keys Type I prices by stories and reuses PROTOTYPES for anchors', () => {
-    expect(optionPrototype({ type: 'V', stories: 5, homes: 45 }, m)).toBe(PROTOTYPES[0]);
-    expect(optionPrototype({ type: 'I', stories: 18, homes: 300 }, m).id).toBe('I18');
+    expect(optionPrototype({ type: 'V', stories: 5, homes: 45 }, m, m)).toBe(PROTOTYPES[0]);
+    expect(optionPrototype({ type: 'I', stories: 18, homes: 300 }, m, m).id).toBe('I18');
     const id: PrototypeId = 'C';
-    expect(optionPrototype({ type: 'I', stories: 9, homes: 80 }, m).id).toBe(id);
+    expect(optionPrototype({ type: 'I', stories: 9, homes: 80 }, m, m).id).toBe(id);
   });
   it('returns a synthetic prototype when the step moves an anchor', () => {
     const moved: PriceStep = {
       ...m,
       anchors: { ...anchors, A: { ...anchors.A, costPerHome: 800_000 } }
     };
-    const p = optionPrototype({ type: 'V', stories: 5, homes: 45 }, moved);
+    const p = optionPrototype({ type: 'V', stories: 5, homes: 45 }, moved, m);
     expect(p).not.toBe(PROTOTYPES[0]);
     expect(p.costPerHome).toBe(800_000);
   });
@@ -97,8 +97,10 @@ describe('costMultiple', () => {
     ) as PriceStep['anchors']
   };
   it('is absent at the shipped step', () => {
-    expect(optionPrototype({ type: 'V', stories: 5, homes: 45 }, m)).toBe(PROTOTYPES[0]);
-    expect(optionPrototype({ type: 'I', stories: 15, homes: 250 }, m).costMultiple).toBeUndefined();
+    expect(optionPrototype({ type: 'V', stories: 5, homes: 45 }, m, m)).toBe(PROTOTYPES[0]);
+    expect(
+      optionPrototype({ type: 'I', stories: 15, homes: 250 }, m, m).costMultiple
+    ).toBeUndefined();
   });
   it('is 2 at a step with every cost doubled, and the affordable figures follow it', () => {
     for (const o of [
@@ -106,7 +108,7 @@ describe('costMultiple', () => {
       { type: 'I', stories: 15, homes: 250 },
       { type: 'I', stories: 30, homes: 400 }
     ] as const) {
-      const p = optionPrototype(o, doubled);
+      const p = optionPrototype(o, doubled, m);
       expect(p.costMultiple).toBeCloseTo(2, 12);
       expect(affordableCostPerHome('affordable', p)).toBeCloseTo(
         AFFORDABLE.value.costPerHome * 2,

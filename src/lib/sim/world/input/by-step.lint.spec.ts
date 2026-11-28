@@ -15,7 +15,7 @@ function tsFiles(dir: string): string[] {
 }
 
 describe('the per-step choice columns', () => {
-  it('no code but precomputeOf reads byStep', () => {
+  it('no code reads byStep', () => {
     const files = ['src/lib', 'src/routes', 'scripts', 'pipeline'].flatMap((d) =>
       tsFiles(join(ROOT, d))
     );
@@ -23,6 +23,6 @@ describe('the per-step choice columns', () => {
     const hits = files
       .filter((f) => /\bbyStep\b/.test(readFileSync(f, 'utf8')))
       .map((f) => relative(ROOT, f));
-    expect(hits).toEqual(['src/lib/sim/world/input/build.ts']);
+    expect(hits).toEqual([]);
   });
 });

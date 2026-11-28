@@ -8,6 +8,7 @@
 // and writes scenarios/fzp/calibration.json and calibration-report.md (the latter to the derived
 // cache, not shipped). No network.
 import { readCostIndex } from '../sources/dgs';
+import { ctcacLockProblem } from '../sources/ctcac';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { CarModel } from '../../src/lib/sim/cars';
@@ -71,6 +72,16 @@ export function readEnrichment(dir: string): CalEnrichment {
     fundingDates: json('funding-dates.json'),
     ctcacAwards: existsSync(awards) ? readFileSync(awards, 'utf8') : undefined
   };
+}
+
+/**
+ * A live build fails when the committed CTCAC transcription is not the locked workbook's;
+ * a fixture build never reads the workbook.
+ */
+export function checkCtcacLock(lock: Lock, csvText: string, live: boolean): void {
+  if (!live) return;
+  const problem = ctcacLockProblem(lock, csvText);
+  if (problem !== null) throw new BuildError(problem);
 }
 
 /** The `permits.parquet` columns, in `PermitRow` order. */
@@ -216,6 +227,9 @@ export async function writeCalibration(o: {
   const mohcd = readRows(o.lock, o.rawDir, o.byName, MOHCD_SOURCE);
   const funding = readFundingFile(o.fundingPath);
   const enrichment = readEnrichment(o.enrichmentDir ?? ENRICHMENT_DIR);
+  if (enrichment.ctcacAwards !== undefined) {
+    checkCtcacLock(o.lock, enrichment.ctcacAwards, o.cal.backcastGate);
+  }
   const projects = parseProjectsFile(
     JSON.parse(readFileSync(join(o.outDir, PROJECTS_JSON), 'utf8'))
   );

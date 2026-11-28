@@ -897,7 +897,8 @@ const finiteOr = (v: number | null): string =>
  * of the shipped fit. Nothing for the fixture, whose start model is fixed.
  */
 export function initiationReportExtra(out: CalOutput): string[] {
-  const fit = (out as CalOutput & { startResponse?: StartResponseFit }).startResponse;
+  // the contract stubs' output carries no fit
+  const fit = out.startResponse;
   if (!fit || fit.report.mode === 'fixture') return [];
   const lines: string[] = [];
   for (const l of fit.report.lags) {
