@@ -865,7 +865,13 @@ describe('tiersSource (4.8 income mix)', () => {
   it("is the baseline's source while the mix equals its tiers, else custom", () => {
     expect(tiersSource(g, baseline, [])).toEqual({
       kind: 'sourced',
-      provenance: baseline.provenance.at(-1)
+      provenance: baseline.provenance[baseline.pools.length]
+    });
+    const group = { ...baseline.provenance[0], label: 'State money: the group' };
+    const withGroup = { ...baseline, provenance: [...baseline.provenance, group] };
+    expect(tiersSource(g, withGroup, [])).toEqual({
+      kind: 'sourced',
+      provenance: baseline.provenance[baseline.pools.length]
     });
     const mixed = { ...g, tiers: { veryLow: 0.6, low: 0.26, moderate: 0.14, aboveModerate: 0 } };
     expect(tiersSource(mixed, baseline, [])).toEqual({ kind: 'custom' });

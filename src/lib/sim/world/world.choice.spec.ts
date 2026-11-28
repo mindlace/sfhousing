@@ -324,6 +324,29 @@ describe('a start takes the density bonus', () => {
     expect(rows).toBeGreaterThan(0);
   });
 
+  it("every bonus row starts with more homes than its in-limit size (the pick's floor)", () => {
+    // The tall lots limited to 12 stories, where their options above the limit begin with fewer
+    // homes than the tallest within it (13 stories: 332 against 380 on one); the others above 5
+    // limited to 5.
+    let inp = withBonus(input, takeUp1);
+    for (let lot = 0; lot < inp.parcels.envelopeStories.length; lot++) {
+      const last = t.stories[t.offset[lot + 1] - 1];
+      if (last > 13) inp = limitedTo(inp, lot, 12);
+      else if (inp.parcels.envelopeStories[lot] > 5) inp = limitedTo(inp, lot, 5);
+    }
+    let rows = 0;
+    for (const seed of SEEDS) {
+      const { w } = runMini({ months: horizonMonth(input.asOf), seed, input: inp });
+      const p = w.projects;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || p.bonusBase[r] === 0) continue;
+        expect(p.revUnits[firstRev(w, r)]).toBeGreaterThan(p.withinUnits[r]);
+        rows++;
+      }
+    }
+    expect(rows).toBeGreaterThan(0);
+  });
+
   it('the bonus never makes a lot host', () => {
     const lot = input.parcels.index.get(MINI_NO_GAIN_ID)!;
     const inp = withBonus(input, takeUp1);

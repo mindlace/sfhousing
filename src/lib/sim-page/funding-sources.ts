@@ -177,12 +177,13 @@ export const PUBLIC_BANK_COST_SHARE: Sourced<number> = {
   provenance: customStart('A tenth of the building cost', 'the plan gives no loan-to-cost.')
 };
 
-/** Federal support's yearly amount: the user's; its start is as much as the state gives today. */
+/** Federal support's yearly amount: the user's; its start is the State's continuing money. */
 export const FEDERAL_SUPPORT_AMOUNT_PROVENANCE: Provenance = customStart(
-  'A federal grant as large as the state gives today',
+  "A federal grant as large as the State's continuing money",
   'no enacted programme gives an amount (digest section 6: the 2026 ROAD to Housing Act ' +
-    "appropriates nothing). The start is the baseline state pool's first yearly amount (tier 2, " +
-    'F12), so it reads "as much as the state gives today".'
+    "appropriates nothing). The start is the sum of the yearly amounts of the dataset's state " +
+    'streams with no end, each at tier 2, with bond money and one-time money left out because ' +
+    'they end.'
 );
 /** The first year federal support starts: the partner's example, ruling R5. A starting value. */
 export const FEDERAL_SUPPORT_START_PROVENANCE: Provenance = customStart(

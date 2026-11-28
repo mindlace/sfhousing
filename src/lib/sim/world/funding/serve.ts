@@ -5,9 +5,12 @@ import { pathwayFrom } from '$lib/sim/world/rules/stages';
 import {
   awardPasses,
   awardSet,
+  boundsHold,
   coverageLevel,
   holdOf,
-  type Award
+  watchMoney,
+  type Award,
+  type MoneyBounds
 } from '$lib/sim/world/rules/funding';
 import { seedHash, streamOf } from '$lib/sim/world/rules/rng';
 import type { Day } from '$lib/timelapse/time';
@@ -87,8 +90,12 @@ export function servingMoney(ctx: StepCtx): ServingMoney {
  * passes for exactly the members of size at most the group's threshold H. A pass takes the
  * earliest member, after the last row decided, among the groups' members at most H; confirms it
  * with the rule at its own size; and drops every H after an award (its commit and its chain's
- * money events move money). The rows awarded, their order and their days are the direct scan's
- * (`opts.grouped === false`, a test seam).
+ * money events move money). A hold moves money too, but only what later rows are offered of the
+ * pools it takes from: the award rules read money only by comparing it with an ask, so an H, and
+ * an affordable size's hold and award decisions (kept by frame money, tag and size), stand while
+ * every pool they compared stays within the asks it was found to pay and to fall short of
+ * (`watchMoney`, `boundsHold`). The rows awarded, their order and their days are the direct
+ * scan's (`opts.grouped === false`, a test seam).
  *
  * With `opts.closing`, the spent pools close after the scan's last row (`closeSpent`), against
  * the money the scan held out.
@@ -104,12 +111,13 @@ export function serveLine(ctx: StepCtx, opts: ServeOpts = {}): void {
 /** `serveLine`'s scan, with money returned during it held (`holdingReturns`). */
 function scanLine(ctx: StepCtx, opts: ServeOpts): void {
   const { line } = fundOf(ctx.world);
-  const { fm, rowOf, avail: standing } = servingMoney(ctx);
+  const { fm, rowOf, avail: live } = servingMoney(ctx);
+  const P = fm.fin.pools.length;
   /** By frame pool index: what holders in this scan took and no award has committed. */
-  const held = new Float64Array(fm.fin.pools.length);
-  /** What a later row is offered: the pools as they stand, less the holders' money. */
-  const avail = (q: number): number => standing(q) - held[q];
+  const held = new Float64Array(P);
   if (opts.grouped === false) {
+    /** What a later row is offered: the pools as they stand, less the holders' money. */
+    const avail = (q: number): number => live(q) - held[q];
     const n = line.n;
     for (let i = 0; i < n; i++) {
       if (line.gone[i] === 1) continue;
@@ -128,63 +136,281 @@ function scanLine(ctx: StepCtx, opts: ServeOpts): void {
     return;
   }
 
-  const idx = lineIndex(line);
-  /** Each group's H for the pools as they stand. */
-  const hs = new Map<Group, number>();
-  const hOf = (g: Group): number => {
-    let h = hs.get(g);
-    if (h === undefined) {
-      const bundle = fm.bundleIds(g.bundle);
-      if (bundle === null) throw notOffered(g.bundle);
-      const kind: ProjectKind = g.kind === KIND_AFFORDABLE ? 'affordable' : 'market';
-      // Every member of a group shares one price tag (an affordable row's tag is its cost
-      // multiple), so the first member prices the group.
-      const r = g.rep;
-      const choice = ctx.timeline.frameAt(r.viewMonth).view.pre.choice;
-      const proto = sizedPrototype(choice, r.btype, r.stories, r.units, r.cstep);
-      // An affordable row is read when it holds (`holdOf` is monotone in the size); a market
-      // row when the award rule passes.
-      h =
-        kind === 'affordable'
-          ? threshold(g, (u) => holdOf(bundle, kind, proto, u, avail, fm.index) !== null)
-          : threshold(g, (u) => awardPasses(bundle, kind, proto, u, avail, fm.index));
-      hs.set(g, h);
-    }
-    return h;
+  /**
+   * The pools as they stand, read once and again after each award: only an award's commit and
+   * its chain move them during the scan (a hold moves `held`, a guard only the line).
+   */
+  const standing = new Float64Array(P);
+  const readStanding = (): void => {
+    for (let q = 0; q < P; q++) standing[q] = live(q);
   };
+  readStanding();
+  /** What a later row is offered, as the direct scan reads it. */
+  const avail = (q: number): number => standing[q] - held[q];
+  const memos = holderMemoOf(fm);
+  const idx = lineIndex(line);
+  const groups = idx.groups;
+  /**
+   * By group position: each group's H, the money its search compared (`watchMoney`) and its next
+   * candidate. H stands while the money stays within those bounds (`boundsHold`), so a hold
+   * re-checks only the groups whose search compared a pool it took from (`dirty`, through `deps`).
+   */
+  let scans: (GroupScan | undefined)[] = [];
+  /** By frame pool index: the positions of the groups whose H compared that pool's money. */
+  let deps: number[][] = Array.from({ length: P }, () => []);
   /** The `seq` of the last row decided in this scan, as the scan's position. */
   let after = -1;
+  const nextOf = (g: Group, h: number): number => {
+    if (g.min[1] > h) return Infinity;
+    const from = startAfter(g, after);
+    if (h >= g.max[1]) {
+      // Every live member is at most H: the first one live (a member that left has units -1).
+      for (let k = from; k < g.seqs.length; k++) if (g.units[k] !== -1) return g.seqs[k];
+      return Infinity;
+    }
+    const k = firstAtMost(g, from, h);
+    return k >= 0 ? g.seqs[k] : Infinity;
+  };
+  const scanOf = (k: number): GroupScan => {
+    let st = scans[k];
+    if (st !== undefined && !st.dirty) return st;
+    if (st !== undefined && boundsHold(st.bounds, avail)) {
+      st.dirty = false;
+      return st;
+    }
+    const g = groups[k];
+    const { h, bounds } = groupThreshold(ctx, fm, g, avail);
+    let bySize: Map<number, HolderMemo> | null = null;
+    if (g.kind === KIND_AFFORDABLE) {
+      // A member's tag is its group's (`line-index.ts` addRow keys on kind, price and bundle).
+      const tag = `${g.price}|${g.bundle}`;
+      bySize = memos.get(tag) ?? null;
+      if (bySize === null) memos.set(tag, (bySize = new Map()));
+    }
+    st = { h, bounds, next: nextOf(g, h), dirty: false, bySize };
+    scans[k] = st;
+    for (const q of bounds.pools) deps[q].push(k);
+    return st;
+  };
+  /**
+   * The positions of the groups that may still have a candidate: a group with none leaves until a
+   * hold makes it check its bounds again (its H, and so its candidates, change only then), and
+   * one with no member left until an award. `listed` marks them; `seen` counts the groups listed.
+   */
+  let active: number[] = [];
+  let listed: number[] = [];
+  let seen = 0;
+  /** After an award (or any call that may move money): every H and candidate is found again. */
+  const reset = (): void => {
+    readStanding();
+    scans = [];
+    deps = Array.from({ length: P }, () => []);
+    active = [];
+    listed = [];
+    seen = 0;
+  };
   for (;;) {
-    let best: Group | null = null;
+    for (; seen < groups.length; seen++) {
+      active.push(seen);
+      listed[seen] = 1;
+    }
+    let best = -1;
     let bestSeq = Infinity;
-    for (const g of idx.groups) {
-      if (g.alive === 0) continue;
-      const h = hOf(g);
-      if (g.min[1] > h) continue;
-      const k = firstAtMost(g, startAfter(g, after), h);
-      if (k >= 0 && g.seqs[k] < bestSeq) {
-        best = g;
-        bestSeq = g.seqs[k];
+    let w = 0;
+    for (let r = 0; r < active.length; r++) {
+      const k = active[r];
+      if (groups[k].alive === 0) {
+        listed[k] = 0;
+        continue;
+      }
+      const next = scanOf(k).next;
+      if (next === Infinity) {
+        listed[k] = 0;
+        continue;
+      }
+      active[w++] = k;
+      if (next < bestSeq) {
+        best = k;
+        bestSeq = next;
       }
     }
-    if (best === null) break;
-    after = bestSeq;
+    active.length = w;
+    if (best < 0) break;
+    const g = groups[best];
+    const st = scans[best]!;
     const i = rowOfSeq(line, bestSeq);
-    if (i < 0 || line.gone[i] === 1)
-      throw new Error(`serveLine: the line index names row seq ${bestSeq}, not waiting`);
-    const bundle = offeredBundle(fm, line, i);
-    const proto = linePrototype(ctx.timeline, line, i);
-    const kind = kindOf(line, i);
-    if (kind === 'affordable') {
-      // A hold moves what later rows are offered, as an award does: every H is dropped.
-      const takes = holdOf(bundle, kind, proto, line.units[i], avail, fm.index);
-      if (takes === null) continue;
-      if (serveHolder(ctx, fm, line, i, bundle, proto, takes, held, avail, rowOf)) hs.clear();
+    if (i < 0 || line.gone[i] === 1) {
+      // The candidate left the line after it was found (a guard took its lot's rows): find the
+      // group's next one, as a fresh search would have.
+      st.next = nextOf(g, st.h);
+      if (st.next === bestSeq)
+        throw new Error(`serveLine: the line index names row seq ${bestSeq}, not waiting`);
       continue;
     }
-    if (!awardPasses(bundle, kind, proto, line.units[i], avail, fm.index)) continue;
-    if (serveRow(ctx, fm, line, i, bundle, proto, avail, rowOf)) hs.clear();
+    after = bestSeq;
+    st.next = nextOf(g, st.h);
+    if (st.bySize !== null) {
+      const r = serveHolderMemo(ctx, fm, line, i, st.bySize, held, avail, rowOf);
+      if (r === AWARDED) reset();
+      else if (r !== null)
+        // A hold moved what later rows are offered: the groups whose H compared those pools
+        // check their bounds again.
+        for (const q of r) {
+          for (const k of deps[q]) {
+            scans[k]!.dirty = true;
+            if (listed[k] !== 1) {
+              listed[k] = 1;
+              active.push(k);
+            }
+          }
+        }
+      continue;
+    }
+    const bundle = offeredBundle(fm, line, i);
+    const proto = linePrototype(ctx.timeline, line, i);
+    if (!awardPasses(bundle, 'market', proto, line.units[i], avail, fm.index)) continue;
+    serveRow(ctx, fm, line, i, bundle, proto, avail, rowOf);
+    reset();
   }
+}
+
+/** A group's place in one serving's grouped scan. */
+interface GroupScan {
+  h: number;
+  bounds: MoneyBounds;
+  /** The `seq` of its first member after the scan's position at most `h`; Infinity when none. */
+  next: number;
+  /** True when a pool its search compared moved since its bounds were last checked. */
+  dirty: boolean;
+  /** An affordable group's decisions by size (`HolderMemo`); null for a market group. */
+  bySize: Map<number, HolderMemo> | null;
+}
+
+/**
+ * Group `g`'s H against `avail` and the money its search compared. Every member of a group shares
+ * one price tag (an affordable row's tag is its cost multiple), so the first member prices it. An
+ * affordable row is read when it holds (`holdOf` is monotone in the size); a market row when the
+ * award rule passes.
+ */
+function groupThreshold(
+  ctx: StepCtx,
+  fm: FrameMoney,
+  g: Group,
+  avail: (q: number) => number
+): { h: number; bounds: MoneyBounds } {
+  const bundle = fm.bundleIds(g.bundle);
+  if (bundle === null) throw notOffered(g.bundle);
+  const kind: ProjectKind = g.kind === KIND_AFFORDABLE ? 'affordable' : 'market';
+  const r = g.rep;
+  const choice = ctx.timeline.frameAt(r.viewMonth).view.pre.choice;
+  const proto = sizedPrototype(choice, r.btype, r.stories, r.units, r.cstep);
+  const { value: h, bounds } = watchMoney(avail, () =>
+    kind === 'affordable'
+      ? threshold(g, (u) => holdOf(bundle, kind, proto, u, avail, fm.index) !== null)
+      : threshold(g, (u) => awardPasses(bundle, kind, proto, u, avail, fm.index))
+  );
+  return { h, bounds };
+}
+
+/**
+ * An affordable size's decisions, each with the money it compared (`watchMoney`): `takes` is
+ * `holdOf` against what the row is offered, `passes` the award rule against that plus its own
+ * holding. The award rules read a row only through its bundle, its size and its cost multiple
+ * (the only part of the prototype `FinanceIndex.price` reads for an affordable row, and its line
+ * price tag), and money only through comparisons; so a row of the same tag, bundle and size, in a
+ * frame of the same money, decides alike while the money stays within the bounds.
+ */
+interface HolderMemo {
+  takes: ReadonlyMap<number, number> | null;
+  takesBounds: MoneyBounds;
+  /** `takes` as parallel lists, in its order; `moved` the pools it takes more than 0 of. */
+  pools: number[];
+  amounts: number[];
+  moved: number[];
+  /** By frame pool index: what the row adds back to its own offer, `takes.get(q) ?? 0`. */
+  ownAdd: Float64Array;
+  passes?: boolean;
+  passesBounds?: MoneyBounds;
+}
+
+/** By frame money: affordable decisions by `price|bundle` tag, then by size. */
+const holderMemos = new WeakMap<FrameMoney, Map<string, Map<number, HolderMemo>>>();
+
+function holderMemoOf(fm: FrameMoney): Map<string, Map<number, HolderMemo>> {
+  let m = holderMemos.get(fm);
+  if (m === undefined) holderMemos.set(fm, (m = new Map()));
+  return m;
+}
+
+/** `serveHolderMemo`'s result for a holder awarded. */
+const AWARDED = 1;
+
+/**
+ * `holdOf`, then `serveHolder`, for affordable line row `i` of the grouped scan, with its
+ * decisions read from `bySize` (its group's) while their money stands (`HolderMemo`): the direct scan's holds,
+ * awards and guard, in the same arithmetic. `AWARDED` when it was awarded; the pools its holding
+ * moved when it held and was not; null when it held nothing (it does not hold, or its lot is no
+ * longer free).
+ */
+function serveHolderMemo(
+  ctx: StepCtx,
+  fm: FrameMoney,
+  line: FundLine,
+  i: number,
+  bySize: Map<number, HolderMemo>,
+  held: Float64Array,
+  avail: (q: number) => number,
+  rowOf: readonly number[]
+): typeof AWARDED | readonly number[] | null {
+  const units = line.units[i];
+  let m = bySize.get(units);
+  if (m === undefined || !boundsHold(m.takesBounds, avail)) {
+    const bundle = offeredBundle(fm, line, i);
+    const proto = linePrototype(ctx.timeline, line, i);
+    const { value, bounds } = watchMoney(avail, () =>
+      holdOf(bundle, 'affordable', proto, units, avail, fm.index)
+    );
+    const pools: number[] = [];
+    const amounts: number[] = [];
+    const moved: number[] = [];
+    const ownAdd = new Float64Array(held.length);
+    if (value !== null)
+      for (const [q, d] of value) {
+        pools.push(q);
+        amounts.push(d);
+        if (d !== 0) moved.push(q);
+        ownAdd[q] = d;
+      }
+    m = { takes: value, takesBounds: bounds, pools, amounts, moved, ownAdd };
+    bySize.set(units, m);
+  }
+  const takes = m.takes;
+  if (takes === null) return null;
+  const li = lotRow(ctx.world.lots, line.lot[i]);
+  if (li >= 0 && ctx.world.lots.state[li] !== LOT_FREE) {
+    leaveLine(line, line.lot[i]);
+    return null;
+  }
+  const { pools, amounts, ownAdd } = m;
+  for (let k = 0; k < pools.length; k++) held[pools[k]] += amounts[k];
+  const own = (q: number): number => avail(q) + ownAdd[q];
+  if (m.passesBounds === undefined || !boundsHold(m.passesBounds, own)) {
+    const bundle = offeredBundle(fm, line, i);
+    const proto = linePrototype(ctx.timeline, line, i);
+    const { value, bounds } = watchMoney(own, () =>
+      awardPasses(bundle, 'affordable', proto, units, own, fm.index)
+    );
+    m.passes = value;
+    m.passesBounds = bounds;
+  }
+  if (!m.passes) return m.moved;
+  const bundle = offeredBundle(fm, line, i);
+  const proto = linePrototype(ctx.timeline, line, i);
+  // An affordable award is always made (`awardRow` refuses only a market one); its commit
+  // replaces the holding.
+  awardRow(ctx, fm, line, i, bundle, proto, own, rowOf);
+  for (let k = 0; k < pools.length; k++) held[pools[k]] -= amounts[k];
+  return AWARDED;
 }
 
 /**

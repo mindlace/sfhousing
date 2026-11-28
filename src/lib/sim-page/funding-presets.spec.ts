@@ -555,7 +555,7 @@ describe('unavailable presets', () => {
     expect(get('federal-credits-off', c).available).toBe(true);
   });
 
-  it('federal-support needs a state arrival from asOf', () => {
+  it('federal-support needs state money without an end', () => {
     const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
     const withState = (inflows: Inflow[]): Calibration => ({
       ...cal,
@@ -566,25 +566,94 @@ describe('unavailable presets', () => {
     });
     expect(get('federal-support', withState([]))).toMatchObject({
       available: false,
-      reason: "This data's state pool has no money to start from."
+      reason: 'This data has no state money without an end.'
     });
     const past: Inflow = { kind: 'once', day: FIXTURE_AS_OF - 10, dollars: 5 };
     expect(get('federal-support', withState([past])).available).toBe(false);
   });
 
-  it("federal-support is offered on once-only state money, with that payment's dollars", () => {
+  describe('federal-support amount (closing-35)', () => {
     const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
-    const once: Inflow = { kind: 'once', day: FIXTURE_AS_OF + 30, dollars: 7_000_000 };
-    const c: Calibration = {
+    const statePool = bf.pools.find((p) => p.kind === 'state')!;
+    const stateWith = (...inflowSets: Inflow[][]): Calibration => ({
       ...cal,
       baselineFunding: {
         ...bf,
-        pools: bf.pools.map((p) => (p.kind === 'state' ? { ...p, inflows: [once] } : p))
+        pools: [
+          ...bf.pools.filter((p) => p.kind !== 'state'),
+          ...inflowSets.map((inflows, k) => ({ ...statePool, id: `state-${k}`, inflows }))
+        ]
       }
+    });
+    const open = (d: number): Inflow => ({
+      kind: 'yearly',
+      from: FIXTURE_AS_OF,
+      to: null,
+      dollarsPerYear: d
+    });
+    const ends = (d: number): Inflow => ({
+      kind: 'yearly',
+      from: FIXTURE_AS_OF,
+      to: FIXTURE_AS_OF + 800,
+      dollarsPerYear: d
+    });
+    const once: Inflow = { kind: 'once', day: FIXTURE_AS_OF + 30, dollars: 7_000_000 };
+
+    it('sums every yearly inflow with no end across the state pools', () => {
+      const c = stateWith(
+        [open(65_964_133), ends(9_000_000), once],
+        [ends(5_000_000), open(8_392_421)]
+      );
+      const p = get('federal-support', c);
+      expect(p.available).toBe(true);
+      expect(p.pools[0].inflows[0]).toMatchObject({
+        kind: 'yearly',
+        dollarsPerYear: 74_356_554
+      });
+    });
+
+    it('is unavailable on once-only or all-ending state money', () => {
+      const reason = 'This data has no state money without an end.';
+      expect(get('federal-support', stateWith([once]))).toMatchObject({
+        available: false,
+        reason
+      });
+      expect(get('federal-support', stateWith([ends(1_000_000)], [once]))).toMatchObject({
+        available: false,
+        reason
+      });
+    });
+
+    it('says there is no state pool without one', () => {
+      expect(get('federal-support', stateWith())).toMatchObject({
+        available: false,
+        reason: 'This data has no state pool.'
+      });
+    });
+
+    it('labels its amount provenance', () => {
+      expect(FEDERAL_SUPPORT_AMOUNT_PROVENANCE.label).toBe(
+        "A federal grant as large as the State's continuing money (custom, not sourced)"
+      );
+    });
+  });
+
+  it("a preset's minHomes and tiers provenance is the programmes' entry, not the group's", () => {
+    const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
+    const entry = (label: string) => ({ ...bf.provenance[0], label });
+    const named = bf.provenance.map((_, k) => entry(`entry-${k}`));
+    const n = bf.pools.length;
+    const withGroup: Calibration = {
+      ...cal,
+      baselineFunding: { ...bf, provenance: [...named, entry('state-group')] }
     };
-    const p = get('federal-support', c);
-    expect(p.available).toBe(true);
-    expect(p.pools[0].inflows[0]).toMatchObject({ kind: 'yearly', dollarsPerYear: 7_000_000 });
+    const without: Calibration = { ...cal, baselineFunding: { ...bf, provenance: named } };
+    expect(named[n].label).toBe(`entry-${n}`);
+    expect(get('housing-bond', withGroup).provenance).toContainEqual(named[n]);
+    expect(get('housing-bond', withGroup).provenance.map((x) => x.label)).not.toContain(
+      'state-group'
+    );
+    expect(get('housing-bond', without).provenance).toContainEqual(named[n]);
   });
 
   it('federal-credits-off says there is no federal pool', () => {

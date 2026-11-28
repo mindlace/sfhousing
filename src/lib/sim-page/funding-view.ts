@@ -847,10 +847,11 @@ export function tiersSource(
   const s = fieldSource(g, 'tiers', presets, 'generalRevenue');
   if (s.kind !== 'choice') return s;
   const base = baseline.programmes.find((x) => x.reach === 'affordable')?.tiers;
-  // The income mix's provenance is the baseline's last entry: the pipeline emits
-  // `[...poolProvenance, mixProvenance]` (pipeline/lib/fzp-cal/funding.ts, `baselineFunding`), and
-  // `fundingPresets` reads the same entry for the presets' `minHomes` and `tiers`.
-  const prov = baseline.provenance.at(-1);
+  // The income mix's provenance is the programmes' entry, after the pools' own: the pipeline emits
+  // `[...poolProvenance, mixProvenance]` (pipeline/lib/fzp-cal/funding.ts, `baselineFunding`) and
+  // the State group's entry after it, so it is at index `pools.length`, as `fundingPresets` reads
+  // it for the presets' `minHomes` and `tiers`.
+  const prov = baseline.provenance[baseline.pools.length];
   const t = g.tiers;
   if (base && prov && INCOME_TIERS.every((k) => Math.abs(base[k] - t[k]) < 1e-9))
     return { kind: 'sourced', provenance: prov };

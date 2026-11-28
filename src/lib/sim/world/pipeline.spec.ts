@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
 import { bonusEnvelope, pickBonus, priceStepOf } from '$lib/sim/choice/bonus';
-import { capFrom } from '$lib/sim/choice/choose';
+import { allowedCount, capFrom, choiceRow, pickOption } from '$lib/sim/choice/choose';
 import type { BonusModel } from '$lib/sim/choice/types';
 import type { StopType } from '$lib/sim/levers/brushes';
 import type { SimInput } from '$lib/sim/world/input/types';
@@ -235,10 +235,18 @@ describe('bonusOpenOn: no bonus where the Local Program sets the limit', () => {
       const existing = plan.view.parcels.existingUnits[lot];
       for (const uSize of draws)
         for (const uBonus of draws) {
-          const pick = (f: PolicyFrame) =>
-            pickBonus(
-              f.view.pre.choice,
-              f.choiceStep ?? f.view.pre.choiceStep,
+          const pick = (f: PolicyFrame) => {
+            const choice = f.view.pre.choice;
+            const step = f.choiceStep ?? f.view.pre.choiceStep;
+            // the in-limit size the same draw picks, the bonus's floor
+            const allowed = allowedCount(choice.t, lot, env);
+            const cum = new Float32Array(allowed);
+            if (!choiceRow(choice, step, lot, allowed, cap, existing, 'market', cum)) return null;
+            const within = pickOption(cum, allowed, uSize);
+            if (within < 0) return null;
+            return pickBonus(
+              choice,
+              step,
               lot,
               env,
               cap,
@@ -247,8 +255,11 @@ describe('bonusOpenOn: no bonus where the Local Program sets the limit', () => {
               'market',
               'market',
               uSize,
-              uBonus
+              uBonus,
+              null,
+              within
             );
+          };
           const a = pick(plan);
           expect(pick(law)).toEqual(a);
           if (a !== null) compared++;

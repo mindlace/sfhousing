@@ -386,6 +386,74 @@ export interface Award {
   asks: Map<number, number>;
 }
 
+/**
+ * The money a computation's comparisons held within (`watchMoney`). The award rules read a pool's
+ * money only to compare it with an ask (`isShort`), so for each pool compared: `lo`, the largest
+ * ask it was found to pay, and `hi`, the least ask it was found short of (Infinity when none).
+ * While every such pool's money stays in [lo, hi), every comparison comes out as it did, and so
+ * does the computation (`boundsHold`).
+ */
+export interface MoneyBounds {
+  pools: number[];
+  lo: number[];
+  hi: number[];
+  /** By `pools` entry: 1 when some comparison found the pool short (`hi` is set). */
+  capped: number[];
+}
+
+/** The watch `watchMoney` keeps: the money function watched and the bounds so far. */
+let watched: { avail: (pool: number) => number; b: MoneyBounds } | null = null;
+
+/** True when `avail(q)` is less than `ask`, noting the comparison under a watch of `avail`. */
+function isShort(avail: (pool: number) => number, q: number, ask: number): boolean {
+  const a = avail(q);
+  const short = a < ask;
+  if (watched !== null && watched.avail === avail) {
+    const b = watched.b;
+    let k = b.pools.indexOf(q);
+    if (k < 0) {
+      k = b.pools.push(q) - 1;
+      b.lo.push(-Infinity);
+      b.hi.push(Infinity);
+      b.capped.push(0);
+    }
+    // NaN money is never short and never in bounds, so a watch over it never holds again.
+    if (short) {
+      if (b.capped[k] === 0 || ask < b.hi[k]) b.hi[k] = ask;
+      b.capped[k] = 1;
+    } else if (ask > b.lo[k]) b.lo[k] = ask;
+  }
+  return short;
+}
+
+/**
+ * `run`'s value with the bounds its comparisons of `avail`'s money held within. `run` must read
+ * money only through the award rules here; watches do not nest.
+ */
+export function watchMoney<T>(
+  avail: (pool: number) => number,
+  run: () => T
+): { value: T; bounds: MoneyBounds } {
+  if (watched !== null) throw new Error('watchMoney: watches do not nest');
+  const b: MoneyBounds = { pools: [], lo: [], hi: [], capped: [] };
+  watched = { avail, b };
+  try {
+    return { value: run(), bounds: b };
+  } finally {
+    watched = null;
+  }
+}
+
+/** True when every comparison `b` records comes out as it did against `avail`'s money now. */
+export function boundsHold(b: MoneyBounds, avail: (pool: number) => number): boolean {
+  for (let k = 0; k < b.pools.length; k++) {
+    const a = avail(b.pools[k]);
+    if (!(a >= b.lo[k])) return false;
+    if (b.capped[k] === 1 && !(a < b.hi[k])) return false;
+  }
+  return true;
+}
+
 /** What the programmes `set` ask of each pool for a project of `units` homes (spec 4.6). */
 export function asksOf(
   f: FinanceIndex,
@@ -430,7 +498,7 @@ export function leaveOut(
     const asks = asksOf(f, kind, set, proto, units);
     let short: Set<number> | null = null;
     for (const [q, ask] of asks) {
-      if (avail(q) < ask) (short ??= new Set()).add(q);
+      if (isShort(avail, q, ask)) (short ??= new Set()).add(q);
     }
     if (!short) break;
     for (const q of short) {
@@ -537,7 +605,7 @@ export function chooseStream(
   if (o === null) return { set: bundle, pool: -1 };
   for (let k = 0; k < o.progs.length; k++) {
     const q = o.pools[k];
-    if (avail(q) >= poolAsk(f, kind, o.sets[k], proto, units, q))
+    if (!isShort(avail, q, poolAsk(f, kind, o.sets[k], proto, units, q)))
       return { set: o.sets[k], pool: q };
   }
   return { set: o.none, pool: -1 };
@@ -571,7 +639,7 @@ export function holdOf(
   const takes = new Map<number, number>();
   for (const [q, ask] of asks) {
     if (f.poolRule[q] === POOL_REQUIRED) {
-      if (avail(q) < ask) return null;
+      if (isShort(avail, q, ask)) return null;
       takes.set(q, ask);
     } else if (q === pool) takes.set(q, ask);
   }
@@ -669,7 +737,7 @@ export function awardPasses(
       const ask = passAsk[q];
       if (ask === 0) continue;
       passAsk[q] = 0;
-      if (avail(q) < ask) {
+      if (isShort(avail, q, ask)) {
         passShort[q] = 1;
         anyShort = true;
       }
