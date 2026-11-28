@@ -1,19 +1,22 @@
 /**
  * Calibration model (design doc T12): pure, free of any schema library and worker-safe. Only
- * `./types`, `./time`, `./math` and the finance checks `../sim/finance/{instruments,debt}` (the
- * one validation every pool and programme validator calls) are imported, and `exp`/`log` come
- * from `./math` so results are bit-reproducible. Per-transition constants are memoised by object
+ * `./types`, `./time`, `./math`, the cost parts' neutral value `../sim/choice/types` and the
+ * finance checks `../sim/finance/{instruments,debt}` (the one validation every pool and programme
+ * validator calls) are imported, and `exp`/`log` come from `./math` so results are
+ * bit-reproducible. Per-transition constants are memoised by object
  * identity (`Constants`), so a Transition must not be mutated after its first use here.
  */
 import { exp, log } from './math';
 import { MONTH_DAYS, monthDay, stageDay } from './time';
 import { MAX_TYPES, MIXES } from '../sim/cars/types';
+import { NEUTRAL_COST_PARTS } from '../sim/choice/types';
 import { validateDebt } from '../sim/finance/debt';
 import { validateInstrument } from '../sim/finance/instruments';
 import {
   EXIT_ORDER,
   INCOME_TIERS,
   PATHWAYS,
+  PERSISTENCE_HELD,
   STAGE_ORDER,
   pathwayStages,
   type Calibration,
@@ -558,7 +561,8 @@ const FEATURE_IDS = Object.keys({
   improvementShare: 0,
   rentControlLikely: 0,
   landUseClass: 0,
-  choiceMargin: 0
+  choiceMargin: 0,
+  valueOverCost: 0
 } satisfies Record<FeatureId, 0>);
 
 function fail(path: string, message: string): never {
@@ -721,6 +725,9 @@ function checkTransitions(v: unknown): void {
   }
 }
 
+/** The months the value term may lag the start. */
+const LAG_MONTHS: readonly number[] = [0, 12, 24];
+
 function checkInitiation(v: unknown): void {
   const path = 'initiation';
   const m = record(v, path);
@@ -742,6 +749,19 @@ function checkInitiation(v: unknown): void {
       fail(`${tp}.coef`, `expected length ${bins.length} (one per bin), got ${coef.length}`);
     }
   });
+  if (m.valueLagMonths !== undefined && !LAG_MONTHS.includes(m.valueLagMonths as number)) {
+    fail(`${path}.valueLagMonths`, `expected one of ${LAG_MONTHS.join(', ')}`);
+  }
+  if (m.keptFalls !== undefined) {
+    array(m.keptFalls, `${path}.keptFalls`).forEach((k, i) => {
+      const kp = `${path}.keptFalls[${i}]`;
+      const f = record(k, kp);
+      if (typeof f.feature !== 'string' || !FEATURE_IDS.includes(f.feature)) {
+        fail(`${kp}.feature`, `expected one of ${FEATURE_IDS.join(', ')}`);
+      }
+      for (const key of ['atBin', 'fall', 'standardError']) finite(f[key], `${kp}.${key}`);
+    });
+  }
   checkProvenance(m.provenance, `${path}.provenance`);
 }
 
@@ -814,7 +834,18 @@ function positive(v: unknown, path: string): number {
 /** Spec 4.10: the market model. `today.all` and `.private` must reproduce ln(observed / implied). */
 function checkMarket(v: unknown): void {
   const m = record(v, 'market');
-  exactKeys(m, 'market', ['today', 'crossCheck', 'slope']);
+  for (const k of ['today', 'crossCheck', 'slope']) {
+    if (m[k] === undefined) fail(`market.${k}`, 'missing');
+  }
+  checkKeys(m, 'market', ['today', 'crossCheck', 'slope', 'persistence']);
+  if (m.persistence !== undefined) {
+    const pp = 'market.persistence';
+    const p = record(m.persistence, pp);
+    unit(p.yearly, `${pp}.yearly`);
+    for (const k of ['standardError', 'years']) {
+      if (finite(p[k], `${pp}.${k}`) < 0) fail(`${pp}.${k}`, 'expected a value >= 0');
+    }
+  }
 
   const t = record(m.today, 'market.today');
   exactKeys(t, 'market.today', ['all', 'private', 'years', 'observed', 'implied', 'provenance']);
@@ -861,12 +892,21 @@ function checkMarket(v: unknown): void {
 
   const s = record(m.slope, 'market.slope');
   exactKeys(s, 'market.slope', ['perCostShare', 'provenance', 'crossChecks']);
-  positive(s.perCostShare, 'market.slope.perCostShare');
+  finite(s.perCostShare, 'market.slope.perCostShare');
   checkProvenance(s.provenance, 'market.slope.provenance');
   const x = record(s.crossChecks, 'market.slope.crossChecks');
-  exactKeys(x, 'market.slope.crossChecks', ['costCoefficient', 'priceCoefficient', 'provenance']);
+  for (const k of ['costCoefficient', 'priceCoefficient', 'provenance']) {
+    if (x[k] === undefined) fail(`market.slope.crossChecks.${k}`, 'missing');
+  }
+  checkKeys(x, 'market.slope.crossChecks', [
+    'costCoefficient',
+    'priceCoefficient',
+    'fromResidual',
+    'provenance'
+  ]);
   finite(x.costCoefficient, 'market.slope.crossChecks.costCoefficient');
   finite(x.priceCoefficient, 'market.slope.crossChecks.priceCoefficient');
+  if (x.fromResidual !== undefined) finite(x.fromResidual, 'market.slope.crossChecks.fromResidual');
   checkProvenance(x.provenance, 'market.slope.crossChecks.provenance');
 }
 
@@ -935,7 +975,10 @@ export function checkPool(v: unknown, path: string): void {
   for (const k of ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']) {
     if (p[k] === undefined) fail(`${path}.${k}`, 'missing');
   }
-  checkKeys(p, path, ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']);
+  checkKeys(p, path, ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse']);
+  if (p.lapse !== undefined && p.lapse !== 'yearly') {
+    fail(`${path}.lapse`, `expected yearly, got ${String(p.lapse)}`);
+  }
   checkId(p.id, `${path}.id`);
   const kind = p.kind as PoolKind;
   if (!POOL_KINDS.includes(kind)) fail(`${path}.kind`, `expected a pool kind, got ${String(kind)}`);
@@ -1015,6 +1058,27 @@ export function checkProgramme(v: unknown, path: string, poolIds: ReadonlySet<st
   }
 }
 
+/** The federal homes per year and the stock waiting for money, as records give them. */
+function checkFundingRecord(v: unknown, path: string): void {
+  const r = record(v, path);
+  const nonNegative = (x: unknown, p: string) => {
+    if (finite(x, p) < 0) fail(p, `expected a value >= 0, got ${String(x)}`);
+  };
+  nonNegative(r.federalHomesPerYear, `${path}.federalHomesPerYear`);
+  const range = sized(r.federalHomesThreeYearRange, `${path}.federalHomesThreeYearRange`, 2);
+  range.forEach((x, i) => nonNegative(x, `${path}.federalHomesThreeYearRange[${i}]`));
+  array(r.waitingHomes, `${path}.waitingHomes`).forEach((w, i) => {
+    const wp = `${path}.waitingHomes[${i}]`;
+    const o = record(w, wp);
+    nonNegative(o.homes, `${wp}.homes`);
+    nonNegative(o.projects, `${wp}.projects`);
+    text(o.asOf, `${wp}.asOf`);
+  });
+  array(r.provenance, `${path}.provenance`).forEach((p, i) =>
+    checkProvenance(p, `${path}.provenance[${i}]`)
+  );
+}
+
 /** Spec 4.6: the baseline pools and programmes, one grant programme each, ids never `u-`. */
 function checkBaselineFunding(v: unknown): void {
   const path = 'baselineFunding';
@@ -1059,7 +1123,16 @@ function checkBaselineFunding(v: unknown): void {
   }
   prov.forEach((p, i) => checkProvenance(p, `${path}.provenance[${i}]`));
   const c = record(b.check, `${path}.check`);
-  exactKeys(c, `${path}.check`, ['impliedHomesPerYear', 'observedHomesPerYear', 'provenance']);
+  for (const k of ['impliedHomesPerYear', 'observedHomesPerYear', 'provenance']) {
+    if (c[k] === undefined) fail(`${path}.check.${k}`, 'missing');
+  }
+  checkKeys(c, `${path}.check`, [
+    'impliedHomesPerYear',
+    'observedHomesPerYear',
+    'provenance',
+    'record'
+  ]);
+  if (c.record !== undefined) checkFundingRecord(c.record, `${path}.check.record`);
   for (const k of ['impliedHomesPerYear', 'observedHomesPerYear'] as const) {
     const x = c[k];
     if (typeof x !== 'number' || !Number.isInteger(x) || x < 0) {
@@ -1072,10 +1145,11 @@ function checkBaselineFunding(v: unknown): void {
 /**
  * Validate a parsed `calibration.json` (design doc T12, spec section 4.2). Throws a
  * `CalibrationFormatError` naming the path of the first violation; otherwise returns the same
- * value, typed, or, when a baseline pool carries an older dataset's `uncapped` key, a copy with
- * that key dropped (an `uncapped: true` pool with no inflows gains one yearly inflow of
- * `LEGACY_UNCAPPED_DOLLARS` from `asOf`, no end). The input is never mutated. A `size` key (the fill-level size model,
- * retired by building-choice) is not read.
+ * value, typed, or a copy when something is filled: a baseline pool's older `uncapped` key is
+ * dropped (an `uncapped: true` pool with no inflows gains one yearly inflow of
+ * `LEGACY_UNCAPPED_DOLLARS` from `asOf`, no end), and a key an older dataset lacks reads
+ * neutrally (`withNeutralReads`). The input is never mutated. A `size` key (the fill-level size
+ * model, retired by building-choice) is not read.
  */
 export function parseCalibration(json: unknown): Calibration {
   const c = record(json, '$');
@@ -1093,10 +1167,280 @@ export function parseCalibration(json: unknown): Calibration {
   if (c.affordableRoutes !== undefined)
     checkPathwayMap(c.affordableRoutes, 'affordableRoutes', true);
   if (c.cars !== undefined) checkCars(c.cars);
-  if (c.baselineFunding === undefined) return json as Calibration;
-  const migrated = dropLegacyUncapped(c);
-  checkBaselineFunding(migrated.baselineFunding);
-  return migrated as unknown as Calibration;
+  const asOf = c.asOf as number;
+  if (c.choice !== undefined) checkChoice(c.choice, asOf);
+  if (c.heightTime !== undefined) checkHeightTime(c.heightTime);
+  if (c.outlooks !== undefined) checkOutlooks(c.outlooks, asOf, partIdsOf(c.choice));
+  if (c.bonus !== undefined) checkBonus(c.bonus);
+  let migrated = c;
+  if (c.baselineFunding !== undefined) {
+    migrated = dropLegacyUncapped(c);
+    checkBaselineFunding(migrated.baselineFunding);
+  }
+  return withNeutralReads(migrated) as unknown as Calibration;
+}
+
+/** One level of a record, copied once: `out` is the copy `fill` writes into. */
+function copied(parent: Record<string, unknown>, key: string): Record<string, unknown> {
+  const out = { ...(parent[key] as Record<string, unknown>) };
+  parent[key] = out;
+  return out;
+}
+
+/**
+ * The neutral reading of every key an older dataset lacks: no value lag, no kept falls, today's
+ * residual held, the slope as its own residual cross-check, one cost part. Returns `c` itself
+ * when nothing is missing, else a copy made along the paths it fills.
+ */
+function withNeutralReads(c: Record<string, unknown>): Record<string, unknown> {
+  const init = c.initiation as Record<string, unknown>;
+  const market = c.market as Record<string, unknown> | undefined;
+  const slope = market?.slope as Record<string, unknown> | undefined;
+  const checks = slope?.crossChecks as Record<string, unknown> | undefined;
+  const choice = c.choice as Record<string, unknown> | undefined;
+  const needInit = init.valueLagMonths === undefined || init.keptFalls === undefined;
+  const needPersistence = market !== undefined && market.persistence === undefined;
+  const needResidual = checks !== undefined && checks.fromResidual === undefined;
+  const needParts = choice !== undefined && choice.parts === undefined;
+  if (!needInit && !needPersistence && !needResidual && !needParts) return c;
+  const out = { ...c };
+  if (needInit) {
+    const i = copied(out, 'initiation');
+    i.valueLagMonths ??= 0;
+    i.keptFalls ??= [];
+  }
+  if (needPersistence || needResidual) {
+    const m = copied(out, 'market');
+    if (needPersistence) {
+      m.persistence = { yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD };
+    }
+    if (needResidual) {
+      const s = copied(m, 'slope');
+      const x = copied(s, 'crossChecks');
+      x.fromResidual = s.perCostShare;
+    }
+  }
+  if (needParts) copied(out, 'choice').parts = NEUTRAL_COST_PARTS;
+  return out;
+}
+
+const PROTOTYPE_IDS = ['A', 'B', 'C', 'D', 'E'] as const;
+const PART_ID_RE = /^[a-z-]{1,24}$/;
+const PART_ORDER = ['materials', 'labour', 'city-fees', 'soft-costs'];
+const MAX_PARTS = 8;
+
+/** The cost part ids a calibration has: one `soft-costs` when it has no parts. */
+function partIdsOf(choice: unknown): string[] {
+  const parts = isRecord(choice) && isRecord(choice.parts) ? choice.parts.parts : undefined;
+  if (!Array.isArray(parts)) return ['soft-costs'];
+  return parts.map((p) => (isRecord(p) ? String(p.id) : ''));
+}
+
+/** K1: ids, order and per-prototype shares. Provenances are the pipeline's check. */
+function checkCostParts(v: unknown, path: string): void {
+  const p = record(v, path);
+  const parts = array(p.parts, `${path}.parts`);
+  const ids = parts.map((part, i) => {
+    const pp = `${path}.parts[${i}]`;
+    const o = record(part, pp);
+    const id = o.id;
+    if (typeof id !== 'string' || !PART_ID_RE.test(id)) {
+      fail(`${pp}.id`, `expected lower-case letters and hyphens, at most 24, got ${String(id)}`);
+    }
+    text(o.label, `${pp}.label`);
+    return id;
+  });
+  ids.forEach((id, i) => {
+    if (ids.indexOf(id) !== i) fail(`${path}.parts[${i}].id`, `expected a unique id, got ${id}`);
+  });
+  const single = ids.length === 1 && ids[0] === 'soft-costs';
+  const ordered =
+    ids.length >= PART_ORDER.length &&
+    ids.length <= MAX_PARTS &&
+    PART_ORDER.every((id, i) => ids[i] === id);
+  if (!single && !ordered) {
+    fail(
+      `${path}.parts`,
+      `expected soft-costs alone, or ${PART_ORDER.join(', ')} then at most 4 more, ` +
+        `got ${ids.join(', ')}`
+    );
+  }
+  const all = record(p.shares, `${path}.shares`);
+  for (const id of PROTOTYPE_IDS) {
+    const sp = `${path}.shares.${id}`;
+    if (all[id] === undefined) fail(sp, 'missing');
+    const xs = sized(all[id], sp, ids.length);
+    xs.forEach((x, i) => {
+      if (x < 0) fail(`${sp}[${i}]`, `expected a value >= 0, got ${x}`);
+    });
+    checkSumsToOne(xs, sp);
+  }
+}
+
+/** The choice model: dated prices, cost parts, the spread and the affordable rule. */
+function checkChoice(v: unknown, asOf: number): void {
+  const path = 'choice';
+  const m = record(v, path);
+  const prices = array(m.prices, `${path}.prices`);
+  if (prices.length === 0) fail(`${path}.prices`, 'expected at least one step');
+  let last = -Infinity;
+  prices.forEach((step, i) => {
+    const sp = `${path}.prices[${i}]`;
+    const s = record(step, sp);
+    const from = integer(s.from, `${sp}.from`);
+    if (i === 0 && from > asOf) fail(`${sp}.from`, `expected a day at or before ${asOf}`);
+    if (!(from > last)) fail(`${sp}.from`, 'expected steps ascending by day');
+    last = from;
+    const value = record(s.value, `${sp}.value`);
+    const anchors = record(value.anchors, `${sp}.value.anchors`);
+    for (const id of PROTOTYPE_IDS) {
+      const ap = `${sp}.value.anchors.${id}`;
+      const a = record(anchors[id], ap);
+      for (const k of ['stories', 'homes', 'costPerHome', 'valuePerHome']) {
+        positive(a[k], `${ap}.${k}`);
+      }
+    }
+    positive(value.aboveTopCostRatio, `${sp}.value.aboveTopCostRatio`);
+    const carrying = record(value.carrying, `${sp}.value.carrying`);
+    unit(carrying.rate, `${sp}.value.carrying.rate`);
+    unit(carrying.drawn, `${sp}.value.carrying.drawn`);
+  });
+  if (m.parts !== undefined) checkCostParts(m.parts, `${path}.parts`);
+  positive(m.choiceSpread, `${path}.choiceSpread`);
+  if (m.affordableRule !== 'most-homes' && m.affordableRule !== 'market') {
+    fail(
+      `${path}.affordableRule`,
+      `expected most-homes or market, got ${String(m.affordableRule)}`
+    );
+  }
+}
+
+/** The stage-time model: ascending band edges to 999; per step one value per band. */
+function checkHeightTime(v: unknown): void {
+  const path = 'heightTime';
+  const m = record(v, path);
+  const upTo = checkEdges(m.upTo, `${path}.upTo`);
+  if (upTo[upTo.length - 1] !== 999) fail(`${path}.upTo`, 'expected the last edge to be 999');
+  array(m.steps, `${path}.steps`).forEach((step, i) => {
+    const sp = `${path}.steps[${i}]`;
+    const s = record(step, sp);
+    integer(s.from, `${sp}.from`);
+    const value = record(s.value, `${sp}.value`);
+    for (const k of ['permitIssued', 'construction']) {
+      sized(value[k], `${sp}.value.${k}`, upTo.length).forEach((x, j) => {
+        if (!(x > 0)) fail(`${sp}.value.${k}[${j}]`, `expected a positive number, got ${x}`);
+      });
+    }
+    sized(value.constructionMonths, `${sp}.value.constructionMonths`, upTo.length).forEach(
+      (x, j) => {
+        if (x < 0) fail(`${sp}.value.constructionMonths[${j}]`, `expected a value >= 0, got ${x}`);
+      }
+    );
+  });
+}
+
+const MAX_OUTLOOK_CHANGES = 24;
+const MAX_OUTLOOK_DAYS = 12;
+
+/** Whether `day` is the first day of a model month after `asOf`. */
+function isModelMonthDay(day: number, asOf: number): boolean {
+  const offset = day - asOf - 1;
+  if (!Number.isInteger(offset) || offset < 0) return false;
+  const near = Math.round(offset / MONTH_DAYS);
+  for (let k = Math.max(0, near - 1); k <= near + 1; k++) {
+    if (Math.floor(k * MONTH_DAYS) === offset) return true;
+  }
+  return false;
+}
+
+/** K2: the set's default, each outlook's id and changes. */
+function checkOutlooks(v: unknown, asOf: number, partIds: readonly string[]): void {
+  const path = 'outlooks';
+  const set = record(v, path);
+  const list = array(set.outlooks, `${path}.outlooks`);
+  const ids = new Set<string>();
+  list.forEach((o, i) => {
+    const op = `${path}.outlooks[${i}]`;
+    const outlook = record(o, op);
+    const id = text(outlook.id, `${op}.id`);
+    if (id === 'custom') fail(`${op}.id`, 'expected an id other than custom');
+    if (ids.has(id)) fail(`${op}.id`, `expected a unique id, got ${id}`);
+    ids.add(id);
+    text(outlook.label, `${op}.label`);
+    text(outlook.line, `${op}.line`);
+    const changes = array(outlook.changes, `${op}.changes`);
+    if (changes.length > MAX_OUTLOOK_CHANGES) {
+      fail(`${op}.changes`, `expected at most ${MAX_OUTLOOK_CHANGES}, got ${changes.length}`);
+    }
+    const seen = new Set<string>();
+    const days = new Set<number>();
+    let prev = -Infinity;
+    changes.forEach((ch, j) => {
+      const cp = `${op}.changes[${j}]`;
+      const c = record(ch, cp);
+      const what = c.what;
+      const isPart = typeof what === 'string' && partIds.includes(what);
+      if (!isPart && what !== 'value' && what !== 'residual') {
+        fail(`${cp}.what`, `expected a part id, value or residual, got ${String(what)}`);
+      }
+      if (what === 'labour') fail(`${cp}.what`, 'expected no outlook to change labour');
+      const from = integer(c.from, `${cp}.from`);
+      if (!isModelMonthDay(from, asOf)) {
+        fail(`${cp}.from`, 'expected the first day of a model month after the dataset date');
+      }
+      const to = finite(c.to, `${cp}.to`);
+      const [lo, hi] = what === 'residual' ? [0, 2] : [0.25, 4];
+      if (to < lo || to > hi)
+        fail(`${cp}.to`, `expected a multiple from ${lo} to ${hi}, got ${to}`);
+      const sizeTier = record(c.size, `${cp}.size`).tier;
+      if (what !== 'residual' && (typeof sizeTier !== 'number' || sizeTier > 3)) {
+        fail(`${cp}.size`, `expected a size of tier 3 or better, got ${String(sizeTier)}`);
+      }
+      record(c.date, `${cp}.date`);
+      if (from < prev) fail(`${op}.changes`, 'expected changes ascending by day');
+      prev = from;
+      const key = `${String(what)}@${from}`;
+      if (seen.has(key)) fail(`${op}.changes`, `expected one ${String(what)} change on a day`);
+      seen.add(key);
+      days.add(from);
+    });
+    if (days.size > MAX_OUTLOOK_DAYS) {
+      fail(`${op}.changes`, `expected at most ${MAX_OUTLOOK_DAYS} distinct days, got ${days.size}`);
+    }
+  });
+  if (!ids.has('today-holds')) fail(`${path}.outlooks`, 'expected an outlook with id today-holds');
+  if (typeof set.default !== 'string' || !ids.has(set.default)) {
+    fail(`${path}.default`, `expected the id of an outlook, got ${String(set.default)}`);
+  }
+}
+
+const BONUS_COHORTS = ['market', 'affordable'] as const;
+
+/** B1: the room by cohort and prototype, the take-up bands by cohort. */
+function checkBonus(v: unknown): void {
+  const path = 'bonus';
+  const b = record(v, path);
+  const room = record(b.room, `${path}.room`);
+  const takeUp = record(b.takeUp, `${path}.takeUp`);
+  for (const cohort of BONUS_COHORTS) {
+    const rp = `${path}.room.${cohort}`;
+    const r = record(room[cohort], rp);
+    for (const id of PROTOTYPE_IDS) {
+      const x = finite(r[id], `${rp}.${id}`);
+      if (x < 0 || x > 4) fail(`${rp}.${id}`, `expected a number in [0, 4], got ${x}`);
+    }
+    const tp = `${path}.takeUp.${cohort}`;
+    const t = record(takeUp[cohort], tp);
+    const upTo = checkEdges(t.upTo, `${tp}.upTo`);
+    const share = array(t.share, `${tp}.share`);
+    if (share.length !== upTo.length) {
+      fail(`${tp}.share`, `expected length ${upTo.length} (one per band), got ${share.length}`);
+    }
+    share.forEach((x, i) => unit(x, `${tp}.share[${i}]`));
+  }
+  if (typeof b.localProgramStacks !== 'boolean') {
+    fail(`${path}.localProgramStacks`, 'expected a boolean');
+  }
 }
 
 /** Edges of one band: at least one, finite, strictly ascending. */

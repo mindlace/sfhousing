@@ -35,7 +35,7 @@ import {
 } from '../types';
 import { withFunding } from '../world';
 import { joinLine } from './apply';
-import { sizeIn } from './clocks';
+import { bonusArgOf, sizeIn } from './clocks';
 import { KIND_AFFORDABLE, addShadow, fundOf, poolRowOf, setSpell, spellOf } from './columns';
 import { serveLine } from './serve';
 import { stepShadows } from './shadow';
@@ -574,8 +574,10 @@ describe('shadows by hand', () => {
       if (e === null || e.month < 2) continue;
       expect(e.units).toBeNull();
       const g = timeline.frameAt(e.month);
-      const uS = drawOn(streamOf(seedHash(SEED), lotEntity(statics, lot), 0), P.SIZE, 0);
-      expect(sizeIn(g.view, g.choiceStep, lot, top, uS)).toBeNull();
+      const stream = streamOf(seedHash(SEED), lotEntity(statics, lot), 0);
+      const uS = drawOn(stream, P.SIZE, 0);
+      const bonus = bonusArgOf(g, statics, lot, drawOn(stream, P.BONUS, 0), 'market');
+      expect(sizeIn(g.view, g.choiceStep, lot, top, uS, 'market', bonus)).toBeNull();
       const world = freshWorld();
       const { line } = fundOf(world);
       addShadow(line, lot, fundedRow(world, lot, 0), 0, asOf, top);

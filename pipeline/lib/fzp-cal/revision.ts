@@ -18,6 +18,7 @@ import { datasf } from './provenance';
 import { round6, roundShares } from './round';
 import type { CalProfile, NormHistory, RuleTally } from './types';
 import { PLANNING_START } from './window';
+import type { CalOutput } from './calibrate';
 
 /** Ratio histogram edges (tier 4); they include 1 so shrink and grow shares are separable. */
 export const REVISION_EDGES = [0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3];
@@ -193,4 +194,8 @@ export function revisionModel(
     clamp,
     carried
   };
+}
+
+export function revisionReportExtra(_out: CalOutput): string[] {
+  return [];
 }
