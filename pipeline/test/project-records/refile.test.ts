@@ -436,6 +436,71 @@ describe('refileCandidates', () => {
     ]);
   });
 
+  it('a pair whose earlier proposes exactly its existing units is none', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      { ...prj(EARLIER, '008', '2019-03-01', 13), number_of_units_exist: '13' },
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    expect(refileCandidates(linkedOf(raw))).toEqual([]);
+  });
+
+  it('a pair whose later proposes exactly its existing units is none', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(prj(EARLIER, '008', '2019-03-01', 13), {
+      ...prj(LATER, '008', '2021-05-01', 20, '202106010061'),
+      number_of_units_exist: '20'
+    });
+    raw['datasf-permits-newcon'].push({
+      ...permitRow({
+        number: '202106010061',
+        lot: '008',
+        status: 'filed',
+        filed: '2021-06-01',
+        units: 20
+      }),
+      existing_units: '20'
+    });
+    const ps = linkedOf(raw);
+    // Precondition: the later's permit states 20 proposed and 20 existing.
+    const permit = byPrimary(ps, LATER).permits[0];
+    expect([permit.proposedUnits, permit.existingUnits]).toEqual([20, 20]);
+    expect(refileCandidates(ps)).toEqual([]);
+  });
+
+  it('added homes stated on a permit only make one candidate', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      { ...prj(EARLIER, '008', '2019-03-01', 4, '201904010071'), number_of_units_exist: '4' },
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-permits-newcon'].push({
+      ...permitRow({
+        number: '201904010071',
+        lot: '008',
+        status: 'filed',
+        filed: '2019-04-01',
+        units: 13
+      }),
+      existing_units: '4'
+    });
+    const ps = linkedOf(raw);
+    expect(byPrimary(ps, EARLIER).primary?.unitsExist).toBe(4);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
+  it('a record with proposed units and no existing count proposes a home', () => {
+    const ps = scenario();
+    // Precondition: neither record states an existing count, and neither has a permit.
+    for (const id of [EARLIER, LATER]) {
+      expect(byPrimary(ps, id).primary?.unitsExist).toBeNull();
+      expect(byPrimary(ps, id).permits).toEqual([]);
+    }
+    expect(refileCandidates(ps)).toHaveLength(1);
+  });
+
   it('pathway and stages are read as the derivation reads them', () => {
     const ps = scenario();
     for (const p of ps) expect(clampStages(rawStages(p, pathwayOf(p))).entered).toBeDefined();

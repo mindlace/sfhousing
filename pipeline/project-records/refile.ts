@@ -45,11 +45,16 @@ export function refileHash(earlier: Prj, later: Prj): string {
 
 const WINDOW_START = isoToDay(PLANNING_START);
 
-/** A Planning record or permit of the project states a count of proposed units above 0. */
+/**
+ * A Planning record or permit of the project states more proposed units than the existing units
+ * the same record states, an unstated existing count being 0 (refile-links spec, Candidates).
+ */
 function proposesHome(proj: LinkedProject): boolean {
-  const prjs = [...proj.anchors, ...proj.satellites];
+  const adds = (proposed: number | null, existing: number | null) =>
+    proposed !== null && proposed > (existing ?? 0);
   return (
-    prjs.some((p) => (p.unitsProp ?? 0) > 0) || proj.permits.some((p) => (p.proposedUnits ?? 0) > 0)
+    [...proj.anchors, ...proj.satellites].some((p) => adds(p.unitsProp, p.unitsExist)) ||
+    proj.permits.some((p) => adds(p.proposedUnits, p.existingUnits))
   );
 }
 
