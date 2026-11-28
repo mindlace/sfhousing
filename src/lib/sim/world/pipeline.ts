@@ -289,7 +289,8 @@ function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
     parcels.existingUnits[lot],
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(choice, x.frame.choiceStep ?? view.pre.choiceStep)
+    priceStepOf(choice, x.frame.choiceStep ?? view.pre.choiceStep),
+    null
   );
   if (env === null) return null;
   const u = drawOn(streamOf(x.sh, rs.entity, 0), P.BONUS, 0);

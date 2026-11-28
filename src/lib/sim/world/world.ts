@@ -389,7 +389,8 @@ function stepCtx(
             existing,
             m.room[funded.kind],
             m.storyRoom,
-            priceStepOf(choice, step)
+            priceStepOf(choice, step),
+            null
           );
         if (envelope === null)
           throw new Error(

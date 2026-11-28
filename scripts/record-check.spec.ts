@@ -1025,7 +1025,7 @@ describe('simProjectsOf', () => {
       const existing = input.parcels.existingUnits[lot];
       if (input.parcels.envelopeStories[lot] <= 5) continue;
       if (lp !== undefined && input.parcels.localProgram[lot] !== lp) continue;
-      const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices);
+      const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices, null);
       if (env !== null) return lot;
     }
     throw new Error('no mini lot opens a bonus at 5 stories');

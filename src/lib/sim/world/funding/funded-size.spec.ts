@@ -51,7 +51,8 @@ function envelopeIn(view: ZoningView, lot: number, m: BonusModel, cohort: BonusC
     p.existingUnits[lot],
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(choice, view.pre.choiceStep)
+    priceStepOf(choice, view.pre.choiceStep),
+    null
   );
 }
 
@@ -363,7 +364,8 @@ describe('the funded mini world with the bonus', () => {
           existing,
           takeUp1.room[kind],
           takeUp1.storyRoom,
-          priceStepOf(choice, step)
+          priceStepOf(choice, step),
+          null
         )!;
         // the bonus story limit: the row and every revision within round(limit × 4/3)
         expect(p.env[r]).toBeLessThanOrEqual(Math.round(limit * (1 + 1 / 3)));

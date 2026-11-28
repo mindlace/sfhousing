@@ -178,7 +178,8 @@ export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonu
       existing,
       widestRoom(m.room[bonus.cohort]),
       widestRoom(m.storyRoom),
-      bonusPriceStepOf(choice, view.pre.choiceStep)
+      bonusPriceStepOf(choice, view.pre.choiceStep),
+      null
     );
     if (envelope !== null && takesBonus(m, bonus.cohort, envelope.base, bonus.u))
       return envelope.cap;

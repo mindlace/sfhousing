@@ -192,7 +192,7 @@ function bonusLot(o: { tall?: boolean } = {}): number {
     const existing = input.parcels.existingUnits[lot];
     if (input.parcels.envelopeStories[lot] <= 5) continue;
     if (o.tall && t.stories[t.offset[lot + 1] - 1] <= Math.round(5 * (1 + 1 / 3))) continue;
-    const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices);
+    const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices, null);
     if (env !== null) return lot;
   }
   throw new Error('no mini lot opens a bonus at 5 stories');
@@ -226,7 +226,8 @@ describe('a start takes the density bonus', () => {
           existing,
           takeUp1.room.market,
           takeUp1.storyRoom,
-          prices
+          prices,
+          null
         )!;
         const s = scheduleAt(w, statics, r, Number.MAX_SAFE_INTEGER)!;
         const first = s.revisions[0];
