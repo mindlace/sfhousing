@@ -573,7 +573,8 @@ bonus?: { within: { units: number; stories: number } };
       <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
       <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
       <li>An affordable-cohort bonus, on a funded affordable size or on a recorded project in flight whose cohort is affordable, takes the near-transit envelope on a lot whose <code>nearTransit</code> is true: <code>bonusEnvelope</code> is given the rule's <code>addedStories</code>. Every other bonus is given null. A market bonus never takes it: the statute's rule is for a project whose homes are all affordable.</li>
-      <li>A near-transit bonus is taken only for more homes. Its pick is among the options above the limit, within the envelope, that hold more homes than the size the same draw picks within the limit; with no such option the start is that in-limit size and takes no bonus.</li>
+      <li>A bonus, ordinary or near-transit, is taken only for more homes. Its pick is among the options above the limit, within the envelope, that hold more homes than the size the same draw picks within the limit; with no such option the start is that in-limit size and takes no bonus.</li>
+      <li>A revision may later take a bonus project below its in-limit size, as it may take any project down: the resize model is the records', and it is not held to this rule.</li>
       <li>The near-transit set is decoded once per bonus model object and read by lot index.</li>
       <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
       <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
