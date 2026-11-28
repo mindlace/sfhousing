@@ -212,12 +212,12 @@ describe('the live entries on the mini fixture', () => {
 
   it("states Proposition C's record", () => {
     expect(PROP_C_RECORD).not.toBeNull();
-    const prop = PROP_C_RECORD;
-    if (!prop) return;
-    const status = prop.certified ? 'certified' : 'final count, not yet certified';
-    expect(prop.approved).toBe(true);
+    expect(PROP_C_RECORD?.approved).toBe(true);
+    expect(PROP_C_RECORD?.certified).toBe(false);
     expect(fundingDatesLines(view())).toContain(
-      `- Proposition C (2026): in current law (${status}; ${prop.cite.label}, ${prop.cite.page})`
+      '- Proposition C (2026): in current law (latest count, not yet certified; ' +
+        'Department of Elections, November 3, 2026 Consolidated General Election, ' +
+        'Summary Report 13 (23 November 2026), Measure C, p. 16)'
     );
   });
 });

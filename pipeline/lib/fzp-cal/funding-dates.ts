@@ -47,8 +47,8 @@ export interface PropCRecord {
 /**
  * The Department of Elections' record of Proposition C (2026): Measure C, "Contributions to the
  * Housing Trust Fund", YES 267,742 (81.80%) to NO 59,558 with all 514 precincts in; a majority
- * measure. Summary Report 13 of 23 November 2026 is the count on the dataset date; the
- * Department certifies by 3 December 2026.
+ * measure. Summary Report 13 of 23 November 2026 is the Department's latest published result on
+ * the dataset date, every precinct reported; the Department certifies by 3 December 2026.
  */
 export const PROP_C_RECORD: PropCRecord | null = {
   approved: true,
@@ -153,7 +153,7 @@ export function fundingDatesLines(view: FundingDatesView): string[] {
     lines.push(
       prop.approved
         ? `- Proposition C (2026): in current law (${
-            prop.certified ? 'certified' : 'final count, not yet certified'
+            prop.certified ? 'certified' : 'latest count, not yet certified'
           }; ${cited(prop.cite)})`
         : `- Proposition C (2026): not in current law; the record shows it did not pass (${cited(prop.cite)})`
     );
