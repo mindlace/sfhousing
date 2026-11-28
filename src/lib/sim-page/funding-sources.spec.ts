@@ -171,9 +171,9 @@ describe('earliestDay', () => {
     // calendar months, the day kept, is 2029-04-07.
     expect(isoOf(earliestDay(EARLIEST['state-bond-next'], ASOF)!)).toBe('2029-04-07');
   });
-  // An entry whose preset another unit adds (state-bond-next) is skipped while that preset is
-  // not in fundingPresets; the check covers it once it is.
   it('agrees with presetStartMonth on every day of 2026 and 2027, for every entry', () => {
+    // An entry whose preset another unit adds (state-bond-next) is skipped while that preset is
+    // not in fundingPresets; the check covers it once it is.
     const base = fundingCalibration();
     for (let asOf = dayOf(2026, 1, 1); asOf <= dayOf(2027, 12, 31); asOf++) {
       const ps = fundingPresets({ ...base, asOf });
