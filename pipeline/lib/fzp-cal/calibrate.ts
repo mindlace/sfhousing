@@ -161,6 +161,11 @@ export interface CalOutput {
   fundingBounds: Record<string, Bound>;
   /** The start response fit (fitStartResponse), the one call from the panel to the start model. */
   startResponse: StartResponseFit;
+  /**
+   * The name of the profile calibrate ran with: 'live' on a live build, 'fixture' on the fixture
+   * build and the pipeline's mini build. A problems hook whose rule holds only live reads it.
+   */
+  profile: CalProfile['name'];
 }
 
 const byId = (a: { id: string }, b: { id: string }): number =>
@@ -558,7 +563,8 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     fundingRecord: record,
     fundingDates,
     fundingBounds: fundingBoundsOf(input.funding),
-    startResponse: start
+    startResponse: start,
+    profile: cal.name
   };
   out.reportMd = calibrationReport({
     datasetVersion: input.datasetVersion,

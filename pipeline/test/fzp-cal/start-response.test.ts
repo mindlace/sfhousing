@@ -48,14 +48,19 @@ const LOCATION_VALUE = { tier: 2 as const, label: 'test location value', sources
 /** A live profile on the small input: the start model is fitted, not the fixture's fixed one. */
 const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiation: false };
 
-/** sha256 of calibrate()'s json and reportMd on each input, taken before the seam landed; re-taken when the pools' provenance gained the arrival sentence, and when the calibration gained `outlooks` (the json without it, and the report but for its byte count, unchanged). */
+/**
+ * sha256 of calibrate()'s json without `outlooks` and of its reportMd on each input, taken before
+ * the seam landed; re-taken when the pools' provenance gained the arrival sentence. The json digest
+ * leaves out `outlooks` (added by the calibration step's wiring, checked apart), so it shows no
+ * older value moved; the report's was re-taken then for its byte count only.
+ */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: 'b4e784d208477f4565a151702ef29e0465f1e9ff582829dc902559c28e079cc8',
+    json: '934f7544a9621bc2a1c5fde56126a96a53816b14f154171e51ffbfc777689ad9',
     report: '559b47add14e449cd3a5ee986f5276d05d69e18276dca88ecdab29c6408ca0b8'
   },
   LIVE_DIGEST: {
-    json: '24ec246bcae9e702653c0a0c6f692476eb74fdd23f5eb8a9b9676608eda41d18',
+    json: 'f3b74bd366eb2def43d305ad9339500a8055b7930db230922f910aac0ec04326',
     report: '1c3182a57753346107a60987c36435830bb00b55921e73baffbb2c167c947317'
   }
 };
@@ -202,7 +207,10 @@ describe.each([
 ])('the calibration through fitStartResponse, %s', (_, cal, key) => {
   it('equals what it was', async () => {
     const out = await calibrate(inputFor(cal), cal);
-    expect(sha256(out.json)).toBe(WAS[key].json);
+    const { outlooks, ...older } = out.calibration;
+    expect(sha256(JSON.stringify(older))).toBe(WAS[key].json);
+    expect(out.json).toBe(JSON.stringify({ ...older, outlooks }));
+    expect(outlooks?.default).toBe('today-holds');
     expect(sha256(out.reportMd)).toBe(WAS[key].report);
     expect(out.calibration.initiation.valueLagMonths).toBe(0);
     expect(out.calibration.initiation.keptFalls).toEqual([]);

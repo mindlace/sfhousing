@@ -207,6 +207,14 @@ describe('calibrate with the hooks', () => {
   });
 });
 
+describe('the profile on the output', () => {
+  it("carries 'fixture' on the fixture profile and 'live' on a live profile", async () => {
+    expect((await calibrate(miniCalInput(), FIXTURE_CAL)).profile).toBe('fixture');
+    const live = await calibrate(miniCalInput(), { ...FIXTURE_CAL, name: 'live' });
+    expect(live.profile).toBe('live');
+  });
+});
+
 describe('the problems hooks gate the build', () => {
   it("a problems hook's sentence fails the build", async () => {
     h.bonusProblems = ['bonus is wrong'];

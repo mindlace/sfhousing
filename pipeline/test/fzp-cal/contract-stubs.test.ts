@@ -29,7 +29,7 @@ import { isoToDay } from '../../project-records/multiphase';
 const cal = miniCalibration as unknown as Calibration;
 const ASOF = cal.asOf;
 const input = {} as CalInput;
-const OUT = {} as CalOutput;
+const OUT = { profile: 'fixture' } as CalOutput;
 const NO_PARCELS = { get: () => undefined } as unknown as ParcelsForRecords;
 
 const HOOKS: [string, (out: CalOutput) => string[]][] = [
