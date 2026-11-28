@@ -140,7 +140,7 @@ describe('fundingCheckLines', () => {
     expect(line(ls, 'funding: federal-backed homes a year').sim).toBe(600);
   });
 
-  it('longest wait: 25 months passes, 26 misses; the mean is a report beside 17', () => {
+  it('longest wait: a report at any length; the mean is a report beside 17', () => {
     const wait = (m: number): WorldRun =>
       runWith(
         [
@@ -153,12 +153,13 @@ describe('fundingCheckLines', () => {
         ],
         0
       );
-    expect(
-      line(fundingCheckLines(wait(25), CAL), 'funding: longest wait, months (at most)')
-    ).toMatchObject({ status: 'pass', target: 25 });
-    expect(
-      line(fundingCheckLines(wait(26), CAL), 'funding: longest wait, months (at most)').status
-    ).toBe('miss');
+    expect(line(fundingCheckLines(wait(25), CAL), 'funding: longest wait, months')).toMatchObject({
+      status: 'report',
+      target: null
+    });
+    expect(line(fundingCheckLines(wait(26), CAL), 'funding: longest wait, months').status).toBe(
+      'report'
+    );
     expect(line(fundingCheckLines(wait(26), CAL), 'funding: mean wait, months')).toMatchObject({
       status: 'report',
       target: 17
@@ -264,7 +265,7 @@ describe('fundingCheckLines', () => {
       status: 'miss',
       sim: 0
     });
-    expect(line(ls, 'funding: longest wait, months (at most)')).toMatchObject({
+    expect(line(ls, 'funding: longest wait, months')).toMatchObject({
       status: 'report',
       sim: null
     });

@@ -109,7 +109,7 @@ interface Spy {
   lapsed: { month: number; lot: number; kind: number }[];
   /** Waiting applications `policyChanged` re-made (kept, `viewMonth` moved to its month). */
   remade: number;
-  /** Applications joining the line, re-applications after an expiry too: (month, lot, kind, applied day). */
+  /** Applications joining the line, (month, lot, kind, applied day). */
   joined: { month: number; lot: number; kind: number; applied: Day }[];
 }
 

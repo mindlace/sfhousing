@@ -1,7 +1,6 @@
 // The record check's funding lines (money-limited unit): a current-law world run held to the
 // federal record. The lines are appended to the check's own, before its exit code.
 import { FIXTURE_LABEL } from '../../pipeline/lib/fzp-cal/ctcac';
-import { WAIT_EXPIRY_MONTHS } from '../../src/lib/sim/finance/instruments';
 import { dayOf, isoOf } from '../../src/lib/sim/world/dates';
 import { KIND_AFFORDABLE, waitingAt } from '../../src/lib/sim/world/funding/columns';
 import { monthOfDay } from '../../src/lib/sim/world/months';
@@ -125,17 +124,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
   // Waits, in months.
   const waits = inWindow.map((a) => (a.awarded - a.applied) / MONTH_DAYS);
   const longest = waits.length ? Math.max(...waits) : null;
-  const limit = WAIT_EXPIRY_MONTHS.value + 1;
   lines.push(
-    mk(
-      'funding: longest wait, months (at most)',
-      longest === null ? 'report' : status(longest <= limit ? 'pass' : 'miss'),
-      longest,
-      waits.length,
-      limit,
-      null,
-      null
-    )
+    mk('funding: longest wait, months', 'report', longest, waits.length, null, null, null)
   );
   lines.push(
     mk(

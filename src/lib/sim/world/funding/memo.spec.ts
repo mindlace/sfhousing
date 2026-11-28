@@ -63,15 +63,14 @@ const CHANGE = 120;
  * synthCity bench values were re-recorded on 2026-11-28 for P2's "a market award never delays a
  * start": a market row whose lot starts ordinarily earlier in the award's month is not awarded, so
  * some awards and starts move (counts 0.2% higher; the baseline values did not move). The
- * synthCity values were re-recorded on 2026-11-28 for P4 as amended: a row expires at the end of
- * the month it reaches the wait, after that month's money, and applies again at once on the next
- * month's first day, so some awards and their days move (counts within 0.2%).
+ * synthCity values were re-recorded on 2026-11-28 for P4 with the waiting expiry removed: no
+ * application loses its place, so some awards and their days move (counts within 0.9%).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': 'c9f84710/29417',
-  'synthCity baseline 2': '36760e6e/29495',
-  'synthCity bench 1': 'dbcf8d75/29990',
-  'synthCity bench 2': 'b1f08ff4/30369',
+  'synthCity baseline 1': 'f75e3193/29430',
+  'synthCity baseline 2': 'b654ee78/29239',
+  'synthCity bench 1': 'a8e6208e/30032',
+  'synthCity bench 2': 'a38f1e0f/30039',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'
