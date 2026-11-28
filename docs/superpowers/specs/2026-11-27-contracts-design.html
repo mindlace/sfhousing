@@ -639,7 +639,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -1006,7 +1006,7 @@ export function outlooksProblems(out: CalOutput): string[]; // outlooks.ts
 export function bonusProblems(out: CalOutput): string[]; // bonus.ts
 export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates.ts</code></pre>
       <ul>
-        <li>A report hook returns markdown lines. <code>report.ts</code> appends them to the section of the fit it names, or as a new section after the last for a new fit.</li>
+        <li>A report hook returns markdown lines and no heading. <code>report.ts</code> appends them to the section of the fit it names, or as a new section after the last for a new fit, and writes every section's heading: <code>costPartsReport</code> fills a section "Cost parts" , <code>outlooksReport</code> one "Outlooks", and <code>bonusReport</code> one "Building over the limit".</li>
         <li>A problems hook returns one sentence per broken rule. <code>invariants.ts</code> fails the build when any hook returns a sentence.</li>
         <li>Every hook returns an empty list here.</li>
         <li><code>CalOutput</code> carries each new fit's result, so a hook reads what its fit wrote.</li>
@@ -1089,7 +1089,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
     <section id="sec-design-wiring">
       <h3>The calibration step, wired once</h3>
       <ul>
-        <li><code>pipeline/steps/calibration.ts</code> reads <code>cost-parts.json</code>, <code>outlooks.json</code>, <code>bonus-law.json</code> and <code>funding-dates.json</code> from <code>pipeline/enrichment/</code> when each exists, and passes the parsed JSON, or undefined, in <code>CalInput</code>.</li>
+        <li><code>pipeline/steps/calibration.ts</code> reads <code>cost-parts.json</code>, <code>outlooks.json</code>, <code>bonus-law.json</code> and <code>funding-dates.json</code> from <code>pipeline/enrichment/</code> when each exists, and passes the parsed JSON, or undefined, in <code>CalInput</code>. The fixture build and the pipeline's mini build read these four files from <code>pipeline/enrichment/</code> as the live build does, whatever folder they read other enrichment files from; each fit's fixture rule then decides what the fixture writes.</li>
         <li><code>calibrate.ts</code> calls <code>fitCostParts</code>, <code>buildOutlooks</code>, <code>fitBonus</code>, <code>fundingRecord</code> and <code>fundingDatesOf</code>, and writes their results under <code>choice.parts</code>, <code>outlooks</code>, <code>bonus</code> and <code>baselineFunding.check.record</code>, and into the baseline's inflows.</li>
         <li>It calls <code>fitBonus</code> after <code>choiceRecords</code>, passing the records it returns, before the choice-spread fit drops the ones over their limit, and sets the record targets' <code>overLimit</code> to <code>overLimitTargets</code> of the same records. The object <code>fitBonus</code> returns is the one written as <code>bonus</code>, never a copy, as the height-time model is.</li>
         <li>It calls <code>fitStartResponse</code> once for everything from the panel's choice features to the start model, and passes its result to <code>marketModel</code>, to the site-choice fit and to the hooks.</li>
