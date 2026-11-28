@@ -247,11 +247,10 @@ export async function main(argv: string[], io: CapIo = CONSOLE_IO): Promise<0 | 
   try {
     const world: WorldSetting | undefined =
       given === undefined ? undefined : { kind: 'named', outlook: given };
-    const options: Parameters<typeof openWorlds>[1] = {
+    const worlds = await openWorlds(rest[0], {
       warn: (m) => io.err(m),
       ...(world === undefined ? {} : { world })
-    };
-    const worlds = await openWorlds(rest[0], options);
+    });
     // Resolved before any run, so an unknown id is refused with the ids the dataset has.
     const outlook = resolveOutlook(worlds.cal, worlds.asOf, world).id;
     const plan: [Who, number | null, SimPolicy4][] = [
