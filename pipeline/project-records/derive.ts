@@ -137,8 +137,7 @@ export function serializeHistories(f: ProjectHistoriesFile): string {
 }
 
 type Entered = Partial<Record<Stage, Day>>;
-/** `notAProject`: a later Planning record reviewed as paperwork on an earlier project. */
-type Status = InFlightStatus | 'noDates' | 'notAProject';
+type Status = InFlightStatus | 'noDates';
 
 const STATUSES: readonly Status[] = [
   'inFlight',
@@ -151,8 +150,7 @@ const STATUSES: readonly Status[] = [
   'suspended',
   'superseded',
   'verifiedDead',
-  'noDates',
-  'notAProject'
+  'noDates'
 ];
 
 /** Above this, `rhna.xdhtLagDays` warns (spec 4.9). */
@@ -454,6 +452,52 @@ function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
     if (otherAddress && !onRecordLot) return 'other';
   }
   return compared ? 'same' : 'none';
+}
+
+/** A project's new-construction permits of its own. */
+const newConstructionPermits = (proj: LinkedProject) =>
+  proj.permits.filter(isNewConstructionPermit);
+
+/**
+ * Refile-links spec, In flight, the second site test of `pr.units.site-part` (owner's ruling 18):
+ * a project with a primary Planning record (the count the test reads as a site's) and a
+ * new-construction permit of its own, on one of whose parcels (`parcelIds`)
+ * another project holds a new-construction permit filed (`filedDay`) on or after the project's
+ * first recorded day (`firstRecordedDay`), counts a site whose other buildings are permitted as
+ * projects of their own; its permit count is one building's. A permit stands on the parcels its
+ * address rows' block-lots resolve to, as linking reads them; its status is not read. A project in
+ * the same reviewed refile chain (`chainOf`) is the same project, not another. A permit with no
+ * filed day, or a project with no first recorded day, gives no comparison.
+ */
+function markSiteParts(
+  assessed: readonly Assessed[],
+  chainOf: ReadonlyMap<string, readonly string[]>,
+  resolve: (blklots: string[]) => ParcelId[]
+): void {
+  // Each parcel's new-construction permits: the filed day and the holding project.
+  const onParcel = new Map<ParcelId, { filed: Day; holder: string }[]>();
+  for (const a of assessed) {
+    for (const permit of newConstructionPermits(a.proj)) {
+      if (permit.filedDay === null) continue;
+      const lots = [...new Set(permit.rows.flatMap((r) => (r.blklot === null ? [] : [r.blklot])))];
+      for (const parcel of new Set(resolve(lots.sort(cmp)))) {
+        const list = onParcel.get(parcel) ?? [];
+        list.push({ filed: permit.filedDay, holder: a.proj.id });
+        onParcel.set(parcel, list);
+      }
+    }
+  }
+  for (const a of assessed) {
+    if (a.quality.has(PR.unitsSitePart) || a.proj.primary === null) continue;
+    if (newConstructionPermits(a.proj).length === 0) continue;
+    const first = firstRecordedDay(a.proj);
+    if (first === null) continue;
+    const same = new Set(chainOf.get(a.proj.id) ?? [a.proj.id]);
+    const other = a.proj.parcelIds.some((parcel) =>
+      (onParcel.get(parcel) ?? []).some((x) => !same.has(x.holder) && x.filed >= first)
+    );
+    if (other) a.quality.add(PR.unitsSitePart);
+  }
 }
 
 function assess(
@@ -870,8 +914,8 @@ interface TallyInput {
   supersede: { tested: number; superseded: readonly string[] };
   /** Spec 4.3: rows of `rhnaCompletedNet.byTier` counted as tier not recorded. */
   rhna: { fired: number; of: number; sample: string[] };
-  /** Refile-links spec: the re-file candidates found and the later ids reviewed not a project. */
-  refiles: { candidates: number; notProjects: readonly string[] };
+  /** Refile-links spec: the re-file candidates found. */
+  refiles: { candidates: number };
 }
 
 /**
@@ -1016,13 +1060,6 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
       .map((a) => a.proj.id);
     return { fired: sample.length, of: withHistory.length, sample };
   },
-  // Refile-links spec, Tying (no record carries it): of the re-file candidates; the later records
-  // reviewed `not-a-project`; their ids.
-  [PR.projectsNotAProject]: ({ refiles }) => ({
-    fired: refiles.notProjects.length,
-    of: refiles.candidates,
-    sample: [...refiles.notProjects]
-  }),
   // Spec 4.8 capacity: permits with recorded stories and units on a project with parcels; the
   // ones above their lot's physical limit on a project with a fallback unit source (voided); both
   // weighted by their proposed units. The sample is the affected project ids (a rule acting after
@@ -1070,12 +1107,15 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
       .map((a) => a.proj.id);
     return { fired: sample.length, of: sourced.length, sample };
   },
-  // Refile-links spec, In flight: of the histories whose Planning record gives an address and a
-  // block-lot and one of whose new-construction permits gives an address and a block-lot; the
-  // ones with a permit on another site, at another address on every row by the site key and on
-  // no row on the record's block-lot (they carry the id); their ids.
+  // Refile-links spec, Counts: of the histories whose Planning record gives an address and a
+  // block-lot and one of whose new-construction permits gives an address and a block-lot,
+  // together with the histories of projects with a new-construction permit of their own (the
+  // projects the two site tests can compare); the ones either site test marks (they carry the
+  // id); their ids.
   [PR.unitsSitePart]: ({ withHistory }) => {
-    const compared = withHistory.filter((a) => permitSite(a.proj) !== 'none');
+    const compared = withHistory.filter(
+      (a) => permitSite(a.proj) !== 'none' || newConstructionPermits(a.proj).length > 0
+    );
     const sample = compared.filter((a) => a.quality.has(PR.unitsSitePart)).map((a) => a.proj.id);
     return { fired: sample.length, of: compared.length, sample };
   },
@@ -1194,7 +1234,6 @@ function zeroCounts(): Record<string, number> {
     'histories.unitsFiledOmitted': 0,
     'refiles.candidates': 0,
     'refiles.tied': 0,
-    'refiles.notProjects': 0,
     'refiles.unrelated': 0,
     'refiles.unreviewed': 0,
     'refiles.lowConfidence': 0,
@@ -1266,8 +1305,7 @@ function tiedStages(chain: readonly Assessed[]): { entered: Entered; clamped: St
 }
 
 /**
- * Applies the reviews (refile-links spec): not-a-project ids get status `notAProject`; each tied
- * chain whose last project writes a history gets the merged stages, `tiedFrom` and
+ * Applies the reviews (refile-links spec): each tied chain whose last project writes a history gets the merged stages, `tiedFrom` and
  * `pr.history.refiled`, and its other members are returned in `tiedAway`, each mapped to the
  * filing that replaced it. Writes the `refiles.*` counts; returns the report's lines, sorted.
  */
@@ -1277,7 +1315,7 @@ function applyRefiles(
   counts: Record<string, number>
 ): {
   tiedAway: Map<string, string>;
-  notProjects: string[];
+  chainOf: Map<string, readonly string[]>;
   candidates: number;
   warnings: string[];
 } {
@@ -1286,14 +1324,15 @@ function applyRefiles(
   const candidates = refileCandidates(assessed.filter(writesHistory).map((a) => a.proj));
   const links = refileLinks(candidates, reviews);
   const current = currentReviews(candidates, reviews);
-  const lines = [...links.dropped];
-
-  const notProjects = [...links.notProjects].sort(cmp);
-  for (const id of notProjects) (byId.get(id) as Assessed).status = 'notAProject';
+  const lines: string[] = [];
 
   const tiedAway = new Map<string, string>();
   let tied = 0;
+  // Each reviewed chain's members, by id: a project tied to another by a refile review is not
+  // "another project" to it (refile-links spec, In flight, the second site test).
+  const chainOf = new Map<string, readonly string[]>();
   for (const ids of refileChains(links.tied)) {
+    for (const id of ids) chainOf.set(id, ids);
     const chain = ids.map((id) => byId.get(id) as Assessed);
     const last = chain[chain.length - 1];
     if (!writesHistory(last)) {
@@ -1359,11 +1398,10 @@ function applyRefiles(
 
   counts['refiles.candidates'] = candidates.length;
   counts['refiles.tied'] = tied;
-  counts['refiles.notProjects'] = notProjects.length;
   counts['refiles.unrelated'] = current.filter((r) => r.label === 'unrelated').length;
   counts['refiles.unreviewed'] = links.unreviewed.length;
   counts['refiles.lowConfidence'] = low.length;
-  return { tiedAway, notProjects, candidates: candidates.length, warnings: lines.sort(cmp) };
+  return { tiedAway, chainOf, candidates: candidates.length, warnings: lines.sort(cmp) };
 }
 
 /**
@@ -1475,11 +1513,12 @@ export function deriveProjects(
     dropped: dq2.dropped.map((x) => x.from)
   };
 
-  // Re-file links (refile-links spec), once the projects and their stages are fixed: a later record
-  // reviewed `not-a-project` writes nothing (it stays in `assessed`, so the lapse rules still see
-  // its activity on the parcels), and each reviewed chain becomes one history under its last id.
+  // Re-file links (refile-links spec), once the projects and their stages are fixed: each reviewed
+  // chain becomes one history under its last id. No label removes a record (owner's ruling 18).
   const refile = applyRefiles(assessed, reviews, counts);
   warnings.push(...refile.warnings);
+  // The second site test of `pr.units.site-part`, once the ties are known.
+  markSiteParts(assessed, refile.chainOf, resolve);
 
   // Histories: population projects that are not pipeline-only, with at least one entered stage.
   // The stale-open rulings (spec 4.6) rewrite histories here, after DQ-2 and before DA netting:
@@ -1569,8 +1608,8 @@ export function deriveProjects(
       counts['projects.excludedSupersededUnits'] += a.units ?? 0;
       leftFlight.push(`${a.proj.id}: re-filed as ${replacedBy} (refiles.json); left flight`);
     }
-    // A record that is not a project, and a filing tied into a later one, write no history.
-    if (a.status === 'notAProject' || replacedBy !== undefined) continue;
+    // A filing tied into a later one writes no history.
+    if (replacedBy !== undefined) continue;
     if (a.proj.kind === 'pipelineOnly' || !a.inPopulation) continue;
     if (a.firstEntered === null) {
       counts['histories.droppedNoDates']++;
@@ -1869,8 +1908,6 @@ export function deriveProjects(
     const ended = a.histEnd ?? a.end;
     if (ended !== null && ended.kind !== 'open') continue;
     if (a.status === 'superseded') continue;
-    // A record reviewed as not a project covers no row: its earlier project does.
-    if (a.status === 'notAProject') continue;
     for (const r of a.proj.pipelineRows) {
       coverage.rows++;
       coverage.rowUnits += r.newUnits ?? 0;
@@ -1930,7 +1967,7 @@ export function deriveProjects(
     netting,
     supersede: { tested: supersede.tested, superseded: [...supersede.superseded.keys()] },
     rhna: rhna.tierUnrecorded,
-    refiles: { candidates: refile.candidates, notProjects: refile.notProjects }
+    refiles: { candidates: refile.candidates }
   };
   for (const r of PR_RULES) recordQuality(counts, r.id, PR_TALLIES[r.id as PrRuleId](tallyInput));
 

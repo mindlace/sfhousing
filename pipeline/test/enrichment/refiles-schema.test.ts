@@ -34,6 +34,8 @@ describe('parseRefiles', () => {
   it.each([
     ['equal ids', [r({ later: 'PRJ:2019-000101PRJ' })], 'review 0', /earlier/],
     ['unknown label', [r({ label: 'duplicate' as RefileLabel })], 'review 0', /label/],
+    // Owner's ruling 18: two labels only; no label removes a record.
+    ['not-a-project', [r({ label: 'not-a-project' as RefileLabel })], 'review 0', /label/],
     ['empty reason', [r({ reason: '' })], 'review 0', /reason/],
     ['hash not 64 hex', [r({ inputHash: 'abc' })], 'review 0', /inputHash/],
     [
