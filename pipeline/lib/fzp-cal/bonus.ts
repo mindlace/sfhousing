@@ -70,9 +70,13 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
       stacks: lp.finding === 'both',
       provenance: {
         tier: 1,
-        label: `Local Program and the State Density Bonus: ${lp.finding} (Planning Code ${lp.section})`,
+        label:
+          `Local Program and the State Density Bonus: ${lp.finding} ` +
+          `(Planning Code ${lp.section})`,
         sources: [{ label: `SF Planning Code ${lp.section}`, url: lp.url }],
-        method: `finding '${lp.finding}' from Planning Code ${lp.section} (read ${lp.retrieved}): "${lp.quote}"`
+        method:
+          `finding '${lp.finding}' from Planning Code ${lp.section} ` +
+          `(read ${lp.retrieved}): "${lp.quote}"`
       }
     };
   return {
