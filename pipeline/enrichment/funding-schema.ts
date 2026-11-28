@@ -2,9 +2,10 @@
  * Schema 2 of the hand-transcribed baseline funding `pipeline/enrichment/funding.json`
  * (finance-data spec 4.5; finite-funding spec, the funding file): the Budget and Legislative
  * Analyst's per-home and City-source figures, the state and federal pool texts, the federal
- * pool's yearly ceiling, a bound on every source (when its money ends, what is left, or why
- * nothing bounds it), and the CDLAC/CTCAC award rows. Fixture builds read
- * `pipeline/test/fixtures/mini/enrichment/funding.json`. Pipeline only (zod).
+ * pool's yearly level (the mean of the award rows' homes a year; it lapses), a bound on every
+ * source (when its money ends, what is left, or why nothing bounds it), and the CDLAC/CTCAC
+ * award rows. Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
+ * Pipeline only (zod).
  */
 import { z } from 'zod';
 import { BuildError } from '../lib/build-error';
@@ -49,8 +50,10 @@ export interface StateSource {
 export interface FederalSource {
   id: string;
   label: string;
-  /** The yearly ceiling. */
+  /** The yearly level: the mean new-construction homes awarded a year times perHome.federal. */
   dollarsPerYear: number;
+  /** Money unspent at the next yearly arrival lapses. */
+  lapse?: 'yearly';
   tier: number;
   method: string;
   cite: Cite;
@@ -239,6 +242,7 @@ export const FundingSchema: z.ZodType<FundingFile> = z
       id: text,
       label: text,
       dollarsPerYear: dollars,
+      lapse: z.literal('yearly').optional(),
       tier: sourceTier,
       method: text,
       cite,
@@ -291,21 +295,17 @@ export const FundingSchema: z.ZodType<FundingFile> = z
         });
       }
     }
-    const bestYear = Math.max(
-      0,
-      ...f.awards.years.map((y) =>
-        f.awards.rows
-          .filter((r) => r.year === y && r.newConstruction)
-          .reduce((a, r) => a + r.homes, 0)
-      )
-    );
-    if (f.federal.dollarsPerYear !== bestYear * f.perHome.federal) {
+    const newConstructionHomes = f.awards.rows
+      .filter((r) => r.newConstruction)
+      .reduce((a, r) => a + r.homes, 0);
+    const meanHomes = Math.floor(newConstructionHomes / Math.max(1, f.awards.years.length) + 0.5);
+    if (f.federal.dollarsPerYear !== meanHomes * f.perHome.federal) {
       ctx.addIssue({
         code: 'custom',
         path: ['federal', 'dollarsPerYear'],
         message:
-          'federal.dollarsPerYear must be the most new-construction homes awarded in one year ' +
-          'times perHome.federal'
+          'federal.dollarsPerYear must be the mean new-construction homes awarded a year, ' +
+          'rounded half up, times perHome.federal'
       });
     }
     const ys = f.awards.years;
