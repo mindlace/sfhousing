@@ -8,6 +8,7 @@ import {
   BONUS_SIZE_EDGES,
   FIXTURE_TAKE_UP_LABEL,
   RESEARCH_NOTE,
+  UNMODELLED_TRANSIT_RULES,
   basePrototypeId,
   bonusDiagnostics,
   bonusProblems,
@@ -58,7 +59,7 @@ function law(over: Partial<BonusLawFile> = {}): BonusLawFile {
 
 function statute(share: number): NonNullable<BonusLawFile['statute']> {
   return {
-    section: '65915(f)(3)(D)(i)',
+    section: 'California Government Code §65915(f)(3)(D)(i)',
     effective: '2026-01-01',
     url: 'https://example.org/statute',
     retrieved: '2026-11-27',
@@ -71,7 +72,7 @@ function lp(
   finding: NonNullable<BonusLawFile['localProgram']>['finding']
 ): NonNullable<BonusLawFile['localProgram']> {
   return {
-    section: 'Sec. 206.10',
+    section: 'SF Planning Code Sec. 206.10',
     url: 'https://example.org/ordinance',
     retrieved: '2026-11-27',
     quote: 'A quoted sentence.',
@@ -517,6 +518,36 @@ describe('bonus diagnostics and the report', () => {
         : null
     );
   });
+  it('the shipped file: affordable room 0.8 at tier 1, text transcribed by hand', () => {
+    const r = roomOf(committedLaw);
+    expect(r.room.affordable).toEqual({ A: 0.8, B: 0.8, C: 0.8, D: 0.8, E: 0.8 });
+    expect(r.provenance.tier).toBe(1);
+    expect(r.provenance.method).toContain('page 11');
+    expect(r.provenance.method).toContain('§65915');
+    expect(r.provenance.method).toContain('was transcribed by hand from the rendered page');
+  });
+  it('the shipped file: the Local Program bars stacking at tier 1, citing 206.10(b)(5)', () => {
+    expect(committedLaw.localProgram?.finding).toBe('bars');
+    const s = stacksOf(committedLaw);
+    expect(s).toMatchObject({ stacks: false, provenance: { tier: 1 } });
+    expect(s.provenance.method).toContain('206.10(b)(5)');
+    expect(s.provenance.method).toContain('does not receive any density or development bonuses');
+  });
+  it('the report states both near-transit rules as limits of the model, with their quotes', () => {
+    const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;
+    const text = bonusReport(outWith(m)).join('\n');
+    expect(UNMODELLED_TRANSIT_RULES.map((r) => r.section)).toEqual([
+      '§65915(f)(3)(D)(ii)',
+      '§65915(d)(2)(D)'
+    ]);
+    for (const rule of UNMODELLED_TRANSIT_RULES) {
+      expect(text).toContain(rule.section);
+      expect(text).toContain(rule.quote);
+    }
+    expect(text).toContain('shall not impose any maximum controls on density');
+    expect(text).toContain('a height increase of up to three additional stories, or 33 feet');
+    expect(bonusReport(outWith(structuredClone(m))).join('\n')).toContain('§65915(d)(2)(D)');
+  });
   it('the report hook on a model built by hand: its figures and one line on the counts', () => {
     const m = structuredClone(fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!);
     const lines = bonusReport(outWith(m));
@@ -529,7 +560,7 @@ describe('bonus diagnostics and the report', () => {
     const m = fitBonus(raw, liveInput, LIVE_CAL, choiceRecsWithSomeOver)!;
     const text = bonusReport(outWith(m)).join('\n');
     expect(bonusDiagnostics(m)!.localProgram).toEqual({
-      section: 'Sec. 206.10',
+      section: 'SF Planning Code Sec. 206.10',
       quote: 'A quoted sentence.'
     });
     expect(text).toContain('"A quoted sentence."');

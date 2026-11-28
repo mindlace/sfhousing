@@ -55,15 +55,12 @@ export function roomOf(law: BonusLawFile): {
     ? {
         tier: 1,
         label: "Density bonus room: the Controller's prototypes and the state statute",
-        sources: [
-          controllerSource,
-          { label: `California Government Code §${statute.section}`, url: statute.url }
-        ],
+        sources: [controllerSource, { label: statute.section, url: statute.url }],
         method:
           `${marketMethod}; affordable room: the larger of the market room and the share ` +
-          `${statute.allAffordableShare} for an all-affordable project, Government Code ` +
-          `§${statute.section} (effective ${statute.effective}, read ${statute.retrieved}): ` +
-          `"${statute.quote}"`
+          `${statute.allAffordableShare} for an all-affordable project, ${statute.section} ` +
+          `(effective ${statute.effective}, read ${statute.retrieved}; the statute's text was ` +
+          `transcribed by hand from the rendered page): "${statute.quote}"`
       }
     : {
         tier: 4,
@@ -87,13 +84,10 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
       stacks: lp.finding === 'both',
       provenance: {
         tier: 1,
-        label:
-          `Local Program and the State Density Bonus: ${lp.finding} ` +
-          `(Planning Code ${lp.section})`,
-        sources: [{ label: `SF Planning Code ${lp.section}`, url: lp.url }],
+        label: `Local Program and the State Density Bonus: ${lp.finding} ` + `(${lp.section})`,
+        sources: [{ label: lp.section, url: lp.url }],
         method:
-          `finding '${lp.finding}' from Planning Code ${lp.section} ` +
-          `(read ${lp.retrieved}): "${lp.quote}"`
+          `finding '${lp.finding}' from ${lp.section} ` + `(read ${lp.retrieved}): "${lp.quote}"`
       }
     };
   return {
@@ -108,6 +102,28 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
     }
   };
 }
+
+/**
+ * The two rules for an all-affordable project near transit that the model leaves out, read at
+ * Government Code §65915 (retrieved 2026-11-27). The report states them as limits of the model.
+ */
+export const UNMODELLED_TRANSIT_RULES = [
+  {
+    section: '§65915(f)(3)(D)(ii)',
+    quote:
+      '(ii) If the housing development is located within one-half mile of a major transit stop, ' +
+      'the city, county, or city and county shall not impose any maximum controls on density.',
+    why: 'the room has no place for a location, and the statute gives no number for it'
+  },
+  {
+    section: '§65915(d)(2)(D)',
+    quote:
+      'If the project is located within one-half mile of a major transit stop or is located in a ' +
+      'very low vehicle travel area in a designated county, the applicant shall also receive a ' +
+      'height increase of up to three additional stories, or 33 feet.',
+    why: "a bonus envelope's stories are already the lot's physical maximum; only its homes are capped"
+  }
+] as const;
 
 /** Starting band edges on the base: the most homes an in-limit building holds (tier 4, invented). */
 export const BONUS_SIZE_EDGES = [9, 49, 999999] as const;
@@ -475,6 +491,12 @@ export function bonusReport(out: CalOutput): string[] {
     '',
     `Local Program and the State Density Bonus stack: ${localProgramStacks} ` +
       `(tier ${provenance.localProgramStacks.tier}): ${provenance.localProgramStacks.method}`,
+    '',
+    'Not modelled, for an all-affordable project near transit:',
+    '',
+    ...UNMODELLED_TRANSIT_RULES.map(
+      (r) => `- ${r.section}: "${r.quote}" Left out because ${r.why}.`
+    ),
     '',
     `Take-up by size band (tier ${provenance.takeUp.tier}: ${provenance.takeUp.label}):`,
     '',
