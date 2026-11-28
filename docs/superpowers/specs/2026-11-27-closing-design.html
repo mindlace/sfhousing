@@ -1019,7 +1019,7 @@ editable: boolean
         <li>The Outlook row shows on the simulation and opens its details.</li>
         <li>In the open game, choosing another outlook changes the forecast and survives a reload; in a game's rounds there is no choice.</li>
         <li>A published policy opens on the outlook it was published with.</li>
-        <li>A project's details show a resize line on the fixture; the bonus and re-filed lines are covered by their unit tests, since the fixture has neither.</li>
+        <li>The card's bonus, re-filed and resized lines are covered by their units' tests on synthetic inputs: <code>fixture-0</code> has no bonus take-up, no recorded <code>sizes</code> and a resize probability of 0, so no end-to-end test shows them, and the fixture is not changed to make one.</li>
         <li>A round's money policy starts in its month on the timeline.</li>
         <li>Each new page state passes the accessibility check.</li>
       </ul>
