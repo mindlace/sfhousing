@@ -397,6 +397,7 @@ sizes?: RecordedSize[];
         <li>A line per bucket compares the median of stories over limit among those starts with the bucket's <code>overLimit</code> ratio.</li>
         <li>Each of the two is checked where its target's count is at least 30, and is a report line below that.</li>
         <li>A start's limit, for these lines, is its lot's story limit, not its bonus envelope.</li>
+        <li>Every size line of the record check, the height and over-limit lines and homes per project alike, reads a simulated project at its size as the run leaves it: the homes and stories of its latest revision (<code>revUnits</code> and <code>revStories</code> at <code>revLast</code>), and its start size where it has no revision or the revision states no stories. <code>simProjectsOf</code> in <code>scripts/record-check.ts</code> gives that size. Reason: the records' side reads each building as recorded on the dataset date, its permit's proposed units and stories, which for a project that resized is the later size; the engine's series and the effect audit read the revised size too.</li>
         <li>The in-limit targets are still printed, as report lines.</li>
         <li>This unit does not edit the accepted list. <code>closing</code> removes the misses that pass, on the built dataset.</li>
         <li>A miss on the fixture is reported with its figures.</li>
