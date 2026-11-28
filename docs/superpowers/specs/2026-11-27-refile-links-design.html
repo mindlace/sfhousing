@@ -187,7 +187,8 @@ sizes?: RecordedSize[];
       <h3>Several Planning records in one project</h3>
       <ul>
         <li>For a linked project with more than one Planning record, the units at first filing are those of the earliest opened record that states a count above 0.</li>
-        <li>A history changed by this carries the quality rule <code>pr.units.filed-earliest</code>.</li>
+        <li>This holds whether the primary record states a smaller count, a larger one or no count at all: a primary with no stated count takes the count of the earliest opened record that states one above 0.</li>
+        <li>A history changed by this carries the quality rule <code>pr.units.filed-earliest</code>. The rule's tally counts it over the histories of projects with a Planning record that states a count above 0.</li>
         <li>A history already carrying a carried-count rule keeps today's handling: the resize fit leaves its first pair out.</li>
       </ul>
     </section>
