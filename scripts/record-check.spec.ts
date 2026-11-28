@@ -73,7 +73,8 @@ function targets(): RecordTargets {
       private: { mean: 1, n: 400, se: 0.03 },
       diff: 0.2,
       se: 0.1
-    }
+    },
+    overLimit: []
   };
 }
 
