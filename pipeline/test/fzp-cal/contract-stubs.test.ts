@@ -22,7 +22,7 @@ import { fundingReportExtra } from '../../lib/fzp-cal/funding';
 import { heightTimeReportExtra } from '../../lib/fzp-cal/height-time';
 import { initiationProblems, initiationReportExtra } from '../../lib/fzp-cal/initiation';
 import { marketReportExtra } from '../../lib/fzp-cal/market';
-import { buildOutlooks, outlooksProblems, outlooksReport } from '../../lib/fzp-cal/outlooks';
+import { buildOutlooks } from '../../lib/fzp-cal/outlooks';
 import { revisionReportExtra } from '../../lib/fzp-cal/revision';
 import { isoToDay } from '../../project-records/multiphase';
 
@@ -34,7 +34,6 @@ const NO_PARCELS = { get: () => undefined } as unknown as ParcelsForRecords;
 
 const HOOKS: [string, (out: CalOutput) => string[]][] = [
   ['costPartsReport', costPartsReport],
-  ['outlooksReport', outlooksReport],
   ['initiationReportExtra', initiationReportExtra],
   ['marketReportExtra', marketReportExtra],
   ['revisionReportExtra', revisionReportExtra],
@@ -43,7 +42,6 @@ const HOOKS: [string, (out: CalOutput) => string[]][] = [
   ['fundingDatesReport', fundingDatesReport],
   ['initiationProblems', (out) => initiationProblems({ ...out, calibration: cal })],
   ['costPartsProblems', costPartsProblems],
-  ['outlooksProblems', outlooksProblems],
   ['bonusProblems', bonusProblems],
   ['fundingDatesProblems', fundingDatesProblems]
 ];
