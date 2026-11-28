@@ -305,8 +305,9 @@ describe('tierBaselineOf, tierBaselineLabel, TIER_SOURCES (spec 6 test 13)', () 
     expect(tierBaselineLabel(dayOf(2023, 1, 5))).toBe('completed since 5 January 2023 (net)');
   });
 
-  it('has the six sources in order', () => {
-    expect(TIER_SOURCES.map((p) => p.tier)).toEqual([1, 2, 2, 0, 2, 0]);
+  it('has the seven sources in order', () => {
+    expect(TIER_SOURCES.map((p) => p.tier)).toEqual([1, 2, 2, 4, 0, 2, 0]);
+    expect(TIER_SOURCES[3].label).toContain('invented');
     expect(TIER_SOURCES[0].sources[0].url).toContain('abag.ca.gov');
     expect(TIER_SOURCES[2].sources).toEqual([
       ...INCLUSIONARY.provenance.sources,
@@ -315,7 +316,7 @@ describe('tierBaselineOf, tierBaselineLabel, TIER_SOURCES (spec 6 test 13)', () 
     expect(TIER_SOURCES[2].method).toContain(INCLUSIONARY.provenance.method);
     expect(TIER_SOURCES[2].method).toContain(ASSUMED_TENURE.provenance.method);
     expect(TIER_SOURCES[1].method).toContain('tier 4 convention');
-    expect(TIER_SOURCES[3].method).toContain('may mean');
+    expect(TIER_SOURCES[4].method).toContain('may mean');
   });
 });
 
