@@ -191,6 +191,12 @@ export function costPartsProblems(out: CalOutput): string[] {
   const problems: string[] = [];
   const { parts, shares } = partsOf(out);
   const split = parts.length > 1;
+  if (!split && out.profile === 'live') {
+    problems.push(
+      'choice.parts is the neutral reading, one part soft-costs with share 1: ' +
+        'cost-parts.json was not read'
+    );
+  }
   for (const p of parts) {
     if (!/^[a-z-]{1,24}$/.test(p.id)) {
       problems.push(`choice.parts id ${p.id} is not lower-case letters and hyphens, 1 to 24 long`);

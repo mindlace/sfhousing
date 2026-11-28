@@ -94,8 +94,9 @@ const anchorsOf = () =>
       }
     ])
   );
-const outOf = (parts: unknown, anchors = anchorsOf()) =>
+const outOf = (parts: unknown, anchors = anchorsOf(), profile: CalOutput['profile'] = 'fixture') =>
   ({
+    profile,
     calibration: { asOf: 20736, choice: { prices: [{ from: 20736, value: { anchors } }], parts } }
   }) as unknown as CalOutput;
 const good = () => structuredClone(fitCostParts(file()));
@@ -158,6 +159,20 @@ describe('costPartsProblems on the neutral reading', () => {
     expect(costPartsProblems(outOf(fitCostParts(undefined)))).toEqual([]);
     expect(costPartsProblems(outOf(NEUTRAL_COST_PARTS))).toEqual([]);
     expect(costPartsProblems(outOf(undefined))).toEqual([]);
+  });
+  it('names the neutral reading on a live build, absent or not', () => {
+    for (const p of [NEUTRAL_COST_PARTS, undefined]) {
+      const got = costPartsProblems(outOf(p, anchorsOf(), 'live'));
+      expect(got).toHaveLength(1);
+      expect(got[0]).toMatch(/neutral/);
+      expect(got[0]).toContain('cost-parts.json was not read');
+    }
+  });
+  it('accepts the neutral reading on a fixture build', () => {
+    expect(costPartsProblems(outOf(NEUTRAL_COST_PARTS, anchorsOf(), 'fixture'))).toEqual([]);
+  });
+  it('finds nothing in the fitted parts on a live build', () => {
+    expect(costPartsProblems(outOf(good(), anchorsOf(), 'live'))).toEqual([]);
   });
   it('still checks the share rows of the neutral reading', () => {
     const n = structuredClone(NEUTRAL_COST_PARTS);
