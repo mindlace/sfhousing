@@ -3,6 +3,7 @@
 // scan (`serveLine(ctx, { grouped: false })`), and asks the award rule fewer times.
 import { describe, expect, it, vi } from 'vitest';
 import { withFederalYearly } from '$lib/sim/world/fixtures/mini-finance';
+import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf, type Statics } from '../statics';
@@ -18,8 +19,10 @@ import { createFundingSystem } from './system';
 import {
   benchMoney,
   fundedMini,
+  moneyTimeline,
   oneMoneyTimeline,
   randomFinance,
+  randomTwoStreams,
   type MonthEvent
 } from './test/fixtures';
 
@@ -32,6 +35,11 @@ vi.mock('$lib/sim/world/rules/funding', async (importOriginal) => {
     awardPasses: (...a: Parameters<typeof mod.awardPasses>) => {
       probes.n++;
       return mod.awardPasses(...a);
+    },
+    // City money last: an affordable row is read by whether it holds, a probe as well.
+    holdOf: (...a: Parameters<typeof mod.holdOf>) => {
+      probes.n++;
+      return mod.holdOf(...a);
     }
   };
 });
@@ -137,6 +145,37 @@ describe('8a: grouped serving awards the same rows on the same days as the direc
       expect(copy).toEqual(world);
     }
   );
+});
+
+describe('8a under City money last: two state streams', () => {
+  const input = fundedMini();
+  const statics = staticsOf(input);
+  let awarded = 0;
+  let viaB = 0;
+  let passed = 0;
+
+  it.each(seeds(12))(
+    'mini city, random finance %i with two state streams, 240 months: same events, ledger, world',
+    (n) => {
+      const finance = randomTwoStreams(n);
+      const timeline = moneyTimeline({ ...input, finance }, DEFAULT_POLICY4);
+      const a = run(directSystem(), statics, timeline, n, 240);
+      const b = run(createFundingSystem(), statics, timeline, n, 240);
+      expect(b.events).toEqual(a.events);
+      expect(b.ledger).toEqual(a.ledger);
+      expect(b.world).toEqual(a.world);
+      awarded += awards(a);
+      viaB += a.ledger.filter((e) => e.kind === 'commit' && e.pool === 'st-b').length;
+      // a month where an affordable row waited with federal money there
+      passed += a.ledger.filter((e) => e.kind === 'lapse' && e.pool === 'fx').length;
+    }
+  );
+
+  it('over the 12 finances: awards were made, some with the second stream, and federal money lapsed', () => {
+    expect(awarded).toBeGreaterThan(0);
+    expect(viaB).toBeGreaterThan(0);
+    expect(passed).toBeGreaterThan(0);
+  });
 });
 
 describe('the line index', () => {

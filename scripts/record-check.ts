@@ -64,7 +64,7 @@ import {
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
-import { bonusArgOf } from '../src/lib/sim/world/funding/clocks';
+import { addedStoriesOf, bonusArgOf } from '../src/lib/sim/world/funding/clocks';
 import { monthFirstDay, monthLastDay, monthOfDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
 import type { PolicyFrame, PolicyTimeline } from '../src/lib/sim/world/policy/frame';
@@ -479,7 +479,8 @@ const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
  * homes in `frame`. `barred`: a bonus model is in force and `bonusArgOf` gives `open` false (the
  * Local Program rule bars the lot). `room`: `bonusArgOf` leaves the lot open (a model, and the
  * Local Program rule not barring it) and its bonus envelope in the frame's view, at the frame's
- * cost step, is not null.
+ * cost step, with the near-transit rule's added stories when `addedStoriesOf` gives them, is not
+ * null.
  */
 function bonusGateOf(
   frame: PolicyFrame,
@@ -489,7 +490,8 @@ function bonusGateOf(
   existing: number,
   cohort: BonusCohort
 ): { barred: boolean; room: boolean } {
-  const { model: m, open } = bonusArgOf(frame, statics, lot, 0, cohort);
+  const arg = bonusArgOf(frame, statics, lot, 0, cohort);
+  const { model: m, open } = arg;
   if (m === undefined) return { barred: false, room: false };
   if (!open) return { barred: true, room: false };
   const view = frame.view;
@@ -502,7 +504,8 @@ function bonusGateOf(
     existing,
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)
+    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep),
+    addedStoriesOf(arg)
   );
   return { barred: false, room: envelope !== null };
 }

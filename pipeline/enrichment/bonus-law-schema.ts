@@ -1,9 +1,11 @@
 /**
  * Schema of `pipeline/enrichment/bonus-law.json` (bonus-fit spec, the room and the Local Program):
  * the Controller's base and State Density Bonus prototypes (2026 review, page 11), the state
- * statute's density bonus for an all-affordable project, and the Local Program's rule on the State
- * Density Bonus. The statute and the ordinance blocks are absent when they were not read at the
- * source. Pipeline only (zod).
+ * statute's density bonus for an all-affordable project (with, optionally, its near-transit rule:
+ * no density cap and added stories within half a mile of a major transit stop, the statute's
+ * definition of that stop and the bus service interval in minutes), and the Local Program's rule
+ * on the State Density Bonus. The statute and the ordinance blocks are absent when they were not
+ * read at the source. Pipeline only (zod).
  */
 import { z } from 'zod';
 import type { PrototypeId } from '../../src/lib/sim/finance/prototypes';
@@ -32,6 +34,11 @@ export interface BonusLawFile {
     retrieved: IsoDate;
     quote: string;
     allAffordableShare: number;
+    /** the four near-transit fields: all present or none */
+    nearTransitRules?: { section: string; quote: string }[];
+    nearTransitStories?: number;
+    majorTransitStop?: { section: string; url: string; retrieved: IsoDate; quote: string }[];
+    majorStopBusIntervalMinutes?: number;
   };
   /** absent: the ordinance was not read at the source */
   localProgram?: {
@@ -83,6 +90,10 @@ const prototypes = z
     }
   });
 
+const rule = z.strictObject({ section: text, quote: text });
+
+const definition = z.strictObject({ section: text, url: z.url(), retrieved: isoDate, quote: text });
+
 const bonusLawFile = z.strictObject({
   schema: z.literal(1),
   controller: z.strictObject({
@@ -99,7 +110,28 @@ const bonusLawFile = z.strictObject({
       url: z.url(),
       retrieved: isoDate,
       quote: text,
-      allAffordableShare: z.number().gt(0).lte(MOST_ROOM)
+      allAffordableShare: z.number().gt(0).lte(MOST_ROOM),
+      nearTransitRules: z.array(rule).length(2).optional(),
+      nearTransitStories: z.number().int().positive().optional(),
+      majorTransitStop: z.array(definition).length(4).optional(),
+      majorStopBusIntervalMinutes: z.number().gt(0).optional()
+    })
+    .superRefine((block, ctx) => {
+      const keys = [
+        'nearTransitRules',
+        'nearTransitStories',
+        'majorTransitStop',
+        'majorStopBusIntervalMinutes'
+      ] as const;
+      if (keys.every((k) => block[k] === undefined) || keys.every((k) => block[k] !== undefined))
+        return;
+      for (const k of keys)
+        if (block[k] === undefined)
+          ctx.addIssue({
+            code: 'custom',
+            path: [k],
+            message: `${k} missing: the near-transit fields are all present or none`
+          });
     })
     .optional(),
   localProgram: z

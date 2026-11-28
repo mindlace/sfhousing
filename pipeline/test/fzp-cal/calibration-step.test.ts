@@ -22,8 +22,10 @@ import {
   CALIBRATION_JSON,
   CALIBRATION_REPORT_MD,
   PERMIT_ROW_COLUMNS,
+  readTransitNetwork,
   writeCalibration
 } from '../../steps/calibration';
+import { decodeTransit } from '../../../src/lib/data/transit-codec';
 import { PARCELS_BIN } from '../../lib/scenario-files';
 import { fixture } from '../../steps/fixture';
 import { PERMITS_PARQUET, PROJECTS_JSON } from '../../steps/projects';
@@ -275,5 +277,19 @@ describe('calibration step on fixture-0', () => {
     const f = await attempt({ fundingPath: broken });
     expect(f).toBeInstanceOf(BuildError);
     expect((f as Error).message.startsWith(`${broken}: `)).toBe(true);
+  });
+});
+
+describe('readTransitNetwork', () => {
+  it('is null on a directory with no transit.json', () => {
+    expect(readTransitNetwork(mkdtempSync(join(tmpdir(), 'sfh-transit-none-')))).toBeNull();
+  });
+  it("decodes the directory's transit.json", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-transit-'));
+    const src = join(REPO, 'e2e/fixtures/data/fixture-0/transit.json');
+    copyFileSync(src, join(dir, 'transit.json'));
+    const want = decodeTransit(readFileSync(src, 'utf8')).stops.length;
+    expect(want).toBeGreaterThan(0);
+    expect(readTransitNetwork(dir)!.stops).toHaveLength(want);
   });
 });

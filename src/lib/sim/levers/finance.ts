@@ -374,8 +374,12 @@ export function buildFinance(
   if (isEmpty(f)) return base;
 
   const baseIds = new Set(base.pools.map((p) => p.id));
+  // In a policy the pool `state` names every state stream's pool (and a lone pool `state`).
+  const stateStreams = base.pools.filter((p) => p.kind === 'state').map((p) => p.id);
+  const namesPool = (entryPool: string, id: string) =>
+    entryPool === id || (entryPool === 'state' && stateStreams.includes(id));
   f.baselineScale.forEach((e, i) => {
-    if (!baseIds.has(e.pool))
+    if (!baseIds.has(e.pool) && !(e.pool === 'state' && stateStreams.length > 0))
       fail(`finance.baselineScale[${i}].pool`, `no baseline pool ${e.pool} in this data`);
   });
   f.programmes.forEach((g, i) => {
@@ -393,7 +397,7 @@ export function buildFinance(
 
   const off: OffSpan[] = [...base.off];
   const pools = base.pools.map((pool) => {
-    const entries = f.baselineScale.filter((e) => e.pool === pool.id);
+    const entries = f.baselineScale.filter((e) => namesPool(e.pool, pool.id));
     if (entries.length === 0) return pool;
     off.push(...offSpans(pool.id, entries));
     return { ...pool, inflows: scaleInflows(pool.inflows, runsOf(entries, asOf)) };

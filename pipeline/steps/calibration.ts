@@ -1,16 +1,18 @@
 // The stage-calibration build step (stage-calibration spec §4.3, §4.10): reads projects.json,
-// parcels.bin, the histories, permits.parquet, the scenario_panel table, the market enrichment
-// (pipeline/enrichment/market.json), the funding enrichment (pipeline/enrichment/funding.json or
-// the mini fixture's), the locked MOHCD pipeline rows and the new fits' enrichment (cost parts,
-// outlooks, bonus law, funding dates and the CTCAC awards, each when present), runs the pure core
-// twice (V29), runs the problems hooks over the first (V42), records
-// the eight sc.* T14 tallies and the calibration.* counts into the build's single counts object,
-// and writes scenarios/fzp/calibration.json and calibration-report.md (the latter to the derived
-// cache, not shipped). No network.
+// parcels.bin, transit.json (when the build wrote one), the histories, permits.parquet, the
+// scenario_panel table, the market enrichment (pipeline/enrichment/market.json), the funding
+// enrichment (pipeline/enrichment/funding.json or the mini fixture's), the locked MOHCD pipeline
+// rows and the new fits' enrichment (cost parts, outlooks, bonus law, funding dates and the CTCAC
+// awards, each when present), runs the pure core twice (V29), runs the problems hooks over the
+// first (V42), records the eight sc.* T14 tallies and the calibration.* counts into the build's
+// single counts object, and writes scenarios/fzp/calibration.json and calibration-report.md (the
+// latter to the derived cache, not shipped). No network.
 import { readCostIndex } from '../sources/dgs';
 import { ctcacLockProblem } from '../sources/ctcac';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import type { TransitNetwork } from '../../src/lib/data/transit';
+import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { CarModel } from '../../src/lib/sim/cars';
 import { parseProjectsFile } from '../../src/lib/timelapse/projects';
 import type { Day, ProjectHistoriesFile, Provenance } from '../../src/lib/timelapse/types';
@@ -35,6 +37,12 @@ import type { InvariantResult } from './check';
 import { OPTIONS_BIN, PANEL_OPTIONS_BIN, readOptionsBin } from './options';
 import { HISTORIES_JSON, PERMITS_PARQUET, PROJECTS_JSON, readRows } from './projects';
 import { PARCELS_BIN, readParcelsBin } from './scenario';
+
+/** `<outDir>/transit.json` decoded, or null when the build wrote none. */
+export function readTransitNetwork(outDir: string): TransitNetwork | null {
+  const path = join(outDir, 'transit.json');
+  return existsSync(path) ? decodeTransit(readFileSync(path, 'utf8')) : null;
+}
 
 export const CALIBRATION_JSON = 'scenarios/fzp/calibration.json';
 export const CALIBRATION_REPORT_MD = 'calibration-report.md';
@@ -260,6 +268,7 @@ export async function writeCalibration(o: {
     mohcd,
     costIndex: readCostIndex(o.lock, o.rawDir, o.byName),
     cars: { model: o.cars ?? null, report: o.carsReport ?? [], backcast: o.carsBackcast ?? [] },
+    transit: readTransitNetwork(o.outDir),
     ...enrichment
   };
   const a = await calibrate(input, o.cal);

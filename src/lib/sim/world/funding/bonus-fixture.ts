@@ -28,11 +28,19 @@ function roomOf(share: (id: PrototypeId) => number): Record<PrototypeId, number>
   return out;
 }
 
+/** base64 of the bit set over `count` rows holding `rows` (bit i mod 8 of byte floor(i ÷ 8)). */
+export function lotSetOf(rows: readonly number[], count: number): string {
+  const bytes = new Uint8Array(Math.ceil(count / 8));
+  for (const i of rows) bytes[i >> 3] |= 1 << (i & 7);
+  return btoa(String.fromCharCode(...bytes));
+}
+
 /**
  * A bonus model: room a third for A to D and a half for E in both cohorts (`affordableRoom`
  * replaces the affordable cohort's every prototype); story room `storyRoom` for every prototype
  * (default A 0.4, B 0.375, C 0.384615, D 0.333333, E 0.5); one band with share `takeUp`
- * (default 0), the affordable band's `affordableTakeUp ?? takeUp`.
+ * (default 0), the affordable band's `affordableTakeUp ?? takeUp`; `nearTransit` the rule's added
+ * stories over a set of `count` rows holding `rows` (absent or null: no near-transit rule).
  */
 export function bonusModel(
   o: {
@@ -41,6 +49,7 @@ export function bonusModel(
     localProgramStacks?: boolean;
     affordableRoom?: number;
     storyRoom?: number;
+    nearTransit?: { addedStories: number; rows: readonly number[]; count: number } | null;
   } = {}
 ): BonusModel {
   const takeUp = o.takeUp ?? 0;
@@ -58,11 +67,18 @@ export function bonusModel(
     storyRoom: roomOf((id) => o.storyRoom ?? STORY_ROOM[id]),
     takeUp: cohorts,
     localProgramStacks: o.localProgramStacks ?? false,
+    nearTransit: o.nearTransit
+      ? {
+          addedStories: o.nearTransit.addedStories,
+          lots: lotSetOf(o.nearTransit.rows, o.nearTransit.count)
+        }
+      : null,
     provenance: {
       room: provenance,
       storyRoom: provenance,
       takeUp: provenance,
-      localProgramStacks: provenance
+      localProgramStacks: provenance,
+      nearTransit: provenance
     }
   };
 }

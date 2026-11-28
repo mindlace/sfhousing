@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { utcParts } from '../src/lib/fzp/time';
-import { fundingPresets } from '../src/lib/sim-page/funding-presets';
+import { fundingPresets, offeredPresets as menuPresets } from '../src/lib/sim-page/funding-presets';
 import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
 import type { TimelineView } from '../src/lib/sim/world/score/types';
 import type { Day } from '../src/lib/timelapse/time';
@@ -45,13 +45,14 @@ export interface Offender {
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /**
- * The ids of the presets the data offers that add money, in list order: available ones, less
- * those that withdraw a pool (`state-off`, `federal-credits-off`: a baseline scale under 1).
- * Adding a withdrawal builds fewer homes by design, so it is not a case of more money.
+ * The ids of the presets the data offers that add money, in list order: the offered ones
+ * (`offeredPresets`: available and not retired), less those that withdraw a pool
+ * (`federal-credits-off`: a baseline scale under 1). Adding a withdrawal builds fewer homes by
+ * design, so it is not a case of more money.
  */
 export function offeredPresets(cal: Calibration): string[] {
-  return fundingPresets(cal)
-    .filter((p) => p.available && !p.baselineScale.some((s) => s.scale < 1))
+  return menuPresets(fundingPresets(cal))
+    .filter((p) => !p.baselineScale.some((s) => s.scale < 1))
     .map((p) => p.id);
 }
 
