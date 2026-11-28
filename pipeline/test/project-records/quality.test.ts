@@ -185,7 +185,7 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.01,
     failShare: 0.1,
     label:
-      "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size"
+      "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size"
   },
   'pr.projects.superseded': {
     kind: 'shape',
@@ -208,16 +208,17 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.03,
     failShare: 0.1
   },
-  'pr.projects.not-a-project': {
+  'pr.units.addition': {
     kind: 'shape',
-    action: 'drop',
+    action: 'replace',
     tier: 3,
-    valueTier: null,
+    valueTier: 2,
     unitsWeighted: false,
-    label: 'A Planning record reviewed as paperwork on an earlier project is not a project',
-    // Ruling refile-links-9: a tier-4 check bound (owner's assumption), not the kind default.
-    warnShare: 0.4,
-    failShare: 0.75
+    label:
+      "A record that adds homes to an earlier project's building; in flight beside it, it counts only the homes beyond it",
+    // Ruling refile-links-16: a tier-4 check bound (owner's assumption), not the kind default.
+    warnShare: 0.03,
+    failShare: 0.1
   },
   'pr.units.capacity': {
     kind: 'outlier',
@@ -398,8 +399,10 @@ describe('pr.* registry (spec §4.11)', () => {
     );
   });
 
-  it('pr.projects.not-a-project carries the tier-4 check bound 0.40 / 0.75', () => {
-    expect(qualityRule(PR.projectsNotAProject)).toMatchObject({ warnShare: 0.4, failShare: 0.75 });
+  it('pr.units.site-part counts the projects the two site tests can compare', () => {
+    expect(qualityRule(PR.unitsSitePart).denominator).toBe(
+      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot, together with the histories of projects with a new-construction permit of their own'
+    );
   });
 
   it('pr.history.refiled warns above 3% and fails above 10% of the histories', () => {

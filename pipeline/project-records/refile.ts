@@ -20,7 +20,8 @@ export interface RefileCandidate {
 
 export interface RefileLinks {
   tied: Map<string, string>;
-  notProjects: Set<string>;
+  /** Each later reviewed as an addition, to the earlier whose building it adds homes to. */
+  additions: Map<string, string>;
   unreviewed: RefileCandidate[];
 }
 
@@ -161,31 +162,22 @@ export function refileChains(tied: ReadonlyMap<string, string>): string[][] {
 }
 
 /**
- * Sorts the current reviews into links. A `not-a-project` later id is out of the world, and a
- * refile link touching one is refused (a line in `dropped`). A candidate inside one tied chain
- * needs no review of its own. `reviews` must have passed `parseRefiles`, which enforces one
- * refile per earlier and per later; this function does not.
+ * Sorts the current reviews into links: each `refile` review ties its earlier to its later; each
+ * `addition` maps its later to its earlier; an `unrelated` one changes nothing (no label removes a
+ * record, owner's ruling 18). A candidate
+ * inside one tied chain needs no review of its own. `reviews` must have passed `parseRefiles`,
+ * which enforces one refile per earlier and per later; this function does not.
  */
 export function refileLinks(
   candidates: readonly RefileCandidate[],
   reviews: readonly RefileReview[]
-): RefileLinks & { dropped: string[] } {
+): RefileLinks {
   const current = currentReviews(candidates, reviews);
-  const notProjects = new Set<string>();
-  for (const r of current) if (r.label === 'not-a-project') notProjects.add(r.later);
-
   const tied = new Map<string, string>();
-  const dropped: string[] = [];
+  const additions = new Map<string, string>();
   for (const r of current) {
-    if (r.label !== 'refile') continue;
-    if (notProjects.has(r.earlier) || notProjects.has(r.later)) {
-      dropped.push(
-        `refiles: dropped refile ${r.earlier} -> ${r.later}: ` +
-          `${notProjects.has(r.later) ? r.later : r.earlier} is not a project`
-      );
-      continue;
-    }
-    tied.set(r.earlier, r.later);
+    if (r.label === 'refile') tied.set(r.earlier, r.later);
+    else if (r.label === 'addition') additions.set(r.later, r.earlier);
   }
 
   const chainOf = new Map<string, number>();
@@ -196,7 +188,7 @@ export function refileLinks(
     const chain = chainOf.get(c.earlier);
     return chain === undefined || chain !== chainOf.get(c.later);
   });
-  return { tied, notProjects, unreviewed, dropped };
+  return { tied, additions, unreviewed };
 }
 
 /** One Planning record as the build report lists it beside a candidate (spec, Counts). */

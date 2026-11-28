@@ -545,15 +545,11 @@ describe('refileLinks', () => {
   it('labels sort into links', () => {
     const [ab, cd, ef] = [cand('A', 'B'), cand('C', 'D'), cand('E', 'F')];
     const all = [ab, cd, ef];
-    const got = refileLinks(all, [
-      rev(ab, 'refile'),
-      rev(cd, 'not-a-project'),
-      rev(ef, 'unrelated')
-    ]);
+    const got = refileLinks(all, [rev(ab, 'refile'), rev(cd, 'addition'), rev(ef, 'unrelated')]);
     expect(got.tied).toEqual(new Map([['A', 'B']]));
-    expect(got.notProjects).toEqual(new Set(['D']));
+    expect(got.additions).toEqual(new Map([['D', 'C']]));
     expect(got.unreviewed).toEqual([]);
-    expect(got.dropped).toEqual([]);
+    expect(Object.keys(got).sort()).toEqual(['additions', 'tied', 'unreviewed']);
     const none = refileLinks(all, []);
     expect(none.unreviewed).toEqual(all);
     expect(none.tied.size).toBe(0);
@@ -591,21 +587,6 @@ describe('refileLinks', () => {
       ])
     );
     expect(got.unreviewed).toEqual([]);
-  });
-
-  it('not-a-project wins over refile', () => {
-    const [ab, bc] = [cand('A', 'B'), cand('B', 'C')];
-    const first = refileLinks([ab, bc], [rev(ab, 'refile'), rev(bc, 'not-a-project')]);
-    expect(first.tied).toEqual(new Map([['A', 'B']]));
-    expect(first.notProjects).toEqual(new Set(['C']));
-
-    const xb = cand('X', 'B');
-    const second = refileLinks([ab, xb], [rev(ab, 'refile'), rev(xb, 'not-a-project')]);
-    expect(second.tied.size).toBe(0);
-    expect(second.notProjects).toEqual(new Set(['B']));
-    expect(second.dropped).toHaveLength(1);
-    expect(second.dropped[0]).toContain('A');
-    expect(second.dropped[0]).toContain('B');
   });
 });
 
