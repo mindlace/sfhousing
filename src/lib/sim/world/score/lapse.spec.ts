@@ -144,7 +144,7 @@ function spied(): { sys: FundingSystem; spy: Spy } {
         applied: line.applied[i]
       });
   };
-  // An expired row applies again at the month's end (P4), in the month after: the rows with a
+  // Rows the hook sees join the line: the rows with a
   // `seq` taken during the hook (compaction moves rows, never their `seq`).
   sys.shadow = (ctx) => {
     const from = fundOf(ctx.world).line.nextSeq;
