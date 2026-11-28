@@ -19,7 +19,6 @@
       <dd><code>docs/superpowers/specs/2026-11-27-bonus-engine-design.html</code> (§sec-if-b2 <code>addedStories</code> and <code>SizeBonus.nearTransit</code>, §sec-design-envelope near-transit envelope, §sec-tests near-transit envelope).</dd>
       <dd>Scope row: <code>near-transit-bonus</code>, line 14 of <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>. Read both specs and that row from the package worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/sim-realism</code>.</dd>
     </dl>
-    <aside data-kind="warning"><strong>Open questions gate four tasks</strong> Tasks 1, 2, 3 and 7 each touch something the build graph's write set or the spec leaves undecided. Each such step names its question in <a href="#sec-open-questions">Open questions</a> and is written to the recommendation there. Do not start a gated step until the conductor has ruled on its question; if the ruling differs, follow the ruling.</aside>
   </section>
 
   <section id="sec-global-constraints">
@@ -113,11 +112,11 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
         <li>It is true only when the ordinance allows a project both.</li>
         <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
         <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
-        <li><code>nearTransit.addedStories</code> is 3 at tier 1: Government Code §65915(d)(2)(D), "a height increase of up to three additional stories, or 33 feet", with §65915(f)(3)(D)(ii), "shall not impose any maximum controls on density", both read at the statute and cited in <code>bonus-law.json</code>'s statute block.</li>
+        <li><code>nearTransit.addedStories</code> is 3, the statute's own number: Government Code §65915(d)(2)(D), "a height increase of up to three additional stories, or 33 feet", with §65915(f)(3)(D)(ii), "shall not impose any maximum controls on density", both read at the statute and cited in <code>bonus-law.json</code>'s statute block.</li>
         <li>A major transit stop is the statute's. Government Code §65915(o)(5) gives it the meaning of Public Resources Code §21155(b): the definition in §21064.3, together with the stops planned in the regional transportation plan. §21064.3 names an existing rail or bus rapid transit station, a ferry terminal served by bus or rail, and the intersection of two or more major bus routes with a service interval of 20 minutes or less in the morning and afternoon peaks.</li>
         <li>The set reads that definition from the dataset's transit network, <code>transit.json</code>: a stop on a rail pattern of any kind the network holds, the historic streetcar and cable car lines included, or a bus stop served in the peak by two or more bus routes each running at least 60 ÷ <code>majorStopBusIntervalMinutes</code> trips an hour, 3 at the statute's 20 minutes.</li>
         <li>A lot is in <code>lots</code> when it lies within 805 metres of such a stop, by the distance the transit brushes measure from a lot to a stop.</li>
-        <li>The set's provenance is tier 2, an inference from the statute's definition. Its method names what the network does not give: planned stops, ferry terminals, a bus rapid transit station apart from the bus test, the statute's measure from any point of the development to any point of the stop's property (§65915(o)(3)), and the statute's other way in, a very low vehicle travel area.</li>
+        <li>The one <code>nearTransit</code> provenance entry is tier 2, the set's: an inference from the statute's definition, its method saying that the added stories are the statute's own number. With no rule in the law file the entry is tier 4, labelled "not read: the law file has no near-transit rule". The method names what the network does not give: planned stops, ferry terminals, a bus rapid transit station apart from the bus test, the statute's measure from any point of the development to any point of the stop's property (§65915(o)(3)), and the statute's other way in, a very low vehicle travel area.</li>
         <li>A dataset without a transit network writes the rule with an empty set. The fixture build writes the rule from its own mini network.</li>
         <li>The fixture build writes a fixed model labelled as the fixture's.</li>
         <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
@@ -253,7 +252,7 @@ export type ProjectCard = {
         <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>.</li>
         <li>2-space indent, single quotes, no trailing commas, 100 columns (Prettier and ESLint).</li>
         <li>Conventional Commits. No Claude or assistant attribution in any commit: no <code>Co-Authored-By</code> trailer, no generated-by line.</li>
-        <li>Write only the build graph's write set for <code>near-transit-bonus</code>, plus what a ruled open question allows. Generated files (<code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, engine goldens if they move) are regenerated with their documented command, never edited by hand.</li>
+        <li>Write only the build graph's write set for <code>near-transit-bonus</code>, which includes <code>CalInput.transit</code>, <code>PATHS</code> in <code>pipeline/lib/version.ts</code>, the funded start in <code>world.ts</code>, the bonus gate in <code>scripts/record-check.ts</code>, the field and argument in test fixtures and calls that otherwise fail to compile, and lines 44 and 74 of <code>docs/dev/bonus.md</code>, each limited to the near-transit change. Generated files (<code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, engine goldens if they move) are regenerated with their documented command, never edited by hand.</li>
         <li>Test runs: only the tests of the files a task touches (<code>npx vitest run &lt;file&gt;</code>; pipeline tests with <code>--project pipeline</code>), plus <code>npx vitest run --project pipeline pipeline/test/golden.test.ts</code> whenever a task changes the build report, a fit, the fixture or a golden. Never the whole <code>test:unit</code> or <code>test:e2e</code>.</li>
         <li>Port 4173 is shared: never stop a server another session started.</li>
         <li>The bus interval is the law file's <code>majorStopBusIntervalMinutes</code>, never a number in the code. 805 metres is the spec's half mile and is a named constant.</li>
@@ -265,9 +264,9 @@ export type ProjectCard = {
   <section id="sec-review-focus">
     <h2>Review focus</h2>
     <ol>
-      <li id="rf-1">A funded affordable start on a near-transit lot reaches <code>startProject</code> (<code>src/lib/sim/world/world.ts:379-401</code>), which recomputes the envelope without <code>addedStories</code>: the row would carry the ordinary cap and stories under a near-transit size, or throw "above its limit with no bonus envelope". Expect the row's ceilings to be the envelope the size was drawn under. Pinned in Task 7 (gated on Q3).</li>
+      <li id="rf-1">A funded affordable start on a near-transit lot reaches <code>startProject</code> (<code>src/lib/sim/world/world.ts:379-401</code>), which recomputes the envelope without <code>addedStories</code>: the row would carry the ordinary cap and stories under a near-transit size, or throw "above its limit with no bonus envelope". Expect the row's ceilings to be the envelope the size was drawn under. Pinned in Task 7.</li>
       <li id="rf-2">A model's bit set shorter than the lot count (a set written for another dataset's rows): reading past its last byte must give false, never throw or read <code>undefined</code> as true. Pinned in Task 6.</li>
-      <li id="rf-3">One bus route that serves a stop on two patterns (two variants, or both directions at a shared stop) at 1.5 trips an hour each runs 3 trips an hour there; a reader expects it to count as one route at 3, not two routes at 1.5. Pinned in Task 2 (Q10).</li>
+      <li id="rf-3">One bus route that serves a stop on two patterns (two variants, or both directions at a shared stop) at two trips an hour each runs four trips an hour there: it is one route at four, never two routes at two. Pinned in Task 2.</li>
       <li id="rf-4">A Local Program lot the plan owns (<code>open</code> false) that lies in the near-transit set: it takes no bonus at all, near transit or not. Pinned in Task 6.</li>
       <li id="rf-5">The set's size on the live build: about one byte per eight lots, base64-encoded, inside <code>calibration.json</code>, which fails V42 above <code>CALIBRATION_MAX_BYTES</code> 262,144 (<code>pipeline/lib/fzp-cal/invariants.ts:48</code>). A unit test pins the encoding's length (ceil(n ÷ 8) bytes, 4 × ceil(bytes ÷ 3) characters, no whitespace); the live size is measured by <code>closing</code>'s build.</li>
     </ol>
@@ -284,16 +283,17 @@ export type ProjectCard = {
         <tr><th scope="row"><code>pipeline/enrichment/bonus-law.json</code>, <code>bonus-law-schema.ts</code></th><td>The statute block's near-transit fields and their schema.</td><td>1</td></tr>
         <tr><th scope="row"><code>pipeline/lib/fzp-cal/bonus.ts</code></th><td>Major stops, the near-transit set and its encoding; the rule and its provenance; the report lines.</td><td>2, 3, 4</td></tr>
         <tr><th scope="row"><code>pipeline/steps/calibration.ts</code></th><td>Reads <code>transit.json</code> beside <code>parcels.bin</code> and passes it in <code>CalInput</code>.</td><td>3</td></tr>
-        <tr><th scope="row"><code>pipeline/lib/fzp-cal/calibrate.ts</code> (Q1)</th><td><code>CalInput.transit</code>.</td><td>3</td></tr>
-        <tr><th scope="row"><code>pipeline/lib/version.ts</code> (Q2)</th><td><code>PATHS</code> gains the transit brushes, now reached from the pipeline.</td><td>2</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/calibrate.ts</code></th><td><code>CalInput.transit</code>.</td><td>3</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/version.ts</code></th><td><code>PATHS</code> gains the transit brushes, now reached from the pipeline.</td><td>2</td></tr>
         <tr><th scope="row"><code>src/lib/sim/choice/types.ts</code></th><td><code>BonusModel.nearTransit</code> and its provenance key.</td><td>3</td></tr>
         <tr><th scope="row"><code>src/lib/timelapse/model.ts</code></th><td>Parses <code>bonus.nearTransit</code>.</td><td>3</td></tr>
         <tr><th scope="row"><code>src/lib/sim/choice/bonus.ts</code></th><td><code>bonusEnvelope</code>'s and <code>pickBonus</code>'s <code>addedStories</code>.</td><td>5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/pipeline.ts</code></th><td>Decodes the set (<code>nearTransitOn</code>); <code>bonusCapsOf</code> passes <code>addedStories</code>.</td><td>6, 7</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/funding/clocks.ts</code></th><td><code>SizeBonus.nearTransit</code>, <code>bonusArgOf</code>, <code>addedStoriesOf</code>, <code>sizeIn</code> and <code>largestFundedSize</code>.</td><td>6</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/world.ts</code> (Q3), <code>scripts/record-check.ts</code> (Q4)</th><td>The funded start's recomputed envelope and the record check's room test pass <code>addedStories</code>.</td><td>7</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/world.ts</code>, <code>scripts/record-check.ts</code></th><td>The funded start's recomputed envelope and the record check's room test pass <code>addedStories</code>.</td><td>7</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/funding/bonus-fixture.ts</code></th><td>Test helper: <code>bonusModel</code>'s <code>nearTransit</code> option and <code>lotSetOf</code>.</td><td>3</td></tr>
-        <tr><th scope="row">Tests</th><td><code>pipeline/test/fzp-cal/bonus.test.ts</code>; new <code>pipeline/test/fzp-cal/bonus-near-transit.test.ts</code>; <code>pipeline/test/fzp-cal/calibration-step.test.ts</code>; <code>src/lib/timelapse/model.parse-new.test.ts</code>; <code>src/lib/sim/choice/bonus.spec.ts</code>; <code>src/lib/sim/world/funding/funded-size.spec.ts</code>, <code>clocks.spec.ts</code>; <code>src/lib/sim/world/pipeline.spec.ts</code>; gated: <code>world.choice.spec.ts</code>, <code>scripts/record-check.spec.ts</code>, <code>pipeline/test/fzp-cal/calibration-hooks.test.ts</code> (Q5).</td><td>1 to 7</td></tr>
+        <tr><th scope="row">Tests</th><td><code>pipeline/test/fzp-cal/bonus.test.ts</code>; new <code>pipeline/test/fzp-cal/bonus-near-transit.test.ts</code>; <code>pipeline/test/fzp-cal/calibration-step.test.ts</code>; <code>src/lib/timelapse/model.parse-new.test.ts</code>; <code>src/lib/sim/choice/bonus.spec.ts</code>; <code>src/lib/sim/world/funding/funded-size.spec.ts</code>, <code>clocks.spec.ts</code>; <code>src/lib/sim/world/pipeline.spec.ts</code>; <code>src/lib/sim/world/world.choice.spec.ts</code>, <code>scripts/record-check.spec.ts</code>, <code>pipeline/test/fzp-cal/calibration-hooks.test.ts</code>.</td><td>1 to 7</td></tr>
+        <tr><th scope="row"><code>docs/dev/bonus.md</code></th><td>Lines 44 and 74, which say the near-transit rule is not modelled.</td><td>7</td></tr>
       </tbody>
     </table>
   </section>
@@ -309,7 +309,7 @@ export type ProjectCard = {
     <p>Interfaces:</p>
     <ul>
       <li>Consumes: <code>parseBonusLaw(json): BonusLawFile</code> (<code>bonus-law-schema.ts:117</code>), which throws <code>CalibrationError('bonus-law: …')</code>.</li>
-      <li>Produces (field names per Q7's recommendation): on <code>BonusLawFile['statute']</code>, all optional together:
+      <li>Produces, on <code>BonusLawFile['statute']</code>, all four present or none:
         <pre><code data-lang="ts">nearTransitRules?: { section: string; quote: string }[]; // read at the block's url, on its retrieved day
 nearTransitStories?: number; // 3
 majorTransitStop?: { section: string; url: string; retrieved: IsoDate; quote: string }[];
@@ -356,8 +356,7 @@ it('schema: a statute block with no near-transit field parses', () =&gt; {
   expect(parseBonusLaw(raw).statute!.nearTransitStories).toBeUndefined();
 });
 
-// Q7: a partial block is refused
-it('schema: near-transit quotes without nearTransitStories fail', () =&gt; {
+it('schema: a statute block holding some of the four near-transit fields fails', () =&gt; {
   const raw = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
   delete raw.statute.nearTransitStories;
   expect(() =&gt; parseBonusLaw(raw)).toThrow(/nearTransitStories/);
@@ -366,7 +365,7 @@ it('schema: near-transit quotes without nearTransitStories fail', () =&gt; {
       <li id="t1-s3"><input type="checkbox"> Run them and see the four fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus.test.ts</code></pre>
       </li>
-      <li id="t1-s4"><input type="checkbox"> Extend the <code>statute</code> type and its zod <code>strictObject</code> with the four fields of the Interfaces block: <code>nearTransitStories</code> a positive integer, <code>majorStopBusIntervalMinutes</code> a number above 0, <code>nearTransitRules</code> exactly two <code>{ section, quote }</code> of non-empty text, <code>majorTransitStop</code> exactly four <code>{ section, url, retrieved, quote }</code> (url a URL, retrieved an ISO date). A <code>superRefine</code> on the block adds a custom issue at the missing key's path when some but not all four are present (Q7), so the message names it. Write the fields into <code>bonus-law.json</code>'s <code>statute</code> block from step 1: the two rule quotes at the block's own URL and day, the four definitions each with its URL and day, <code>nearTransitStories</code> 3 and <code>majorStopBusIntervalMinutes</code> 20. Update the file comment of the schema to name the near-transit fields.</li>
+      <li id="t1-s4"><input type="checkbox"> Extend the <code>statute</code> type and its zod <code>strictObject</code> with the four fields of the Interfaces block: <code>nearTransitStories</code> a positive integer, <code>majorStopBusIntervalMinutes</code> a number above 0, <code>nearTransitRules</code> exactly two <code>{ section, quote }</code> of non-empty text, <code>majorTransitStop</code> exactly four <code>{ section, url, retrieved, quote }</code> (url a URL, retrieved an ISO date). A <code>superRefine</code> on the block adds a custom issue at the missing key's path when some but not all four are present, so the message names it. Write the fields into <code>bonus-law.json</code>'s <code>statute</code> block from step 1: the two rule quotes at the block's own URL and day, the four definitions each with its URL and day, <code>nearTransitStories</code> 3 and <code>majorStopBusIntervalMinutes</code> 20. Update the file comment of the schema to name the near-transit fields.</li>
       <li id="t1-s5"><input type="checkbox"> Run the file's tests and see them pass, then check style.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus.test.ts
 npx prettier --check pipeline/enrichment/bonus-law.json pipeline/enrichment/bonus-law-schema.ts pipeline/test/fzp-cal/bonus.test.ts
@@ -384,7 +383,7 @@ git commit -m "feat(bonus): the statute's near-transit rule and major-stop defin
     <p>Files:</p>
     <ul>
       <li>Modify: <code>pipeline/lib/fzp-cal/bonus.ts</code> (new exports beside <code>roomOf</code>, line 38).</li>
-      <li>Modify (Q2): <code>pipeline/lib/version.ts:41-67</code>, <code>PATHS</code> gains <code>'src/lib/sim/levers/brushes.ts'</code>.</li>
+      <li>Modify: <code>pipeline/lib/version.ts:41-67</code>, <code>PATHS</code> gains <code>'src/lib/sim/levers/brushes.ts'</code>.</li>
       <li>Create: <code>pipeline/test/fzp-cal/bonus-near-transit.test.ts</code>.</li>
       <li>Test: <code>pipeline/test/version-paths.test.ts</code> (unchanged; it must still pass).</li>
     </ul>
@@ -431,11 +430,13 @@ it('a stop on a streetcar pattern counts, and one on a cable car pattern', () =&
 });
 it('the interval is the argument: at 30 minutes two routes at two trips count', () =&gt;
   expect(majorStopPoints(network([bus('muni', '1', 2), bus('muni', '2', 2)]), 30)).toHaveLength(1));
-// Q10: one route's patterns at a stop sum; review focus 3
-it("a route's two patterns at one stop sum to its trips", () =&gt;
+// review focus 3
+it('two patterns of one route at two trips an hour each are one route at four', () =&gt; {
   expect(
-    majorStopPoints(network([bus('muni', '1', 1.5), bus('muni', '1', 1.5), bus('muni', '2', 3)]), 20)
-  ).toHaveLength(1));
+    majorStopPoints(network([bus('muni', '1', 2), bus('muni', '1', 2), bus('muni', '2', 3)]), 20)
+  ).toHaveLength(1);
+  expect(majorStopPoints(network([bus('muni', '1', 2), bus('muni', '1', 2)]), 20)).toHaveLength(0);
+});
 it('no network gives an empty set of ceil(count ÷ 8) bytes', () =&gt; {
   const bits = nearTransitBits(null, lotsAt(Array(20).fill(0)), 20);
   expect(bits).toHaveLength(3);
@@ -458,7 +459,7 @@ it('the encoding of 160,000 lots is 20,000 bytes in 26,668 characters, no whites
       <li id="t2-s2"><input type="checkbox"> Run them and see them fail on the missing exports.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus-near-transit.test.ts</code></pre>
       </li>
-      <li id="t2-s3"><input type="checkbox"> Implement the three exports and the constant. <code>majorStopPoints</code>: a stop is rail when any pattern at it has <code>mode !== 'bus'</code>; for bus patterns, sum <code>tph</code> per route key <code>`${operatorId}:${routeId}`</code> per stop, and a route counts at a stop when <code>Math.round(sum * 10) / 10 &gt;= 60 / intervalMinutes</code> (the brushes' 0.1-tph rounding); a bus stop is major with two or more counting routes. <code>nearTransitBits</code> sets the bits of <code>createLotIndex(parcels).nearPoints(majorStopPoints(net, interval), NEAR_TRANSIT_METRES)</code>; import both from <code>../../../src/lib/sim/levers/brushes</code> (reuse, never reimplement the measure). <code>encodeLotSet</code> is <code>Buffer.from(bits).toString('base64')</code>. Add <code>'src/lib/sim/levers/brushes.ts'</code> to <code>PATHS</code> in alphabetical place (Q2).</li>
+      <li id="t2-s3"><input type="checkbox"> Implement the three exports and the constant. <code>majorStopPoints</code>: a stop is rail when any pattern at it has <code>mode !== 'bus'</code>; for bus patterns, sum <code>tph</code> per route key <code>`${operatorId}:${routeId}`</code> per stop, and a route counts at a stop when <code>Math.round(sum * 10) / 10 &gt;= 60 / intervalMinutes</code> (the brushes' 0.1-tph rounding); a bus stop is major with two or more counting routes. <code>nearTransitBits</code> sets the bits of <code>createLotIndex(parcels).nearPoints(majorStopPoints(net, interval), NEAR_TRANSIT_METRES)</code>; import both from <code>../../../src/lib/sim/levers/brushes</code> (reuse, never reimplement the measure). <code>encodeLotSet</code> is <code>Buffer.from(bits).toString('base64')</code>. Add <code>'src/lib/sim/levers/brushes.ts'</code> to <code>PATHS</code> in alphabetical place.</li>
       <li id="t2-s4"><input type="checkbox"> Run the new tests and the paths test and see them pass; check style.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/bonus-near-transit.test.ts pipeline/test/version-paths.test.ts
 npx prettier --check pipeline/lib/fzp-cal/bonus.ts pipeline/lib/version.ts pipeline/test/fzp-cal/bonus-near-transit.test.ts
@@ -478,9 +479,9 @@ git commit -m "feat(bonus): lots within 805 metres of a major transit stop, as a
       <li>Modify: <code>src/lib/sim/choice/types.ts:147-156</code> (<code>BonusModel</code>).</li>
       <li>Modify: <code>src/lib/timelapse/model.ts:1419-1450</code> (<code>checkBonus</code>).</li>
       <li>Modify: <code>pipeline/lib/fzp-cal/bonus.ts:355-432</code> (<code>bonusModelOf</code>, <code>fixtureBonus</code>, <code>fitBonus</code>).</li>
-      <li>Modify (Q1): <code>pipeline/lib/fzp-cal/calibrate.ts:95-132</code> (<code>CalInput</code>).</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/calibrate.ts:95-132</code> (<code>CalInput</code>).</li>
       <li>Modify: <code>pipeline/steps/calibration.ts:236-263</code> (reads <code>transit.json</code> into the input).</li>
-      <li>Modify (test helper and hand-built models): <code>src/lib/sim/world/funding/bonus-fixture.ts:36-66</code>; <code>src/lib/sim/choice/bonus.spec.ts:27-40</code>; <code>src/lib/sim/world/funding/clocks.spec.ts:424-433</code>; <code>src/lib/timelapse/model.parse-new.test.ts:95-108</code>; gated (Q5): <code>pipeline/test/fzp-cal/calibration-hooks.test.ts:110-125</code>.</li>
+      <li>Modify (test helper and hand-built models): <code>src/lib/sim/world/funding/bonus-fixture.ts:36-66</code>; <code>src/lib/sim/choice/bonus.spec.ts:27-40</code>; <code>src/lib/sim/world/funding/clocks.spec.ts:424-433</code>; <code>src/lib/timelapse/model.parse-new.test.ts:95-108</code>; <code>pipeline/test/fzp-cal/calibration-hooks.test.ts:110-125</code>.</li>
       <li>Test: <code>src/lib/timelapse/model.parse-new.test.ts</code>; <code>pipeline/test/fzp-cal/bonus-near-transit.test.ts</code>; <code>pipeline/test/fzp-cal/bonus.test.ts</code>; <code>pipeline/test/fzp-cal/calibration-step.test.ts</code>.</li>
       <li>Generated: <code>e2e/fixtures/data/fixture-0/</code> and <code>pipeline/test/fixtures/mini/golden/</code>.</li>
     </ul>
@@ -495,7 +496,7 @@ provenance: Record&lt;
   Provenance
 &gt;;
 
-// pipeline/lib/fzp-cal/calibrate.ts, CalInput (Q1)
+// pipeline/lib/fzp-cal/calibrate.ts, CalInput
 /** B1: the dataset's transit network (`transit.json`); null or absent, an empty near-transit set. */
 transit?: TransitNetwork | null;
 
@@ -537,22 +538,29 @@ export function lotSetOf(rows: readonly number[], count: number): string;
 ['near-transit provenance missing', (c) =&gt; { c.bonus = bonusWith({}); delete c.bonus.provenance.nearTransit; }, 'bonus.provenance.nearTransit']</code></pre>
         and two passing cases: <code>nearTransit: null</code> parses, and <code>{ addedStories: 3, lots: 'gSE=' }</code> parses with <code>parseCalibration(c).bonus!.nearTransit</code> equal to it. The contract types the field as required (<code>| null</code>, not optional), so an absent field fails.
       </li>
-      <li id="t3-s2"><input type="checkbox"> Write the failing fit tests in <code>bonus-near-transit.test.ts</code> (<code>shipped()</code> parses <code>pipeline/enrichment/bonus-law.json</code>; <code>place(net)</code> pairs a network with <code>lotsAt([100, 5000])</code>):
-        <pre><code data-lang="ts">it('the shipped file gives addedStories 3 at tier 1', () =&gt; {
+      <li id="t3-s2"><input type="checkbox"> Write the failing fit tests in <code>bonus-near-transit.test.ts</code> (<code>shipped()</code> parses <code>pipeline/enrichment/bonus-law.json</code>; <code>withoutNearTransit(law)</code> drops the four near-transit fields from its statute block; <code>place(net)</code> pairs a network with <code>lotsAt([100, 5000])</code>):
+        <pre><code data-lang="ts">it('the shipped file gives addedStories 3 with the entry at tier 2', () =&gt; {
   const r = nearTransitOf(shipped(), place(metroNet));
   expect(r.nearTransit!.addedStories).toBe(3);
-  expect(r.provenance.tier).toBe(1); // Q8 (a); under (b) this is 2 and 'tier 1' is asserted in the method
+  expect(r.provenance.tier).toBe(2);
   expect(rowsOf(r.nearTransit!.lots)).toEqual([0]);
 });
-it("the set's method is tier 2 and names what the network does not give", () =&gt; {
+it("the entry's method says the added stories are the statute's own number and names what the network does not give", () =&gt; {
   const { method } = nearTransitOf(shipped(), place(metroNet)).provenance;
-  for (const words of ['tier 2', 'planned', 'ferry', 'bus rapid transit', '§65915(o)(3)', 'very low vehicle travel'])
+  for (const words of ["statute's own number", 'planned', 'ferry', 'bus rapid transit', '§65915(o)(3)', 'very low vehicle travel'])
     expect(method).toContain(words);
 });
-it('a statute block without nearTransitStories gives nearTransit null', () =&gt;
-  expect(nearTransitOf(withoutNearTransit(shipped()), place(metroNet)).nearTransit).toBeNull());
-it('a file without a statute block gives nearTransit null', () =&gt;
-  expect(nearTransitOf({ ...shipped(), statute: undefined }, place(metroNet)).nearTransit).toBeNull());
+it('a file with none of the four near-transit fields gives nearTransit null with the entry at tier 4', () =&gt; {
+  const r = nearTransitOf(withoutNearTransit(shipped()), place(metroNet));
+  expect(r.nearTransit).toBeNull();
+  expect(r.provenance.tier).toBe(4);
+  expect(r.provenance.label).toBe('not read: the law file has no near-transit rule');
+});
+it('a file without a statute block gives nearTransit null with the entry at tier 4', () =&gt; {
+  const r = nearTransitOf({ ...shipped(), statute: undefined }, place(metroNet));
+  expect(r.nearTransit).toBeNull();
+  expect(r.provenance.tier).toBe(4);
+});
 it('a dataset with no network gives the rule with an empty set', () =&gt; {
   const r = nearTransitOf(shipped(), place(null));
   expect(r.nearTransit!.addedStories).toBe(3);
@@ -575,7 +583,7 @@ it('fitBonus reads the interval from the law file', () =&gt; {
         <pre><code data-lang="sh">npx vitest run src/lib/timelapse/model.parse-new.test.ts
 npx vitest run --project pipeline pipeline/test/fzp-cal/bonus-near-transit.test.ts pipeline/test/fzp-cal/calibration-step.test.ts</code></pre>
       </li>
-      <li id="t3-s4"><input type="checkbox"> Implement. <code>types.ts</code>: the two fields of the Interfaces block, with the doc comment of B1's <code>nearTransit</code>. <code>checkBonus</code>: <code>bonus.nearTransit</code> must be present and null or an object whose <code>addedStories</code> is a positive integer (builder's call: the law schema's own rule for stories) and whose <code>lots</code> matches <code>/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/</code>; <code>record(provenance.nearTransit, …)</code> beside the <code>storyRoom</code> one. <code>nearTransitOf</code>: null when the statute block is absent or has no <code>nearTransitStories</code> (provenance per Q9); else <code>{ addedStories: nearTransitStories, lots: encodeLotSet(nearTransitBits(place.transit, place.parcels, majorStopBusIntervalMinutes)) }</code> with one provenance per Q8, its sources the statute URLs of the block and of each definition, its method stating the added stories (tier 1, both rule sections), the set (tier 2, an inference on the transit network, 805 metres as the transit brushes measure it) and the five things the set does not read, word for word the spec's list. <code>bonusModelOf</code> and <code>fixtureBonus</code> take the place and set <code>nearTransit</code> and <code>provenance.nearTransit</code> from it; <code>fitBonus</code> builds the place as <code>{ transit: input.transit ?? null, parcels: input.parcels }</code> for both profiles. <code>CalInput.transit</code> (Q1). <code>readTransitNetwork</code> decodes <code>join(outDir, 'transit.json')</code> when it exists; <code>writeCalibration</code> sets <code>transit: readTransitNetwork(o.outDir)</code> in the input. The take-up is not refitted. Add <code>nearTransit: null</code> and <code>provenance.nearTransit</code> to every hand-built model in the Files list, and give <code>bonusModel</code> its <code>nearTransit</code> option and <code>lotSetOf</code> (<code>btoa</code> over the bytes).</li>
+      <li id="t3-s4"><input type="checkbox"> Implement. <code>types.ts</code>: the two fields of the Interfaces block, with the doc comment of B1's <code>nearTransit</code>. <code>checkBonus</code>: <code>bonus.nearTransit</code> must be present and null or an object whose <code>addedStories</code> is a positive integer (builder's call: the law schema's own rule for stories) and whose <code>lots</code> matches <code>/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/</code>; <code>record(provenance.nearTransit, …)</code> beside the <code>storyRoom</code> one. <code>nearTransitOf</code>: null when the statute block is absent or has no <code>nearTransitStories</code>, its entry tier 4 labelled "not read: the law file has no near-transit rule"; else <code>{ addedStories: nearTransitStories, lots: encodeLotSet(nearTransitBits(place.transit, place.parcels, majorStopBusIntervalMinutes)) }</code> with one provenance entry at tier 2, the set's tier and the weaker of the two parts' as the room's entry is (<code>pipeline/lib/fzp-cal/bonus.ts:33-37</code>), its sources the statute URLs of the block and of each definition, its method saying the added stories are the statute's own number (both rule sections), the set (tier 2, an inference on the transit network, 805 metres as the transit brushes measure it) and the five things the set does not read, word for word the spec's list. <code>bonusModelOf</code> and <code>fixtureBonus</code> take the place and set <code>nearTransit</code> and <code>provenance.nearTransit</code> from it; <code>fitBonus</code> builds the place as <code>{ transit: input.transit ?? null, parcels: input.parcels }</code> for both profiles. <code>CalInput.transit</code>. <code>readTransitNetwork</code> decodes <code>join(outDir, 'transit.json')</code> when it exists; <code>writeCalibration</code> sets <code>transit: readTransitNetwork(o.outDir)</code> in the input. The take-up is not refitted. Add <code>nearTransit: null</code> and <code>provenance.nearTransit</code> to every hand-built model in the Files list, and give <code>bonusModel</code> its <code>nearTransit</code> option and <code>lotSetOf</code> (<code>btoa</code> over the bytes).</li>
       <li id="t3-s5"><input type="checkbox"> Run the touched tests, the type check, and see them pass.
         <pre><code data-lang="sh">npx vitest run src/lib/timelapse/model.parse-new.test.ts src/lib/sim/choice/bonus.spec.ts src/lib/sim/world/funding/clocks.spec.ts
 npx vitest run --project pipeline pipeline/test/fzp-cal/bonus-near-transit.test.ts pipeline/test/fzp-cal/bonus.test.ts pipeline/test/fzp-cal/calibration-step.test.ts
@@ -674,7 +682,7 @@ git commit -m "feat(bonus): report the near-transit rule, its definition and its
     <ul>
       <li>Modify: <code>src/lib/sim/choice/bonus.ts:60-95</code> (<code>bonusEnvelope</code>) and <code>:187-224</code> (<code>pickBonus</code>).</li>
       <li>Modify (the new argument at existing call sites; files of this task's write set): <code>src/lib/sim/world/funding/funded-size.spec.ts:46-55</code>, <code>:358</code>; <code>src/lib/sim/world/funding/clocks.ts:173-182</code> and <code>src/lib/sim/world/pipeline.ts:284-293</code> pass <code>null</code> for now (Tasks 6 and 7 replace it).</li>
-      <li>Gated (Q3, Q4, Q5): <code>src/lib/sim/world/world.ts:384-393</code>, <code>scripts/record-check.ts:481-490</code>, <code>src/lib/sim/world/world.choice.spec.ts:195</code>, <code>:221</code>, <code>scripts/record-check.spec.ts:1027</code> pass <code>null</code> in this task.</li>
+      <li>Modify (the new argument, null until Task 7): <code>src/lib/sim/world/world.ts:384-393</code>, <code>scripts/record-check.ts:481-490</code>, <code>src/lib/sim/world/world.choice.spec.ts:195</code>, <code>:221</code>, <code>scripts/record-check.spec.ts:1027</code> pass <code>null</code> in this task.</li>
       <li>Test: <code>src/lib/sim/choice/bonus.spec.ts</code>.</li>
     </ul>
     <p>Interfaces:</p>
@@ -837,9 +845,10 @@ git commit -m "feat(bonus): a funded affordable size near transit takes the near
     <p>Files:</p>
     <ul>
       <li>Modify: <code>src/lib/sim/world/pipeline.ts:272-296</code> (<code>bonusCapsOf</code>).</li>
-      <li>Modify (Q3): <code>src/lib/sim/world/world.ts:379-401</code> (the funded start's recomputed envelope).</li>
-      <li>Modify (Q4): <code>scripts/record-check.ts:468-492</code> (the room test).</li>
-      <li>Test: <code>src/lib/sim/world/pipeline.spec.ts</code> (the in-flight <code>describe</code>, lines 280-400); gated: <code>src/lib/sim/world/world.choice.spec.ts</code>, <code>scripts/record-check.spec.ts</code>.</li>
+      <li>Modify: <code>src/lib/sim/world/world.ts:379-401</code> (the funded start's recomputed envelope).</li>
+      <li>Modify: <code>scripts/record-check.ts:468-492</code> (the bonus gate, <code>bonusGateOf</code>).</li>
+      <li>Modify: <code>docs/dev/bonus.md</code> lines 44 and 74 only.</li>
+      <li>Test: <code>src/lib/sim/world/pipeline.spec.ts</code> (the in-flight <code>describe</code>, lines 280-400); <code>src/lib/sim/world/world.choice.spec.ts</code>, <code>scripts/record-check.spec.ts</code>.</li>
     </ul>
     <p>Interfaces:</p>
     <ul>
@@ -861,38 +870,22 @@ it('a market recorded row on the same lot, and an affordable one off the set, ke
   expect(rowOf(ENTITLED, 1, { storyRoom: 0, nearTransit: near }).envelope).toBe(14);
   expect(rowOf(AFFORDABLE, 1, { storyRoom: 0, nearTransit: { ...near, rows: [] } }).envelope).toBe(14);
 });</code></pre>
-        Gated on Q3, in <code>world.choice.spec.ts</code>: a funded affordable start at take-up 1 on a near-transit lot whose size is above the ordinary envelope's stories starts without throwing, and its row's <code>optCap</code> and <code>env</code> equal the near-transit envelope's cap and stories. Gated on Q4, in <code>record-check.spec.ts</code>: an affordable start on a near-transit lot whose ordinary envelope is null has <code>room</code> true.
+        In <code>world.choice.spec.ts</code>: a funded affordable start at take-up 1 on a near-transit lot whose size is above the ordinary envelope's stories starts without throwing, and its row's <code>optCap</code> and <code>env</code> equal the near-transit envelope's cap and stories. In <code>record-check.spec.ts</code>: an affordable start on a near-transit lot whose ordinary envelope is null has <code>room</code> true.
       </li>
       <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.choice.spec.ts scripts/record-check.spec.ts</code></pre>
       </li>
-      <li id="t7-s3"><input type="checkbox"> Implement. <code>bonusCapsOf</code> passes <code>cohort === 'affordable' &amp;&amp; m.nearTransit !== null &amp;&amp; nearTransitOn(m, lot) ? m.nearTransit.addedStories : null</code>. Gated on Q3: the funded branch of <code>startProject</code> passes <code>addedStoriesOf(bonusArgOf(from, statics, lot, 0, funded.kind))</code>. Gated on Q4: <code>bonusGateOf</code> in <code>record-check.ts</code> passes <code>addedStoriesOf</code> of the <code>bonusArgOf</code> it already builds (<code>:476</code>).</li>
+      <li id="t7-s3"><input type="checkbox"> Implement. <code>bonusCapsOf</code> passes <code>cohort === 'affordable' &amp;&amp; m.nearTransit !== null &amp;&amp; nearTransitOn(m, lot) ? m.nearTransit.addedStories : null</code>. The funded branch of <code>startProject</code> passes <code>addedStoriesOf(bonusArgOf(from, statics, lot, 0, funded.kind))</code>. <code>bonusGateOf</code> in <code>record-check.ts</code> passes <code>addedStoriesOf</code> of the <code>bonusArgOf</code> it already builds (<code>:476</code>).</li>
+      <li id="t7-s6"><input type="checkbox"> Rewrite <code>docs/dev/bonus.md</code> line 44 to say the rule is modelled (an all-affordable bonus on a lot within 805 metres of a major transit stop: no density cap, up to three more stories), and line 74's "unmodelled transit rules" to the near-transit rule, its definition and its lots. Change no other line.</li>
       <li id="t7-s4"><input type="checkbox"> Run the touched tests, the type check and the engine goldens (take-up is 0 in every golden's model, so neither may move; if one does, stop and report rather than regenerate).
         <pre><code data-lang="sh">npx vitest run src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.choice.spec.ts scripts/record-check.spec.ts src/lib/sim/world/world.golden.test.ts src/lib/sim/world/funding/funded.golden.test.ts
 npm run check</code></pre>
       </li>
       <li id="t7-s5"><input type="checkbox"> Check style and commit.
-        <pre><code data-lang="sh">npx prettier --check src/lib/sim/world/pipeline.ts src/lib/sim/world/world.ts scripts/record-check.ts src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.choice.spec.ts scripts/record-check.spec.ts
-git add src/lib/sim/world/pipeline.ts src/lib/sim/world/world.ts scripts/record-check.ts src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.choice.spec.ts scripts/record-check.spec.ts
+        <pre><code data-lang="sh">npx prettier --check docs/dev/bonus.md src/lib/sim/world/pipeline.ts src/lib/sim/world/world.ts scripts/record-check.ts src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.choice.spec.ts scripts/record-check.spec.ts
+git add src/lib/sim/world/pipeline.ts src/lib/sim/world/world.ts scripts/record-check.ts src/lib/sim/world/pipeline.spec.ts src/lib/sim/world/world.choice.spec.ts scripts/record-check.spec.ts docs/dev/bonus.md
 git commit -m "feat(bonus): in-flight and funded affordable starts near transit take the near-transit envelope"</code></pre>
       </li>
-    </ol>
-  </section>
-
-  <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <p>Each names what the spec or the build graph says, the options and a recommendation. Steps that depend on one say so.</p>
-    <ol>
-      <li id="q1"><strong>Q1: <code>CalInput.transit</code> is outside the write set.</strong> The row says the network and parcel rows are "passed to it from <code>pipeline/steps/calibration.ts</code>", and B1 fixes <code>fitBonus(raw, input, cal, records)</code>; the only channel is <code>CalInput</code>, defined in <code>pipeline/lib/fzp-cal/calibrate.ts:95-132</code>, which the row does not list. The parcel rows are already there (<code>CalInput.parcels</code>). Options: (a) add one optional field <code>transit?: TransitNetwork | null</code> to <code>CalInput</code>; (b) pass the network inside <code>bonusLaw</code>, mixing data with the law file. Recommend (a). <code>calibration.ts</code> reads <code>&lt;outDir&gt;/transit.json</code>, so <code>build.ts</code> stays untouched.</li>
-      <li id="q2"><strong>Q2: <code>pipeline/lib/version.ts</code> <code>PATHS</code>.</strong> Reusing the brushes' measure (<code>src/lib/sim/levers/brushes.ts</code>) from the pipeline makes it part of the dataset's code; <code>pipeline/test/version-paths.test.ts</code> fails unless <code>PATHS</code> (<code>version.ts:41-67</code>) lists it, and the row does not list <code>version.ts</code>. Options: (a) add <code>'src/lib/sim/levers/brushes.ts'</code>; (b) copy the measure into the pipeline, against the brief's "reuse that code". Recommend (a).</li>
-      <li id="q3"><strong>Q3: the funded start in <code>world.ts</code>.</strong> B2 says "every caller of <code>bonusEnvelope</code> passes the rule's <code>addedStories</code> when the cohort is affordable and <code>nearTransit</code> is true", and the signature makes the argument required. <code>startProject</code> recomputes a funded bonus start's envelope (<code>world.ts:379-401</code>) without it: on a near-transit size it would throw or give the row the ordinary cap and stories (review focus 1). The row lists <code>clocks.ts</code> and <code>pipeline.ts</code> as the callers, not <code>world.ts</code>. Options: (a) let this unit pass <code>addedStoriesOf(bonusArgOf(from, statics, lot, 0, funded.kind))</code> there, with a test in <code>world.choice.spec.ts</code>; (b) leave <code>world.ts</code> to another unit and pass only <code>null</code> (a defect until then). Recommend (a).</li>
-      <li id="q4"><strong>Q4: the record check's room test.</strong> <code>scripts/record-check.ts:481</code> calls <code>bonusEnvelope</code>; the new argument is required, and B2's "every caller" rule covers it. The row does not list the script. Options: (a) pass <code>addedStoriesOf</code> of the <code>bonusArgOf</code> it builds, with a test; (b) pass <code>null</code> only, for the types. Recommend (a).</li>
-      <li id="q5"><strong>Q5: call sites and hand-built models in files outside the row.</strong> The new required field and argument reach <code>pipeline/test/fzp-cal/calibration-hooks.test.ts:110-125</code> (a hand-built <code>BonusModel</code>), <code>src/lib/sim/world/world.choice.spec.ts:195</code>, <code>:221</code> and <code>scripts/record-check.spec.ts:1027</code> (<code>bonusEnvelope</code> calls). Vitest passes without them, but <code>npm run check</code> fails. Recommend allowing the type-only additions (<code>nearTransit: null</code>, its provenance, a trailing <code>null</code>).</li>
-      <li id="q6"><strong>Q6: <code>docs/dev/bonus.md</code>.</strong> Its line 44 says the no-density-maximum rule near transit is not modelled, and line 74 lists the unmodelled transit rules in the report. Both become false. The row writes no docs. Options: this unit updates those lines, or <code>closing</code> does. Recommend this unit, two lines, so the doc is never wrong on the package branch.</li>
-      <li id="q7"><strong>Q7: the statute block's near-transit field names and partial blocks.</strong> The spec names <code>nearTransitStories</code> and <code>majorStopBusIntervalMinutes</code> as keys of the <code>statute</code> block and says it "holds both quotes, their section numbers" and the four definitions "each read at the statute's own site with its URL and day", without naming those keys. It refuses only a block with <code>nearTransitStories</code> and no interval. Options for the names: (a) <code>nearTransitRules: { section, quote }[]</code> (at the block's URL and day) and <code>majorTransitStop: { section, url, retrieved, quote }[]</code>, as Task 1 writes; (b) one key per quote. For partial blocks: (a) all four fields or none, refusing any partial set; (b) only the spec's one refusal, a block with quotes and no <code>nearTransitStories</code> giving null. Recommend (a) and (a): a rule with no quotes would cite nothing.</li>
-      <li id="q8"><strong>Q8: one provenance key, two tiers.</strong> B1 has one provenance key <code>nearTransit</code>, but says <code>addedStories</code> is tier 1 and the set's provenance is tier 2; the spec's test asks for "<code>addedStories</code> 3 at tier 1". Options: (a) tier 1 on the key, the method stating the set's tier 2 and its omissions, which Task 3 tests; (b) tier 2 on the key, the weaker part, as <code>roomOf</code> does for its two parts (<code>pipeline/lib/fzp-cal/bonus.ts:33-37</code>), and the test asserts tier 1 in the method only; (c) change B1 to two keys (a contract change). Recommend (a): it is the spec's own test, the added stories are the parameter a start reads, and the set's tier and omissions stay in the method. Task 3's tier assertion follows the ruling.</li>
-      <li id="q9"><strong>Q9: the provenance when the rule is null.</strong> The key is required and the spec gives none for a file with no rule. Options: (a) tier 4, labelled "not read: the law file has no near-transit rule", as the affordable room's no-statute case (<code>bonus.ts:66-72</code>); (b) the statute block's tier 1 citation with a method saying the rule was not transcribed. Recommend (a).</li>
-      <li id="q10"><strong>Q10: a route's trips at a stop.</strong> The spec counts "bus routes each running at least 60 ÷ <code>majorStopBusIntervalMinutes</code> trips an hour, read from the same peak trips an hour the transit brushes sum". The network holds trips per pattern at a stop (<code>transit.ts:42-49</code>); a route can have two patterns at one stop. Options: (a) sum a route's patterns at the stop, rounded to 0.1 as the brushes round, routes keyed by operator and route id, as Task 2 does; (b) take a route's largest pattern. Recommend (a): a rider at the stop sees every trip the route makes there.</li>
     </ol>
   </section>
 </article>
