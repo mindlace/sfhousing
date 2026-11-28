@@ -127,8 +127,9 @@ function closedOf(world: World, statics: Statics, timeline: PolicyTimeline): Pol
 /**
  * The funding system. `opts.poolClosing` (default true) closes spent pools in system 5 and steps
  * and plans the world under its closings' view; false serves as the older engine does, an
- * application waiting on a spent pool. `opts.expiry` (default true) expires a row that has waited
- * WAIT_EXPIRY_MONTHS in system 2, before the month's money arrives; false lets it wait.
+ * application waiting on a spent pool. `opts.expiry` (default true) expires a row still waiting at
+ * the end of the month it reaches WAIT_EXPIRY_MONTHS of waiting, after that month's arrivals and
+ * awards, and applies it again at once (`expireRows`, first in system 7); false lets it wait.
  */
 export function createFundingSystem(opts: WorldOptions = {}): FundingSystem {
   const closing = opts.poolClosing !== false;
@@ -152,7 +153,6 @@ export function createFundingSystem(opts: WorldOptions = {}): FundingSystem {
     },
     moneyIn(ctx) {
       ensure(ctx);
-      if (expiry) expireRows(ctx);
       moneyIn(ctx);
     },
     onProjectEvent(ctx, e) {
@@ -178,6 +178,8 @@ export function createFundingSystem(opts: WorldOptions = {}): FundingSystem {
     },
     shadow(ctx) {
       ensure(ctx);
+      // P4: at the month's end, after its arrivals, awards and ordinary starts.
+      if (expiry) expireRows(ctx);
       stepShadows(ctx);
       recordWaiting(ctx.world, ctx.month);
     },

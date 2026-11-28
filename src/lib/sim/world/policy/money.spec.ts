@@ -360,18 +360,30 @@ describe('lapse days', () => {
     expect(lapsesOver(EMPTY_DOC, offFin)).toEqual(want);
   });
 
-  it('gives no lapse day to the state pool or to a pool a policy adds', () => {
+  it('gives the state pool its own lapse days, and none to a pool a policy adds', () => {
+    // The baseline federal and state pools lapse; no other pool does (sec-design-p3).
     const added = pool('u-lapse', [
       { kind: 'yearly', from: AS_OF + 10, to: null, dollarsPerYear: 9 }
     ]);
     added.lapse = 'yearly';
     const fin = lapsing();
-    fin.pools.find((p) => p.id === 'state')!.inflows = [
-      { kind: 'yearly', from: AS_OF + 3, to: null, dollarsPerYear: 9 }
-    ];
+    const state = fin.pools.find((p) => p.id === 'state')!;
+    state.inflows = [{ kind: 'yearly', from: AS_OF + 3, to: null, dollarsPerYear: 9 }];
+    state.lapse = 'yearly';
     const doc = miniDoc(fund('f', added, []));
-    const ids = new Set(lapsesOver(doc, fin).map(([, id]) => id));
-    expect([...ids]).toEqual(['federal']);
+    const got = lapsesOver(doc, fin);
+    expect([...new Set(got.map(([, id]) => id))].sort()).toEqual(['federal', 'state']);
+    const stateDays = got.flatMap(([, id, day]) => (id === 'state' ? [day] : []));
+    // Each of its arrival days in the window: the first, AS_OF + 3, and its anniversaries.
+    const arrivals: number[] = [];
+    for (let y = 0; monthOfDay(AS_OF, anniversary(AS_OF + 3, y)) <= N; y++)
+      arrivals.push(anniversary(AS_OF + 3, y));
+    expect(arrivals.length).toBeGreaterThan(1);
+    expect(stateDays).toEqual(arrivals);
+    // Without the data's flag the state pool keeps its money.
+    const plain = lapsing();
+    plain.pools.find((p) => p.id === 'state')!.inflows = state.inflows;
+    expect(new Set(lapsesOver(doc, plain).map(([, id]) => id))).toEqual(new Set(['federal']));
   });
 
   it('leaves the lapse days out of the frame key', () => {

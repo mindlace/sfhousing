@@ -1,22 +1,33 @@
-// The expiry of a waiting application (money-limited spec, sec-design-p4): a row that has waited
-// WAIT_EXPIRY_MONTHS model months leaves the line at the next month start, its kind's spell
-// restarting on the month's first day, behind the rows already waiting.
+// The expiry of a waiting application (money-limited spec, sec-design-p4): a row still waiting at
+// the end of the month it reaches WAIT_EXPIRY_MONTHS model months of waiting, after that month's
+// arrivals and awards, expires and applies again at once: the same lot, kind, building and size on
+// the next month's first day, behind every earlier row, with a fresh clock, its spell unchanged.
 import { describe, expect, it } from 'vitest';
 import { WAIT_EXPIRY_MONTHS } from '$lib/sim/finance/instruments';
 import { miniFinance } from '$lib/sim/world/fixtures/mini-finance';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { Pool, Programme } from '$lib/timelapse/types';
 import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
-import { lotRow } from '../columns';
-import { monthFirstDay } from '../months';
+import { allowedCount, capFrom, mostHomes, optionHomes } from '$lib/sim/choice/choose';
+import { lineKey } from '$lib/sim/world/rules/funding';
+import { addProject, lotRow } from '../columns';
+import { monthFirstDay, monthLastDay } from '../months';
 import { fundPolicy, miniDoc, span, termsPolicy } from '../policy/test/fixtures';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf } from '../statics';
-import { LOT_FREE, type World } from '../types';
-import { KIND_AFFORDABLE, fundOf, spellOf } from './columns';
+import { LOT_FREE, ORIGIN_SIM, type StepCtx, type World } from '../types';
+import { withFunding } from '../world';
+import { joinLine, type Application } from './apply';
+import { KIND_AFFORDABLE, fundOf, poolRowOf, spellOf, type FundLine } from './columns';
 import { expiryMonth } from './expiry';
 import { createFundingSystem } from './system';
-import { fundedMini, moneyTimeline, runFunded, type MonthEvent } from './test/fixtures';
+import {
+  fundedMini,
+  moneyTimeline,
+  oneMoneyTimeline,
+  runFunded,
+  type MonthEvent
+} from './test/fixtures';
 
 type Finance = NonNullable<SimInput['finance']>;
 
@@ -44,6 +55,11 @@ interface Seen {
   month: number;
   applied: number;
   viewMonth: number;
+  units: number;
+  stories: number;
+  f: number;
+  btype: number;
+  bundle: string;
 }
 
 /** The waiting rows of `world` now, by seq. */
@@ -58,7 +74,12 @@ function waitingRows(world: World): Map<number, Seen> {
       kind: line.kind[i],
       month: line.month[i],
       applied: line.applied[i],
-      viewMonth: line.viewMonth[i]
+      viewMonth: line.viewMonth[i],
+      units: line.units[i],
+      stories: line.stories[i],
+      f: line.f[i],
+      btype: line.btype[i],
+      bundle: line.bundle[i]
     });
   }
   return rows;
@@ -99,18 +120,10 @@ function startedLots(world: World, events: readonly MonthEvent[], m: number): Se
   return lots;
 }
 
-/** The rows seen at month m's end and gone at m + 1's end without a start on their lot. */
-function leftUnstarted(run: ReturnType<typeof recorded>, m: number): Seen[] {
-  const before = run.byMonth[m];
-  const after = run.byMonth[m + 1];
-  const started = startedLots(run.world, run.events, m + 1);
-  return [...before.values()].filter((r) => !after.has(r.seq) && !started.has(r.lot));
-}
-
 describe('expiryMonth', () => {
-  it('expiryMonth counts from the day applied', () => {
+  it('expiryMonth is the month the wait from the day applied reaches 24 months', () => {
     expect(expiryMonth(asOf, 5, monthFirstDay(asOf, 5))).toBe(5 + 24);
-    expect(expiryMonth(asOf, 5, monthFirstDay(asOf, 5) + 3)).toBe(5 + 25);
+    expect(expiryMonth(asOf, 5, monthFirstDay(asOf, 5) + 3)).toBe(5 + 24);
   });
 });
 
@@ -129,40 +142,47 @@ describe('the expiry in a world with federal credits off', () => {
     expect(joined).toBeGreaterThan(0);
   });
 
-  it('expires a row waiting 24 months at the next month start and re-applies behind the line', () => {
+  it('expires a row still waiting at the end of its 24th month and re-applies it at once behind the line', () => {
     const through = 120;
     const changes = new Set(timeline.changes());
     let expired = 0;
-    let reapplied = 0;
     for (const seed of SEEDS) {
       const run = recorded(timeline, through, seed);
-      for (let m = 1; m < through; m++) {
-        // In a month whose frame changes a row may lapse instead (policyChanged).
-        if (changes.has(m + 1)) continue;
-        for (const r of leftUnstarted(run, m)) {
-          // A row that leaves without a start leaves by expiry.
-          expect(expiryMonth(asOf, r.month, r.applied)).toBe(m + 1);
-          expect(m + 1 - r.month).toBeGreaterThanOrEqual(WAIT);
+      for (let m = 2; m <= through; m++) {
+        // In a month whose frame changes a row may be re-made or lapse instead (policyChanged).
+        if (changes.has(m)) continue;
+        const started = startedLots(run.world, run.events, m);
+        for (const r of run.byMonth[m - 1].values()) {
+          if (expiryMonth(asOf, r.month, r.applied) !== m || started.has(r.lot)) continue;
+          // Still waiting at the end of the month it reaches the wait: it expired.
+          expect(run.byMonth[m].has(r.seq)).toBe(false);
+          expect(m - r.month).toBe(WAIT);
           expired++;
-          // Its kind's spell restarts on the month's first day, on the lot's attempt now.
-          expect(run.spells[m + 1].get(`${r.lot}:${r.kind}`)).toBe(monthFirstDay(asOf, m + 1) - 1);
-          // Its next row of the kind joins behind every row waiting at m.
-          const top = Math.max(...run.byMonth[m].keys());
-          for (let n = m + 1; n <= through; n++) {
-            const next = [...run.byMonth[n].values()].find(
-              (x) => x.lot === r.lot && x.kind === r.kind && x.seq !== r.seq
-            );
-            if (next === undefined) continue;
-            expect(next.seq).toBeGreaterThan(top);
-            expect(next.month).toBeGreaterThanOrEqual(m + 1);
-            reapplied++;
-            break;
-          }
+          // It applied again at once: the same lot, kind and size on the next month's first day.
+          const again = [...run.byMonth[m].values()].filter(
+            (x) => x.lot === r.lot && x.kind === r.kind
+          );
+          expect(again).toHaveLength(1);
+          const n = again[0];
+          expect([n.units, n.stories, n.f, n.btype, n.bundle]).toEqual([
+            r.units,
+            r.stories,
+            r.f,
+            r.btype,
+            r.bundle
+          ]);
+          expect([n.month, n.applied]).toEqual([m + 1, monthFirstDay(asOf, m + 1)]);
+          // Behind every row that applied before it.
+          for (const x of run.byMonth[m].values())
+            if (x.month <= m) expect(n.seq).toBeGreaterThan(x.seq);
+          // Its spell is not restarted.
+          expect(run.spells[m].get(`${r.lot}:${r.kind}`)).toBe(
+            run.spells[m - 1].get(`${r.lot}:${r.kind}`)
+          );
         }
       }
     }
     expect(expired).toBeGreaterThan(0);
-    expect(reapplied).toBeGreaterThan(0);
   });
 
   it('a re-make keeps the clock', () => {
@@ -221,8 +241,12 @@ describe('the expiry in a world with federal credits off', () => {
     let rows = 0;
     const got = runFunded(statics, timeline, 1, 120, {
       afterStep(w) {
+        const seen = new Set<string>();
         for (const r of waitingRows(w).values()) {
           expect(expiryMonth(asOf, r.month, r.applied)).toBeGreaterThan(w.month);
+          // At most one row of a kind a lot: a re-application replaces its expired row.
+          expect(seen.has(`${r.lot}:${r.kind}`)).toBe(false);
+          seen.add(`${r.lot}:${r.kind}`);
           rows++;
         }
       }
@@ -245,3 +269,201 @@ describe('the expiry in a world with federal credits off', () => {
     expect(overdue).toBeGreaterThan(0);
   });
 });
+
+describe('the expiry month, after its arrivals and awards', () => {
+  const input = fundedMini();
+  const st = staticsOf(input);
+  const fin = miniFinance(asOf);
+  const AFF = 'm-city-grant,federal-grant';
+  const SEED = 7;
+  /** The month a row applied on month 2's first day reaches the wait. */
+  const E = 2 + WAIT;
+  const day = (m: number, d: number) => monthFirstDay(asOf, m) + d;
+  /** `fin` with m-city's only money arriving on `on` (none when null). */
+  const timelineWith = (on: number | null) =>
+    oneMoneyTimeline(input, {
+      ...fin,
+      pools: fin.pools.map((p) =>
+        p.id === 'm-city'
+          ? { ...p, inflows: on === null ? [] : [{ kind: 'once', day: on, dollars: 1e12 }] }
+          : p
+      )
+    });
+
+  /** Lots free in a new world whose most-homes option has at least 2 homes. */
+  const lots = (t: PolicyTimeline): number[] => {
+    const w = withFunding(createFundingSystem()).createWorld(st, t, SEED, { event() {} });
+    const out: number[] = [];
+    for (let lot = 0; lot < st.parcelId.length && out.length < 2; lot++)
+      if (lotRow(w.lots, lot) < 0 && best(lot) !== null && best(lot)!.units >= 2) out.push(lot);
+    return out;
+  };
+  function best(lot: number) {
+    const p = input.parcels;
+    const o = input.options;
+    const cap = capFrom(p.fzpCap[lot]);
+    const k = mostHomes(
+      o,
+      lot,
+      allowedCount(o, lot, p.envelopeStories[lot]),
+      cap,
+      p.existingUnits[lot]
+    );
+    if (k < 0) return null;
+    const j = o.offset[lot] + k;
+    return {
+      k,
+      units: optionHomes(o, j, cap, p.existingUnits[lot]),
+      stories: o.stories[j],
+      btype: o.type[j]
+    };
+  }
+  function application(lot: number, applied: number, t: PolicyTimeline): Application {
+    const b = best(lot)!;
+    return {
+      lot,
+      kind: KIND_AFFORDABLE,
+      applied,
+      keyDay: applied,
+      key: lineKey(applied, st.rank[lot], 'affordable'),
+      bundle: AFF,
+      f: b.k,
+      btype: b.btype,
+      cstep: 0,
+      price: '',
+      units: b.units,
+      stories: b.stories,
+      level: 1,
+      viewMonth: 1
+    };
+    void t;
+  }
+  /** A hand-made StepCtx for `month` (as serve.spec's harness), recording starts and awards. */
+  function ctxAt(world: World, t: PolicyTimeline, month: number) {
+    const log: { lot: number; day: number }[] = [];
+    const ctx: StepCtx = {
+      world,
+      due: {
+        take() {
+          throw new Error('no take');
+        },
+        put() {},
+        drop() {}
+      },
+      statics: st,
+      timeline: t,
+      frame: t.frameAt(month),
+      month,
+      seed: SEED,
+      out: { event() {}, ledger() {} },
+      firstDay: monthFirstDay(asOf, month),
+      lastDay: monthLastDay(asOf, month),
+      startProject(lot, d, funded) {
+        const p = world.projects;
+        const row = addProject(p);
+        p.origin[row] = ORIGIN_SIM;
+        p.src[row] = lot;
+        p.funded[row] = funded === null ? 0 : 1;
+        log.push({ lot, day: d });
+        return row;
+      },
+      displace() {
+        throw new Error('no displacement here');
+      }
+    };
+    return { ctx, log };
+  }
+  /** A world whose line holds row A (applied month 2's first day) and, from month E, row B. */
+  function setUp(t: PolicyTimeline) {
+    const w = withFunding(createFundingSystem()).createWorld(st, t, SEED, { event() {} });
+    const { pools } = fundOf(w);
+    const q = poolRowOf(pools, 'federal');
+    pools.received[q] = 1e13;
+    pools.moneyDay[q] = asOf;
+    pools.moneyMonth[q] = 1;
+    const [a, b] = lots(t);
+    joinLine(fundOf(w).line, 2, [application(a, day(2, 0), t)]);
+    return { w, a, b };
+  }
+  /** Month `m` in system order: money in, B applies (month E), serving, the month's end. */
+  function step(w: World, t: PolicyTimeline, m: number, b: number) {
+    const sys = createFundingSystem();
+    const h = ctxAt(w, t, m);
+    sys.moneyIn(h.ctx);
+    if (m === E) joinLine(fundOf(w).line, m, [application(b, day(m, 3), t)]);
+    sys.serve(h.ctx);
+    sys.shadow(h.ctx);
+    return h.log;
+  }
+
+  it('a row in its 24th month is served by money arriving that month and does not expire', () => {
+    const t = timelineWith(day(E, 10));
+    const { w, a, b } = setUp(t);
+    expect(expiryMonth(asOf, 2, day(2, 0))).toBe(E);
+    const { line } = fundOf(w);
+    const log = step(w, t, E, b);
+    expect(log.map((x) => x.lot)).toContain(a);
+    expect(log.find((x) => x.lot === a)!.day).toBe(day(E, 10));
+    expect(line.expiries).toBe(0);
+  });
+
+  it('a row still waiting at its 24th month end re-applies at once, behind the line, the same project', () => {
+    const t = timelineWith(null);
+    const { w, a, b } = setUp(t);
+    const { line } = fundOf(w);
+    const first = { ...rowOf(line, a) };
+    const spell = spellOf(line, a, KIND_AFFORDABLE, 0);
+    // The month before: nothing expires.
+    step(w, t, E - 1, b);
+    expect(line.expiries).toBe(0);
+    expect(rowOf(line, a).seq).toBe(first.seq);
+    // The month it reaches the wait: no money, so at its end it expires and applies again.
+    expect(step(w, t, E, b)).toEqual([]);
+    expect(line.expiries).toBe(1);
+    const again = rowOf(line, a);
+    expect(again.seq).not.toBe(first.seq);
+    expect(again.seq).toBeGreaterThan(rowOf(line, b).seq);
+    expect([again.month, again.applied]).toEqual([E + 1, monthFirstDay(asOf, E + 1)]);
+    expect(expiryMonth(asOf, again.month, again.applied)).toBe(E + 1 + WAIT);
+    for (const c of [
+      'kind',
+      'bundle',
+      'f',
+      'btype',
+      'cstep',
+      'price',
+      'units',
+      'stories',
+      'level'
+    ] as const)
+      expect(again[c]).toEqual(first[c]);
+    // No new draw: the spell is the one it had.
+    expect(spellOf(line, a, KIND_AFFORDABLE, 0)).toBe(spell);
+    // Next month it is not expired again, and it waits as one row.
+    step(w, t, E + 1, b);
+    expect(line.expiries).toBe(1);
+    expect(rowOf(line, a).seq).toBe(again.seq);
+  });
+});
+
+/** The one waiting row of `lot` (throws unless there is exactly one). */
+function rowOf(line: FundLine, lot: number) {
+  const rows: number[] = [];
+  for (let i = 0; i < line.n; i++) if (line.gone[i] === 0 && line.lot[i] === lot) rows.push(i);
+  if (rows.length !== 1) throw new Error(`lot ${lot} has ${rows.length} waiting rows`);
+  const i = rows[0];
+  return {
+    seq: line.seq[i],
+    kind: line.kind[i],
+    month: line.month[i],
+    applied: line.applied[i],
+    bundle: line.bundle[i],
+    f: line.f[i],
+    btype: line.btype[i],
+    cstep: line.cstep[i],
+    price: line.price[i],
+    units: line.units[i],
+    stories: line.stories[i],
+    level: line.level[i]
+  };
+}
