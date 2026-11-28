@@ -1,12 +1,15 @@
 // The stage-calibration build step (stage-calibration spec §4.3, §4.10): reads projects.json,
 // parcels.bin, the histories, permits.parquet, the scenario_panel table, the market enrichment
 // (pipeline/enrichment/market.json), the funding enrichment (pipeline/enrichment/funding.json or
-// the mini fixture's) and the locked MOHCD pipeline rows, runs the pure core twice (V29), records
+// the mini fixture's), the locked MOHCD pipeline rows and the new fits' enrichment (cost parts,
+// outlooks, bonus law, funding dates and the CTCAC awards, each when present), runs the pure core
+// twice (V29), runs the problems hooks over the first (V42), records
 // the eight sc.* T14 tallies and the calibration.* counts into the build's single counts object,
 // and writes scenarios/fzp/calibration.json and calibration-report.md (the latter to the derived
 // cache, not shipped). No network.
 import { readCostIndex } from '../sources/dgs';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { ctcacLockProblem } from '../sources/ctcac';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { CarModel } from '../../src/lib/sim/cars';
 import { parseProjectsFile } from '../../src/lib/timelapse/projects';
@@ -17,7 +20,8 @@ import { BuildError } from '../lib/build-error';
 import { RECORD_TARGETS_JSON } from '../lib/building-records';
 import type { Duck } from '../lib/duck';
 import type { Lock } from '../lib/lock';
-import { calibrate, type CalOutput } from '../lib/fzp-cal/calibrate';
+import { calibrate, type CalInput, type CalOutput } from '../lib/fzp-cal/calibrate';
+import { calibrationHookProblems } from '../lib/fzp-cal/invariants';
 import { locationValueByLot } from '../lib/location-value';
 import { duckPanelSource } from '../lib/fzp-cal/panel';
 import {
@@ -36,6 +40,49 @@ export const CALIBRATION_JSON = 'scenarios/fzp/calibration.json';
 export const CALIBRATION_REPORT_MD = 'calibration-report.md';
 /** The Controller market enrichment (market-baseline spec §4.6): live and fixture builds read it. */
 export const MARKET_JSON = resolve(import.meta.dirname, '../enrichment/market.json');
+/** The enrichment directory the new fits' files are read from. */
+export const ENRICHMENT_DIR = resolve(import.meta.dirname, '../enrichment');
+
+/** The new fits' enrichment, as `CalInput` carries it. */
+export type CalEnrichment = Pick<
+  CalInput,
+  'costParts' | 'outlooks' | 'bonusLaw' | 'fundingDates' | 'ctcacAwards'
+>;
+
+/**
+ * The new fits' enrichment files in `dir`, each undefined when absent: `cost-parts.json`,
+ * `outlooks.json`, `bonus-law.json` and `funding-dates.json` parsed (a JSON syntax error is a
+ * `BuildError` naming the path; the fits validate the shape), `ctcac-sf-awards.csv` as text.
+ */
+export function readEnrichment(dir: string): CalEnrichment {
+  const json = (name: string): unknown => {
+    const path = join(dir, name);
+    if (!existsSync(path)) return undefined;
+    try {
+      return JSON.parse(readFileSync(path, 'utf8'));
+    } catch (e) {
+      throw new BuildError(`${path}: ${(e as Error).message}`);
+    }
+  };
+  const awards = join(dir, 'ctcac-sf-awards.csv');
+  return {
+    costParts: json('cost-parts.json'),
+    outlooks: json('outlooks.json'),
+    bonusLaw: json('bonus-law.json'),
+    fundingDates: json('funding-dates.json'),
+    ctcacAwards: existsSync(awards) ? readFileSync(awards, 'utf8') : undefined
+  };
+}
+
+/**
+ * A live build fails when the committed CTCAC transcription is not the locked workbook's;
+ * a fixture build never reads the workbook.
+ */
+export function checkCtcacLock(lock: Lock, csvText: string, live: boolean): void {
+  if (!live) return;
+  const problem = ctcacLockProblem(lock, csvText);
+  if (problem !== null) throw new BuildError(problem);
+}
 
 /** The `permits.parquet` columns, in `PermitRow` order. */
 export const PERMIT_ROW_COLUMNS: readonly (keyof PermitRow)[] = [
@@ -139,7 +186,7 @@ async function ensurePanelTable(db: Duck, derivedDir: string): Promise<void> {
 /**
  * The calibration step. `histories` may be passed in memory (the build does); otherwise they are
  * read from `<derivedDir>/project-histories.json`. Throws `CalibrationError` on an `asOf`
- * mismatch and on any core failure (§4.13). Returns the core's warnings and V28, V29.
+ * mismatch and on any core failure (§4.13). Returns the core's warnings and V28, V29, V42.
  */
 export async function writeCalibration(o: {
   db: Duck;
@@ -166,6 +213,8 @@ export async function writeCalibration(o: {
   carsReport?: string[];
   /** The car back-cast's report lines: section 15 (none, no section) */
   carsBackcast?: string[];
+  /** The new fits' enrichment directory; defaults to ENRICHMENT_DIR. */
+  enrichmentDir?: string;
 }): Promise<{ warnings: string[]; checks: InvariantResult[] }> {
   const marketPath = o.marketPath ?? MARKET_JSON;
   const market = {
@@ -177,6 +226,10 @@ export async function writeCalibration(o: {
   }
   const mohcd = readRows(o.lock, o.rawDir, o.byName, MOHCD_SOURCE);
   const funding = readFundingFile(o.fundingPath);
+  const enrichment = readEnrichment(o.enrichmentDir ?? ENRICHMENT_DIR);
+  if (enrichment.ctcacAwards !== undefined) {
+    checkCtcacLock(o.lock, enrichment.ctcacAwards, o.cal.backcastGate);
+  }
   const projects = parseProjectsFile(
     JSON.parse(readFileSync(join(o.outDir, PROJECTS_JSON), 'utf8'))
   );
@@ -191,7 +244,7 @@ export async function writeCalibration(o: {
   }
   const permits = await readPermits(o.db, join(o.derivedDir, PERMITS_PARQUET));
   await ensurePanelTable(o.db, o.derivedDir);
-  const input = {
+  const input: CalInput = {
     asOf: o.asOf,
     histories: histories.histories,
     permits,
@@ -206,7 +259,8 @@ export async function writeCalibration(o: {
     funding,
     mohcd,
     costIndex: readCostIndex(o.lock, o.rawDir, o.byName),
-    cars: { model: o.cars ?? null, report: o.carsReport ?? [], backcast: o.carsBackcast ?? [] }
+    cars: { model: o.cars ?? null, report: o.carsReport ?? [], backcast: o.carsBackcast ?? [] },
+    ...enrichment
   };
   const a = await calibrate(input, o.cal);
   const b = await calibrate(input, o.cal);
@@ -236,5 +290,11 @@ export async function writeCalibration(o: {
         ? 'two in-run computations are byte-identical'
         : `two in-run computations differ in ${diffs.join(', ')}`
   };
-  return { warnings: a.warnings, checks: [v28, v29] };
+  const problems = calibrationHookProblems(a);
+  const v42: InvariantResult = {
+    id: 'V42',
+    ok: problems.length === 0,
+    detail: problems.length === 0 ? 'calibration hooks find no problem' : problems.join(' ')
+  };
+  return { warnings: a.warnings, checks: [v28, v29, v42] };
 }

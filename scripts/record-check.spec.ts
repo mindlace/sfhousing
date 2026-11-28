@@ -3,12 +3,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecordTargets, Target } from '../pipeline/lib/building-records';
 import type { ProjectHistory } from '../src/lib/timelapse/types';
 import { isoToDay } from '../pipeline/project-records/multiphase';
 import { recordTargets } from '../pipeline/lib/building-records';
 import { LIVE_CAL } from '../pipeline/lib/fzp-cal/config';
+import { heightTimeDiagnostics } from '../pipeline/lib/fzp-cal/height-time';
 import { shippedStep } from '../pipeline/lib/fzp-cal/shipped-step';
 import {
   acceptMisses,
@@ -17,6 +18,7 @@ import {
   formatLine,
   inLimitHeightRatio,
   main,
+  openWorlds,
   recordExit,
   simStats,
   stageMonthTargets,
@@ -24,7 +26,80 @@ import {
   type SimProject,
   type SimStats
 } from './record-check';
+import { applyOutlook } from '../src/lib/sim/world/input/outlook';
+import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
+import { fundingPresets } from '../src/lib/sim-page/funding-presets';
+import { docFor } from './money-monotone';
 import { ACCEPTED_MISSES } from './record-check-accepted';
+import { cpSync } from 'node:fs';
+import { beforeAll } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { CATALOGUE } from '../src/lib/game/catalogue/rounds';
+import { catalogueDoc } from '../src/lib/game/offer';
+import { openEngine, type Engine } from './lib/engine-runner';
+import type { Worlds } from './record-check';
+
+// Seams for the money option's narrowing: `tiersError` makes the series' tiers throw, and
+// `noFinance` gives the score statics no tier baseline (a dataset without finance). Both pass
+// through when unset.
+const moneySeam = vi.hoisted(() => ({ tiersError: null as Error | null, noFinance: false }));
+vi.mock('../src/lib/sim/world/score/series', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/lib/sim/world/score/series')>();
+  return {
+    ...real,
+    extrasOf: (...a: Parameters<typeof real.extrasOf>) => {
+      const e = real.extrasOf(...a);
+      const err = moneySeam.tiersError;
+      return err === null
+        ? e
+        : {
+            ...e,
+            tiers: () => {
+              throw err;
+            }
+          };
+    }
+  };
+});
+vi.mock('../src/lib/sim/world/score', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/lib/sim/world/score')>();
+  return {
+    ...real,
+    scoreStaticsOf: (...a: Parameters<typeof real.scoreStaticsOf>) => {
+      const s = real.scoreStaticsOf(...a);
+      return moneySeam.noFinance ? { ...s, tierBaseline: null } : s;
+    }
+  };
+});
+afterEach(() => {
+  moneySeam.tiersError = null;
+  moneySeam.noFinance = false;
+});
+
+const compiled = vi.hoisted(() => ({ inputs: [] as unknown[] }));
+vi.mock('../src/lib/sim/world/policy/compile', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/lib/sim/world/policy/compile')>();
+  return {
+    ...real,
+    compileTimeline: (...a: Parameters<typeof real.compileTimeline>) => {
+      compiled.inputs.push(a[2].input);
+      return real.compileTimeline(...a);
+    }
+  };
+});
+const funding = vi.hoisted(() => ({ lines: [] as unknown[], runs: [] as unknown[] }));
+vi.mock('./lib/funding-checks', () => ({
+  fundingCheckLines: (run: unknown) => {
+    funding.runs.push(run);
+    return funding.lines;
+  }
+}));
+afterEach(() => {
+  funding.lines = [];
+  funding.runs = [];
+});
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
 /** Enough for one 120-month run of the fixture; a test argument, not a wait. */
@@ -73,7 +148,8 @@ function targets(): RecordTargets {
       private: { mean: 1, n: 400, se: 0.03 },
       diff: 0.2,
       se: 0.1
-    }
+    },
+    overLimit: []
   };
 }
 
@@ -312,12 +388,17 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
   const t = stageMonthTargets(hs, asOf, LIVE_CAL);
   const fit = shippedStep({ histories: hs, permits: [], asOf, cal: LIVE_CAL }).heightTime;
 
-  it('gives the ≤ 4 construction median the fit gives the same band', () => {
-    // every spell is ≤ 4 stories, so the fit's one band holds exactly the ≤ 4 spells
+  it("gives the ≤ 4 construction target on the fit's own completed spells", () => {
+    // every spell is ≤ 4 stories, so the fit's one band holds exactly the ≤ 4 spells; the fit's
+    // headline median is Kaplan-Meier (first length at 0.5 or less), so the target is held to
+    // the fit's completed-only median over the same spells
     expect(fit.upTo).toEqual([999]);
     const c4 = t.construction.find((b) => b.upTo === 4)!;
     expect(c4.n).toBe(80);
-    expect(c4.stat).toBeCloseTo(fit.steps[0].value.constructionMonths[0], 3);
+    const entry = heightTimeDiagnostics(fit)!.merged.find((b) => b.stage === 'construction')!;
+    expect(entry.completed).toBe(80);
+    expect(entry.unfinished).toBe(0);
+    expect(c4.stat).toBeCloseTo(entry.completedMedianMonths!, 2);
     // the latest-ten-years selection the calibration writes differs: only the later 40
     const none = {
       index: new Map(),
@@ -456,4 +537,273 @@ describe('main', () => {
       `record-check: asOf differs: targets ${t} 20000, histories ${h} 20001 (not one build)`
     );
   });
+});
+
+describe('openWorlds', () => {
+  it(
+    "with no world setting runs every document on the dataset's own input",
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      const ids = fundingPresets(w.cal)
+        .filter((p) => p.available)
+        .map((p) => p.id);
+      expect(ids.length).toBeGreaterThan(0);
+      const doc = docFor(ids.slice(0, 1), w.cal, w.asOf);
+      expect(doc.kinds.money.length).toBeGreaterThan(0);
+      const created = vi.spyOn(w.ds.core, 'createWorld');
+      for (const d of [DEFAULT_POLICY4, doc]) {
+        w.run(d, { months: 24 });
+        expect(compiled.inputs.at(-1)).toBe(w.ds.loaded.fzp);
+        expect(created.mock.calls.at(-1)?.[0]).toBe(w.ds.statics);
+      }
+      expect(applyOutlook(w.ds.loaded.fzp, undefined)).toBe(w.ds.loaded.fzp);
+    },
+    RUN_MS
+  );
+});
+
+describe('main funding lines', () => {
+  it(
+    'appends the funding lines before the exit code',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-'));
+      temps.push(dir);
+      const file = join(dir, 'record-targets.json');
+      writeFileSync(file, JSON.stringify(targets()));
+      const histories = join(dir, 'project-histories.json');
+      writeFileSync(
+        histories,
+        JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] })
+      );
+      const miss: CheckLine = {
+        check: 'funding stub miss',
+        status: 'miss',
+        sim: 1,
+        simN: 1,
+        target: 2,
+        tol: 0.1,
+        n: 1
+      };
+      funding.lines = [miss];
+      const out: string[] = [];
+      const code = await main([FIXTURE, '--targets', file, '--histories', histories, '--json'], {
+        out: (l) => out.push(l),
+        err: () => {}
+      });
+      const json = JSON.parse(out.join('\n'));
+      expect(json.lines.at(-1)).toMatchObject({ check: 'funding stub miss', status: 'miss' });
+      expect(code).toBe(1);
+    },
+    RUN_MS
+  );
+
+  it(
+    'hands the funding lines the run with its month rows',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-'));
+      temps.push(dir);
+      const file = join(dir, 'record-targets.json');
+      writeFileSync(file, JSON.stringify(targets()));
+      const histories = join(dir, 'project-histories.json');
+      writeFileSync(
+        histories,
+        JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] })
+      );
+      await main([FIXTURE, '--targets', file, '--histories', histories, '--json'], {
+        out: () => {},
+        err: () => {}
+      });
+      const run = funding.runs[0] as { rows: unknown[]; months: unknown[] };
+      expect(run.rows.length).toBeGreaterThan(0);
+      expect(run.months.length).toBeGreaterThan(0);
+    },
+    RUN_MS
+  );
+});
+
+// --- the world builders' options (effect audit, §sec-design-runs) ---
+
+/** Enough for one fill of the fixture's window; a test timeout, not a wait. */
+const FILL_HOOK_MS = 600_000;
+
+/**
+ * A `node:http` server on 127.0.0.1:0 serving `dir` under `/data/<version>/`; a path in `missing`
+ * (relative to `dir`) answers 404.
+ */
+async function serveDataset(
+  dir: string,
+  version: string,
+  missing: ReadonlySet<string> = new Set()
+): Promise<{ origin: string; close(): Promise<void> }> {
+  const prefix = `/data/${version}/`;
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    const rel = path.startsWith(prefix) ? path.slice(prefix.length) : null;
+    if (rel === null || missing.has(rel)) {
+      res.writeHead(404).end();
+      return;
+    }
+    readFile(join(dir, rel)).then(
+      (b) => res.writeHead(200).end(b),
+      () => res.writeHead(404).end()
+    );
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address() as AddressInfo;
+  return {
+    origin: `http://127.0.0.1:${port}`,
+    close: () => new Promise<void>((done) => server.close(() => done()))
+  };
+}
+
+describe('the world builders with no option', () => {
+  it(
+    'add no money key, run the plan base, and read a string as a directory',
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      const r = w.run(DEFAULT_POLICY4, { series: true });
+      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'world']);
+      expect(r.rows.length).toBeGreaterThan(0);
+      expect(w.run(DEFAULT_POLICY4, { series: true, base: 'plan' }).rows).toEqual(r.rows);
+      expect(w.run(DEFAULT_POLICY4, { series: true, money: true }).rows).toEqual(r.rows);
+      const d = await openWorlds({ dir: FIXTURE });
+      expect(d.datasetVersion).toBe(w.datasetVersion);
+      expect(d.asOf).toBe(w.asOf);
+      expect(d.run(DEFAULT_POLICY4, { series: true }).rows).toEqual(r.rows);
+    },
+    FILL_HOOK_MS
+  );
+});
+
+describe("the world builders' money and base", () => {
+  let worlds: Worlds;
+  let engine: Engine;
+  beforeAll(async () => {
+    worlds = await openWorlds(FIXTURE);
+    engine = await openEngine({ dir: FIXTURE });
+  }, FILL_HOOK_MS);
+  afterAll(() => engine?.close());
+
+  it(
+    "gives the funded, affordable and waiting homes the host's view gives",
+    async () => {
+      const moneyKey = CATALOGUE.find((e) => e.kind === 'money')!.key;
+      let funded = 0;
+      for (const doc of [DEFAULT_POLICY4, catalogueDoc(worlds.cal, [moneyKey])]) {
+        const r = worlds.run(doc, { series: true, money: true });
+        const view = await engine.view(doc);
+        const money = r.money!;
+        for (const s of [money.funded, money.affordable, money.waiting]) {
+          expect(s).toHaveLength(r.rows.length);
+        }
+        expect(money.funded).toEqual(view.money!.fundedHomes);
+        expect(money.affordable).toEqual(view.tiers!.map((t) => t.veryLow + t.low + t.moderate));
+        expect(money.waiting).toEqual(view.waitingMoney);
+        funded += Math.max(...money.funded);
+      }
+      // Not vacuous: the fixture funds homes.
+      expect(funded).toBeGreaterThan(0);
+    },
+    FILL_HOOK_MS
+  );
+
+  it(
+    "gives the plan's effect over the pre-plan base the host's view gives",
+    async () => {
+      const plan = worlds.run(DEFAULT_POLICY4, { series: true });
+      const pre = worlds.run(DEFAULT_POLICY4, { series: true, base: 'preFzp' });
+      const view = await engine.view(DEFAULT_POLICY4);
+      expect(pre.rows).toHaveLength(plan.rows.length);
+      const effect = plan.rows.map((x, i) => x.completedNetNew - pre.rows[i].completedNetNew);
+      expect(effect).toEqual(view.planEffect.map((p) => p.completedNetNew));
+      // Not vacuous: the plan moves homes.
+      expect(effect.some((x) => x !== 0)).toBe(true);
+    },
+    FILL_HOOK_MS
+  );
+});
+
+describe('the world builders on a published source', () => {
+  it(
+    'give the rows the directory gives, brush files included',
+    async () => {
+      const transit = catalogueDoc((await openWorlds(FIXTURE)).cal, ['transit-rail']);
+      const dir = await openWorlds(FIXTURE);
+      const server = await serveDataset(FIXTURE, 'fixture-0');
+      try {
+        const pub = await openWorlds({ version: 'fixture-0', origin: server.origin });
+        expect(pub.datasetVersion).toBe('fixture-0');
+        expect(pub.asOf).toBe(dir.asOf);
+        for (const doc of [DEFAULT_POLICY4, transit]) {
+          expect(pub.run(doc, { series: true }).rows).toEqual(dir.run(doc, { series: true }).rows);
+        }
+        // Not vacuous: the transit policy resolves lots that change the homes.
+        expect(dir.run(transit, { series: true }).rows).not.toEqual(
+          dir.run(DEFAULT_POLICY4, { series: true }).rows
+        );
+      } finally {
+        await server.close();
+      }
+    },
+    FILL_HOOK_MS
+  );
+
+  it(
+    'warns as a directory without the file does when a brush file answers 404',
+    async () => {
+      const tmp = mkdtempSync(join(tmpdir(), 'record-check-pub-'));
+      temps.push(tmp);
+      cpSync(FIXTURE, tmp, { recursive: true });
+      rmSync(join(tmp, 'transit.json'));
+      const dirWarns: string[] = [];
+      const dir = await openWorlds({ dir: tmp }, { warn: (m) => dirWarns.push(m) });
+      const transit = catalogueDoc(dir.cal, ['transit-rail']);
+      const dirRows = dir.run(transit, { series: true }).rows;
+      const server = await serveDataset(FIXTURE, 'fixture-0', new Set(['transit.json']));
+      try {
+        const pubWarns: string[] = [];
+        const pub = await openWorlds(
+          { version: 'fixture-0', origin: server.origin },
+          { warn: (m) => pubWarns.push(m) }
+        );
+        const rows = pub.run(transit, { series: true }).rows;
+        expect(pubWarns).toEqual(dirWarns);
+        expect(pubWarns.some((m) => m.startsWith('brush '))).toBe(true);
+        expect(rows).toEqual(dirRows);
+        // No lot: the policy runs as current law.
+        expect(rows).toEqual(pub.run(DEFAULT_POLICY4, { series: true }).rows);
+      } finally {
+        await server.close();
+      }
+    },
+    FILL_HOOK_MS
+  );
+
+  it('rejects a version no server answers for', async () => {
+    await expect(
+      openWorlds({ version: 'fixture-0', origin: 'http://127.0.0.1:9' })
+    ).rejects.toThrow(/^no dataset fixture-0 at /);
+  });
+});
+
+describe("the world builders' money without finance", () => {
+  it(
+    'reads zeros for a dataset without finance and lets any other error through',
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      moneySeam.noFinance = true;
+      const r = w.run(DEFAULT_POLICY4, { series: true, money: true });
+      const zeros = r.rows.map(() => 0);
+      expect(r.money).toEqual({ funded: zeros, affordable: zeros, waiting: zeros });
+      moneySeam.noFinance = false;
+      moneySeam.tiersError = new Error('a tiers bug');
+      expect(() => w.run(DEFAULT_POLICY4, { series: true, money: true })).toThrow('a tiers bug');
+      // The no-finance message from a series of a dataset with finance is a bug too.
+      moneySeam.tiersError = new Error('world-score: no tiers without finance');
+      expect(() => w.run(DEFAULT_POLICY4, { series: true, money: true })).toThrow(
+        'world-score: no tiers without finance'
+      );
+    },
+    FILL_HOOK_MS
+  );
 });

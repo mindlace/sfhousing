@@ -24,6 +24,7 @@
     closedPools,
     displacementLine,
     fundedLine,
+    lapsedLine,
     limitLines,
     lostGrantsLine,
     moneyAt,
@@ -61,6 +62,7 @@
   const owed = $derived(money ? owedLines(money, i) : []);
   const limits = $derived(money ? limitLines(money.limits) : []);
   const city = $derived(m ? cityLine(m) : null);
+  const lapsed = $derived(m ? lapsedLine(m) : null);
   const closed = $derived(money ? closedPools(money, at) : []);
 
   const tiers = $derived(score.tiers ?? null);
@@ -121,6 +123,9 @@
           {/each}
         </tbody>
       </table>
+      {#if lapsed}
+        <p class="tabular-nums" data-testid="fzp-money-lapsed">{lapsed}</p>
+      {/if}
       {#if lostLine}
         <div data-testid="fzp-money-lost">
           <p>{lostLine}</p>

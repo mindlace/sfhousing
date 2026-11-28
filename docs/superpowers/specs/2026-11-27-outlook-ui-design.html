@@ -248,7 +248,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
-      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself. The engine's bundle-price memo keys an affordable application by <code>p.costMultiple</code>, so a price taken at one cost step is never reused at a step whose multiple differs. The funding line's groups of waiting applications likewise group an affordable application by <code>p.costMultiple</code>, so every member of a group is priced alike.</li>
       <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
@@ -266,7 +266,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
         <li>Each <code>what</code> is 1 to 24 lower-case letters and hyphens, each <code>to</code> is in K2's range for its kind, and each <code>from</code> is a whole day from 2000-01-01 to 2100-01-01.</li>
         <li>The strict parse, the lenient load and the open of a document read <code>world</code> through it. A bad one fails as a bad field under <code>/world</code>.</li>
         <li>The server loads a stored policy through the same lenient load, so no server file changes.</li>
-        <li>Serialising writes <code>world</code> after <code>title</code> and before <code>policy</code>, and leaves it out when absent.</li>
+        <li>Serialising writes <code>world</code> in the envelope's canonical order, the sorted key order <code>canonicalJson</code> gives, so equal documents give equal text; it leaves <code>world</code> out when absent.</li>
         <li>A document made before this unit has no <code>world</code> and stays valid, on the page and on the server.</li>
         <li>Publishing sends the document's <code>world</code> as it is. A published policy opens on the outlook it was published with.</li>
         <li>The size limit counts <code>world</code>.</li>
@@ -278,7 +278,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <ul>
         <li>Opening a document reconciles its setting against the dataset: a named id the dataset lacks becomes absent; a custom change whose <code>what</code> the dataset lacks is dropped; a custom day is snapped to the first day of its model month and one at or before the dataset date is dropped.</li>
         <li>A custom setting left with no change becomes absent.</li>
-        <li>Each thing dropped is named in <code>dropped</code>, and the page shows one notice: "Outlook reset: …".</li>
+        <li>Each thing dropped is named in <code>dropped</code>, and the page shows one notice: "Outlook reset: …". It is one of the open's notices, with the id <code>'outlook-reset'</code>, in the same live region as the others.</li>
         <li>A setting already clean comes back as the same object.</li>
       </ul>
     </section>
@@ -299,6 +299,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <ul>
         <li>The timeline shows one fixed row above the three kinds: label "Outlook", the world colour, a bar over the whole window whose text is the outlook's label.</li>
         <li>A small mark sits on the bar at each change day. Marks are decoration: the details carry the same facts as text.</li>
+        <li>The row renders through <code>FixedRow.svelte</code>, which takes an optional <code>marks</code> list of days; a fixed row given none renders as it does. The Outlook row's bar, the one target that opens its details, is at least 24 pixels in each dimension.</li>
         <li>The row cannot be moved, switched or removed. Selecting it opens its details in the Inspector, like any fixed row.</li>
         <li>It shows on the simulation in every state after the opening, and on a published policy's page.</li>
         <li>Below the width where the timeline's label column collapses, it behaves as the other fixed rows do.</li>
@@ -337,7 +338,13 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <ul>
         <li>About gains a section "Costs and values over time", under the assumptions: what the four parts are and their shares, that the forecast runs on one outlook, the named outlooks in a short table, and that no source gives a size for labour.</li>
         <li>It states the limit in one sentence: home values are an input and do not respond to what gets built.</li>
-        <li>New sources are added to the attribution list: the Controller's Family Zoning Plan report, and the study the tariff size comes from.</li>
+        <li>New sources are added to the attribution list, each with the label and URL the outlooks file cites for it:
+          <ul>
+            <li>"SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29", at <code>https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf</code>, the source <code>pipeline/enrichment/market.json</code> already cites;</li>
+            <li>"Cushman &amp; Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)", at <code>https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs</code>, the study the tariff size comes from.</li>
+          </ul>
+        </li>
+        <li>A source already in the list under the same URL is not added twice.</li>
         <li>The section's text follows the terse-copy rule and the link rule of the existing About pages.</li>
       </ul>
     </section>
@@ -348,8 +355,9 @@ lots: Record&lt;string, ParcelId[]&gt;;
     <ul>
       <li><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code> and their specs.</li>
       <li><code>src/lib/timeline/sim-doc4.ts</code>.</li>
+      <li><code>src/lib/timeline/session4.ts</code>: the open reconciles <code>world</code>, and <code>reportNotices</code> builds the "Outlook reset: …" notice under the id <code>'outlook-reset'</code>, among the open's other notices.</li>
       <li><code>src/lib/timeline/session.svelte.ts</code>, <code>src/lib/sim-page/policy-store.svelte.ts</code>, <code>SimPage.svelte</code> (the store and the two messages).</li>
-      <li><code>src/lib/timeline/Timeline.svelte</code>, <code>TimelineMode.svelte</code> (its client adapter passes <code>world</code>), <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
+      <li><code>src/lib/timeline/Timeline.svelte</code>, <code>TimelineMode.svelte</code> (its client adapter passes <code>world</code>), <code>FixedRow.svelte</code> (the optional <code>marks</code>), <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
       <li><code>src/lib/about/</code> (the new section and its copy), <code>src/lib/attribution.ts</code>.</li>
     </ul>
   </section>
@@ -381,7 +389,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>

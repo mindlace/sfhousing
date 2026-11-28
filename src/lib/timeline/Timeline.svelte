@@ -20,6 +20,7 @@
   import type { ChartLens } from './chart-lens';
   import { kindOpen } from './add';
   import FixedRow from './FixedRow.svelte';
+  import { outlookMarks, type OutlookView } from './outlook-view';
   import KindRow from './KindRow.svelte';
   import Lane from './Lane.svelte';
   import type { Policy, PolicyKind, SimPolicy4 } from './policy4';
@@ -30,6 +31,9 @@
     KIND_LABEL,
     MARKET_LABEL,
     isFixedRef,
+    isOutlookRef,
+    OUTLOOK_LABEL,
+    outlookRef,
     marketRef,
     marketText,
     MARKET_ID
@@ -78,6 +82,8 @@
     limits?: Limits;
     /** The pane a policy row's New and Edit open, while it is shown (PolicyRow). */
     paneId?: string;
+    /** What the Outlook row shows: the outlook in play. */
+    outlook: OutlookView;
   }
 
   let {
@@ -102,7 +108,8 @@
     pinHeight = $bindable(0),
     pinned = true,
     limits = OPEN_LIMITS,
-    paneId = undefined
+    paneId = undefined,
+    outlook
   }: Props = $props();
 
   const lockedIn = (kind: PolicyKind) => (p: Policy) => !within(kind, p, limits);
@@ -113,6 +120,7 @@
   const kinds = $derived<PolicyKind[]>(
     hasMoney(calibration) ? ['zoning', 'permitting', 'money'] : ['zoning', 'permitting']
   );
+  const outlookSelected = $derived(isOutlookRef(selected));
   const marketSelected = $derived(
     selected !== null && isFixedRef(selected) && selected.id === MARKET_ID
   );
@@ -279,6 +287,21 @@
   <!-- The rows' scroll box while pinned (else it grows with them); its one child is the grid. -->
   <div bind:this={rowsEl} class="rows" data-testid="tl-rows" inert={sheeting}>
     <div class="rows-grid grid">
+      <div class="contents" data-testid="tl-outlook">
+        <FixedRow
+          label={OUTLOOK_LABEL}
+          text={outlook.label}
+          color="world"
+          spanRef={outlookRef()}
+          selected={outlookSelected}
+          {onselect}
+          child={false}
+          marks={outlookMarks(outlook)}
+          {asOf}
+          {windowEnd}
+        />
+      </div>
+
       {#each kinds as kind (kind)}
         <KindRow
           {kind}

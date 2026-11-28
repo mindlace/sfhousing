@@ -118,7 +118,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
-      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself. The engine's bundle-price memo keys an affordable application by <code>p.costMultiple</code>, so a price taken at one cost step is never reused at a step whose multiple differs. The funding line's groups of waiting applications likewise group an affordable application by <code>p.costMultiple</code>, so every member of a group is priced alike.</li>
       <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
@@ -449,7 +449,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <h3>Parking and affordable homes</h3>
       <ul>
         <li>Parking's prototypes are kept per view and cost step, and a frame's parking shift prices at the frame's own cost step.</li>
-        <li>An affordable home's cost and uncovered cost follow <code>costMultiple</code> on the prototype its line row is priced as. That formula, and the funded-size cache keyed by the choice context, are in place from <code>contracts</code>; this unit checks both end to end with a later step.</li>
+        <li>An affordable home's cost and uncovered cost follow <code>costMultiple</code> on the prototype its line row is priced as. That formula, the funded-size cache keyed by the choice context, and the bundle-price memo keyed for an affordable application by its prototype's multiple, are in place from <code>contracts</code>; this unit checks both end to end with a later step.</li>
         <li>A funded size is priced at the cost step its size was drawn at, as today.</li>
       </ul>
     </section>
@@ -458,7 +458,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <h3>Scripts</h3>
       <ul>
         <li>The engine runner takes an optional world setting and passes it with <code>openTimeline</code>.</li>
-        <li><code>scripts/reach-check.ts</code> and <code>scripts/cap-measure.ts</code> take <code>--outlook &lt;id&gt;</code>, a named outlook's id, and print the outlook they ran on their first line.</li>
+        <li><code>scripts/reach-check.ts</code> and <code>scripts/cap-measure.ts</code> take <code>--outlook &lt;id&gt;</code>, a named outlook's id, and print the outlook they ran on their first line, right after the dataset version: <code>Dataset &lt;version&gt;, outlook &lt;id&gt;</code>, then whatever that line already holds. No other line of their output moves.</li>
         <li>An id the dataset lacks is a usage error: exit 2 with the ids it has.</li>
       </ul>
     </section>
@@ -478,6 +478,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <ul>
       <li><code>src/lib/sim/world/input/outlook.ts</code> and its spec.</li>
       <li><code>src/lib/sim/world/input/build.ts</code> (<code>columns</code>, built on demand) and <code>src/lib/sim/world/cars/parking.ts</code>.</li>
+      <li>In <code>src/lib/sim/world/funding/shadow.spec.ts</code>, the one assertion that reads <code>byStep</code>, and nothing else in that file.</li>
       <li><code>src/lib/sim/world/runner/runner.ts</code>, <code>runner/dataset.ts</code>, <code>src/lib/sim/world/host.ts</code>.</li>
       <li><code>src/lib/sim/world/policy/compile.ts</code> (the columns call only).</li>
       <li><code>scripts/lib/engine-runner.ts</code>, <code>scripts/reach-check.ts</code>, <code>scripts/cap-measure.ts</code>.</li>
@@ -495,10 +496,10 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>The worker: a changed <code>world</code> is answered by one <code>compiled</code> and one <code>refill</code> from 0; an unchanged one is not; a bad one is <code>bad-request</code> and the previous timelines keep filling; a <code>setPolicy</code> with no <code>world</code> after a named one returns both worlds to the default outlook.</li>
       <li>Columns: an input with five steps builds one step's columns before any frame is read, and the fifth only when a frame in its span is assembled.</li>
       <li>Parking at a later step differs from parking at the first when that step's costs differ.</li>
-      <li>An affordable line row drawn at a step with every cost doubled is priced at twice the affordable average, less the unchanged amount it carries.</li>
+      <li>An affordable line row drawn at a step with every cost doubled is priced at twice the affordable average, less the unchanged amount it carries, after an affordable row at the first step has been priced in the same run.</li>
       <li>Two outlooks on one dataset, run one after the other in one worker, give each the results it gives alone.</li>
       <li>The reach check with <code>--outlook today-holds</code> prints that outlook and exits as it does without the flag on a dataset whose default it is; an unknown id exits 2.</li>
-      <li>Every existing test passes unchanged.</li>
+      <li>Every existing test passes unchanged, but for the assertions that read <code>Precompute.byStep</code>: in <code>input/build.spec.ts</code> and the one at <code>funding/shadow.spec.ts</code> that counts a view's cost steps. Each reads the same values through <code>columns(k)</code>, or counts the steps by <code>pre.choice.from</code>, and asserts what it asserted. The tests of <code>reach-check.ts</code> and <code>cap-measure.ts</code> that pin the first line expect it with the outlook added; every other line they pin is unchanged.</li>
     </ul>
   </section>
 
@@ -512,7 +513,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>

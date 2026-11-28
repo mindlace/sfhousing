@@ -221,7 +221,7 @@ policy: SimPolicy4;
         <tbody>
           <tr><th scope="row"><code>today-holds</code></th><td>Today's costs hold</td><td>One residual change to 1 in month 1.</td><td>Tier 4, labelled "2026 costs, values and market held".</td></tr>
           <tr><th scope="row"><code>controller-low</code></th><td>Controller, low growth</td><td>Value rises 1.8% a year.</td><td>The Controller's Family Zoning Plan report, slides 15 and 16.</td></tr>
-          <tr><th scope="row"><code>controller-high</code></th><td>Controller, high growth</td><td>Value follows the report's high-growth chart to 2045.</td><td>The same report, slides 12, 15 and 16, at tier 3.</td></tr>
+          <tr><th scope="row"><code>controller-high</code></th><td>Controller, high growth</td><td>Value follows the report's high-growth chart to the line's last point, 2043.</td><td>The same report, slides 12, 15 and 16, at tier 3.</td></tr>
           <tr><th scope="row"><code>tariffs-end</code></th><td>Tariffs end</td><td><code>controller-low</code>'s value changes, and <code>materials</code> to 1 ÷ 1.06 from January 2028.</td><td>The industry study of April 2026 rates, at tier 3, for the size.</td></tr>
         </tbody>
       </table>
@@ -230,11 +230,14 @@ policy: SimPolicy4;
         <li>A yearly rate becomes changes by K2's rule: the first on month 25's first day, then every 48 model months, each at the path's value 24 months after its own day. Over the 480-month window that is ten changes, on the first days of months 25, 73 and so on to 457.</li>
         <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after it.</li>
         <li><code>tariffs-end</code>'s date provenance is tier 4 and reads "owner's assumption: tariffs end in 2027 or 2028, read as January 2028".</li>
-        <li>A value change dated to 2045 or earlier takes the report as its <code>size</code>, at tier 3.</li>
-        <li>A later one is tier 3 too, and its label says the rate is continued past the report's 2045.</li>
-        <li><code>controller-high</code>: the high-growth line's index value at each year from 2025 to 2045 is measured on the chart of slide 15, by its pixel height against the chart's axis, to one decimal, as the cost index in <code>market.json</code> was read. The values and the method are written into the file.</li>
-        <li>The values are accepted only if they show growth above 10% a year from 2026 to 2030, as the slide's text says. Otherwise the outlook is left out and the report says so.</li>
-        <li>Past 2045 <code>controller-high</code> continues at the rate of its chart's last five years, at tier 3 with the same label.</li>
+        <li>A value change's size is the path's value on its read day, 24 months after its own day. A change whose read day is in 2045 or earlier takes the report as its <code>size</code>, at tier 3.</li>
+        <li>One whose read day is after 2045 is tier 3 too, and its label says the rate is continued past the report's 2045, whatever the change's own day.</li>
+        <li><code>controller-high</code>: the high-growth line's index value at each year the line shows, from 2025, its first point, to its last point, is measured on the chart of slide 15, by its height against the chart's axis, to one decimal, as the cost index in <code>market.json</code> was read. The line ends at 2043, short of the axis's 2045. The values, the last year the line shows and the method are written into the file.</li>
+        <li>The values are accepted only if they show growth above 10% a year from 2025 to 2030, the chart's first point to the slide text's "to 2030". Otherwise the outlook is left out and the report says so.</li>
+        <li>After the line's last point <code>controller-high</code> continues at the rate of the line's last five measured years, at tier 3, and a change whose read day is after that point is labelled as continued past the chart.</li>
+        <li>A change whose multiple on the path would exceed 4, K2's limit, is written at 4, and its size label says the path was held at that limit.</li>
+        <li>The Controller report's cite is the label, URL and retrieved day of <code>pipeline/enrichment/market.json</code>'s <code>source</code>. The tariff study's cite is "Cushman &amp; Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)", <code>https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs</code>, retrieved 2026-11-27. The About page credits both under the same label and URL.</li>
+        <li>Each yearly chart value stands on 1 July of its year. Between two such days the path grows at a constant rate, so its log is linear in days; after 1 July of the line's last year it continues at the line's last five years' rate. A change's multiple is the path's value on its read day over its value on the dataset date, both taken by this rule.</li>
         <li><code>tariffs-end</code> has eleven distinct days. Its <code>line</code> says that it moves materials only, because no source gives a size for labour.</li>
         <li>The live build's default is <code>controller-low</code>. The fixture build writes the same outlooks with <code>today-holds</code> as the default, so the fixture's forecasts stay as they are.</li>
         <li>Each outlook's <code>line</code> is one plain sentence of at most 120 characters.</li>
@@ -244,8 +247,12 @@ policy: SimPolicy4;
     <section id="sec-design-report">
       <h3>The report and the invariant</h3>
       <ul>
-        <li><code>costPartsReport</code> and <code>outlooksReport</code> give the calibration report a section "Cost parts and outlooks": the shares per prototype, each outlook's changes with both sources, and the list of what has no source (a labour size, a tariff end date, a split by building type, financing as a line).</li>
+        <li>The calibration report has two sections for this unit, "Cost parts" and "Outlooks". <code>report.ts</code> writes their headings; each hook returns only the lines under its own heading.</li>
+        <li><code>costPartsReport</code> gives the shares per prototype, prototype E's correction, and the further parts looked for with why each has no part of its own.</li>
+        <li><code>outlooksReport</code> gives each outlook's changes with both sources, and the list of what has no source (a labour size, a tariff end date, a split by building type, financing as a line). On the neutral set, the one <code>buildOutlooks(undefined, …)</code> returns (only <code>today-holds</code>, its default), it returns no line, so a calibration built without <code>outlooks.json</code> has no "Outlooks" section.</li>
         <li><code>costPartsProblems</code> and <code>outlooksProblems</code> check K1's and K2's rules on the written calibration, and that the live default is <code>controller-low</code>.</li>
+        <li>On a live build the neutral reading, one part <code>soft-costs</code> with share 1, is a problem: a live build always reads <code>cost-parts.json</code>, so the neutral reading there means the file was not read. On any other build the neutral reading is accepted, and K1's rules on the four named parts apply only when the calibration holds more than one part.</li>
+        <li>Both problems hooks tell a live build by <code>out.profile</code>, the name of the profile the calibration ran with: <code>'live'</code> is a live build, <code>'fixture'</code> the fixture or the mini test build. This unit adds that field to <code>CalOutput</code> in <code>pipeline/lib/fzp-cal/calibrate.ts</code> and sets it from the profile <code>calibrate</code> receives, and changes nothing else in that file.</li>
       </ul>
     </section>
   </section>
@@ -256,6 +263,7 @@ policy: SimPolicy4;
       <li><code>pipeline/enrichment/cost-parts.json</code>, <code>cost-parts-schema.ts</code>, <code>outlooks.json</code>, <code>outlooks-schema.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/cost-parts.ts</code> and <code>outlooks.ts</code>, each with its fit, its report hook and its problems hook, and their tests.</li>
       <li>Prototype E in <code>src/lib/sim/finance/prototypes.ts</code>.</li>
+      <li>The <code>profile</code> field of <code>CalOutput</code> and its one assignment in <code>pipeline/lib/fzp-cal/calibrate.ts</code>.</li>
       <li>Generated: <code>fixture-0</code> and the goldens that hold prices or the calibration.</li>
     </ul>
   </section>
@@ -271,7 +279,8 @@ policy: SimPolicy4;
       <li><code>today-holds</code>: one residual change to 1 on month 1's first day.</li>
       <li>Every change day is a model month's first day after the dataset date; every named <code>size</code> for a part or the value is tier 3 or better; no named outlook changes <code>labour</code>.</li>
       <li>The live profile's default is <code>controller-low</code> and the fixture's is <code>today-holds</code>.</li>
-      <li>The problems hooks each return a sentence for a share row that sums to 0.99, for a thirteenth distinct day, and for a named labour change.</li>
+      <li>The problems hooks each return a sentence for a share row that sums to 0.99, for a thirteenth distinct day, and for a named labour change; <code>costPartsProblems</code> returns a sentence for the neutral reading on a live build and none for it on a fixture or test build.</li>
+        <li>The report hooks return lines with no heading.</li>
       <li><code>fitCostParts(undefined)</code> and <code>buildOutlooks(undefined, …)</code> give the neutral values.</li>
     </ul>
   </section>
@@ -286,7 +295,7 @@ policy: SimPolicy4;
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>

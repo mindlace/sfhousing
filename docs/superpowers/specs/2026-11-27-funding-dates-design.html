@@ -102,7 +102,7 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
-      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
+      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>. The lag counts calendar months: the day of month is kept, held to the month's last day. The add menu's earliest month is the calendar month holding that same day, so the span and the line never disagree.</li>
       <li>The game adds a money policy with its span starting in <code>presetStartMonth</code>. The money inside it is dated from that month by the existing rule.</li>
       <li>Adding a preset by hand on the page keeps the month the player chose.</li>
     </ul>
@@ -166,9 +166,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -211,13 +212,33 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>Why each source ends when it does</h3>
       <ul>
         <li>Each entry's <code>ends</code> states the basis of the source's bound: <code>date</code> with the law that sets the date, <code>total</code> with the record that gives what is left, or <code>none</code> with the measure or code section showing no sunset.</li>
+        <li>A source whose bound is a remaining balance, from a fund's balance record, has basis <code>total</code> citing that record, even where the law behind the fund sets no sunset: the bound says how much money is on record, not how long the law lasts. Future collections with no record of their size are not added. So the impact fees and the Housing Stability Fund keep their <code>remaining</code> bounds.</li>
         <li>For a source that ends, the unit checks the cite its bound carries in the funding data against the law and uses it when the law agrees.</li>
         <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
         <li>Where the law gives a different basis, date or remaining total from the bound in <code>pipeline/enrichment/funding.json</code>, the unit rewrites that source's <code>bound</code> to what the law says: its kind, its date or dollars, its method, its tier and the law's cite. The entry's <code>ends</code> carries the same cite.</li>
-        <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
+        <li>The law of a source is the law in force on the dataset date, which includes every measure the voters approved at an election held before that date, by the Department of Elections' result (certified, or the final count with its tier saying it was not yet certified). So the Housing Trust Fund's bound is its end as extended by Proposition C of November 2026, from the measure's text.</li>
+        <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects, and the Proposition C source of <a href="#sec-design-prop-c">the section below</a>. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
         <li>The report lists each corrected bound, before and after, with its cite.</li>
         <li><code>fundingDatesProblems</code> returns a sentence for a source of the live funding data with no entry, and for an entry whose <code>ends.basis</code> disagrees with the kind of bound the funding data gives that source.</li>
         <li>While the unit is building, a disagreement is a warning line of <code>fundingDatesReport</code>. The disagreement sentence of <code>fundingDatesProblems</code> lands with the corrections, so on the merged tree every entry agrees with its bound and a later disagreement fails the pipeline.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-prop-c">
+      <h3>Proposition C (2026) in current law</h3>
+      <ul>
+        <li>Proposition C both extends the Housing Trust Fund and raises its yearly allocation on a dated schedule. Approved before the dataset date, all of it is current law.</li>
+        <li>The extension is the Housing Trust Fund source's corrected bound, above.</li>
+        <li>The increase is one more City source in <code>pipeline/enrichment/funding.json</code>, <code>city-housing-trust-fund-2026</code>, kind <code>generalRevenue</code>, whose money is the measure's schedule: the stated amount on each stated date from 1 July 2028, then the stated yearly amount to the measure's last year, each figure from the measure's text or the Controller's statement on it, cited.</li>
+        <li>A City source may carry <code>schedule: { from: IsoDate; to: IsoDate; dollarsPerYear: number }[]</code>, runs in ascending order, each paid yearly on its <code>from</code>'s month and day through its <code>to</code>. A source with a schedule takes its inflows from it, and its <code>bound</code> is <code>ends</code> on the last run's <code>to</code>. <code>funding-schema.ts</code> validates it and <code>boundInflows</code>' caller compiles it.</li>
+        <li>A source with a schedule has <code>dollarsPerYear</code> equal to the largest yearly amount of its runs, the measure's full allocation. That amount is its weight in the City's split, and nothing else reads it.</li>
+        <li>The City's per-home part is split over every City source by weight: a source's grant share is <code>perHome.city</code> times its <code>dollarsPerYear</code> over the sum of every City source's <code>dollarsPerYear</code>, so the City shares still sum to <code>perHome.city</code>. The split only sets how the City tier's gap is shared among its pools (F1); while its runs pay less than its weight, the pool is short more often, and a short City pool is left out and the others pay. Its provenance is tier 2, an inference from the measure's amounts beside the City's FY2024-25 spending.</li>
+        <li><code>city.total</code> is the City's recorded FY2024-25 spending: the schema checks that it equals the sum of the sources without a schedule.</li>
+        <li>The calibration's implied homes a year (<code>baselineFunding.check</code>) is taken over the pools with a programme and money in their first year; a pool whose first money arrives later, as this source's does, is left out of it.</li>
+        <li>Its entry in <code>funding-dates.json</code> arrives on 1 July and ends on that date, citing the measure.</li>
+        <li>The <code>htf-2026</code> preset stays unavailable, and its reason reads "In current law (Proposition C, 2026)", so the measure is never counted twice. Its description says what the measure is and nothing about certification.</li>
+        <li>The pipeline's hand-kept mini fixture, <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>, carries a twin of <code>city-housing-trust-fund-2026</code> with a schedule, so the fixture keeps the live file's source ids and kinds.</li>
+        <li>If the record shows the measure failed or was not on the ballot, none of this section applies and the report says so.</li>
       </ul>
     </section>
 
@@ -234,16 +255,16 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
           <tr><th scope="row">Revolving fund</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
           <tr><th scope="row">Federal support</th><td>federal-year</td><td>0</td><td>The appropriation is the fiscal year's.</td></tr>
           <tr><th scope="row">State money doubled</th><td>state-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
-          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's own public bank plan if it gives one; else 36, tier 4, labelled invented.</td></tr>
+          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's public bank plan the preset's pool comes from, the Municipal Finance Corporation plan: its organizational phase after the City's approval, before the corporation lends, at that plan's tier. If that plan gives no such phase, 36, tier 4, labelled invented.</td></tr>
         </tbody>
       </table>
       <ul>
         <li><code>EARLIEST</code> in <code>src/lib/sim-page/funding-sources.ts</code> holds those six entries, each lag with its provenance.</li>
         <li>If the bond summary does not give the three sale dates, the housing bond's lag is 12, tier 4, labelled invented.</li>
         <li><code>ELECTION_DAYS</code> holds the scheduled statewide election days from the dataset year through 2040, read from the Elections Code sections that set them and cited. The unit reads the code; it does not compute a day from a rule of its own.</li>
-        <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it.</li>
+        <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it. Each <code>EARLIEST</code> entry whose <code>after</code> is not <code>now</code> folds this rule into its one <code>provenance</code>: the label names both the lag's source and the six-month rule's, and the tier is the worse of the two.</li>
         <li>Every preset with no entry, the free measures included, starts at once.</li>
-        <li><code>presetStartMonth</code> is in place from <code>contracts</code> and reads these two values.</li>
+        <li><code>presetStartMonth</code> reads these two values. It and the add menu's line take the event's day plus the lag in calendar months from one shared helper, so they name the same month on every dataset date.</li>
       </ul>
     </section>
 
@@ -253,7 +274,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>When a round offers a money policy, its span starts on the first day of <code>presetStartMonth</code> and has no end. The money inside it is dated from that day by the existing rule for a moved measure.</li>
         <li>A policy already in a saved game keeps the span it has.</li>
         <li>The reach check and every script that builds the catalogue's documents get the same start, because they build them with the game's own function.</li>
-        <li>On the page, adding a preset by hand starts it in the month the player is at, as today. The add menu shows each preset's earliest month as one short line, "Earliest: Jul 2028".</li>
+        <li>On the page, adding a preset by hand starts it in the month the player is at, as today. The add menu shows a dated preset's earliest month as one short line, "Earliest: Jul 2028": the calendar month holding the event's day plus the lag, when its money could first arrive. A preset that starts at once shows no line.</li>
+        <li><code>scripts/money-monotone.ts</code> keeps adding every preset from month 1: it compares money with money from a common start, and is not a catalogue document.</li>
         <li>In a game's rounds a fixed money policy's bar starts at its month; nothing else about its row changes.</li>
         <li>Zoning and permitting policies still start in month 1.</li>
       </ul>
@@ -269,10 +291,13 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Files</h2>
     <ul>
       <li>New: <code>pipeline/enrichment/funding-dates.json</code>. Its schema file exists from <code>contracts</code> with the types; this unit adds the validation.</li>
-      <li>The <code>bound</code> of each source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it, and nothing else in that file.</li>
+      <li>The <code>bound</code> of each source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it, and the <code>city-housing-trust-fund-2026</code> source; nothing else in that file.</li>
+      <li>The <code>schedule</code> field of a City source: its validation and the City total's sum over the sources without a schedule in <code>pipeline/enrichment/funding-schema.ts</code>, and its compile into inflows beside <code>boundInflows</code>' caller, the City weights over every City source and the implied check's pools in <code>pipeline/lib/fzp-cal/funding.ts</code>; the <code>htf-2026</code> preset's unavailable reason and description in <code>src/lib/sim-page/funding-presets.ts</code>; the twin of <code>city-housing-trust-fund-2026</code> in <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>. Both files are written first by <code>money-limited</code>, and this unit's lines go on top.</li>
       <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
       <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>) and its spec, where this unit's tests of start months go.</li>
+      <li>In <code>src/lib/sim-page/preset-start.spec.ts</code>, the one expectation that every preset starts in month 1: it holds for the presets with no <code>EARLIEST</code> entry, and its loop runs over those; nothing else in that file changes. The dated presets' months are asserted in <code>funding-sources</code>' spec.</li>
       <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>
+      <li><code>presetStartMonth</code> in <code>src/lib/sim-page/funding-presets.ts</code>, that function only, and the expectations of its spec that pin its months.</li>
       <li>Generated: <code>fixture-0</code> and the goldens.</li>
     </ul>
   </section>
@@ -285,6 +310,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>A corrected bound: the live funding data's bound for each corrected source matches its entry's <code>ends</code> and carries the law's cite; every other field of <code>funding.json</code> is byte-identical to before.</li>
       <li>With the file, a City source of the fixture first arrives on 2027-07-01 for a dataset date of 2026-11-27 and has no inflow before it; the City debt source has its opening inflow on the dataset date.</li>
       <li>With the shipped <code>EARLIEST</code> and election list and a dataset date of 2026-11-27: general revenue starts in the month holding 2027-07-01, federal support in the month holding 2027-10-01, and the housing bond in the month holding its election day plus its lag.</li>
+      <li>For every dataset date of a whole year, each preset's span starts in the model month holding the day whose calendar month the add menu's line names.</li>
+      <li>Proposition C: the Housing Trust Fund's bound ends on the measure's extended date; the new source pays the schedule's amounts on its dates and nothing outside them; a schedule out of order or overlapping fails the schema; the new source's grant share is <code>perHome.city</code> times its largest run over the sum of every City source's amount, the City shares sum to <code>perHome.city</code>, and the implied homes a year leaves its pool out; the <code>htf-2026</code> preset is unavailable with its reason.</li>
       <li>The game: a round's money policy has its span starting in that month and its money dated from it; a saved policy keeps its span; zoning and permitting start in month 1.</li>
       <li>The fixture: the game's fixture journeys still pass at their fixture amount, or the unit reports which need <code>closing</code>'s attention.</li>
     </ul>
@@ -300,7 +327,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>

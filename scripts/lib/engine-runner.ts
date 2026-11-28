@@ -19,6 +19,7 @@ import type {
   TimelineHostRequest,
   TimelineHostResponse
 } from '../../src/lib/sim/timeline-protocol';
+import { resolveOutlook } from '../../src/lib/sim/world/input/outlook';
 import { createTimelineHost } from '../../src/lib/sim/world/host';
 import type { TimelineView } from '../../src/lib/sim/world/score/types';
 import type { Day } from '../../src/lib/timelapse/time';
@@ -34,6 +35,7 @@ import {
 } from '../../src/lib/timeline/chunk-log';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../../src/lib/timeline/policy4';
 import { reconcilePolicy4 } from '../../src/lib/timeline/reconcile4';
+import type { WorldSetting } from '../../src/lib/timeline/world-setting';
 
 export type DataSource = { dir: string } | { version: string; origin: string };
 
@@ -41,6 +43,8 @@ export const DEFAULT_ORIGIN = 'https://sfhousing.mindlace.net';
 
 export interface Engine {
   datasetVersion: string;
+  /** The resolved outlook id the engine runs: the setting's, else the dataset's default. */
+  outlook: string;
   asOf: Day;
   cal: Calibration;
   /** Wall-clock milliseconds from `openTimeline` to the last month of the opening fill. */
@@ -216,6 +220,8 @@ export async function openEngine(
     createHost?: typeof createTimelineHost;
     /** 'on' (default): the dataset's car system, when it has one; 'off': none. */
     cars?: 'on' | 'off';
+    /** The world setting every message carries; absent runs the dataset's default outlook. */
+    world?: WorldSetting;
   } = {}
 ): Promise<Engine> {
   const warn = opts.warn ?? (() => {});
@@ -242,6 +248,15 @@ export async function openEngine(
     throw new Error(`host error: ${loaded.code}: ${loaded.message}`);
   }
   const { calibration: cal, asOf } = loaded.fzp;
+  let outlook: string;
+  try {
+    outlook = resolveOutlook(cal, asOf, opts.world).id;
+  } catch (e) {
+    timers.close();
+    throw e;
+  }
+  // The key is left out, not undefined, when no setting is given: an absent one is the default.
+  const worldKey = opts.world === undefined ? {} : { world: opts.world };
 
   let log: ChunkLog = EMPTY_LOG;
   let pending: Pending | null = null;
@@ -369,7 +384,15 @@ export async function openEngine(
     p!.refilled = true;
     const started = performance.now();
     if (
-      send({ type: 'openTimeline', rev, manifest, policy: empty, lots: {}, months: WINDOW_MONTHS })
+      send({
+        type: 'openTimeline',
+        rev,
+        manifest,
+        policy: empty,
+        lots: {},
+        months: WINDOW_MONTHS,
+        ...worldKey
+      })
     ) {
       send({ type: 'prefetch', bbox: allBbox(manifest) });
     }
@@ -402,7 +425,7 @@ export async function openEngine(
     }
     rev += 1;
     p!.rev = rev;
-    send({ type: 'setPolicy', rev, policy, lots });
+    send({ type: 'setPolicy', rev, policy, lots, ...worldKey });
     return filled;
   };
 
@@ -424,7 +447,7 @@ export async function openEngine(
     return run;
   };
 
-  return { datasetVersion: manifest.datasetVersion, asOf, cal, fillMs, view, close };
+  return { datasetVersion: manifest.datasetVersion, outlook, asOf, cal, fillMs, view, close };
 }
 
 /**
