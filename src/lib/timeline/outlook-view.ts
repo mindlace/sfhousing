@@ -2,10 +2,24 @@
 import { formatShortMonthYear } from '$lib/fzp/format';
 import type { Limits } from '$lib/game/limits';
 import { NEUTRAL_COST_PARTS, type OutlookChange } from '$lib/sim/choice/types';
+import { dayFromUtc, utcParts } from '$lib/fzp/time';
+import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
+import { monthFirstDay } from '$lib/sim/world/months';
+import { PolicyFormatError } from '$lib/sim-page/policy';
 import { log } from '$lib/timelapse/math';
 import type { Day } from '$lib/timelapse/time';
 import type { Calibration, Provenance } from '$lib/timelapse/types';
-import type { WorldSetting } from './world-setting';
+import {
+  PART_MULTIPLE,
+  RESIDUAL_MULTIPLE,
+  RESIDUAL_WHAT,
+  WORLD_MAX_CHANGES,
+  WORLD_MAX_DAYS,
+  parseWorldSetting,
+  worldWhats,
+  type CustomChange,
+  type WorldSetting
+} from './world-setting';
 
 export interface OutlookLine {
   what: string;
@@ -166,4 +180,145 @@ export function worldInPlay(
 
 export function outlookEditable(readonly: boolean, limits: Limits): boolean {
   return !readonly && limits.whole;
+}
+
+const byFrom = (a: CustomChange, b: CustomChange): number => a.from - b.from;
+
+/** The set's outlook shown for a world setting: the named one, else the default. */
+function shownOutlook(cal: Calibration, world: WorldSetting | undefined) {
+  const set = cal.outlooks;
+  if (!set) return undefined;
+  const wanted = world?.kind === 'named' ? world.outlook : set.default;
+  return (
+    set.outlooks.find((o) => o.id === wanted) ?? set.outlooks.find((o) => o.id === set.default)
+  );
+}
+
+/**
+ * Default: absent; another named id: it; CUSTOM_ID: the shown outlook's changes copied (a custom
+ * setting stays as it is).
+ */
+export function chooseOutlook(
+  cal: Calibration,
+  asOf: Day,
+  world: WorldSetting | undefined,
+  id: string
+): WorldSetting | undefined {
+  void asOf;
+  if (id === CUSTOM_ID) {
+    if (world?.kind === 'custom') return world;
+    const changes = (shownOutlook(cal, world)?.changes ?? [])
+      .map((c) => ({ what: c.what, from: c.from, to: c.to }))
+      .sort(byFrom);
+    return { kind: 'custom', changes };
+  }
+  return id === cal.outlooks?.default ? undefined : { kind: 'named', outlook: id };
+}
+
+export interface EditWhat {
+  what: string;
+  label: string;
+  min: number;
+  max: number;
+}
+
+/** What a custom change can set, in `worldWhats` order, with its percent bounds. */
+export function editWhats(cal: Calibration): EditWhat[] {
+  return worldWhats(cal).map((what) => ({
+    what,
+    label: whatLabel(cal, what),
+    min: what === RESIDUAL_WHAT ? 0 : Math.round((PART_MULTIPLE.min - 1) * 100),
+    max: what === RESIDUAL_WHAT ? 200 : Math.round((PART_MULTIPLE.max - 1) * 100)
+  }));
+}
+
+/** The percent shown: the change for a part or value, the share held for the residual. */
+export function percentOf(what: string, to: number): number {
+  return what === RESIDUAL_WHAT ? Math.round(to * 100) : Math.round((to - 1) * 100);
+}
+
+/** The multiple a typed percent means; null unless a whole number in bounds. */
+export function multipleOf(what: string, percent: string): number | null {
+  const text = percent.trim();
+  if (!/^-?\d+$/.test(text)) return null;
+  const p = Number(text);
+  const resid = what === RESIDUAL_WHAT;
+  const to = Math.round((resid ? p / 100 : 1 + p / 100) * 1e6) / 1e6;
+  const range = resid ? RESIDUAL_MULTIPLE : PART_MULTIPLE;
+  return to < range.min || to > range.max ? null : to;
+}
+
+/** 'YYYY-MM' of a day. */
+export function monthValueOf(day: Day): string {
+  const { y, m } = utcParts(day);
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+
+/**
+ * The first model month in 1..WINDOW_MONTHS starting in that calendar month, else the next one;
+ * null outside.
+ */
+export function fromOfMonth(asOf: Day, value: string): Day | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const start = dayFromUtc(Number(match[1]), Number(match[2]), 1);
+  const end = dayFromUtc(Number(match[1]), Number(match[2]) + 1, 1);
+  if (end <= monthFirstDay(asOf, 1)) return null;
+  for (let m = 1; m <= WINDOW_MONTHS; m++) {
+    const day = monthFirstDay(asOf, m);
+    if (day >= start) return day;
+  }
+  return null;
+}
+
+export const ERR_MONTH = 'Pick a month in the window';
+export const ERR_TWICE = 'Already changed that month';
+
+/** Stable-sorted by `from`, absent when empty, checked by parseWorldSetting. */
+export function customWorld(
+  changes: readonly CustomChange[]
+): { ok: true; world: WorldSetting | undefined } | { ok: false; message: string } {
+  if (changes.length === 0) return { ok: true, world: undefined };
+  const sorted = changes.map((c) => ({ ...c })).sort(byFrom);
+  const days = new Set(sorted.map((c) => c.from));
+  const keys = new Set(sorted.map((c) => `${c.what}|${c.from}`));
+  if (keys.size < sorted.length) return { ok: false, message: ERR_TWICE };
+  if (sorted.length > WORLD_MAX_CHANGES)
+    return { ok: false, message: `At most ${WORLD_MAX_CHANGES} changes` };
+  if (days.size > WORLD_MAX_DAYS) return { ok: false, message: `At most ${WORLD_MAX_DAYS} months` };
+  try {
+    return { ok: true, world: parseWorldSetting({ kind: 'custom', changes: sorted }, 'world') };
+  } catch (e) {
+    if (e instanceof PolicyFormatError) return { ok: false, message: e.message };
+    throw e;
+  }
+}
+
+/** The first what free on the last row's day, else materials a month later, at 1; null at the limits. */
+export function addCustomRow(
+  cal: Calibration,
+  asOf: Day,
+  changes: readonly CustomChange[]
+): CustomChange[] | null {
+  if (changes.length >= WORLD_MAX_CHANGES) return null;
+  const whats = worldWhats(cal);
+  const days = new Set(changes.map((c) => c.from));
+  const last = changes.reduce<CustomChange | null>(
+    (best, c) => (best === null || c.from >= best.from ? c : best),
+    null
+  );
+  if (last) {
+    const free = whats.find((w) => !changes.some((c) => c.from === last.from && c.what === w));
+    if (free) return [...changes, { what: free, from: last.from, to: 1 }];
+  }
+  if (days.size >= WORLD_MAX_DAYS) return null;
+  let from: Day | null;
+  if (last) {
+    const { y, m } = utcParts(last.from);
+    from = fromOfMonth(asOf, monthValueOf(dayFromUtc(y, m + 1, 1)));
+    if (from === null || from <= last.from) return null;
+  } else {
+    from = monthFirstDay(asOf, 1);
+  }
+  return [...changes, { what: whats[0], from, to: 1 }];
 }
