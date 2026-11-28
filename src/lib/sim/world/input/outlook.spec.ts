@@ -14,9 +14,17 @@ import { marketLevel, marketSteps, residualPath } from './market';
 import type { WorldSetting } from '$lib/timeline/world-setting';
 import { applyOutlook, outlookMarketSteps, resolveOutlook } from './outlook';
 import { capFrom, optionHomes } from '$lib/sim/choice/choose';
-import { costPerHome, uncoveredPerHome } from '$lib/sim/finance';
-import { sizedPrototype } from '../funding/line-price';
-import { miniInput } from '../test/mini';
+import { AFFORDABLE } from '$lib/sim/finance';
+import { miniFinance } from '../fixtures/mini-finance';
+import { joinLine, type Application } from '../funding/apply';
+import { KIND_AFFORDABLE, fundOf } from '../funding/columns';
+import { frameMoney } from '../funding/frame-money';
+import { linePrototype, rowPriceTag, sizedPrototype } from '../funding/line-price';
+import { createFundingSystem } from '../funding/system';
+import { fundedMini, oneMoneyTimeline } from '../funding/test/fixtures';
+import { lineKey } from '../rules/funding';
+import { staticsOf } from '../statics';
+import { withFunding } from '../world';
 import { buildSimInput, choiceCtxFor, precomputeOf } from './build';
 import type { SimInput } from './types';
 
@@ -333,26 +341,86 @@ describe('residualPath', () => {
 
 describe('an affordable home at a later cost step', () => {
   it('an affordable home priced at a step with every cost doubled', () => {
-    const plain = miniInput();
+    // Soft-costs carries share 1 in the mini's one-part calibration, so soft-costs at 2 from
+    // month 13 doubles every cost on cost step 1. The bundle adds an affordable loan of half the
+    // cost so the priced bundle shows the cost per home (lent) beside the uncovered cost (total).
+    const plain = fundedMini();
     const m = (k: number) => monthFirstDay(plain.asOf, k);
     const doubled = applyOutlook(plain, custom({ what: 'soft-costs', from: m(13), to: 2 }));
+    const base = miniFinance(plain.asOf);
+    const loan = {
+      ...base.programmes.find((g) => g.id === 'm-bank-loan')!,
+      id: 'aff-loan',
+      pool: 'm-city',
+      reach: 'affordable' as const,
+      instrument: { kind: 'loan' as const, costShare: 0.5, rate: 0.04, requiredReturn: null }
+    };
+    const fin = { ...base, programmes: [...base.programmes, loan] };
+    const t = oneMoneyTimeline(doubled, fin);
+    const statics = staticsOf(doubled);
     const pre = precomputeOf(doubled);
     const best = pre.columns(1).best;
-    const lot = best.findIndex((b) => b >= 0); // a gaining lot
-    expect(lot).toBeGreaterThanOrEqual(0);
-    const t = pre.choice.t;
-    const j = t.offset[lot] + best[lot];
+    const lots = Array.from(best)
+      .flatMap((b, lot) => (b >= 0 ? [lot] : []))
+      .slice(0, 2);
+    expect(lots).toHaveLength(2); // two gaining lots
+    const opts = pre.choice.t;
     const p = doubled.parcels;
-    const btype = t.type[j];
-    const stories = t.stories[j];
-    const homes = optionHomes(t, j, capFrom(p.fzpCap[lot]), p.existingUnits[lot]);
-    const ctx = choiceCtxFor(doubled);
-    const proto = sizedPrototype(ctx, btype, stories, homes, 1);
-    expect(proto.costMultiple).toBe(2);
-    expect(costPerHome('affordable', proto)).toBe(954_127 * 2);
-    expect(uncoveredPerHome('affordable', proto)).toBe(954_127 * 2 - 92_602);
-    expect(
-      sizedPrototype(choiceCtxFor(plain), btype, stories, homes, 0).costMultiple
-    ).toBeUndefined();
+    const row = (lot: number, cstep: number): Application => {
+      const j = opts.offset[lot] + best[lot];
+      const units = optionHomes(opts, j, capFrom(p.fzpCap[lot]), p.existingUnits[lot]);
+      const proto = sizedPrototype(
+        choiceCtxFor(doubled),
+        opts.type[j],
+        opts.stories[j],
+        units,
+        cstep
+      );
+      return {
+        lot,
+        kind: KIND_AFFORDABLE,
+        applied: m(13),
+        keyDay: m(13),
+        key: lineKey(m(13), statics.rank[lot], 'affordable'),
+        bundle: 'm-city-grant,federal-grant,aff-loan',
+        f: best[lot],
+        btype: opts.type[j],
+        cstep,
+        price: rowPriceTag('affordable', proto, ''),
+        units,
+        stories: opts.stories[j],
+        level: 1,
+        viewMonth: 13
+      };
+    };
+    const w = withFunding(createFundingSystem()).createWorld(statics, t, 7, { event() {} });
+    const { line } = fundOf(w);
+    joinLine(line, 13, [row(lots[0], 0), row(lots[1], 1)]);
+    const at = (lot: number) => Array.from(line.lot.subarray(0, line.n)).indexOf(lot);
+    const fm = frameMoney(t, t.frameAt(13));
+    // one run, one memo, one bundle: the first-step row is priced first, then the doubled one
+    const priced = (i: number) => {
+      const proto = linePrototype(t, line, i);
+      const r = fm.index.price('affordable', fm.bundleIds(line.bundle[i])!, proto);
+      const lent = r.items[fm.bundleIds(line.bundle[i])!.indexOf(fm.prog.get('aff-loan')!)].lent;
+      return {
+        tag: line.price[i],
+        multiple: proto.costMultiple,
+        cost: lent / 0.5,
+        uncovered: r.grantEquivalent
+      };
+    };
+    const { costPerHome: cost, ownPerHome: own } = AFFORDABLE.value;
+    const first = priced(at(lots[0]));
+    const later = priced(at(lots[1]));
+    // one bundle array for both, so the memo's by-array entry is the one a reused key would hit
+    expect(fm.bundleIds(line.bundle[at(lots[1])])).toBe(fm.bundleIds(line.bundle[at(lots[0])]));
+    expect([first, later].map((r) => r.tag)).toEqual(['1', '2']);
+    expect(first.multiple).toBeUndefined();
+    expect(first.cost).toBe(cost);
+    expect(first.uncovered).toBeCloseTo(cost - own, 6);
+    expect(later.multiple).toBe(2);
+    expect(later.cost).toBe(2 * cost);
+    expect(later.uncovered).toBeCloseTo(2 * cost - own, 6);
   });
 });

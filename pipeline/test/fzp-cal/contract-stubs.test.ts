@@ -36,7 +36,6 @@ const HOOKS: [string, (out: CalOutput) => string[]][] = [
   ['initiationReportExtra', initiationReportExtra],
   ['marketReportExtra', marketReportExtra],
   ['revisionReportExtra', revisionReportExtra],
-  ['bonusReport', bonusReport],
   ['fundingReportExtra', fundingReportExtra],
   ['fundingDatesReport', fundingDatesReport],
   ['initiationProblems', (out) => initiationProblems({ ...out, calibration: cal })],
@@ -66,6 +65,8 @@ describe('contract stubs', () => {
     expect(fundingDatesOf(undefined)).toEqual({});
   });
   it.each(HOOKS)('%s returns no line', (_, hook) => expect(hook(OUT)).toEqual([]));
+  it('bonusReport says no bonus model was written', () =>
+    expect(bonusReport(OUT)).toEqual(['No bonus model was written.']));
   it('heightTimeReportExtra on an output with no model prints only the unavailable and outside lines', () => {
     const lines = heightTimeReportExtra(OUT);
     expect(lines).toHaveLength(2);
