@@ -358,9 +358,13 @@ const STREET_TYPES: Readonly<Record<string, string>> = Object.fromEntries(
   ).flatMap((spellings) => spellings.map((s) => [s, spellings[0]]))
 );
 
-/** A site key: the street (name and type) and the street numbers it covers, inclusive. */
+/**
+ * A site key: the street name with its spaces removed, its street type (null for none) and the
+ * street numbers it covers, inclusive.
+ */
 interface SiteKey {
-  street: string;
+  name: string;
+  type: string | null;
   from: number;
   to: number;
 }
@@ -369,8 +373,9 @@ interface SiteKey {
  * Refile-links spec, In flight: the site key of an address. Upper-cased, with a trailing ZIP and
  * ', SAN FRANCISCO[, CA]' stripped; the street number, or a recorded range such as '2146 - 2148';
  * the street name up to its first street type (never the name's first word), the type mapped to
- * one spelling and any text after it, such as a unit number, dropped. Null for no address: blank,
- * no leading number, or street number 0.
+ * one spelling and any text after it, such as a unit number, dropped; the name's spaces removed
+ * (BAY SHORE is BAYSHORE). Null for no address: blank, no leading street number (a placeholder
+ * such as 'SITUS TO BE ASSIGNED'), or street number 0.
  *
  * A type spelling counts only in the type position: after at least one word of the street's name,
  * and the first such word, so the name's own first word ("AL SCOMA WAY", "PLAZA ST", "DR MAYA
@@ -396,20 +401,25 @@ function siteKey(address: string | null): SiteKey | null {
   const words = m[3].split(' ').filter((w) => w !== '');
   if (words.length === 0) return null;
   const typeAt = words.findIndex((w, i) => i > 0 && STREET_TYPES[w] !== undefined);
-  const street = typeAt === -1 ? words : [...words.slice(0, typeAt), STREET_TYPES[words[typeAt]]];
-  return { street: street.join(' '), from: Math.min(a, b), to: Math.max(a, b) };
+  const name = typeAt === -1 ? words : words.slice(0, typeAt);
+  const type = typeAt === -1 ? null : STREET_TYPES[words[typeAt]];
+  return { name: name.join(''), type, from: Math.min(a, b), to: Math.max(a, b) };
 }
 
+/** One address: the same name, overlapping numbers, and the same type unless one has none. */
 const sameSite = (x: SiteKey, y: SiteKey) =>
-  x.street === y.street && x.from <= y.to && y.from <= x.to;
+  x.name === y.name &&
+  (x.type === null || y.type === null || x.type === y.type) &&
+  x.from <= y.to &&
+  y.from <= x.to;
 
 /**
  * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits,
- * whatever their status, stand against its primary Planning record. A permit stands on another
- * site when none of its address rows is at the record's address by `siteKey` and one of its rows
- * is on a block-lot other than the record's (block-lots compared as recorded, no lineage).
- * `other` when some permit stands on another site; `same` when a permit was compared and none
- * does; `none` when the record has no address or no block-lot, or no permit has an address.
+ * whatever their status and whatever block they stand on, stand against its primary Planning
+ * record. A permit stands on another site when none of its address rows is at the record's
+ * address by `siteKey` and none of its rows is on the record's block-lot (compared as recorded, no
+ * lineage). `other` when some permit stands on another site; `same` when a permit was compared
+ * and none does; `none` when the record has no address or no block-lot, or no permit has one.
  */
 function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
   const planning = siteKey(proj.primary?.address ?? null);
@@ -424,8 +434,8 @@ function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
     if (keys.length === 0) continue;
     compared = true;
     const otherAddress = !keys.some((k) => sameSite(k, planning));
-    const otherLot = permit.rows.some((r) => r.blklot !== null && r.blklot !== lot);
-    if (otherAddress && otherLot) return 'other';
+    const onRecordLot = permit.rows.some((r) => r.blklot === lot);
+    if (otherAddress && !onRecordLot) return 'other';
   }
   return compared ? 'same' : 'none';
 }

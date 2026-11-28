@@ -1045,6 +1045,61 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
   });
 
+  it("a permit with a row on the record's block-lot stands on the record's site", () => {
+    const raw = siteRaw(['720', 'TEST', 'AVE']);
+    // A second address row of the same permit, on another lot at another address.
+    raw['datasf-permits-newcon'].push({
+      ...permitRow({
+        number: '202403010019',
+        lot: '009',
+        status: 'filed',
+        filed: '2024-03-01',
+        units: 241,
+        site: true,
+        primary: false,
+        street: ['730', 'TEST', 'AVE']
+      })
+    });
+    const r = run(raw);
+    // Precondition: one permit, rows on lots 008 (the record's) and 009, both at other numbers.
+    const rows = raw['datasf-permits-newcon'];
+    expect(rows.filter((x) => x.permit_number === '202403010019').map((x) => x.lot)).toEqual([
+      '008',
+      '009'
+    ]);
+    expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(projectOf(r, E)!.sizes?.map((x) => x.change)).toEqual(['resized']);
+  });
+
+  it('a placeholder with no street number is no address and never differs', () => {
+    sameSite(['', 'SITUS TO BE ASSIGNED', ''], '700 TEST AVE');
+    sameSite(['700', 'TEST', 'AVE'], 'SITUS TO BE ASSIGNED');
+  });
+
+  it('street names are compared with their spaces removed', () => {
+    sameSite(['700', 'BAYSHORE', 'BL'], '700 BAY SHORE BLVD');
+    sameSite(['700', 'BAY SHORE', 'BL'], '700 BAYSHORE BLVD');
+  });
+
+  it('a key with no street type matches the same number and name with any type', () => {
+    sameSite(['241', 'ARLETA', 'AV'], '241 ARLETA');
+    sameSite(['241', 'ARLETA', ''], '241 ARLETA AVE');
+  });
+
+  it('two known, different types still differ', () => {
+    const r = run(siteRaw(['700', 'TEST', 'ST'], '700 TEST AVE', { permitLot: '009' }));
+    expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
+  });
+
+  it('a permit on another block at another address is tested as linked and fires', () => {
+    const raw = siteRaw(['720', 'TEST', 'AVE']);
+    const permit = raw['datasf-permits-newcon'].find((x) => x.permit_number === '202403010019')!;
+    permit.block = '3600';
+    permit.lot = '001';
+    const r = run(raw);
+    expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
+  });
+
   it('a project with no permit is unchanged', () => {
     const r = run(siteRaw(null));
     expect(projectOf(r, E)!.history.permitFiled).toBeUndefined();
