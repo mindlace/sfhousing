@@ -1822,5 +1822,725 @@
     "confidence": "high",
     "reason": "Two and a half years after the first-floor legalization was withdrawn, the building was re-filed to legalize two units.",
     "inputHash": "0aeccfbfea87b39d6bc88d391a9e53ecf4d062a052493b9ccb3615ee5043c7b9"
+  },
+  {
+    "earlier": "PRJ:2024-004760PRJ",
+    "later": "PRJ:2025-005932PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the NOV legalization of the rear garage unit was withdrawn, the same unit was re-filed as a State ADU.",
+    "inputHash": "62554cfd8002fe53e99c3ce272c4ca0517e2db71932635dd0eda8f8482ab849f"
+  },
+  {
+    "earlier": "PRJ:2020-006283PRJ",
+    "later": "PRJ:2024-010667PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the 20-unit proposal on the vacant parcels was withdrawn, the same parcels were re-filed as one 20-unit building.",
+    "inputHash": "bdb2b8a7257918b12c957926216a7de82036b41a66376626ac0f66d5479af057"
+  },
+  {
+    "earlier": "PRJ:2021-003326PRJ",
+    "later": "PRJ:2022-005875PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier horizontal addition added no unit, so the later first-level ADU is a project of its own.",
+    "inputHash": "cb49e89f545c13503ea903265986af505d4c303210f7448b8686c7fd30b85372"
+  },
+  {
+    "earlier": "PRJ:2017-009461PRJ",
+    "later": "PRJ:2018-001438PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The later is a studio legalization, not the three ADUs the earlier variance was for.",
+    "inputHash": "24d08b274d8a7e0b1b19175614c345f191f242664cca4fca163b9c78d4bc1b01"
+  },
+  {
+    "earlier": "PRJ:2017-009461PRJ",
+    "later": "PRJ:2018-002983PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The three ADUs the withdrawn variance was for were re-filed as garage replacements.",
+    "inputHash": "9024efbb122c1c2bb6e4ef19ec54179839b51503911c3f335755b50b6a1c6e72"
+  },
+  {
+    "earlier": "PRJ:2016-012119PRJ",
+    "later": "PRJ:2018-004238PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the basement build-out was withdrawn, the same basement was re-filed as an ADU.",
+    "inputHash": "1b5984d391b21b4ffa070efc1ca72d224536519e7560999bde0fa3c913d99d37"
+  },
+  {
+    "earlier": "PRJ:2015-007251PRJ",
+    "later": "PRJ:2021-002168PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A 2021 demolition for two units is a different proposal six years after the roof deck and addition.",
+    "inputHash": "21e52a0861098545dcd4945a7ab98774de274c14b7d79b7586109009d601c936"
+  },
+  {
+    "earlier": "PRJ:2015-007251PRJ",
+    "later": "PRJ:2021-010477PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A 2021 SB-9 unit is a different proposal six years after the roof deck and addition.",
+    "inputHash": "cc8d0d1200dbaf99866ddc08b1bd5cdfaac82000d794faed0b5b94f21bd0cc93"
+  },
+  {
+    "earlier": "PRJ:2021-002168PRJ",
+    "later": "PRJ:2021-010477PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the demolition and two-unit rebuild was withdrawn, a second unit was re-filed under SB-9 as a rear addition.",
+    "inputHash": "3a21c601ed5e83c9103c39b5dd19740e0b649b82ba0c4a33bfe14c79c22f4b98"
+  },
+  {
+    "earlier": "PRJ:2023-006245PRJ",
+    "later": "PRJ:2024-006362PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same eight-story mixed-use building was re-filed a year after the first was withdrawn.",
+    "inputHash": "95dc5b381379e5ae40f26d7040fa27a539b6f98494055c37060ed63cf4d93af6"
+  },
+  {
+    "earlier": "PRJ:2025-001153PRJ",
+    "later": "PRJ:2026-000718PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the two ADUs above the garage were cancelled, a storage-space unit was filed for the same building.",
+    "inputHash": "5e49310ce814f7abf0da90a4b082cc63434697472ea0abd8a84e69e54217c68f"
+  },
+  {
+    "earlier": "PRJ:2015-016467PRJ",
+    "later": "PRJ:2016-000195PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "Three weeks after the addition was filed, the same renovation and addition of the house was re-filed.",
+    "inputHash": "f3eb8426098bc815a3630133936667822d1f0958930828534ddff00b5d9f94ce"
+  },
+  {
+    "earlier": "PRJ:2015-016467PRJ",
+    "later": "PRJ:2017-002699PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2016-000195PRJ, so the 2017 demolition is not its re-file.",
+    "inputHash": "eb011863b0d8943cb335c4eb68d99737ab0f550c234fd4757ebd27762569c458"
+  },
+  {
+    "earlier": "PRJ:2015-016467PRJ",
+    "later": "PRJ:2020-001176PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2016-000195PRJ, and this 2020 filing revises the 2017 permit instead.",
+    "inputHash": "10ca79982ac6caeabf1ae6ab9c5d775fa757a148aa4823572e19187cb66e5708"
+  },
+  {
+    "earlier": "PRJ:2015-016467PRJ",
+    "later": "PRJ:2020-004913PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2016-000195PRJ, and this 2020 ADU supplements the 2017 permit instead.",
+    "inputHash": "de372ab0848bc268b595cdab76417cb0f4d888f879f12df37ed027b993bcc87a"
+  },
+  {
+    "earlier": "PRJ:2016-000195PRJ",
+    "later": "PRJ:2017-002699PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "The renovation with basement excavation appears to have become the 2017 demolition and rebuild of the same house.",
+    "inputHash": "27c6a91b14dab92eb8f109f1a2e8dcd3abbbedbee5fb662af767a9be24e51a65"
+  },
+  {
+    "earlier": "PRJ:2016-000195PRJ",
+    "later": "PRJ:2020-001176PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is the 2017 demolition, and this 2020 filing revises that later permit.",
+    "inputHash": "3a917695b0101ae66474e9a7d196003cff3e103060d09caa8fd1c146e6a35d88"
+  },
+  {
+    "earlier": "PRJ:2016-000195PRJ",
+    "later": "PRJ:2020-004913PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is the 2017 demolition, and this 2020 ADU supplements that later permit.",
+    "inputHash": "cfc36030b19d5949cfb86866cc51d1d5a210e437de53c11d8c596d492609bfd6"
+  },
+  {
+    "earlier": "PRJ:2023-011158PRJ",
+    "later": "PRJ:2024-011564PRJ",
+    "label": "not-a-project",
+    "confidence": "high",
+    "reason": "The later reviews changes to the approved project that keep its unit count, a change of conditions.",
+    "inputHash": "0c73841eccb9f462a84db6bd17ee6a972128ec953cd3a0c914e6aca05642ab58"
+  },
+  {
+    "earlier": "PRJ:2023-008568PRJ",
+    "later": "PRJ:2024-001414PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The later vertical addition says the basement ADUs are under a separate permit, so these are two projects.",
+    "inputHash": "eb53463c89d909d51b839aa6e9806ea1cf589669cca6c6948b787943449fe4f9"
+  },
+  {
+    "earlier": "PRJ:2023-008568PRJ",
+    "later": "PRJ:2024-010420PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "While the two basement ADUs were under review, a second floor with one basement unit was filed instead.",
+    "inputHash": "743ea222afae9c47c763ac2a17393e14e3d65fc10c7959f981054e0199635d4e"
+  },
+  {
+    "earlier": "PRJ:2024-001414PRJ",
+    "later": "PRJ:2024-010420PRJ",
+    "label": "unrelated",
+    "confidence": "low",
+    "reason": "The 2025 filing is taken as the re-file of 2023-008568PRJ, so the cancelled vertical addition is labelled unrelated.",
+    "inputHash": "180fff18ab0238249e625626881b51efcf82224d54933fda66cb983f75dbd8c4"
+  },
+  {
+    "earlier": "PRJ:2022-001697PRJ",
+    "later": "PRJ:2024-002962PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "Two years after the detached ADU was withdrawn, a detached manufactured ADU was re-filed.",
+    "inputHash": "f88d8f1ec342f5f6425dcd1fdbfdb049933ba32bb50a9d075d70d58204e10835"
+  },
+  {
+    "earlier": "PRJ:2025-005759PRJ",
+    "later": "PRJ:2026-004565PRJ",
+    "label": "not-a-project",
+    "confidence": "high",
+    "reason": "The later is a revised submittal adding a deck and stair to the earlier approved project.",
+    "inputHash": "a4b9b6bd9da9572943ca9ee5bb27fa492e4d572352b400ffb28d23746afa0dd4"
+  },
+  {
+    "earlier": "PRJ:2017-009840PRJ",
+    "later": "PRJ:2023-000222PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A 2023 remodel for a violation is a different proposal six years after the 2017 rear unit.",
+    "inputHash": "7a77f3657720c35e1ddc0c21654d6c52e44b8e8148600354ec6ddd0c4d77ba9d"
+  },
+  {
+    "earlier": "PRJ:2017-009840PRJ",
+    "later": "PRJ:2023-000335PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A 2023 garage ADU is a different proposal six years after the 2017 rear unit.",
+    "inputHash": "e259ff6a4ddb1e087b6477c9375713fe2060783f7765d535fc4fec62b1311a6c"
+  },
+  {
+    "earlier": "PRJ:2017-009840PRJ",
+    "later": "PRJ:2024-005740PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A 2024 unit conversion is a different proposal seven years after the 2017 rear unit.",
+    "inputHash": "0cb5b47ba2a01dd83adb3775ef6c6afbf86db8e9f76ecfa219ccaa7f280f456e"
+  },
+  {
+    "earlier": "PRJ:2023-000222PRJ",
+    "later": "PRJ:2023-000335PRJ",
+    "label": "unrelated",
+    "confidence": "low",
+    "reason": "A violation remodel and an ADU in the rear garage are separate filings.",
+    "inputHash": "458a8694779c5ca3fa36f12b38af5a48410f8bfd457f1e40ee24f29309443574"
+  },
+  {
+    "earlier": "PRJ:2023-000222PRJ",
+    "later": "PRJ:2024-005740PRJ",
+    "label": "unrelated",
+    "confidence": "low",
+    "reason": "The 2024 garage conversion is taken as the re-file of the garage ADU, 2023-000335PRJ.",
+    "inputHash": "30ee39a2e07d5df9e24964ebb2c207d1bfe8a1b0f9fdddec51212a74c24f5bdc"
+  },
+  {
+    "earlier": "PRJ:2023-000335PRJ",
+    "later": "PRJ:2024-005740PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "While the garage ADU was under review, a garage-to-unit conversion replacing the third-floor UDU was filed instead.",
+    "inputHash": "a620d00f0ec41c83d7efd8cfd6406d904a3a0e0c8a4a030b41c6a138cc1c89c6"
+  },
+  {
+    "earlier": "PRJ:2019-016117PRJ",
+    "later": "PRJ:2023-011197PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A roof replacement is a separate filing from the unit legalization.",
+    "inputHash": "ac4d94fb44bb234e66d369d53d189b590d5aaf6efe527c4ed5ea26b423b4d93b"
+  },
+  {
+    "earlier": "PRJ:2019-016117PRJ",
+    "later": "PRJ:2025-010621PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A window replacement is a separate filing from the unit legalization.",
+    "inputHash": "c7eacf0e60748084b035b5cb70ab54ad3cb8c1209b9e15270fb034d7aaef21a6"
+  },
+  {
+    "earlier": "PRJ:2019-016117PRJ",
+    "later": "PRJ:2026-000165PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "The 2026 filing legalizes the same unit 3347B under the same 2018 enforcement case as the 2019 legalization.",
+    "inputHash": "4d2dd156d5c54d422dc323ad5dce622fdcd8ee8ccfb224d65c76484ee6795214"
+  },
+  {
+    "earlier": "PRJ:2019-016117PRJ",
+    "later": "PRJ:2026-006632PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2026-000165PRJ, so this one is not its re-file.",
+    "inputHash": "80af1629b9d5ec2dcaa3fd1ad7c0b0bf35bfc96de4436b242a25d868e039f1d0"
+  },
+  {
+    "earlier": "PRJ:2023-011197PRJ",
+    "later": "PRJ:2025-010621PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A roof replacement and a window replacement are separate filings.",
+    "inputHash": "034e14a11f14da53aa0418296631aa0412d9fdeac257334e4999e6943ac64d5f"
+  },
+  {
+    "earlier": "PRJ:2023-011197PRJ",
+    "later": "PRJ:2026-000165PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A unit legalization is a separate filing from the roof replacement.",
+    "inputHash": "e5fe480422811259eabc5760cac6f81613d82a6733c86fe5390e1b616b16de2a"
+  },
+  {
+    "earlier": "PRJ:2023-011197PRJ",
+    "later": "PRJ:2026-006632PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A unit legalization is a separate filing from the roof replacement.",
+    "inputHash": "cf95a7143aab5bec0071b53c5ad65d9c2c3677cdfe5c8f374b889ca310d6fa2e"
+  },
+  {
+    "earlier": "PRJ:2025-010621PRJ",
+    "later": "PRJ:2026-000165PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A unit legalization is a separate filing from the window replacement.",
+    "inputHash": "5e748c1c125ed73293438dc7b111382af25b4e19f59a57f95ba0082dffef3210"
+  },
+  {
+    "earlier": "PRJ:2025-010621PRJ",
+    "later": "PRJ:2026-006632PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A unit legalization is a separate filing from the window replacement.",
+    "inputHash": "5ce975120365a4c0d0d3469cd20c9919e8cd996160a532adfd589b4e0d2eedb3"
+  },
+  {
+    "earlier": "PRJ:2026-000165PRJ",
+    "later": "PRJ:2026-006632PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same unit legalization under the same enforcement case was re-filed six months later.",
+    "inputHash": "c64a25c2362f2dceb92fc1b3af4dccfec57b8352c6ce611ad820ed8cc695b538"
+  },
+  {
+    "earlier": "PRJ:2022-003705PRJ",
+    "later": "PRJ:2024-000917PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the two-ADU filing was withdrawn, a garage ADU was filed for the same building.",
+    "inputHash": "97ae683f6e2fc0aa84ca06781a5a5284ce0ef810c46461a0728dd36513b73c0c"
+  },
+  {
+    "earlier": "PRJ:2022-003705PRJ",
+    "later": "PRJ:2025-008734PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2024-000917PRJ, so the 2025 ADU is not its re-file.",
+    "inputHash": "f29fc3f2e8cab363da74c7301df17eb2b5cbcda17189a6b05401dd0c6ad7f6a9"
+  },
+  {
+    "earlier": "PRJ:2024-000917PRJ",
+    "later": "PRJ:2025-008734PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same garage studio ADU was re-filed after the first was cancelled.",
+    "inputHash": "b96f92dda24a5449bddcf2ba40147b9c1421308b51ab2f22ee5cbe227e4d94a9"
+  },
+  {
+    "earlier": "PRJ:2017-002412PRJ",
+    "later": "PRJ:2017-015274PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The variance for three new units was followed by a filing adding two ADUs to the same building.",
+    "inputHash": "f85fef980575612d96d0f1ab33d750004657b36fafb49db2af7e95d9a58e88c0"
+  },
+  {
+    "earlier": "PRJ:2018-012442PRJ",
+    "later": "PRJ:2022-001020PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "Restoring the top floor to two units is a different proposal from the ground-floor garage conversion.",
+    "inputHash": "7a8aeca99a7052b679e79e470704fb1bbe98a5bb5f2cf10f69090b2d9e71089d"
+  },
+  {
+    "earlier": "PRJ:2022-009383PRJ",
+    "later": "PRJ:2023-008371PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same vertical addition was re-filed a year later.",
+    "inputHash": "8a4da923744b7f53901fca31e429f70eff2f55d3b78d12550c1e4693076008d6"
+  },
+  {
+    "earlier": "PRJ:2022-009383PRJ",
+    "later": "PRJ:2024-008370PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2023-008371PRJ, so the ADU is not its re-file.",
+    "inputHash": "66d4a648968ab63721f369dbde372da5a8f9a520ecc44ef1848271f4bf84da5e"
+  },
+  {
+    "earlier": "PRJ:2023-008371PRJ",
+    "later": "PRJ:2024-008370PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A first-floor ADU is a different proposal from the vertical addition.",
+    "inputHash": "bcdb82a26cbe4dddd079812517daee0d1596d450a6db58d3058c646497ff78c5"
+  },
+  {
+    "earlier": "PRJ:2025-004528PRJ",
+    "later": "PRJ:2025-010958PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same detached ADU was re-filed after the first was cancelled.",
+    "inputHash": "ea227d24580c431e91b88bed69a931792dd13990c2f5a58d19233b1da4b57d44"
+  },
+  {
+    "earlier": "PRJ:2023-000296PRJ",
+    "later": "PRJ:2024-004401PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same office demolition and three-unit building was re-filed after the first was withdrawn.",
+    "inputHash": "21dce6751f06844978fcdc35a5cafda02cde9c633cc85a8a7b49c9c81755d6da"
+  },
+  {
+    "earlier": "PRJ:2024-004230PRJ",
+    "later": "PRJ:2024-010302PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "Two filings opened the same day; 2024-010303PRJ, the approved one, is taken as the re-file and this cancelled one is labelled unrelated.",
+    "inputHash": "14711d711c6879badcf5788ac3d9b49947c4b1a6fdf1dc5c1d9a2a24ce2507f4"
+  },
+  {
+    "earlier": "PRJ:2024-004230PRJ",
+    "later": "PRJ:2024-010303PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the first filing was withdrawn, the same affordable and arts building was re-filed and approved.",
+    "inputHash": "dd35aae0d8eab3329bb670938cced879f0e04c6d19e13a023a8770e1e834beff"
+  },
+  {
+    "earlier": "PRJ:2017-012925PRJ",
+    "later": "PRJ:2018-007776PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the Unit C ADU was withdrawn, Unit C was re-filed as a legalization.",
+    "inputHash": "1cbcc801d97d89c9faa7cdb79ac4f2298f5f3be1006302ed716db44c2d193021"
+  },
+  {
+    "earlier": "PRJ:2017-012925PRJ",
+    "later": "PRJ:2022-000323PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2018-007776PRJ, so the 2022 ADU is not its re-file.",
+    "inputHash": "1eaedae2fef144fa568e6aa9914588485b75e79c5b5bec0a41705af2a9e9ac32"
+  },
+  {
+    "earlier": "PRJ:2018-007776PRJ",
+    "later": "PRJ:2022-000323PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Three and a half years after the Unit C legalization was withdrawn, a first-floor ADU was filed in the same place.",
+    "inputHash": "97507da31731e7558424c00d72be9d3d9caeec2c397369e74da383f1e37b3d38"
+  },
+  {
+    "earlier": "PRJ:2015-009891PRJ",
+    "later": "PRJ:2018-008036PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Three years after the withdrawn new unit, the rear storage building was filed for legalization as a unit.",
+    "inputHash": "6220992d94c06c58d323e2716a45f028c06f108718c5c93cb67727bab06f8e84"
+  },
+  {
+    "earlier": "PRJ:2015-009891PRJ",
+    "later": "PRJ:2025-001987PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2018-008036PRJ, so the 2025 filing is not its re-file.",
+    "inputHash": "cd173acdff6b63b40e94de19a7016b6fde0466c52c83e869f7fae4cbfcf93284"
+  },
+  {
+    "earlier": "PRJ:2018-008036PRJ",
+    "later": "PRJ:2025-001987PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A 2025 lot-line adjustment with a new house and ADU is a different proposal seven years later.",
+    "inputHash": "f8c85fec6c8e55a5ff4f63fb33ca5937be2f7f071c37b6c0d4fbafa17b8691f0"
+  },
+  {
+    "earlier": "PRJ:2019-005366PRJ",
+    "later": "PRJ:2019-012607PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Three months after the first-floor unit legalization, two ADUs were filed on the same first floor.",
+    "inputHash": "1eca018ec61a58ebbef0e02041899269ba5e5b818c5d07ed714bb8e9a7d713d3"
+  },
+  {
+    "earlier": "PRJ:2017-001095PRJ",
+    "later": "PRJ:2018-015983PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same demolition and two-unit building was re-filed under a Conditional Use.",
+    "inputHash": "6530f051bfa96f6ecb224b8f596ac40dbe2f3acb408c574a7d112bac1fcccf6d"
+  },
+  {
+    "earlier": "PRJ:2017-001960PRJ",
+    "later": "PRJ:2019-015121PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Two years after the storage-to-unit conversion was withdrawn, an unpermitted unit was filed for legalization on the same lot.",
+    "inputHash": "fed6df5e478b3dc19aab7c57dbb670455e8814f03b606785591eff37e424b826"
+  },
+  {
+    "earlier": "PRJ:2025-012019PRJ",
+    "later": "PRJ:2026-001787PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same two three-unit buildings were re-filed under SB 423 after the first filing was cancelled.",
+    "inputHash": "098d07edf9dfb1888bd56880c0073480061276f7504e2d7341853dc73ff42778"
+  },
+  {
+    "earlier": "PRJ:2017-000555PRJ",
+    "later": "PRJ:2025-007420PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The later converts the ADU to the State program and says it was previously reviewed under the local program.",
+    "inputHash": "f35ac22f87504930ece9d0e6acab8419ab5864db1b38fff0ba0c6cd994f2dced"
+  },
+  {
+    "earlier": "PRJ:2020-011117PRJ",
+    "later": "PRJ:2023-002359PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A unit legalization is a different filing from the remodel of the existing unit.",
+    "inputHash": "61c7e153bf0ada9cdf2addc5d57368191869be66b4c5cc70630bb0707ae6a250"
+  },
+  {
+    "earlier": "PRJ:2020-011117PRJ",
+    "later": "PRJ:2024-006185PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A unit legalization is a different filing from the remodel of the existing unit.",
+    "inputHash": "95d72ad3f41b503c693efbd6e834cc66a7b7a4dca6b1cc6cf8719dd816bac3bd"
+  },
+  {
+    "earlier": "PRJ:2023-002359PRJ",
+    "later": "PRJ:2024-006185PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same ground-floor unit legalization was re-filed under the State ADU program.",
+    "inputHash": "624caae573fb989f0f82de1704f1ff3524eb4a2d31829ee0ae91a32353cf3df3"
+  },
+  {
+    "earlier": "PRJ:2021-001962PRJ",
+    "later": "PRJ:2023-000530PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "After the rear shed ADU was withdrawn, a new two-unit dwelling replacing the rear structure was filed.",
+    "inputHash": "333e345e2bca3adc8616e673df73a187dca8ffcac31218a8af592967e49abd6d"
+  },
+  {
+    "earlier": "PRJ:2021-007577PRJ",
+    "later": "PRJ:2021-011066PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A solarium and a detached ADU are separate filings.",
+    "inputHash": "dfbad82323ba2db7c1de4a11fafb0c2a8ca2becc9c4898653325c278e78f2b02"
+  },
+  {
+    "earlier": "PRJ:2021-007577PRJ",
+    "later": "PRJ:2022-003272PRJ",
+    "label": "not-a-project",
+    "confidence": "high",
+    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "inputHash": "0007f453dee22da587eea9817ab6dee95b3be9e1d82bb10c5d49d8a121e39511"
+  },
+  {
+    "earlier": "PRJ:2021-011066PRJ",
+    "later": "PRJ:2022-003272PRJ",
+    "label": "not-a-project",
+    "confidence": "high",
+    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "inputHash": "b589f14128921d8491c0b5875fd89bb2565064e1752720309c9f3493ad513574"
+  },
+  {
+    "earlier": "PRJ:2022-006554PRJ",
+    "later": "PRJ:2026-005420PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The later re-entitles the earlier approved 29-unit project, which it names, under a new program.",
+    "inputHash": "dd9ab856b205b25f4542356fc5271162f4cf5cab05e40f7899deba22ca99ccf3"
+  },
+  {
+    "earlier": "PRJ:2025-001187PRJ",
+    "later": "PRJ:2025-009126PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same light-industrial unit conversion was re-filed as an ADU.",
+    "inputHash": "aa02941b44a442862c836671bd60cbb48b31ce0972238fb0fcc984c45e7aa211"
+  },
+  {
+    "earlier": "PRJ:2016-009621PRJ",
+    "later": "PRJ:2023-008599PRJ",
+    "label": "not-a-project",
+    "confidence": "high",
+    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "inputHash": "275bbb21e4eabc517f9437db133fbc66300c99efad5a236501e0cfa27f300148"
+  },
+  {
+    "earlier": "PRJ:2016-009621PRJ",
+    "later": "PRJ:2024-000348PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A 2024 unit legalization is a different proposal eight years after the rear addition.",
+    "inputHash": "446917a768d406284f470e989b4bcdd73ab3649193f6611775ded87bacc9f2b7"
+  },
+  {
+    "earlier": "PRJ:2023-008599PRJ",
+    "later": "PRJ:2024-000348PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The intake record was followed four months later by the full unit legalization.",
+    "inputHash": "0bc98c23ae1fc3d022c72832cf5722d4307a2423036c97ca068ae573a91b1f28"
+  },
+  {
+    "earlier": "PRJ:2024-007604PRJ",
+    "later": "PRJ:2025-004217PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same ground-floor ADU conversion was re-filed after a fire repair permit.",
+    "inputHash": "5c6c46a2700209895cca79f7eeaa85cf9440b104479dd9f351db350a6eb04115"
+  },
+  {
+    "earlier": "PRJ:2019-004642PRJ",
+    "later": "PRJ:2020-001215PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same first-floor ADU was re-filed eight months later.",
+    "inputHash": "31cc2064fe51618d8ed71096e2d4f816258cc98ee01fa71b80968d716f764047"
+  },
+  {
+    "earlier": "PRJ:2021-002060PRJ",
+    "later": "PRJ:2026-006925PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Five years later the same second unit and roof deck were re-filed.",
+    "inputHash": "f069ffa4620ee656e022c66ceba024868488f05de2f1529f973844c2cccaf86a"
+  },
+  {
+    "earlier": "PRJ:2018-000990PRJ",
+    "later": "PRJ:2020-010610PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "After the ground-floor legalization was withdrawn, an ADU was filed for the same house almost three years later.",
+    "inputHash": "4656eee9801e07bab14863db9fbf6e9130918058f87602847a9884c66b124c5f"
+  },
+  {
+    "earlier": "PRJ:2017-013709PRJ",
+    "later": "PRJ:2023-001875PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "The 2023 legalization with removal of two unauthorized units takes up the 2017 legalization and merger.",
+    "inputHash": "fe0a59699bd4f204c6f6f868bdc5576a58733c60772d9ef8fbf1be6b9c6b5f89"
+  },
+  {
+    "earlier": "PRJ:2017-016278PRJ",
+    "later": "PRJ:2023-001875PRJ",
+    "label": "unrelated",
+    "confidence": "low",
+    "reason": "The 2023 filing is taken as the re-file of 2017-013709PRJ, so this 2017 ADU is labelled unrelated.",
+    "inputHash": "68520afb75ac9d1a95ccc3c1b46bd1dd925e3337812e829f81fc2d91aa165c1d"
+  },
+  {
+    "earlier": "PRJ:2022-007930PRJ",
+    "later": "PRJ:2025-003672PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Three years after the State ADU intake record, a commercial-to-ADU conversion was filed for the same building.",
+    "inputHash": "d725089e8146bc510f30b6f3aa95e6a51a034e40c001a04e570558c7bc18a5f3"
+  },
+  {
+    "earlier": "PRJ:2016-002089PRJ",
+    "later": "PRJ:2020-011376PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "A single ADU in 2020 is a different proposal four years after the two-unit addition.",
+    "inputHash": "074e9a760e728cf7444fcaab66d37ef5aeec4f80ce90aa0f2e8090b33a069764"
+  },
+  {
+    "earlier": "PRJ:2020-007391PRJ",
+    "later": "PRJ:2025-003021PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "After the addition for two units was withdrawn, a rebuild with two units and an ADU was filed five years later.",
+    "inputHash": "492e0cccdcf42803d438cd039d9b5e2ea8213b66664bf78651b0ccde7002dd8c"
+  },
+  {
+    "earlier": "PRJ:2020-007391PRJ",
+    "later": "PRJ:2026-006173PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2025-003021PRJ, so the 2026 filing is not its re-file.",
+    "inputHash": "2eb5138ace4f29b46cf8f1f4a02d2cc758f80135b263a5d264141d1cf0386841"
+  },
+  {
+    "earlier": "PRJ:2025-003021PRJ",
+    "later": "PRJ:2026-006173PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "The same demolition and two-unit building was re-filed a year later.",
+    "inputHash": "6010590443b24bb4bd2338dbe4d5276d2830bd5d5ff02604ee4b06c7450fabe6"
+  },
+  {
+    "earlier": "PRJ:2017-006259PRJ",
+    "later": "PRJ:2020-010569PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Three years after the second-unit legalization was withdrawn, an ADU was filed at the same ground and basement levels.",
+    "inputHash": "0908e6d4c2098a2916a6f55e6fca33950eb4596f0f5081902a38c4a6d88fa998"
+  },
+  {
+    "earlier": "PRJ:2017-006259PRJ",
+    "later": "PRJ:2024-007458PRJ",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The earlier's re-file is 2020-010569PRJ, so the 2024 legalization is not its re-file.",
+    "inputHash": "944478c0f7d34107ad1dcf25c1137bdfc2bbcdad96a807f518aa98c3c0cc1ff8"
+  },
+  {
+    "earlier": "PRJ:2020-010569PRJ",
+    "later": "PRJ:2024-007458PRJ",
+    "label": "refile",
+    "confidence": "low",
+    "reason": "Four years after the ADU filing, the second unit was re-filed as a legalization.",
+    "inputHash": "cc8159d9fc03874a20998e38e82255768d8d00b3de1fcde9177384a16136d57f"
+  },
+  {
+    "earlier": "PRJ:2015-018240PRJ",
+    "later": "PRJ:2018-008186PRJ",
+    "label": "refile",
+    "confidence": "high",
+    "reason": "While the kitchen legalization was open, an ADU was filed for the same house instead.",
+    "inputHash": "d6ff2e7161285105bf35fda95a470a443ddec595662f272186ca857988b0920c"
   }
 ]
