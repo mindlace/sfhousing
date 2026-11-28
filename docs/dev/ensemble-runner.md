@@ -19,7 +19,7 @@
 
 ### Messages
 
-To the worker: `openTimeline { rev, manifest, policy, lots, months }`, `setPolicy { rev, policy, lots }`, `viewMonth { month }`, `resyncMap`. From it: `compiling`, `compiled { capacity, unknownLots, statics }`, `filled { through, series }`, `refill { from }`, `cells { render }`, `lookups { month, lookups }`, plus today's `ready`, `chunks`, `heights`, `error`. Every other request (the lookups, `parcelSummary`, `lotAt`, the brushes) is answered for the plan frame at the last `viewMonth` (month 1 before any). `parcelSummary` reads the plan's world on the requested day (clamped to the last day stepped) and adds `lookups`.
+To the worker: `openTimeline { rev, manifest, policy, world?, lots, months }`, `setPolicy { rev, policy, world?, lots }`, `viewMonth { month }`, `resyncMap`. From it: `compiling`, `compiled { capacity, unknownLots, statics }`, `filled { through, series }`, `refill { from }`, `cells { render }`, `lookups { month, lookups }`, plus today's `ready`, `chunks`, `heights`, `error`. Every other request (the lookups, `parcelSummary`, `lotAt`, the brushes) is answered for the plan frame at the last `viewMonth` (month 1 before any). `parcelSummary` reads the plan's world on the requested day (clamped to the last day stepped) and adds `lookups`.
 
 `lots` holds the lots of every brush query the document needs (`queriesOf4`), resolved by the page with `resolveBrush`. The page reconciles the document (`openSimDoc4` with the dataset's calibration and `asOf`); an unreconciled one is `bad-request`.
 
@@ -35,9 +35,13 @@ A flush (`MapStream.flush(world, statics, 20)`) is a task of its own, at most ev
 
 Heights first: the city build of the zoning at the last `viewMonth`, then a wanted lid view. Then, for the ensemble with the lower month (the plan on a tie), a compile step when its next frame is not ready (rule 11), else its next unit; a world steps only while its ensemble is not ahead of the other (rules 6, 16). While a compile is unfinished it also gets one step in every slice with room; one that does not fit is owed and is the first unit of the next slice, never of two in a row.
 
-A compile is stalled (it waits for `chunkArrived`) only when `step` returned false within its budget with neither `readyThrough()` nor `progress().done` moved. This supersedes plan Appendix A row 22 ("done did not move"): the view job's twin, resolve, apply and precompute units can each spend the whole budget. Since building-choice Task 9 a view reads the option rows (`options.bin`) and never waits on a parcel chunk, so a compile returns false only when its budget is spent and no longer stalls; `progress()` counts the zoning views built and needed, and its `failedCells` is always empty.
+A compile is stalled (it waits for `chunkArrived`) only when `step` returned false within its budget with neither `readyThrough()` nor `progress().done` moved. This supersedes plan Appendix A row 22 ("done did not move"): the view job's twin, resolve, apply and precompute units can each spend the whole budget. A view reads the option rows (`options.bin`) and never waits on a parcel chunk, so a compile returns false only when its budget is spent and never stalls; `progress()` counts the zoning views built and needed, and its `failedCells` is always empty.
 
-### The world core and the car system
+#### The world setting
+
+`world` on `openTimeline` and `setPolicy` is the whole world setting (`WorldSetting`, [outlook.md](outlook.md)); absent means the dataset's default outlook, and the page leaves the key out for it. The runner resolves it (`worldOf`: `resolveOutlook`, keyed by `canonicalJson` of the resolution, so two settings with one resolution are one world) and applies it to the loaded input (`applyOutlook`); both sides compile on that applied input, and each ensemble's `scoreStaticsOf` reads it. A setting that does not resolve is rejected at once with `bad-request`, as a missing query is. An edit whose resolution key differs from the one in force recompiles both sides and is accepted restoring from month 1: its `refill` is from 0, withdrawing every month. A document taken up again after a rejection compiles on its own world.
+
+## The world core and the car system
 
 Both ensembles step with the dataset's world core, `Dataset.core = withFunding(createFundingSystem(), cars)`, built once per dataset load (`loadDataset`): `cars` is `Dataset.cars = carSystemOf(loaded, { off })` (`world/cars/dataset.ts`), which needs cars.bin (`Loaded.cars`, fetched only when the manifest names `scenarios.fzp.cars`; `car-zones.json` is the page's) and `calibration.cars`, and is null otherwise: an older dataset runs as before, `cars: null` in every chunk. Both worlds run on seed 1, so the comparison's twin pairing holds; the parking link is on iff the model's `parking.costPerSpace` is set. `TimelineHostDeps.cars: 'off'` (`reach-check --cars off`) loads no cars.bin and builds no system.
 
@@ -77,7 +81,7 @@ In a chain the `bad-request`s can arrive out of rev order: R + 2 rejected takes 
 
 A throw after acceptance follows rule 21 (`error` `'timeline'`, filling stops): that edit gets no `refill`, and the page stays stale until the next accepted edit or open, whose `refill` settles it.
 
-An edit from a document with nothing in force changes the comparison from the pre-plan base to the default on the plan, so the comparison is re-created and `refill` is from 0.
+An edit from a document with nothing in force changes the comparison from the pre-plan base to the default on the plan, so the comparison is re-created and `refill` is from 0. So does an edit to another world (above).
 
 ### Lookups, heights and the map
 
@@ -149,6 +153,10 @@ Live 2026-11-10-6ee5a23d (155,020 parcels, gross table, baseline money 8 pools),
 The host's heap baseline is the dataset, every chunk and the compiles with 1 + 1 worlds; Task 1's is after load and compiles. Task 1's are the trustworthy absolute figures; the host's confirm them and add the edits. Each added zoning state costs about 16 MB (its zoning view); the 20 edits held 11.8 MB more than a fresh open of the same document.
 
 After warming per (row, revision) (`measure-1.md` §13, quiet, HEAD fc81bd7e): first `cells` / first `filled` 1,031.2 / 2,523.9 ms under Vitest, 939.0 to 1,012.0 / 2,083.2 to 2,207.9 ms bundled; fill 4,067.3 ms (Vitest), 3,720.5 to 3,818.7 ms bundled. The 100 ms two-revision warm task is gone (`CASE:2014.1370PRX:phase:1` now 60.1 ms, its largest massing 43.6 ms). Tasks over 50 ms on the live city, Vitest: the cold massing (636.7 ms), compile seams (58.1 to 81.1 ms), and two warm slices of 60.1 and 62.8 ms whose last massing cost more than the kind's estimate. No `create` slice passed 50 ms in that run (51.6 to 57.9 ms in Task 8). On the bench city (no money) only compile seams pass 50 ms (51.3, 52.5 ms).
+
+### On the merged model
+
+Fill and heap on `2026-11-28-31c227cb` beside `main`'s, `ensemble-measure.ts --case host` (ballpark where so measured): <!-- closing-figure: fill (first cells, first filled, whole-window fill) and heap, closing tree on 2026-11-28-31c227cb beside main's -->
 
 ## Known limits
 
