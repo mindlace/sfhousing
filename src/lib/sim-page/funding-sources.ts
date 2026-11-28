@@ -491,7 +491,7 @@ export const ELECTION_DAYS: Sourced<Day[]> = {
 };
 
 /** `d` moved `n` calendar months on, the day of month kept (held to the month's last day). */
-function calendarMonthsOn(d: Day, n: number): Day {
+export function calendarMonthsOn(d: Day, n: number): Day {
   const at = new Date(d * 86_400_000);
   const y = at.getUTCFullYear();
   const m = at.getUTCMonth() + n;
@@ -501,12 +501,16 @@ function calendarMonthsOn(d: Day, n: number): Day {
 
 /**
  * The day an earliest start's money could first arrive: its event's day (the first 1 July, or 1
- * October for `federal-year`, or the first election day, at least six months after `asOf`) plus
- * `lagMonths` calendar months. `null` for a preset that starts at once, or when no listed
- * election day is far enough out. Mirrors the event rule of `presetStartMonth`.
+ * October for `federal-year`, or the first of `electionDays` on or after, at least six months
+ * after `asOf`) plus `lagMonths` calendar months, day of month kept. `asOf` for a preset that
+ * starts at once; `null` when no listed election day is far enough out.
  */
-export function earliestDay(earliest: EarliestStart, asOf: Day): Day | null {
-  if (earliest.after === 'now') return null;
+export function earliestStartDay(
+  earliest: EarliestStart,
+  asOf: Day,
+  electionDays: readonly Day[] = ELECTION_DAYS.value
+): Day | null {
+  if (earliest.after === 'now') return asOf;
   const six = calendarMonthsOn(asOf, 6);
   const onOrAfter = (month: number, day: number): Day => {
     const y = new Date(six * 86_400_000).getUTCFullYear();
@@ -515,7 +519,12 @@ export function earliestDay(earliest: EarliestStart, asOf: Day): Day | null {
   };
   let event: Day | undefined;
   if (earliest.after === 'federal-year') event = onOrAfter(10, 1);
-  else if (earliest.after === 'election') event = ELECTION_DAYS.value.find((d) => d >= six);
+  else if (earliest.after === 'election') event = electionDays.find((d) => d >= six);
   else event = onOrAfter(7, 1);
   return event === undefined ? null : calendarMonthsOn(event, earliest.lagMonths);
+}
+
+/** `earliestStartDay`, `null` for a preset that starts at once (it has no line to show). */
+export function earliestDay(earliest: EarliestStart, asOf: Day): Day | null {
+  return earliest.after === 'now' ? null : earliestStartDay(earliest, asOf);
 }
