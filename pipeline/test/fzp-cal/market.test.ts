@@ -1026,4 +1026,56 @@ describe('marketModel: persistence', () => {
     const x = input();
     expect(marketModel(x).market.today).toEqual(marketToday(x).today);
   });
+
+  it("reads each year's residual at its cells' own basis, so a permit basis offset is not market", () => {
+    // 2007-2014 are counted from permits: the back-cast's basis 1 rows carry a constant offset in
+    // their implied starts; the published (basis 0) implied starts do not
+    const basisOffset = 0.8;
+    const x = input();
+    const market: Record<number, number> = {};
+    const backcastByYear: NonNullable<MarketInput['backcastByYear']> = [];
+    for (let y = 2007; y <= 2025; y++) {
+      const permitYear = y <= 2014;
+      const published = x.impliedPerYear[y];
+      // half the year's implied starts on each basis; the permit half carries the offset
+      const own = permitYear ? published / 2 + (published / 2) * Math.exp(basisOffset) : published;
+      if (y < 2023) {
+        market[y] = 0.4 * 0.7 ** (y - 2007) * (y % 3 === 0 ? 1.1 : 1);
+        x.observedPerYear[y] = own * Math.exp(market[y]);
+      } else {
+        market[y] = Math.log(x.observedPerYear[y] / own);
+      }
+      backcastByYear.push({
+        year: y,
+        basis: 0,
+        exposure: 1,
+        observed: x.observedPerYear[y] / 2,
+        predicted: published / 2
+      });
+      if (permitYear) {
+        backcastByYear.push({
+          year: y,
+          basis: 1,
+          exposure: 1,
+          observed: x.observedPerYear[y] / 2,
+          predicted: (published / 2) * Math.exp(basisOffset)
+        });
+      } else {
+        backcastByYear[backcastByYear.length - 1].predicted = published;
+      }
+    }
+    const { market: m } = marketModel({ ...x, backcastByYear });
+    const expected = persistenceOf(market, x.initiationSources);
+    expect(m.persistence.yearly).toBeCloseTo(expected.yearly, 5);
+    expect(m.persistence.standardError).toBeCloseTo(expected.standardError, 5);
+    expect(m.persistence.years).toBe(18);
+    // read at basis 0, the permit years' residuals carry the offset and the persistence moves
+    const published = persistenceOf(
+      yearlyResiduals(x.observedPerYear, x.impliedPerYear),
+      x.initiationSources
+    );
+    expect(Math.abs(published.yearly - expected.yearly)).toBeGreaterThan(0.01);
+    // today keeps its present rule
+    expect(m.today).toEqual(marketToday(x).today);
+  });
 });

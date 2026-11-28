@@ -54,6 +54,12 @@ export interface MarketInput {
   fixture: boolean;
   /** `InitiationReport.impliedPerYear` */
   impliedPerYear: Record<number, number>;
+  /**
+   * `InitiationReport.backcast.byYear`: the shipped fit's prediction for each year's cells at
+   * each cell's own basis. The yearly residuals the persistence is fitted from are read against
+   * its sum per year, over the years of `impliedPerYear`; absent, against `impliedPerYear`.
+   */
+  backcastByYear?: InitiationReport['backcast']['byYear'];
   observedPerYear: Record<number, number>;
   recentCells: { exposure: number; z: number }[];
   holdOut: InitiationReport['holdOut'];
@@ -459,6 +465,22 @@ export function marketDiagnostics(model: MarketModel): MarketDiagnostics | undef
   return DIAGNOSTICS.get(model);
 }
 
+/**
+ * The implied starts per year, each of the year's cells at its own basis: the back-cast rows'
+ * predictions summed per year over the years of `impliedPerYear` (spec §sec-design-residual).
+ */
+export function ownBasisPerYear(
+  impliedPerYear: Record<number, number>,
+  backcastByYear: InitiationReport['backcast']['byYear']
+): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const y of Object.keys(impliedPerYear)) out[Number(y)] = 0;
+  for (const row of backcastByYear) {
+    if (row.year in out) out[row.year] += row.predicted;
+  }
+  return out;
+}
+
 /** The fewest year pairs a persistence is fitted from. */
 export const PERSISTENCE_MIN_PAIRS = 5;
 
@@ -514,7 +536,7 @@ export function persistenceOf(
       tier: 2,
       label: `Yearly persistence of the market's residual: ${n} year pairs (tier 2)`,
       sources,
-      method: `Each year's residual is log(observed starts ÷ starts the shipped start model implies). yearly is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1 (fitted slope ${sig6(slope)}), over ${n} consecutive-year pairs; standardError is that slope's, √((Σ(r − slope × r_before)² ÷ (n − 1)) ÷ Σ r_before²).`,
+      method: `Each year's residual is log(observed starts ÷ starts the shipped start model implies, each of the year's cells at its own basis, as the back-cast by year sums them), so a year counted from permits carries its fitted basis offset in its implied starts. yearly is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1 (fitted slope ${sig6(slope)}), over ${n} consecutive-year pairs; standardError is that slope's, √((Σ(r − slope × r_before)² ÷ (n − 1)) ÷ Σ r_before²).`,
       n
     }
   };
@@ -707,7 +729,13 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
           method: "The fixture's invented market: today's residual is held for the whole window."
         }
       }
-    : persistenceOf(yearlyResiduals(x.observedPerYear, x.impliedPerYear), x.initiationSources);
+    : persistenceOf(
+        yearlyResiduals(
+          x.observedPerYear,
+          x.backcastByYear ? ownBasisPerYear(x.impliedPerYear, x.backcastByYear) : x.impliedPerYear
+        ),
+        x.initiationSources
+      );
   const slope: MarketModel['slope'] = {
     perCostShare,
     provenance: fixture
