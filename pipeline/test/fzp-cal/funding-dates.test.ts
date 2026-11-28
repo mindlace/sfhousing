@@ -256,6 +256,12 @@ describe('the live entries on the mini fixture', () => {
       '- State Proposition 1 (2026): not in force; the statewide result shows it did not pass (SOS result, Prop 1)'
     );
   });
+
+  it('says so when the statewide result could not be read', () => {
+    expect(
+      fundingDatesLines(view({ stateProp1: { passed: null, certified: false, cite: null } }))
+    ).toContain('- State Proposition 1 (2026): statewide result not read; not modelled');
+  });
 });
 
 describe("Proposition C's increase on the live data", () => {
