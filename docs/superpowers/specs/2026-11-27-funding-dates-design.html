@@ -176,7 +176,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>An application takes federal and state money from later ones only when it would be awarded if every other pool it asks held all it asks. One the City ceiling caps, and one whose federal programme is not offered, take none.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
       <li>State money is a group of dated streams. Each is a pool of its own with its own award per home, both computed from the State's own award lists.</li>
-      <li>In a policy, the pool <code>state</code> means every state stream's pool: a <code>baselineScale</code> or <code>off</code> entry that names it applies to each.</li>
+      <li>In a policy, an entry in <code>baselineScale</code> or <code>off</code> that names the pool <code>state</code> applies to every state stream's pool. Nothing on the page writes one; it is read for a policy published, or a game saved, with one.</li>
+      <li>Every grant programme on a pool of kind <code>state</code>, the dataset's or one a policy adds, is a state award, and an application takes at most one: the dataset's streams are tried in their order, then a policy's added pools in the policy's order.</li>
       <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), and the longest wait, the mean wait, the waiting stock and the pools in awards (reports).</li>
       <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
       <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
@@ -258,12 +259,13 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
           <tr><th scope="row">General revenue</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
           <tr><th scope="row">Revolving fund</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
           <tr><th scope="row">Federal support</th><td>federal-year</td><td>0</td><td>The appropriation is the fiscal year's.</td></tr>
-          <tr><th scope="row">State money doubled</th><td>state-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
+          <tr><th scope="row">Second state housing bond</th><td>election</td><td>13</td><td>The 2018 state housing bond: from the vote of 2018-11-06 to the first Multifamily Housing Program awards of 2019-12-20, each read at its source, tier 1.</td></tr>
+          <tr><th scope="row">State money doubled (retired)</th><td>state-budget</td><td>0</td><td>The appropriation is the budget's. Read only by a policy or a game that holds the retired preset.</td></tr>
           <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's public bank plan the preset's pool comes from, the Municipal Finance Corporation plan: its organizational phase after the City's approval, before the corporation lends, at that plan's tier. If that plan gives no such phase, 36, tier 4, labelled invented.</td></tr>
         </tbody>
       </table>
       <ul>
-        <li><code>EARLIEST</code> in <code>src/lib/sim-page/funding-sources.ts</code> holds those six entries, each lag with its provenance.</li>
+        <li><code>EARLIEST</code> in <code>src/lib/sim-page/funding-sources.ts</code> holds those seven entries, each lag with its provenance.</li>
         <li>If the bond summary does not give the three sale dates, the housing bond's lag is 12, tier 4, labelled invented.</li>
         <li><code>ELECTION_DAYS</code> holds the scheduled statewide election days from the dataset year through 2040, read from the Elections Code sections that set them and cited. The unit reads the code; it does not compute a day from a rule of its own.</li>
         <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it. Each <code>EARLIEST</code> entry whose <code>after</code> is not <code>now</code> folds this rule into its one <code>provenance</code>: the label names both the lag's source and the six-month rule's, and the tier is the worse of the two.</li>
