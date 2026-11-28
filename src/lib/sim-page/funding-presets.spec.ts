@@ -92,58 +92,50 @@ const TABLE: Record<string, [label: string, group: string, description: string]>
   'housing-bond': [
     'A housing bond',
     'city',
-    "A City bond, repaid with interest over 20 years, that shares the City's part of each new affordable home with today's City money, so more homes get built while there are projects waiting for money; it needs a two-thirds vote."
+    "A City bond, repaid with interest over 20 years, toward the City's part of each new affordable home; it needs a two-thirds vote."
   ],
   'general-revenue': [
     'General revenue, yearly',
     'city',
-    "More City general-fund money every year for 30 years, shared with today's City money toward new affordable homes, so more homes get built each year while there are projects waiting for money."
+    "More City general-fund money every year for 30 years toward the City's part of each new affordable home."
   ],
   'htf-2026': [
     'Housing Trust Fund increase (Proposition C, 2026)',
     'city',
-    'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.'
+    'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35.'
   ],
   'revolving-fund': [
     'A revolving construction-loan fund',
     'city',
-    'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the saving on each home is small, so it adds only a few private starts, and the loan size is a guess, not from any source.'
+    'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.'
   ],
   'public-bank': [
     'The SF public bank, as planned',
     'bank',
-    "The planned public bank's lending to affordable housing over its first five years at its planned rate; each loan saves a project little, so it stretches City money only slightly, and the loan size is a guess, not from any source."
+    "The planned public bank's lending to affordable housing over its first five years at its planned rate; the loan size is a guess, not from any source."
   ],
   'state-bond-2026': [
     'State housing bond (Proposition 1, 2026)',
     'state',
-    "The state housing bond passed in November 2026; it is not offered because the result is not certified and San Francisco's share is not published, so to try an amount of your own, add a state source yourself."
+    'The state housing bond passed in November 2026; to try an amount of your own, add a state source yourself.'
   ],
-  'state-off': [
-    'No state money from a date',
-    'state',
-    'No state money from a date you choose, so new affordable homes are no longer fully paid for and far fewer of them start.'
-  ],
+  'state-off': ['No state money from a date', 'state', 'No state money from a date you choose.'],
   'state-double': [
     'State money doubled from a date',
     'state',
-    "Twice today's state money for ten years from a date you choose; on its own this adds no homes while the City's money is the limit, so pair it with more City or federal money."
+    "Twice today's state money for ten years."
   ],
   'federal-support': [
     'Federal support from a year',
     'federal',
-    "A new yearly federal grant for ten years from a year you choose that pays the City's part of each affordable home while it lasts; no law provides it yet, so the amount is your own."
+    "A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own."
   ],
   'federal-credits-off': [
     'Federal tax credits withdrawn from a date',
     'federal',
-    'Federal tax credits withdrawn from a date you choose, which shows how few affordable homes start when the City and the state cannot cover what the credits paid.'
+    'Federal tax credits withdrawn from a date you choose.'
   ],
-  'regional-bond': [
-    'A regional bond',
-    'state',
-    'A Bay Area housing bond; it is not offered until a measure is put to voters.'
-  ]
+  'regional-bond': ['A regional bond', 'state', 'A Bay Area housing bond.']
 };
 
 describe('the list', () => {
@@ -155,6 +147,12 @@ describe('the list', () => {
     }
   });
 
+  it('describes what each preset is, not what it does', () => {
+    const list = fundingPresets(cal).filter((p) => p.id !== 'htf-2026');
+    for (const p of list)
+      expect(p.description).not.toMatch(/homes? (get )?built|adds|start\b|so more|shows how/);
+  });
+
   it('offers what the table offers and gives each other preset its reason', () => {
     const avail = Object.fromEntries(
       fundingPresets(cal).map((p) => [p.id, [p.available, p.reason]])
@@ -162,7 +160,7 @@ describe('the list', () => {
     expect(avail).toEqual({
       'housing-bond': [true, undefined],
       'general-revenue': [true, undefined],
-      'htf-2026': [false, 'Not yet certified (passed November 2026).'],
+      'htf-2026': [false, 'In current law (Proposition C, 2026)'],
       'revolving-fund': [true, undefined],
       'public-bank': [true, undefined],
       'state-bond-2026': [false, "Not yet certified, and San Francisco's share is not published."],
@@ -495,17 +493,17 @@ describe('every preset ends', () => {
       }
     const text = (id: string) => list.find((x) => x.id === id)!.description;
     expect(text('general-revenue')).toBe(
-      "More City general-fund money every year for 30 years, shared with today's City money toward new affordable homes, so more homes get built each year while there are projects waiting for money."
+      "More City general-fund money every year for 30 years toward the City's part of each new affordable home."
     );
-    expect(text('state-double')).toBe(
-      "Twice today's state money for ten years from a date you choose; on its own this adds no homes while the City's money is the limit, so pair it with more City or federal money."
-    );
+    expect(text('state-double')).toBe("Twice today's state money for ten years.");
     expect(text('federal-support')).toBe(
-      "A new yearly federal grant for ten years from a year you choose that pays the City's part of each affordable home while it lasts; no law provides it yet, so the amount is your own."
+      "A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own."
     );
     expect(list.find((x) => x.id === 'htf-2026')!.reason).toBe(
-      'Not yet certified (passed November 2026).'
+      'In current law (Proposition C, 2026)'
     );
+    expect(list.find((x) => x.id === 'htf-2026')!.available).toBe(false);
+    expect(text('htf-2026')).not.toMatch(/certif/i);
   });
 
   it('a measure started on 29 February: general revenue still pays 30 times', () => {

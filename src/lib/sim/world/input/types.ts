@@ -212,6 +212,8 @@ export interface TimelineScore {
       repaid: number[];
       lost: number[]; // every `loss` event, including grants paid to projects that then dropped out
       lostCredit: number[]; // the part of `lost` that is loan principal and guarantee reserves
+      /** Dollars lapsed in each month (not cumulative). */
+      lapsed: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];

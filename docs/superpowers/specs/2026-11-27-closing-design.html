@@ -407,9 +407,10 @@ export type BonusCohort = 'market' | 'affordable';
 
 export interface BonusModel {
 room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
+storyRoom: Record&lt;PrototypeId, number&gt;;
 takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
 localProgramStacks: boolean;
-provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+provenance: Record&lt;'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
 }
 
 // src/lib/timelapse/types.ts
@@ -449,6 +450,7 @@ overLimit: OverLimitTarget[];
 export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+      <dt><code>storyRoom</code></dt><dd>The share a bonus adds to the lot's story limit, by the same prototype, for both cohorts.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
@@ -458,8 +460,9 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
     <ul>
-      <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+      <li>A room and a story room are from 0 to 4. A share is from 0 to 1.</li>
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+      <li>The story room is tier 1: the Controller's density-bonus stories over its base stories for each prototype, less 1. The affordable cohort takes the same story room, since the statute's general rule gives no story count; its provenance says so.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
       <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
@@ -490,6 +493,7 @@ limitStories: number,
 cap: number | null,
 existing: number,
 room: Record&lt;PrototypeId, number&gt;,
+storyRoom: Record&lt;PrototypeId, number&gt;,
 prices: PriceStep
 ): BonusEnvelope | null;
 
@@ -539,16 +543,16 @@ bonus?: { within: { units: number; stories: number } };
 };</code></pre>
     <dl>
       <dt><code>base</code></dt><dd>The most homes an in-limit option holds after the cap.</dd>
-      <dt><code>BonusEnvelope.stories</code></dt><dd>The lot's physical maximum.</dd>
+      <dt><code>BonusEnvelope.stories</code></dt><dd>The bonus story limit: <code>round(limitStories × (1 + storyRoom))</code>, with the story room of the prototype the base's option prices as, never above the lot's physical maximum (its last option's stories).</dd>
       <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
       <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
       <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
       <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
     </dl>
     <ul>
-      <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit holds more homes than the existing ones.</li>
+      <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit and at or below the envelope's stories holds more homes than the existing ones.</li>
       <li>The base's option prices as E for Type V under 25 homes, A for other Type V, B for Type III, C for Type I up to the C anchor's stories, and D above.</li>
-      <li>A start draws <code>P.BONUS</code> on its attempt's stream. When <code>takesBonus</code>, it chooses among the lot's options above its story limit, with homes capped at the envelope's cap, by the same choice rule and the same size draw.</li>
+      <li>A start draws <code>P.BONUS</code> on its attempt's stream. When <code>takesBonus</code>, it chooses among the lot's options above its story limit and at or below the envelope's stories, with homes capped at the envelope's cap, by the same choice rule and the same size draw.</li>
       <li>While <code>localProgramStacks</code> is false, a lot takes no bonus when the dataset marks it a Local Program lot and the frame's limits name the plan, owner kind <code>fzp</code>, as the owner of its limit.</li>
       <li>A Local Program lot whose limit a rule or paint owns takes the bonus like any other lot.</li>
       <li>The project's row keeps the bonus envelope's stories and cap, so its resizes stay within them.</li>
@@ -622,6 +626,7 @@ export type ProjectCard = {
 sizes?: RecordedSize[];
 };</code></pre>
     <dl>
+      <dt><code>projects</code></dt><dd>The linked projects that write a history, as <code>deriveProjects</code> passes them: it tests each with the test that decides which projects get a history, whose existing units come from its input's assessor roll.</dd>
       <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
       <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
       <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
@@ -631,15 +636,15 @@ sizes?: RecordedSize[];
       <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
     </dl>
     <ul>
-      <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction.</li>
+      <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, each a project that writes a history (new construction whose units at filing exceed the existing units by at least one, with a recorded stage: the test that decides which projects get a history), each proposing at least one home (a count of proposed units above the existing units the same record states, on one of its Planning records or permits) and first recorded on or after 2015-01-01, the start of the Planning window, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction. A project's first recorded day is the earliest day any of its Planning records or permits carries, whatever the field: opened, filed, issued, closed or completed.</li>
       <li>A review applies only while its <code>inputHash</code> equals the candidate's. Otherwise the candidate is unreviewed.</li>
       <li>An unreviewed candidate is treated as <code>unrelated</code>, counted as <code>refiles.unreviewed</code> and listed in the build report.</li>
-      <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
+      <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first recorded day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
       <li>A chain of re-files ties in order of first recorded day.</li>
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits. Nor does a project with a new-construction permit at an address other than its primary Planning record's, whose history carries <code>pr.units.site-part</code>: its Planning count is a larger site's, of which its permits are a part.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -983,7 +988,7 @@ editable: boolean
       <ul>
         <li>An accepted miss that passes on the built dataset is removed from the accepted list.</li>
         <li>A miss that was accepted on the earlier dataset and still misses stays accepted only if it is still explained by the reason on record. Otherwise it is a question for a ruling.</li>
-        <li>A new miss is never added to the accepted list by this unit. It is reported with its figures, the fit that feeds it and the unit that owns the fit.</li>
+        <li>A new miss is never added to the accepted list on this unit's own judgement. It is reported with its figures, the fit that feeds it and the unit that owns the fit. A miss that a ruling accepts is added with the ruling's reason and id, and stays only while it misses for that reason.</li>
         <li>The funding gates (federal-backed homes, longest wait) are checked lines like any other.</li>
         <li>The calibration report is read for four things, each written into the docs: the lag that shipped and the three likelihoods; every kept fall; the persistence and its standard error; the slope beside its three cross-checks.</li>
       </ul>
@@ -1008,7 +1013,7 @@ editable: boolean
         <li>The reach check's gate is unchanged: every policy on reaches the goal inside the window. Current law's own answer is a report line.</li>
         <li>If every policy on does not reach the goal, nothing in the model is tuned. The unit reports the shortfall, each round's effect and the default outlook's part in it, as a question for a ruling.</li>
         <li>The catalogue's fixed values, the goal and the window are changed only by such a ruling, and then by this unit, in <code>src/lib/game/catalogue/</code> and the game's constants.</li>
-        <li>The end-to-end game journeys run on the fixture at their fixture amount. Where a journey's months moved, its amount and expected months are measured again by the method the game doc gives, and both are updated together.</li>
+        <li>The end-to-end game journeys run on the fixture at their fixture amount. Where a journey's months, target or outcome moved, its amount, expected months and route (which policies it switches on to win each round) are measured again by the method the game doc gives, and all are updated together. The merged units' reports name the journeys that moved.</li>
         <li>The game doc's reach-check results, each policy's effect and each round's effect are replaced by the new dataset's, naming the dataset.</li>
       </ul>
     </section>
@@ -1019,7 +1024,7 @@ editable: boolean
         <li>The Outlook row shows on the simulation and opens its details.</li>
         <li>In the open game, choosing another outlook changes the forecast and survives a reload; in a game's rounds there is no choice.</li>
         <li>A published policy opens on the outlook it was published with.</li>
-        <li>A project's details show a resize line on the fixture; the bonus and re-filed lines are covered by their unit tests, since the fixture has neither.</li>
+        <li>The card's bonus, re-filed and resized lines are covered by their units' tests on synthetic inputs: <code>fixture-0</code> has no bonus take-up, no recorded <code>sizes</code> and a resize probability of 0, so no end-to-end test shows them, and the fixture is not changed to make one.</li>
         <li>A round's money policy starts in its month on the timeline.</li>
         <li>Each new page state passes the accessibility check.</li>
       </ul>
@@ -1029,6 +1034,7 @@ editable: boolean
       <h3>Docs</h3>
       <ul>
         <li>New: <code>docs/dev/outlook.md</code> (cost parts, outlooks, the world setting, applying it, the page), <code>docs/dev/bonus.md</code> (the room, the take-up, a bonus project, re-filed projects, the card's lines), <code>docs/dev/policy-effects.md</code>.</li>
+        <li><code>docs/dev/funding-dates.md</code> and its line in <code>CLAUDE.md</code> exist from <code>funding-dates-data</code>, as do that unit's passages on funding dates, Proposition C and the City total in <code>finance-data.md</code>, <code>sim-funding.md</code> and <code>pipeline.md</code>. This unit reads them against the merged tree and corrects what no longer holds, and writes the rest of those three docs as below.</li>
         <li>Rewritten where this package changed what they say: <code>building-choice.md</code> (the start features, the known misses, the live figures), <code>market.md</code> (the residual, persistence, the slope), <code>finance-engine.md</code>, <code>finance-data.md</code>, <code>finance-score.md</code>, <code>world-funding.md</code>, <code>finance-levers.md</code> (the award rule, the lapse, expiry, real dates, the bonus on a funded size and its income tiers), <code>world-core.md</code> (the start's bonus draw, the row's bonus columns, the Local Program column in the statics, derived frames' limits), <code>world-score.md</code> (the card's upsized, re-filed and resized lines), <code>sim-funding.md</code>, <code>game.md</code>, <code>policy-timeline.md</code>, <code>ensemble-runner.md</code>, <code>timeline-ui.md</code>, <code>pipeline.md</code>, <code>testing.md</code>, <code>about.md</code>, <code>cars.md</code> (parking's price step).</li>
         <li>Each doc states what the system does now. None says what it did before.</li>
         <li><code>pipeline.md</code>'s section on finishing a branch that changes the dataset says that in a multi-unit build the closing unit uploads and verifies the package's one dataset, and the conductor then runs signoff, opens the pull request and merges.</li>
