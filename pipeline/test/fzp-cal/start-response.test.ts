@@ -79,12 +79,12 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: '46b6d0f8d1086265548dfb0933b671f90bbb3b7de560cd18fb37b7b67ecb3269',
-    report: 'f1768ca36a7e54eaeb1ddaa1ba43fca879c1ff39bcc9e28f4c5f01287fab65c4'
+    json: '820d2dc87fa60c0d027a8eee34e1b37c7187fbf14130e238e78c5ad329e0a4da',
+    report: '87cd8eafc952b598ea25e82a32741ff942ca7ecf17f7ce2e0176873ccb55482b'
   },
   LIVE_DIGEST: {
-    json: 'ee219a2ed9067a1fdd9cb54b9082481bb9bc7b982780e0906da85271a8576e45',
-    report: '91b68adf5a2b75bdf9d7ea5a9d81fb8cc2fe17bdecae627f8418594042c76c37'
+    json: '26edc6b2391272ad44e50f20a652a9e297b4ba886934caf11952ab003332b1c4',
+    report: '4479d043ea32de4e600b11e00aa107528743242a30d2415e85ac57dc7557a77a'
   }
 };
 

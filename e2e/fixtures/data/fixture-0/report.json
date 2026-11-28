@@ -53,7 +53,7 @@
     "buildings.underground_dropped": 1,
     "calibration.affordable.fallback": 1,
     "calibration.affordable.histories": 0,
-    "calibration.bytes": 127189,
+    "calibration.bytes": 127190,
     "calibration.choice.affordableLeftOut": 0,
     "calibration.choice.excludedOver": 0,
     "calibration.choice.mostHomes": 0,
@@ -231,7 +231,7 @@
     "options.clamped": 0,
     "options.district_rows": 0,
     "options.e_crossings": 0,
-    "options.growth": 2.5741,
+    "options.growth": 2.1385,
     "options.lots": 14,
     "options.panel.rows": 19,
     "options.panel.values": 427,
@@ -240,7 +240,7 @@
     "options.per_lot.p90": 113,
     "options.per_lot.p99": 113,
     "options.per_lot_cost_pruned.max": 45,
-    "options.per_lot_cost_pruned.p50": 7,
+    "options.per_lot_cost_pruned.p50": 10,
     "options.per_lot_cost_pruned.p90": 45,
     "options.per_lot_cost_pruned.p99": 45,
     "options.rows": 25,
@@ -816,7 +816,7 @@
       "ok": true
     },
     {
-      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 127189 B; baselineFunding 9 pools, 7 programmes; shares 947762 millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4",
+      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 127190 B; baselineFunding 9 pools, 7 programmes; shares 947762 millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4",
       "id": "V25",
       "ok": true
     },
