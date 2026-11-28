@@ -83,12 +83,13 @@ const HEAD = [
   'Application Stage',
   'Project Name',
   'Total Units',
-  'Low Income Units'
+  'Low Income Units',
+  'Total State Award'
 ];
 const SF: XlsxCell[][] = [
   HEAD,
-  ['CA-2018-602', 0.04, 'New Construction', 'Placed in Service', 'Casa, "A"', 120, 118],
-  ['CA-2019-057', '9% ARRA', null, 'Preliminary Reservation', 'Second', 60, 59]
+  ['CA-2018-602', 0.04, 'New Construction', 'Placed in Service', 'Casa, "A"', 120, 118, 1000],
+  ['CA-2019-057', '9% ARRA', null, 'Preliminary Reservation', 'Second', 60, 59, null]
 ];
 const now = new Date('2026-11-27T12:00:00Z');
 const dir = () => mkdtempSync(join(tmpdir(), 'ctcac-'));
@@ -141,7 +142,7 @@ describe('ctcac source', () => {
     const csv = join(dir(), 'awards.csv');
     const h = { sha256: 'a'.repeat(64), url: CTCAC_PROJECTS_URL, retrieved: '2026-11-27' };
     writeFileSync(csv, ctcacCsv(ctcacAwardsOf(makeXlsx({ 'San Francisco': SF })), h));
-    const changed = SF.map((r, i) => (i === 1 ? [...r.slice(0, 6), 117] : r));
+    const changed = SF.map((r, i) => (i === 1 ? [...r.slice(0, 6), 117, r[7]] : r));
     const http = httpOf(makeXlsx({ 'San Francisco': changed }));
     await expect(fetchCtcacProjects(raw, http, now, csv)).rejects.toThrow(
       /transcribed from another workbook.*ctcac-extract/
@@ -152,7 +153,7 @@ describe('ctcac source', () => {
     const csv = join(dir(), 'awards.csv');
     const h = { sha256: 'a'.repeat(64), url: CTCAC_PROJECTS_URL, retrieved: '2026-11-27' };
     writeFileSync(csv, ctcacCsv(ctcacAwardsOf(makeXlsx({ 'San Francisco': SF })), h));
-    const changed = SF.map((r, i) => (i === 1 ? [...r.slice(0, 6), 117] : r));
+    const changed = SF.map((r, i) => (i === 1 ? [...r.slice(0, 6), 117, r[7]] : r));
     const body = makeXlsx({ 'San Francisco': changed });
     const sha = createHash('sha256').update(body).digest('hex');
     const stored = join(raw, sha);

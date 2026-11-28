@@ -1,7 +1,7 @@
 // F1: the federal-backed homes record. The level and range come from the committed CTCAC
 // transcription (pipeline/enrichment/ctcac-sf-awards.csv); the waiting stock is the MOHCD
 // pipeline's 2023 snapshot and the Planning Department's December 2025 count.
-import type { FundingFile } from '../../enrichment/funding-schema';
+import type { FundingFile, StateAwardRow } from '../../enrichment/funding-schema';
 import type { FundingRecord, Provenance } from '../../../src/lib/timelapse/types';
 import type { RawRow } from '../../project-records/types';
 import {
@@ -67,6 +67,69 @@ export function federalFigures(
     homesPerYear: Math.floor(homes / span.length + 0.5),
     threeYearRange: [Math.min(...means), Math.max(...means)]
   };
+}
+
+export interface StateCreditFigures {
+  awards: number;
+  dollars: number;
+  byYear: Record<number, number>;
+  /** half up */
+  dollarsPerYear: number;
+}
+
+/** New construction rows with a 'Total State Award' above 0. */
+export function stateCreditFigures(
+  awards: readonly CtcacAward[],
+  years: [number, number]
+): StateCreditFigures {
+  const span: number[] = [];
+  for (let y = years[0]; y <= years[1]; y++) span.push(y);
+  const byYear: Record<number, number> = {};
+  for (const y of span) byYear[y] = 0;
+  let count = 0;
+  for (const a of awards) {
+    if (!inRecord(a, years) || !(a.stateAward > 0)) continue;
+    byYear[a.year] += a.stateAward;
+    count++;
+  }
+  const dollars = span.reduce((s, y) => s + byYear[y], 0);
+  return {
+    awards: count,
+    dollars,
+    byYear,
+    dollarsPerYear: Math.floor(dollars / span.length + 0.5)
+  };
+}
+
+/** One row per year of RECORD_YEARS, new construction only; a year with none is a row of 0. */
+export function stateCreditRowsOf(
+  awards: readonly CtcacAward[],
+  header: CtcacHeader
+): StateAwardRow[] {
+  const rows: StateAwardRow[] = [];
+  for (let year = RECORD_YEARS[0]; year <= RECORD_YEARS[1]; year++) {
+    const got = awards.filter(
+      (a) => inRecord(a, RECORD_YEARS) && a.year === year && a.stateAward > 0
+    );
+    const apps = got.map((a) => a.application);
+    rows.push({
+      round: `${year} state credit awards`,
+      year,
+      projects: got.map((a) => a.project),
+      dollars: got.reduce((s, a) => s + a.stateAward, 0),
+      statewideDollars: null,
+      homes: got.length === 0 ? null : got.reduce((s, a) => s + a.lowIncomeUnits, 0),
+      homesFrom: got.length === 0 ? null : 'ctcac',
+      ...(got.length === 0 ? {} : { ctcacApplications: apps }),
+      cite: {
+        label: WORKBOOK_LABEL,
+        url: CTCAC_PROJECTS_URL,
+        page: apps.join(', '),
+        retrieved: header.retrieved
+      }
+    });
+  }
+  return rows;
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');

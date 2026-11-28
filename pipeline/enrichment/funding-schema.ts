@@ -21,6 +21,18 @@ export interface Cite {
   quote?: string;
 }
 
+export interface StateAwardRow {
+  round: string;
+  year: number;
+  projects: string[]; // [] exactly when dollars is 0
+  dollars: number;
+  statewideDollars: number | null;
+  homes: number | null;
+  homesFrom: 'list' | 'ctcac' | null;
+  ctcacApplications?: string[];
+  cite: Cite;
+}
+
 /** What ends a source's money: a last day, the dollars left, or why nothing does. */
 export type Bound =
   | { kind: 'ends'; on: IsoDate; method: string; tier: 1 | 2 | 3; cite: Cite }
