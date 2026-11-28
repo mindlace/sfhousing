@@ -5,14 +5,15 @@ import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { LEGACY_UNCAPPED_DOLLARS } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
-import type {
-  Calibration,
-  Inflow,
-  MarketModel,
-  Pool,
-  PoolKind,
-  Programme,
-  Provenance
+import {
+  PERSISTENCE_HELD,
+  type Calibration,
+  type Inflow,
+  type MarketModel,
+  type Pool,
+  type PoolKind,
+  type Programme,
+  type Provenance
 } from '$lib/timelapse/types';
 import type { SimInput } from '../input/types';
 
@@ -172,10 +173,11 @@ export function benchMarket(): MarketModel {
       provenance: prov
     },
     crossCheck: { logOdds: 0, provenance: prov },
+    persistence: { yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD },
     slope: {
       perCostShare: 3,
       provenance: prov,
-      crossChecks: { costCoefficient: 0, priceCoefficient: 0, provenance: prov }
+      crossChecks: { costCoefficient: 0, priceCoefficient: 0, fromResidual: 3, provenance: prov }
     }
   };
 }

@@ -20,6 +20,7 @@ import { uncoveredPerHome } from '../../../src/lib/sim/finance/prototypes';
 import {
   BUILDING_FORMS,
   BUILDING_TYPES,
+  NEUTRAL_COST_PARTS,
   type ChoiceModel,
   type HeightTimeModel,
   type HeightTimeStep,
@@ -125,6 +126,7 @@ export function fitChoiceSpread(
   const stepOf = (r: ChoiceRecord): number =>
     pricesFor && r.year !== undefined ? years.indexOf(r.year) + 1 : 0;
   const m: ChoiceModel = {
+    parts: NEUTRAL_COST_PARTS,
     prices: [
       { from: 0, value: prices },
       ...years.map((y, i) => ({ from: i + 1, value: pricesFor!(y) }))
