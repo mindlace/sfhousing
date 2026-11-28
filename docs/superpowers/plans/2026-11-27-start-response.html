@@ -1,0 +1,922 @@
+<article>
+  <header>
+    <h1>Start response implementation plan</h1>
+    <p>The start model learns how starts answer cost against value: valueOverCost at each year's lagged prices, three lags, pooled falls, a fading residual and a fitted slope.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <aside data-kind="note"><strong>Notes for the operator</strong>
+    Two points to check at admission and after the first live build; each task names where it depends on one.
+    <ol>
+      <li id="q3"><strong>Q3. Contracts seams to check after contracts lands.</strong> A shipped valueOverCost term reaches the run time and the FZP application only if contracts made these read it: <code>featureValue</code> (<code>src/lib/data/scenario-codec.ts:534-559</code>, today a switch over the nine features with <code>satisfies never</code>), <code>FEATURE_LABEL</code> (<code>src/lib/fzp/provenance.ts:211-221</code>), <code>fzpApplication</code>'s feature loop (<code>pipeline/lib/fzp-cal/calibrate.ts:180-184</code>, today names <code>choiceMargin</code> only), and a <code>CalOutput</code> that carries the start-response fit and the market report (<code>calibrate.ts:119-134</code> carries neither today). The hooks in Tasks 5 and 7 read them as <code>out.startResponse</code> and <code>out.marketReport</code>; use contracts' names. If any seam is missing, it needs a file outside this unit's list.</li>
+      <li id="q4"><strong>Q4. Memory on the live build.</strong> §sec-design-panel asks for one price step per panel year: 22 <code>ChoiceStep</code>s (step 0 plus 2005 to 2025) over the panel's option table, each a <code>Float64Array</code> of 3 × options (<code>src/lib/sim/choice/choose.ts:59-60</code>) kept by the context (<code>choose.ts:114</code>). The panel-options table's size is not in this worktree. Measure peak memory on the first live calibration after this unit; the fixture cannot show it.</li>
+    </ol>
+  </aside>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Ship a start model whose cost term is valueOverCost, fitted at each panel year's own lagged prices at the best of three lags, with unsupported falls pooled, plus a fitted residual persistence and a funding slope read from the same fit.</dd>
+      <dt>Architecture</dt>
+      <dd><code>fitStartResponse</code> (initiation.ts) builds one choice context with a price step per year, fills and aggregates the panel once per lag, fits each with the pooling scan, and ships the highest log-likelihood. <code>marketModel</code> (market.ts) reads that fit for the yearly residuals, their persistence and the slope. <code>fitLogit</code> (irls.ts) gains the covariance and log-likelihood the pooling and the lag choice need.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, Vitest (<code>pipeline</code> and <code>server</code> projects), the pipeline's calibration step; no engine change.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-27-start-response-design.html</code> (read it from the package worktree <code>.claude/worktrees/sim-realism</code>); its contracts land from <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code>; design <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code>.</dd>
+      <dt>Starting state</dt>
+      <dd>This plan is written against the tree as it will be when the <code>contracts</code> unit has landed: the S1 types, <code>choiceFeatures</code> returning <code>valueOverCost</code>, <code>withChoiceFeatures(src, ctx, stepOfYear)</code>, the <code>fitStartResponse</code> stub (one fit, lag 0, no kept fall), the <code>marketModel</code> stub (persistence 1, <code>fromResidual</code> equal to the slope), and the four hooks returning <code>[]</code>. Line numbers cited below are from the pre-contracts tree at <code>d942f544</code>; find the same code by name after the merge.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Every task's requirements include this section. The S1 row and contract are copied verbatim from the spec's Interfaces section.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">S1</th><td><code>start-response</code></td><td>Model commitment</td><td>The value-over-cost start term, its lag, the fading residual and the slope.</td><td><a href="#sec-if-s1">S1</a></td></tr>
+      </tbody>
+    </table>
+    <section id="sec-if-s1">
+      <h3>S1 How starts respond</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export type FeatureId =
+| 'potentialRatio'
+| 'existingUnits'
+| 'lotAreaM2'
+| 'yearBuilt'
+| 'storiesGap'
+| 'improvementShare'
+| 'rentControlLikely'
+| 'landUseClass'
+| 'choiceMargin'
+| 'valueOverCost';
+
+export interface KeptFall {
+feature: FeatureId;
+atBin: number;
+fall: number;
+standardError: number;
+}
+
+export interface InitiationModel {
+kind: 'logit-monthly';
+intercept: number;
+terms: { feature: FeatureId; bins: number[]; coef: number[] }[];
+valueLagMonths: 0 | 12 | 24;
+keptFalls: KeptFall[];
+provenance: Provenance;
+}
+
+export interface MarketPersistence {
+yearly: number;
+standardError: number;
+years: number;
+provenance: Provenance;
+}
+
+export interface MarketModel {
+// today and crossCheck as they are, then:
+persistence: MarketPersistence;
+slope: {
+  perCostShare: number;
+  provenance: Provenance;
+  crossChecks: {
+    costCoefficient: number;
+    priceCoefficient: number;
+    fromResidual: number;
+    provenance: Provenance;
+  };
+};
+}
+
+// src/lib/sim/choice/choose.ts
+export function choiceFeatures(
+ctx: ChoiceCtx,
+step: number,
+lot: number,
+n: number,
+cap: number | null,
+existing: number,
+existingStories: number
+): { potentialRatio: number; storiesGap: number; choiceMargin: number; valueOverCost: number };
+
+// pipeline/lib/fzp-cal/initiation.ts
+export interface StartResponseInput {
+panel: PanelSource;
+panelOptions: OptionTable;
+choice: ChoiceModel;
+heightTime: HeightTimeModel;
+events: InitiationEvents;
+fzp(ctx: ChoiceCtx): FzpApplication;
+pricesOfYear(year: number): PriceStep;
+shipYear: number;
+cal: CalProfile;
+context: InitiationContext;
+}
+
+export interface StartResponseFit {
+model: InitiationModel;
+report: InitiationReport;
+panel: PanelResult;
+filled: PanelSource;
+ctx: ChoiceCtx;
+}
+
+export function fitStartResponse(x: StartResponseInput): Promise&lt;StartResponseFit&gt;;
+
+// pipeline/lib/fzp-cal/market.ts
+export interface MarketInput {
+// every field it has today, then:
+startResponse: StartResponseFit;
+}
+
+// pipeline/lib/fzp-cal/panel.ts
+export function withChoiceFeatures(
+src: PanelSource,
+ctx: ChoiceCtx,
+stepOfYear: (rollYear: number) =&gt; number
+): PanelSource;
+
+// src/lib/sim/world/policy/frame.ts
+export interface PolicyFrame {
+// every field it has today, then:
+oddsStep?: number;
+}
+
+// src/lib/sim/world/rates.ts
+export function oddsStepOf(frame: PolicyFrame): number | undefined;
+
+// src/lib/sim/world/input/market.ts
+export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'): MarketStep[];</code></pre>
+    </section>
+    <section id="sec-gc-list">
+      <h3>The spec's global constraints</h3>
+      <ul>
+        <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+        <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+        <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+        <li>No cost, value or duration is fitted to the model's own output.</li>
+        <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+        <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+        <li>The package ships one new dataset. Published datasets are immutable. Only closing uploads it, and no other unit uploads a dataset.</li>
+        <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+        <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+        <li>A stored or published document that parsed before this package still parses and runs.</li>
+        <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+        <li>No slice of a compile grows with the number of an outlook's steps.</li>
+        <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+        <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+        <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+        <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+        <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+        <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+        <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-unit">
+      <h3>This unit's limits</h3>
+      <ul>
+        <li>Writes: <code>pipeline/lib/fzp-cal/{panel,initiation,irls,market,era-market}.ts</code>, their tests, the new test files named below; the <code>valueOverCost</code> formula in <code>src/lib/sim/choice/choose.ts</code> only if Task 2's test shows it differs from §sec-design-feature; in <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code> and <code>choice-fit.ts</code> only the deletions of Task 7 (§sec-files); generated files in Task 8 only.</li>
+        <li>Not in this unit: <code>residualPath</code> and <code>src/lib/sim/world/input/market.ts</code>; any engine code; <code>invariants.ts</code>, <code>pipeline/steps/calibration.ts</code>, and anything in <code>calibrate.ts</code>, <code>report.ts</code> or <code>choice-fit.ts</code> beyond Task 7's deletions (contracts wires the hooks; see <a href="#q3">Q3</a>).</li>
+        <li>No <code>CalibrationError</code> for a slope of 0 or less (ruling conductor-1): it ships as fitted at any finite value and prints one report line.</li>
+        <li>Commit messages with a body go through a file: write it, <code>git commit -F &lt;file&gt;</code>, delete it. No heredocs.</li>
+        <li>Verification commands: only <code>npx vitest</code>, <code>npm run ...</code>, <code>npx tsx</code>, <code>npx prettier</code>, <code>npx eslint</code>, <code>npx svelte-check</code>.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review focus</h2>
+    <p>Inputs the spec implies but does not test, most likely to bite first. Each has its test in the owning task.</p>
+    <ol>
+      <li><strong>A longer lag whose fit fails.</strong> The 24-month fit reads 2005 and 2006 prices and may merge or separate differently; a <code>CalibrationError</code> there should not kill a build whose lag-0 fit is sound. Expected: that lag is left out and its error printed; a failure at lag 0 still fails the build. Test in Task 5 (<a href="#t5-s1">t5-s1</a>).</li>
+      <li><strong>A fall whose standard error is not finite.</strong> An aliased bin gives a NaN covariance row. Expected: such a fall is pooled (the records cannot support it), never kept with a NaN standard error. Test in Task 4 (<a href="#t4-s1">t4-s1</a>).</li>
+      <li><strong>A typical uncovered share of 1 or more.</strong> Lowering cost by its whole divides by 0 in <code>v ÷ (1 − s)</code>. Expected: a <code>CalibrationError</code> naming the share, never an infinite or negative multiple. Test in Task 7 (<a href="#t7-s1">t7-s1</a>).</li>
+      <li><strong>A gap in the yearly residuals.</strong> A year with no observed start is left out (§sec-design-residual); a pair must not join the years either side of the gap. Expected: only consecutive present years pair. Test in Task 6 (<a href="#t6-s1">t6-s1</a>).</li>
+      <li><strong>The extended value index moving the choice-spread fit.</strong> <code>ERA_VALUE_INDEX</code> also feeds <code>fitChoiceSpread</code> (<code>calibrate.ts:345-351</code>). Adding 2005 and 2006 must leave 2007 to 2025 as committed. Expected: those values unchanged; a newer FHFA vintage that revises them stops the task. Test in Task 3 (<a href="#t3-s1">t3-s1</a>).</li>
+    </ol>
+  </section>
+
+  <section id="sec-files">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or modifies</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Tasks</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/irls.ts</code></th><td><code>LogitFit.covariance</code>, <code>LogitFit.logLik</code>, <code>binColumn</code>, <code>fallStandardError</code></td><td>1</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/initiation.ts</code></th><td>Term list and edges, <code>startModelProblems</code> and <code>initiationProblems</code>, <code>fitPooled</code>, pooling inside <code>fitInitiation</code>, <code>chooseLag</code>, <code>fitStartResponse</code>, <code>initiationReportExtra</code></td><td>2, 4, 5</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/panel.ts</code></th><td><code>PANEL_FEATURES</code>, <code>PanelStart.valueOverCost</code>, <code>yearPricesContext</code></td><td>2, 3</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/era-market.ts</code></th><td><code>ERA_VALUE_INDEX</code> from 2005</td><td>3</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/market.ts</code></th><td><code>yearlyResiduals</code>, <code>persistenceOf</code>, the fitted slope, <code>fromResidual</code>, the correlation, <code>marketReportExtra</code></td><td>6, 7</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code>, <code>choice-fit.ts</code></th><td>Deletions only: the margin-vs-slope report lines and the code that computes them only for those lines (§sec-files)</td><td>7</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/choice/choose.ts</code></th><td>The <code>valueOverCost</code> formula, only if Task 2's test fails on it</td><td>2</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/irls.test.ts</code></th><td>Covariance and log-likelihood tests (extended)</td><td>1</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/start-model.test.ts</code> (new)</th><td>Term switch, problems hook, pooling</td><td>2, 4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/choice/value-over-cost.test.ts</code> (new)</th><td>Pins the feature's formula</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/choice-margin-compat.test.ts</code> (new)</th><td>A calibration with a choiceMargin term and no lag parses and runs</td><td>2</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/start-response-synth.ts</code> (new)</th><td>Synthetic panel, events and prices for Tasks 3 and 5</td><td>3, 5</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/year-prices.test.ts</code> (new)</th><td>The panel at each year's prices, the index</td><td>3</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/start-response.test.ts</code> (new)</th><td>Lags, the shipped fit, the report hook</td><td>5</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/market.test.ts</code></th><td>Persistence, slope, report hook (extended)</td><td>6, 7</td></tr>
+        <tr><th scope="row"><code>pipeline/test/era-market.test.ts</code></th><td>The index from 2005</td><td>3</td></tr>
+        <tr><th scope="row">Existing pipeline tests naming <code>choiceMargin</code> as a panel term</th><td>Follow the term switch only: <code>initiation-basis</code>, <code>initiation-panel</code>, <code>initiation-hostable-shape</code>, <code>panel-starts</code>, <code>affordable</code>, <code>calibrate</code> under <code>pipeline/test/fzp-cal/</code></td><td>2</td></tr>
+        <tr><th scope="row">Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code></th><td>Regenerated on the merged tree, never edited by hand</td><td>8</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Covariance and log-likelihood from the logit fit</h2>
+    <p>§sec-design-pooling: "fitLogit returns the covariance of the bin coefficients: the inverse of the penalised information matrix at the solution." §sec-design-fit needs each fit's log-likelihood.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/irls.ts</code> (<code>LogitFit</code> at <code>:32-38</code>; <code>fitLogit</code>'s converged branch at <code>:285-295</code>)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/irls.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: nothing new.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface LogitFit {
+  intercept: number;
+  coef: number[][];
+  basis: number;
+  iterations: number;
+  /** p × p, design column order (intercept, each term's bins, basis): the inverse of the
+   *  penalised information at the solution; a dropped (aliased) column's row and column are NaN */
+  covariance: number[][];
+  /** unpenalised: Σ events·z − exposure·log(1 + e^z) over the cells, at the solution */
+  logLik: number;
+}
+/** The design column of term `term`'s bin `bin` under `nBins`. */
+export function binColumn(nBins: number[], term: number, bin: number): number;
+/** √(V[a][a] + V[b][b] − 2V[a][b]) for bins `lower` and `lower + 1` of `term`; NaN when either is dropped. */
+export function fallStandardError(fit: LogitFit, nBins: number[], term: number, lower: number): number;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>irls.test.ts</code>, a new <code>describe('fitLogit: covariance and log-likelihood')</code>:
+        <pre><code data-lang="ts">it('logLik equals the unpenalised sum recomputed from the fit', () =&gt; {
+  // the existing two-term simulated cells, lambda 1
+  const fit = fitLogit(cells, nBins, 1);
+  let ll = 0;
+  for (const c of cells) {
+    const z = linearPredictor(fit, c.bins, c.basis);
+    ll += c.events * z - c.exposure * Math.log1p(Math.exp(z));
+  }
+  expect(Math.abs(fit.logLik - ll)).toBeLessThan(1e-9 * Math.abs(ll));
+});
+it('covariance is symmetric with a positive diagonal', () =&gt; {
+  // p = 1 + sum(nBins) + 1; every V[i][j] === V[j][i]; every V[i][i] &gt; 0
+});
+it('the standard error of a two-bin fall matches the binomial approximation within 2%', () =&gt; {
+  // one term, two bins, lambda 1: bin 0 200 events in 20,000 months, bin 1 180 in 20,000
+  const fit = fitLogit(cells2, [2], 1);
+  const approx = Math.sqrt(1 / (20_000 * 0.01 * 0.99) + 1 / (20_000 * 0.009 * 0.991));
+  expect(Math.abs(fallStandardError(fit, [2], 0, 0) / approx - 1)).toBeLessThan(0.02);
+});
+it('binColumn counts the intercept first', () =&gt; {
+  expect(binColumn([3, 2], 0, 0)).toBe(1);
+  expect(binColumn([3, 2], 1, 1)).toBe(5);
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail on the missing fields and exports.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/irls.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement in <code>irls.ts</code>: after convergence, rebuild the information matrix at the final coefficients exactly as the Newton loop does (<code>:247-269</code>, the ridge on the bin diagonals), invert it column by column with <code>choleskySolve</code> (<code>:165-202</code>) on the unit vectors, set a dropped column's row and column to NaN, and compute <code>logLik</code> with the file's <code>softplus</code> (<code>:70-72</code>) in sorted cell order. The coefficients and <code>iterations</code> stay bit for bit what they were.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the file and the whole pipeline project's initiation tests and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/irls.test.ts pipeline/test/fzp-cal/initiation-basis.test.ts</code></pre>
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/irls.ts pipeline/test/fzp-cal/irls.test.ts
+git commit -m "feat(fzp-cal): logit fit returns its covariance and log-likelihood"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: valueOverCost replaces choiceMargin as the fitted term</h2>
+    <p>§sec-design-feature: the term list holds valueOverCost and no choiceMargin; starting edges 0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25 (tier 4); <code>initiationProblems</code>; the engine still runs a choiceMargin model.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/initiation.ts</code> (<code>INITIAL_EDGES</code> <code>:17-29</code>, <code>TERM_ORDER</code> <code>:32-42</code>, the <code>initiationProblems</code> stub)</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/panel.ts</code> (<code>PANEL_FEATURES</code> <code>:30-40</code>, <code>PanelStart</code> <code>:90-103</code>, the start push at <code>:415</code>, <code>duckPanelSource</code>'s NaN placeholders <code>:508-518</code>)</li>
+      <li>Modify only if <a href="#t2-s1">t2-s1</a>'s formula test fails: <code>src/lib/sim/choice/choose.ts</code> (the <code>valueOverCost</code> formula contracts added)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/start-model.test.ts</code>, <code>src/lib/sim/choice/value-over-cost.test.ts</code>, <code>src/lib/sim/world/choice-margin-compat.test.ts</code></li>
+      <li>Modify, only where the term switch breaks them: the existing tests listed in <a href="#tbl-files">the file table</a></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: contracts' <code>FeatureId</code> with <code>valueOverCost</code>, <code>choiceFeatures</code> returning it, the <code>initiationProblems(out: CalOutput): string[]</code> stub.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// initiation.ts
+INITIAL_EDGES.valueOverCost = [0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25]; // choiceMargin's entry stays (Record&lt;FeatureId&gt;)
+TERM_ORDER: FeatureId[] // as today with 'valueOverCost' in choiceMargin's place (last)
+export function startModelProblems(model: InitiationModel): string[];
+export function initiationProblems(out: CalOutput): string[]; // startModelProblems(out.calibration.initiation)
+// panel.ts
+PANEL_FEATURES // equal to TERM_ORDER
+export interface PanelStart { /* as today */ valueOverCost: number } // the start row's feature</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <p><code>src/lib/sim/choice/value-over-cost.test.ts</code> (server project), on a <code>table</code> from <code>src/lib/sim/choice/test/model.ts</code> with one lot, existing 3 homes, options in stories order: k0 2 homes (gains nothing), k1 10 homes, k2 20 homes; the step's price columns read from <code>ctx.step(0).price</code>:</p>
+        <pre><code data-lang="ts">it('is location value over the least (cost + carry) ÷ value among allowed gaining options', () =&gt; {
+  const ratio = (j: number) =&gt; (price[3 * j] + price[3 * j + 2]) / price[3 * j + 1];
+  const best = Math.min(ratio(1), ratio(2)); // k0 left out though it may be cheaper
+  expect(choiceFeatures(ctx, 0, 0, 3, null, 3, 1).valueOverCost)
+    .toBeCloseTo(t.locationValue[0] / best, 12);
+});
+it('reads only the allowed prefix', () =&gt; {
+  expect(choiceFeatures(ctx, 0, 0, 2, null, 3, 1).valueOverCost)
+    .toBeCloseTo(t.locationValue[0] / ratio(1), 12);
+});
+it('is 0 with no gaining option', () =&gt; {
+  expect(choiceFeatures(ctx, 0, 0, 3, 3, 3, 1).valueOverCost).toBe(0); // cap at existing
+  expect(choiceFeatures(ctx, 0, 0, 1, null, 3, 1).valueOverCost).toBe(0);
+});
+it('has no floor at break-even', () =&gt; {
+  // a lot whose location value is half its best break-even: 0.5, not 1
+});</code></pre>
+        <p><code>pipeline/test/fzp-cal/start-model.test.ts</code>:</p>
+        <pre><code data-lang="ts">it('fits valueOverCost and no choiceMargin term', () =&gt; {
+  expect(TERM_ORDER).toContain('valueOverCost');
+  expect(TERM_ORDER).not.toContain('choiceMargin');
+  expect([...PANEL_FEATURES]).toEqual(TERM_ORDER);
+  expect(INITIAL_EDGES.valueOverCost).toEqual([0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25]);
+});
+it('startModelProblems names a choiceMargin term and passes the term order', () =&gt; {
+  expect(startModelProblems(modelWith(['potentialRatio', 'choiceMargin']))).toHaveLength(1);
+  expect(startModelProblems(modelWith(TERM_ORDER))).toEqual([]);
+  expect(initiationProblems({ calibration: { initiation: modelWith(['choiceMargin']) } } as unknown as CalOutput))
+    .toEqual(['initiation: the start model has a choiceMargin term']);
+});</code></pre>
+        <p><code>src/lib/sim/world/choice-margin-compat.test.ts</code> (server project): parse <code>src/lib/sim/world/fixtures/mini-calibration.json</code> with a fifth term <code>{ feature: 'choiceMargin', bins: [-100, 0, 0.001, 0.02, 0.05, 0.1, 0.2, 0.5], coef: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7] }</code> added and <code>valueLagMonths</code> and <code>keptFalls</code> deleted, build the input as <code>miniFzpInput</code> does (<code>src/lib/sim/world/test/mini.ts:11-19</code>), run 120 months with <code>runWorld</code> (<code>test/run.ts:38</code>):</p>
+        <pre><code data-lang="ts">it('a calibration with a choiceMargin term and no lag still parses and runs', () =&gt; {
+  const cal = parseCalibration(json);
+  expect(cal.initiation.valueLagMonths).toBe(0);
+  expect(cal.initiation.terms.map((t) =&gt; t.feature)).toContain('choiceMargin');
+  const rec = new Recorder();
+  runWorld(staticsOf(input), oneFrame(input), 1, 120, rec); // oneFrame: changingAt over frameOf twice (test/timeline.ts:41, :65)
+  expect(rec.events.some((e) =&gt; e.kind === 'start')).toBe(true);
+});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see the start-model tests fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/start-model.test.ts
+npx vitest run --project server src/lib/sim/choice/value-over-cost.test.ts src/lib/sim/world/choice-margin-compat.test.ts</code></pre>
+        <p>The formula and compat tests may pass already (contracts' work). If a formula test fails, correct the formula in <code>choose.ts</code> against the test and change nothing else there.</p>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement: the edges and term order; <code>PANEL_FEATURES</code> to match; <code>PanelStart.valueOverCost</code> set from <code>r.features.valueOverCost</code> where the start is pushed; <code>startModelProblems</code> returning exactly <code>'initiation: the start model has a choiceMargin term'</code> once when any term's feature is <code>choiceMargin</code>; <code>initiationProblems</code> calling it. <code>duckPanelSource</code> keeps NaN for the four choice features. Update the existing tests that build nine-feature rows or compare <code>PanelStart</code> objects so they carry <code>valueOverCost</code>; change no assertion's meaning.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the pipeline and server projects' affected files and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal
+npx vitest run --project server src/lib/sim/choice src/lib/sim/world/choice-margin-compat.test.ts</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Commit (message body via file).
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/initiation.ts pipeline/lib/fzp-cal/panel.ts pipeline/test src/lib/sim/choice/value-over-cost.test.ts src/lib/sim/world/choice-margin-compat.test.ts
+git commit -F /tmp/start-response-commit-t2.txt  # "feat(fzp-cal): fit valueOverCost in place of choiceMargin" + body naming the edges and the problems hook</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The panel at each year's prices</h2>
+    <p>§sec-design-panel: one price step per panel year from <code>pricesOfYear</code>; a roll year y at lag L reads the step of year y − L/12; a year outside an index's years takes its nearest covered year; <code>ERA_VALUE_INDEX</code> back to 2005 from its source, cited; nothing written to the dataset.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/era-market.ts</code> (<code>ERA_VALUE_INDEX</code> <code>:18-59</code>)</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/panel.ts</code> (add <code>yearPricesContext</code> beside <code>withChoiceFeatures</code>)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/start-response-synth.ts</code>, <code>pipeline/test/fzp-cal/year-prices.test.ts</code></li>
+      <li>Modify: <code>pipeline/test/era-market.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: contracts' <code>withChoiceFeatures(src, ctx, stepOfYear)</code>; <code>eraPrices</code>, <code>eraRatios</code> (<code>era-market.ts:105-130</code>); <code>choiceCtxOf</code> (<code>choose.ts:96</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// panel.ts
+/** A choice context over `t` whose step 0 is pricesOfYear(shipYear) and step i + 1 pricesOfYear(years[i]);
+ *  one height-time step, heightTime.steps[0].value, from day 0 (as calibrate.ts:348 passes it). */
+export function yearPricesContext(
+  t: OptionTable,
+  choice: ChoiceModel,
+  heightTime: HeightTimeModel,
+  pricesOfYear: (year: number) =&gt; PriceStep,
+  shipYear: number,
+  years: readonly number[]
+): { ctx: ChoiceCtx; stepOfYear(year: number): number };
+// start-response-synth.ts (test helper)
+export function synthStartPanel(o: {
+  lots: number; years: [number, number]; lagYears: 0 | 1 | 2; seed: number
+}): { panel: PanelSource; panelOptions: OptionTable; choice: ChoiceModel; heightTime: HeightTimeModel;
+      events: InitiationEvents; pricesOfYear(year: number): PriceStep };</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li>Step 0 holds the shipped year's prices and the years follow from step 1 (§sec-design-panel: "Step 0 of the fit's choice context is the shipped year's prices, so a reader of step 0 sees today's prices").</li>
+      <li>§sec-design-panel: <code>stepOfYear</code> maps a roll year less the lag that falls outside the context's price steps to the nearest end step.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <p><code>era-market.test.ts</code>:</p>
+        <pre><code data-lang="ts">it('the value index covers 2005 to 2025 and keeps the committed years', () =&gt; {
+  expect(Object.keys(ERA_VALUE_INDEX.value).map(Number)).toEqual(range(2005, 2025));
+  expect(ERA_VALUE_INDEX.value[2007]).toBe(1734.37);
+  expect(ERA_VALUE_INDEX.value[2025]).toBe(2739.65);
+  expect(ERA_VALUE_INDEX.provenance.window).toEqual(['2005-01-01', '2025-12-31']);
+});
+it('a year before the index holds the first year, after it the last', () =&gt; {
+  const cost = { 2005: 100, 2015: 150, 2025: 200 };
+  expect(eraRatios(2003, 2025, cost)).toEqual(eraRatios(2005, 2025, cost));
+  expect(eraRatios(2030, 2025, cost)).toEqual(eraRatios(2025, 2025, cost));
+});</code></pre>
+        <p><code>year-prices.test.ts</code>, on <code>synthStartPanel</code> (per-year cost multiples from a seeded generator in 0.6 to 1.6 so neighbouring years differ; value ratio 1), with <code>pricesOfYear = (y) =&gt; eraPrices(base, eraRatios(y, 2025, cost))</code>:</p>
+        <pre><code data-lang="ts">it("a roll year's features at lag 12 equal the same row's at lag 0 one year earlier", async () =&gt; {
+  const at = (lag: number) =&gt; withChoiceFeatures(panel, ctx, (y) =&gt; stepOfYear(y - lag / 12));
+  const a = await at(12).read(2015); const b = await at(0).read(2014); // same rows both years
+  for (const f of ['valueOverCost', 'potentialRatio', 'storiesGap'] as const)
+    expect(a.map((r) =&gt; r.features[f])).toEqual(b.map((r) =&gt; r.features[f]));
+});
+it("a year before the index holds the first year's prices", () =&gt; {
+  expect(pricesOfYear(2004)).toEqual(pricesOfYear(2005));
+  // and the 2006 row at lag 24 equals the 2005 row at lag 0
+});
+it("a roll year after the index's last year holds the last year's prices", () =&gt; {
+  expect(pricesOfYear(2027)).toEqual(pricesOfYear(2025));
+});
+it('the feature through the fit: 1.25 times break-even lands in the bin holding 1.25', async () =&gt; {
+  // one lot, location value 1.25 × its best allowed break-even × (1 + 1e-9) at the base year;
+  // aggregatePanel(filled, events, INITIAL_EDGES); the cell's valueOverCost bin index:
+  expect(binOf(baseYear)).toBe(binIndex(INITIAL_EDGES.valueOverCost, 1.25)); // 7
+  expect(binOf(dearYear)).toBeLessThan(7); // a year whose cost multiple is 1.2
+});
+it('writes no index value into the choice model it was given', () =&gt; {
+  expect(choice.prices).toHaveLength(1); // unchanged after yearPricesContext
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/era-market.test.ts pipeline/test/fzp-cal/year-prices.test.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Extend <code>ERA_VALUE_INDEX</code> to 2005 from the source it already cites (<code>era-market.ts:43-47</code>): FHFA "HPI for Counties (All-Transactions Index)", annual, <code>https://www.fhfa.gov/hpi/download/annual/hpi_at_county.csv</code>, San Francisco, FIPS 06075, column F (HPI, base 100 when first recorded). Fetch the file, read the 2005 and 2006 rows, and check that its 2007 to 2025 values equal the committed ones. If they differ (a newer vintage), stop and report: do not move the committed years. Update the <code>method</code> text to "2005 to 2025", the read date, the source label's "last updated" if the file's differs, and <code>window</code> to <code>['2005-01-01', '2025-12-31']</code>. Do not invent or interpolate a value.</li>
+      <li id="t3-s4"><input type="checkbox"> Implement <code>yearPricesContext</code> (a fit-only <code>ChoiceModel</code> spread from <code>choice</code> with the dated steps, <code>from</code> = step index, as <code>choice-fit.ts:126-142</code> does) and the synthetic helper.</li>
+      <li id="t3-s5"><input type="checkbox"> Run them and see them pass; run the choice-fit tests, which read the same index.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/era-market.test.ts pipeline/test/fzp-cal/year-prices.test.ts pipeline/test/choice-fit.test.ts</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Commit (message body via file).
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/era-market.ts pipeline/lib/fzp-cal/panel.ts pipeline/test/era-market.test.ts pipeline/test/fzp-cal/start-response-synth.ts pipeline/test/fzp-cal/year-prices.test.ts
+git commit -F /tmp/start-response-commit-t3.txt  # "feat(fzp-cal): panel features at each year's prices" + body citing the FHFA file for 2005-2006</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Pooling unsupported falls</h2>
+    <p>§sec-design-pooling: after the usual merging, for potentialRatio, storiesGap and valueOverCost in that order, the first neighbouring pair whose higher bin's coefficient is below the lower's is examined; a fall at most two standard errors of the difference pools the two bins and refits, and the scan restarts; a larger fall is kept and listed and the scan moves on; it ends when a full pass pools nothing.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/initiation.ts</code> (<code>fitInitiation</code>'s live fit at <code>:359-373</code>, its hold-out at <code>:427-457</code>, the term report at <code>:485-496</code>, <code>InitiationBinReport</code> <code>:67-76</code>, <code>InitiationReport</code> <code>:104-163</code>)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/start-model.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>LogitFit.covariance</code>, <code>LogitFit.logLik</code>, <code>fallStandardError</code> (Task 1); <code>TERM_ORDER</code> (Task 2); contracts' <code>KeptFall</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const POOLED_FEATURES: readonly FeatureId[] = ['potentialRatio', 'storiesGap', 'valueOverCost'];
+export const POOL_STANDARD_ERRORS = 2;
+export interface Pooling { feature: FeatureId; lo: number; hi: number; fall: number; standardError: number }
+/** cells' bins index `edges`; map[t][i] is input bin i's pooled bin. */
+export function fitPooled(
+  cells: FitCell[], terms: readonly FeatureId[], edges: number[][], lambda: number
+): { fit: LogitFit; edges: number[][]; map: number[][]; keptFalls: KeptFall[]; poolings: Pooling[] };
+// fitInitiation: same signature; its model carries keptFalls and valueLagMonths: 0
+InitiationBinReport.standardError: number | null;   // √V of the bin's coefficient; null in fixture
+InitiationReport.poolings: Pooling[];
+InitiationReport.logLik: number | null;              // null in fixture</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li>A fall whose standard error of the difference is not finite pools (§sec-design-pooling: "the records do not support it").</li>
+      <li>§sec-design-pooling: <code>keptFalls</code> are the falls kept in the last pass, the one that pools nothing, on the shipped fit's bins.</li>
+      <li>Fixture mode fits nothing, so it pools nothing: <code>keptFalls</code> and <code>poolings</code> are empty.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests in <code>start-model.test.ts</code>, <code>describe('fitPooled')</code>, two terms <code>['valueOverCost', 'existingUnits']</code>, edges <code>[[0, 1, 2], [0, 1, 2]]</code>, lambda 1, cells with 20,000 months per bin:
+        <pre><code data-lang="ts">it('pools a fall of about one standard error', () =&gt; {
+  // valueOverCost bins 1 and 2: 200 and 180 events
+  const r = fitPooled(cells({ vocEvents: [100, 200, 180] }), terms, edges, 1);
+  expect(r.poolings).toHaveLength(1);
+  expect(r.poolings[0].fall / r.poolings[0].standardError).toBeGreaterThan(0.8);
+  expect(r.poolings[0].fall / r.poolings[0].standardError).toBeLessThanOrEqual(2);
+  expect(r.edges[0]).toEqual([0, 1]);
+  expect(r.keptFalls).toEqual([]);
+});
+it('keeps a fall of three standard errors and lists it', () =&gt; {
+  // bins 1 and 2: 200 and 140 events (about 3.2 standard errors)
+  const r = fitPooled(cells({ vocEvents: [100, 200, 140] }), terms, edges, 1);
+  expect(r.poolings).toEqual([]);
+  expect(r.keptFalls).toHaveLength(1);
+  expect(r.keptFalls[0]).toMatchObject({ feature: 'valueOverCost', atBin: 1 });
+  expect(r.keptFalls[0].fall / r.keptFalls[0].standardError).toBeGreaterThan(2);
+});
+it('touches no feature but the three', () =&gt; {
+  // existingUnits with a one-standard-error fall: edges unchanged, nothing pooled or kept for it
+  expect(r.edges[1]).toEqual([0, 1, 2]);
+  expect(r.keptFalls.some((k) =&gt; k.feature === 'existingUnits')).toBe(false);
+});
+it('pools a fall whose standard error is not finite', () =&gt; {
+  // a bin with no exposure at lambda 0 (aliased): pooled, never kept with NaN
+});
+it('restarts the scan after a pooling until a full pass pools nothing', () =&gt; {
+  // potentialRatio with two small falls in a row: both pooled, coefficients non-decreasing after
+});</code></pre>
+        <p>And on <code>fitInitiation</code> (the existing initiation-basis panel helper): the model has <code>keptFalls</code> and <code>valueLagMonths: 0</code>; the report's <code>poolings</code> and <code>logLik</code> are set in fit mode and empty/null in fixture mode; every bin report has a <code>standardError</code>.</p>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/start-model.test.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>fitPooled</code>. The scan, which the signature does not fix:
+        <pre><code data-lang="ts">for (;;) {
+  fit = fitLogit(cellsAt(edges, map), edges.map((e) =&gt; e.length), lambda);
+  kept = []; pooled = false;
+  scan: for (const f of POOLED_FEATURES) {
+    const t = terms.indexOf(f); if (t &lt; 0) continue;
+    for (let i = 0; i + 1 &lt; edges[t].length; i++) {
+      const fall = fit.coef[t][i] - fit.coef[t][i + 1];
+      if (!(fall &gt; 0)) continue;
+      const se = fallStandardError(fit, nBins, t, i);
+      if (!Number.isFinite(se) || fall &lt;= POOL_STANDARD_ERRORS * se) {
+        poolings.push({ feature: f, lo: edges[t][i], hi: edges[t][i + 1], fall, standardError: se });
+        mergeUp(t, i);            // drop edges[t][i + 1]; map bins above i down by one
+        pooled = true; break scan;
+      }
+      kept.push({ feature: f, atBin: i, fall, standardError: se });
+    }
+  }
+  if (!pooled) return { fit, edges, map, keptFalls: kept, poolings };
+}</code></pre>
+        <p>In <code>fitInitiation</code>'s live branch: run <code>fitPooled</code> on the collapsed merged cells, compose the merge map with the pooling map (initial → pooled) so <code>terms[].edges</code>, <code>map</code>, the year cells, the back-cast and the hold-out all use the pooled bins; set <code>keptFalls</code> (fall and standard error to 6 significant digits with <code>sig6</code>), <code>valueLagMonths: 0</code>, <code>logLik</code> and each bin's <code>standardError</code> from the shipped fit's covariance. The provenance <code>method</code> (<code>:567-573</code>) adds one clause naming the pooling rule and the count of poolings and kept falls.</p>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Run the initiation tests and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/initiation.ts pipeline/test/fzp-cal/start-model.test.ts
+git commit -m "feat(fzp-cal): pool falls the records do not support"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Three lags and the shipped start model</h2>
+    <p>§sec-design-fit: for each lag in 0, 12 and 24, build the panel, merge, fit, pool; ship the highest log-likelihood of the panel's cells, the shorter lag on a tie within 0.5; <code>initiationReportExtra</code> prints each lag. Part of row S1: the start model, its lag and <code>keptFalls</code>. Task 7 completes the row.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/initiation.ts</code> (contracts' <code>fitStartResponse</code> and <code>initiationReportExtra</code> stubs)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/start-response.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>yearPricesContext</code>, <code>synthStartPanel</code> (Task 3); <code>fitInitiation</code> with pooling (Task 4); <code>aggregatePanel</code> (<code>panel.ts:336</code>); contracts' <code>StartResponseInput</code>, <code>StartResponseFit</code>, <code>CalOutput</code> carrying the fit (<a href="#q3">Q3</a>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const VALUE_LAGS = [0, 12, 24] as const;
+export const LAG_TIE = 0.5;
+export interface LagFit {
+  lag: 0 | 12 | 24;
+  logLik: number | null;        // null when its fit failed
+  error?: string;
+  valueOverCost: InitiationBinReport[];  // that fit's valueOverCost bins with exposure, events, coef, standardError
+  shipped: boolean;
+}
+InitiationReport.lags: LagFit[];
+export function chooseLag(fits: { lag: 0 | 12 | 24; logLik: number }[]): 0 | 12 | 24;
+export function fitStartResponse(x: StartResponseInput): Promise&lt;StartResponseFit&gt;;
+export function initiationReportExtra(out: CalOutput): string[];</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li>A fit at 12 or 24 months that cannot be made (a <code>CalibrationError</code>) is left out, its reason in <code>LagFit.error</code> and the report; a fit at 0 months that cannot be made fails the build (§sec-design-fit).</li>
+      <li>The fixture build (<code>cal.fixtureInitiation</code>) fits at lag 0 only, its start model being fixed, and prints no lag table (§sec-design-fit).</li>
+      <li><strong>Builder's call:</strong> call <code>x.fzp</code> exactly as contracts' stub does. Reason: the FZP application is the run time's at the dataset date, which the lag does not move with one cost step.</li>
+      <li>The years of the context run from the panel's first year less 2 to its last year.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests in <code>start-response.test.ts</code>:
+        <pre><code data-lang="ts">describe('chooseLag', () =&gt; {
+  it('ships the highest log-likelihood', () =&gt; {
+    expect(chooseLag([{ lag: 0, logLik: -101 }, { lag: 12, logLik: -100 }, { lag: 24, logLik: -99 }])).toBe(24);
+  });
+  it('ships the shorter lag on a tie within 0.5', () =&gt; {
+    expect(chooseLag([{ lag: 0, logLik: -100 }, { lag: 12, logLik: -99.6 }, { lag: 24, logLik: -200 }])).toBe(0);
+    expect(chooseLag([{ lag: 0, logLik: -101 }, { lag: 12, logLik: -99.5 }, { lag: 24, logLik: -99 }])).toBe(12);
+  });
+});
+describe('fitStartResponse', () =&gt; {
+  it('on a panel generated with a 12-month lag, the fit at 12 ships', async () =&gt; {
+    const s = synthStartPanel({ lots: 3000, years: [2007, 2025], lagYears: 1, seed: 7 });
+    const r = await fitStartResponse(inputOf(s, LIVE_LIKE));
+    expect(r.model.valueLagMonths).toBe(12);
+    expect(r.report.lags.map((l) =&gt; l.lag)).toEqual([0, 12, 24]);
+    expect(r.report.lags.filter((l) =&gt; l.shipped).map((l) =&gt; l.lag)).toEqual([12]);
+  });
+  it("returns the shipped fit's filled panel and context", async () =&gt; {
+    // r.filled's 2015 rows equal withChoiceFeatures(panel, r.ctx, y =&gt; stepOfYear(y - 1)).read(2015)
+  });
+  it('the shipped fit has no choiceMargin term', async () =&gt; {
+    expect(startModelProblems(r.model)).toEqual([]);
+  });
+  it('leaves out a longer lag whose fit fails and ships another', async () =&gt; {
+    // a panel whose 2005-2006 prices make every lag-24 row one bin with all events: lag 24 error set
+    expect(r.report.lags.find((l) =&gt; l.lag === 24)?.error).toMatch(/IRLS/);
+    expect(r.model.valueLagMonths).not.toBe(24);
+  });
+  it('the fixture ships lag 0 with no term', async () =&gt; {
+    const r = await fitStartResponse(inputOf(s, FIXTURE_CAL));
+    expect(r.model).toMatchObject({ valueLagMonths: 0, terms: [], keptFalls: [] });
+  });
+});
+describe('initiationReportExtra', () =&gt; {
+  it("prints each lag's log-likelihood and valueOverCost bins and which shipped", () =&gt; {
+    // lines contain '0 months', '12 months', '24 months', each logLik, 'shipped' once,
+    // a row per valueOverCost bin with exposure, events, coefficient and standard error,
+    // and a line per pooling and per kept fall
+  });
+});</code></pre>
+        <p><code>LIVE_LIKE</code> is <code>{ ...LIVE_CAL, initMinEvents: null, backcastGate: false }</code> (<code>pipeline/lib/fzp-cal/config.ts:7</code>). The synthetic generator draws each lot-month's start with a seeded generator at a hazard that rises with the lot's valueOverCost at the prices <code>lagYears</code> before.</p>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/start-response.test.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>chooseLag</code>:
+        <pre><code data-lang="ts">const best = Math.max(...fits.map((f) =&gt; f.logLik));
+return fits.filter((f) =&gt; f.logLik &gt;= best - LAG_TIE).sort((a, b) =&gt; a.lag - b.lag)[0].lag;</code></pre>
+        <p>Then <code>fitStartResponse</code>: one <code>yearPricesContext</code>; per lag <code>withChoiceFeatures(x.panel, ctx, (y) =&gt; stepOfYear(y - lag / 12))</code>, <code>aggregatePanel(filled, x.events, INITIAL_EDGES)</code>, <code>fitInitiation</code>; choose; set <code>valueLagMonths</code> on the shipped model and name the lag and the three log-likelihoods in its provenance <code>method</code>; return the shipped fit's <code>model</code>, <code>report</code> (with <code>lags</code>), <code>panel</code>, <code>filled</code> and the one <code>ctx</code>. <code>initiationReportExtra</code> reads the start-response report from <code>CalOutput</code> and returns the lines; it prints no number the report does not hold.</p>
+      </li>
+      <li id="t5-s4"><input type="checkbox"> Run the file and the pipeline project and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/start-response.test.ts
+npm run test:pipeline</code></pre>
+        <p><code>test:pipeline</code> includes the mini golden; it fails here only on the report and calibration lines Task 8 regenerates. Note which files differ; do not regenerate yet.</p>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/initiation.ts pipeline/test/fzp-cal/start-response.test.ts
+git commit -m "feat(fzp-cal): fit the start model at three lags and ship the best"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Yearly residuals and their persistence</h2>
+    <p>§sec-design-residual: the residual of year y, 2007 to 2025, is log observed over implied starts; a year with no observed start is left out; <code>persistence.yearly</code> is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1; fewer than five pairs, or every earlier residual 0, gives 1 at tier 4 "held: too few years (invented)"; tier 2 otherwise, stating the pairs; the fixture's is 1, labelled the fixture's. <code>today</code> keeps its present rule against the shipped fit.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/market.ts</code> (<code>marketModel</code> <code>:381-614</code>; contracts' persistence)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/market.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>MarketInput.observedPerYear</code>, <code>impliedPerYear</code> (<code>market.ts:49-50</code>), which the calibration fills from the shipped fit's report; contracts' <code>MarketPersistence</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const PERSISTENCE_MIN_PAIRS = 5;
+/** log(observed ÷ implied) per year with observed &gt; 0 and implied &gt; 0 */
+export function yearlyResiduals(
+  observed: Record&lt;number, number&gt;, implied: Record&lt;number, number&gt;
+): Record&lt;number, number&gt;;
+export function persistenceOf(
+  residuals: Record&lt;number, number&gt;, sources: { label: string; url: string }[]
+): MarketPersistence;</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li>The formula the signature leaves open: pairs are (r<sub>y−1</sub>, r<sub>y</sub>) with both years present; n the count; slope = Σ r<sub>y−1</sub>r<sub>y</sub> ÷ Σ r<sub>y−1</sub>²; <code>yearly</code> = slope held to [0, 1]; <code>standardError</code> = √((Σ (r<sub>y</sub> − slope·r<sub>y−1</sub>)² ÷ (n − 1)) ÷ Σ r<sub>y−1</sub>²) with the unheld slope; <code>years</code> = n. Values to 6 significant digits.</li>
+      <li>§sec-design-residual: a held persistence is not estimated: <code>yearly</code> 1, <code>standardError</code> 0, <code>years</code> the number of year pairs found (0 on the fixture), its tier 4 provenance saying it is held; a fitted one ships its slope's standard error and its pair count.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">describe('persistenceOf', () =&gt; {
+  const series = (f: (k: number) =&gt; number, n = 10) =&gt;
+    Object.fromEntries(Array.from({ length: n }, (_, k) =&gt; [2010 + k, f(k)]));
+  it('a series that halves each year gives 0.5', () =&gt; {
+    expect(persistenceOf(series((k) =&gt; 2 ** -k), src).yearly).toBeCloseTo(0.5, 6);
+  });
+  it('a constant series gives 1', () =&gt; {
+    expect(persistenceOf(series(() =&gt; -0.4), src).yearly).toBe(1);
+  });
+  it('a series that alternates in sign gives 0', () =&gt; {
+    expect(persistenceOf(series((k) =&gt; (k % 2 ? -0.3 : 0.3)), src).yearly).toBe(0);
+  });
+  it('four year pairs give 1 at tier 4', () =&gt; {
+    const p = persistenceOf(series((k) =&gt; 2 ** -k, 5), src);
+    expect(p).toMatchObject({ yearly: 1, years: 4 });
+    expect(p.provenance).toMatchObject({ tier: 4, label: 'held: too few years (invented)' });
+  });
+  it('a fitted persistence is tier 2 and states its pairs', () =&gt; {
+    const p = persistenceOf(series((k) =&gt; 2 ** -k), src);
+    expect(p.provenance.tier).toBe(2);
+    expect(p.provenance.n).toBe(9);
+    expect(p.years).toBe(9);
+  });
+  it('pairs only consecutive years across a gap', () =&gt; {
+    // 2010..2020 halving, 2015 left out: 8 pairs, still 0.5
+    expect(persistenceOf(withGap, src).years).toBe(8);
+  });
+});
+it('yearlyResiduals leaves out a year with no observed start', () =&gt; {
+  expect(yearlyResiduals({ 2010: 0, 2011: 4 }, { 2010: 2, 2011: 2 })).toEqual({ 2011: Math.log(2) });
+});
+it("marketModel ships the fitted persistence, and the fixture's 1", () =&gt; {
+  expect(marketModel(input()).market.persistence.years).toBeGreaterThan(0);
+  expect(marketModel(input({ fixture: true })).market.persistence)
+    .toMatchObject({ yearly: 1, provenance: { tier: 4 } });
+});
+it('today is computed by its present rule', () =&gt; {
+  // today equals marketToday(x).today for the same input
+});</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/market.test.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement both functions and set <code>market.persistence</code> in <code>marketModel</code> over 2007 to 2025 (the keys of <code>impliedPerYear</code>); fixture mode ships <code>{ yearly: 1, standardError: 0, years: 0 }</code> with a tier 4 provenance labelled <code>"fixture: today's market held (the fixture's)"</code>.</li>
+      <li id="t6-s4"><input type="checkbox"> Run them and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/market.test.ts</code></pre>
+      </li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/market.ts pipeline/test/fzp-cal/market.test.ts
+git commit -m "feat(fzp-cal): fit the yearly persistence of today's market"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The slope from the fit</h2>
+    <p>Delivers row S1.</p>
+    <p>§sec-design-slope: over the priced private starts of the weight years and their typical uncovered share s, each start's gain is the model's log-odds with valueOverCost × 1 ÷ (1 − s) less its log-odds as it is; <code>perCostShare</code> is the mean gain over s; <code>fromResidual</code> is minus today's private level over s, reported; the Controller cross-checks keep their formulas; the slope ships at any finite value; at 0 or less <code>marketReportExtra</code> prints one line; it also prints the correlation of valueOverCost with the slope's cost share and the persistence.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/market.ts</code> (the weights loop <code>:446-465</code>, the slope <code>:505-573</code>, <code>MarketReport</code> <code>:231-262</code>, contracts' <code>marketReportExtra</code> stub)</li>
+      <li>Modify, deletions only: <code>pipeline/lib/fzp-cal/calibrate.ts</code> (the <code>measureOverlap</code> import <code>:40</code>, its call <code>:366</code>, <code>marginVsSlope</code> passed at <code>:513</code>), <code>pipeline/lib/fzp-cal/report.ts</code> (the <code>marginVsSlope</code> field <code>:86-87</code>, its read <code>:1055</code>, the "The margin feature and the market slope" lines <code>:1078-1080</code>, and "the margin's overlap" in the section comment <code>:1049</code>), <code>pipeline/lib/fzp-cal/choice-fit.ts</code> (<code>marginOverlap</code> and <code>measureOverlap</code>, <code>:364-431</code>, and any import only they use)</li>
+      <li>Modify, only where the deletions break them: tests of <code>measureOverlap</code> or <code>marginVsSlope</code> in <code>pipeline/test/choice-fit.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code> (delete those cases, change no other)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/market.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>MarketInput.startResponse</code> (its <code>model</code>'s valueOverCost term, its report's bins with <code>standardError</code>); <code>PanelStart.valueOverCost</code> (Task 2); <code>persistence</code> (Task 6); <code>binIndex</code> (<code>src/lib/timelapse/model.ts:34</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** Each start's log-odds gain from its valueOverCost bin to the bin of valueOverCost ÷ (1 − share);
+ *  0 for every start when the model has no valueOverCost term. */
+export function slopeOf(model: InitiationModel, valueOverCost: readonly number[], share: number): number;
+MarketReport.valueOverCostVsShare: { r: number; n: number };  // Pearson, over the same starts; NaN under 2 or no spread
+MarketReport.meanGain: number;
+market.slope.crossChecks.fromResidual: number;                 // sig6(-today.private / share)
+export function marketReportExtra(out: CalOutput): string[];</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li>The fixture build's <code>slope.perCostShare</code> is minus today's private level over the typical uncovered share, the value of <code>crossChecks.fromResidual</code>, at tier 4 labelled the fixture's, so fixture-0's forecasts are what they were (§sec-design-engine, §sec-design-slope).</li>
+      <li>A typical uncovered share of 1 or more is a <code>CalibrationError</code> that names it (§sec-design-slope).</li>
+      <li>The correlation runs over the same priced private starts the slope averages (§sec-design-slope): x their valueOverCost, y the uncovered share of the row each is priced as.</li>
+      <li>The report lines on the margin's correlation with the slope, and the code that computes them only for those lines, are deleted from <code>calibrate.ts</code>, <code>report.ts</code> and <code>choice-fit.ts</code>; nothing else in those files changes (§sec-files, §sec-design-slope).</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests. <code>modelOf(coef)</code> builds a model with one term <code>{ feature: 'valueOverCost', bins: [0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25], coef }</code>; the existing <code>start()</code> helper gains <code>valueOverCost</code> (default 0.95):
+        <pre><code data-lang="ts">it('is positive on a model whose valueOverCost coefficients rise', () =&gt; {
+  const m = marketModel(weightInput({ startResponse: fitOf(modelOf([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7])) }));
+  expect(m.market.slope.perCostShare).toBeGreaterThan(0);
+});
+it('is 0 on flat coefficients, builds, and prints the report line', () =&gt; {
+  const m = marketModel(weightInput({ startResponse: fitOf(modelOf(Array(8).fill(0.2))) }));
+  expect(m.market.slope.perCostShare).toBe(0);
+  const lines = marketReportExtra(outOf(m));
+  expect(lines.filter((l) =&gt; l.includes('perCostShare 0'))).toHaveLength(1);
+  // that line holds the valueOverCost bins, coefficients, standard errors and costCoefficient
+  expect(() =&gt; parseCalibration({ ...fixtureCalibration, market: m.market })).not.toThrow();
+});
+it('is negative on a model with a kept fall, and builds', () =&gt; {
+  // coefficients falling across the bins the starts sit in and move into
+  expect(m.market.slope.perCostShare).toBeLessThan(0);
+  expect(() =&gt; parseCalibration({ ...fixtureCalibration, market: m.market })).not.toThrow();
+});
+it('a start with no gaining option gains nothing', () =&gt; {
+  expect(slopeOf(modelOf(rising), [0, 0, 0], 0.3)).toBe(0);
+});
+it("fromResidual is minus today's private level over the typical share", () =&gt; {
+  expect(m.market.slope.crossChecks.fromResidual)
+    .toBe(sig6(-m.market.today.private / m.report.typicalUncoveredShare));
+});
+it('the Controller cross-checks keep their values', () =&gt; {
+  // costCoefficient and priceCoefficient equal the pre-change formulas (market.ts:507-508)
+});
+it('fails on a typical uncovered share of 1 or more', () =&gt; {
+  expect(() =&gt; marketModel(weightInput({ prototypes: allUncovered }))).toThrow(CalibrationError);
+});
+it("the fixture's slope is minus today's private level over the typical share, tier 4", () =&gt; {
+  const f = marketModel(input({ fixture: true }));
+  const expected = sig6(-f.market.today.private / f.report.typicalUncoveredShare);
+  expect(f.market.slope.perCostShare).toBe(expected);
+  expect(f.market.slope.crossChecks.fromResidual).toBe(expected);
+  expect(f.market.slope.provenance.tier).toBe(4);
+  expect(f.market.slope.provenance.label).toMatch(/^fixture/);
+});
+it('marketReportExtra prints the correlation and the persistence', () =&gt; {
+  // a line with 'valueOverCost', 'r = ', the slope read from the valueOverCost term;
+  // a line with the persistence and its standard error, or 'held: too few years (invented)'
+});</code></pre>
+        <p><code>fixtureCalibration</code> is <code>e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json</code> as contracts left it.</p>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/market.test.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Implement. The gain, which the signature leaves open:
+        <pre><code data-lang="ts">const term = model.terms.find((t) =&gt; t.feature === 'valueOverCost');
+if (!term) return 0;
+let sum = 0;
+for (const v of valueOverCost)
+  sum += term.coef[binIndex(term.bins, v / (1 - share))] - term.coef[binIndex(term.bins, v)];
+return valueOverCost.length ? sum / valueOverCost.length / share : 0;</code></pre>
+        <p>Collect each priced start's <code>valueOverCost</code> and its row's uncovered share in the weights loop. Live: <code>perCostShare = sig6(slopeOf(...))</code>, tier 2, its <code>method</code> stating s, the start count, the mean gain and the formula; <code>fromResidual</code> by the old formula (<code>market.ts:506</code>). Fixture: as the fixture rule above. <code>marketReportExtra</code> reads <code>out.calibration.market</code>, <code>out.calibration.initiation</code> and the market report and start-response report on <code>CalOutput</code> (<a href="#q3">Q3</a>); for <code>perCostShare &lt;= 0</code> exactly one line <code>Slope perCostShare &lt;value&gt; (0 or less), shipped as fitted: valueOverCost bins [...], coefficients [...], standard errors [...]; the Controller's cost coefficient &lt;costCoefficient&gt;.</code></p>
+      </li>
+      <li id="t7-s4"><input type="checkbox"> Delete the margin-vs-slope report lines and the code that computes them only for those lines, in <code>calibrate.ts</code>, <code>report.ts</code> and <code>choice-fit.ts</code> as listed under Files. Delete only; add, move or reword nothing in those three files. Delete the test cases that exercised only the deleted code.</li>
+      <li id="t7-s5"><input type="checkbox"> Check that what remains still typechecks and that the diff in the three files is deletions only (no <code>+</code> line but the hunk headers).
+        <pre><code data-lang="sh">npm run check
+npx vitest run --project pipeline pipeline/test/choice-fit.test.ts pipeline/test/fzp-cal/calibrate.test.ts
+git diff --stat -- pipeline/lib/fzp-cal/calibrate.ts pipeline/lib/fzp-cal/report.ts pipeline/lib/fzp-cal/choice-fit.ts</code></pre>
+        <p>Review note: the reviewer checks that <code>git diff</code> on these three files shows deletions only.</p>
+      </li>
+      <li id="t7-s6"><input type="checkbox"> Run the market tests and the pipeline project.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/market.test.ts
+npm run test:pipeline</code></pre>
+        <p>As in Task 5, only the mini golden's report and calibration lines may differ.</p>
+      </li>
+      <li id="t7-s7"><input type="checkbox"> Commit (message body via file).
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/market.ts pipeline/lib/fzp-cal/calibrate.ts pipeline/lib/fzp-cal/report.ts pipeline/lib/fzp-cal/choice-fit.ts pipeline/test
+git commit -F /tmp/start-response-commit-t7.txt  # "feat(fzp-cal): read the funding slope from the start model's valueOverCost term" + body: fromResidual reported, slope ships at any finite value</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Regenerate the fixture and goldens on the merged tree</h2>
+    <p>§sec-files "Generated: fixture-0 and the goldens"; §sec-design-engine: the fixture's start model has no term, a lag of 0 and a persistence of 1; §sec-tests: with one cost step and persistence 1 the world golden is what it was. Run only after the branch has the package's current tree merged in (contracts and any unit before this one).</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code></li>
+      <li>Not regenerated: <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>, <code>src/lib/timelapse/fixtures/calibration-uncapped.json</code> (a frozen copy, <code>docs/dev/finance-data.md:257</code>)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: everything above.</li>
+      <li>Produces: the regenerated fixture and mini golden.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Confirm the tree: the branch holds the package branch's current head and the suites of Tasks 1 to 7 pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal pipeline/test/era-market.test.ts pipeline/test/choice-fit.test.ts</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Regenerate (<code>docs/dev/pipeline.md:141</code>).
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden</code></pre>
+      </li>
+      <li id="t8-s3"><input type="checkbox"> Check the fixture's start model and market, and that the diff stays in the calibration, its report and <code>report.json</code>: nothing under <code>parcels/</code>, <code>neighborhoods.geojson</code>, <code>transit.json</code>, or the scenario binaries.
+        <pre><code data-lang="sh">npx tsx -e "const c = JSON.parse(require('node:fs').readFileSync('e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json', 'utf8')); console.log(c.initiation.terms.length, c.initiation.valueLagMonths, c.initiation.keptFalls.length, c.market.persistence.yearly, c.market.persistence.provenance.label, c.market.slope.perCostShare)"</code></pre>
+        <p>Expected: <code>0 0 0 1</code>, the fixture's label, <code>1.77601</code> (minus today's private level over the typical share, unchanged).</p>
+      </li>
+      <li id="t8-s4"><input type="checkbox"> The world goldens are what they were, unregenerated.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/world.golden.test.ts src/lib/sim/world/funding/funded.golden.test.ts</code></pre>
+      </li>
+      <li id="t8-s5"><input type="checkbox"> Run the suites and checks.
+        <pre><code data-lang="sh">npm run test:pipeline
+npm run test:unit
+npm run check
+npm run lint</code></pre>
+      </li>
+      <li id="t8-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden
+git commit -m "test(fixture): regenerate fixture-0 and the mini golden for the start response"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>Spec coverage</h2>
+    <table id="tbl-coverage">
+      <caption>Each in-scope spec item and the task that implements it</caption>
+      <thead>
+        <tr><th scope="col">Spec</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">§sec-design-feature: term list, edges, no floor, initiationProblems</th><td>2 (edges, terms, problems, formula pin), 3 (feature through the fit)</td></tr>
+        <tr><th scope="row">§sec-design-panel</th><td>3</td></tr>
+        <tr><th scope="row">§sec-design-fit</th><td>5</td></tr>
+        <tr><th scope="row">§sec-design-pooling</th><td>1 (covariance), 4</td></tr>
+        <tr><th scope="row">§sec-design-residual (not residualPath)</th><td>6</td></tr>
+        <tr><th scope="row">§sec-design-slope</th><td>7, with the margin lines' removal</td></tr>
+        <tr><th scope="row">§sec-design-engine (fixture: no term, lag 0, persistence 1)</th><td>5, 6, 8</td></tr>
+        <tr><th scope="row">§sec-tests, every test but residualPath</th><td>feature: 3; panel: 3; pooling: 4; lags: 5; persistence: 6; slope: 7; initiationProblems: 2, 5; choiceMargin compat: 2; panel after the index: 3; world golden: 8</td></tr>
+        <tr><th scope="row">§sec-files, pipeline rows</th><td>1 to 7 (the deletions in 7); generated in 8</td></tr>
+      </tbody>
+    </table>
+  </section>
+</article>

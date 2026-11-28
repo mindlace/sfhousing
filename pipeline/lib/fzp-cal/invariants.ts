@@ -1,6 +1,7 @@
 // Stage-calibration invariants V25-V27 (spec §4.10), as pure functions over the parsed
 // calibration.json: each returns the problems found, [] when the invariant holds. V28 and V29 are
-// measured by the calibration step (it needs the in-memory computation) and passed through.
+// measured by the calibration step (it needs the in-memory computation) and passed through, as is
+// V42, the problems hooks over the calibration's output (calibrationHookProblems).
 import { mulberry32 } from '../../../src/lib/generator/seed';
 import {
   CalibrationFormatError,
@@ -22,6 +23,26 @@ import {
   type Stage,
   type Transition
 } from '../../../src/lib/timelapse/types';
+import { bonusProblems } from './bonus';
+import type { CalOutput } from './calibrate';
+import { costPartsProblems } from './cost-parts';
+import { fundingDatesProblems } from './funding-dates';
+import { initiationProblems } from './initiation';
+import { outlooksProblems } from './outlooks';
+
+/**
+ * V42: every problems hook's sentences, in the contracts spec's order (initiation, cost parts,
+ * outlooks, bonus, funding dates); [] when no hook finds a problem. Any sentence fails the build.
+ */
+export function calibrationHookProblems(out: CalOutput): string[] {
+  return [
+    ...initiationProblems(out),
+    ...costPartsProblems(out),
+    ...outlooksProblems(out),
+    ...bonusProblems(out),
+    ...fundingDatesProblems(out)
+  ];
+}
 
 /** The size cap for calibration.json (spec §4.10 V25), 256 KB. */
 export const CALIBRATION_MAX_BYTES = 262144;
