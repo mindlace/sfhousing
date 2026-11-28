@@ -896,12 +896,12 @@ describe('resized entries: exclusions, count and report line', () => {
 describe('pr.units.site-part: a new-construction permit at another address', () => {
   const SITE = 'quality.pr.units.site-part';
   /** One project filed at 1,100 homes at 700 Test Ave, a 241-home permit at `street`. */
-  const siteRaw = (street: [string, string, string] | null) =>
+  const siteRaw = (street: [string, string, string] | null, address = '700 TEST AVE 94110') =>
     rawOf({
       later: false,
       edit: (x) => {
         rowOf(x, EARLIER).number_of_units_prop = '1100';
-        rowOf(x, EARLIER).project_address = '700 TEST AVE 94110';
+        rowOf(x, EARLIER).project_address = address;
         if (street === null) return;
         withPermit(x, EARLIER, '202403010019', '2024-03-01', 241);
         const permit = x['datasf-permits-newcon'].at(-1)!;
@@ -933,6 +933,38 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     ]);
     expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
     expect(r.counts[`${SITE}.fired`]).toBe(0);
+  });
+
+  /** The site key finds the permit at the record's address: no rule, the resized entry kept. */
+  function sameSite(street: [string, string, string], address: string) {
+    const r = run(siteRaw(street, address));
+    expect(historyOf(r, E)!.quality ?? [], `${street.join(' ')} / ${address}`).not.toContain(
+      'pr.units.site-part'
+    );
+    expect(projectOf(r, E)!.sizes?.map((x) => x.change)).toEqual(['resized']);
+    expect(r.counts[`${SITE}.fired`]).toBe(0);
+  }
+
+  it('unit text after the street type is dropped', () => {
+    sameSite(['1220', 'FOLSOM', 'ST 0001'], '1220 FOLSOM ST');
+    sameSite(['1220', 'FOLSOM', 'ST'], '1220 FOLSOM ST 0001');
+  });
+
+  it('a recorded number range matches any number inside it', () => {
+    sameSite(['2146 - 2148', '03RD', 'ST'], '2147 03RD ST');
+    sameSite(['2147', '03RD', 'ST'], '2146 - 2148 03RD ST');
+  });
+
+  it('street-type spellings map to one', () => {
+    sameSite(['700', 'TEST', 'AV'], '700 TEST AVE');
+    sameSite(['700', 'TEST', 'BL'], '700 TEST BLVD, SAN FRANCISCO, CA 94110');
+    sameSite(['700', 'TEST', 'STREET'], '700 TEST ST');
+  });
+
+  it('a Planning street number of 0 is no address and never differs', () => {
+    const r = run(siteRaw(['720', 'TEST', 'AVE'], '0 TEST AVE'));
+    expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(projectOf(r, E)!.sizes?.map((x) => x.change)).toEqual(['resized']);
   });
 
   it('a project with no permit is unchanged', () => {

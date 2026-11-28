@@ -77,7 +77,7 @@ import {
   reportedRecord,
   unreviewedLine
 } from './refile';
-import { normalisedAddress, supersessions } from './supersede';
+import { supersessions } from './supersede';
 import { fillPlaceholderValuations } from './valuation';
 import {
   activityIndex,
@@ -332,24 +332,86 @@ function statusOf(
   return inFlightStatus(proj, { ...a, pipelineCutoff });
 }
 
+/** Street-type spellings, each mapped to the one DBI writes (refile-links spec, In flight). */
+const STREET_TYPES: Readonly<Record<string, string>> = Object.fromEntries(
+  (
+    [
+      ['AV', 'AVE', 'AVENUE'],
+      ['BL', 'BLVD', 'BOULEVARD'],
+      ['TR', 'TER', 'TERRACE'],
+      ['WY', 'WAY'],
+      ['ST', 'STREET'],
+      ['DR', 'DRIVE'],
+      ['CT', 'COURT'],
+      ['PL', 'PLACE'],
+      ['LN', 'LANE'],
+      ['RD', 'ROAD'],
+      ['CR', 'CIR', 'CIRCLE'],
+      ['HY', 'HWY', 'HIGHWAY'],
+      ['PZ', 'PLZ', 'PLAZA'],
+      ['AL', 'ALY', 'ALLEY'],
+      ['EX', 'EXPY', 'EXPRESSWAY'],
+      ['PK', 'PKWY', 'PARKWAY']
+    ] as const
+  ).flatMap((spellings) => spellings.map((s) => [s, spellings[0]]))
+);
+
+/** A site key: the street (name and type) and the street numbers it covers, inclusive. */
+interface SiteKey {
+  street: string;
+  from: number;
+  to: number;
+}
+
+/**
+ * Refile-links spec, In flight: the site key of an address. Upper-cased, with a trailing ZIP and
+ * ', SAN FRANCISCO[, CA]' stripped; the street number, or a recorded range such as '2146 - 2148';
+ * the street name up to its first street type (never the name's first word), the type mapped to
+ * one spelling and any text after it, such as a unit number, dropped. Null for no address: blank,
+ * no leading number, or street number 0.
+ */
+function siteKey(address: string | null): SiteKey | null {
+  if (address === null) return null;
+  const s = address
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase()
+    .replace(/ \d{5}(-\d{4})?$/, '')
+    .replace(/,? SAN FRANCISCO(,? CA)?$/, '')
+    .replace(/,/g, ' ')
+    .trim();
+  const m = /^(\d+)[A-Z]?(?:\s*-\s*(\d+)[A-Z]?)?\s+(.+)$/.exec(s);
+  if (m === null) return null;
+  const a = Number(m[1]);
+  const b = m[2] === undefined ? a : Number(m[2]);
+  if (a === 0 && b === 0) return null;
+  const words = m[3].split(' ').filter((w) => w !== '');
+  if (words.length === 0) return null;
+  const typeAt = words.findIndex((w, i) => i > 0 && STREET_TYPES[w] !== undefined);
+  const street = typeAt === -1 ? words : [...words.slice(0, typeAt), STREET_TYPES[words[typeAt]]];
+  return { street: street.join(' '), from: Math.min(a, b), to: Math.max(a, b) };
+}
+
+const sameSite = (x: SiteKey, y: SiteKey) =>
+  x.street === y.street && x.from <= y.to && y.from <= x.to;
+
 /**
  * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits
- * stand against its primary Planning record's address, compared by supersede.ts's key
- * (`normalisedAddress`). `other` when a permit with an address has none of its address rows at
- * the Planning address; `same` when every permit with an address has one there; `none` when either
- * side has no usable address.
+ * stand against its primary Planning record's address, compared by `siteKey`. `other` when a
+ * permit with an address has none of its address rows at the Planning address; `same` when every
+ * permit with an address has one there; `none` when either side has no address.
  */
 function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
-  const planning = normalisedAddress(proj.primary?.address ?? null);
+  const planning = siteKey(proj.primary?.address ?? null);
   if (planning === null) return 'none';
   let compared = false;
   for (const permit of proj.permits) {
     if (!isNewConstructionPermit(permit)) continue;
     const keys = permit.rows
-      .map((r) => normalisedAddress([r.streetNumber, r.streetName, r.streetSuffix].join(' ')))
-      .filter((k): k is string => k !== null);
+      .map((r) => siteKey([r.streetNumber, r.streetName, r.streetSuffix].join(' ')))
+      .filter((k): k is SiteKey => k !== null);
     if (keys.length === 0) continue;
-    if (!keys.includes(planning)) return 'other';
+    if (!keys.some((k) => sameSite(k, planning))) return 'other';
     compared = true;
   }
   return compared ? 'same' : 'none';
