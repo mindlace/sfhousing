@@ -1,15 +1,11 @@
 // The pure core `calibrate` and its report (stage-calibration spec §4.3–§4.10).
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
-import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import {
   PATHWAYS,
   pathwayStages,
   type Day,
-  type Pathway,
   type ProjectHistory,
   type Stage
 } from '../../../src/lib/timelapse/types';
@@ -20,133 +16,36 @@ import {
   type CalOutput
 } from '../../lib/fzp-cal/calibrate';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
+import type { StartResponseFit } from '../../lib/fzp-cal/initiation';
 import { marketModel, type MarketInput } from '../../lib/fzp-cal/market';
 import { logistic } from '../../lib/fzp-cal/irls';
 import { datasf } from '../../lib/fzp-cal/provenance';
-import { parseMarketFile } from '../../enrichment/market-schema';
-import { parseFundingFile } from '../../enrichment/funding-schema';
-import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
-import { CCCI_CSV } from '../fixtures/mini/ccci-raw';
-import { annualCostIndex } from '../../sources/dgs';
-import { PANEL_FEATURES, type PanelSource, type PanelYearRow } from '../../lib/fzp-cal/panel';
 import type { CarModel } from '../../../src/lib/sim/cars';
-import { REPORT_SECTIONS, aliasGroups, marketSection, num } from '../../lib/fzp-cal/report';
-import { SC_RULE_IDS, type PermitRow } from '../../lib/fzp-cal/types';
+import {
+  AS_OF,
+  FIXTURE_BIN,
+  LOCATION_VALUE,
+  marketFile,
+  miniCalInput,
+  permitRows
+} from './mini-cal-input';
+import {
+  HOOK_SECTIONS,
+  REPORT_SECTIONS,
+  aliasGroups,
+  marketSection,
+  num
+} from '../../lib/fzp-cal/report';
+import { SC_RULE_IDS } from '../../lib/fzp-cal/types';
 import { purgeCensor } from '../../lib/fzp-cal/purge';
 import { buildSpells, normalise, qualifies } from '../../lib/fzp-cal/spells';
 import { isoToDay } from '../../project-records/multiphase';
 import { readParcelsBin } from '../../steps/scenario';
-import { readOptionsBin } from '../../steps/options';
 import { optionTableOf } from '../../../src/lib/data/option-table';
 import { allowedCount, choiceCtxOf, choiceFeatures } from '../../../src/lib/sim/choice/choose';
 import { choiceModel, heightTime } from '../../../src/lib/sim/choice/test/model';
 
 const d = isoToDay;
-const MARKET_JSON_PATH = join(import.meta.dirname, '../../enrichment/market.json');
-const marketFile = parseMarketFile(
-  JSON.parse(readFileSync(MARKET_JSON_PATH, 'utf8')),
-  'market.json'
-);
-const FUNDING_JSON_PATH = join(import.meta.dirname, '../fixtures/mini/enrichment/funding.json');
-const fundingFile = parseFundingFile(
-  JSON.parse(readFileSync(FUNDING_JSON_PATH, 'utf8')),
-  FUNDING_JSON_PATH
-);
-const AS_OF = d('2026-06-30');
-const FIXTURE_BIN = join(
-  import.meta.dirname,
-  '../../../e2e/fixtures/data/fixture-0/scenarios/fzp/parcels.bin'
-);
-const FIXTURE_OPTIONS = join(
-  import.meta.dirname,
-  '../../../e2e/fixtures/data/fixture-0/scenarios/fzp/options.bin'
-);
-const LOCATION_VALUE = { tier: 2 as const, label: 'test location value', sources: [], method: 'm' };
-
-/** Days between successive stages and the end of each synthetic history. */
-function synthetic(parcelIds: string[]): ProjectHistory[] {
-  const out: ProjectHistory[] = [];
-  for (let i = 0; i < 18; i++) {
-    const pathway: Pathway = PATHWAYS[i % 3];
-    const stages = pathwayStages(pathway).filter((s) => s !== 'preApplication' || i % 4 === 0);
-    // How far this history gets: some complete, some exit, some stay open.
-    const reach = 1 + (i % stages.length);
-    const start = d('2016-01-01') + 97 * i;
-    const entered: Partial<Record<Stage, Day>> = {};
-    let day = start;
-    for (let k = 0; k < reach; k++) {
-      entered[stages[k]] = day;
-      day += 120 + 31 * ((i + k) % 5);
-    }
-    const last = stages[reach - 1];
-    let end: ProjectHistory['end'];
-    if (last === 'complete') end = { kind: 'complete', day: entered.complete! };
-    else if (i % 5 === 1) end = { kind: 'exit', stage: last, reason: 'withdrawn', day };
-    else end = { kind: 'open', lastObserved: Math.min(day, AS_OF) };
-    const first = pathway === 'permitOnly' ? 'permitFiled' : 'filed';
-    out.push({
-      id: `PRJ:H${String(i).padStart(2, '0')}`,
-      pathway,
-      parcelIds: [parcelIds[i % parcelIds.length]],
-      entered,
-      end,
-      unitsAt: {
-        [first]: 10 + i,
-        ...(entered.complete !== undefined ? { complete: 10 + i + (i % 2) } : {})
-      },
-      existingUnits: i % 3,
-      storiesProposed: 4 + (i % 3),
-      baseStoriesAtFiling: 4,
-      sources: [],
-      quality: []
-    });
-  }
-  return out;
-}
-
-function permitRows(hs: ProjectHistory[]): PermitRow[] {
-  return hs
-    .filter((h) => h.entered.permitFiled !== undefined)
-    .map((h, k) => ({
-      permit_number: `2016${String(k).padStart(8, '0')}`,
-      project_id: h.id,
-      prj_record_id: null,
-      dva_record_id: null,
-      prx_case_no: null,
-      da: null,
-      parcel_ids: [...h.parcelIds],
-      proposed_units: 10 + k,
-      site_permit: true,
-      status: 'issued',
-      live: true,
-      superseded: false,
-      filed_day: h.entered.permitFiled!,
-      issued_day: h.entered.permitIssued ?? null,
-      construction_day: h.entered.construction ?? null,
-      complete_day: h.entered.complete === undefined ? null : h.entered.complete + 20,
-      status_day: null,
-      proposed_stories: null,
-      valuation: null,
-      construction_type: null
-    }));
-}
-
-function fakePanel(ids: string[]): PanelSource {
-  const sorted = [...ids].sort();
-  return {
-    years: [2023, 2024, 2025],
-    async read(y) {
-      return sorted.map((mapblklot, k): PanelYearRow => ({
-        mapblklot,
-        hostableBase: k % 4 !== 3,
-        imputed: k === 0 ? 1 : 0,
-        features: Object.fromEntries(
-          PANEL_FEATURES.map((f) => [f, f === 'landUseClass' ? k % 2 : (k + y) % 7])
-        ) as PanelYearRow['features']
-      }));
-    }
-  };
-}
 
 let parcels: ScenarioParcels;
 let input: CalInput;
@@ -155,26 +54,7 @@ let b: CalOutput;
 
 beforeAll(async () => {
   parcels = readParcelsBin(FIXTURE_BIN);
-  const histories = synthetic(parcels.id.slice(0, 6));
-  const inFlight = [
-    { id: 'PRJ:H01', pathway: 'streamlined', stage: 'filed', parcelIds: [parcels.id[0]] }
-  ] as unknown as InFlightProject[];
-  input = {
-    asOf: AS_OF,
-    histories,
-    permits: permitRows(histories),
-    panel: fakePanel(parcels.id.slice(0, 8)),
-    parcels,
-    inFlight,
-    options: readOptionsBin(FIXTURE_OPTIONS),
-    panelOptions: optionTableOf('test-0', []),
-    locationValue: LOCATION_VALUE,
-    datasetVersion: 'test-0',
-    market: { file: marketFile, path: 'market.json' },
-    funding: fundingFile,
-    mohcd: MOHCD_RAW,
-    costIndex: annualCostIndex(CCCI_CSV)
-  };
+  input = miniCalInput(parcels);
   a = await calibrate(input, FIXTURE_CAL);
   b = await calibrate(input, FIXTURE_CAL);
 });
@@ -196,7 +76,8 @@ describe('calibrate', () => {
       'affordableRoutes',
       'baselineFunding',
       'choice',
-      'heightTime'
+      'heightTime',
+      'outlooks'
     ]);
     expect(a.json).toBe(JSON.stringify(JSON.parse(a.json)));
     // No whitespace between tokens: none outside string literals.
@@ -226,7 +107,12 @@ describe('calibrate', () => {
     expect(today.implied).toBe(20);
     expect(today.years).toEqual([2023, 2025]);
     expect(today.provenance.tier).toBe(4);
-    expect(Object.keys(a.calibration.market!)).toEqual(['today', 'crossCheck', 'slope']);
+    expect(Object.keys(a.calibration.market!)).toEqual([
+      'today',
+      'crossCheck',
+      'persistence',
+      'slope'
+    ]);
   });
 
   it('is deterministic: two calls give identical json, report, counts and tallies', () => {
@@ -300,8 +186,14 @@ describe('calibrate', () => {
       '## 15. Car back-cast',
       "## 16. The developer's choice and height-band stage time"
     ]);
-    // Without car data there is no section 14, and without the back-cast's inputs no 15.
-    const sections = [...REPORT_SECTIONS.slice(0, 13), REPORT_SECTIONS[15]];
+    // Without car data there is no section 14, and without the back-cast's inputs no 15. Of the
+    // hook sections, cost parts and the bonus have lines here; outlooks and funding dates do not.
+    const sections = [
+      ...REPORT_SECTIONS.slice(0, 13),
+      REPORT_SECTIONS[15],
+      HOOK_SECTIONS.costParts,
+      HOOK_SECTIONS.bonus
+    ];
     const lines = a.reportMd.split('\n');
     expect(lines[0]).toBe('# Calibration report: test-0');
     const at = sections.map((h) => lines.findIndex((l) => l === h || l.startsWith(`${h}:`)));
@@ -310,6 +202,8 @@ describe('calibrate', () => {
     expect(lines.filter((l) => /^#{1,2} /.test(l))).toHaveLength(sections.length);
     expect(a.reportMd).not.toContain('## 14. Car ownership');
     expect(a.reportMd).not.toContain('## 15. Car back-cast');
+    expect(a.reportMd).not.toContain(HOOK_SECTIONS.outlooks);
+    expect(a.reportMd).not.toContain(HOOK_SECTIONS.fundingDates);
     expect(a.calibration.cars).toBeUndefined();
     expect(a.reportMd).toContain('calibration.window.preRoll');
     expect(a.reportMd).toContain('calibration.method.permitOnlyPre2015');
@@ -402,11 +296,12 @@ describe('calibrate', () => {
     };
     const out = await calibrate({ ...input, cars: { model, report: ['x'] } }, FIXTURE_CAL);
     expect(out.calibration.cars).toEqual(model);
-    expect(Object.keys(JSON.parse(out.json)).slice(-4)).toEqual([
+    expect(Object.keys(JSON.parse(out.json)).slice(-5)).toEqual([
       'baselineFunding',
       'cars',
       'choice',
-      'heightTime'
+      'heightTime',
+      'outlooks'
     ]);
   });
 
@@ -429,7 +324,7 @@ describe('calibrate', () => {
     expect(want.potentialRatio).toBeGreaterThan(0);
     expect(app.features(i).potentialRatio).toBe(want.potentialRatio);
     expect(app.features(i).storiesGap).toBe(want.storiesGap);
-    expect(app.features(i).choiceMargin).toBe(want.choiceMargin);
+    expect(app.features(i).valueOverCost).toBe(want.valueOverCost);
     expect(app.features(i).lotAreaM2).toBe(parcels.lotAreaM2[i]);
   });
 
@@ -447,7 +342,7 @@ describe('calibrate', () => {
     expect(c.choice?.choiceSpread).toBe(1);
     expect(c.choice?.provenance.choiceSpread.tier).toBe(4);
     expect(c.choice?.provenance.choiceSpread.label).toMatch(/invented/);
-    expect(Object.keys(JSON.parse(a.json)).slice(-2)).toEqual(['choice', 'heightTime']);
+    expect(Object.keys(JSON.parse(a.json)).slice(-3)).toEqual(['choice', 'heightTime', 'outlooks']);
     expect(a.reportMd).toContain(REPORT_SECTIONS[15]);
     expect(a.counts['calibration.choice.records']).toBe(0);
   });
@@ -515,7 +410,7 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(inflows('city-ocoh')).toEqual([yearly(1_200_000)]);
     expect(inflows('city-general-fund')).toEqual([yearly(600_000)]);
     expect(inflows('state')).toEqual([yearly(3_000_000)]);
-    expect(inflows('federal-tax-credits')).toEqual([yearly(13_293_240)]);
+    expect(inflows('federal-tax-credits')).toEqual([yearly(11_077_700)]);
   });
 
   it('tallies the undeclared MOHCD homes', () => {
@@ -736,7 +631,15 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
   const starts: MarketInput['starts'] = [];
   for (const y of [2021, 2022]) {
     for (let i = 0; i < 7; i++)
-      starts.push({ year: y, basis: 0, cohort: 'private', homes: 30, stories: 5, type: null });
+      starts.push({
+        year: y,
+        basis: 0,
+        cohort: 'private',
+        homes: 30,
+        stories: 5,
+        type: null,
+        valueOverCost: 1
+      });
   }
   const recentCells: MarketInput['recentCells'] = [];
   observed.forEach((n, i) => {
@@ -751,7 +654,8 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
         cohort: k === 0 ? 'affordable' : 'private',
         homes: 10,
         stories: 4,
-        type: null
+        type: null,
+        valueOverCost: 1
       });
     }
   });
@@ -764,7 +668,9 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
     starts,
     aboveTopCostRatio: 1.21,
     enrichment: { file: marketFile, path: 'market.json' },
-    initiationSources: [datasf('planningProjects')]
+    initiationSources: [datasf('planningProjects')],
+    // the slope reads the start model's valueOverCost term; this one has none
+    startResponse: { model: { terms: [] } } as unknown as StartResponseFit
   });
 }
 

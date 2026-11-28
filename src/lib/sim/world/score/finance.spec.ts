@@ -344,6 +344,7 @@ function entry(c: MoneyCase, s: Partial<Series>): Money['pools'][number] {
     repaid: ZERO,
     lost: ZERO,
     lostCredit: ZERO,
+    lapsed: ZERO,
     ...s
   };
 }
@@ -493,6 +494,41 @@ describe('poolSeries (spec 6 test 16)', () => {
     expect(got.map((p) => p.id)).toEqual(['p-grant', 'p-mixed']);
     expect(got[0]).toEqual(entry({ ...MC.grantSpent, ledger: [] }, {}));
     expect(got[1]).toEqual(series(MC.mixed)[0]);
+  });
+
+  it("files a lapse event in its pool's lapsed series, by month", () => {
+    const c = MC.grantSpent;
+    const pool = c.finance.pools[0].id;
+    const got = poolSeries(
+      [
+        ev(MONEY_MONTHS[0], pool, null, 'in', 100),
+        ev(MONEY_MONTHS[2] + 3, pool, null, 'lapse', 30),
+        ev(MONEY_MONTHS[2] + 9, pool, null, 'lapse', 5),
+        ev(MONEY_MONTHS[4], pool, null, 'lapse', 7)
+      ],
+      c.finance,
+      MONEY_MONTHS,
+      MONEY_HORIZON
+    );
+    expect(got[0].lapsed).toEqual(steps().map((_, i) => [0, 0, 35, 0, 7][i] ?? 0));
+    expect(got[0].received).toEqual(steps([0, 100]));
+  });
+
+  it('gives lapsed zeros on a ledger without a lapse', () => {
+    for (const c of Object.values(MC)) {
+      expect(series(c).every((p) => p.lapsed.every((x) => x === 0))).toBe(true);
+    }
+  });
+
+  it('drops a lapse after the horizon', () => {
+    const c = MC.grantSpent;
+    const got = poolSeries(
+      [ev(MONEY_HORIZON + 1, c.finance.pools[0].id, null, 'lapse', 9)],
+      c.finance,
+      MONEY_MONTHS,
+      MONEY_HORIZON
+    );
+    expect(got[0].lapsed).toEqual(ZERO);
   });
 
   it('throws on an unknown pool or programme', () => {
@@ -781,6 +817,7 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     repaid: zeros,
     lost: zeros,
     lostCredit: zeros,
+    lapsed: zeros,
     ...over
   });
   const hand = (funded = [0, 0, 4], displaced = [0, 0, 1]): Money => ({

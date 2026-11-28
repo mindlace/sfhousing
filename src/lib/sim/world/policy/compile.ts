@@ -9,6 +9,7 @@ import type { LayerCtx } from '$lib/sim/levers/layers';
 import type { LeverCapacity } from '$lib/sim/levers/resolve';
 import { routeSharesOp, type StageScale } from '$lib/sim/levers/timers';
 import { LeverFormatError, type FinanceLevers } from '$lib/sim/levers/types';
+import type { Precompute } from '$lib/sim/world/input/build';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { canonicalJson, PolicyFormatError } from '$lib/sim-page/policy';
 import { checkSpanDays } from '$lib/timeline/parse4';
@@ -182,6 +183,27 @@ export function compileTimeline(
   const changes: number[] = [];
   const touched: Int32Array[] = [];
   let lastInfo: ViewInfo | null = null;
+  // The cost steps whose columns this compile has asked of each precompute (one unit each).
+  const readiedSteps = new WeakMap<Precompute, Set<number>>();
+  const readied = (pre: Precompute, s: number) => readiedSteps.get(pre)?.has(s) === true;
+  const mark = (pre: Precompute, s: number) => {
+    let set = readiedSteps.get(pre);
+    if (set === undefined) readiedSteps.set(pre, (set = new Set()));
+    set.add(s);
+  };
+  // A hand-built input may lack the lag: 0 then.
+  const lag = input.calibration.initiation.valueLagMonths ?? 0;
+
+  /**
+   * Month m's cost steps on `pre`: `cs` in force on its first day (sizes and prices), `os` in force
+   * `lag` months before (start odds; step 0 at the earliest).
+   */
+  function stepsAt(pre: Precompute, m: number): { cs: number; os: number } {
+    return {
+      cs: choiceStepAt(pre.choice, monthFirstDay(asOf, m)),
+      os: choiceStepAt(pre.choice, monthFirstDay(asOf, m - lag))
+    };
+  }
 
   function stateOf(f: InForce): State {
     const k = `${activeKey(f.zoning)}|${activeKey(f.permitting)}`;
@@ -279,8 +301,11 @@ export function compileTimeline(
     const day = monthFirstDay(asOf, m);
     const fin = money.month(m, moneyLeversAt(f));
     const mk = marketAt(day);
-    // The cost step in force on the month's first day: the start odds read its choice features.
-    const cs = choiceStepAt(v.view.pre.choice, day);
+    // The cost step in force on the month's first day (sizes and prices) and the one the start
+    // odds read, kept on the frame only where the two differ.
+    const { cs, os } = stepsAt(v.view.pre, m);
+    const oddsStep = os === cs ? undefined : os;
+    // The o key only when an odds step exists, so a frame without one keeps today's key and id.
     const id = frameIdOf(
       canonicalJson({
         ...serials,
@@ -288,6 +313,7 @@ export function compileTimeline(
         p: st.permKey,
         k: mk,
         c: cs,
+        ...(oddsStep === undefined ? {} : { o: oddsStep }),
         f: fin?.key ?? null
       })
     );
@@ -312,6 +338,7 @@ export function compileTimeline(
       speedNew: sh.speedNew,
       market: mk,
       choiceStep: cs,
+      ...(oddsStep === undefined ? {} : { oddsStep }),
       finance: fin?.frame ?? null
     };
     const zk = activeKey(f.zoning);
@@ -328,13 +355,24 @@ export function compileTimeline(
     if (m === W) lastInfo = v.info;
   }
 
-  /** One unit: month `ready + 1`'s assembly or a step of its view's job. False: no progress. */
+  /**
+   * One unit: month `ready + 1`'s assembly, a step of its view's job, or the columns of one of its
+   * two cost steps not yet asked of its view in this compile. False: no progress.
+   */
   function advance(budgetMs: number): boolean {
     const m = frames.length + 1;
     const f = inForceAt(doc, monthFirstDay(asOf, m));
     const st = stateOf(f);
     const v = viewOf(st);
     if ('view' in v) {
+      const pre = v.view.pre;
+      const { cs, os } = stepsAt(pre, m);
+      for (const s of [cs, os])
+        if (!readied(pre, s)) {
+          pre.columns(s);
+          mark(pre, s);
+          return true;
+        }
       assemble(m, f, st, v);
       return true;
     }

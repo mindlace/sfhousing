@@ -63,17 +63,19 @@ describe('amortized compaction', () => {
 describe('amortized compaction on the bench city (synthCity, bench baseline money)', () => {
   const bench = benchMoney(benchInput());
   const statics = staticsOf(bench);
-  // The federal pool at 300,000,000 a year: every pool of a bundle runs short, so a long line
-  // waits (rule 16 as amended awards on whatever pool can pay).
+  // The federal pool at 300,000,000 a year: it runs short, so a long line waits (P2: a short
+  // federal pool keeps the row waiting).
   const timeline = oneMoneyTimeline(
     bench,
     withFederalYearly(bench.finance!, bench.asOf, 300_000_000)
   );
-  const core = withFunding(createFundingSystem());
-  // The line first holds an eighth of gone rows in month 289 (seed 1, on the option rows; the next
-  // time is after month 480).
-  const SPLIT = 260;
-  const LAST = 300;
+  // Expiry off: under it the bench line stays near 800 rows (at most 24 months of applications),
+  // below COMPACT_MIN, and the amortized path is never taken.
+  const core = withFunding(createFundingSystem({ expiry: false }));
+  // The line first holds an eighth of gone rows in month 415 (seed 1, on the option rows, under
+  // the money-limited award rule; the next time is after month 480).
+  const SPLIT = 400;
+  const LAST = 440;
 
   function tail(world: World, due: Due, seed: number, from: number) {
     const events: MonthEvent[] = [];
@@ -105,7 +107,7 @@ describe('amortized compaction on the bench city (synthCity, bench baseline mone
     for (let m = 1; m <= SPLIT; m++) core.step(world, due, statics, timeline, seed, { event() {} });
   });
 
-  it('seed 1: a clone at month 260 steps to month 300 as the original; gone rows wait, then go', () => {
+  it('seed 1: a clone at month 400 steps to month 440 as the original; gone rows wait, then go', () => {
     expect(world.month).toBe(SPLIT);
     const copy = structuredClone(world);
     // The due list is not part of the world: the copy's is planned again (world-core rule 20).

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "controller": {
+    "label": "Controller, \"Inclusionary Housing: Triennial Review of Economic Feasibility, 2026\", 2026-04-30, corrected 2026-05-19, page 11: For-Rent Apartments, Base Non-Density Bonus Program Typology and State Density Bonus Program Typology (rows 1 Building Stories and 5 Apartment Unit Count)",
+    "url": "https://media.api.sf.gov/documents/Triennial_Economic_Feasibilty_Report_2026.final.pdf",
+    "page": 11,
+    "retrieved": "2026-11-27",
+    "prototypes": {
+      "A": { "base": { "stories": 5, "homes": 45 }, "bonus": { "stories": 7, "homes": 60 } },
+      "B": { "base": { "stories": 8, "homes": 130 }, "bonus": { "stories": 11, "homes": 172 } },
+      "C": { "base": { "stories": 13, "homes": 227 }, "bonus": { "stories": 18, "homes": 301 } },
+      "D": { "base": { "stories": 24, "homes": 341 }, "bonus": { "stories": 32, "homes": 452 } },
+      "E": { "base": { "stories": 4, "homes": 13 }, "bonus": { "stories": 6, "homes": 20 } }
+    }
+  },
+  "statute": {
+    "section": "California Government Code §65915(b)(1)(G), (f)(3)(D)(i) (amended by Stats. 2025, Ch. 486, Sec. 1.5 (AB 87))",
+    "effective": "2026-01-01",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=65915",
+    "retrieved": "2026-11-27",
+    "quote": "(D) For housing developments meeting the criteria of subparagraph (G) of paragraph (1) of subdivision (b), the following shall apply: (i) Except as otherwise provided in clauses (ii) and (iii), the density bonus shall be 80 percent of the number of units for lower income households.",
+    "allAffordableShare": 0.8
+  },
+  "localProgram": {
+    "section": "San Francisco Planning Code §206.10(b)(5) (Housing Choice-San Francisco Program; added by Ord. 245-25, eff. 2026-01-12; amended by Ord. 136-26, eff. 2026-08-23)",
+    "url": "https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_planning/0-0-0-72137",
+    "retrieved": "2026-11-27",
+    "quote": "(b) Applicability. An HC-SF Project under this Section 206.10 shall be a project that complies with all of the following requirements: [...] (5) does not receive any density or development bonuses or relief from applicable Planning Code standards in any other State or local law or program, including but not limited to California Government Code Sections 65915 et seq. [...]",
+    "finding": "bars"
+  }
+}

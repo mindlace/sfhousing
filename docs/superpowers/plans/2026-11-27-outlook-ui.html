@@ -1,0 +1,882 @@
+<article>
+  <header>
+    <h1>The Outlook on the page: implementation plan</h1>
+    <p>Parse, reconcile, store and send the world setting; show the Outlook row and its details; let it be chosen and edited where the game allows; explain it in About.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>The <code>outlook-ui</code> build unit: produce row U1 and carry the document's <code>world</code> setting from parse to store to worker, against K2 and K3.</dd>
+      <dt>Architecture</dt>
+      <dd>This plan executes on a tree where the <code>contracts</code> unit has merged. Contracts holds the types <code>WorldSetting</code>, <code>CustomChange</code>, <code>OutlookSet</code>, <code>Outlook</code>, <code>OutlookChange</code>, <code>Calibration.outlooks?</code>, <code>SimDoc4.world?</code> (type only), the client's optional <code>world</code> argument on <code>TimelineClient.open</code> and <code>setPolicy</code> and the protocol's <code>world?</code> keys, and the stubs <code>src/lib/timeline/world-setting.ts</code> and <code>outlook-view.ts</code> (<code>parseWorldSetting</code> and <code>outlookViewOf</code> throw "not implemented"; <code>reconcileWorldSetting</code> is neutral). Every task implements over those stubs and never redefines a contracts type; where a stub's shape differs from this plan, the U1, K2 and K3 blocks under Global Constraints win, verbatim. Pure functions decide the words and numbers; the store keeps <code>world</code> in the policy's undo history; the session keeps it beside the policy and posts it with every message; <code>FixedRow</code> draws the Outlook row; the Inspector shows <code>OutlookDetails</code>; SimPage derives what runs (<code>worldInPlay</code>) and what may be edited (<code>outlookEditable</code>) from the game's limits.</dd>
+      <dt>Tech Stack</dt>
+      <dd>SvelteKit 2, Svelte 5 runes, Tailwind 4, TypeScript; Vitest projects <code>server</code> (<code>*.spec.ts</code>) and <code>client</code> (browser, <code>*.svelte.spec.ts</code>, <code>vitest-browser-svelte</code>, <code>axe-core</code>).</dd>
+      <dt>Spec</dt>
+      <dd><code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/sim-realism/docs/superpowers/specs/2026-11-27-outlook-ui-design.html</code>. Design: <code>docs/superpowers/design/2026-11-27-1105-sim-realism.html</code> in the same worktree (K1 cost parts, S1 <code>persistence</code>, the contracts section).</dd>
+    </dl>
+    <ul>
+      <li>Write set: the spec's §sec-files, their colocated specs, and test support under <code>src/lib/timeline/test/</code> and <code>src/lib/sim-page/test/</code>. New tests go in test files the task creates; an existing test file is edited only for code this unit owns. No <code>docs/dev/</code> edits and no e2e tests (<code>closing</code> owns both). The two stub specs contracts wrote (<code>world-setting.spec.ts</code>, <code>outlook-view.spec.ts</code>) are this unit's; their throw and neutral cases are replaced.</li>
+      <li>Component accessibility: <code>axe.run(element, AXE_TAGS)</code>, <code>AXE_TAGS = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'] } }</code> (the tag set of <code>expectNoA11yViolations</code>, docs/dev/accessibility.md:7), in light and dark as <code>src/lib/game/ui/GoalHeadline.svelte.spec.ts:394-404</code> does.</li>
+      <li>Commands: <code>npx vitest run --project server &lt;path&gt;</code>, <code>npx vitest run --project client &lt;path&gt;</code>, <code>npm run check</code>, <code>npm run lint</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section. The interface rows and their sections, then the spec's global constraints, are copied verbatim from the spec (ids renamed to stay unique here).</p>
+    <section id="sec-gc-interfaces">
+      <h3>Interface rows</h3>
+    <table id="tbl-gc-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">U1</th><td><code>outlook-ui</code></td><td>Decomposition choice</td><td>The Outlook row and its details on the timeline.</td><td><a href="#gc-if-u1">U1</a></td></tr>
+        <tr><th scope="row">K2</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Named outlooks in the dataset and the world setting that picks one.</td><td><a href="#gc-if-k2">K2</a></td></tr>
+        <tr><th scope="row">K3</th><td><code>outlook-engine</code></td><td>Decomposition choice</td><td>Applying a world setting to the engine's input and the worker's messages.</td><td><a href="#gc-if-k3">K3</a></td></tr>
+      </tbody>
+    </table>
+  <section id="gc-if-u1">
+    <h4>U1 The Outlook on the page</h4>
+    <pre><code data-lang="ts">// src/lib/timeline/outlook-view.ts
+export interface OutlookLine {
+what: string;
+label: string;
+from: Day;
+text: string;
+size: Provenance | null;
+date: Provenance | null;
+}
+
+export interface OutlookView {
+id: string;
+label: string;
+line: string;
+lines: OutlookLine[];
+fade: string | null;
+choices: { id: string; label: string }[];
+editable: boolean;
+}
+
+export function outlookViewOf(
+cal: Calibration,
+asOf: Day,
+world: WorldSetting | undefined,
+editable: boolean
+): OutlookView;</code></pre>
+    <dl>
+      <dt><code>text</code></dt><dd>The change in words, for example "Materials 6% lower from Jan 2028".</dd>
+      <dt><code>size</code>, <code>date</code></dt><dd>Null on a custom change, which reads "custom, not sourced".</dd>
+      <dt><code>fade</code></dt><dd>The sentence on today's slowdown for an outlook with no residual change; null otherwise.</dd>
+      <dt><code>choices</code></dt><dd>The named outlooks, then "Custom" when <code>editable</code>.</dd>
+    </dl>
+    <ul>
+      <li>The timeline shows one fixed row, "Outlook", above the kinds, in the world colour, with a mark at each change day.</li>
+      <li>Its bar reads the outlook's label. Selecting it shows the lines, each with its two sources on demand.</li>
+      <li>A change's month is the calendar month of its <code>from</code> day.</li>
+      <li><code>fade</code> reads "Today's slowdown is held" at a persistence of 1 and "Today's slowdown ends after a year" at 0. Otherwise it reads "Today's slowdown halves about every N years", N being the whole number nearest log 0.5 over log persistence and at least 1, written "every year" when N is 1.</li>
+      <li><code>editable</code> is true on the simulation at <code>/</code> in the open game, the game after every round is unlocked, and with no game. It is false in a game's rounds and on a published policy's page, <code>/s/&lt;id&gt;</code>, which shows the document frozen as it was published and lets a reader edit nothing in it.</li>
+      <li>Choosing an outlook or editing a custom change is one undoable edit that sends the document's <code>world</code> with the next policy message.</li>
+      <li>A document whose setting was reconciled shows one notice naming what was dropped.</li>
+      <li>About gains a section on costs and values over time: the parts, their shares, the outlooks and their sources.</li>
+      <li>Every control is at least 24 pixels and passes the page's accessibility check.</li>
+    </ul>
+  </section>
+  <section id="gc-if-k2">
+    <h4>K2 Outlooks and the world setting</h4>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface OutlookChange {
+what: string;
+from: Day;
+to: number;
+size: Provenance;
+date: Provenance;
+}
+
+export interface Outlook {
+id: string;
+label: string;
+line: string;
+changes: OutlookChange[];
+}
+
+export interface OutlookSet {
+default: string;
+outlooks: Outlook[];
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+outlooks?: OutlookSet;
+}
+
+// pipeline/lib/fzp-cal/outlooks.ts
+export function buildOutlooks(
+raw: unknown,
+ctx: { asOf: Day; parts: CostParts; fixture: boolean }
+): OutlookSet;
+
+// src/lib/timeline/world-setting.ts
+export type CustomChange = { what: string; from: Day; to: number };
+
+export type WorldSetting =
+| { kind: 'named'; outlook: string }
+| { kind: 'custom'; changes: CustomChange[] };
+
+export function parseWorldSetting(v: unknown, path: string): WorldSetting;
+export function reconcileWorldSetting(
+w: WorldSetting | undefined,
+cal: Calibration,
+asOf: Day
+): { world: WorldSetting | undefined; dropped: string[] };
+
+// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+schema: 4;
+kind: 'sim';
+datasetVersion: string;
+title?: string;
+world?: WorldSetting;
+policy: SimPolicy4;
+}</code></pre>
+    <dl>
+      <dt><code>what</code></dt><dd>A cost part's id, <code>value</code> for home value, or <code>residual</code> for the start-odds residual.</dd>
+      <dt><code>to</code></dt><dd>The multiple in force from <code>from</code> on: of the dataset-date level for a part or <code>value</code>, and of today's residual for <code>residual</code>.</dd>
+      <dt><code>size</code>, <code>date</code></dt><dd>The source of the amount and the source of the day. An owner's assumption is tier 4 and its label says "owner's assumption".</dd>
+      <dt><code>line</code></dt><dd>One sentence shown on demand.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/outlooks.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>dropped</code></dt><dd>What reconciling removed, for the page's notice.</dd>
+    </dl>
+    <ul>
+      <li>A part's or the value's multiple is from 0.25 to 4. A residual's is from 0 to 2.</li>
+      <li><code>from</code> is the first day of a model month after the dataset date. Reconciling snaps it as it snaps a span.</li>
+      <li>An outlook has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
+      <li>The latest change of a <code>what</code> at or before a day is in force. Before its first change a part and the value are at 1.</li>
+      <li>A named outlook's <code>size</code> is tier 3 or better for every part and value change.</li>
+      <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after that date.</li>
+      <li>A yearly rate is written as one change every 48 model months, the first on month 25's first day, each at the path's value 24 months after its own day.</li>
+      <li>The set holds an outlook with id <code>today-holds</code>: no part or value change, and one <code>residual</code> change to 1 in month 1, which holds today's residual for the whole window.</li>
+      <li>An outlook with no <code>residual</code> change takes the fitted fade (S1). From its first <code>residual</code> change on, the stated multiples hold and the fade does not resume.</li>
+      <li>A live dataset's set also holds <code>controller-low</code>, <code>tariffs-end</code>, and <code>controller-high</code> when its chart can be read, and its default is <code>controller-low</code>.</li>
+      <li>No named outlook changes <code>labour</code>, and no outlook's id is <code>custom</code>.</li>
+      <li>An absent <code>world</code>, and a calibration with no <code>outlooks</code>, mean the default outlook, or no change when there is none. <code>buildOutlooks(undefined, …)</code> returns only <code>today-holds</code>.</li>
+      <li>Reconciling turns a named id the dataset lacks into absent, and drops a custom change whose <code>what</code> the dataset lacks.</li>
+      <li><code>parseWorldSetting</code> rejects an unknown key, as the policy parser does. The strict document parse and the lenient load both call it.</li>
+      <li>A stored document with no <code>world</code> key stays valid.</li>
+    </ul>
+  </section>
+  <section id="gc-if-k3">
+    <h4>K3 Applying a world setting</h4>
+    <pre><code data-lang="ts">// src/lib/sim/world/input/outlook.ts
+export interface ResolvedOutlook {
+id: string;
+days: Day[];
+cost: number[][];
+value: number[];
+residual: (number | null)[];
+}
+
+export function resolveOutlook(
+cal: Calibration,
+asOf: Day,
+world: WorldSetting | undefined
+): ResolvedOutlook;
+
+export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput;
+
+// src/lib/sim/world/input/build.ts
+export interface Precompute {
+// every field it has today but byStep, then:
+columns(step: number): ChoiceStepColumns;
+}
+
+// src/lib/sim/finance/prototypes.ts
+export interface Prototype {
+id: 'A' | 'B' | 'C' | 'D' | 'E';
+stories: number;
+homes: number;
+costPerHome: Dollars;
+shortfallPerHome: Dollars;
+costMultiple?: number;
+provenance: Provenance;
+}
+
+// src/lib/sim/timeline-client.ts, methods of TimelineClient
+open(
+manifest: Manifest,
+policy: SimPolicy4,
+lots: Record&lt;string, ParcelId[]&gt;,
+world?: WorldSetting
+): Rev;
+setPolicy(policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting): Rev;
+
+// src/lib/sim/timeline-protocol.ts
+export type OpenTimelineRequest = {
+type: 'openTimeline';
+rev: Rev;
+manifest: Manifest;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+months: number;
+};
+
+export type SetPolicyRequest = {
+type: 'setPolicy';
+rev: Rev;
+policy: SimPolicy4;
+world?: WorldSetting;
+lots: Record&lt;string, ParcelId[]&gt;;
+};</code></pre>
+    <dl>
+      <dt><code>days</code></dt><dd>The dataset date, then each distinct change day.</dd>
+      <dt><code>cost[i]</code></dt><dd>Each part's multiple in force on <code>days[i]</code>, in parts order.</dd>
+      <dt><code>residual[i]</code></dt><dd>The stated multiple of today's residual in force on <code>days[i]</code>, or null for the fitted fade (S1).</dd>
+      <dt><code>columns(step)</code></dt><dd>The per-lot choice columns of one cost step, built on the first call for that step.</dd>
+      <dt><code>costMultiple</code></dt><dd>On a prototype priced at a later step: its cost per home over the same option's cost on the dataset date. Absent means 1.</dd>
+    </dl>
+    <ul>
+      <li><code>applyOutlook</code> returns <code>base</code> itself when no part, value or residual differs from the dataset's own on any day.</li>
+      <li>Otherwise it returns a new input whose choice model has one price step per day: each anchor's cost times the share-weighted sum of its parts' multiples, its value times the value's multiple.</li>
+      <li>The step's carrying rate and its ratio above the top anchor are the dataset's.</li>
+      <li>The new input's market steps are the residual path: the stated multiples of today's level, and the fitted fade where null.</li>
+      <li>It is memoised by the base input and the canonical JSON of the resolved outlook.</li>
+      <li>The plan, the comparison and the pre-plan twin are all compiled on the applied input.</li>
+      <li>A message's <code>world</code> is the whole setting: an absent one means the dataset's default outlook, on <code>openTimeline</code> and on <code>setPolicy</code> alike.</li>
+      <li>A message whose <code>world</code> resolves differently from the one in force is an accepted edit that withdraws every month: one <code>compiled</code> and one <code>refill</code> from 0.</li>
+      <li>The client passes its <code>world</code> argument in the message, and leaves the key out when the argument is absent.</li>
+      <li>The page reconciles <code>world</code> before sending. The worker answers one that does not resolve with <code>bad-request</code> at that <code>rev</code>.</li>
+      <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
+      <li>Parking prices at the frame's cost step.</li>
+      <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
+      <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
+    </ul>
+  </section>
+    </section>
+    <section id="sec-gc-list">
+      <h3>The spec's global constraints</h3>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li>A saved or published document whose <code>world</code> names outlooks or parts a dataset lacks (an older dataset: no <code>outlooks</code>, no <code>choice.parts</code>). Expected: it opens, the setting is trimmed or absent, one "Outlook reset: …" notice, no <code>world</code> key to the worker. Tests: <code>t4-s1</code>, <code>t5-s1</code>.</li>
+      <li>An outlook change while a brush query is unresolved (<code>lots</code> null). Expected: nothing goes out with stale lots; the next send carries the new lots and the new world. Test: <code>t6-s1</code>.</li>
+      <li>Undo and redo across interleaved policy and outlook edits, and typing in one percent field. Expected: one step per choice, one per field, and undo restores the exact pair the worker accepted. Tests: <code>t2-s1</code>, <code>t7-s1</code>.</li>
+      <li>Crash restart and Retry after an outlook change. Expected: the re-open carries the world in force. Test: <code>t6-s1</code>.</li>
+      <li>Custom percent and month at their edges: <code>6.5</code>, empty, <code>-75</code>, <code>300</code>, a month before month 1 or past the window. Expected: whole percents in range store; anything else shows the field's error and stores nothing. Test: <code>t7-s1</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: <code>outlookViewOf</code> and the play rules</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/timeline/outlook-view.ts</code></li>
+      <li>Create: <code>src/lib/timeline/test/outlooks.ts</code></li>
+      <li>Test: <code>src/lib/timeline/outlook-view.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: contracts' outlook types, <code>Calibration.choice?.parts</code> (K1), <code>Calibration.market?.persistence</code> (S1); <code>formatShortMonthYear</code> ("Jan 2028", <code>src/lib/fzp/format.ts:40</code>), <code>monthFirstDay</code> (<code>src/lib/sim/world/months.ts:10</code>), <code>Limits</code> (<code>src/lib/game/limits.ts:7-21</code>), <code>log</code> (<code>src/lib/timelapse/math.ts:154</code>).</li>
+      <li>Produces in <code>outlook-view.ts</code> (the U1 types unchanged):
+        <pre><code data-lang="ts">export const CUSTOM_ID = 'custom';
+export const CUSTOM_LABEL = 'Custom';
+export const CUSTOM_LINE = 'Changes you set.';
+export const CUSTOM_NOT_SOURCED = 'custom, not sourced';
+export const NO_OUTLOOK_ID = 'none';
+export const NO_OUTLOOK_LABEL = "Today's costs and values";
+export function whatLabel(cal: Calibration, what: string): string;
+export function outlookChangeText(cal: Calibration, what: string, from: Day, to: number): string;
+export function fadeText(persistence: number): string;
+export function outlookViewOf(cal: Calibration, asOf: Day, world: WorldSetting | undefined, editable: boolean): OutlookView;
+export function outlookMarks(view: OutlookView): Day[];
+export function worldInPlay(world: WorldSetting | undefined, limits: Limits): WorldSetting | undefined;
+export function outlookEditable(readonly: boolean, limits: Limits): boolean;</code></pre></li>
+      <li>Produces in <code>test/outlooks.ts</code>: <code>ASOF_2026</code> (<code>dayFromUtc(2026, 11, 27)</code>); <code>fixtureOutlooks(asOf): OutlookSet</code>; <code>outlookCalibration(base, opts?: { persistence?: number; outlooks?: OutlookSet | null }): Calibration</code>. The set, default <code>controller-low</code>, in order: <code>today-holds</code> "Today's costs hold" (<code>residual</code> to 1 on month 1); <code>controller-low</code> "Controller, low growth" (<code>value</code> to 1.07 on month 25, to 1.15 on month 73); <code>tariffs-end</code> "Tariffs end" (<code>materials</code> to 0.94 on month 15, size tier 3 "Industry tariff study" with one source, date tier 4 "owner's assumption: January 2028" with none); <code>controller-high</code> "Controller, high growth" (<code>value</code> to 1.5 on month 25, <code>residual</code> to 0 on month 61). Each day is <code>monthFirstDay(asOf, m)</code>; at <code>ASOF_2026</code> months 15, 25, 61, 73 start 2028-01-28, Nov 2028, Nov 2031, Nov 2032. <code>outlookCalibration</code> also sets <code>choice.parts</code> (<code>materials</code> "Materials", <code>labour</code> "Labour", <code>city-fees</code> "City fees", <code>soft-costs</code> "Soft costs", shares for A to E) and <code>market.persistence.yearly</code> (default 0.7); <code>outlooks: null</code> removes the key.</li>
+      <li>Rules:
+        <ul>
+          <li><code>whatLabel</code>: <code>materials</code> "Materials", <code>labour</code> "Labour", <code>city-fees</code> "City fees", <code>soft-costs</code> "Soft costs", <code>value</code> "Home values", <code>residual</code> "Today's slowdown"; another part its <code>CostPart.label</code>, else its id. Builder's call: fixed words, since the spec pins them and part labels are the dataset's.</li>
+          <li><code>outlookChangeText</code>, part or value, <code>p = round((to - 1) * 100)</code>: "{label} {|p|}% lower from {Mon YYYY}" or "higher", "{label} unchanged from {Mon YYYY}" when <code>|to - 1| &lt; 0.005</code>. Residual: "Today's slowdown held" at 1, "Today's slowdown ended from {Mon YYYY}" at 0, else "Today's slowdown at {round(to * 100)}% from {Mon YYYY}".</li>
+          <li><code>fadeText(p)</code>: <code>p &gt;= 1</code> "Today's slowdown is held"; <code>p &lt;= 0</code> "Today's slowdown ends after a year"; else <code>N = max(1, round(log(0.5) / log(p)))</code>: "Today's slowdown halves about every year" at 1, else "… about every N years".</li>
+          <li>The outlook shown: absent is the set's default; named is that id's (an unknown id shows the default); custom is <code>{ id: CUSTOM_ID, label: CUSTOM_LABEL, line: CUSTOM_LINE }</code> with <code>size</code>, <code>date</code> null. No <code>outlooks</code> and no custom world: <code>{ id: NO_OUTLOOK_ID, label: NO_OUTLOOK_LABEL, line: '', lines: [] }</code> (builder's call: K2 reads it as no change). Lines ascend by <code>from</code>, ties in set order.</li>
+          <li><code>fade</code>: <code>fadeText(cal.market.persistence?.yearly ?? 1)</code> when the shown outlook has no <code>residual</code> change; null with one, and null with no <code>cal.market</code> (builder's call: no slowdown to describe).</li>
+          <li><code>choices</code>: named outlooks in set order, the default's label plus " (default)", then <code>{ id: CUSTOM_ID, label: CUSTOM_LABEL }</code> when editable. <code>outlookMarks</code>: distinct line days, ascending.</li>
+          <li><code>worldInPlay</code> is <code>limits.whole ? world : undefined</code>; <code>outlookEditable</code> is <code>!readonly &amp;&amp; limits.whole</code>. <code>whole</code> is true with no game and in the open game, every round unlocked (<code>OPEN_LIMITS</code>; <code>limitsOf</code>, <code>src/lib/game/limits.ts:35-47</code>), and false in a game's rounds. <code>/s/&lt;id&gt;</code> is <code>readonly</code> (<code>SimPage.svelte:173</code>): not editable, its world still runs.</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests (server). <code>mini</code> is <code>parseCalibration</code> of <code>$lib/sim/world/fixtures/mini-calibration.json</code>; <code>cal = outlookCalibration({ ...mini, asOf: ASOF_2026 })</code>; <code>named(id)</code> is <code>{ kind: 'named', outlook: id }</code>:
+        <pre><code data-lang="ts">const v = outlookViewOf(cal, ASOF_2026, undefined, true);
+expect(v.id).toBe('controller-low');
+expect(v.lines.map((l) =&gt; l.text)).toEqual(
+  ['Home values 7% higher from Nov 2028', 'Home values 15% higher from Nov 2032']);
+expect(v.fade).toBe("Today's slowdown halves about every 2 years");
+expect(v.choices.map((c) =&gt; c.label)).toEqual(["Today's costs hold",
+  'Controller, low growth (default)', 'Tariffs end', 'Controller, high growth', 'Custom']);
+expect(outlookViewOf(cal, ASOF_2026, undefined, false).choices.map((c) =&gt; c.id)).not.toContain('custom');
+const t = outlookViewOf(cal, ASOF_2026, named('tariffs-end'), false);
+expect(t.lines[0]).toMatchObject({ text: 'Materials 6% lower from Jan 2028', from: dayFromUtc(2028, 1, 28) });
+const h = outlookViewOf(cal, ASOF_2026, named('controller-high'), false);
+expect(h.lines.map((l) =&gt; l.text)).toContain("Today's slowdown ended from Nov 2031");
+expect(h.fade).toBeNull();
+expect(outlookViewOf(cal, ASOF_2026, named('today-holds'), false).lines[0].text).toBe("Today's slowdown held");
+expect([fadeText(0.7), fadeText(0.5), fadeText(1), fadeText(0)]).toEqual([
+  "Today's slowdown halves about every 2 years", "Today's slowdown halves about every year",
+  "Today's slowdown is held", "Today's slowdown ends after a year"]);
+const jan = dayFromUtc(2028, 1, 28);
+expect(outlookChangeText(cal, 'residual', jan, 0.5)).toBe("Today's slowdown at 50% from Jan 2028");
+expect(outlookChangeText(cal, 'materials', jan, 1.004)).toBe('Materials unchanged from Jan 2028');
+const c = outlookViewOf(cal, ASOF_2026, { kind: 'custom', changes: [{ what: 'labour', from: jan, to: 1.1 }] }, true);
+expect([c.id, c.label]).toEqual(['custom', 'Custom']);
+expect(c.lines[0]).toMatchObject({ text: 'Labour 10% higher from Jan 2028', size: null, date: null });
+expect(CUSTOM_NOT_SOURCED).toBe('custom, not sourced');
+const none = outlookViewOf(outlookCalibration(mini, { outlooks: null }), mini.asOf, undefined, false);
+expect([none.id, none.lines, none.choices]).toEqual(['none', [], []]);
+expect(outlookMarks(h)).toEqual([monthFirstDay(ASOF_2026, 25), monthFirstDay(ASOF_2026, 61)]);
+const rounds = { ...OPEN_LIMITS, open: false, whole: false };
+expect([worldInPlay(named('tariffs-end'), OPEN_LIMITS), worldInPlay(named('tariffs-end'), rounds)])
+  .toEqual([named('tariffs-end'), undefined]);
+expect([outlookEditable(false, OPEN_LIMITS), outlookEditable(true, OPEN_LIMITS), outlookEditable(false, rounds)])
+  .toEqual([true, false, false]);</code></pre></li>
+      <li id="t1-s2"><input type="checkbox"> Run; the stub throws.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline/outlook-view.spec.ts</code></pre></li>
+      <li id="t1-s3"><input type="checkbox"> Write <code>test/outlooks.ts</code>, then the Produces list by the rules.</li>
+      <li id="t1-s4"><input type="checkbox"> Run again; all pass.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/timeline/outlook-view.ts src/lib/timeline/outlook-view.spec.ts src/lib/timeline/test/outlooks.ts
+git commit -m "feat(outlook-ui): outlookViewOf and the outlook's words"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The world in the store's undo history</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim-page/policy-store.svelte.ts</code></li>
+      <li>Test (new): <code>src/lib/sim-page/policy-store.world.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>WorldSetting</code>; the store as it is (<code>policy-store.svelte.ts:14-121</code>).</li>
+      <li>Produces (entries become <code>{ policy; world; label }</code>; existing methods carry the world unchanged):
+        <pre><code data-lang="ts">constructor(initial: P, normalize?: (next: P, prev: P) =&gt; P, world?: WorldSetting);
+get world(): WorldSetting | undefined;
+/** One undoable step; `===` the current world is no change; coalesces as `apply` does. */
+setWorld(world: WorldSetting | undefined, label: string, coalesce?: string): void;
+/** A load: replaces both, clears history; absent `world` is the absent setting. */
+reset(p: P, world?: WorldSetting): void;
+/** Undoes until `policy === p` and, with `target`, `world === target.world`; else one change to the pair. */
+undoTo(p: P, label: string, target?: { world: WorldSetting | undefined }): void;</code></pre>
+        Builder's call: <code>target</code> is an object so an absent world can be named.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests (client); <code>b</code> is <code>DEFAULT_POLICY4</code> with one policy, <code>w1</code>, <code>w2</code> two named settings:
+        <pre><code data-lang="ts">it('setWorld is one step; undo and redo restore it, the policy kept', () =&gt; {
+  const s = new PolicyStore(a);
+  s.setWorld(w1, 'Outlook: Tariffs end');
+  expect(s.undo()).toBe('Outlook: Tariffs end');
+  expect([s.policy, s.world]).toEqual([a, undefined]);
+  s.redo();
+  expect(s.world).toBe(w1);
+});
+it('interleaved edits undo one at a time', () =&gt; {
+  const s = new PolicyStore(a);
+  s.apply(() =&gt; b, 'p'); s.setWorld(w1, 'w'); s.undo();
+  expect([s.policy, s.world]).toEqual([b, undefined]);
+});
+it('same-key world edits coalesce; the same world is no change', () =&gt; {
+  const s = new PolicyStore(a);
+  s.setWorld(w1, 'x', 'k'); s.setWorld(w2, 'x', 'k'); s.setWorld(w2, 'y'); s.undo();
+  expect([s.world, s.canUndo]).toEqual([undefined, false]);
+});
+it('reset sets both and clears history', () =&gt; {
+  const s = new PolicyStore(a);
+  s.setWorld(w1, 'w'); s.reset(b, w2);
+  expect([s.policy, s.world, s.canUndo]).toEqual([b, w2, false]);
+});
+it('undoTo a pair walks back; a pair not in the past is one change; no target ignores the world', () =&gt; {
+  const s = new PolicyStore(a);
+  s.setWorld(w1, 'w');
+  s.undoTo(a, 'Reverted a change', { world: undefined });
+  expect([s.world, s.canRedo]).toEqual([undefined, true]);
+  s.undoTo(a, 'Reverted a change', { world: w2 });
+  expect([s.world, s.undoLabel]).toEqual([w2, 'Reverted a change']);
+  s.undoTo(a, 'Reverted a change');
+  expect(s.world).toBe(w2);
+});</code></pre></li>
+      <li id="t2-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project client src/lib/sim-page/policy-store.world.svelte.spec.ts</code></pre></li>
+      <li id="t2-s3"><input type="checkbox"> Implement. <code>normalize</code> runs on policy changes only.</li>
+      <li id="t2-s4"><input type="checkbox"> Run it with <code>src/lib/sim-page/policy-store.svelte.spec.ts</code>; all pass.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim-page/policy-store.svelte.ts src/lib/sim-page/policy-store.world.svelte.spec.ts
+git commit -m "feat(outlook-ui): the world setting in the store's undo history"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The Outlook row and its details, read-only</h2>
+    <p>Delivers row U1</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/timeline/FixedRow.svelte</code>, <code>rows.ts</code>, <code>Timeline.svelte</code>, <code>Inspector.svelte</code>, <code>TimelineMode.svelte</code>, <code>src/lib/timeline/test/TimelineHost.svelte</code>, <code>src/lib/sim-page/SimPage.svelte</code></li>
+      <li>Create: <code>src/lib/timeline/OutlookDetails.svelte</code></li>
+      <li>Test (new): <code>src/lib/timeline/rows.outlook.spec.ts</code>, <code>Timeline.outlook.svelte.spec.ts</code>, <code>OutlookDetails.svelte.spec.ts</code>, <code>Inspector.outlook.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1, Task 2's <code>store.world</code> and <code>setWorld</code>; <code>dayPct</code>, <code>fixedLabel</code>, <code>FIXED_SPAN</code> (<code>rows.ts:28,131,192</code>); <code>TIER_LABEL</code> (<code>src/lib/fzp/labels.ts:59</code>).</li>
+      <li><code>rows.ts</code>:
+        <pre><code data-lang="ts">export const OUTLOOK_ID = 'fixed-outlook';
+export const OUTLOOK_LABEL = 'Outlook';
+export const outlookRef = (): SpanRef =&gt; ({ kind: 'money', id: OUTLOOK_ID, span: FIXED_SPAN });
+export const isOutlookRef = (r: SpanRef | null): boolean;
+// isFixedRef is also true for the outlook ref</code></pre>
+        The ref's <code>kind</code> is <code>'money'</code> as the market ref's (<code>rows.ts:31</code>), so <code>limitsViewOf</code> (<code>src/lib/sim-page/selection.ts:41-50</code>) reads it as plain.</li>
+      <li><code>FixedRow.svelte</code> gains <code>marks?: Day[]</code> and <code>asOf?: Day</code>. With <code>marks</code>, one <code>span</code> per day inside the bar (<code>data-testid="tl-fixed-mark"</code>, <code>aria-hidden="true"</code>, <code>left: dayPct(day, asOf, windowEnd)%</code>) and the bar takes class <code>marked</code>: at least 24 px tall and wide. Without <code>marks</code> the markup and styles are today's. Builder's call: the size follows <code>marks</code>, so no other fixed row changes.</li>
+      <li><code>Timeline</code> prop <code>outlook: OutlookView</code>: before <code>{#each kinds}</code> (<code>Timeline.svelte:282</code>), a <code>div.contents</code> with <code>data-testid="tl-outlook"</code> holding <code>&lt;FixedRow label={OUTLOOK_LABEL} text={outlook.label} color="world" spanRef={outlookRef()} child={false} marks={outlookMarks(outlook)} {asOf} {windowEnd} …/&gt;</code>. <code>TimelineMode</code> prop <code>world?: WorldSetting</code> (what runs; default undefined), passing <code>outlook={outlookViewOf(calibration, asOf, world, false)}</code>. <code>TimelineHost</code> computes the default <code>outlook</code> from its calibration so existing specs render unchanged.</li>
+      <li><code>OutlookDetails.svelte</code>, final props (Task 7 adds the editing parts):
+        <pre><code data-lang="ts">interface Props {
+  view: OutlookView;
+  calibration: Calibration;
+  asOf: Day;
+  world: WorldSetting | undefined;   // the document's own setting, which the editor edits
+  onworld(world: WorldSetting | undefined, label: string, coalesce?: string): void;
+}</code></pre>
+        It shows <code>view.line</code>; per line its <code>text</code>, then for a sourced line a <code>details</code> "Sources" with size then date, each the provenance <code>label</code> linked to its first source (plain text without one) and <code>TIER_LABEL[tier]</code>; a tier 4 provenance whose label contains "owner's assumption" (any case) reads "Owner's assumption". A custom line shows <code>CUSTOM_NOT_SOURCED</code>. Then <code>view.fade</code> when set.</li>
+      <li>Inspector: before today's fixed branch (<code>Inspector.svelte:435</code>), for <code>isOutlookRef(selected)</code>: heading <code>OUTLOOK_LABEL</code>, a muted "The world · whole window", then <code>OutlookDetails</code> with <code>view={outlookViewOf(calibration, asOf, worldInPlay(store.world, limits), outlookEditable(readonly, limits))}</code>, <code>world={store.world}</code>, <code>onworld={(w, l, c) =&gt; store.setWorld(w, l, c)}</code>.</li>
+      <li>SimPage: <code>world={worldInPlay(store.world, limits)}</code> to <code>TimelineMode</code>. Its close-focus selector (<code>SimPage.svelte:585</code>) already matches <code>[data-testid="tl-fixed"] button[aria-pressed="true"]</code>.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <ul>
+          <li><code>rows.outlook.spec.ts</code> (server): <code>isFixedRef(outlookRef())</code> and <code>isOutlookRef(outlookRef())</code> true; <code>isOutlookRef(marketRef())</code> false; <code>isFixedRef({ kind: 'money', id: OUTLOOK_ID, span: 0 })</code> false.</li>
+          <li><code>Timeline.outlook.svelte.spec.ts</code> (client, <code>TimelineHost</code>, <code>outlook</code> the <code>controller-high</code> view):
+            <pre><code data-lang="ts">const row = page.getByTestId('tl-outlook');
+await expect.element(row.getByText('Outlook', { exact: true })).toBeVisible();
+await expect.element(row.getByRole('button')).toHaveTextContent('Controller, high growth');
+expect(row.getByTestId('tl-fixed-mark').elements()).toHaveLength(2);
+expect(row.element().compareDocumentPosition(page.getByTestId('tl-kind-zoning').element())
+  &amp; Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+const box = row.getByRole('button').element().getBoundingClientRect();
+expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+await row.getByRole('button').click();
+expect(onselect).toHaveBeenLastCalledWith(outlookRef());
+// the market row has no mark and its bar is 20 px tall, as today
+const market = page.getByTestId('tl-world').getByRole('button');
+expect(market.element().querySelectorAll('[data-testid=tl-fixed-mark]')).toHaveLength(0);
+expect(market.element().getBoundingClientRect().height).toBe(20);</code></pre>
+            Also: two changes on one day draw one mark; at 375 px the row shows and selects.</li>
+          <li><code>OutlookDetails.svelte.spec.ts</code> (client): the <code>tariffs-end</code> view shows "Materials 6% lower from Jan 2028"; opening "Sources" shows the link "Industry tariff study" with "Research or literature, not SF records", and "Owner's assumption" with "Assumption, not data"; the default view shows "Today's slowdown halves about every 2 years"; a custom view shows "custom, not sourced" and no "Sources"; not editable, there is no <code>combobox</code> and no <code>spinbutton</code>; the summary is at least 24 px tall; axe finds no violation in light and dark.</li>
+          <li><code>Inspector.outlook.svelte.spec.ts</code> (client, <code>InspectorHost</code>, <code>initial: outlookRef()</code>, <code>store.reset(doc, named('tariffs-end'))</code> through <code>onready</code>): heading "Outlook"; with the rounds limits of <code>src/lib/timeline/test/limits.ts</code> the details show "Home values 7% higher from Nov 2028"; with <code>readonly</code> and open limits they show "Materials 6% lower from Jan 2028" and no combobox.</li>
+        </ul></li>
+      <li id="t3-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline/rows.outlook.spec.ts
+npx vitest run --project client src/lib/timeline/Timeline.outlook.svelte.spec.ts src/lib/timeline/OutlookDetails.svelte.spec.ts src/lib/timeline/Inspector.outlook.svelte.spec.ts</code></pre></li>
+      <li id="t3-s3"><input type="checkbox"> Implement the Interfaces list.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the new specs and the existing timeline and SimPage specs; all pass.
+        <pre><code data-lang="sh">npx vitest run --project client src/lib/timeline/ src/lib/sim-page/SimPage.svelte.spec.ts
+npx vitest run --project server src/lib/timeline/rows.outlook.spec.ts src/lib/timeline/rows.spec.ts</code></pre></li>
+      <li id="t3-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/timeline/FixedRow.svelte src/lib/timeline/rows.ts src/lib/timeline/Timeline.svelte src/lib/timeline/Inspector.svelte src/lib/timeline/TimelineMode.svelte src/lib/timeline/OutlookDetails.svelte src/lib/timeline/test/TimelineHost.svelte src/lib/sim-page/SimPage.svelte src/lib/timeline/rows.outlook.spec.ts src/lib/timeline/Timeline.outlook.svelte.spec.ts src/lib/timeline/OutlookDetails.svelte.spec.ts src/lib/timeline/Inspector.outlook.svelte.spec.ts
+git commit -m "feat(outlook-ui): the Outlook row and its details"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Parsing and reconciling the world setting</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/timeline/world-setting.ts</code></li>
+      <li>Test: <code>src/lib/timeline/world-setting.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>PolicyFormatError</code> (<code>src/lib/sim-page/policy.ts:98-105</code>, dotted paths as <code>parse4.ts:43-55</code> writes them); <code>monthOfDay</code>, <code>monthFirstDay</code>; <code>formatShortMonthYear</code>; <code>dayFromUtc</code>.</li>
+      <li>Produces (K2's two signatures, plus):
+        <pre><code data-lang="ts">export const WORLD_MAX_CHANGES = 24;
+export const WORLD_MAX_DAYS = 12;
+export const PART_MULTIPLE = { min: 0.25, max: 4 } as const;
+export const RESIDUAL_MULTIPLE = { min: 0, max: 2 } as const;
+export const VALUE_WHAT = 'value';
+export const RESIDUAL_WHAT = 'residual';
+/** The parts (one `soft-costs` when none), `value`, and `residual` when there is a market model. */
+export function worldWhats(cal: Calibration): string[];</code></pre></li>
+      <li><code>parseWorldSetting(v, path)</code> throws <code>PolicyFormatError</code> at a dotted path under <code>path</code>: exact keys (unknown key at <code>{path}.{key}</code>; other <code>kind</code> at <code>{path}.kind</code>); <code>outlook</code> <code>/^[a-z0-9-]{1,40}$/</code>; at most 24 changes (else <code>{path}.changes</code>); each change exactly <code>what</code>, <code>from</code>, <code>to</code>; <code>what</code> <code>/^[a-z-]{1,24}$/</code>; <code>from</code> an integer from <code>dayFromUtc(2000, 1, 1)</code> to <code>dayFromUtc(2100, 1, 1)</code>; <code>to</code> finite within <code>RESIDUAL_MULTIPLE</code> for <code>residual</code>, else <code>PART_MULTIPLE</code>; a <code>from</code> below the previous one or a thirteenth distinct day fails at <code>.changes[i].from</code>; a second change of one <code>what</code> on one day at <code>.changes[i].what</code>. It returns a new object.</li>
+      <li><code>reconcileWorldSetting(w, cal, asOf)</code>: a named id the set lacks (or no set) becomes absent, <code>dropped: [id]</code>. Custom: a <code>what</code> outside <code>worldWhats(cal)</code> is dropped; a day snaps to <code>monthFirstDay(asOf, monthOfDay(asOf, from))</code>; month 0 is dropped; of two changes of one <code>what</code> on one day the later stays; each dropped change is named <code>"{what} {Mon YYYY}"</code>; none left is absent. A clean setting returns as the same object with <code>dropped: []</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests (server); <code>day(m) = monthFirstDay(ASOF_2026, m)</code>, <code>ch(what, m, to = 1.1) = { what, from: day(m), to }</code>, <code>pathOf(v)</code> the thrown error's <code>path</code> or <code>'parsed'</code>:
+        <pre><code data-lang="ts">expect(parseWorldSetting(named('tariffs-end'), 'world')).toEqual(named('tariffs-end'));
+expect(parseWorldSetting({ kind: 'custom', changes: [ch('materials', 15, 0.94)] }, 'world'))
+  .toEqual({ kind: 'custom', changes: [ch('materials', 15, 0.94)] });
+expect(pathOf({ kind: 'named', outlook: 'x', extra: 1 })).toBe('world.extra');
+expect(pathOf({ kind: 'later', outlook: 'x' })).toBe('world.kind');
+expect(pathOf({ kind: 'custom', changes: Array.from({ length: 13 }, (_, i) =&gt; ch('materials', i + 2)) }))
+  .toBe('world.changes[12].from');
+expect(pathOf({ kind: 'custom', changes: [ch('labour', 5), ch('labour', 5)] })).toBe('world.changes[1].what');
+expect(pathOf({ kind: 'custom', changes: [ch('labour', 6), ch('labour', 5)] })).toBe('world.changes[1].from');
+expect(pathOf({ kind: 'custom', changes: [ch('materials', 5, 5)] })).toBe('world.changes[0].to');
+expect(pathOf({ kind: 'custom', changes: [ch('residual', 5, 3)] })).toBe('world.changes[0].to');
+expect(pathOf({ kind: 'custom', changes: [ch('residual', 5, 0)] })).toBe('parsed');
+
+expect(reconcileWorldSetting(named('gone'), cal, ASOF_2026)).toEqual({ world: undefined, dropped: ['gone'] });
+expect(reconcileWorldSetting({ kind: 'custom', changes: [ch('lumber', 15), ch('materials', 15, 0.94)] }, cal, ASOF_2026))
+  .toEqual({ world: { kind: 'custom', changes: [ch('materials', 15, 0.94)] }, dropped: ['lumber Jan 2028'] });
+expect(reconcileWorldSetting({ kind: 'custom', changes: [{ what: 'materials', from: day(15) + 10, to: 0.94 }] },
+  cal, ASOF_2026).world).toEqual({ kind: 'custom', changes: [ch('materials', 15, 0.94)] });
+expect(reconcileWorldSetting({ kind: 'custom', changes: [{ what: 'materials', from: ASOF_2026, to: 0.9 }] },
+  cal, ASOF_2026).world).toBeUndefined();
+const clean = named('tariffs-end');
+expect(reconcileWorldSetting(clean, cal, ASOF_2026).world).toBe(clean);
+const bare = outlookCalibration(mini, { outlooks: null });
+expect(reconcileWorldSetting(clean, bare, mini.asOf)).toEqual({ world: undefined, dropped: ['tariffs-end'] });
+expect(worldWhats(withoutParts).slice(0, 2)).toEqual(['soft-costs', 'value']);</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline/world-setting.spec.ts</code></pre></li>
+      <li id="t4-s3"><input type="checkbox"> Implement over the stubs.</li>
+      <li id="t4-s4"><input type="checkbox"> Run again; all pass.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/timeline/world-setting.ts src/lib/timeline/world-setting.spec.ts
+git commit -m "feat(outlook-ui): parse and reconcile the world setting"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The document carries <code>world</code>, and the open reconciles it</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/timeline/sim-doc4.ts</code>, <code>src/lib/timeline/session4.ts</code></li>
+      <li>Test (new): <code>src/lib/timeline/sim-doc4.world.spec.ts</code>, <code>src/lib/timeline/session4.world.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 4; <code>pointer</code>, <code>fail</code> (<code>sim-doc4.ts:118-130</code>); <code>reportNotices</code>, <code>restoreSim4</code>, <code>openShared</code> (<code>session4.ts:68-180</code>).</li>
+      <li><code>sim-doc4.ts</code>: <code>parseDoc4</code> (<code>:145-182</code>) reads <code>r.world</code>, when the key is present, through <code>parseWorldSetting(r.world, 'world')</code>; a <code>PolicyFormatError</code> becomes <code>fail(pointer(e.path), 'bad-field', e.message)</code>, so the strict parse, the lenient load and <code>openSimDoc4</code> fail under <code>/world</code> alike. A valid setting is on the document before <code>simDoc4Problems</code>, so the size limit counts it. <code>serializeSimDoc4</code> needs no change: <code>canonicalJson</code> (<code>src/lib/sim-page/policy.ts:445-455</code>) writes <code>world</code> in sorted key order and leaves it out when absent.</li>
+      <li><code>session4.ts</code>:
+        <pre><code data-lang="ts">export type SimNotice4 = Omit&lt;SimNotice, 'id' | 'tone'&gt; &amp; {
+  id: SimNotice['id'] | 'upgraded' | 'dates-moved' | 'unparsable' | 'outlook-reset';
+  tone?: SimNotice['tone'] | 'alert';
+};
+export const OUTLOOK_RESET_TEXT = (dropped: readonly string[]): string =&gt;
+  `Outlook reset: ${dropped.join(', ')}`;</code></pre>
+        <code>restoreSim4</code> and <code>openShared</code> reconcile the opened document's <code>world</code> with <code>reconcileWorldSetting(doc.world, ds.calibration, ds.asOf)</code> and return the document with the reconciled setting (the key left out when absent). <code>reportNotices</code> takes the <code>dropped</code> list and, when non-empty, adds <code>{ id: 'outlook-reset', text: OUTLOOK_RESET_TEXT(dropped), tone: 'info' }</code> after the moved-dates notice and before "upgraded". <code>SimNotices</code> renders it in the same live region as the others.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <ul>
+          <li><code>sim-doc4.world.spec.ts</code> (server), <code>base</code> a schema 4 document, <code>withWorld = { ...base, world: named('tariffs-end') }</code>:
+            <pre><code data-lang="ts">const text = serializeSimDoc4(withWorld);
+expect(text.endsWith(',"world":{"kind":"named","outlook":"tariffs-end"}}')).toBe(true);
+expect(parseSimDoc4(text, null)).toEqual({ ok: true, value: withWorld });
+expect(loadSimDoc4(text)).toEqual({ ok: true, value: withWorld });
+expect(serializeSimDoc4(base)).toBe(canonicalJson(base));
+expect(serializeSimDoc4(base)).not.toContain('world');
+const bad = JSON.stringify({ ...base, world: { kind: 'custom', changes: [{ what: 'materials', from: 20000, to: 5 }] } });
+const want = { ok: false, errors: [{ path: '/world/changes/0/to', code: 'bad-field', message: expect.any(String) }] };
+expect([parseSimDoc4(bad, null), loadSimDoc4(bad), openSimDoc4(bad, ds)]).toEqual([want, want, want]);
+expect(parseSimDoc4(JSON.stringify({ ...base, world: null }), null))
+  .toMatchObject({ ok: false, errors: [{ path: '/world', code: 'bad-field' }] });
+// nearLimit: base padded with painted strokes to within 200 bytes of MAX_PLAN_BYTES
+expect(simDoc4Problems(nearLimit)).toEqual([]);
+expect(simDoc4Problems({ ...nearLimit, world: twentyFourChanges }).map((e) =&gt; e.code)).toEqual(['too-large']);</code></pre></li>
+          <li><code>session4.world.spec.ts</code> (server), dataset <code>outlookCalibration(mini)</code>:
+            <pre><code data-lang="ts">const gone = serializeSimDoc4({ ...base, world: named('gone') });
+const r = openShared(gone, ds);
+expect(r.ok &amp;&amp; 'world' in r.doc).toBe(false);
+expect(r.ok &amp;&amp; r.notices).toContainEqual({ id: 'outlook-reset', text: 'Outlook reset: gone', tone: 'info' });
+const kept = openShared(serializeSimDoc4({ ...base, world: named('tariffs-end') }), ds);
+expect(kept.ok &amp;&amp; kept.doc.world).toEqual(named('tariffs-end'));
+expect(kept.ok &amp;&amp; kept.notices.map((n) =&gt; n.id)).not.toContain('outlook-reset');
+// restoreSim4 over a MemoryStorage whose v2 record holds `gone`: the same notice, after the
+// autosave's own and before 'upgraded'; the restored doc has no world</code></pre></li>
+        </ul></li>
+      <li id="t5-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline/sim-doc4.world.spec.ts src/lib/timeline/session4.world.spec.ts</code></pre></li>
+      <li id="t5-s3"><input type="checkbox"> Implement both files.</li>
+      <li id="t5-s4"><input type="checkbox"> Run them with <code>sim-doc4.spec.ts</code>, <code>session4.spec.ts</code> and <code>src/lib/sim-page/SimNotices.svelte.spec.ts</code> (client); all pass.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/timeline/sim-doc4.ts src/lib/timeline/session4.ts src/lib/timeline/sim-doc4.world.spec.ts src/lib/timeline/session4.world.spec.ts
+git commit -m "feat(outlook-ui): the document carries the world setting; the open reconciles it"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The session sends the world</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/timeline/session.svelte.ts</code>, <code>TimelineMode.svelte</code>, <code>src/lib/timeline/test/TimelineModeHost.svelte</code>, <code>src/lib/sim-page/SimPage.svelte</code> (the <code>onundoto</code> call site)</li>
+      <li>Test (new): <code>src/lib/timeline/session.world.svelte.spec.ts</code>, <code>TimelineMode.world.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes (K3, contracts): <code>TimelineClient.open(manifest, policy, lots, world?)</code>, <code>setPolicy(policy, lots, world?)</code>, which leave the key out when absent and re-open with the last world on <code>restart</code>. Task 4's <code>reconcileWorldSetting</code>.</li>
+      <li><code>session.svelte.ts</code>:
+        <pre><code data-lang="ts">// SessionDeps
+undoTo(p: SimPolicy4, world: WorldSetting | undefined): void;
+// TimelineSession
+open(policy: SimPolicy4, lots: Lots | null, world?: WorldSetting): void;
+/** Reconciled (R-3, warned once) and kept for every later send; posted at once with the last
+ *  pair asked for when it has lots. True when it went out: an edit, stale until its refill. */
+setWorld(world: WorldSetting | undefined): boolean;
+get acceptedWorld(): WorldSetting | undefined;</code></pre>
+        <code>Sent</code>, <code>#current</code> and <code>#clientLast</code> carry <code>world</code>; <code>keyOf</code> is <code>canon({ policy, lots, world })</code>, so an absent world keeps today's keys; <code>#openWith</code> and <code>#post</code> pass the session's world; <code>send(policy, lots)</code> keeps its signature; <code>#notApplied</code> takes the target's world and calls <code>undoTo(target.policy, target.world)</code>. With the last pair's <code>lots</code> null, <code>setWorld</code> calls <code>edited()</code> and returns false; the next <code>send</code> carries the world.</li>
+      <li><code>TimelineMode.svelte</code>: <code>onundoto(p: SimPolicy4, world: WorldSetting | undefined): void</code>; the adapter (<code>:1253-1258</code>) forwards <code>world</code>; <code>startSession</code> opens with <code>world</code>; an effect on <code>world</code> (identity, like the <code>runDoc</code> effect at <code>:1311-1340</code>) holds the shown document, calls <code>session.setWorld</code> and, when it went out, pauses and starts the reveal's search as an edit does.</li>
+      <li><code>TimelineModeHost</code>: <code>initialWorld</code>, <code>ctl.setWorld(w)</code>, a default <code>onundoto</code> that sets both. SimPage passes <code>onundoto={(p, w) =&gt; store.undoTo(offeredIn(wholeOf.get(p) ?? p), 'Reverted a change', limits.whole ? { world: w } : undefined)}</code>: in rounds the world sent is never the document's, so it is not compared.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests.
+        <ul>
+          <li><code>session.world.svelte.spec.ts</code> (client) with a fake <code>SessionClient</code> through <code>createClient</code> recording <code>opens</code> and <code>sets</code> argument lists, revs counting up, and the captured events (<code>compile</code>, <code>fill</code>, <code>refill</code>, <code>error</code>, <code>crash</code> helpers); <code>w1 = named('tariffs-end')</code>:
+            <pre><code data-lang="ts">s.open(doc1, {}, w1);
+expect(client.opens[0][3]).toEqual(w1);
+// a fresh session: open, compile, fill
+expect(s.setWorld(w1)).toBe(true);
+expect(client.sets).toEqual([[doc1, {}, w1]]);
+expect(s.pending).toBe(true);
+refill(2, 0); fillThroughPlayhead(2);
+expect(s.pending).toBe(false);
+expect(s.setWorld(w1)).toBe(false);
+s.send(doc2, {});
+expect(client.sets.at(-1)).toEqual([doc2, {}, w1]);
+// lots unresolved: open(withPaint, null); setWorld(w1) is false and posts nothing;
+// send(withPaint, lots) posts [withPaint, lots, w1]
+// bad-request at the world edit's rev: undoTo called with (doc1, undefined); acceptedWorld undefined
+// setWorld(named('gone')) posts nothing (reconciled to absent) and warns once
+// crash then retry 'restart': acceptedWorld is w1</code></pre></li>
+          <li><code>TimelineMode.world.svelte.spec.ts</code> (client, <code>TimelineModeHost</code>, <code>FakeTimelineWorker</code>, <code>outlookCalibration(fixtureCalibration())</code>): with <code>initialWorld: w1</code>, <code>worker.lastOf('openTimeline')!.world</code> is <code>w1</code> and the Outlook bar reads "Tariffs end"; without, <code>'world' in worker.lastOf('openTimeline')!</code> is false; after compile and fill, <code>ctl.setWorld(w2)</code> adds exactly one <code>setPolicy</code> with <code>world</code> <code>w2</code> and the open's policy, playback is paused and the bar reads <code>w2</code>'s label; <code>errorMsg(thatRev, 'bad-request')</code> calls <code>onundoto</code> with the open's policy and <code>w1</code>.</li>
+        </ul></li>
+      <li id="t6-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project client src/lib/timeline/session.world.svelte.spec.ts src/lib/timeline/TimelineMode.world.svelte.spec.ts</code></pre></li>
+      <li id="t6-s3"><input type="checkbox"> Implement.</li>
+      <li id="t6-s4"><input type="checkbox"> Run them with the existing session, TimelineMode and SimPage specs; all pass.
+        <pre><code data-lang="sh">npx vitest run --project client src/lib/timeline/session.world.svelte.spec.ts src/lib/timeline/TimelineMode.world.svelte.spec.ts src/lib/timeline/session.svelte.spec.ts src/lib/timeline/TimelineMode.svelte.spec.ts src/lib/timeline/TimelineMode.game.svelte.spec.ts src/lib/sim-page/SimPage.svelte.spec.ts</code></pre></li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/timeline/session.svelte.ts src/lib/timeline/TimelineMode.svelte src/lib/timeline/test/TimelineModeHost.svelte src/lib/sim-page/SimPage.svelte src/lib/timeline/session.world.svelte.spec.ts src/lib/timeline/TimelineMode.world.svelte.spec.ts
+git commit -m "feat(outlook-ui): send the world setting with every policy message"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Choosing an outlook and the custom editor</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/timeline/outlook-view.ts</code>, <code>OutlookDetails.svelte</code></li>
+      <li>Test (new): <code>src/lib/timeline/outlook-edit.spec.ts</code>, <code>OutlookDetails.edit.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 1 and 4; <code>WINDOW_MONTHS</code> (<code>src/lib/sim/timeline-client.ts</code>).</li>
+      <li>Produces in <code>outlook-view.ts</code>:
+        <pre><code data-lang="ts">/** Default: absent; another named id: it; CUSTOM_ID: the shown outlook's changes copied
+ *  (a custom setting stays as it is). */
+export function chooseOutlook(cal: Calibration, asOf: Day, world: WorldSetting | undefined, id: string): WorldSetting | undefined;
+export interface EditWhat { what: string; label: string; min: number; max: number }
+export function editWhats(cal: Calibration): EditWhat[];          // worldWhats order, -75..300 or 0..200
+export function percentOf(what: string, to: number): number;      // part/value round((to-1)*100); residual round(to*100)
+export function multipleOf(what: string, percent: string): number | null; // null unless a whole number in bounds
+export function monthValueOf(day: Day): string;                   // 'YYYY-MM'
+/** The first model month in 1..WINDOW_MONTHS starting in that calendar month, else the next one; null outside. */
+export function fromOfMonth(asOf: Day, value: string): Day | null;
+/** Stable-sorted by `from`, absent when empty, checked by parseWorldSetting. */
+export function customWorld(changes: readonly CustomChange[]): { ok: true; world: WorldSetting | undefined } | { ok: false; message: string };
+/** The first what free on the last row's day, else materials a month later, at 1; null at the limits. */
+export function addCustomRow(cal: Calibration, asOf: Day, changes: readonly CustomChange[]): CustomChange[] | null;</code></pre></li>
+      <li>OutlookDetails when <code>view.editable</code>: first a <code>select</code> labelled "Outlook" over <code>view.choices</code>, value <code>view.id</code>; a pick calls <code>onworld(chooseOutlook(…), 'Outlook: {label}')</code> (label without " (default)"). For <code>CUSTOM_ID</code>, rows of "What" (select over <code>editWhats</code>), "Month" (<code>input type="month"</code>, window bounds), "Percent" (<code>input type="number"</code>, step 1) and "Remove", then "Add a change" (disabled at the limits). A valid edit calls <code>onworld(customWorld(next).world, 'Outlook edited', 'outlook-{row}-{field}')</code>; an invalid one shows its error under the field (<code>aria-describedby</code>, <code>aria-invalid</code>) and stores nothing. Builder's call on the words: "Enter -75 to 300", "Enter 0 to 200", "Pick a month in the window", "Already changed that month". Removing the last row stores absent. Every control is at least 24 px.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests.
+        <ul>
+          <li><code>outlook-edit.spec.ts</code> (server):
+            <pre><code data-lang="ts">expect(chooseOutlook(cal, ASOF_2026, w1, 'controller-low')).toBeUndefined();
+expect(chooseOutlook(cal, ASOF_2026, undefined, 'tariffs-end')).toEqual(named('tariffs-end'));
+expect(chooseOutlook(cal, ASOF_2026, w1, 'custom'))
+  .toEqual({ kind: 'custom', changes: [{ what: 'materials', from: dayFromUtc(2028, 1, 28), to: 0.94 }] });
+expect(editWhats(cal).map((e) =&gt; e.label)).toEqual(
+  ['Materials', 'Labour', 'City fees', 'Soft costs', 'Home values', "Today's slowdown"]);
+expect(['-75', '300', '-76', '6.5', ''].map((p) =&gt; multipleOf('materials', p))).toEqual([0.25, 4, null, null, null]);
+expect(['0', '200', '201'].map((p) =&gt; multipleOf('residual', p))).toEqual([0, 2, null]);
+expect([percentOf('materials', 0.94), percentOf('residual', 0.5)]).toEqual([-6, 50]);
+expect(fromOfMonth(ASOF_2026, '2028-01')).toBe(dayFromUtc(2028, 1, 28));
+expect(fromOfMonth(ASOF_2026, '2026-10')).toBeNull();
+expect(monthValueOf(dayFromUtc(2028, 1, 28))).toBe('2028-01');
+expect(customWorld([])).toEqual({ ok: true, world: undefined });
+expect(customWorld([later, earlier])).toEqual({ ok: true, world: { kind: 'custom', changes: [earlier, later] } });
+expect(customWorld([earlier, earlier]).ok).toBe(false);
+expect([addCustomRow(cal, ASOF_2026, twentyFour), addCustomRow(cal, ASOF_2026, twelveDaysEveryWhat)]).toEqual([null, null]);</code></pre></li>
+          <li><code>OutlookDetails.edit.svelte.spec.ts</code> (client; an inline host holding a <code>PolicyStore</code>): the "Outlook" select lists "Controller, low growth (default)" and "Custom"; picking "Tariffs end" stores <code>named('tariffs-end')</code> under "Outlook: Tariffs end"; picking the default stores absent; "Custom" from Tariffs end shows one row: What "Materials", Month "2028-01", Percent "-6"; "Add a change" adds a row; "301" shows "Enter -75 to 300" and leaves <code>store.world</code> as it was; "10" then "12" in one field is one undo step; Remove on the last row stores absent; with 24 changes "Add a change" is disabled; every select, field and button is at least 24 px tall and found by <code>getByLabelText</code> or its name; axe finds no violation in light and dark.</li>
+        </ul></li>
+      <li id="t7-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline/outlook-edit.spec.ts
+npx vitest run --project client src/lib/timeline/OutlookDetails.edit.svelte.spec.ts</code></pre></li>
+      <li id="t7-s3"><input type="checkbox"> Implement.</li>
+      <li id="t7-s4"><input type="checkbox"> Run them with Task 3's <code>OutlookDetails.svelte.spec.ts</code> and <code>Inspector.outlook.svelte.spec.ts</code>; all pass.</li>
+      <li id="t7-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/timeline/outlook-view.ts src/lib/timeline/OutlookDetails.svelte src/lib/timeline/outlook-edit.spec.ts src/lib/timeline/OutlookDetails.edit.svelte.spec.ts
+git commit -m "feat(outlook-ui): choose an outlook and edit a custom one"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The page holds, saves and runs the setting</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim-page/SimPage.svelte</code></li>
+      <li>Test (new): <code>src/lib/sim-page/SimPage.outlook.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 1 to 7; <code>SimPageHost</code>, <code>FakeTimelineWorker</code>, <code>gameWith</code> (<code>src/lib/timeline/test/game.ts:21</code>), <code>MemoryStorage</code>, <code>SIM_KEY4</code>.</li>
+      <li><code>load(p: SimPolicy4, world?: WorldSetting)</code> (<code>SimPage.svelte:262-279</code>) calls <code>store.reset(offered, world)</code>. <code>openDoc</code>'s paths pass the opened document's <code>world</code> (already reconciled by session4); <code>takeWin</code> passes <code>store.world</code>.</li>
+      <li><code>doc</code> (<code>:247-251</code>) carries <code>world: store.world</code> when defined, so autosave and the game's save keep the document's setting in every state, and <code>publishDoc</code> sends it as it is.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests (client; <code>outlookCalibration(fixtureCalibration())</code>; the details open by pressing the Outlook bar in <code>tl-outlook</code>):
+        <pre><code data-lang="ts">it('no game: choosing an outlook sends one setPolicy with it; Undo sends one without', async () =&gt; {
+  const before = worker.all('setPolicy').length;
+  await bar().click();
+  await page.getByLabelText('Outlook').selectOptions('Tariffs end');
+  expect(worker.all('setPolicy')).toHaveLength(before + 1);
+  expect(worker.lastOf('setPolicy')!.world).toEqual(named('tariffs-end'));
+  await expect.poll(() =&gt; storage.getItem(SIM_KEY4)).toContain('"world":{"kind":"named","outlook":"tariffs-end"}');
+  await userEvent.keyboard('{Control&gt;}z{/Control}');
+  expect(worker.all('setPolicy')).toHaveLength(before + 2);
+  expect('world' in worker.lastOf('setPolicy')!).toBe(false);
+});
+it('the open game, every round unlocked, is editable', async () =&gt; {
+  // game: gameWith({ phase: 'runs', finished: true })
+  await bar().click();
+  await expect.element(page.getByLabelText('Outlook')).toBeVisible();
+});
+it("a game's rounds: no select, no world in any message, the document keeps its own", async () =&gt; {
+  // game: gameWith({ phase: 'runs', round: 1 }); the autosave holds world tariffs-end
+  expect('world' in worker.lastOf('openTimeline')!).toBe(false);
+  await expect.element(bar()).toHaveTextContent('Controller, low growth');
+  await bar().click();
+  expect(page.getByLabelText('Outlook').elements()).toHaveLength(0);
+  // after a policy edit: its setPolicy has no world; the autosave still holds tariffs-end
+});
+it("/s/&lt;id&gt;: its own outlook, read-only, and it runs on it", async () =&gt; {
+  // mode 'view', opened: { doc: { ...doc, world: named('tariffs-end') }, notices: [] }
+  expect(worker.lastOf('openTimeline')!.world).toEqual(named('tariffs-end'));
+  await bar().click();
+  await expect.element(page.getByText('Materials 6% lower from Jan 2028')).toBeVisible();
+  expect(page.getByLabelText('Outlook').elements()).toHaveLength(0);
+});
+it('a bad-request on world restores the previous setting', async () =&gt; {
+  // choose Tariffs end, then worker.emit(errorMsg(thatRev, 'bad-request'))
+  await expect.element(bar()).toHaveTextContent('Controller, low growth');
+  await expect.element(page.getByLabelText('Outlook')).toHaveValue('controller-low');
+});</code></pre></li>
+      <li id="t8-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project client src/lib/sim-page/SimPage.outlook.svelte.spec.ts</code></pre></li>
+      <li id="t8-s3"><input type="checkbox"> Implement.</li>
+      <li id="t8-s4"><input type="checkbox"> Run it with the existing page and route specs, then check and lint; all pass.
+        <pre><code data-lang="sh">npx vitest run --project client src/lib/sim-page/SimPage.outlook.svelte.spec.ts src/lib/sim-page/SimPage.svelte.spec.ts src/lib/sim-page/SimRoute.svelte.spec.ts src/lib/sim-page/SimRoute.game.svelte.spec.ts
+npm run check &amp;&amp; npm run lint</code></pre></li>
+      <li id="t8-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim-page/SimPage.svelte src/lib/sim-page/SimPage.outlook.svelte.spec.ts
+git commit -m "feat(outlook-ui): the page saves, runs and restores the outlook"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: About: costs and values over time, and the credits</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/about/outlooks.ts</code>, <code>src/lib/about/AboutOutlooks.svelte</code></li>
+      <li>Modify: <code>src/lib/about/copy.ts</code>, <code>AboutAssumptions.svelte</code>, <code>AboutDialog.svelte</code>, <code>AboutData.svelte</code>, <code>src/lib/attribution.ts</code>, <code>src/lib/timeline/TimelineMode.svelte</code> (<code>calibration</code> to <code>AboutDialog</code>, <code>:1936</code>)</li>
+      <li>Test (new): <code>src/lib/about/outlooks.spec.ts</code>, <code>src/lib/about/AboutOutlooks.svelte.spec.ts</code>, <code>src/lib/attribution.reports.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>whatLabel</code> (Task 1); <code>Calibration.choice.parts</code>, <code>Calibration.outlooks</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// copy.ts
+export const OUTLOOK_HEADING = 'Costs and values over time';
+export const OUTLOOK_ABOUT: readonly string[] = [
+  "Cost per home has four parts. Their shares are from the Controller's cost table.",
+  "The forecast runs on one outlook: how the parts, home values and today's slowdown change.",
+  'No source gives a size for labour, so no named outlook changes it.',
+  'Home values are an input and do not respond to what gets built.'
+];
+// outlooks.ts
+export interface AboutOutlookRow { label: string; line: string; isDefault: boolean; sources: { label: string; url: string }[] }
+export function partShares(cal: Calibration): { label: string; text: string }[]; // "48–50%", "49%" when equal
+export function outlookRows(cal: Calibration): AboutOutlookRow[];                 // distinct size and date sources
+// attribution.ts
+export interface CitedReport { label: string; url: string }
+/** `list` with each of `add` whose URL it lacks, in order. */
+export function withReports(list: readonly CitedReport[], add: readonly CitedReport[]): CitedReport[];
+export const CITED_REPORTS: CitedReport[];</code></pre></li>
+      <li><code>CITED_REPORTS</code> is <code>withReports([], [CONTROLLER_REPORT, TARIFF_STUDY])</code>, with exactly:
+        <pre><code data-lang="ts">{ label: 'SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29',
+  url: 'https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf' }
+{ label: 'Cushman &amp; Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)',
+  url: 'https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs' }</code></pre>
+        <code>attribution.ts</code> lists software only today (<code>SOFTWARE</code>, <code>:1-44</code>), so neither URL is in it yet; the Controller URL is cited elsewhere, by <code>pipeline/enrichment/market.json</code> and <code>REFERENCES</code> in <code>src/lib/sim/world/score/targets.ts:115-118</code> (label ending ", slide 18"). <code>AboutData</code> lists <code>CITED_REPORTS</code> after the sources table under a heading "Reports", each label linked to its URL.</li>
+      <li><code>AboutOutlooks.svelte</code> (<code>calibration</code>, <code>level: 3 | 4</code>; section id <code>about-outlooks</code>): heading <code>OUTLOOK_HEADING</code>; line 1; the parts with <code>partShares</code>; line 2; a table, caption "Outlooks", columns Outlook, What changes, Sources, the default's label plus " (default)", each source linked; lines 3 and 4. Nothing renders without <code>outlooks</code>. <code>AboutAssumptions</code>' <code>live</code> gains <code>calibration?: Calibration | null</code> and renders it after the Cars section, from <code>live.calibration</code> or the calibration it fetched on the page; <code>AboutDialog</code> gains and passes <code>calibration</code>.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests.
+        <ul>
+          <li><code>attribution.reports.spec.ts</code> (server):
+            <pre><code data-lang="ts">expect(CITED_REPORTS).toEqual([
+  { label: 'SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29',
+    url: 'https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf' },
+  { label: 'Cushman &amp; Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)',
+    url: 'https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs' }
+]);
+// a source already listed under the same URL is not added twice
+const slide18 = { label: '… 2025-10-29, slide 18',
+  url: 'https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf' };
+expect(withReports([slide18], CITED_REPORTS)).toEqual([slide18, CITED_REPORTS[1]]);
+expect(withReports(CITED_REPORTS, CITED_REPORTS)).toEqual(CITED_REPORTS);</code></pre></li>
+          <li><code>outlooks.spec.ts</code> (server): <code>partShares(outlookCalibration(mini))</code> labels are <code>['Materials', 'Labour', 'City fees', 'Soft costs']</code>, each <code>text</code> matching <code>/^\d+(–\d+)?%$/</code>; <code>outlookRows</code> has four rows, the second <code>isDefault</code>, the <code>tariffs-end</code> row's sources include "Industry tariff study"; with <code>outlooks: null</code>, <code>[]</code>.</li>
+          <li><code>AboutOutlooks.svelte.spec.ts</code> (client): the heading "Costs and values over time"; the caption "Outlooks" and the row "Controller, low growth (default)"; each <code>OUTLOOK_ABOUT</code> line, including "Home values are an input and do not respond to what gets built."; the "Industry tariff study" link; nothing without outlooks; through <code>src/lib/about/test/AboutDialogHarness.svelte</code> with <code>calibration</code>, the section sits in the Assumptions part; <code>AboutData</code> shows "Reports" with both labels as links to their URLs; axe finds no violation.</li>
+        </ul></li>
+      <li id="t9-s2"><input type="checkbox"> Run; they fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/about/outlooks.spec.ts src/lib/attribution.reports.spec.ts
+npx vitest run --project client src/lib/about/AboutOutlooks.svelte.spec.ts</code></pre></li>
+      <li id="t9-s3"><input type="checkbox"> Implement.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the About specs, the attribution specs, check and lint; all pass.
+        <pre><code data-lang="sh">npx vitest run --project client src/lib/about/
+npx vitest run --project server src/lib/about/ src/lib/attribution.spec.ts src/lib/attribution.reports.spec.ts
+npm run check &amp;&amp; npm run lint</code></pre></li>
+      <li id="t9-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/about/ src/lib/attribution.ts src/lib/attribution.reports.spec.ts src/lib/timeline/TimelineMode.svelte
+git commit -m "feat(outlook-ui): About explains costs and values over time"</code></pre></li>
+    </ol>
+  </section>
+</article>

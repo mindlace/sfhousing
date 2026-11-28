@@ -3,7 +3,14 @@
  * finance input check (spec 4.2). Pure.
  */
 import type { Day } from '$lib/timelapse/time';
-import type { Inflow, PoolKind, ProjectKind, Provenance } from '$lib/timelapse/types';
+import type {
+  Inflow,
+  Pool,
+  PoolKind,
+  Programme,
+  ProjectKind,
+  Provenance
+} from '$lib/timelapse/types';
 import {
   CERTAIN_TOLERANCE,
   fundBundle,
@@ -14,6 +21,7 @@ import {
   type BundleFunding,
   type Prototype
 } from '../../finance';
+import { isCityTier } from '../../finance/instruments';
 import { dayOf } from '../dates';
 import type { SimInput } from '../input/types';
 
@@ -89,6 +97,71 @@ export function below(x: number, y: number): boolean {
   return x < y - CERTAIN_TOLERANCE;
 }
 
+// How a short pool is judged (money-limited P2), by `poolRuleOf`.
+export const POOL_DROPS = 0; // City tier and every added pool: a short one is dropped
+export const POOL_WAITS_ON_GRANT = 1; // a baseline bank pool: waits when it holds a set's grant
+export const POOL_REQUIRED = 2; // baseline federal and state: a short one keeps the row waiting
+
+/**
+ * How a short pool is judged (P2). A pool is baseline when its id does not start `u-`: every
+ * added pool and programme id starts `u-` (`levers/finance.ts`), and an added pool, whatever its
+ * kind, takes the City grant test.
+ */
+export function poolRuleOf(pool: Pool): 0 | 1 | 2 {
+  if (pool.id.startsWith('u-') || isCityTier(pool.kind)) return POOL_DROPS;
+  if (pool.kind === 'federal' || pool.kind === 'state') return POOL_REQUIRED;
+  return POOL_WAITS_ON_GRANT;
+}
+
+/** Whether a kept set of coverage `coverage` is awarded: full coverage when affordable (P2). */
+export function passesAward(kind: ProjectKind, coverage: number): boolean {
+  return kind === 'affordable' ? isCertain(coverage) : coverageLevel(coverage) > 0;
+}
+
+/**
+ * The required grants of `kind` among `programmes`, as indices, ascending: the baseline (not
+ * `u-`) grant programmes of that reach on a required pool.
+ */
+export function requiredGrantsOf(
+  pools: readonly Pool[],
+  programmes: readonly Programme[],
+  kind: ProjectKind
+): number[] {
+  const rule = new Map(pools.map((p) => [p.id, poolRuleOf(p)]));
+  const out: number[] = [];
+  programmes.forEach((g, i) => {
+    if (
+      g.reach === kind &&
+      g.instrument.kind === 'grant' &&
+      !g.id.startsWith('u-') &&
+      rule.get(g.pool) === POOL_REQUIRED
+    ) {
+      out.push(i);
+    }
+  });
+  return out;
+}
+
+/**
+ * The share of the uncovered cost the required grants of `kind` whose ids are not in `offered`
+ * would pay, held to 1: `fundBundle`'s `requiredAbsentShare`, so the City never stands in for
+ * them (P2). The award rule passes the ids of the set it prices; the page's coverage preview the
+ * ids of the programmes offered on a day.
+ */
+export function requiredAbsentShare(
+  pools: readonly Pool[],
+  programmes: readonly Programme[],
+  offered: ReadonlySet<string>,
+  kind: ProjectKind
+): number {
+  let share = 0;
+  for (const i of requiredGrantsOf(pools, programmes, kind)) {
+    const g = programmes[i];
+    if (!offered.has(g.id) && g.instrument.kind === 'grant') share += g.instrument.share;
+  }
+  return Math.min(1, share);
+}
+
 export interface FinanceIndex {
   finance: Finance;
   /** pool id to pool index */
@@ -100,11 +173,20 @@ export interface FinanceIndex {
   offSpans: [Day, Day][][];
   /**
    * `fundBundle` of the programmes `set` (ascending indices) for a project of `kind` priced as
-   * `proto`, memoised by kind, prototype (market only) and set. A prototype is one priced object
-   * per (PriceKey, price step) (`optionPrototype`), so the memo keys on both. The result is
-   * shared: never mutate it.
+   * `proto`, memoised by kind, prototype (market) or cost multiple (affordable) and set. A market
+   * prototype is one priced object per (PriceKey, price step) (`optionPrototype`), so the market
+   * memo keys on both; affordable pricing reads only `costMultiple ?? 1`, so it keys on that. The
+   * share of the required grants absent from `set` is held back from the City
+   * (`requiredAbsentShare`, P2); it depends only on kind and set. The result is shared: never
+   * mutate it.
    */
   price(kind: ProjectKind, set: readonly number[], proto: Prototype): BundleFunding;
+  /** by pool index: `poolRuleOf` */
+  poolRule: Uint8Array;
+  /** by programme index: 1 when the programme is a grant */
+  progGrant: Uint8Array;
+  /** Baseline grant programmes of each reach on a required pool, ascending. */
+  requiredGrants: Record<ProjectKind, number[]>;
 }
 
 const indexes = new WeakMap<Finance, FinanceIndex>();
@@ -135,6 +217,14 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
     offSpans[poolOf.get(o.pool)!].push([o.from, o.to === null ? Infinity : o.to]);
   }
   for (const spans of offSpans) spans.sort((a, b) => a[0] - b[0]);
+  const poolRule = Uint8Array.from(finance.pools, poolRuleOf);
+  const progGrant = Uint8Array.from(finance.programmes, (g) =>
+    g.instrument.kind === 'grant' ? 1 : 0
+  );
+  const requiredGrants: Record<ProjectKind, number[]> = {
+    affordable: requiredGrantsOf(finance.pools, finance.programmes, 'affordable'),
+    market: requiredGrantsOf(finance.pools, finance.programmes, 'market')
+  };
 
   const memo = new Map<string, BundleFunding>();
   const byArray = new WeakMap<readonly number[], Map<string, BundleFunding>>();
@@ -144,10 +234,13 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
     progPool,
     progPoolKind,
     offSpans,
+    poolRule,
+    progGrant,
+    requiredGrants,
     price(kind, set, proto) {
       // first by the array itself (the engine passes the same bundle arrays again and again),
       // then by its contents
-      const sub = kind === 'market' ? protoKeyOf(proto) : '~affordable';
+      const sub = kind === 'market' ? protoKeyOf(proto) : `~affordable*${proto.costMultiple ?? 1}`;
       let byArr = byArray.get(set);
       if (byArr === undefined) {
         byArr = new Map();
@@ -155,7 +248,7 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
       }
       const hit = byArr.get(sub);
       if (hit !== undefined) return hit;
-      const key = `${kind}|${kind === 'market' ? sub : ''}|${set.join(',')}`;
+      const key = `${kind}|${sub}|${set.join(',')}`;
       let r = memo.get(key);
       if (!r) {
         r = fundBundle(
@@ -165,7 +258,18 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
           })),
           kind,
           proto,
-          finance.terms
+          finance.terms,
+          {
+            requiredAbsentShare:
+              requiredGrants[kind].length === 0
+                ? 0
+                : requiredAbsentShare(
+                    finance.pools,
+                    finance.programmes,
+                    new Set(set.map((g) => finance.programmes[g].id)),
+                    kind
+                  )
+          }
         );
         memo.set(key, r);
       }
@@ -224,7 +328,9 @@ export function asksOf(
 /**
  * Rounds of leaving out every programme of every short pool (a pool is short when
  * `avail(pool) < ask`), until none is short or the set is empty. `rounds` counts the rounds that
- * removed pools. Pools are never added back.
+ * removed pools. Pools are never added back. A round whose short pools include a required pool,
+ * or a pool that waits on a grant holding a grant of the set, stops there with `waits` (P2): the
+ * set is the one that round priced.
  */
 export function leaveOut(
   bundle: readonly number[],
@@ -233,7 +339,7 @@ export function leaveOut(
   units: number,
   avail: (pool: number) => number,
   f: FinanceIndex
-): { set: number[]; rounds: number } {
+): { set: number[]; rounds: number; waits: boolean } {
   // `bundle` itself while nothing is left out (never mutated; the price memo knows the array)
   let set = bundle as number[];
   let rounds = 0;
@@ -244,17 +350,25 @@ export function leaveOut(
       if (avail(q) < ask) (short ??= new Set()).add(q);
     }
     if (!short) break;
+    for (const q of short) {
+      const rule = f.poolRule[q];
+      if (rule === POOL_DROPS) continue;
+      if (rule === POOL_REQUIRED || set.some((g) => f.progPool[g] === q && f.progGrant[g] === 1)) {
+        return { set, rounds, waits: true };
+      }
+    }
     const gone = short;
     set = set.filter((g) => !gone.has(f.progPool[g]));
     rounds++;
   }
-  return { set, rounds };
+  return { set, rounds, waits: false };
 }
 
 /**
- * The award rule (spec 4.6, amended 2026-11-25, R1): leave out short pools, then award what is
- * left iff it is not empty and its level is above 0. The award may be below the whole bundle's
- * level: the application is read as formed from the pools that can pay. Null means it waits.
+ * The award rule (spec 4.6, amended 2026-11-25, R1; money-limited P2): leave out short pools that
+ * may be dropped, wait on a short required pool or a short bank pool holding a grant of the set,
+ * then award what is left iff it is not empty and `passesAward`: an affordable set at full
+ * coverage, a market set at a level above 0. Null means it waits.
  */
 export function awardSet(
   bundle: readonly number[],
@@ -264,10 +378,10 @@ export function awardSet(
   avail: (pool: number) => number,
   f: FinanceIndex
 ): Award | null {
-  const { set } = leaveOut(bundle, kind, proto, units, avail, f);
-  if (set.length === 0) return null;
+  const { set, waits } = leaveOut(bundle, kind, proto, units, avail, f);
+  if (waits || set.length === 0) return null;
   const priced = f.price(kind, set, proto);
-  if (!(coverageLevel(priced.coverage) > 0)) return null;
+  if (!passesAward(kind, priced.coverage)) return null;
   return { set, priced, asks: asksOf(f, kind, set, proto, units) };
 }
 
@@ -293,11 +407,11 @@ function subsetOf(bundle: readonly number[], mask: number): number[] {
 }
 
 /**
- * Exactly `awardSet(...) !== null` (the kept set is not empty and its level is above 0), without
- * building the award: the serving probe of the grouped line's bisection. Each round sums a pool's
- * ask over the set in the order `asksOf` does (so the sums are the same doubles), and the
- * left-out sets are memoised by the bundle array and the kept positions, so a call allocates
- * nothing once its sets are known.
+ * Exactly `awardSet(...) !== null` (no short pool keeps it waiting, the kept set is not empty and
+ * it `passesAward`), without building the award: the serving probe of the grouped line's
+ * bisection. Each round sums a pool's ask over the set in the order `asksOf` does (so the sums are
+ * the same doubles), and the left-out sets are memoised by the bundle array and the kept
+ * positions, so a call allocates nothing once its sets are known.
  */
 export function awardPasses(
   bundle: readonly number[],
@@ -343,6 +457,21 @@ export function awardPasses(
       }
     }
     if (!anyShort) break;
+    // a short required pool, or a short pool waiting on a grant of the set, keeps the row waiting
+    let waits = false;
+    for (let j = 0; j < set.length; j++) {
+      const q = f.progPool[set[j]];
+      if (passShort[q] === 0) continue;
+      const rule = f.poolRule[q];
+      if (rule === POOL_REQUIRED || (rule === POOL_WAITS_ON_GRANT && f.progGrant[set[j]] === 1)) {
+        waits = true;
+        break;
+      }
+    }
+    if (waits) {
+      for (let i = 0; i < n; i++) passShort[f.progPool[bundle[i]]] = 0;
+      return false;
+    }
     // leave out every programme of a short pool, then clear the marks
     for (let i = 0; i < n; i++) {
       if ((mask & (1 << i)) !== 0 && passShort[f.progPool[bundle[i]]] === 1) mask &= ~(1 << i);
@@ -351,8 +480,8 @@ export function awardPasses(
     if (mask === 0) return false;
     set = subsetOf(bundle, mask);
   }
-  // the kept set, whole or partial, is awarded when its level is above 0
-  return coverageLevel(f.price(kind, set, proto).coverage) > 0;
+  // the kept set, whole or partial, is awarded when it passes for its kind
+  return passesAward(kind, f.price(kind, set, proto).coverage);
 }
 
 /**
