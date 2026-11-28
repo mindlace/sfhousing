@@ -1,5 +1,14 @@
-import { parseFundingDatesFile, type SourceDates } from '../../enrichment/funding-dates-schema';
+import {
+  parseFundingDatesFile,
+  type SourceCite,
+  type SourceDates
+} from '../../enrichment/funding-dates-schema';
+import type { Bound, FundingFile } from '../../enrichment/funding-schema';
+import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
+import type { Day } from '../../../src/lib/timelapse/time';
+import type { Pool } from '../../../src/lib/timelapse/types';
 import type { CalOutput } from './calibrate';
+import { anniversary, fundingBoundsOf } from './funding';
 
 export const FUNDING_DATES_PATH = 'pipeline/enrichment/funding-dates.json';
 
@@ -13,10 +22,164 @@ export function fundingDatesOf(raw: unknown): Record<string, SourceDates> {
   return parseFundingDatesFile(raw, FUNDING_DATES_PATH).sources;
 }
 
-export function fundingDatesReport(_out: CalOutput): string[] {
-  return [];
+export interface FundingDatesFindings {
+  /** source ids with no entry, in funding order */
+  missing: string[];
+  disagree: { id: string; basis: SourceDates['ends']['basis']; kind: Bound['kind'] }[];
 }
 
-export function fundingDatesProblems(_out: CalOutput): string[] {
-  return [];
+/** A bound the funding data has since been corrected on: the old bound's summary. */
+export interface CorrectedBound {
+  id: string;
+  /** boundSummary of the old bound */
+  before: string;
+}
+/** The corrections this unit made to funding.json; none until they land. */
+export const CORRECTED_BOUNDS: readonly CorrectedBound[] = [];
+/** Whether a disagreement is a problem (true) or only a warning line of the report (false). */
+export const DISAGREEMENT_FAILS = false;
+
+export interface PropCRecord {
+  approved: boolean;
+  certified: boolean;
+  cite: SourceCite;
+}
+/** The Department of Elections' record of Proposition C (2026); none until it is read. */
+export const PROP_C_RECORD: PropCRecord | null = null;
+
+/** City sources in file order, then state, then federal. */
+export function boundsOf(file: FundingFile): Record<string, Bound> {
+  return fundingBoundsOf(file);
+}
+
+export function basisOf(kind: Bound['kind']): SourceDates['ends']['basis'] {
+  return kind === 'ends' ? 'date' : kind === 'remaining' ? 'total' : 'none';
+}
+
+/** Whole dollars with thousands separators, without Intl (deterministic across runtimes). */
+const money = (n: number): string => `$${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',')}`;
+const two = (n: number): string => String(n).padStart(2, '0');
+const cited = (c: SourceCite): string => `${c.label}, ${c.page}`;
+const DAY_MS = 86_400_000;
+
+export function boundSummary(bound: Bound): string {
+  if (bound.kind === 'ends') return `ends ${bound.on}`;
+  if (bound.kind === 'remaining') return `remaining ${money(bound.dollars)}`;
+  return 'no end';
+}
+
+export function fundingDatesFindings(
+  entries: Record<string, SourceDates>,
+  bounds: Record<string, Bound>
+): FundingDatesFindings {
+  const missing: string[] = [];
+  const disagree: FundingDatesFindings['disagree'] = [];
+  for (const [id, bound] of Object.entries(bounds)) {
+    const entry = entries[id];
+    if (!entry) missing.push(id);
+    else if (entry.ends.basis !== basisOf(bound.kind)) {
+      disagree.push({ id, basis: entry.ends.basis, kind: bound.kind });
+    }
+  }
+  return { missing, disagree };
+}
+
+export function missingSentence(id: string): string {
+  return `funding-dates.json has no entry for source ${id}`;
+}
+
+export function disagreementSentence(d: FundingDatesFindings['disagree'][number]): string {
+  return `funding-dates.json says ${d.id} ends by ${d.basis}, but funding.json gives it a bound of kind ${d.kind}`;
+}
+
+export interface FundingDatesView {
+  asOf: Day;
+  entries: Record<string, SourceDates>;
+  bounds: Record<string, Bound>;
+  pools: readonly Pool[];
+}
+
+function sourceLine(id: string, e: SourceDates | undefined): string {
+  if (!e) return `- ${id}: no entry (arrives on the dataset date, no opening).`;
+  const opening = e.opening ? `${money(e.opening.dollars)} tier ${e.opening.tier}` : 'none';
+  return (
+    `- ${id}: arrives ${two(e.arrives.month)}-${two(e.arrives.day)} (${cited(e.arrives.cite)}); ` +
+    `opening ${opening}; ends by ${e.ends.basis} (${cited(e.ends.cite)}).`
+  );
+}
+
+function inflowLine(pool: Pool, asOf: Day): string {
+  const horizon = anniversary(asOf, 2) - 1;
+  const byMonth = new Map<string, number>();
+  for (const inflow of pool.inflows) {
+    const dollars = inflow.kind === 'once' ? inflow.dollars : inflow.dollarsPerYear;
+    for (const d of inflowArrivals(inflow, asOf, horizon)) {
+      const key = new Date(d * DAY_MS).toISOString().slice(0, 7);
+      byMonth.set(key, (byMonth.get(key) ?? 0) + dollars);
+    }
+  }
+  if (byMonth.size === 0) return `- ${pool.id} inflows: none in two years`;
+  const parts = [...byMonth.keys()].sort().map((k) => `${k} ${money(byMonth.get(k) ?? 0)}`);
+  return `- ${pool.id} inflows: ${parts.join('; ')}`;
+}
+
+export function fundingDatesLines(view: FundingDatesView): string[] {
+  const lines: string[] = [];
+  for (const id of Object.keys(view.bounds)) lines.push(sourceLine(id, view.entries[id]));
+  const debt = view.entries['city-debt'];
+  if (debt && debt.opening === null) {
+    lines.push(
+      '- city-debt opening: the bond summary gives no issued and unspent amount; record not found.'
+    );
+  }
+  const prop = PROP_C_RECORD;
+  if (prop) {
+    lines.push(
+      prop.approved
+        ? `- Proposition C (2026): in current law (${
+            prop.certified ? 'certified' : 'final count, not yet certified'
+          }; ${cited(prop.cite)}).`
+        : `- Proposition C (2026): not in current law; the record shows it did not pass (${cited(prop.cite)}).`
+    );
+  }
+  for (const c of CORRECTED_BOUNDS) {
+    const bound = view.bounds[c.id];
+    if (bound) {
+      lines.push(
+        `- corrected ${c.id}: ${c.before} → ${boundSummary(bound)} (${cited(bound.cite)}).`
+      );
+    }
+  }
+  for (const d of fundingDatesFindings(view.entries, view.bounds).disagree) {
+    lines.push(`- warning: ${disagreementSentence(d)}.`);
+  }
+  for (const pool of view.pools) lines.push(inflowLine(pool, view.asOf));
+  return lines;
+}
+
+export function fundingDatesProblemsOf(view: FundingDatesView): string[] {
+  if (Object.keys(view.entries).length === 0) return [];
+  const f = fundingDatesFindings(view.entries, view.bounds);
+  return [
+    ...f.missing.map(missingSentence),
+    ...(DISAGREEMENT_FAILS ? f.disagree.map(disagreementSentence) : [])
+  ];
+}
+
+const viewOf = (out: CalOutput): FundingDatesView => ({
+  asOf: out.calibration.asOf,
+  entries: out.fundingDates,
+  bounds: out.fundingBounds,
+  pools: out.calibration.baselineFunding?.pools ?? []
+});
+
+/** No file read (no entries) reports nothing, as it raises no problem. */
+const hasEntries = (out: CalOutput): boolean => Object.keys(out.fundingDates ?? {}).length > 0;
+
+export function fundingDatesReport(out: CalOutput): string[] {
+  return hasEntries(out) ? fundingDatesLines(viewOf(out)) : [];
+}
+
+export function fundingDatesProblems(out: CalOutput): string[] {
+  return hasEntries(out) ? fundingDatesProblemsOf(viewOf(out)) : [];
 }
