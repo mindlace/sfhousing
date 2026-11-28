@@ -41,8 +41,8 @@ Type I up to the C anchor's stories, D above).
 - Affordable: the larger of the market room and 0.8, the share for an all-affordable project in
   Government Code §65915(b)(1)(G), (f)(3)(D)(i), as amended by AB 87 (effective 2026-01-01).
 - Tier 1 with the statute read; with no statute the affordable room is the market room, tier 4.
-- Not modelled, stated in the report: no density maximum within half a mile of a major transit stop
-  (§65915(f)(3)(D)(ii)), and the three extra stories there (§65915(d)(2)(D)).
+- Near transit, modelled: an all-affordable bonus on a lot within 805 metres of a major transit stop
+  has no density cap (§65915(f)(3)(D)(ii)) and up to three more stories (§65915(d)(2)(D)).
 
 ### The take-up
 
@@ -71,7 +71,8 @@ by Ord. 136-26) requires an HC-SF project not to receive any other density or de
 (`finding: 'bars'`). With no ordinance read it is `false`, tier 3, from the research note.
 
 Report section `## 19. Building over the limit`: the room, the Local Program finding, the
-unmodelled transit rules, the take-up, the counted records by band and cohort, the share over by
+near-transit rule (its statute, its definition of a major transit stop and its lots), the take-up,
+the counted records by band and cohort, the share over by
 five-year band of first record year, and the Local Program lots where the bonus would allow more
 homes than the envelope.
 

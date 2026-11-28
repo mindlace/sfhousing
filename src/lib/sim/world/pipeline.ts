@@ -287,7 +287,8 @@ const AFFORDABLE_SHARE = 0.95;
  * its story limit (null stories within its limit when its units are within capacity); on a lot
  * `bonusOpenOn` closes; with no envelope; and when the row's BONUS draw on its job's stream does
  * not take it. Cohort `'affordable'` when its recorded affordable homes are at least 95% of its
- * homes.
+ * homes; an affordable row on a lot in the near-transit set (`nearTransitOn`) takes the rule's
+ * added stories (the near-transit envelope).
  */
 function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
   const m = x.frame.calibration.bonus;
@@ -310,7 +311,9 @@ function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
     m.room[cohort],
     m.storyRoom,
     priceStepOf(choice, x.frame.choiceStep ?? view.pre.choiceStep),
-    null
+    cohort === 'affordable' && m.nearTransit !== null && nearTransitOn(m, lot)
+      ? m.nearTransit.addedStories
+      : null
   );
   if (env === null) return null;
   const u = drawOn(streamOf(x.sh, rs.entity, 0), P.BONUS, 0);
