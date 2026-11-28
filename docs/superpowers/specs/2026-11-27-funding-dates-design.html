@@ -217,6 +217,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
         <li>Where the law gives a different basis, date or remaining total from the bound in <code>pipeline/enrichment/funding.json</code>, the unit rewrites that source's <code>bound</code> to what the law says: its kind, its date or dollars, its method, its tier and the law's cite. The entry's <code>ends</code> carries the same cite.</li>
         <li>The law of a source is the law in force on the dataset date, which includes every measure the voters approved at an election held before that date, by the Department of Elections' latest published result on that date. A certified result is tier 1. A result not yet certified counts once every precinct has reported, at tier 2, and the method of each bound that cites it says the count is preliminary and names the day certification is due. So the Housing Trust Fund's bound is its end as extended by Proposition C of November 2026, from the measure's text.</li>
+        <li>State measures approved before the dataset date are law in force by the same rule, read at the Secretary of State's statewide result. The state housing bond on the November 2026 ballot, Proposition 1, is one. It adds no source and changes neither the <code>state</code> source's yearly amount nor its bound: no record gives San Francisco's share of it or the dates that share would arrive, and an amount for San Francisco would be an estimate, which no source of the funding data opens on. The <code>state</code> entry's <code>ends</code> keeps the programme's statute as its cite.</li>
         <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects, and the Proposition C source of <a href="#sec-design-prop-c">the section below</a>. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
         <li>The report lists each corrected bound, before and after, with its cite.</li>
         <li><code>fundingDatesProblems</code> returns a sentence for a source of the live funding data with no entry, and for an entry whose <code>ends.basis</code> disagrees with the kind of bound the funding data gives that source.</li>
@@ -283,7 +284,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
 
     <section id="sec-design-report">
       <h3>The report</h3>
-      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, each bound it corrected with the bound before and after and the cite, each disagreement still open as a warning line, and the first two years of inflows by month. It has one line on Proposition C: "Proposition C (2026): in current law (certified; &lt;cite label&gt;, &lt;page&gt;)", or, for a result not yet certified, "(latest count, not yet certified; &lt;cite label&gt;, &lt;page&gt;)".</p>
+      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, each bound it corrected with the bound before and after and the cite, each disagreement still open as a warning line, and the first two years of inflows by month. It has one line on Proposition C: "Proposition C (2026): in current law (certified; &lt;cite label&gt;, &lt;page&gt;)", or, for a result not yet certified, "(latest count, not yet certified; &lt;cite label&gt;, &lt;page&gt;)". It has one line on the state housing bond: "State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published (&lt;cite label&gt;, &lt;page&gt;)", citing the statewide result; when that result shows the measure failed, or cannot be read, the line says so instead.</p>
     </section>
   </section>
 
@@ -352,6 +353,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>Start dates for zoning and permitting policies.</li>
       <li>The player setting a fixed money policy's start or end in a game's rounds.</li>
       <li>Unpassed bonds in current law.</li>
+      <li>San Francisco's money from state Proposition 1 (2026), until a record gives its amount and dates.</li>
       <li>Funding amounts that change with prices.</li>
       <li>Award rounds within a year.</li>
     </ul>
