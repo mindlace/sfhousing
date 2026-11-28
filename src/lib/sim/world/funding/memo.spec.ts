@@ -53,13 +53,16 @@ const CHANGE = 120;
  * and stories instead of the binning, so some awards and their days move (counts within 0.3%).
  * The synthCity values were re-recorded on 2026-11-27 for share-fill (money-limited P1): the City
  * tier's grants pay the whole gap left, up to CITY_GAP_CEILING, so some awards and their days move
- * (counts within 2.5% lower).
+ * (counts within 2.5% lower). The synthCity values were re-recorded on 2026-11-27 for the
+ * money-limited award rule (P2): a short federal or state pool keeps the row waiting, the City
+ * never stands in for a required grant, and an affordable row is awarded only at full coverage, so
+ * fewer lots start (counts about 30% lower).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': '72fe9959/42130',
-  'synthCity baseline 2': '69aea101/42355',
-  'synthCity bench 1': 'a9afafc0/43065',
-  'synthCity bench 2': '69eeb103/43310',
+  'synthCity baseline 1': '3dc29666/29453',
+  'synthCity baseline 2': '7895fcef/29257',
+  'synthCity bench 1': '687a83c1/30129',
+  'synthCity bench 2': '07457eee/30028',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'
@@ -174,14 +177,21 @@ const ZONE = 30;
 const TIERS = { veryLow: 0.5, low: 0.5, moderate: 0, aboveModerate: 0 };
 
 const CTX = miniCompileCtx({ finance: true, windowMonths: W });
-/** The mini city whose own programmes open after the run: the added grant is all there is. */
+/**
+ * The mini city whose own programmes open after the run, but for its federal grant: the added
+ * grant is the City's part (P2: a required federal grant not offered keeps every affordable row
+ * waiting, so it stays offered).
+ */
 const INPUT: SimInput = (() => {
   const fin = CTX.input.finance!;
   const later = CTX.input.asOf + 100_000;
   return {
     ...CTX.input,
     calibration: miniCalibrationWithRoutes(),
-    finance: { ...fin, programmes: fin.programmes.map((g) => ({ ...g, from: later })) }
+    finance: {
+      ...fin,
+      programmes: fin.programmes.map((g) => (g.id === 'federal-grant' ? g : { ...g, from: later }))
+    }
   };
 })();
 
