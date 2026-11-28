@@ -376,6 +376,21 @@ export function sourcesOf(proj: LinkedProject): SourceRef[] {
   );
 }
 
+/**
+ * A tied history's `sources` (refile-links spec, Tying): each filing's `sourcesOf` in chain order,
+ * the oldest first, each source kept at its first occurrence.
+ */
+export function tiedSources(chain: readonly LinkedProject[]): SourceRef[] {
+  const seen = new Map<string, SourceRef>();
+  for (const proj of chain) {
+    for (const s of sourcesOf(proj)) {
+      const k = `${s.dataset}\0${s.id}\0${s.key ?? ''}`;
+      if (!seen.has(k)) seen.set(k, s);
+    }
+  }
+  return [...seen.values()];
+}
+
 /** Spec 4.8 `existingUnits`: Σ over parcels of the assessor units, null as 0. */
 export function existingUnitsAt(
   ids: ParcelId[],
@@ -405,6 +420,17 @@ export function carriedFiledUnits(at: Partial<Record<Stage, number>>): number | 
     if (u !== undefined && u > 0) return u;
   }
   return null;
+}
+
+/**
+ * A tied history's `unitsAt` (refile-links spec, Tying): the last filing's, with `filed` the first
+ * filing's when that filing has one; the later's otherwise.
+ */
+export function tiedUnitsAt(
+  later: Partial<Record<Stage, number>>,
+  firstFiled: number | undefined
+): Partial<Record<Stage, number>> {
+  return firstFiled === undefined ? { ...later } : { ...later, filed: firstFiled };
 }
 
 /** Spec 4.8 `unitsAt` (tier 2: current values across records, not snapshots). */
