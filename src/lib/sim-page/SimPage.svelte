@@ -81,6 +81,7 @@
   import { DEFAULT_POLICY4, type PolicyKind, type SimPolicy4 } from '$lib/timeline/policy4';
   import { PolicySync } from '$lib/timeline/policy-sync.svelte';
   import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
+  import { worldInPlay } from '$lib/timeline/outlook-view';
   import { isFixedRef } from '$lib/timeline/rows';
   import { openShared, restoreSim4, type SimNotice4 } from '$lib/timeline/session4';
   import {
@@ -1335,6 +1336,7 @@
   {selected}
   onselect={select}
   onadd={startAdd}
+  world={worldInPlay(store.world, limits)}
   inspector={inspectorPart}
   {inspectorOpen}
   {detailKey}

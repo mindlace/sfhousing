@@ -10,7 +10,8 @@ import {
   capFrom,
   choiceFeatures,
   choiceStepAt,
-  expectations
+  expectations,
+  valueOverCostOf
 } from '$lib/sim/choice/choose';
 import { initiationHazard, initiationLogit, parseCalibration } from '$lib/timelapse/model';
 import { ProjectsFormatError, parseProjectsFile, type ProjectsFile } from '$lib/timelapse/projects';
@@ -432,6 +433,9 @@ describe('precomputeOf', () => {
     expect(pre.byStep).toHaveLength(pre.choice.from.length);
     expect(pre.choiceStep).toBe(choiceStepAt(pre.choice, input.asOf));
     expect(pre.logit).toBe(pre.byStep[pre.choiceStep].logit);
+    for (let c = 0; c < pre.choice.from.length; c++) expect(pre.columns(c)).toBe(pre.byStep[c]);
+    expect(() => pre.columns(-1)).toThrow(RangeError);
+    expect(() => pre.columns(pre.byStep.length)).toThrow(RangeError);
     const s = pre.byStep[0];
     let gaining = 0;
     for (let i = 0; i < p.count; i++) {
@@ -445,7 +449,11 @@ describe('precomputeOf', () => {
       expect(s.best[i]).toBe(e.best);
       expect(s.expHomes[i]).toBe(Math.fround(e.homes));
       expect(s.expStories[i]).toBe(Math.fround(e.stories));
-      expect(s.margin[i]).toBe(Math.fround(e.margin));
+      expect(s.valueOverCost[i]).toBe(
+        Math.fround(
+          valueOverCostOf(pre.choice, 0, i, allowed, capFrom(p.fzpCap[i]), p.existingUnits[i])
+        )
+      );
       if (e.gains) gaining++;
     }
     expect(gaining).toBeGreaterThan(30);

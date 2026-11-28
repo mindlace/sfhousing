@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import { parseProjectsFile } from '../../../src/lib/timelapse/projects';
 import type { Calibration, ProjectHistoriesFile } from '../../../src/lib/timelapse/types';
+import { todayHolds } from '../../../src/lib/sim/choice/types';
 import { FIXTURE_PROFILE } from '../../config';
 import { QUALITY_RULES } from '../../lib/quality';
 import { openDuck } from '../../lib/duck';
@@ -15,7 +16,14 @@ import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
 import { checkV25, checkV26, checkV27, fundingOutcomes } from '../../lib/fzp-cal/invariants';
 import { duckPanelSource } from '../../lib/fzp-cal/panel';
 import { which } from '../../lib/exec';
-import { CALIBRATION_JSON, MARKET_JSON, readPermits, sameRuns } from '../../steps/calibration';
+import {
+  CALIBRATION_JSON,
+  ENRICHMENT_DIR,
+  MARKET_JSON,
+  readEnrichment,
+  readPermits,
+  sameRuns
+} from '../../steps/calibration';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
@@ -190,6 +198,8 @@ describe('calibration invariants on fixture-0', () => {
     const d = copy();
     editCal(d, (c) => {
       c.asOf += 1;
+      // A calibration made on that day: its outlooks are dated from its asOf.
+      c.outlooks = { default: 'today-holds', outlooks: [todayHolds(c.asOf)] };
     });
     const r = (await run(d)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(false);
@@ -422,7 +432,9 @@ describe('calibration invariants on fixture-0', () => {
         mohcd: MOHCD_RAW,
         costIndex: annualCostIndex(CCCI_CSV),
         // The car step's model as the build wrote it (the mini city has a Census population).
-        cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] }
+        cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] },
+        // The new fits' enrichment, as the calibration step reads it.
+        ...readEnrichment(ENRICHMENT_DIR)
       };
       const a = await calibrate(input, FIXTURE_CAL);
       const b = await calibrate(input, FIXTURE_CAL);

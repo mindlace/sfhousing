@@ -1,5 +1,5 @@
 /** A live-shape market model (counts as spec 4.11 quotes them), for the market sentence tests. */
-import type { Calibration, MarketModel } from '$lib/timelapse/types';
+import { PERSISTENCE_HELD, type Calibration, type MarketModel } from '$lib/timelapse/types';
 import { fixtureCalibration } from './calibration';
 
 export const LIVE_MARKET: MarketModel = {
@@ -16,6 +16,7 @@ export const LIVE_MARKET: MarketModel = {
       method: 'ln(observed starts / implied starts)'
     }
   },
+  persistence: { yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD },
   crossCheck: {
     logOdds: -1.28933,
     provenance: { tier: 3, label: "The Controller's development model", sources: [], method: 'x' }
@@ -33,6 +34,7 @@ export const LIVE_MARKET: MarketModel = {
     crossChecks: {
       costCoefficient: -1.234,
       priceCoefficient: 2.5,
+      fromResidual: 1.74,
       provenance: { tier: 3, label: 'x', sources: [], method: 'x' }
     }
   }

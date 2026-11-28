@@ -80,8 +80,11 @@ export interface CheckExtras {
 /** The project-records invariants measured in the build, not from the files. */
 export const PROJECT_CHECK_IDS = ['V21', 'V22', 'V23', 'V24'] as const;
 
-/** The stage-calibration invariants measured in the build, not from the files. */
-export const CALIBRATION_CHECK_IDS = ['V28', 'V29'] as const;
+/**
+ * The stage-calibration invariants measured in the build, not from the files; V42 is the
+ * calibration's problems hooks.
+ */
+export const CALIBRATION_CHECK_IDS = ['V28', 'V29', 'V42'] as const;
 
 interface Chunk {
   cellId: string;
@@ -855,8 +858,8 @@ export async function checkDataset(
     out.push(r ? { id, ok: r.ok, detail: r.detail } : { id, ok: false, detail: 'not measured' });
   }
 
-  // V25–V27 calibration.json (stage-calibration spec §4.10), from the files; then V28, V29 from
-  // the calibration step.
+  // V25–V27 calibration.json (stage-calibration spec §4.10), from the files; then V28, V29 and
+  // V42 from the calibration step.
   out.push(...checkCalibrationFiles(outDir));
   for (const id of CALIBRATION_CHECK_IDS) {
     const r = extras.calibrationChecks?.find((x) => x.id === id);

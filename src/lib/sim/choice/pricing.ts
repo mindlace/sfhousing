@@ -75,7 +75,22 @@ export function carryPerHome(
   return (p.carrying.rate * p.carrying.drawn * costPerHome(o, p) * extra) / 12;
 }
 
-const synthetic = new WeakMap<PriceStep, Map<number, Prototype & { id: PriceKey }>>();
+type Made = Prototype & { id: PriceKey };
+const synthetic = new WeakMap<PriceStep, Map<number, Made>>();
+/** The same cache for a multiple taken against a dataset step other than the shipped constants. */
+const syntheticAgainst = new WeakMap<PriceStep, WeakMap<PriceStep, Map<number, Made>>>();
+
+function cacheFor(p: PriceStep, datasetStep: PriceStep | undefined): Map<number, Made> {
+  let table = synthetic;
+  if (datasetStep) {
+    let own = syntheticAgainst.get(datasetStep);
+    if (!own) syntheticAgainst.set(datasetStep, (own = new WeakMap()));
+    table = own;
+  }
+  let byStories = table.get(p);
+  if (!byStories) table.set(p, (byStories = new Map()));
+  return byStories;
+}
 
 function sameAsShipped(id: PrototypeId, p: PriceStep): boolean {
   const shipped = PROTOTYPES.find((q) => q.id === id)!;
@@ -88,25 +103,42 @@ function sameAsShipped(id: PrototypeId, p: PriceStep): boolean {
   );
 }
 
-/** PROTOTYPES' own object for A to E; a frozen synthetic prototype keyed by stories for Type I. */
-export function optionPrototype(o: Sized, p: PriceStep): Prototype & { id: PriceKey } {
+/** `p` with each anchor's cost put back to the shipped one. */
+function shippedStep(p: PriceStep): PriceStep {
+  const anchors = { ...p.anchors };
+  for (const q of PROTOTYPES) anchors[q.id] = { ...anchors[q.id], costPerHome: q.costPerHome };
+  return { ...p, anchors };
+}
+
+/**
+ * PROTOTYPES' own object for A to E; a frozen synthetic prototype keyed by stories for Type I.
+ * `costMultiple` is the option's cost per home at `p` over its cost at `datasetStep`, the price
+ * step in force on the dataset date; absent `datasetStep`, the shipped constants stand for it.
+ */
+export function optionPrototype(
+  o: Sized,
+  p: PriceStep,
+  datasetStep?: PriceStep
+): Prototype & { id: PriceKey } {
   const id = fixedAnchor(o, p);
-  if (id && sameAsShipped(id, p))
+  const base = datasetStep ?? shippedStep(p);
+  if (id && sameAsShipped(id, p) && costPerHome(o, p) === costPerHome(o, base))
     return PROTOTYPES.find((q) => q.id === id)! as Prototype & { id: PriceKey };
   const key = id ? p.anchors[id].stories * 1000 + (id === 'E' ? 1 : 0) : o.stories;
-  let byStories = synthetic.get(p);
-  if (!byStories) synthetic.set(p, (byStories = new Map()));
+  const byStories = cacheFor(p, datasetStep);
   const hit = byStories.get(key);
   if (hit) return hit;
-  const base = PROTOTYPES.find((q) => q.id === (id ?? 'C'))!;
+  const shipped = PROTOTYPES.find((q) => q.id === (id ?? 'C'))!;
   const cost = costPerHome(o, p);
+  const ratio = cost / costPerHome(o, base);
   const made = Object.freeze({
     id: (id ?? `I${o.stories}`) as PriceKey,
     stories: id ? p.anchors[id].stories : o.stories,
     homes: id ? p.anchors[id].homes : Math.round(between(o, p, (a) => a.homes)),
     costPerHome: cost,
     shortfallPerHome: cost - valuePerHome(o, p),
-    provenance: base.provenance
+    ...(ratio === 1 ? {} : { costMultiple: ratio }),
+    provenance: shipped.provenance
   }) as Prototype & { id: PriceKey };
   byStories.set(key, made);
   return made;

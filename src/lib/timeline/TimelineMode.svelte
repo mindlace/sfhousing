@@ -141,7 +141,9 @@
   import type { AddChoice } from './add';
   import { CHANGE_NOT_APPLIED, STALE_NOTE, UPDATING, WAITING_NOTE } from './copy';
   import Explain from './Explain.svelte';
+  import { outlookViewOf } from './outlook-view';
   import Playhead from './Playhead.svelte';
+  import type { WorldSetting } from './world-setting';
   import { isPlayKey } from './shortcuts';
   import { clampDay, filledEndDay, indexOfDay, viewMonthOf } from './playhead';
   import { termsInForce } from './lens';
@@ -322,6 +324,8 @@
      * where Space is the brush's temporary Move.
      */
     spacePlays?: boolean;
+    /** The world setting the run uses (what runs); the Outlook row shows it. Default none. */
+    world?: WorldSetting;
   }
 
   let {
@@ -356,6 +360,7 @@
     selected,
     onselect,
     onadd,
+    world = undefined,
     inspector = undefined,
     inspectorOpen = true,
     detailKey = '',
@@ -1993,6 +1998,7 @@
           bind:pinHeight
           {pinned}
           limits={g?.limits ?? OPEN_LIMITS}
+          outlook={outlookViewOf(calibration, asOf, world, false)}
           paneId={detailShown ? scoreControls : undefined}
         />
       </div>

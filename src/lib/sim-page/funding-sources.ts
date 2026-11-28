@@ -4,6 +4,7 @@
 // choose is a starting value at tier 4, labelled "custom, not sourced". `funding-presets.ts` reads
 // these by name, and `valueSource` reads the same names to say where a stored value came from.
 import { dayOf } from '$lib/sim/world/dates';
+import type { Day } from '$lib/timelapse/time';
 import type { Dollars, Inflow, PoolKind, Provenance } from '$lib/timelapse/types';
 import type { Evidence, Sourced } from './timing-sources';
 
@@ -315,4 +316,25 @@ export const POOL_KIND_DEFAULTS: Record<
   dedicatedTax: { debt: null, leverage: null, loanRate: unsourcedRate },
   state: { debt: null, leverage: null, loanRate: unsourcedRate },
   federal: { debt: null, leverage: null, loanRate: unsourcedRate }
+};
+
+/** What must happen before a preset's first money, and the months from it to that money. */
+export interface EarliestStart {
+  after: 'election' | 'city-budget' | 'state-budget' | 'federal-year' | 'now';
+  lagMonths: number;
+  provenance: Provenance;
+}
+
+/** By preset id. A preset with no entry starts at once. */
+export const EARLIEST: Record<string, EarliestStart> = {};
+
+/** The scheduled statewide election days through 2040, ascending. */
+export const ELECTION_DAYS: Sourced<Day[]> = {
+  value: [],
+  provenance: {
+    tier: 4,
+    label: 'Election days: none listed yet (invented)',
+    sources: [],
+    method: 'funding-dates lists them from the Elections Code.'
+  }
 };

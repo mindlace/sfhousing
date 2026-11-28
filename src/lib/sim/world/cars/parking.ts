@@ -43,7 +43,7 @@ export function parkingTypeOf(p: Prototype): ParkingType {
 
 /**
  * Per view, each lot's most likely option (the argmax of the choice row at the cost step in force
- * at the dataset date, `byStep[choiceStep].best`) priced by its type, stories and homes on that
+ * at the dataset date, `columns(choiceStep).best`) priced by its type, stories and homes on that
  * step's prices (`optionPrototype`); null where no option gains.
  */
 interface ViewProtos {
@@ -61,7 +61,7 @@ function protosOf(view: ZoningView): ViewProtos {
   const choice = view.pre.choice;
   const t = choice.t;
   const step = stepAt(choice.m.prices, choice.from[view.pre.choiceStep]).value;
-  const best = view.pre.byStep[view.pre.choiceStep].best;
+  const best = view.pre.columns(view.pre.choiceStep).best;
   const n = parcels.count;
   const list: Prototype[] = [];
   const at = new Map<Prototype, number>();
