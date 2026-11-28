@@ -20,13 +20,15 @@ const ROOM = { A: 1 / 3, B: 1 / 3, C: 1 / 3, D: 1 / 3, E: 0.5 };
 /** A story room wide enough that every lot's envelope reaches its last option's stories. */
 const WIDE = { A: 1, B: 1, C: 1, D: 1, E: 1 };
 const THIRD = { A: 1 / 3, B: 1 / 3, C: 1 / 3, D: 1 / 3, E: 1 / 3 };
+/** The story room bonus-fit gives its hand-built models. */
+const FIT = { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 };
 const prices = shippedPrices();
 
 function model(
   share: number,
   upTo = [999999],
   shares = [share],
-  storyRoom: Record<PrototypeId, number> = WIDE
+  storyRoom: Record<PrototypeId, number> = FIT
 ): BonusModel {
   return {
     room: { market: ROOM, affordable: ROOM },
