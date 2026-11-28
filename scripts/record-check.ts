@@ -47,6 +47,8 @@ import type { ParcelId } from '../src/lib/data/parcel';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
 import { decodeTransit } from '../src/lib/data/transit-codec';
 import { generate, generateForUnits, type GeneratedBuilding } from '../src/lib/generator';
+import type { OptionTable } from '../src/lib/data/option-table';
+import { allowedCount } from '../src/lib/sim/choice/choose';
 import { BUILDING_TYPES, type BuildingType } from '../src/lib/sim/choice/types';
 import {
   BrushDataMissing,
@@ -414,8 +416,13 @@ export interface SimProject {
   /** Its stories and homes now (after any revision). */
   stories: number;
   units: number;
-  /** The envelope stories its options were allowed up to at the start. */
+  /** The lot's story limit at the start: `limitStories` on a bonus row, else `env`. */
   limit: number;
+  /**
+   * The lot's bonus envelope is not null at the start: some option above `limit` holds more homes
+   * than the row's existing ones (the room and prices do not enter, B1).
+   */
+  bonusRoom: boolean;
   type: BuildingType | null;
   lotAreaM2: number;
   affordable: boolean;
@@ -427,8 +434,24 @@ export interface SimProject {
 const S = STAGE_ORDER.length;
 const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
 
-/** Every simulated row of `world` (pipeline rows, masters and phases left out). */
-export function simProjectsOf(world: World, parcels: ScenarioParcels): SimProject[] {
+/** Whether some option of `lot` above `limit` stories holds more than `existing` homes. */
+function roomAbove(t: OptionTable, lot: number, limit: number, existing: number): boolean {
+  const end = t.offset[lot + 1];
+  for (let j = t.offset[lot] + allowedCount(t, lot, limit); j < end; j++) {
+    if (t.homes[j] > existing) return true;
+  }
+  return false;
+}
+
+/**
+ * Every simulated row of `world` (pipeline rows, masters and phases left out), its options read in
+ * `t` (the dataset's option table).
+ */
+export function simProjectsOf(
+  world: World,
+  parcels: ScenarioParcels,
+  t: OptionTable
+): SimProject[] {
   const p = world.projects;
   const out: SimProject[] = [];
   const day = (row: number, s: number): Day | null => {
@@ -444,11 +467,13 @@ export function simProjectsOf(world: World, parcels: ScenarioParcels): SimProjec
     }
     const stories = p.stories[row];
     if (!Number.isFinite(start) || !Number.isFinite(stories)) continue;
+    const limit = p.limitStories[row] > 0 ? p.limitStories[row] : p.env[row];
     out.push({
       start,
       stories,
       units: p.units[row],
-      limit: p.env[row],
+      limit,
+      bonusRoom: roomAbove(t, p.src[row], limit, p.existing[row]),
       type: p.btype[row] === NO_BTYPE ? null : BUILDING_TYPES[p.btype[row]],
       lotAreaM2: parcels.lotAreaM2[p.src[row]],
       affordable: p.kind[row] === 1,
@@ -494,6 +519,12 @@ export interface SimStats {
   largeLotTypeI: { n: number; k: number };
   /** Starts in the window: stories ÷ limit by cohort. */
   cohort: { affordable: { n: number; mean: number }; private: { n: number; mean: number } };
+  /**
+   * Starts in the window with a limit of 1 or more and bonus room, by limit bucket: their n, the
+   * share built over the limit and that count, and the median stories ÷ limit among those (0 when
+   * none).
+   */
+  overLimit: { upTo: number; n: number; share: number; overN: number; ratio: number }[];
 }
 
 const medians = (): SimMedian[] => HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, median: 0 }));
@@ -508,7 +539,8 @@ export function emptySimStats(): SimStats {
     stageMonths: { permitIssued: medians(), construction: medians(), issuedToComplete: medians() },
     homesPerProject: medians(),
     largeLotTypeI: { n: 0, k: 0 },
-    cohort: { affordable: { n: 0, mean: 0 }, private: { n: 0, mean: 0 } }
+    cohort: { affordable: { n: 0, mean: 0 }, private: { n: 0, mean: 0 } },
+    overLimit: LIMIT_BUCKETS.map((upTo) => ({ upTo, n: 0, share: 0, overN: 0, ratio: 0 }))
   };
 }
 
@@ -538,6 +570,8 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   const s = emptySimStats();
   const inWindow = (d: Day | null): d is Day => d !== null && d >= from && d <= to;
   const ratios = LIMIT_BUCKETS.map((): number[] => []);
+  const roomy = LIMIT_BUCKETS.map(() => 0);
+  const overRatios = LIMIT_BUCKETS.map((): number[] => []);
   const cohorts = { affordable: [] as number[], private: [] as number[] };
   const months = {
     permitIssued: HEIGHT_BANDS.map((): number[] => []),
@@ -552,8 +586,13 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
       if (p.type === 'III' && p.stories > TYPE_MAX_STORIES.III) s.over.III++;
       if (p.limit >= 1) {
         const r = p.stories / p.limit;
-        ratios[bandIndex(LIMIT_BUCKETS, p.limit)].push(r);
+        const b = bandIndex(LIMIT_BUCKETS, p.limit);
+        ratios[b].push(r);
         cohorts[p.affordable ? 'affordable' : 'private'].push(r);
+        if (p.bonusRoom) {
+          roomy[b]++;
+          if (p.stories > p.limit) overRatios[b].push(r);
+        }
       }
     }
     if (inWindow(p.issued)) {
@@ -587,6 +626,19 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
     s.heightRatio[i].mean = mean(rs);
     s.heightRatio[i].nearLimit =
       rs.length === 0 ? 0 : rs.filter((r) => r >= NEAR_LIMIT).length / rs.length;
+  });
+  overRatios.forEach((rs, i) => {
+    const o = s.overLimit[i];
+    o.n = roomy[i];
+    o.overN = rs.length;
+    o.share = o.n === 0 ? 0 : rs.length / o.n;
+    o.ratio =
+      rs.length === 0
+        ? 0
+        : quantile(
+            [...rs].sort((a, b) => a - b),
+            0.5
+          );
   });
   fillMedians(s.stageMonths.permitIssued, months.permitIssued);
   fillMedians(s.stageMonths.construction, months.construction);
@@ -648,9 +700,9 @@ const bandName = (upTo: number, prev: number | undefined): string =>
   upTo === 999 ? `above ${prev}` : `≤ ${upTo}`;
 
 /**
- * Built height ÷ limit targets over the records built at or under their limit (owner ruling
- * 2026-11-27): no option exceeds the limit, and the density bonus that lets a project do so is a
- * later spec. The same `recordTargets` the calibration step runs, on those histories only.
+ * Built height ÷ limit targets over the records built at or under their limit, the check's report
+ * lines beside the all-record ones (the density bonus lets a start build over its limit). The same
+ * `recordTargets` the calibration step runs, on those histories only.
  */
 export function inLimitHeightRatio(
   histories: readonly ProjectHistory[],
@@ -668,28 +720,48 @@ export function inLimitHeightRatio(
 
 /**
  * Every check of the spec's Acceptance table, simulated against the records. The height ÷ limit
- * checks take `inLimit` (the records at or under their limit, `inLimitHeightRatio`; by default
- * `targets.heightRatio`, every record), and each bucket reports the share of all its records
- * built over their limit.
+ * checks are judged on every record (`targets.heightRatio`); with `inLimit` (the records at or under
+ * their limit, `inLimitHeightRatio`) the same two lines per bucket print as reports. Each bucket
+ * reports the share of all its records built over their limit, and each `targets.overLimit` entry
+ * checks the share of starts with bonus room built over their limit and their median stories ÷
+ * limit.
  */
 export function checkLines(
   targets: RecordTargets,
   sim: SimStats,
-  inLimit: RecordTargets['heightRatio'] = targets.heightRatio
+  inLimit?: RecordTargets['heightRatio']
 ): CheckLine[] {
   const lines: CheckLine[] = [];
-  inLimit.forEach((t, i) => {
+  const hr = targets.heightRatio;
+  hr.forEach((t, i) => {
     const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
-    const name = `height ÷ limit ${bandName(t.upTo, inLimit[i - 1]?.upTo)}`;
+    const name = `height ÷ limit ${bandName(t.upTo, hr[i - 1]?.upTo)}`;
     lines.push(judged(`${name}: mean`, s?.mean ?? 0, s?.n ?? 0, t.mean));
     lines.push(judged(`${name}: share ≥ ${NEAR_LIMIT}`, s?.nearLimit ?? 0, s?.n ?? 0, t.nearLimit));
-    const all = targets.heightRatio.find((b) => b.upTo === t.upTo);
-    if (all !== undefined) {
-      const n = all.mean.n;
-      lines.push(
-        report(`${name}: records over their limit`, null, 0, n ? all.overLimit / n : null, n)
-      );
-    }
+    const n = t.mean.n;
+    lines.push(report(`${name}: records over their limit`, null, 0, n ? t.overLimit / n : null, n));
+  });
+  inLimit?.forEach((t, i) => {
+    const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
+    const simN = s?.n ?? 0;
+    const name = `height ÷ limit ${bandName(t.upTo, inLimit[i - 1]?.upTo)}, records within their limit`;
+    const at = (x: number | undefined) => (simN === 0 ? null : (x ?? null));
+    lines.push(report(`${name}: mean`, at(s?.mean), simN, t.mean.stat, t.mean.n));
+    lines.push(
+      report(
+        `${name}: share ≥ ${NEAR_LIMIT}`,
+        at(s?.nearLimit),
+        simN,
+        t.nearLimit.stat,
+        t.nearLimit.n
+      )
+    );
+  });
+  targets.overLimit.forEach((t, i) => {
+    const s = sim.overLimit.find((b) => b.upTo === t.upTo);
+    const name = `over limit ${bandName(t.upTo, targets.overLimit[i - 1]?.upTo)}`;
+    lines.push(judged(`${name}: share of starts`, s?.share ?? 0, s?.n ?? 0, t.share));
+    lines.push(judged(`${name}: median stories ÷ limit`, s?.ratio ?? 0, s?.overN ?? 0, t.ratio));
   });
 
   const ct = targets.constructionType;
@@ -959,7 +1031,8 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
       monthFirstDay(worlds.asOf, 1),
       monthLastDay(worlds.asOf, RECORD_MONTHS)
     ];
-    const sim = simStats(simProjectsOf(world, worlds.ds.loaded.fzp.parcels), window);
+    const { parcels, options } = worlds.ds.loaded.fzp;
+    const sim = simStats(simProjectsOf(world, parcels, options), window);
     const lines = acceptMisses([
       ...checkLines(checked, sim, inLimit),
       ...fundingCheckLines(run, worlds.cal)
