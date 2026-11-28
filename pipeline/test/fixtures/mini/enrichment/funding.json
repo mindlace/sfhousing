@@ -214,6 +214,36 @@
             "retrieved": "2026-11-22"
           }
         }
+      },
+      {
+        "id": "city-housing-trust-fund-2026",
+        "label": "City: Housing Trust Fund increase (Proposition C, 2026)",
+        "kind": "generalRevenue",
+        "dollarsPerYear": 600000,
+        "debt": null,
+        "note": "A fixture schedule, invented (tier 4), not a transcription.",
+        "cite": {
+          "label": "Fixture: invented funding (tier 4)",
+          "url": "https://fixture.invalid/funding",
+          "page": "schedule",
+          "retrieved": "2026-11-27"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2043-06-30",
+          "method": "Fixture: invented last day, the last run's to (tier 4), not a transcription.",
+          "tier": 2,
+          "cite": {
+            "label": "Fixture: invented bound (tier 4)",
+            "url": "https://fixture.invalid/funding",
+            "page": "bound",
+            "retrieved": "2026-11-27"
+          }
+        },
+        "schedule": [
+          { "from": "2028-07-01", "to": "2028-07-01", "dollarsPerYear": 300000 },
+          { "from": "2029-07-01", "to": "2043-06-30", "dollarsPerYear": 600000 }
+        ]
       }
     ]
   },

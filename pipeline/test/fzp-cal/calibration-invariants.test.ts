@@ -40,7 +40,7 @@ const skipTiles = !(await which('tippecanoe'));
 const ids = ['V25', 'V26', 'V27', 'V28', 'V29'];
 const FUNDING_JSON = join(REPO, 'pipeline/test/fixtures/mini/enrichment/funding.json');
 /** The fixture's programme shares: every pool's but the two spent City sources'. */
-const FIXTURE_MILLIONTHS = 947_762;
+const FIXTURE_MILLIONTHS = 952_511;
 
 describe('calibration invariants on fixture-0', () => {
   const outDir = mkdtempSync(join(tmpdir(), 'sfh-calinv-out-'));
@@ -222,7 +222,7 @@ describe('calibration invariants on fixture-0', () => {
 
   it('fundingOutcomes holds on the fixture calibration and names the three outcomes', () => {
     const cal = parseCalibration(JSON.parse(json));
-    const funding = `baselineFunding 9 pools, 7 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment`;
+    const funding = `baselineFunding 10 pools, 8 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment`;
     expect(fundingOutcomes(cal, false)).toEqual({
       problems: [],
       detail: `${funding}; affordableRoutes tier 4`
@@ -237,7 +237,7 @@ describe('calibration invariants on fixture-0', () => {
   it('fundingOutcomes fails when the programmes are not one per pool with an inflow, in order', () => {
     const cal = () => parseCalibration(JSON.parse(json));
     const order =
-      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-state, baseline-federal-tax-credits\]$/;
+      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-city-housing-trust-fund-2026, baseline-state, baseline-federal-tax-credits\]$/;
     const dropped = cal();
     dropped.baselineFunding!.programmes.pop();
     expect(fundingOutcomes(dropped, false).problems).toEqual([expect.stringMatching(order)]);
@@ -337,7 +337,7 @@ describe('calibration invariants on fixture-0', () => {
     const r = (await run(outDir)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(true);
     expect(r.detail).toContain(
-      `baselineFunding 9 pools, 7 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4`
+      `baselineFunding 10 pools, 8 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4`
     );
   });
 

@@ -223,13 +223,14 @@ export function fundingRecord(input: CalInput): FundingRecord | undefined {
         `Rows with project_status "Pre-Construction", project_type "${NEW_CONSTRUCTION}" and ` +
         `general_housing_program "${MOHCD_PROGRAM}": ${snap.projects} developments, ` +
         'total_project_units summed.',
-      n: snap.projects
+      n: snap.projects,
+      window: [snap.asOf, snap.asOf]
     }
   ];
   if (WAITING_REPORT !== null) {
     const { provenance: p, ...count } = WAITING_REPORT;
     waitingHomes.push(count);
-    provenance.push(p);
+    provenance.push({ ...p, n: count.projects, window: [count.asOf, count.asOf] });
   }
   return {
     federalHomesPerYear: f.homesPerYear,
