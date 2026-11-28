@@ -38,7 +38,7 @@
     {
       "id": "controller-high",
       "label": "Controller, high growth",
-      "line": "San Francisco home values return to pre-pandemic levels by 2030, then grow at the city's long-term rate.",
+      "line": "San Francisco prices regain their pre-pandemic ratio to U.S. prices by 2030, then grow at the city's long-term rate.",
       "value": {
         "kind": "chart",
         "years": {
@@ -63,7 +63,7 @@
           "2043": 184.4
         },
         "lastYear": 2043,
-        "method": "Read on slide 15's chart (Historical and Forecast 10-Neighborhood Condo Prices, Inflation-Adjusted, 2016=100), the high-growth line's index value at each year it shows, by its height against the chart's axis, to one decimal, as market.json's costIndex was read from slide 16. The line has one point a year from 2025 to 2043 and ends at 2043, short of the axis's 2045. Page 15 rendered at 300 dpi (pdftoppm -r 300): the axis's 0 at pixel row 1698 and its 200 at row 572 (5.63 rows a point), each year's point at its category's centre (x = 349 + (year - 1999.5) x 53.125); the line's centre rows: 2025 row 1263.0; 2026 row 1209.5; 2027 row 1156.0; 2028 row 1102.5; 2029 row 1048.5; 2030 row 996.2; 2031 row 974.3; 2032 row 951.4; 2033 row 928.7; 2034 row 905.5; 2035 row 881.5; 2036 row 856.5; 2037 row 831.0; 2038 row 804.7; 2039 row 777.8; 2040 row 748.8; 2041 row 720.1; 2042 row 690.1; 2043 row 660.4 (2025 under the low-growth line, taken where the red segments meet it). Each value is (1698 - row) / 5.63. The page's vector path for the line gives the same values to within 0.2; the file holds the path's, (407.5435 - y) / 1.350997 in page points, rounded to one decimal.",
+        "method": "Read on slide 15's chart (Historical and Forecast 10-Neighborhood Condo Prices, Inflation-Adjusted, 2016=100): the high-growth line's index value at each year it shows, from 2025 to 2043, by its height against the chart's axis, to one decimal, as market.json's costIndex was read from slide 16. The line ends at 2043, short of the axis's 2045. The values are the line's heights from the PDF's vector path for the line, against the axis ticks: (407.5435 - y) / 1.350997 in page points, the 0 tick at y 407.5435 and the 200 tick at y 137.3439, rounded to one decimal. Cross-check: page 15 rendered at 300 dpi (pdftoppm -r 300), the 0 tick at pixel row 1698 and the 200 tick at row 572, the line's centre rows 2025 row 1263.0; 2026 row 1209.5; 2027 row 1156.0; 2028 row 1102.5; 2029 row 1048.5; 2030 row 996.2; 2031 row 974.3; 2032 row 951.4; 2033 row 928.7; 2034 row 905.5; 2035 row 881.5; 2036 row 856.5; 2037 row 831.0; 2038 row 804.7; 2039 row 777.8; 2040 row 748.8; 2041 row 720.1; 2042 row 690.1; 2043 row 660.4 (2025 under the low-growth line, taken where the red segments meet it); (1698 - row) / 5.63 agrees with the vector values within 0.17 at every year.",
         "cite": {
           "source": "controller",
           "locator": "slides 12, 15 and 16",
