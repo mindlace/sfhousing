@@ -92,6 +92,7 @@ import {
   NO_BTYPE,
   NO_DAY,
   ORIGIN_SIM,
+  type LedgerEvent,
   type StepSink,
   type World,
   type WorldEvent
@@ -139,6 +140,8 @@ export interface WorldRun {
   money?: RunMoney;
   /** The compiled timeline the run stepped (always set by `Worlds.run`). */
   timeline?: PolicyTimeline;
+  /** The step's ledger events in the order emitted; present only when `run` was asked `ledger`. */
+  ledger?: readonly LedgerEvent[];
 }
 
 export interface Worlds {
@@ -152,10 +155,17 @@ export interface Worlds {
    * One world on `doc` (reconciled here) stepped through `months` (default the host's window).
    * `money` adds the run's money series (with `series`); `base` is the zoning the document
    * compiles from (default `'plan'`; `'preFzp'` as the runner compiles the comparison).
+   * `ledger` collects the step's ledger events into the run's `ledger`.
    */
   run(
     doc: SimPolicy4,
-    opts?: { months?: number; series?: boolean; money?: boolean; base?: 'plan' | 'preFzp' }
+    opts?: {
+      months?: number;
+      series?: boolean;
+      money?: boolean;
+      base?: 'plan' | 'preFzp';
+      ledger?: boolean;
+    }
   ): WorldRun;
 }
 
@@ -390,6 +400,7 @@ export async function openWorlds(
       // The ensemble's plain loop: events of `createWorld` fed once it returns, the rest live.
       const early: WorldEvent[] = [];
       let world: World | null = null;
+      const ledger: LedgerEvent[] | null = o.ledger ? [] : null;
       const sink: StepSink = {
         event: (e) => {
           if (series === null) return;
@@ -397,6 +408,7 @@ export async function openWorlds(
           else series.add(e, world, statics);
         }
       };
+      if (ledger !== null) sink.ledger = (e) => ledger.push(e);
       const w = ds.core.createWorld(statics, timeline, SEED, sink);
       world = w;
       for (const e of early) series?.add(e, w, statics);
@@ -405,7 +417,10 @@ export async function openWorlds(
         ds.core.step(w, due, statics, timeline, SEED, sink);
         series?.stepped(m);
       }
-      if (series === null || score === null) return { world: w, rows: [], months: [], timeline };
+      if (series === null || score === null)
+        return ledger === null
+          ? { world: w, rows: [], months: [], timeline }
+          : { world: w, rows: [], months: [], timeline, ledger };
       const through = series.finalThrough();
       const run: WorldRun = {
         world: w,
@@ -414,6 +429,7 @@ export async function openWorlds(
         timeline
       };
       if (o.money) run.money = runMoney(series, score, w, through);
+      if (ledger !== null) run.ledger = ledger;
       return run;
     }
   };
@@ -1253,7 +1269,11 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     };
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
-    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
+    const run = worlds.run(DEFAULT_POLICY4, {
+      months: RECORD_MONTHS,
+      series: true,
+      ledger: true
+    });
     const { world, timeline } = run;
     if (timeline === undefined) throw new Error('record-check: the run carries no timeline');
     const window: [Day, Day] = [
