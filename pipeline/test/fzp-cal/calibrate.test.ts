@@ -409,7 +409,7 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(inflows('city-redevelopment')).toEqual([]);
     expect(inflows('city-ocoh')).toEqual([yearly(1_200_000)]);
     expect(inflows('city-general-fund')).toEqual([yearly(600_000)]);
-    expect(inflows('state')).toEqual([yearly(3_000_000)]);
+    expect(inflows('state')).toEqual([yearly(2_959_750)]);
     expect(inflows('federal-tax-credits')).toEqual([yearly(11_077_700)]);
   });
 

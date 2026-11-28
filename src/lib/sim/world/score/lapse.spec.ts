@@ -109,7 +109,7 @@ interface Spy {
   lapsed: { month: number; lot: number; kind: number }[];
   /** Waiting applications `policyChanged` re-made (kept, `viewMonth` moved to its month). */
   remade: number;
-  /** Applications joining the line: (month, lot, kind, applied day). */
+  /** Applications joining the line, re-applications after an expiry too: (month, lot, kind, applied day). */
   joined: { month: number; lot: number; kind: number; applied: Day }[];
 }
 
@@ -118,6 +118,7 @@ function spied(): { sys: FundingSystem; spy: Spy } {
   const spy: Spy = { lapsed: [], remade: 0, joined: [] };
   const changed = sys.policyChanged;
   const apply = sys.apply;
+  const shadow = sys.shadow;
   sys.policyChanged = (ctx) => {
     const has = 'gone' in ctx.world.line;
     const before = has ? structuredClone(fundOf(ctx.world).line) : null;
@@ -142,6 +143,21 @@ function spied(): { sys: FundingSystem; spy: Spy } {
         kind: line.kind[i],
         applied: line.applied[i]
       });
+  };
+  // An expired row applies again at the month's end (P4), in the month after: the rows with a
+  // `seq` taken during the hook (compaction moves rows, never their `seq`).
+  sys.shadow = (ctx) => {
+    const from = fundOf(ctx.world).line.nextSeq;
+    shadow(ctx);
+    const line = fundOf(ctx.world).line;
+    for (let i = 0; i < line.n; i++)
+      if (line.seq[i] >= from)
+        spy.joined.push({
+          month: line.month[i],
+          lot: line.lot[i],
+          kind: line.kind[i],
+          applied: line.applied[i]
+        });
   };
   return { sys, spy };
 }

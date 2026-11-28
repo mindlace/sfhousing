@@ -9,7 +9,7 @@
     <ul>
       <li>Make <code>valueOverCost</code>, which has no floor at break-even, the start model's cost term, and fit no <code>choiceMargin</code> term.</li>
       <li>Fit it on the panel with each year's features at that year's prices, at three lags, and ship the best.</li>
-      <li>Pool a fall in odds across neighbouring bins unless the records support it.</li>
+      <li>Pool every fall in odds across neighbouring bins of the three features a policy or an outlook moves.</li>
       <li>Make today's market shift a residual with a fitted persistence, and derive the funding slope from the same fit.</li>
       <li>Ship the fitted lag, which the frames already read their start odds by.</li>
     </ul>
@@ -148,7 +148,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <dl>
       <dt><code>valueOverCost</code></dt><dd>The lot's location value over the least cost-with-carrying per value among its allowed options that gain a home, at the step. Above 1 is above break-even. 0 when no option gains.</dd>
       <dt><code>valueLagMonths</code></dt><dd>How far back the start odds read prices.</dd>
-      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as a feature rises and the records support it at two standard errors.</dd>
+      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as one of the three pooled features rises. Empty on every model this fit writes, since every such fall is pooled; an entry on a model built otherwise is a flag of the effect audit.</dd>
       <dt><code>persistence.yearly</code></dt><dd>The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</dd>
       <dt><code>fromResidual</code></dt><dd>Minus today's private residual over the typical uncovered share. Reported, never applied.</dd>
       <dt><code>stepOfYear</code></dt><dd>The price step of the panel's choice context a roll year's features are computed at.</dd>
@@ -164,7 +164,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li><code>marketModel</code> computes <code>persistence</code> and the slope from its input, which carries the start-response fit.</li>
       <li>The panel computes a roll year's choice features at that year's prices less the lag. A year outside an index takes its nearest covered year.</li>
       <li>The calibration fits at each lag and ships the fit with the highest likelihood. The report prints all three.</li>
-      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
+      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled, whatever the size of the fall, and the model is refitted, until no coefficient of the three falls. <code>keptFalls</code> is empty.</li>
       <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
       <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
@@ -222,12 +222,12 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <section id="sec-design-pooling">
       <h3>The pooling rule</h3>
       <ul>
-        <li><code>fitLogit</code> returns the covariance of the bin coefficients: the inverse of the penalised information matrix at the solution.</li>
-        <li>For <code>potentialRatio</code>, <code>storiesGap</code> and <code>valueOverCost</code>, in that order, and bins from lowest to highest: the first neighbouring pair where the higher bin's coefficient is below the lower's is examined.</li>
-        <li>When the fall is at most twice the standard error of the difference, the two bins are merged into one and the model is refitted, and the scan starts again.</li>
-        <li>A fall whose standard error of the difference is not finite, as with a singular covariance, is pooled: the records do not support it.</li>
-        <li>When the fall is more, it is kept: an entry in <code>keptFalls</code> with the feature, the lower bin's index, the fall and its standard error, and the scan moves on.</li>
-        <li>The scan ends when a full pass pools nothing. <code>keptFalls</code> are the falls kept in that last pass, on the shipped fit's bins. The report lists every pooling and every kept fall.</li>
+        <li><code>fitLogit</code> returns the covariance of the bin coefficients: the inverse of the penalised information matrix at the solution. The report prints the standard errors it gives.</li>
+        <li>For <code>potentialRatio</code>, <code>storiesGap</code> and <code>valueOverCost</code>, in that order, and bins from lowest to highest: the first neighbouring pair where the higher bin's coefficient is below the lower's is merged into one bin, whatever the size of the fall, the model is refitted, and the scan starts again.</li>
+        <li>The scan ends when a full pass finds no fall in any of the three, so each of their coefficient curves never falls as its feature rises. <code>keptFalls</code> is empty.</li>
+        <li>The report lists every pooling with its fall and the standard error of the difference before it was pooled.</li>
+        <li>A feature whose fitted curve falls across all its bins pools to one bin. One bin is a constant the intercept absorbs, so the feature then has no part in start odds, the same as dropping it and refitting. That is the rule's result, not a failed fit: the build goes on, and the docs name the feature, its poolings and the features that still carry a policy's change of room or stories (<code>storiesGap</code> and <code>valueOverCost</code>, since a higher limit only adds options).</li>
+        <li>Reason: no outside source shows start odds falling as a lot's room, stories or value over cost rise, and the outside bounds on upzoning run from near zero to a doubling of construction. A fall in one bin of a ridge-penalised binned fit whose features are correlated (existing homes, lot area, improvement share and land use move with room and stories) is a dip conditional on the others, not a mechanism, and the records the fit reads are its input, not evidence of one. Through such a dip a rezoning that lifts a lot across a bin edge would lower its start odds, which no source records.</li>
       </ul>
     </section>
 
@@ -257,7 +257,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
         <li>A typical uncovered share of 1 or more is a calibration error that names it.</li>
         <li><code>crossChecks.fromResidual</code> is minus today's private level over the typical uncovered share. The two Controller cross-checks keep their formulas.</li>
         <li>The fixture build's slope is the exception, as <a href="#sec-design-engine">The engine</a> states: its fixed start model has no term to fit it from.</li>
-        <li>The slope ships as fitted, whatever its sign. Reason: the pooling rule already removes any fall in <code>valueOverCost</code> the records do not support, so a slope of 0 is a response the records cannot tell from flat, and a negative one rests on a kept fall, which the effect audit flags for a verdict.</li>
+        <li>The slope ships as fitted. Reason: the pooling rule removes every fall in <code>valueOverCost</code>, so the slope is never negative, and a slope of 0 is a response the records cannot tell from flat.</li>
         <li>For a slope of 0 or less, <code>marketReportExtra</code> prints one line saying so, with the <code>valueOverCost</code> bins, their coefficients and standard errors, and the Controller's cost coefficient beside it. The build goes on.</li>
         <li><code>marketReportExtra</code> gives the correlation of <code>valueOverCost</code> with the slope's cost share, over the same priced private starts the slope averages, says the slope is read from that term, and prints the persistence with its standard error.</li>
         <li>The hook reads these from the model it reports on. <code>market.ts</code> exports <code>marketDiagnostics(model: MarketModel): MarketDiagnostics | undefined</code>, a <code>WeakMap</code> lookup keyed by the model object: <code>marketModel</code> records there, for the <code>MarketModel</code> it returns, the correlation, the mean gain, the typical uncovered share and the count of priced private starts. The calibration writes that same object as <code>market</code>, never a copy, so the hook calls <code>marketDiagnostics(out.calibration.market)</code>, and reads the bins from <code>out.startResponse</code>. <code>CalOutput</code> gains no field, and no file outside <code>market.ts</code> changes for it.</li>
@@ -292,11 +292,11 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <ul>
       <li>The feature, through the fit: a lot whose location value is 1.25 times its best allowed break-even falls in the bin holding 1.25, and in a lower bin at a step with higher costs.</li>
       <li>The panel: a roll year's feature at lag 12 equals the same row's at lag 0 one year earlier; a year before the index holds the first year's prices.</li>
-      <li>Pooling: a synthetic panel with a fall of one standard error pools the two bins; one with a fall of three keeps it and lists it; no feature but the three is touched.</li>
+      <li>Pooling: a synthetic panel with a fall of one standard error pools the two bins, and so does one with a fall of five; after pooling no coefficient of the three features falls and <code>keptFalls</code> is empty; no feature but the three is touched.</li>
       <li>Lags: on a synthetic panel generated with a 12-month lag, the fit at 12 ships.</li>
       <li>Persistence: a residual series that halves each year gives 0.5; a constant one gives 1; one that alternates in sign gives 0; four year pairs give 1 at tier 4.</li>
       <li><code>residualPath</code>: persistence 0.5 gives today's step and yearly steps reaching 0 in year 4, on month 49; 0.9 gives today's step and ten steps over 22 years, the last 0 on month 265; 1 gives one step; a negative level fades by the same months as a positive one; the first step is on the dataset date, every later step is a model month's first day, and the steps ascend.</li>
-      <li>The slope: positive on a model whose <code>valueOverCost</code> coefficients rise; 0 on one whose coefficients are flat, which builds and prints the report line; negative on one with a kept fall, which builds.</li>
+      <li>The slope: positive on a model whose <code>valueOverCost</code> coefficients rise; 0 on one whose coefficients are flat, which builds and prints the report line; never negative on a panel whose <code>valueOverCost</code> bins fall before pooling.</li>
       <li><code>initiationProblems</code> returns a sentence for a start model with a <code>choiceMargin</code> term and none for the shipped fit.</li>
       <li>A calibration with a <code>choiceMargin</code> term and no lag still parses and runs.</li>
       <li>The panel: a roll year after the index's last year holds the last year's prices.</li>

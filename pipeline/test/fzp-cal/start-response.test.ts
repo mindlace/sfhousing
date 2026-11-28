@@ -81,12 +81,12 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: 'b9cbcf65b5f1507a10ecabb8fd2570422639cc57fb9bec8ca0256e05ff5b4035',
-    report: '817feb1009164407d236d64f74eedec468442dcbf0566edbf073e70dc86cf9c0'
+    json: '1386507df3f094015cd5dfc519c41b3ea89436f63b554f88285260659df114b5',
+    report: '7d99095847bc8ec239f669fa3abd3f7fbe882c289959c86b422c0b520c7d87ee'
   },
   LIVE_DIGEST: {
-    json: '30075bd136c3a978c0c41662a2316f7684eaedf28801eca1c6f8cd33cbb67c62',
-    report: '03baabdbba1d498de8b710a100fa86f49c3cee33c6538a76f7555102bbd2a478'
+    json: 'a3dfde3c39d613be9925abf78cd088335ce3f708caa57a10fd99e29c4665a763',
+    report: '5ba9698cde5ee96c4694b5a2766f600faa6edc166ff2be9183cfa27fe9d5a901'
   }
 };
 
@@ -362,7 +362,8 @@ describe('fitStartResponse at three lags', () => {
     }
     expect(lines.filter((x) => x.includes('shipped'))).toHaveLength(1);
     expect(lines.filter((x) => x.startsWith('Pooled '))).toHaveLength(r.report.poolings.length);
-    expect(lines.filter((x) => x.startsWith('Kept fall '))).toHaveLength(r.model.keptFalls.length);
+    expect(r.model.keptFalls).toEqual([]);
+    expect(lines.filter((x) => x.startsWith('Kept fall '))).toEqual([]);
     expect(text).not.toContain('NaN');
   });
 });

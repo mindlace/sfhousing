@@ -89,7 +89,8 @@ function rowsOf(world: World) {
     stories: line.stories[i],
     level: line.level[i],
     viewMonth: line.viewMonth[i],
-    gone: line.gone[i]
+    gone: line.gone[i],
+    seq: line.seq[i]
   }));
 }
 
@@ -264,8 +265,11 @@ describe('the funding line', () => {
       const sh = seedHash(seed);
       for (let m = 1; m <= 48; m++) {
         const ctx = () => ctxs.find((c) => c.month === m)!;
+        // Rows on the line before the step: a row of month m among them is an expired row's
+        // re-application (P4), joined at the end of month m - 1, not one `apply` made.
+        const had = new Set(rowsOf(world).map((r) => r.seq));
         core.step(world, due, statics, timeline, seed, NOWHERE);
-        const rows = rowsOf(world).filter((r) => r.month === m);
+        const rows = rowsOf(world).filter((r) => r.month === m && !had.has(r.seq));
         if (rows.length === 0) continue;
         const c = ctx();
         for (const r of rows) {

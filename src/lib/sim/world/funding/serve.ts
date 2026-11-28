@@ -7,7 +7,7 @@ import { seedHash, streamOf } from '$lib/sim/world/rules/rng';
 import type { Day } from '$lib/timelapse/time';
 import type { Pathway, ProjectKind } from '$lib/timelapse/types';
 import { lotRow } from '../columns';
-import { lotEntity } from '../rates';
+import { lotEntity, ordinaryStart } from '../rates';
 import { LOT_FREE, type FundedStart, type StepCtx } from '../types';
 import { leaveLine } from './apply';
 import { closeSpent } from './closing';
@@ -188,7 +188,8 @@ function threshold(g: Group, passes: (units: number) => boolean): number {
 
 /**
  * Line row `i`, which the award rule passes: rule 8's lazy guard (a lot no longer free takes its
- * rows off the line; same test as startRow's), else its award. True when it was awarded.
+ * rows off the line; same test as startRow's), else its award (which P2 may refuse to a market
+ * row, `awardRow`). True when it was awarded.
  */
 function serveRow(
   ctx: StepCtx,
@@ -205,15 +206,31 @@ function serveRow(
     leaveLine(line, line.lot[i]);
     return false;
   }
-  awardRow(ctx, fm, line, i, bundle, proto, avail, rowOf);
-  return true;
+  return awardRow(ctx, fm, line, i, bundle, proto, avail, rowOf);
+}
+
+/**
+ * P2: true when free `lot`'s ordinary start, the attempt an award would pre-empt, falls in this
+ * month on a day before `day`. Read as system 6 reads it (`world.ts` startOf): the lot's attempt
+ * and the day it became free, frames through `ctx.month`. Such a lot is in this month's ordinary
+ * starts, which make it after the scan.
+ */
+function startsBefore(ctx: StepCtx, lot: number, day: Day): boolean {
+  const l = ctx.world.lots;
+  const li = lotRow(l, lot);
+  const r = li < 0 ? ctx.statics.asOf : l.r[li];
+  const k = li < 0 ? 0 : l.k[li];
+  const s = ordinaryStart(ctx.statics, ctx.timeline, ctx.month, seedHash(ctx.seed), lot, r, k);
+  return s !== null && s.month === ctx.month && s.day < day;
 }
 
 /**
  * The award of line row `i` (rule 11), which the award rule passes against the pools as they
  * stand: its set, day and `FundedStart`, the commit, the row leaving the line, the shadow of the
  * ordinary start it pre-empts (rule 20), the funded start and the `'award'` event. Both scans
- * award through this one function.
+ * award through this one function. P2: a market award never delays a start. When the lot's
+ * ordinary start falls this month before the award day, no award is made and nothing moves: the
+ * lot's rows leave the line (it starts on its ordinary day, unfunded, in system 6). False then.
  */
 function awardRow(
   ctx: StepCtx,
@@ -224,15 +241,20 @@ function awardRow(
   proto: Prototype,
   avail: (q: number) => number,
   rowOf: readonly number[]
-): void {
+): boolean {
   const { pools } = fundOf(ctx.world);
   const units = line.units[i];
-  const award = awardSet(bundle, kindOf(line, i), proto, units, avail, fm.index);
+  const kind = kindOf(line, i);
+  const award = awardSet(bundle, kind, proto, units, avail, fm.index);
   if (award === null) throw new Error('serveLine: awardPasses and awardSet disagree');
   const asked: number[] = [];
   for (const q of award.asks.keys()) asked.push(rowOf[q]);
   const day = awardDay(ctx, line, i, pools, asked);
   const lot = line.lot[i];
+  if (kind === 'market' && startsBefore(ctx, lot, day)) {
+    leaveLine(line, lot);
+    return false;
+  }
   const funded = fundedStartOf(ctx, fm, line, i, award);
   // A funded start appends exactly one row first (`world.ts` startRow); its chain may append
   // more, so the row is read before the call and checked against what it returns.
@@ -248,6 +270,7 @@ function awardRow(
   if (got !== row)
     throw new Error(`serveLine: startProject made row ${got}, not the predicted row ${row}`);
   ctx.out.event({ kind: 'award', row, day });
+  return true;
 }
 
 /**
