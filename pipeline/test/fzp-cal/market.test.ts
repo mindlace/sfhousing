@@ -6,13 +6,14 @@ import type { StartCohort } from '../../lib/affordable-cohort';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { logistic } from '../../lib/fzp-cal/irls';
 import { marketModel, marketToday, type MarketInput } from '../../lib/fzp-cal/market';
-import { PROTOTYPES, type Prototype } from '../../../src/lib/sim/finance/prototypes';
+import { LAND_PER_HOME, PROTOTYPES, type Prototype } from '../../../src/lib/sim/finance/prototypes';
 import type { MarketFile } from '../../enrichment/market-schema';
 import type { PanelStart } from '../../lib/fzp-cal/panel';
 import type { BuildingType } from '../../../src/lib/sim/choice/types';
 import { datasf } from '../../lib/fzp-cal/provenance';
 import { sig6 } from '../../lib/fzp-cal/tail';
 import { CalibrationError } from '../../lib/fzp-cal/types';
+import { PERSISTENCE_HELD } from '../../../src/lib/timelapse/types';
 
 const MARKET_JSON_PATH = resolve(__dirname, '../../enrichment/market.json');
 const marketFile = parseMarketFile(
@@ -404,14 +405,24 @@ describe('marketModel: the weights and the slope', () => {
     });
     expect(report.unbinned).toEqual({ homes: 1, stories: 1 });
     expect(report.equalWeights).toBe(false);
+    const E = PROTOTYPES[4];
     expect(report.typicalUncoveredShare).toBeCloseTo(
-      0.25 * (242000 / 729700) + 0.5 * (217000 / 736700) + 0.25 * (418000 / 929700),
+      0.25 * (242000 / 729700) +
+        0.5 * (217000 / 736700) +
+        0.25 * ((E.shortfallPerHome + LAND_PER_HOME.value) / E.costPerHome),
       12
     );
     expect(market.slope.perCostShare).toBe(
       sig6(-market.today.private / report.typicalUncoveredShare)
     );
-    const [A, B, , , E] = PROTOTYPES;
+    expect(market.persistence).toEqual({
+      yearly: 1,
+      standardError: 0,
+      years: 0,
+      provenance: PERSISTENCE_HELD
+    });
+    expect(market.slope.crossChecks.fromResidual).toBe(market.slope.perCostShare);
+    const [A, B] = PROTOTYPES;
     const value = (p: Prototype) => p.costPerHome / (p.costPerHome - p.shortfallPerHome);
     expect(report.typicalCostOverValue).toBeCloseTo(
       0.25 * value(A) + 0.5 * value(B) + 0.25 * value(E),
@@ -578,11 +589,12 @@ describe('marketModel: shapes, tiers and counts', () => {
   it('emits market and slope keys in declaration order with the live tiers', () => {
     const { market, report } = marketModel(input());
     expect(report.mode).toBe('fit');
-    expect(Object.keys(market)).toEqual(['today', 'crossCheck', 'slope']);
+    expect(Object.keys(market)).toEqual(['today', 'crossCheck', 'persistence', 'slope']);
     expect(Object.keys(market.slope)).toEqual(['perCostShare', 'provenance', 'crossChecks']);
     expect(Object.keys(market.slope.crossChecks)).toEqual([
       'costCoefficient',
       'priceCoefficient',
+      'fromResidual',
       'provenance'
     ]);
     expect(market.today.provenance.tier).toBe(2);

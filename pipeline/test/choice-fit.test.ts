@@ -163,7 +163,8 @@ const feats = (): PanelYearRow['features'] => ({
   improvementShare: 0.3,
   rentControlLikely: 0,
   landUseClass: 0,
-  choiceMargin: NaN
+  choiceMargin: NaN,
+  valueOverCost: NaN
 });
 const panelRow = (mapblklot: string, optionRow: number, baseStories: number): PanelYearRow => ({
   mapblklot,

@@ -226,7 +226,12 @@ describe('calibrate', () => {
     expect(today.implied).toBe(20);
     expect(today.years).toEqual([2023, 2025]);
     expect(today.provenance.tier).toBe(4);
-    expect(Object.keys(a.calibration.market!)).toEqual(['today', 'crossCheck', 'slope']);
+    expect(Object.keys(a.calibration.market!)).toEqual([
+      'today',
+      'crossCheck',
+      'persistence',
+      'slope'
+    ]);
   });
 
   it('is deterministic: two calls give identical json, report, counts and tallies', () => {

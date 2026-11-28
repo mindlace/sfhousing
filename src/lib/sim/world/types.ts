@@ -4,12 +4,15 @@ import type { CarColumns } from './cars/columns';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
 import type { Statics } from './statics';
 
+/** The kinds a ledger event's `kind` takes; `lapse` is emitted by nothing yet. */
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
 /** F10: one event per programme of a project, in day order; `programme` is null on `in`. */
 export type LedgerEvent = {
   day: Day;
   pool: string;
   programme: string | null;
-  kind: 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
+  kind: LedgerEventKind;
   dollars: Dollars;
 };
 
@@ -312,4 +315,6 @@ export interface CarSystem {
 export interface WorldOptions {
   /** Default true. Tests that compare against a fixed expectation without the closing run with false. */
   poolClosing?: boolean;
+  /** False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it. */
+  expiry?: boolean;
 }
