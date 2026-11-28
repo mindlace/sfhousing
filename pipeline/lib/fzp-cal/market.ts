@@ -326,7 +326,7 @@ function priceStart(
   if (s.type !== null) {
     if (s.type === 'I' && s.stories === null) return 'stories';
     const o = { type: s.type, stories: s.stories ?? 0, homes: s.homes };
-    return { typed: true, p: optionPrototype(o, step) };
+    return { typed: true, p: optionPrototype(o, step, step) };
   }
   const b = binStart(s);
   return b === 'homes' || b === 'stories' ? b : { typed: false, id: b };

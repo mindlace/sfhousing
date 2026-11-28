@@ -356,6 +356,23 @@ describe('a price step where value exceeds cost plus land (building-choice Task 
   it('needs no public money: uncovered 0, nothing offered or paid, no throw', () => {
     // Type I at 18 stories on a step whose C and D cost half the Controller's: cost 443,577 a
     // home against value 638,064, so cost + land 508,577 is below the value.
+    const anchorsOf = (cost: (p: (typeof PROTOTYPES)[number]) => number): PriceStep['anchors'] =>
+      Object.fromEntries(
+        PROTOTYPES.map((p) => [
+          p.id,
+          {
+            stories: p.stories,
+            homes: p.homes,
+            costPerHome: cost(p),
+            valuePerHome: p.costPerHome - p.shortfallPerHome
+          }
+        ])
+      ) as PriceStep['anchors'];
+    const shipped: PriceStep = {
+      anchors: anchorsOf((p) => p.costPerHome),
+      aboveTopCostRatio: 1.21,
+      carrying: { rate: 0.085, drawn: 0.55 }
+    };
     const step: PriceStep = {
       anchors: Object.fromEntries(
         PROTOTYPES.map((p) => [
@@ -371,7 +388,7 @@ describe('a price step where value exceeds cost plus land (building-choice Task 
       aboveTopCostRatio: 1.21,
       carrying: { rate: 0.085, drawn: 0.55 }
     };
-    const p = optionPrototype({ type: 'I', stories: 18, homes: 200 }, step);
+    const p = optionPrototype({ type: 'I', stories: 18, homes: 200 }, step, shipped);
     expect(p.costPerHome + LAND_PER_HOME.value).toBeLessThan(p.costPerHome - p.shortfallPerHome);
     expect(uncoveredPerHome('market', p)).toBe(0);
     const items = [grant(0.5, 'goBond'), loan(0.3, 0, null, 'bank')];

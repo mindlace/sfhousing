@@ -76,19 +76,14 @@ export function carryPerHome(
 }
 
 type Made = Prototype & { id: PriceKey };
-const synthetic = new WeakMap<PriceStep, Map<number, Made>>();
-/** The same cache for a multiple taken against a dataset step other than the shipped constants. */
-const syntheticAgainst = new WeakMap<PriceStep, WeakMap<PriceStep, Map<number, Made>>>();
+/** Synthetic prototypes by dataset-date step, then by step, then by stories. */
+const synthetic = new WeakMap<PriceStep, WeakMap<PriceStep, Map<number, Made>>>();
 
-function cacheFor(p: PriceStep, datasetStep: PriceStep | undefined): Map<number, Made> {
-  let table = synthetic;
-  if (datasetStep) {
-    let own = syntheticAgainst.get(datasetStep);
-    if (!own) syntheticAgainst.set(datasetStep, (own = new WeakMap()));
-    table = own;
-  }
-  let byStories = table.get(p);
-  if (!byStories) table.set(p, (byStories = new Map()));
+function cacheFor(p: PriceStep, datasetStep: PriceStep): Map<number, Made> {
+  let own = synthetic.get(datasetStep);
+  if (!own) synthetic.set(datasetStep, (own = new WeakMap()));
+  let byStories = own.get(p);
+  if (!byStories) own.set(p, (byStories = new Map()));
   return byStories;
 }
 
@@ -103,25 +98,18 @@ function sameAsShipped(id: PrototypeId, p: PriceStep): boolean {
   );
 }
 
-/** `p` with each anchor's cost put back to the shipped one. */
-function shippedStep(p: PriceStep): PriceStep {
-  const anchors = { ...p.anchors };
-  for (const q of PROTOTYPES) anchors[q.id] = { ...anchors[q.id], costPerHome: q.costPerHome };
-  return { ...p, anchors };
-}
-
 /**
  * PROTOTYPES' own object for A to E; a frozen synthetic prototype keyed by stories for Type I.
  * `costMultiple` is the option's cost per home at `p` over its cost at `datasetStep`, the price
- * step in force on the dataset date; absent `datasetStep`, the shipped constants stand for it.
+ * step in force on the dataset date (`choice.prices[0].value`).
  */
 export function optionPrototype(
   o: Sized,
   p: PriceStep,
-  datasetStep?: PriceStep
+  datasetStep: PriceStep
 ): Prototype & { id: PriceKey } {
   const id = fixedAnchor(o, p);
-  const base = datasetStep ?? shippedStep(p);
+  const base = datasetStep;
   if (id && sameAsShipped(id, p) && costPerHome(o, p) === costPerHome(o, base))
     return PROTOTYPES.find((q) => q.id === id)! as Prototype & { id: PriceKey };
   const key = id ? p.anchors[id].stories * 1000 + (id === 'E' ? 1 : 0) : o.stories;
