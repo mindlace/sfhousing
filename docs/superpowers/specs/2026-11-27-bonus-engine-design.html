@@ -392,7 +392,8 @@ sizes?: RecordedSize[];
       <h3>The record check</h3>
       <ul>
         <li>The height-over-limit lines compare the simulation's starts with the targets on all records, by limit bucket: the mean within 0.10 and the share at 0.9 or more within two standard errors, checked where the records' count is at least 30.</li>
-        <li>A line per bucket compares the share of starts built over their limit, among starts on lots that could take the bonus, with the bucket's <code>overLimit</code> share.</li>
+        <li>Those lines count every start, ordinary and bonus alike, against every record, within its limit or over it. Reason: the records' share over the limit is the outcome the bonus draw has to reproduce, so the mix is part of what is checked.</li>
+        <li>A line per bucket compares the share of starts built over their limit, among starts on lots that could take the bonus, with the bucket's <code>overLimit</code> share. A lot could take the bonus when its bonus envelope is not null and the Local Program rule leaves it open in the start's frame, as <code>bonusArgOf</code> gives <code>open</code>: the same lots the take-up's records stand for (B1).</li>
         <li>A line per bucket compares the median of stories over limit among those starts with the bucket's <code>overLimit</code> ratio.</li>
         <li>Each of the two is checked where its target's count is at least 30, and is a report line below that.</li>
         <li>A start's limit, for these lines, is its lot's story limit, not its bonus envelope.</li>
