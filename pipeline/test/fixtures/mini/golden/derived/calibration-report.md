@@ -485,6 +485,9 @@ Mode: fixture (today's levels fixed at ln 0.5 and ln 0.45 from 10 and 9 observed
 
 crossCheck.logOdds = -1.28933, from the lagged index means: cost 115.267 (recent) against 101.747 (reference); price 89.5 (recent) against 85.8789 (reference). Gap to today.all: today.all − crossCheck.logOdds = 0.596183.
 
+The slope 1.77601, the fixture's (mean gain 0 over typical uncovered share 0.449607); correlation of valueOverCost with the slope's cost share over 2 priced private starts: r = not finite.
+Persistence 1, standard error 0, 0 year pairs: fixture: today's market held (the fixture's)
+
 ## 12. Publicly funded housing: routes, stages and baseline funding
 
 - affordableRoutes: discretionary 0.5, streamlined 0.166667, permitOnly 0.333333; tier 4; n 0; fallback (the pathway mix of all new projects)
