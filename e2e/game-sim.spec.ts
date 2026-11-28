@@ -10,8 +10,15 @@ import {
   type Page,
   type TestInfo
 } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import type { SfhFzpDebug } from '../src/lib/fzp/debug';
-import { seedRuns, waitSim } from './helpers/play';
+import { EARLIEST } from '../src/lib/sim-page/funding-sources';
+import { fundingPresets, presetStartMonth } from '../src/lib/sim-page/funding-presets';
+import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
+import { monthFirstDay } from '../src/lib/sim/world/months';
+import { parseCalibration } from '../src/lib/timelapse/model';
+import { spanEdgeText } from '../src/lib/timeline/rows';
+import { policyRowNamed, seedRuns, waitSim } from './helpers/play';
 import { addPolicy, openKind } from './helpers/run';
 import { gotoHydrated, openHeaderMenu, openPublish, type Win } from './helpers/sharing';
 
@@ -28,6 +35,50 @@ test('the tool offers no Public money before round 1', async ({ page }) => {
   const money = page.getByTestId('tl-kind-money');
   await expect(money).toBeAttached();
   await expect(money.locator('button.plus')).toHaveCount(0);
+});
+
+// ---- a round's money policy --------------------------------------------------------------------
+
+/** fixture-0's calibration, as the page parses it. */
+const FIXTURE_CAL = parseCalibration(
+  JSON.parse(
+    readFileSync(
+      new URL('./fixtures/data/fixture-0/scenarios/fzp/calibration.json', import.meta.url),
+      'utf8'
+    )
+  ) as unknown
+);
+
+test("a round's money policy starts in its month on the timeline", async ({ page }) => {
+  // Round 1 offers the housing bond, whose earliest start is eleven months after the next
+  // election at least six months off (EARLIEST): on fixture-0's date, model month 28.
+  expect(EARLIEST['housing-bond']).toBeDefined();
+  const preset = fundingPresets(FIXTURE_CAL).find((p) => p.id === 'housing-bond')!;
+  const month = presetStartMonth(preset, FIXTURE_CAL.asOf, WINDOW_MONTHS);
+  expect(month).toBeGreaterThan(1);
+  const from = spanEdgeText(
+    { from: monthFirstDay(FIXTURE_CAL.asOf, month), to: null, what: {} } as Parameters<
+      typeof spanEdgeText
+    >[0],
+    FIXTURE_CAL.asOf
+  ).from;
+  expect(from).toBe('9 Jan 2029');
+
+  await seedRuns(page);
+  await gotoHydrated(page, '/');
+  await waitSim(page);
+  await openKind(page, 'Public money');
+  const bar = policyRowNamed(page, 'Housing bond').getByRole('button', {
+    name: new RegExp(`, Housing bond, ${from} to no end`)
+  });
+  await expect(bar).toHaveCount(1);
+  await expect(bar).toBeVisible();
+  // The document agrees: its one span starts on that month's first day.
+  const spans = await page.evaluate(
+    () =>
+      (window as FzpWin).__sfhFzp!.policy.kinds.money.find((p) => p.label === 'Housing bond')?.spans
+  );
+  expect(spans?.map((s) => s.from)).toEqual([monthFirstDay(FIXTURE_CAL.asOf, month)]);
 });
 
 // ---- the published view -------------------------------------------------------------------------
