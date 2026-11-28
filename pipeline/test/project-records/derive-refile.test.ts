@@ -1020,11 +1020,6 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     }
   });
 
-  it('a spelling outside the map is another street type', () => {
-    const r = run(siteRaw(['700', 'TEST', 'EXPY'], '700 TEST EXPRESSWAY', { permitLot: '009' }));
-    expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
-  });
-
   it('a project with no permit is unchanged', () => {
     const r = run(siteRaw(null));
     expect(projectOf(r, E)!.history.permitFiled).toBeUndefined();

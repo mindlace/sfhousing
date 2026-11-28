@@ -1035,9 +1035,10 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
       .map((a) => a.proj.id);
     return { fired: sample.length, of: sourced.length, sample };
   },
-  // Refile-links spec, In flight: of the histories whose Planning record and new-construction
-  // permits both give an address; the ones with a permit at another address (they carry the id);
-  // their ids.
+  // Refile-links spec, In flight: of the histories whose Planning record gives an address and a
+  // block-lot and one of whose new-construction permits gives an address; the ones with a permit
+  // on another site, at another address by the site key and on another block-lot (they carry the
+  // id); their ids.
   [PR.unitsSitePart]: ({ withHistory }) => {
     const compared = withHistory.filter((a) => permitSite(a.proj) !== 'none');
     const sample = compared.filter((a) => a.quality.has(PR.unitsSitePart)).map((a) => a.proj.id);
