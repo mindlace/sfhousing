@@ -512,6 +512,28 @@ describe('re-file links in flight', () => {
     expect(projectOf(r, L)!.sizes).toEqual([refiled(10, '2021-05-01', EARLIER)]);
   });
 
+  it("a refiled entry's until is the next filing's first recorded day", () => {
+    const raw = rawOf({
+      edit: (x) => {
+        // A child record of no filing type: a recorded day of the later, before any of its stages.
+        x['datasf-planning-records'].push({
+          record_id: '2020-000102SHD',
+          record_type: 'SHD',
+          record_status: 'Closed',
+          block: '3512',
+          lot: '008',
+          parent_id: LATER,
+          open_date: ts('2020-01-01')
+        });
+      }
+    });
+    // Precondition: the later's first stage day is its own filing.
+    expect(historyOf(run(raw), L)!.entered.filed).toBe(day('2021-05-01'));
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(r.counts['refiles.tied']).toBe(1);
+    expect(projectOf(r, L)!.sizes).toEqual([refiled(13, '2020-01-01', EARLIER)]);
+  });
+
   it('sizes survive serialization', () => {
     const raw = rawOf();
     const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
@@ -716,8 +738,9 @@ describe('several Planning records in a tied history', () => {
     const h = historyOf(r, L)!;
     expect(h.unitsAt.filed).toBe(13);
     expect(h.quality).not.toContain('pr.units.filed-earliest');
+    // The later was first recorded on its satellite's opening day, before its own filing.
     expect(projectOf(r, L)!.sizes).toEqual([
-      refiled(13, '2021-05-01', EARLIER),
+      refiled(13, '2020-06-01', EARLIER),
       {
         units: 17,
         stories: null,

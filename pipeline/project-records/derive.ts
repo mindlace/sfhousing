@@ -651,16 +651,16 @@ function presentFiledRecord(a: Assessed): string | null {
 
 /**
  * A T3 project's earlier sizes (refile-links spec, In flight): a `refiled` entry per filing it
- * replaced, until the next filing's first day, and a `resized` entry when its present filing's
- * units at filing differ from its units at permit filing, until the permit's filing day. A
- * multi-phase project, or one whose units at filing a carry rule gave (its history's or, for a
- * tied project, its present filing's own), gets no `resized` entry: those units are a whole
- * site's or a later record's, not a change of this project's size.
+ * replaced, until the next filing's first recorded day (`firstRecordedDay`), and a `resized`
+ * entry when its present filing's units at filing differ from its units at permit filing, until
+ * the permit's filing day. A multi-phase project, or one whose units at filing a carry rule gave
+ * (its history's or, for a tied project, its present filing's own), gets no `resized` entry: those
+ * units are a whole site's or a later record's, not a change of this project's size.
  */
 function sizesOf(a: Assessed): RecordedSize[] | undefined {
   const filings = [...a.tiedFrom, a];
   const replaced = a.tiedFrom.flatMap((t, i) => {
-    const until = filings[i + 1].firstEntered;
+    const until = firstRecordedDay(filings[i + 1].proj);
     const recordId = filedRecord(t);
     if (recordId === null || until === null) return [];
     return [{ units: filedUnits(t) ?? null, stories: t.stories.stories, until, recordId }];
