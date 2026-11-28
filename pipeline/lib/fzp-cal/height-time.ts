@@ -227,16 +227,21 @@ export function fitHeightTime(
       last.upTo = HEIGHT_BANDS[b];
       last.bands.push(...members);
       if (own) merged.push(`${HEIGHT_BANDS[b]} into the band below`);
-      // A group that loses its median by the merge joins the group below in turn; all bands
-      // together are the pooled spells, whose medians exist whenever a group does.
-      while (groups.length > 1 && !hasMedian(groups[groups.length - 1].bands)) {
+      // A group that loses its median by the merge merges again by the same rule: into the group
+      // below, the first into the band above (it rejoins the carry). All bands together are the
+      // pooled spells, whose medians exist whenever bands are fitted at all.
+      while (groups.length > 0 && !hasMedian(groups[groups.length - 1].bands)) {
         const top = groups.pop()!;
-        const below = groups[groups.length - 1];
-        merged.push(
-          `${HEIGHT_BANDS[top.bands[0] - 1] + 1} to ${top.upTo} into the band below (no median after merging)`
-        );
-        below.upTo = top.upTo;
-        below.bands.push(...top.bands);
+        const low = top.bands[0] === 0 ? 1 : HEIGHT_BANDS[top.bands[0] - 1] + 1;
+        if (groups.length > 0) {
+          const below = groups[groups.length - 1];
+          merged.push(`${low} to ${top.upTo} into the band below (no median after merging)`);
+          below.upTo = top.upTo;
+          below.bands.push(...top.bands);
+        } else {
+          merged.push(`${low} to ${top.upTo} into the band above (no median after merging)`);
+          carry = top.bands;
+        }
       }
     } else {
       carry = members;
@@ -310,14 +315,18 @@ export function fitHeightTime(
     return { model, filedToIssued: filedRow(999, allBands) };
   }
 
+  // Every shipped group has a median in both stages (the merge above); fail loudly if not.
+  const fitted = (xs: TimedSpell[]): number => {
+    const m = survivalMedian(xs);
+    if (m === null) throw new Error('height band without a median');
+    return m;
+  };
   // A pooled median of 0 days (every interval recorded on one day) scales nothing: multiplier 1.
   const ratio = (xs: TimedSpell[], pooled: number) =>
-    pooled > 0 ? round((survivalMedian(xs) as number) / pooled, 6) : 1;
+    pooled > 0 ? round(fitted(xs) / pooled, 6) : 1;
   const permitIssued = groups.map((g) => ratio(of(issued, g.bands), pooledIssued));
   const construction = groups.map((g) => ratio(of(built, g.bands), pooledBuilt));
-  const constructionMonths = groups.map((g) =>
-    round((survivalMedian(of(built, g.bands)) as number) / MONTH_DAYS, 4)
-  );
+  const constructionMonths = groups.map((g) => round(fitted(of(built, g.bands)) / MONTH_DAYS, 4));
   const filedToIssued = groups.flatMap((g) => filedRow(g.upTo, g.bands));
   const mergedText =
     merged.length > 0 ? `thin bands merged (${merged.join('; ')})` : 'no thin bands';

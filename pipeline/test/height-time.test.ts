@@ -217,6 +217,39 @@ describe('fitHeightTime', () => {
     );
   });
 
+  it('merges a first group that loses its median by a merge into the band above', () => {
+    // ≤ 4: twenty done at 300; 5 to 7: three done at 400 and thirty censored at 1000; 8 to 12:
+    // twenty done at 300; 21+: ten done at 600. 5 to 7 joins ≤ 4, which then never reaches 0.5
+    // and, as the first group, joins 8 to 12 above it.
+    const low = band('l', 20, 3, [300, 90, 300]);
+    const mid = band('m', 33, 6, [400, 180, 400]);
+    const midSpells = mid.ss.map((s) =>
+      s.stage === 'construction' && Number(s.projectId.slice(1)) >= 3
+        ? { ...s, x: 1000, outcome: 'censored' as const }
+        : s
+    );
+    const upper = band('u', 20, 10, [400, 90, 300]);
+    const high = band('h', 10, 30, [500, 270, 600]);
+    const f = fitHeightTime(
+      [...low.ss, ...midSpells, ...upper.ss, ...high.ss],
+      [...low.hs, ...mid.hs, ...upper.hs, ...high.hs],
+      CAL,
+      WINDOW,
+      ASOF
+    );
+    expect(f.model.upTo).toEqual([20, 999]);
+    const value = f.model.steps[0].value;
+    // pooled construction: 40 at 300, 3 at 400, 10 at 600, 30 open at 1000 -> 400
+    expect(value.construction).toEqual([0.75, 1.5]);
+    const months = [300, 600].map((x) => Math.round((x / MONTH_DAYS) * 1e4) / 1e4);
+    expect(value.constructionMonths).toEqual(months);
+    expect(value.permitIssued.every((x) => x > 0)).toBe(true);
+    const method = f.model.provenance.method;
+    expect(method).toContain('7 into the band below');
+    expect(method).toContain('1 to 7 into the band above (no median after merging)');
+    expect(heightTimeDiagnostics(f.model)!.merged.map((x) => x.upTo)).toEqual([20, 999, 20, 999]);
+  });
+
   const twentyForty = () => {
     // one band: six construction spells done at 20 months, six at 40, eight censored at 30
     const m = (months: number) => months * MONTH_DAYS;
