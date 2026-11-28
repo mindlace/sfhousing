@@ -973,6 +973,7 @@ editable: boolean
         <li>Each is read, with both records' address, status, units and description, and given a label, a confidence and a one-sentence reason, by the label definitions of the <code>refile-links</code> spec.</li>
         <li>The reviews are added to <code>pipeline/enrichment/refiles.json</code> and the dataset is built with them.</li>
         <li>The low-confidence reviews are listed in this unit's report for the owner.</li>
+        <li>The live build's shares of the three re-file quality rules are written into this unit's report. A share that fails its bound is reported with the <code>refile-links</code> rule and its figures, for a ruling; this unit does not change a rule's bound.</li>
         <li>The build report's <code>resized</code> entries are read, a sample of them against their records; an entry that is one phase's permit set beside a whole site's Planning count is reported with the <code>refile-links</code> rule that wrote it, for a ruling.</li>
       </ul>
     </section>
