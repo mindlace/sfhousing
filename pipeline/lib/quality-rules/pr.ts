@@ -462,7 +462,7 @@ export const PR_RULES: readonly QualityRule[] = [
     label:
       "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size",
     denominator:
-      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address',
+      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot',
     warnShare: 0.01,
     failShare: 0.1,
     unitsWeighted: false
