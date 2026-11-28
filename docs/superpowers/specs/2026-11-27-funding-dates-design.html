@@ -216,7 +216,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>For a source that ends, the unit checks the cite its bound carries in the funding data against the law and uses it when the law agrees.</li>
         <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
         <li>Where the law gives a different basis, date or remaining total from the bound in <code>pipeline/enrichment/funding.json</code>, the unit rewrites that source's <code>bound</code> to what the law says: its kind, its date or dollars, its method, its tier and the law's cite. The entry's <code>ends</code> carries the same cite.</li>
-        <li>The law of a source is the law in force on the dataset date, which includes every measure the voters approved at an election held before that date, by the Department of Elections' result (certified, or the final count with its tier saying it was not yet certified). So the Housing Trust Fund's bound is its end as extended by Proposition C of November 2026, from the measure's text.</li>
+        <li>The law of a source is the law in force on the dataset date, which includes every measure the voters approved at an election held before that date, by the Department of Elections' latest published result on that date. A certified result is tier 1. A result not yet certified counts once every precinct has reported, at tier 2, and the method of each bound that cites it says the count is preliminary and names the day certification is due. So the Housing Trust Fund's bound is its end as extended by Proposition C of November 2026, from the measure's text.</li>
         <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects, and the Proposition C source of <a href="#sec-design-prop-c">the section below</a>. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
         <li>The report lists each corrected bound, before and after, with its cite.</li>
         <li><code>fundingDatesProblems</code> returns a sentence for a source of the live funding data with no entry, and for an entry whose <code>ends.basis</code> disagrees with the kind of bound the funding data gives that source.</li>
@@ -283,7 +283,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
 
     <section id="sec-design-report">
       <h3>The report</h3>
-      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, each bound it corrected with the bound before and after and the cite, each disagreement still open as a warning line, and the first two years of inflows by month.</p>
+      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, each bound it corrected with the bound before and after and the cite, each disagreement still open as a warning line, and the first two years of inflows by month. It has one line on Proposition C: "Proposition C (2026): in current law (certified; &lt;cite label&gt;, &lt;page&gt;)", or, for a result not yet certified, "(latest count, not yet certified; &lt;cite label&gt;, &lt;page&gt;)".</p>
     </section>
   </section>
 
