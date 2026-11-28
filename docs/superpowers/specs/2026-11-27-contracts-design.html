@@ -1006,7 +1006,7 @@ export function outlooksProblems(out: CalOutput): string[]; // outlooks.ts
 export function bonusProblems(out: CalOutput): string[]; // bonus.ts
 export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates.ts</code></pre>
       <ul>
-        <li>A report hook returns markdown lines. <code>report.ts</code> appends them to the section of the fit it names, or as a new section after the last for a new fit.</li>
+        <li>A report hook returns markdown lines and no heading. <code>report.ts</code> appends them to the section of the fit it names, or as a new section after the last for a new fit, and writes every section's heading: <code>costPartsReport</code> fills a section "Cost parts" and <code>outlooksReport</code> one "Outlooks".</li>
         <li>A problems hook returns one sentence per broken rule. <code>invariants.ts</code> fails the build when any hook returns a sentence.</li>
         <li>Every hook returns an empty list here.</li>
         <li><code>CalOutput</code> carries each new fit's result, so a hook reads what its fit wrote.</li>
