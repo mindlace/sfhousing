@@ -235,7 +235,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <h3>The residual and its persistence</h3>
       <ul>
         <li><code>today</code> is computed by its present rule, against the shipped fit: the last three panel years' observed starts over the starts the model implies, with each of those years' features at its own lagged prices.</li>
-        <li>The yearly residual of year <em>y</em>, 2007 to 2025, is the log of observed over implied starts of that year. A year with no observed start is left out.</li>
+        <li>The yearly residual of year <em>y</em>, 2007 to 2025, is the log of observed over implied starts of that year, the implied starts being the shipped fit's prediction for each of the year's cells at that cell's own basis, as the back-cast by year sums them. The years whose starts are counted from permits carry their fitted basis offset in their implied starts, so the offset is not read as market. A year with no observed start is left out.</li>
         <li><code>persistence.yearly</code> is the least-squares slope through the origin of each year's residual on the year before's: the sum of the products over the sum of the squared earlier residuals, held to 0 to 1.</li>
         <li><code>standardError</code> is that slope's, and <code>years</code> the number of year pairs.</li>
         <li>With fewer than five year pairs, or every earlier residual 0, the persistence is 1 at tier 4, labelled "held: too few years (invented)". A held persistence is not estimated, so its <code>standardError</code> is 0, and <code>years</code> is the number of year pairs found. The fixture's held persistence is written the same way.</li>
