@@ -51,7 +51,8 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
 /**
  * sha256 of calibrate()'s json and reportMd on each input: taken before the seam landed, then
  * re-taken when valueOverCost replaced choiceMargin as the fitted term (the fixture's json is
- * unchanged; its report, and the live json and report, name and fit the new term).
+ * unchanged; its report, and the live json and report, name and fit the new term), then the live
+ * pair re-taken when unsupported falls were pooled (the 13-event live input pools 8 falls).
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
@@ -59,8 +60,8 @@ const WAS: Record<string, { json: string; report: string }> = {
     report: '5049afa4be8e61684aa950e4d6a8b1cf41519f0ab84fa3ed19c6b887b8b9910f'
   },
   LIVE_DIGEST: {
-    json: 'a25e57ac20f341c72e3c343be2d37e47d26ca9886e8d7b13bbf351cae53f5e7a',
-    report: 'e6a6bc93aa01e8684cd214062d8e79d73dbdcf91fcdd9b179505f351d378eaaa'
+    json: '71aa91bd455b49345c350ba888f1c4b6caad2fb17fa290fe86bf342670c47ba0',
+    report: '6358e16a743d2c007abe4f4e7343449155419d20d8b842b79123809acb2cc60f'
   }
 };
 
