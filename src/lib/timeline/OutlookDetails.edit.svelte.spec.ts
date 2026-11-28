@@ -119,6 +119,61 @@ describe('OutlookDetails editing', () => {
     expect(add.element().hasAttribute('disabled')).toBe(true);
   });
 
+  it('keeps the shown percent when What changes, or resets it', async () => {
+    const from = dayFromUtc(2028, 1, 28);
+    await open({ kind: 'custom', changes: [{ what: 'materials', from, to: 3 }] });
+    const what = page.getByLabelText('What');
+    await what.selectOptions('residual');
+    expect(store.world).toEqual({ kind: 'custom', changes: [{ what: 'residual', from, to: 2 }] });
+    await expect.element(page.getByLabelText('Percent')).toHaveValue(200);
+    await what.selectOptions('materials');
+    expect(store.world).toEqual({ kind: 'custom', changes: [{ what: 'materials', from, to: 3 }] });
+    await page.getByLabelText('Percent').fill('-75');
+    await what.selectOptions('residual');
+    expect(store.world).toEqual({ kind: 'custom', changes: [{ what: 'residual', from, to: 1 }] });
+    await page.getByLabelText('Percent').fill('50');
+    await what.selectOptions('materials');
+    expect(store.world).toEqual({
+      kind: 'custom',
+      changes: [{ what: 'materials', from, to: 1.5 }]
+    });
+    expect(page.getByText(/world\./).elements()).toHaveLength(0);
+  });
+
+  it('keeps focus and one undo step with the change when a month edit re-sorts', async () => {
+    const a: WorldSetting = {
+      kind: 'custom',
+      changes: [
+        { what: 'materials', from: dayFromUtc(2028, 1, 28), to: 0.94 },
+        { what: 'labour', from: dayFromUtc(2029, 2, 28), to: 1.1 }
+      ]
+    };
+    await open(a);
+    const month = page.getByLabelText('Month').first();
+    const el = month.element() as HTMLInputElement;
+    await month.fill('2030-03');
+    await page.elementLocator(el).fill('2030-04');
+    expect(el.isConnected).toBe(true);
+    expect(el.value).toBe('2030-04');
+    expect(store.world?.kind === 'custom' && store.world.changes.map((c) => c.what)).toEqual([
+      'labour',
+      'materials'
+    ]);
+    expect(page.getByLabelText('Month').nth(0).element()).not.toBe(el);
+    store.undo();
+    expect(store.world).toEqual(a);
+  });
+
+  it('never shows parser text', async () => {
+    await open({
+      kind: 'custom',
+      changes: [{ what: 'materials', from: dayFromUtc(2028, 1, 28), to: 0.94 }]
+    });
+    await page.getByLabelText('Percent').fill('301');
+    await expect.element(page.getByText('Enter -75 to 300')).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/world\.|changes\[/);
+  });
+
   it('has controls of at least 24 px and passes axe in light and dark', async () => {
     await open({
       kind: 'custom',

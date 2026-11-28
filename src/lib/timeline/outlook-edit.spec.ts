@@ -79,6 +79,9 @@ describe('outlook editing', () => {
       world: { kind: 'custom', changes: [earlier, later] }
     });
     expect(customWorld([earlier, earlier]).ok).toBe(false);
+    const bad = customWorld([{ ...earlier, to: 9 }]);
+    expect(bad.ok).toBe(false);
+    expect(bad.ok === false && bad.message).not.toMatch(/world|changes\[/);
   });
 
   it('adds a row until the limits', () => {

@@ -289,7 +289,10 @@ export function customWorld(
   try {
     return { ok: true, world: parseWorldSetting({ kind: 'custom', changes: sorted }, 'world') };
   } catch (e) {
-    if (e instanceof PolicyFormatError) return { ok: false, message: e.message };
+    if (e instanceof PolicyFormatError) {
+      const field = /\.(what|from|to)$/.exec(e.path)?.[1];
+      return { ok: false, message: field === 'from' ? ERR_MONTH : 'Check this change' };
+    }
     throw e;
   }
 }

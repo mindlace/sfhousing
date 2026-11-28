@@ -13,7 +13,6 @@
     CUSTOM_ID,
     CUSTOM_NOT_SOURCED,
     ERR_MONTH,
-    ERR_TWICE,
     addCustomRow,
     chooseOutlook,
     customWorld,
@@ -60,42 +59,71 @@
     drafts = next;
   }
 
+  /** Each row's identity, in the order of `changes`; it stays with a change when a month edit re-sorts. */
+  let ids = $state<number[]>([]);
+  let nextId = 0;
+  const rowIds = $derived(ids.length === changes.length ? ids : changes.map((_, i) => -1 - i));
+
+  function rangeText(what: string): string {
+    const w = whats.find((x) => x.what === what);
+    return `Enter ${w?.min ?? -75} to ${w?.max ?? 300}`;
+  }
+
+  /** Stores the rows (each with its id) sorted by month; the ids follow their changes. */
+  function commit(
+    rows: { id: number; c: CustomChange }[],
+    key: string | null,
+    text: string,
+    failure?: string
+  ): void {
+    const sorted = rows
+      .map((r, i) => ({ r, i }))
+      .sort((x, y) => x.r.c.from - y.r.c.from || x.i - y.i)
+      .map(({ r }) => r);
+    const res = customWorld(sorted.map((r) => r.c));
+    if (!res.ok) {
+      if (key) setDraft(key, text, failure ?? res.message);
+      return;
+    }
+    if (key) setDraft(key, text, null);
+    ids = sorted.map((r) => r.id);
+    onworld(res.world, 'Outlook edited', key ? `outlook-${key}` : undefined);
+  }
+
   function edit(row: number, field: 'what' | 'month' | 'percent', text: string): void {
-    const key = `${row}-${field}`;
+    const id = rowIds[row];
+    const key = `${id}-${field}`;
     const c = changes[row];
     let next: CustomChange;
     if (field === 'what') {
-      const w = whats.find((x) => x.what === text);
-      const keep = w && multipleOf(text, String(percentOf(c.what, c.to))) !== null;
-      next = { ...c, what: text, to: keep ? c.to : 1 };
+      // The shown percent keeps its meaning for the new what when it is in that what's range.
+      const to = multipleOf(text, String(percentOf(c.what, c.to)));
+      next = { ...c, what: text, to: to ?? 1 };
     } else if (field === 'month') {
       const from = fromOfMonth(asOf, text);
       if (from === null) return setDraft(key, text, ERR_MONTH);
       next = { ...c, from };
     } else {
       const to = multipleOf(c.what, text);
-      if (to === null) {
-        const w = whats.find((x) => x.what === c.what);
-        return setDraft(key, text, `Enter ${w?.min ?? -75} to ${w?.max ?? 300}`);
-      }
+      if (to === null) return setDraft(key, text, rangeText(c.what));
       next = { ...c, to };
     }
-    const res = customWorld(changes.map((x, i) => (i === row ? next : x)));
-    if (!res.ok) return setDraft(key, text, res.message === ERR_TWICE ? ERR_TWICE : res.message);
-    setDraft(key, text, null);
-    onworld(res.world, 'Outlook edited', `outlook-${row}-${field}`);
+    const rows = changes.map((x, i) => ({ id: rowIds[i], c: i === row ? next : x }));
+    commit(rows, key, text, field === 'percent' ? rangeText(c.what) : undefined);
   }
 
   function add(): void {
     const next = addCustomRow(calibration, asOf, changes);
     if (next === null) return;
-    const res = customWorld(next);
-    if (res.ok) onworld(res.world, 'Outlook edited');
+    const rows = next.map((c, i) => ({ id: i < changes.length ? rowIds[i] : nextId++, c }));
+    commit(rows, null, '');
   }
 
   function remove(row: number): void {
     drafts = {};
-    const res = customWorld(changes.filter((_, i) => i !== row));
+    const rows = changes.map((c, i) => ({ id: rowIds[i], c })).filter((_, i) => i !== row);
+    ids = rows.map((r) => r.id);
+    const res = customWorld(rows.map((r) => r.c));
     if (res.ok) onworld(res.world, 'Outlook edited');
   }
 
@@ -134,21 +162,22 @@
   {/if}
   {#if view.editable && view.id === CUSTOM_ID}
     <ul class="flex flex-col gap-3">
-      {#each changes as c, row (row)}
-        {@const text = (field: string, stored: string) => drafts[`${row}-${field}`]?.text ?? stored}
+      {#each changes as c, row (rowIds[row])}
+        {@const id = rowIds[row]}
+        {@const text = (field: string, stored: string) => drafts[`${id}-${field}`]?.text ?? stored}
         <li class="flex flex-col gap-1">
           <div class="flex flex-wrap items-end gap-2">
             {#each [{ f: 'what', l: 'What' }, { f: 'month', l: 'Month' }, { f: 'percent', l: 'Percent' }] as fld (fld.f)}
-              {@const err = drafts[`${row}-${fld.f}`]?.error}
+              {@const err = drafts[`${id}-${fld.f}`]?.error}
               <div class="flex flex-col">
-                <label for="{uid}-{row}-{fld.f}" class={muted}>{fld.l}</label>
+                <label for="{uid}-{id}-{fld.f}" class={muted}>{fld.l}</label>
                 {#if fld.f === 'what'}
                   <select
-                    id="{uid}-{row}-what"
+                    id="{uid}-{id}-what"
                     class={control}
                     value={c.what}
                     aria-invalid={err ? 'true' : undefined}
-                    aria-describedby={err ? `${uid}-${row}-what-err` : undefined}
+                    aria-describedby={err ? `${uid}-${id}-what-err` : undefined}
                     onchange={(e) => edit(row, 'what', e.currentTarget.value)}
                   >
                     {#each whats as w (w.what)}
@@ -157,25 +186,25 @@
                   </select>
                 {:else if fld.f === 'month'}
                   <input
-                    id="{uid}-{row}-month"
+                    id="{uid}-{id}-month"
                     type="month"
                     class={control}
                     min={minMonth}
                     max={maxMonth}
                     value={text('month', monthValueOf(c.from))}
                     aria-invalid={err ? 'true' : undefined}
-                    aria-describedby={err ? `${uid}-${row}-month-err` : undefined}
+                    aria-describedby={err ? `${uid}-${id}-month-err` : undefined}
                     oninput={(e) => edit(row, 'month', e.currentTarget.value)}
                   />
                 {:else}
                   <input
-                    id="{uid}-{row}-percent"
+                    id="{uid}-{id}-percent"
                     type="number"
                     step="1"
                     class="{control} w-20"
                     value={text('percent', String(percentOf(c.what, c.to)))}
                     aria-invalid={err ? 'true' : undefined}
-                    aria-describedby={err ? `${uid}-${row}-percent-err` : undefined}
+                    aria-describedby={err ? `${uid}-${id}-percent-err` : undefined}
                     oninput={(e) => edit(row, 'percent', e.currentTarget.value)}
                   />
                 {/if}
@@ -184,9 +213,9 @@
             <button type="button" class={btn} onclick={() => remove(row)}>Remove</button>
           </div>
           {#each ['what', 'month', 'percent'] as f (f)}
-            {@const err = drafts[`${row}-${f}`]?.error}
+            {@const err = drafts[`${id}-${f}`]?.error}
             {#if err}
-              <p id="{uid}-{row}-{f}-err" class={errCls}>{err}</p>
+              <p id="{uid}-{id}-{f}-err" class={errCls}>{err}</p>
             {/if}
           {/each}
         </li>
