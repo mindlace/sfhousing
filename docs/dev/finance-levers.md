@@ -51,8 +51,10 @@ The test that pins it is `'scale 0 then 1 on a pool: one off span, no arrival in
 
 - **Added pools are dropped when short.** The award rule tells a baseline pool from an added one by
   its `u-` id: an added pool of any kind, like every City-tier pool, is left out of a set when
-  short, while a short baseline federal or state pool keeps an affordable application waiting and
-  a short baseline bank pool waits when it holds a grant of the set (`poolRuleOf`). An added grant
+  short, as is a state stream's pool, while a short baseline federal pool keeps an affordable
+  application waiting and a short baseline bank pool waits when it holds a grant of the set
+  (`poolRuleOf`). An added state grant is a state award like a stream's: an application takes at
+  most one, trying the dataset's streams first, then a policy's added state grants. An added grant
   on a City-tier pool joins the City tier and share-fills the gap left with the baseline's City
   grants, never above `CITY_GAP_CEILING` a home, and the City tier never pays the part of a
   baseline required grant the set lacks ([finance-engine.md](finance-engine.md), "The award rule").
@@ -60,8 +62,11 @@ The test that pins it is `'scale 0 then 1 on a pool: one off span, no arrival in
   baseline pool with `lapse: 'yearly'` loses its unspent money on the dataset's own yearly arrival
   days, unscaled and whatever `baselineScale` or an off span does to its inflows
   ([finance-engine.md](finance-engine.md), "The federal lapse").
-- **Expiry** applies to every waiting application, whatever money it waits for: after
-  `WAIT_EXPIRY_MONTHS` (24) months it leaves the line and its spell starts again.
+- **No expiry.** A waiting application keeps its place for as long as it waits, whatever money it
+  waits for ([finance-engine.md](finance-engine.md), Waiting).
+- **The state group.** A `baselineScale` entry whose `pool` is `state` applies to every state
+  stream's pool, and so does the off span a scale of 0 makes, so a policy or a game that holds a retired preset (`state-double`,
+  `state-off`) runs as it reads. Nothing on the page writes such an entry.
 - **Dates.** The baseline's inflows arrive on the dated arrivals of `funding-dates.json`, with an
   opening on the dataset date where a source has one ([funding-dates.md](funding-dates.md));
   `baselineScale` scales those arrivals as they fall.

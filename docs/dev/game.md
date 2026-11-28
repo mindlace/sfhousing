@@ -5,25 +5,26 @@
 The game is one map. Paint rooms for homes until the goal is met; after Start the page is the
 simulation tool for the rest of the game: the map with the opening's camera and buildings, the
 timeline, Play and Pause, held to the policies the rounds offer so far. Twelve real policies come
-three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. The saved state is
+three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 4 offers No
+discretionary review, Public bank and the Second state housing bond (`state-bond-next`). The saved state is
 version 3: the round, the month to beat, the policies the player can edit and the wins. The rules
 and saved games live in `src/lib/game/`:
 
-| File                                 | Holds                                                                                      |
-| ------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `state.ts`                           | `GameState`, `Win`, `NEW_GAME`                                                             |
-| `upgrade.ts`                         | `upgradeV2`, `V2_LADDER_YEARS`, `V2_KEYS`: a version 2 game read as version 3              |
-| `save-shape.ts`                      | `GameSave`, `SaveEntry`, `parseGameSave`, `parseGameState`                                 |
-| `rounds.ts`                          | `judge`, `Verdict`, `monthsBetween`, `spanText`, `fitState`, `takeWin`                     |
-| `offer.ts`                           | `addEntry`, `offerThrough`, `keyedById`, `catalogueDoc`, `onKeys`                          |
-| `round-panel.ts`                     | `roundPanel` (the round panel's text), `giftItems` (the explainers' text)                  |
-| `limits.ts`                          | `Limits`, `limitsOf`, `within`, `runnable`, `isGiven`, `isFixed`, `whatFixed`, `canRemove` |
-| `words.ts`                           | The store's and the sync's words                                                           |
-| `catalogue/rounds.ts`                | The twelve policies (`CATALOGUE`, `POLICY_KEYS`, `ROUNDS`, `keyOf`, `keyOfId`, `keyIds`)   |
-| `ui/`                                | The screens and header parts                                                               |
-| `store.svelte.ts`, `saves.ts`        | The store, `MAX_SAVES`, storage keys                                                       |
-| `save-sync.svelte.ts`, `save-api.ts` | The browser's sync with an account                                                         |
-| `e2e.ts`                             | The e2e seam's readers                                                                     |
+| File                                 | Holds                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `state.ts`                           | `GameState`, `Win`, `NEW_GAME`                                                                               |
+| `upgrade.ts`                         | `upgradeV2`, `V2_LADDER_YEARS`, `V2_KEYS`: a version 2 game read as version 3                                |
+| `save-shape.ts`                      | `GameSave`, `SaveEntry`, `parseGameSave`, `parseGameState`                                                   |
+| `rounds.ts`                          | `judge`, `Verdict`, `monthsBetween`, `spanText`, `fitState`, `takeWin`                                       |
+| `offer.ts`                           | `addEntry`, `offerThrough`, `keyedById`, `catalogueDoc`, `onKeys`                                            |
+| `round-panel.ts`                     | `roundPanel` (the round panel's text), `giftItems` (the explainers' text)                                    |
+| `limits.ts`                          | `Limits`, `limitsOf`, `within`, `runnable`, `isGiven`, `isFixed`, `whatFixed`, `canRemove`                   |
+| `words.ts`                           | The store's and the sync's words                                                                             |
+| `catalogue/rounds.ts`                | The twelve policies (`CATALOGUE`, `POLICY_KEYS`, `ROUNDS`, `keyOf`, `keyOfId`, `keyIds`); `RETIRED`, `KNOWN` |
+| `ui/`                                | The screens and header parts                                                                                 |
+| `store.svelte.ts`, `saves.ts`        | The store, `MAX_SAVES`, storage keys                                                                         |
+| `save-sync.svelte.ts`, `save-api.ts` | The browser's sync with an account                                                                           |
+| `e2e.ts`                             | The e2e seam's readers                                                                                       |
 
 Syncing saved games to an account is [game-save.md](game-save.md). The page's shell, autosave and
 the simulation are [sim-page.md](sim-page.md); the timeline and its worker messages are
@@ -153,10 +154,16 @@ height it holds, even above today's maxima. Its plan and policy text pass throug
 | `open`     | False: a game                                                       |
 | `whole`    | `finished`: every lever but painted zoning                          |
 | `own`      | The state's `own`                                                   |
-| `offered`  | The keys of rounds 1 to `round`, plus `editable`                    |
+| `offered`  | The known keys (`KNOWN`) of rounds 1 to `round`, plus `editable`    |
 | `editable` | `editable` (only known keys); every key when whole                  |
 | `stops`    | The offered transit entries' stop types; every stop type when whole |
 | `money`    | Any money entry offered: the free measures run and "+" offers them  |
+
+**A retired key.** `state-double` ("State money doubled") is `RETIRED`: in no round's offer, never
+added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
+loads, shows and runs it, fixed, and the version 2 upgrade still reads it (`V2_KEYS`). A saved
+round-4 game that holds `state-double` keeps it and also shows `state-bond-next`, switched off, so
+its document lists four round-4 policies while the round panel lists three.
 
 `OPEN_LIMITS` is open, whole and own with every key offered and editable, every stop type and
 money: the open game and a page with no game.
@@ -520,7 +527,7 @@ check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its te
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result on dataset `2026-11-28-31c227cb`: <!-- closing-figure: reach-check output on 2026-11-28-31c227cb, each policy's and each round's effect -->
+Result on the final dataset: <!-- closing-figure: reach-check output on the final dataset, each policy's and each round's effect -->
 
 ## Words
 

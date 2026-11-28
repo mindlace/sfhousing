@@ -11,16 +11,16 @@ line and its order, the award rule, re-pricing and lapse, `sampleAdvance` and
 
 Code:
 
-| File                                      | Holds                                                                                                                                                                               |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/sim/world/rules/funding.ts`      | `inflowArrivals`, `PIPELINE_FUNDED`, `coverageLevel`, `cappedShift`, `below`, pool state, `FinanceIndex`, `poolRuleOf`, `requiredAbsentShare`, `passesAward`, `awardSet`, `lineKey` |
-| `src/lib/sim/finance/instruments.ts`      | `fundBundle`, `isCityTier`, `CITY_GAP_CEILING`, `WAIT_EXPIRY_MONTHS`                                                                                                                |
-| `src/lib/sim/world/rules/stages.ts`       | `pathwayFrom` and the stage rules a funded start shares with an ordinary one                                                                                                        |
-| `src/lib/sim/world/input/build.ts`        | `buildSimInput`, `Precompute.logit`, `parcelRankOf`                                                                                                                                 |
-| `src/lib/sim/world/input/market.ts`       | `marketLevel`, `residualPath`                                                                                                                                                       |
-| `src/lib/sim/world/score/project-card.ts` | `projectCard` copies `kind` and `funding`                                                                                                                                           |
-| `src/lib/timelapse/model.ts`              | `sampleAdvance`                                                                                                                                                                     |
-| `src/lib/sim/world/funding/`              | the funding system: the line, serving, re-making, the ledger events                                                                                                                 |
+| File                                      | Holds                                                                                                                                                                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/sim/world/rules/funding.ts`      | `inflowArrivals`, `PIPELINE_FUNDED`, `coverageLevel`, `cappedShift`, `below`, pool state, `FinanceIndex`, `poolRuleOf`, `streamPoolsOf`, `requiredAbsentShare`, `passesAward`, `chooseStream`, `holdOf`, `awardSet`, `lineKey` |
+| `src/lib/sim/finance/instruments.ts`      | `fundBundle`, `isCityTier`, `CITY_GAP_CEILING`                                                                                                                                                                                 |
+| `src/lib/sim/world/rules/stages.ts`       | `pathwayFrom` and the stage rules a funded start shares with an ordinary one                                                                                                                                                   |
+| `src/lib/sim/world/input/build.ts`        | `buildSimInput`, `Precompute.logit`, `parcelRankOf`                                                                                                                                                                            |
+| `src/lib/sim/world/input/market.ts`       | `marketLevel`, `residualPath`                                                                                                                                                                                                  |
+| `src/lib/sim/world/score/project-card.ts` | `projectCard` copies `kind` and `funding`                                                                                                                                                                                      |
+| `src/lib/timelapse/model.ts`              | `sampleAdvance`                                                                                                                                                                                                                |
+| `src/lib/sim/world/funding/`              | the funding system: the line, serving, re-making, the ledger events                                                                                                                                                            |
 
 ## The latents of an attempt
 
@@ -132,15 +132,24 @@ less `requiredAbsentShare` of the uncovered cost, and never more than `CITY_GAP_
 stands in for a required grant the set lacks.
 
 **Pool rules** (`poolRuleOf`, `world/rules/funding.ts`). A pool is baseline when its id does not
-start `u-` (every added pool and programme id does). A baseline `federal` or `state` pool is
+start `u-` (every added pool and programme id does). Only the baseline `federal` pool is
 **required** (`POOL_REQUIRED`): its baseline grants of a reach are that reach's **required grants**
 (`requiredGrantsOf`), and `requiredAbsentShare` is the share those absent from a set would pay,
 held to 1. A baseline `bank` pool **waits on a grant** (`POOL_WAITS_ON_GRANT`). Every City-tier
-pool and every added pool, whatever its kind, is **dropped** when short (`POOL_DROPS`).
+pool, every state stream's pool and every added pool, whatever its kind, is **dropped** when short
+(`POOL_DROPS`).
+
+**The state award** (`chooseStream`, `funding.ts`). Each state stream is a pool of its own with one
+grant programme ([finance-data.md](finance-data.md)). An affordable application takes at most one
+state award, and it is whole: the first state award programme, by pool index then programme index
+(the dataset's streams in listed order, then a policy's added state grants), whose pool can pay it
+for all the application's homes. The other state programmes leave the set. When no state pool can
+pay, the set has no state award and the City tier's gap is larger by it (P1); the application does
+not wait for state money. No home requires a state award. A market application takes none.
 
 `awardSet` (`funding.ts`) for an application with bundle B:
 
-1. S₀ = B.
+1. S₀ = B with the state award `chooseStream` gives (one stream's programme or none).
 2. Price the current set and find the short pools. If none, stop. If a short pool is required, or
    is a bank pool holding a grant of the set, the application **waits** with that round's set.
    Otherwise remove **every programme of every short pool at once**, then repeat. If the set becomes
@@ -162,9 +171,9 @@ Why each part:
   oversubscribed, the fraction every other grant of its tier pays. So a pool that could pay in one
   round may be short in the next; that is why the rule repeats. No pool is added back.
 - It ends: each round that does not stop removes at least one pool, and none returns. With the
-  baseline there are at most 8 pools in a bundle (the six City pools with a programme, the state
+  baseline a set holds at most 8 pools (the six City pools with a programme, one state stream's
   pool and the federal pool).
-- A short required pool keeps the row waiting: the City never pays a required grant's part.
+- A short required pool keeps the row waiting: the City never pays the federal grant's part.
 - A market set is awarded on the pools that can pay, at the level they give. A certain market
   application whose set loses a pool starts as a partly covered project unless the remaining set is
   still certain (coverage above 1 through loans and guarantees counts as 1, so leaving out a loan
@@ -189,7 +198,9 @@ City 300,027, over an uncovered cost of 861,525; the City's pools folded into on
   gap, 300,027 a home: coverage 1.
 - **Bond short.** The bond leaves; the City grant, alone in its tier, pays the gap: awarded,
   certain.
-- **State short.** The row waits in the first round; nothing is dropped.
+- **State short.** No state award: the City tier pays that part when its ceiling allows, else the
+  row waits.
+- **Federal short.** The row waits in the first round; nothing is dropped.
 
 ### The monotonicity argument
 
@@ -213,7 +224,24 @@ floating point a difference of one ulp could move a rounded dollar; the confirmi
 
 The line is served once a month, in key order within the month's order: each application is tested by the award rule against the money available at that moment. One that passes is awarded and its asks reduce the pools before the next is tested. One that fails stays in line; a later, smaller application, or one whose bundle leans on other pools, may be awarded in the same scan. Serving is grouped by default: per award group the largest passing size H is found by bisection, which relies on the monotonicity above, and every member is confirmed with `awardPasses` at its own size. Money returned during a scan waits for the next month's scan ([world-funding.md](world-funding.md), rule 10).
 
-**Leaving the line**: awarded; the lot started by another route (its other kind's award, or its ordinary start); lapsed; expired; or the horizon.
+**City money comes last** (`holdOf`, `world/funding/serve.ts`). Source: the Budget and
+Legislative Analyst's report of 2026-06-05, p. 46: "Once the project secures all state and federal
+funding, MOHCD provides the final gap financing" (tier 1). A waiting affordable application
+**holds** when the federal pool, less what earlier holders in this serving took, can pay its
+federal ask. A holder also takes its state award, if a state pool can pay one. Its federal ask and
+state award come out of what every later application in that serving is offered, awarded or not.
+Only an application that would be awarded with every pool it asks full may hold: one the City
+ceiling caps, or whose federal programme is not offered, holds nothing. A holder is awarded by the
+award rule on the money the awards before it left; the City tier is never held, so it pays holders
+in line order, each whose whole gap it covers. A holder the City cannot cover commits nothing, keeps
+its place and is read again next month. An affordable application that does not hold is not
+awarded. Federal or state money held and not spent lapses with its pool on the pool's next arrival
+date. A market application holds nothing and is served in its place as before. The grouped line
+gives the same awards as the direct scan. Out of scope: rounds of state and federal awards within a year, a City
+commitment made before the federal award with a deadline to start, layering cost, and more than one
+state award for a project.
+
+**Leaving the line**: awarded; the lot started by another route (its other kind's award, or its ordinary start); lapsed; or the horizon. No application expires.
 
 ### A short pool
 
@@ -221,7 +249,7 @@ A City-tier or added pool that is short for an application, a spent pool with no
 included, is left out of its award: a market application is awarded at once on the pools that can
 pay, at their level; an affordable one only when what is left still covers its whole uncovered
 cost. A short required pool, or a short baseline bank pool holding one of the set's grants, keeps
-the application waiting. A waiting application expires after `WAIT_EXPIRY_MONTHS` (below).
+the application waiting, in its place, for as long as it takes (Waiting, below).
 
 ### Monotonicity check
 
@@ -251,23 +279,28 @@ A policy change that alters a waiting application's money or view re-makes it in
 
 1. its re-made bundle B' is empty;
 2. its lot has no size or no hazard in the view in force;
-3. `level(B')` is below `level(B)`, B being its bundle just before. Example: a certain application whose `state` pool is switched off goes from level 1 to about 0.863 (the federal and City shares, (443,108 + 300,027) / 861,525) and lapses.
+3. `level(B')` is below `level(B)`, B being its bundle just before. Example: a certain application whose `federal` pool is switched off loses the federal share, which the City never pays, and lapses.
 
 A level that stays within 1e-9 or rises keeps its place, even if dollars or programmes change (an added City bond on a certain baseline lowers what every City grant pays, pro rata, but the level stays 1). The comparison is with the bundle just before the change, not the first one.
 
 **New spells.** A lapsed application leaves the line and that kind's latent is computed again as a new spell from the month's first day, on the same draws `u` and `v` (so no new purpose), with the rates from then on and a fresh `keyDay`. `respell` is in `world/funding/policy.ts`.
 
-**Expiry** (`world/funding/expiry.ts`). A waiting row's clock runs from the model month it
-applied in and its day, and a re-make keeps both. At the first month start on or after
-`WAIT_EXPIRY_MONTHS` model months of waiting (`expiryMonth`: the month applied plus 24, plus 1 when
-it applied after the month's first day) the row leaves the line in system 2, before the month's
-money arrives: its kind's spell restarts on the month's first day, as a policy lapse does, it is
-counted in `line.expiries`, and its lot is planned again. No money is committed while a row waits,
-so no ledger identity changes. `WAIT_EXPIRY_MONTHS` is 24, tier 1: HCD's months to secure all
-permanent financing (Disencumbrance Policy, Administrative Notice 2022-02; the discretionary
-6-month extension left out). `WorldOptions.expiry` false switches it off; only the expiry
-measurement (`scripts/expiry-measure.ts`) sets it. Its two runs on `2026-11-28-31c227cb`:
-<!-- closing-figure: expiry runs (expiry on and off), from scripts/expiry-measure.ts -->
+**Waiting** (P4). A waiting application keeps its place, by the month and day it applied, for as
+long as it waits; a re-make keeps it. No application expires and none applies a second time. It
+leaves the line only by an award, a lapse or its lot ceasing to be free. Source: HCD's 24 months
+(Disencumbrance Policy, Administrative Notice 2022-02) is the time an awarded project has to secure
+the rest of its financing, not a limit on waiting; MOHCD's pipeline holds a project from the day its
+site is acquired (the Analyst's report of 2026-06-05). No money is committed while a row waits, so
+no ledger identity changes.
+
+**Known limit: the waiting stock grows.** No sourced rate exists at which an unfunded affordable
+site gives up, so none is modelled. Where capped money funds fewer homes a year than apply, the
+homes waiting rise through the window with no expiry, and a wait can run for decades. Current law
+on `2026-11-28-24799002`: 366 homes waiting at December 2028, 12,124 at December 2040 and 62,590 at
+November 2066, still rising; the stock passes December 2025's 12,600 in May 2042. The 106 awards
+waited 115.3 months on average, the longest 296.2; 170 rows still wait at the window's end, the
+longest for 409 months.
+<!-- closing-figure: waiting stock without expiry (peak and month, Dec 2028, 2040, 2066, still rising, longest and mean wait) beside December 2025's 12,600, refreshed on the final dataset -->
 
 **Reservations** (`reservedFrom`). No application is made on or after the reservation day while it is kept, no award happens on or after it, and on that day every waiting application of the lot lapses for good (no new spell). An award before it voids the reservation unless the project exits before it, as an ordinary start does.
 
@@ -308,8 +341,8 @@ programmes of the awarded set are in the ledger.
 **Inflows.** Each arrival of a pool on a day the pool is not off emits `in` with its dollars
 and `programme: null`, and adds to `received`. Zero-dollar arrivals emit nothing.
 
-**The federal lapse.** A baseline pool with `lapse: 'yearly'` (the dataset's `federal-tax-credits`)
-loses its unspent, uncommitted money on each arrival day of its yearly inflow, never on the dataset
+**The federal lapse.** A baseline pool with `lapse: 'yearly'` (the dataset's `federal-tax-credits`
+and each state stream's pool) loses its unspent, uncommitted money on each arrival day of its yearly inflow, never on the dataset
 date: system 2 books the pool's available dollars, when above 0, as `lapsed` with a `lapse` event
 (`programme: null`) before any arrival of that day (`moneyIn`, `funding/pools.ts`). The lapse days
 are the dataset's own inflow dates, unscaled and whatever is switched off (`FinanceFrame.lapses`,
@@ -478,16 +511,18 @@ prints `funding: record absent`; on a fixture every line is a report.
 | Line                                                            | Status | Against                                                                                  |
 | --------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
 | `funding: federal-backed homes a year`                          | check  | inside `federalHomesThreeYearRange`: awards with a programme on a `federal` pool, ÷ 3    |
-| `funding: longest wait, months (at most)`                       | check  | at most `WAIT_EXPIRY_MONTHS` + 1, award day less applied day                             |
+| `funding: longest wait, months`                                 | report | award day less applied day; no target                                                    |
 | `funding: mean wait, months`                                    | report | 17 months, the mean wait after a failed first application (tier 3)                       |
 | `funding: homes waiting, third December`                        | report | the record's first waiting stock; "(outside half to double)" when outside half to double |
 | `funding: homes waiting, third December, against December 2025` | report | the second waiting stock                                                                 |
+| `funding: state money per home`                                 | report | state dollars committed in awards over their homes; 118,390 (the Analyst's average)      |
 | `funding: awarded homes with <pool>`                            | report | the share of awarded homes per pool; 1.02 beside the first federal pool                  |
 
 Homes waiting are the line's waiting homes at the third December plus awarded homes not yet in
-construction or ended. On `2026-11-28-31c227cb` both checks pass: 533.3 federal-backed homes a year
-(n 9) against 654.7 ± 181.3, and a longest wait of 6.144 months against 25; the mean wait is 1.077
-months, and 2,266 homes wait at the third December against 3,883 (2023) and 12,600 (2025).
+construction or ended. The federal-backed line is the one check. The state line reads the
+ledger the record check's current-law run keeps (`ledger: true`); a run with no ledger prints it
+with no figure.
+<!-- closing-figure: funding lines on the final dataset (federal-backed homes a year, longest and mean wait, homes waiting at the third December, state money per home) -->
 
 ## Tests and fixtures
 

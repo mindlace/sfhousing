@@ -18,14 +18,20 @@ A given measure is a policy made from a preset: it carries the preset's id (`Pol
 
 ### Availability
 
-A preset is offered (`available: true`) when all hold, else `available: false` with the first failing reason:
+A preset is available (`available: true`) when all hold, else `available: false` with the first failing reason:
 
 1. every number it presents as a fact is `Sourced`;
 2. every market term its instruments read is `Sourced` in `MARKET_TERMS` (`missingTerms(inst, resolveTerms())` is empty), reason `The market terms this loan is valued against are not sourced: <term>`; presets never type a term;
 3. an enacted measure it models is certified;
 4. the calibration has baseline funding and a market model, reason `This data has no funding model.`
 
-A kind the preset needs and the data lacks gives `This data has no <state|federal> pool.`. Numbers a preset leaves to the user (a bond's date, a loan's share of cost, a federal amount) are **starting values**: each has a stated default and tier and does not block availability. No preset offers a guarantee.
+A kind the preset needs and the data lacks gives `This data has no <state|federal> pool.`.
+
+**Retired presets.** `state-off` ("No state money from a date") and `state-double` ("State money
+doubled from a date") are `retired`: they resolve by id, with their label and description, so a
+policy or a game that holds one shows what it is and runs as it reads, but no menu offers them. The
+menus (the add menu, the money menu) and the monotone report read `offeredPresets(list)`, the
+available presets that are not retired; resolving a preset by id reads the whole list. Numbers a preset leaves to the user (a bond's date, a loan's share of cost, a federal amount) are **starting values**: each has a stated default and tier and does not block availability. No preset offers a guarantee.
 
 ### Ids
 
@@ -39,21 +45,22 @@ Display order. Every preset's programme has `from` equal to its pool's first arr
 
 `fundingPresets(cal, start?)`. Without `start`, a preset with `dates: 'start'` counts its dates from `nextFiscal(asOf)` (1 July of the year after `asOf`'s UTC year) or, for the calendar-year presets, `nextCalendar(asOf)` (1 January of it); the provenance is `NEXT_FISCAL_START_PROVENANCE`, "the date is yours to change". With `start`, every date counts from it and the provenance is `PLAYER_START_PROVENANCE`, "the measure starts when its policy starts". `dates: 'fixed'` (`htf-2026`) ignores `start`: its dates are set in law. The End column is where a measure's money stops.
 
-| Id                    | Group     | Dates   | Content                                                                                                                                                                                                                                 | End                                                                      | Available                                                            |
-| --------------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `housing-bond`        | `city`    | `start` | Pool `goBond`, one `once` $410,442,573 on the start, debt 0.06 over 20 years (`POOL_KIND_DEFAULTS.goBond`), leverage 1; `cityGrant` programme                                                                                           | one payment                                                              | yes                                                                  |
-| `general-revenue`     | `city`    | `start` | Pool `generalRevenue`, `yearly` $36,700,000 from the start; `cityGrant` programme                                                                                                                                                       | 30 payments (`GENERAL_FUND_TERM_YEARS`): `to` is the start plus 29 years | yes                                                                  |
-| `htf-2026`            | `city`    | `fixed` | Pool `generalRevenue`, `once` inflows on 1 July 2028 to 2033 of $6, 13, 22, 31, 40 and 49 million, then `yearly` $60,000,000 from 1 July 2034 to 1 July 2057 (7 inflows); `cityGrant` from 1 July 2028                                  | 1 July 2057                                                              | no: `In current law (Proposition C, 2026)`                           |
-| `revolving-fund`      | `city`    | `start` | Pool `generalRevenue`, `once` $100,000,000 on the start; loan to `market` reach, `costShare` 0.10, `rate` 0.06, `requiredReturn` null, `minHomes` 0, no tiers                                                                           | one payment                                                              | if rule 2 holds                                                      |
-| `public-bank`         | `bank`    | `start` | Pool `bank`, `once` $8,666,667, $11,333,333, $10,000,000, $26,666,667, $13,333,333 on the start and its next four anniversaries; leverage 0.67 (`POOL_KIND_DEFAULTS.bank`); loan to `affordable` reach, `costShare` 0.10, `rate` 0.0613 | five payments                                                            | if rule 2 holds                                                      |
-| `state-bond-2026`     | `state`   | `start` | none                                                                                                                                                                                                                                    |                                                                          | no: `Not yet certified, and San Francisco's share is not published.` |
-| `state-off`           | `state`   | `start` | `baselineScale [{ pool: <state>, from: start, scale: 0 }]`                                                                                                                                                                              | none: the state stays off                                                | yes                                                                  |
-| `state-double`        | `state`   | `start` | `baselineScale [{ <state>, start, 2 }, { <state>, start plus 10 years, 1 }]` (`STATE_DOUBLE_TERM_YEARS`)                                                                                                                                | back to 1 after 10 years                                                 | yes                                                                  |
-| `federal-support`     | `federal` | `start` | Pool `federal`, `yearly` from `start`, or without one 1 January of the later of 2028 and `asOf`'s year + 1; `dollarsPerYear` the baseline state pool's first arrival on or after `asOf`; `cityGrant` programme                          | 10 payments (`FEDERAL_SUPPORT_TERM_YEARS`): `to` is `from` plus 9 years  | yes, if the state pool has an arrival on or after `asOf`             |
-| `federal-credits-off` | `federal` | `start` | `baselineScale [{ pool: <federal>, from: start (without one, nextCalendar), scale: 0 }]`                                                                                                                                                | none: the credits stay off                                               | yes                                                                  |
-| `regional-bond`       | `state`   | `start` | none                                                                                                                                                                                                                                    |                                                                          | no: `There is no regional measure yet.`                              |
+| Id                    | Group     | Dates   | Content                                                                                                                                                                                                                                 | End                                                                      | Available                                                                                  |
+| --------------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `housing-bond`        | `city`    | `start` | Pool `goBond`, one `once` $410,442,573 on the start, debt 0.06 over 20 years (`POOL_KIND_DEFAULTS.goBond`), leverage 1; `cityGrant` programme                                                                                           | one payment                                                              | yes                                                                                        |
+| `general-revenue`     | `city`    | `start` | Pool `generalRevenue`, `yearly` $36,700,000 from the start; `cityGrant` programme                                                                                                                                                       | 30 payments (`GENERAL_FUND_TERM_YEARS`): `to` is the start plus 29 years | yes                                                                                        |
+| `htf-2026`            | `city`    | `fixed` | Pool `generalRevenue`, `once` inflows on 1 July 2028 to 2033 of $6, 13, 22, 31, 40 and 49 million, then `yearly` $60,000,000 from 1 July 2034 to 1 July 2057 (7 inflows); `cityGrant` from 1 July 2028                                  | 1 July 2057                                                              | no: `In current law (Proposition C, 2026)`                                                 |
+| `revolving-fund`      | `city`    | `start` | Pool `generalRevenue`, `once` $100,000,000 on the start; loan to `market` reach, `costShare` 0.10, `rate` 0.06, `requiredReturn` null, `minHomes` 0, no tiers                                                                           | one payment                                                              | if rule 2 holds                                                                            |
+| `public-bank`         | `bank`    | `start` | Pool `bank`, `once` $8,666,667, $11,333,333, $10,000,000, $26,666,667, $13,333,333 on the start and its next four anniversaries; leverage 0.67 (`POOL_KIND_DEFAULTS.bank`); loan to `affordable` reach, `costShare` 0.10, `rate` 0.0613 | five payments                                                            | if rule 2 holds                                                                            |
+| `state-bond-2026`     | `state`   | `start` | none                                                                                                                                                                                                                                    |                                                                          | no: `In current law (Proposition 1, 2026)`                                                 |
+| `state-bond-next`     | `state`   | `start` | Pool `state`, the dataset's `state-prop-1-2026` stream's paying runs (as many, as large), the first on the start and one a year after; a grant programme with that stream's share, `minHomes` and tiers                                 | its last run                                                             | yes, if the dataset has `state-prop-1-2026`, else `This dataset has no state bond to copy` |
+| `state-off`           | `state`   | `start` | `baselineScale [{ pool: 'state', from: start, scale: 0 }]`: every state stream's pool                                                                                                                                                   | none: the state stays off                                                | retired                                                                                    |
+| `state-double`        | `state`   | `start` | `baselineScale [{ 'state', start, 2 }, { 'state', start plus 10 years, 1 }]` (`STATE_DOUBLE_TERM_YEARS`)                                                                                                                                | back to 1 after 10 years                                                 | retired                                                                                    |
+| `federal-support`     | `federal` | `start` | Pool `federal`, `yearly` from `start`, or without one 1 January of the later of 2028 and `asOf`'s year + 1; `dollarsPerYear` the first state pool's (live `state-ahsc`) first arrival on or after `asOf`; `cityGrant` programme         | 10 payments (`FEDERAL_SUPPORT_TERM_YEARS`): `to` is `from` plus 9 years  | yes, if that pool has an arrival on or after `asOf`                                        |
+| `federal-credits-off` | `federal` | `start` | `baselineScale [{ pool: <federal>, from: start (without one, nextCalendar), scale: 0 }]`                                                                                                                                                | none: the credits stay off                                               | yes                                                                                        |
+| `regional-bond`       | `state`   | `start` | none                                                                                                                                                                                                                                    |                                                                          | no: `There is no regional measure yet.`                                                    |
 
-`regional-bond` is grouped with `state` because there is no regional group, and it is outside money. Baseline pools are found by kind (the dataset has one `state` pool and one `federal` pool). With today's `MARKET_TERMS` (`constructionRate` and `constructionYears` sourced, `guaranteeRateCut` unsourced) rule 2 holds for both loan presets.
+`regional-bond` is grouped with `state` because there is no regional group, and it is outside money. Baseline pools are found by kind; a scale entry's pool `state` names every state stream's pool ([finance-levers.md](finance-levers.md)). `state-bond-next` is a state award like a stream's: an application takes at most one, trying the dataset's streams first. As an added pool it never lapses. With today's `MARKET_TERMS` (`constructionRate` and `constructionYears` sourced, `guaranteeRateCut` unsourced) rule 2 holds for both loan presets.
 
 Each preset's `description` is one sentence stating the caveat that keeps it honest; read them in `funding-presets.ts`.
 
@@ -71,8 +78,8 @@ Each preset's `description` is one sentence stating the caveat that keeps it hon
 | Public bank inflows                | HR&A Advisors, Municipal Finance Corporation Business and Governance Plan, 2023-05-10, pp. 54 to 58 (verified), years 1 to 3; years 4 and 5 from the HR&A Public Bank Business and Governance Plan and Viability Study, 2023, Table 10, PDF p. 68 (verified); a one-third housing share (0.10 + 0.70 ÷ 3, even split across the three lending areas, PDF p. 32) | 3 (a consultant's projection); the share and differences are tier 2                                                                                                                                                                                                                                  |
 | Public bank leverage 0.67          | $59,948,000 of loans on $90 million of City money, same plan                                                                                                                                                                                                                                                                                                    | 2 on a tier 3 projection                                                                                                                                                                                                                                                                             |
 | Public bank rate 0.0613            | 6.13% on affordable-housing loans in year 1, same plan                                                                                                                                                                                                                                                                                                          | 3                                                                                                                                                                                                                                                                                                    |
-| Proposition 1 (unavailable)        | Legislative Analyst: $7.2 billion, up to 40,000 multifamily rental units, no county or city share                                                                                                                                                                                                                                                               | not used                                                                                                                                                                                                                                                                                             |
-| Federal support                    | No enacted programme gives an amount (the 2026 ROAD to Housing Act appropriates nothing). The amount is the state's first arrival on or after `asOf`; the 2028 year follows partner ruling R5; the ten-year term is `FEDERAL_SUPPORT_TERM_YEARS`                                                                                                                | 2 for the default amount, 4 for the year; labelled "custom, not sourced"                                                                                                                                                                                                                             |
+| Second state housing bond          | The dataset's `state-prop-1-2026` stream: its runs and award per home ([finance-data.md](finance-data.md), The state streams); a second measure of the same size is the policy's premise                                                                                                                                                                        | 2, the stream's                                                                                                                                                                                                                                                                                      |
+| Federal support                    | No enacted programme gives an amount (the 2026 ROAD to Housing Act appropriates nothing). The amount is the first state pool's first arrival on or after `asOf`; the 2028 year follows partner ruling R5; the ten-year term is `FEDERAL_SUPPORT_TERM_YEARS`                                                                                                     | 2 for the default amount, 4 for the year; labelled "custom, not sourced"                                                                                                                                                                                                                             |
 | State and federal scales           | The scale and the date are the user's policy                                                                                                                                                                                                                                                                                                                    | none claimed                                                                                                                                                                                                                                                                                         |
 | `GENERAL_FUND_TERM_YEARS` 30       | BLA 2026 p. 44: the Housing Trust Fund "was launched in 2013 after San Francisco voters approved Proposition C to amend the City Charter in November 2012 which established baseline annual funding until 2043": 30 yearly allocations. A new set-aside gets the same term                                                                                      | 2, an inference from the City's one General Fund allocation for housing whose term is set in law                                                                                                                                                                                                     |
 | `FEDERAL_SUPPORT_TERM_YEARS` 10    | No enacted programme gives a term; ten years is a round term                                                                                                                                                                                                                                                                                                    | 4; labelled "custom, not sourced"                                                                                                                                                                                                                                                                    |
@@ -89,45 +96,49 @@ The page reads `POOL_KIND_DEFAULTS` for a pool or loan it builds by hand: a valu
 
 ### What each preset does under the fill rule
 
-`fundBundle` (`finance-model`, `finance-engine`) fills in order: `federal` grants, then `state`,
-each after its own loans; then the `bank` and City loans and the `bank` grants; then the City tier
-(`dedicatedTax`, `generalRevenue`, `goBond`, `cop`), whose grants share-fill the gap left, never
-above `CITY_GAP_CEILING` ($490,000) a home and never paying an absent required grant's part. An
-affordable application is awarded only at full coverage, otherwise it waits, and it expires after
-`WAIT_EXPIRY_MONTHS` (24). The figures use the live baseline (`2026-11-28-31c227cb`): grant shares
-federal 0.51433, state 0.137419, six City pools summing to 0.348251, together 1 of the $861,525
-uncovered, so $300,027 a home is the City's part; the baseline pools fully fund 729 homes a year at
-the federal pool (it binds), 980 at the City pools and 1,267 at the state pool; the slope is
-1.55003. These are illustrations (tier 2 arithmetic), not run results.
+`fundBundle` (`finance-model`, `finance-engine`) fills in order: `federal` grants, then the one
+state award an application takes, if any, each after its own loans; then the `bank` and City loans
+and the `bank` grants; then the City tier (`dedicatedTax`, `generalRevenue`, `goBond`, `cop`), whose
+grants share-fill the gap left, never above `CITY_GAP_CEILING` ($490,000) a home and never paying
+the federal grant's part when it is absent. City money comes last: it goes, in line order, to
+applications that hold their federal money ([finance-engine.md](finance-engine.md)). An affordable
+application is awarded only at full coverage, otherwise it waits, in its place, with no expiry.
+Figures (tier 2 arithmetic, not run results): the federal grant pays $443,108 of the $861,525
+uncovered (share 0.51433); a state award pays its stream's award per home ($197,671 from
+`state-ahsc`, $197,941 from `state-prop-1-2026` or `state-mhp-general-fund-2026`, $111,899 from
+`state-tax-credits`); the City pays the rest, $220,746 a home after an AHSC award or $418,417 with no
+state award. The federal pool binds at 729 homes a year. On `2026-11-28-24799002` each stream's
+money awards 334, 408, 63 (once) and 75 homes a year at its award per home.
 
-- **`housing-bond`, `general-revenue`.** The City tier's grants then sum to 0.696502 against 0.348251
-  remaining, so every City grant, the added one's included, pays half its share. The City's cost per
-  home stays $300,027, so City money stretches by about the added dollars over that cost: about
-  1,368 homes over the bond's life, about 122 a year for general revenue. Homes rise only while the
-  City is the bound; with the federal pool binding at 729 a year, the added City money waits for
-  federal and state money. They do not change odds: the default affordable bundle is already
-  certain.
+- **`housing-bond`, `general-revenue`.** The added grant joins the City tier, which share-fills the
+  same gap, so each City grant pays less and City money stretches: the bond's $410,442,573 covers the
+  City's part of about 980 homes with no state award, 1,860 with one; general revenue about 88 to 166
+  a year. Homes rise only while the City is the bound; with the federal pool binding at 729 a year,
+  added City money waits for federal money. Odds do not change: the default affordable bundle is
+  already certain.
 - **`revolving-fund`.** Market projects have no baseline programme, so the bundle is the loan alone.
   On prototype B its grant-equivalent is about $1,942 a home, coverage about 0.009, a small odds shift
   on a reached lot; the pool still commits the whole principal
   at the start. The grant tiers do not touch it.
 - **`public-bank`.** A loan to affordable projects counts before the City tier at about $2,384 a
-  home, so the City tier covers $297,643 in place of $300,027 and the City pools stretch a little.
-  The bundle was already certain, so odds do not change; when the bank is short it is left out (it
-  is an added pool) and the grants alone still cover the cost.
-- **`state-off`.** From its day the state programme leaves every bundle, and the City tier does not
-  pay its part, so affordable coverage is 0.862581: no affordable application is awarded while the
-  state is off. Waiting applications are re-made on that day and lapse, and new ones wait until they
-  expire. The state pool's balance stays unspent.
-- **`state-double`.** Buys no homes on the baseline: the state tier's grant pays its full share and
-  never more, and the federal pool binds first. Extra state money accumulates.
-- **`federal-support`.** Federal grants (0.51433 + 0.348251 = 0.862581) fit and pay in full, the
-  state pays its 0.137419, nothing remains for the City tier, so every City grant pays 0 while the
-  added pool has money. It raises the federal bound; a smaller amount scales City grants down by the
-  same fraction.
-- **`federal-credits-off`.** Affordable coverage falls to 0.48567, below full coverage, so no
-  affordable application is awarded while the credits are off, and waiting applications lapse as
-  for `state-off`.
+  home, so the City tier's part falls by that and the City pools stretch a little. The bundle was
+  already certain, so odds do not change; when the bank is short it is left out (it is an added pool)
+  and the grants alone still cover the cost.
+- **`state-bond-next`.** A fifth state pool, tried after the dataset's streams. More applications
+  take a state award, so the City pays less a home and stretches further; it raises no bound while
+  the federal pool binds.
+- **`state-off`** (retired). From its day no state stream pays; the City tier pays the state part,
+  within its ceiling, so affordable applications are still awarded and the City's money goes less
+  far.
+- **`state-double`** (retired). Each stream's arrivals double for ten years. A state award stays
+  one stream's, at its award per home, so more applications take one and the City pays less a home.
+- **`federal-support`.** Its grant, at the City grant's share, fills in the federal tier: with the
+  baseline credit it pays 0.862581 of the uncovered cost, a state award fills what is left, and
+  City grants pay little or nothing while the added pool has money. The baseline federal grant is
+  still required, so it raises no federal bound. As an added pool it is dropped when short.
+- **`federal-credits-off`.** The federal grant is required and the City never pays its part, so no
+  affordable application is awarded while the credits are off; waiting applications lapse, and new
+  ones wait.
 
 Each preset's earliest start (`EARLIEST`, `funding-sources.ts`; `earliestStartDay`) is the first
 event at least six months after `asOf`, plus a lag in calendar months, day of month kept: a City or
@@ -135,9 +146,11 @@ state budget from 1 July (`city-budget`, `state-budget`), the federal fiscal yea
 (`federal-year`), or the first election day of `ELECTION_DAYS`. `housing-bond` is the first
 election plus 11 months (the median lag from election to first bond sale of the 2015, 2019 and 2024
 housing bonds, tier 2); `general-revenue` and `revolving-fund` the City budget, lag 0;
-`state-double` the state budget, lag 0; `public-bank` the City budget plus 2 months (the Municipal
+`state-bond-next` the first election plus 13 months (the 2018 state bond's vote to its first
+Multifamily Housing Program awards, tier 1); `state-double` (retired) the state budget, lag 0;
+`public-bank` the City budget plus 2 months (the Municipal
 Finance Corporation plan's organizational phase, tier 3); `federal-support` the federal year, lag 0. Every other preset starts at once (`STARTS_AT_ONCE`, tier 4). On the live `asOf` (2026-11-27)
-that is Feb 2029 for the bond, Jul 2027 for the budget presets, Sep 2027 for the bank and Oct 2027
+that is Feb 2029 for the bond, Apr 2029 for the second state bond, Jul 2027 for the budget presets, Sep 2027 for the bank and Oct 2027
 for federal support. `presetStartMonth` turns it into the model month a game's money policy starts
 in ([game.md](game.md)), held to 1 to the window's last month (the last month when no listed
 election day is far enough out). The add menu shows it under each dated preset's button as
@@ -146,7 +159,7 @@ a preset that starts at once has no line.
 
 ### Measures in force
 
-A measure approved before the dataset date is law in force, read at the Department of Elections' latest published result (the Secretary of State's for a state measure). `htf-2026` is in current law (Proposition C, 2026); its amounts are `PROP_C_SCHEDULE`. The funding-dates report in the calibration output has a line for it and one for State Proposition 1 (2026), recorded in `PROP_C_RECORD` and `STATE_PROP_1_RECORD` in `pipeline/lib/fzp-cal/funding-dates.ts`. `state-bond-2026` additionally needs San Francisco's share published and content written: until then a user who wants a state bond adds a `state` pool by hand in the Funding tab with a grant programme, every amount labelled "custom, not sourced". `regional-bond` needs a measure put to voters and content.
+A measure approved before the dataset date is law in force, read at the Department of Elections' latest published result (the Secretary of State's for a state measure). `htf-2026` is in current law (Proposition C, 2026); its amounts are `PROP_C_SCHEDULE`. The funding-dates report in the calibration output has a line for it and one for State Proposition 1 (2026), recorded in `PROP_C_RECORD` and `STATE_PROP_1_RECORD` in `pipeline/lib/fzp-cal/funding-dates.ts`. State Proposition 1 (2026) is the stream `state-prop-1-2026` in current law, so `state-bond-2026` is unavailable with "In current law (Proposition 1, 2026)"; `state-bond-next` offers a second bond of its size. `regional-bond` needs a measure put to voters and content.
 
 ## The Funding tab
 
@@ -167,7 +180,7 @@ One row is selected at a time; selecting scrolls it into view (`block: 'nearest'
 
 ### The one pricing rule
 
-The page never adds shares itself. Every coverage figure and every per-home split it shows is `fundBundle` (`finance-model`) on `bundleOn(day)` (`funding-view.ts`): the affordable programmes active on that day, baseline first in dataset order then the added ones in policy order, whose pool is not switched off that day, priced with `resolveTerms(MARKET_TERMS, policy.funding.terms)`. That is the function the engine prices bundles with, so the tab cannot disagree with a run about what a bundle is worth: federal pools first, then state, then the City's; within a tier, loans and guarantees count first, then grants pay their share when they fit, otherwise the same fraction of it. The City's part is the sum of the City items' `grantEquivalent` (a grant's `granted`, a loan's worth, never the principal lent). A programme whose instrument needs a term that resolves to null (`missingTerms`) is left out of the bundle and its row shows the alert `GUARANTEE_NEEDS_TERM`.
+The page never adds shares itself. Every coverage figure and every per-home split it shows is `fundBundle` (`finance-model`) on `bundleOn(day)` (`funding-view.ts`): the affordable programmes active on that day, baseline first in dataset order then the added ones in policy order, whose pool is not switched off that day, priced with `resolveTerms(MARKET_TERMS, policy.funding.terms)`. That is the function the engine prices bundles with, so the tab cannot disagree with a run about what a bundle is worth: federal pools first, then state (only the first state award, `firstStreamOnly`: an application served with every pool full), then the City's; within a tier, loans and guarantees count first, then grants pay their share when they fit, otherwise the same fraction of it. The City's part is the sum of the City items' `grantEquivalent` (a grant's `granted`, a loan's worth, never the principal lent). A programme whose instrument needs a term that resolves to null (`missingTerms`) is left out of the bundle and its row shows the alert `GUARANTEE_NEEDS_TERM`.
 
 ### "Switched off" against "short"
 
@@ -175,7 +188,7 @@ A `baselineScale` entry with scale 0 switches a pool off from its day: its progr
 
 A source that is short has more money due: its projects wait for the next payment, and only the forecast shows that. A source that has had its last money is closed (`MoneyView.shut`, rulings D13 and F3): it awards nothing and its projects go ahead on the rest, as if it were switched off. The coverage disclosure says both in `COVERAGE_OFF_SHORT_SENTENCE4` (`src/lib/timeline/money-copy.ts`).
 
-Every group's dated change is "Amount, % of today's" (0 to 1,000, step 5, default 0); 0 switches the group off. A City-group change writes one entry per City pool as one store change and shows as one line, "City money".
+Every group's dated change is "Amount, % of today's" (0 to 1,000, step 5, default 0); 0 switches the group off. A City-group change writes one entry per City pool as one store change and shows as one line, "City money". An entry whose pool is `state` (a retired preset's) shows as one line, "State money"; any other State-group line names its stream's pool.
 
 ### Evidence and choice fields
 
@@ -296,6 +309,9 @@ It needs from `fixture-0`'s `calibration.json` a `baselineFunding` with City, st
 
 ### Known limits
 
+- **Homes waiting grow.** An affordable application waits in its place with no expiry; under
+  current law on `2026-11-28-24799002` the homes waiting reach 62,590 by November 2066 and still
+  rise ([finance-engine.md](finance-engine.md), Waiting). <!-- closing-figure: waiting stock, refreshed on the final dataset -->
 - **Small affordable projects below `minHomes` are never funded by the baseline** (ruling R22): the coverage disclosure shows `smallProjectsCaveat`. See [finance-data.md](finance-data.md).
 - **A partly covered application keeps its month's first-day bundle** (ruling R24): the coverage disclosure shows `MONTH_OFFER_CAVEAT`. See [finance-engine.md](finance-engine.md).
 
