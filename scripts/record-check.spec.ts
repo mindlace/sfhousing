@@ -508,7 +508,16 @@ describe('accepted misses', () => {
   });
 
   it('lists each owner-accepted line once, by a key the check gives, with its ruling', () => {
-    const keys = new Set(checkLines(targets(), meeting()).map((x) => x.check));
+    // Every bucket's over-limit lines too, which `targets()` leaves out.
+    const t: RecordTargets = {
+      ...targets(),
+      overLimit: [4, 6, 8, 12, 999].map((upTo) => ({
+        upTo,
+        share: target(0.3, 100, 0.1),
+        ratio: target(1.3, 40, 0.1)
+      }))
+    };
+    const keys = new Set(checkLines(t, meeting()).map((x) => x.check));
     const listed = ACCEPTED_MISSES.map((m) => m.check);
     expect(new Set(listed).size).toBe(listed.length);
     for (const m of ACCEPTED_MISSES) {

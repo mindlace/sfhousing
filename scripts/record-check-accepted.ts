@@ -1,22 +1,23 @@
 // The record-check lines accepted as known misses (building-choice spec, Acceptance;
-// docs/dev/building-choice.md, "Known misses"; closing spec, the record check). `scripts/record-check.ts`
-// prints a listed line that misses as `accepted` and exits 0 when no other line misses; a miss not
-// listed here still exits 1. Each entry is a check's line key, exactly as the check prints it, with
-// the ruling's date, its id where it has one, the dataset it was ruled on and the reason it rests
-// on. Remove an entry once the line passes again. The height lines rest on ruling closing-21 and
-// stay only while, on the built dataset, the bucket's share over the limit (on lots open to the
-// bonus) passes or is a report line and no bonus start stands above its envelope's stories.
+// docs/dev/building-choice.md, "Known misses"; closing spec, the record check).
+// `scripts/record-check.ts` prints a listed line that misses as `accepted` and exits 0 when no
+// other line misses; a miss not listed here still exits 1. Each entry is a check's line key,
+// exactly as the check prints it, with the ruling's date, its ids where it has them, the dataset it
+// was ruled on and the reasons it rests on. Remove an entry once the line passes again. The height
+// lines rest on ruling closing-21 and stay only while, on the built dataset, the bucket's share
+// over the limit (on lots open to the bonus) passes or is a report line and no bonus start stands
+// above its envelope's stories.
 
 export interface AcceptedMiss {
   /** The check's line key (`CheckLine.check`). */
   check: string;
   /** The ruling, ISO day. */
   ruling: string;
-  /** The ruling's id, when it has one. */
-  id?: string;
+  /** The rulings' ids, when they have them. */
+  ids?: readonly string[];
   /** The dataset version the ruling was made on. */
   dataset: string;
-  /** The reason the miss rests on, as the ruling names it. */
+  /** The reasons the miss rests on, as the rulings name them. */
   reason: string;
 }
 
@@ -28,18 +29,32 @@ const MARKET = "Today's market";
 const closing21 = (check: string, reason: string): AcceptedMiss => ({
   check,
   ruling: '2026-11-28',
-  id: 'closing-21',
+  ids: ['closing-21'],
   dataset: '2026-11-28-d7046b5c',
   reason
+});
+
+/**
+ * Ruling closing-24, on dataset 2026-11-28-3b10f0c5: the ≤ 6 height lines rest on both reasons,
+ * the within-limit line missing short there too.
+ */
+const closing24 = (check: string): AcceptedMiss => ({
+  check,
+  ruling: '2026-11-28',
+  ids: ['closing-21', 'closing-24'],
+  dataset: '2026-11-28-3b10f0c5',
+  reason: `${BEYOND}; ${MARKET}`
 });
 
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('height ÷ limit ≤ 4: mean', `${BEYOND}; ${MARKET}`),
   closing21('height ÷ limit ≤ 4: share ≥ 0.9', MARKET),
-  closing21('height ÷ limit ≤ 6: mean', BEYOND),
-  closing21('height ÷ limit ≤ 6: share ≥ 0.9', BEYOND),
+  closing24('height ÷ limit ≤ 6: mean'),
+  closing24('height ÷ limit ≤ 6: share ≥ 0.9'),
   closing21('height ÷ limit ≤ 8: mean', BEYOND),
   closing21('height ÷ limit above 12: mean', `${BEYOND}; ${NO_ROOM}`),
+  closing21('over limit ≤ 4: median stories ÷ limit', BEYOND),
+  closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
   {
     check: 'homes per project ≤ 7 stories',
     ruling: '2026-11-27',
