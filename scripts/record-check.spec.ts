@@ -49,7 +49,10 @@ import { staticsOf } from '../src/lib/sim/world/statics';
 import { miniInput } from '../src/lib/sim/world/test/mini';
 import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
 import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
-import { ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { NO_DAY, ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { STAGE_ORDER } from '../src/lib/timelapse/types';
+import { pushRev } from '../src/lib/sim/world/columns';
+import { LIMIT_BUCKETS, PROJECT_MIN_HOMES } from '../pipeline/lib/building-records';
 import { MONTH_DAYS } from '../src/lib/timelapse/time';
 
 // Seams for the money option's narrowing: `tiersError` makes the series' tiers throw, and
@@ -776,6 +779,55 @@ describe('simStats', () => {
   });
 });
 
+describe('simProjectsOf: the size as the run leaves it', () => {
+  it("reads a revised row at its last revision's homes and stories; else the start size", () => {
+    const input = miniInput();
+    const statics = staticsOf(input);
+    const timeline = oneFrame(frameOf(input));
+    const w = runWorld(statics, timeline, SEEDS[0], horizonMonth(input.asOf));
+    const p = w.projects;
+    const stages = STAGE_ORDER.length;
+    const issuedAt = STAGE_ORDER.indexOf('permitIssued');
+    // the rows simProjectsOf reads, in its order
+    const read: number[] = [];
+    for (let r = 0; r < p.n; r++)
+      if (p.origin[r] === ORIGIN_SIM && Number.isFinite(p.stories[r])) read.push(r);
+    // the first row issued (so homes per project counts it), then any two others
+    const rows: number[] = [];
+    for (const r of read) {
+      if (rows.length === 3) break;
+      if (rows.length === 0 && p.entered[r * stages + issuedAt] === NO_DAY) continue;
+      rows.push(r);
+    }
+    expect(rows).toHaveLength(3);
+    const [revised, unrevised, noStories] = rows;
+    const start = (r: number) => ({ units: p.units[r], stories: p.stories[r] });
+    const before = rows.map(start);
+    const later = (r: number) => (p.revLast[r] >= 0 ? p.revDay[p.revLast[r]] + 1 : input.asOf + 1);
+    // revised: more homes (past the homes-per-project floor) and one more story
+    const units = Math.max(p.units[revised] + 7, PROJECT_MIN_HOMES + 3);
+    const stories = p.stories[revised] + 1;
+    pushRev(p, revised, later(revised), units, stories);
+    // no revision at all
+    p.revLast[unrevised] = -1;
+    // a revision that states no stories
+    pushRev(p, noStories, later(noStories), p.units[noStories] + 5, null);
+    const sims = simProjectsOf(w, input.parcels, timeline, statics);
+    expect(sims).toHaveLength(read.length);
+    const simOf = (r: number) => sims[read.indexOf(r)];
+    expect(simOf(revised)).toMatchObject({ units, stories });
+    expect(simOf(unrevised)).toMatchObject(before[1]);
+    expect(simOf(noStories)).toMatchObject(before[2]);
+    // homes per project and height ÷ limit read the revised size
+    const one = simOf(revised);
+    const all: [number, number] = [-Infinity, Infinity];
+    const stats = simStats([one], all);
+    expect(stats.homesPerProject.find((b) => b.n === 1)!.median).toBe(units);
+    const bucket = LIMIT_BUCKETS.findIndex((upTo) => one.limit <= upTo);
+    expect(stats.heightRatio[bucket].mean).toBeCloseTo(stories / one.limit, 12);
+  });
+});
+
 describe('simProjectsOf', () => {
   const input = miniInput();
   const t = input.options;
@@ -854,7 +906,9 @@ describe('simProjectsOf', () => {
         const s = sims[k++];
         if (p.limitStories[r] > 0) {
           expect(s.limit).toBe(p.limitStories[r]);
-          expect(s.stories).toBeGreaterThan(s.limit);
+          // started above its limit; read at its last revision, which a resize may have shrunk
+          expect(p.stories[r]).toBeGreaterThan(s.limit);
+          expect(s.stories).toBe(p.revStories[p.revLast[r]]);
           expect(s.bonusRoom).toBe(true);
           if (p.src[r] === lot) {
             expect(s.limit).toBe(5);

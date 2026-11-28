@@ -424,7 +424,10 @@ export async function openWorlds(
 export interface SimProject {
   /** Its first stage's day. */
   start: Day;
-  /** Its stories and homes now (after any revision). */
+  /**
+   * Its stories and homes now: its last revision's, or its start's with no revision or one that
+   * states no stories.
+   */
   stories: number;
   units: number;
   /** The lot's story limit at the start: `limitStories` on a bonus row, else `env`. */
@@ -451,7 +454,8 @@ const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
 /**
  * Whether a start of `cohort` on `lot` under story limit `limit` against `existing` homes could
  * take the bonus in `frame`: `bonusArgOf` leaves the lot open (a model, and the Local Program rule
- * not barring it) and its bonus envelope in the frame's view, at the frame's cost step, is not null.
+ * not barring it) and its bonus envelope in the frame's view, at the frame's cost step, is not
+ * null.
  */
 function couldTakeBonus(
   frame: PolicyFrame,
@@ -501,8 +505,13 @@ export function simProjectsOf(
       const d = day(row, s);
       if (d !== null && d < start) start = d;
     }
-    const stories = p.stories[row];
-    if (!Number.isFinite(start) || !Number.isFinite(stories)) continue;
+    if (!Number.isFinite(start) || !Number.isFinite(p.stories[row])) continue;
+    // The size as the run leaves it: the last revision's homes and stories (as the score series
+    // and the effect audit read it); the start's size with no revision or one stating no stories.
+    const rev = p.revLast[row];
+    const revised = rev >= 0 && !Number.isNaN(p.revStories[rev]);
+    const stories = revised ? p.revStories[rev] : p.stories[row];
+    const units = revised ? p.revUnits[rev] : p.units[row];
     const limit = p.limitStories[row] > 0 ? p.limitStories[row] : p.env[row];
     // The start's frame is read from its calendar month: an approximation of the engine's
     // frameAt(min(frameMonth, month)), differing only for a start whose month straddles a frame
@@ -512,7 +521,7 @@ export function simProjectsOf(
     out.push({
       start,
       stories,
-      units: p.units[row],
+      units,
       limit,
       bonusRoom: couldTakeBonus(
         timeline.frameAt(month),
