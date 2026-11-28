@@ -28,7 +28,8 @@ const money: MoneyView = {
       spent: zeros(),
       repaid: zeros(),
       lost: zeros(),
-      lostCredit: zeros()
+      lostCredit: zeros(),
+      lapsed: zeros()
     }
   ],
   fundedHomes: zeros(),

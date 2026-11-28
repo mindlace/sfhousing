@@ -36,6 +36,8 @@ export interface MoneyRow {
     repaid: number;
     lost: number;
     lostCredit: number;
+    /** Dollars lapsed in this month. */
+    lapsed: number;
     /**
      * The first day the pool was closed, once the day before it (the pool's spent day) is within
      * this month; null before. A row built without it reads as null.
@@ -190,7 +192,7 @@ export interface WorldSeries {
   data(): WorldSeriesData;
 }
 
-/** Joined into each pool's money series: dollars lapsed in each month. Nothing sets it yet. */
+/** Joined into each pool's money series: dollars lapsed in each month. */
 export interface MoneyLapse {
   lapsed: number[];
 }

@@ -24,7 +24,8 @@ const zeroPool = (id: string): MoneyRow['pools'][number] => ({
   spent: 0,
   repaid: 0,
   lost: 0,
-  lostCredit: 0
+  lostCredit: 0,
+  lapsed: 0
 });
 
 describe('chunk log', () => {

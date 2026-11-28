@@ -36,7 +36,8 @@ function series(id: string, rows: [number, number, number, number, number][]): S
     out: col(3),
     repaid: rows.map(() => 0),
     lost: col(4),
-    lostCredit: col(4)
+    lostCredit: col(4),
+    lapsed: rows.map(() => 0)
   };
 }
 

@@ -11,6 +11,8 @@ import { monthIndexer, monthsOf } from '$lib/sim/world/score/targets';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
 import { miniFinance, withFederalYearly } from '$lib/sim/world/fixtures/mini-finance';
+import { checkMoneyIdentities } from './test/money-identities';
+import { lapsingMini } from '../funding/test/lapse-money';
 import { benchFunded } from '../funding/test/cities.node';
 import { fundOf, waitingAt } from '../funding/columns';
 import {
@@ -159,6 +161,7 @@ function checkPools(c: City, r: Run): void {
         repaid: q.repaid[i],
         lost: q.lost[i],
         lostCredit: q.lostCredit[i],
+        lapsed: q.lapsed[i],
         ...shutAt(r.world, c.input.asOf, q.id, i)
       }))
     );
@@ -584,6 +587,58 @@ describe('plan world money, a pool that closes and opens', () => {
     const again = mineOf(r.world)[1]?.from ?? Infinity;
     for (let i = 0; i <= last && lastDay(asOf, i) < again - 1; i++)
       expect(money.shut[CLOSE_POOL][i]).toBe(i === spent && ends);
+  });
+});
+
+describe('plan world money, a lapsing federal pool', () => {
+  const months = 120;
+  let c: City;
+  let r: Run;
+  beforeAll(() => {
+    const m = lapsingMini();
+    c = {
+      input: m.input,
+      fin: m.input.finance!,
+      statics: m.statics,
+      timeline: m.timeline,
+      score: timelineStatics(m.input, m.timeline, months),
+      months
+    };
+    r = run(c, 1);
+  }, 120_000);
+
+  it("each pool row's lapsed is the sum of its lapse events in that calendar month", () => {
+    const through = r.series.finalThrough();
+    const got = moneyRowsOf(r.feed, extrasOf(r.series), 0, through);
+    const horizon = lastDay(c.input.asOf, through);
+    const ms = monthsOf(c.input.asOf, horizon);
+    const idx = monthIndexer(ms, horizon);
+    const want = new Map<string, number[]>();
+    for (const e of r.ledger) {
+      if (e.kind !== 'lapse' || e.day > horizon) continue;
+      const a = want.get(e.pool) ?? new Array<number>(through + 1).fill(0);
+      a[e.day < ms[0] ? 0 : idx(e.day)] += e.dollars;
+      want.set(e.pool, a);
+    }
+    const total = [...want.values()].reduce((t, a) => t + a.reduce((x, y) => x + y, 0), 0);
+    expect(total).toBeGreaterThan(0);
+    for (const q of c.fin.pools) {
+      const lapsed = got.map((row) => row.pools.find((p) => p.id === q.id)!.lapsed);
+      expect(lapsed).toEqual(want.get(q.id) ?? new Array<number>(through + 1).fill(0));
+    }
+  });
+
+  it('the money identities hold with the lapse in the ledger', () => {
+    const horizon = lastDay(c.input.asOf, r.series.finalThrough());
+    const ms = monthsOf(c.input.asOf, horizon);
+    const pools = poolSeries(r.ledger, c.fin, ms, horizon);
+    checkMoneyIdentities({ pools }, c.fin.pools, {
+      events: r.ledger,
+      finance: c.fin,
+      months: ms,
+      horizon
+    });
+    expect(pools.some((p) => p.lapsed.some((x) => x > 0))).toBe(true);
   });
 });
 
