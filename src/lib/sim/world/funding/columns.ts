@@ -27,7 +27,10 @@ export interface FundLine extends LineColumns {
   btype: Uint8Array;
   /** The cost step the size was drawn at: its frame's `choiceStep`, else the dataset date's. */
   cstep: Uint16Array;
-  /** A market row's price tag (`line-price.ts` priceTag): PriceKey and price step; '' affordable. */
+  /**
+   * The row's price tag (`line-price.ts` rowPriceTag): a market row's PriceKey and price step, an
+   * affordable row's cost multiple.
+   */
   price: string[];
   units: Int32Array;
   stories: Float64Array;

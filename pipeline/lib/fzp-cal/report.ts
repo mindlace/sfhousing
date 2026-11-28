@@ -92,8 +92,6 @@ export interface ReportInput {
     affordable: { rule: 'most-homes' | 'market'; diff: number; se: number } & {
       cohort: RecordTargets['cohort'];
     };
-    /** choiceMargin against the slope's cost share of the best option, over at-risk rows */
-    marginVsSlope: { r: number; n: number };
     filedToIssued: { upTo: number; median: number; n: number }[];
     /** permits above 24 stories and 13 to 24 behind aboveTopCostRatio */
     aboveTopN: [number, number];
@@ -165,7 +163,7 @@ const withLines = (section: string[], lines: string[]): string[] =>
 /**
  * The section headings, in order (spec §4.10; market-baseline spec §4.7; finance-data spec 4.7,
  * 4.8; car-ownership spec "Fit", "Back-cast"). Section 14 is present only with car data, 15 only
- * with the back-cast's inputs.
+ * with the back-cast's inputs. Sections 17 to 20 are in HOOK_SECTIONS.
  */
 export const REPORT_SECTIONS = [
   '# Calibration report',
@@ -1101,13 +1099,12 @@ export function siteChoiceSection(x: ReportInput): string[] {
   ];
 }
 
-/** Section 16: the choice spread, the affordable rule, the margin's overlap, prices and bands. */
+/** Section 16: the choice spread, the affordable rule, prices and bands. */
 function choiceSection(x: ReportInput): string[] {
   const c = x.calibration.choice;
   const ht = x.calibration.heightTime;
   const s = x.choice.spread;
   const a = x.choice.affordable;
-  const m = x.choice.marginVsSlope;
   if (!c || !ht) return [REPORT_SECTIONS[15], '', 'No choice model: none written.'];
   const prices = c.prices[0].value;
   const time = ht.steps[0].value;
@@ -1129,10 +1126,6 @@ function choiceSection(x: ReportInput): string[] {
     `### Affordable rule: ${c.affordableRule} (tier ${c.provenance.affordableRule.tier})`,
     '',
     `Built height ÷ limit: affordable ${num(a.cohort.affordable.mean)} (n = ${a.cohort.affordable.n}, SE ${num(a.cohort.affordable.se)}), private ${num(a.cohort.private.mean)} (n = ${a.cohort.private.n}, SE ${num(a.cohort.private.se)}); difference ${num(a.diff)}, SE ${num(a.se)}, 2 SE = ${num(2 * a.se)}: ${a.rule}.`,
-    '',
-    '### The margin feature and the market slope',
-    '',
-    `Correlation of choiceMargin with the slope's cost share (uncoveredPerHome ÷ costPerHome of the best option's prototype) over ${num(m.n)} at-risk panel parcel-years: r = ${num(m.r)}.`,
     '',
     `### Prices (one step from ${isoOf(c.prices[0].from)})`,
     '',

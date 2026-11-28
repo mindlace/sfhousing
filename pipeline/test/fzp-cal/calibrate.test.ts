@@ -310,7 +310,7 @@ describe('calibrate', () => {
     expect(want.potentialRatio).toBeGreaterThan(0);
     expect(app.features(i).potentialRatio).toBe(want.potentialRatio);
     expect(app.features(i).storiesGap).toBe(want.storiesGap);
-    expect(app.features(i).choiceMargin).toBe(want.choiceMargin);
+    expect(app.features(i).valueOverCost).toBe(want.valueOverCost);
     expect(app.features(i).lotAreaM2).toBe(parcels.lotAreaM2[i]);
   });
 
@@ -396,7 +396,7 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(inflows('city-ocoh')).toEqual([yearly(1_200_000)]);
     expect(inflows('city-general-fund')).toEqual([yearly(600_000)]);
     expect(inflows('state')).toEqual([yearly(3_000_000)]);
-    expect(inflows('federal-tax-credits')).toEqual([yearly(13_293_240)]);
+    expect(inflows('federal-tax-credits')).toEqual([yearly(11_077_700)]);
   });
 
   it('tallies the undeclared MOHCD homes', () => {
@@ -617,7 +617,15 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
   const starts: MarketInput['starts'] = [];
   for (const y of [2021, 2022]) {
     for (let i = 0; i < 7; i++)
-      starts.push({ year: y, basis: 0, cohort: 'private', homes: 30, stories: 5, type: null });
+      starts.push({
+        year: y,
+        basis: 0,
+        cohort: 'private',
+        homes: 30,
+        stories: 5,
+        type: null,
+        valueOverCost: 1
+      });
   }
   const recentCells: MarketInput['recentCells'] = [];
   observed.forEach((n, i) => {
@@ -632,7 +640,8 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
         cohort: k === 0 ? 'affordable' : 'private',
         homes: 10,
         stories: 4,
-        type: null
+        type: null,
+        valueOverCost: 1
       });
     }
   });
@@ -646,8 +655,8 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
     aboveTopCostRatio: 1.21,
     enrichment: { file: marketFile, path: 'market.json' },
     initiationSources: [datasf('planningProjects')],
-    // marketModel reads nothing of the start-response fit yet
-    startResponse: {} as StartResponseFit
+    // the slope reads the start model's valueOverCost term; this one has none
+    startResponse: { model: { terms: [] } } as unknown as StartResponseFit
   });
 }
 

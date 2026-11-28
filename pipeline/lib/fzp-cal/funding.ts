@@ -20,6 +20,7 @@ import {
   type Provenance
 } from '../../../src/lib/timelapse/types';
 import type { SourceDates } from '../../enrichment/funding-dates-schema';
+import { WAITING_REPORT, isFixtureRecord, recordTotalsOf } from './ctcac';
 import { datasf } from './provenance';
 import { roundShares } from './round';
 import { CalibrationError, type CalProfile, type RuleTally } from './types';
@@ -392,7 +393,7 @@ export function baselineFunding(
   }
   const spec = (
     pool: Omit<Pool, 'inflows'>,
-    source: { dollarsPerYear: number; bound: Bound },
+    source: { dollarsPerYear: number; bound: Bound; lapse?: 'yearly' },
     perHomeOf: number
   ): PoolSpec => {
     const arrives = dates[pool.id]?.arrives ?? { month: utcMonth(asOf), day: utcDate(asOf) };
@@ -405,7 +406,8 @@ export function baselineFunding(
         label: pool.label,
         inflows,
         debt: pool.debt,
-        leverage: pool.leverage
+        leverage: pool.leverage,
+        ...(source.lapse === undefined ? {} : { lapse: source.lapse })
       },
       perHome: perHomeOf,
       bound: source.bound,
@@ -571,8 +573,8 @@ export function baselineFunding(
     return mark({
       tier: tierOfBound(s.bound),
       label:
-        `${file.federal.label}: at most ${millions(file.federal.dollarsPerYear)} a year ` +
-        `(${end})`,
+        `${file.federal.label}: ${millions(file.federal.dollarsPerYear)} a year` +
+        `${file.federal.lapse === undefined ? '' : ', lapsing yearly'} (${end})`,
       sources: withBoundCite([{ label: `${fc.label}, ${fc.page}`, url: fc.url }], s.bound),
       method:
         `${file.federal.method} ${awardText} ${shareText(i, money(perHome.federal))} ` +
@@ -620,9 +622,8 @@ export function baselineFunding(
       `year's dollars ÷ (share × ${money(uncovered)}), rounded half up: ${impliedHomesPerYear}. ` +
       'Observed: the ' +
       `homes of the ${newRows.length} new-construction rows among the ${file.awards.rows.length} ` +
-      `bond and tax-credit award rows of ${years.join(', ')}, divided by the ${years.length} ` +
-      `years, rounded half up: ${observedHomesPerYear}. Award homes are total units (managers' ` +
-      'homes included).',
+      `CTCAC new-construction award rows of ${years.join(', ')}, divided by the ${years.length} ` +
+      `years, rounded half up: ${observedHomesPerYear}. Award homes are low-income units.`,
     n: newRows.length,
     window: awardWindow
   });
@@ -665,6 +666,33 @@ export function baselineFunding(
   };
 }
 
-export function fundingReportExtra(_out: CalOutput): string[] {
-  return [];
+/** The report's funding lines: the record, the waiting stocks and the federal pool's lapse. */
+export function fundingReportExtra(out: CalOutput): string[] {
+  const bf = out.calibration?.baselineFunding;
+  if (bf === undefined) return [];
+  const record = bf.check.record;
+  if (record === undefined) return ['Funding record: absent (no transcription).'];
+  const lines: string[] = [];
+  const totals = recordTotalsOf(record);
+  const counted =
+    totals === null
+      ? ''
+      : `${count(totals.awards)} awards, ${count(totals.homes)} low-income homes, `;
+  lines.push(
+    `Funding record: ${counted}${count(record.federalHomesPerYear)} a year (least and ` +
+      `greatest three-year mean: ${record.federalHomesThreeYearRange.map((x) => count(x)).join(' to ')}).`
+  );
+  for (const w of record.waitingHomes) {
+    lines.push(
+      `Waiting for funds: ${count(w.homes)} homes in ${count(w.projects)} developments on ${w.asOf}.`
+    );
+  }
+  const reportDate = WAITING_REPORT?.asOf;
+  if (!isFixtureRecord(record) && !record.waitingHomes.some((w) => w.asOf === reportDate)) {
+    lines.push('December 2025 count: left out (it could not be read).');
+  }
+  for (const p of bf.pools.filter((x) => x.lapse === 'yearly')) {
+    lines.push(`${p.label} lapses: money unspent at a yearly arrival is lost.`);
+  }
+  return lines;
 }

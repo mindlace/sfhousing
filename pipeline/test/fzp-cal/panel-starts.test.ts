@@ -165,12 +165,60 @@ describe('aggregatePanel starts', () => {
   it('carries basis, cohort, homes and stories, in (year, parcel, month) order', async () => {
     const res = await run(HISTS);
     expect(res.starts).toEqual([
-      { year: 2010, basis: 1, cohort: 'affordable', homes: 12, stories: 5, type: null }, // p1, B
-      { year: 2010, basis: 1, cohort: 'noRecord', homes: 7, stories: null, type: null }, // p2, C
-      { year: 2016, basis: 0, cohort: 'private', homes: null, stories: null, type: null }, // r1, A
-      { year: 2016, basis: 0, cohort: 'noRecord', homes: 10, stories: 3, type: null }, // a0, D
-      { year: 2018, basis: 0, cohort: 'noRecord', homes: 10, stories: null, type: null }, // e1, E Feb
-      { year: 2018, basis: 0, cohort: 'noRecord', homes: 30, stories: 4, type: null } // e2, E Sep
+      {
+        year: 2010,
+        basis: 1,
+        cohort: 'affordable',
+        homes: 12,
+        stories: 5,
+        type: null,
+        valueOverCost: 1
+      }, // p1, B
+      {
+        year: 2010,
+        basis: 1,
+        cohort: 'noRecord',
+        homes: 7,
+        stories: null,
+        type: null,
+        valueOverCost: 1
+      }, // p2, C
+      {
+        year: 2016,
+        basis: 0,
+        cohort: 'private',
+        homes: null,
+        stories: null,
+        type: null,
+        valueOverCost: 1
+      }, // r1, A
+      {
+        year: 2016,
+        basis: 0,
+        cohort: 'noRecord',
+        homes: 10,
+        stories: 3,
+        type: null,
+        valueOverCost: 1
+      }, // a0, D
+      {
+        year: 2018,
+        basis: 0,
+        cohort: 'noRecord',
+        homes: 10,
+        stories: null,
+        type: null,
+        valueOverCost: 1
+      }, // e1, E Feb
+      {
+        year: 2018,
+        basis: 0,
+        cohort: 'noRecord',
+        homes: 30,
+        stories: 4,
+        type: null,
+        valueOverCost: 1
+      } // e2, E Sep
     ]);
   });
 

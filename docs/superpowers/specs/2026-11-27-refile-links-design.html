@@ -211,6 +211,7 @@ sizes?: RecordedSize[];
       <h3>Counts and the report</h3>
       <ul>
         <li>The build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+        <li>The quality rules <code>pr.history.refiled</code> and <code>pr.units.filed-earliest</code> take their kind's default shares. <code>pr.projects.not-a-project</code>, whose denominator is the re-file candidates, warns above 0.40 and fails above 0.75, a tier 4 check bound stated in its entry: a reviewed label of paperwork is an expected outcome for a large part of the candidates, as the sampled pairs show, and the bound catches only a labelling run gone wrong.</li>
         <li>The build report lists each unreviewed candidate, with both records' id, address, open day, status, proposed units and description and the candidate's hash, and each low-confidence review with both ids and addresses.</li>
         <li>The fixture's file of reviews is empty. Its candidates are found by the same definition, so they are counted and listed as unreviewed, and its histories, in-flight projects and resize model stay as they are.</li>
       </ul>

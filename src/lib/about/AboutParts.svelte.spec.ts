@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 import '../../routes/layout.css';
 import { SHORTCUTS } from '$lib/brush/shortcuts';
 import { TIMELINE_SHORTCUTS } from '$lib/timeline/shortcuts';
+import { CITED_REPORTS } from '$lib/attribution';
 import { REPO_URL } from '$lib/config';
 import { bufferAmount, GOAL_BASE } from '$lib/goal/goal';
 import { M1_TARGETS } from '$lib/scoreboard/targets';
@@ -254,7 +255,7 @@ describe('AboutData', () => {
     const whole = [...document.querySelectorAll('td a, li > a')].filter(
       (a) => a.parentElement!.textContent!.trim() === a.textContent!.trim()
     );
-    expect(whole.length).toBe(1 + overture.length);
+    expect(whole.length).toBe(1 + overture.length + CITED_REPORTS.length);
     for (const a of whole) {
       expect(a.getBoundingClientRect().height, a.textContent!).toBeGreaterThanOrEqual(24);
     }

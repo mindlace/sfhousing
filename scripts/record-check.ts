@@ -69,7 +69,16 @@ import {
 } from '../src/lib/sim/world/runner/dataset';
 import { SEED } from '../src/lib/sim/world/runner/ensemble';
 import { staticsOf } from '../src/lib/sim/world/statics';
-import { createWorldSeries, scoreStaticsOf, type MonthRow } from '../src/lib/sim/world/score';
+import {
+  createWorldSeries,
+  scoreStaticsOf,
+  type MonthRow,
+  type ScoreStatics,
+  type WorldSeries
+} from '../src/lib/sim/world/score';
+// The spec (effect audit, §sec-design-runs) has `money` read from the run's own score series, as
+// the page's money view reads it, so the record check reads the series' extras directly.
+import { extrasOf } from '../src/lib/sim/world/score/series';
 import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
 import {
   NO_BTYPE,
@@ -89,6 +98,7 @@ import {
 import type { WorldSetting } from '../src/lib/timeline/world-setting';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../src/lib/timeline/policy4';
 import { reconcilePolicy4 } from '../src/lib/timeline/reconcile4';
+import { versionFetch, type DataSource } from './lib/engine-runner';
 import { fundingCheckLines } from './lib/funding-checks';
 import { ACCEPTED_MISSES } from './record-check-accepted';
 
@@ -101,12 +111,24 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
 
 // --- the world runner ---
 
+/** A run's money series, one value per row: as the page's money view reads them. */
+export interface RunMoney {
+  /** The money view's `fundedHomes`. */
+  funded: number[];
+  /** Very low, low and moderate homes of the tier row. */
+  affordable: number[];
+  /** Homes waiting for money. */
+  waiting: number[];
+}
+
 export interface WorldRun {
   world: World;
   /** The score series' month rows (as the view's `rows`); empty unless `series` was asked. */
   rows: MonthRow[];
   /** The first day of each row's calendar month (the view's `months`); empty as `rows`. */
   months: Day[];
+  /** Present only when `run` was asked `money: true` (with `series: true`); one value per row. */
+  money?: RunMoney;
 }
 
 export interface Worlds {
@@ -114,8 +136,15 @@ export interface Worlds {
   asOf: Day;
   cal: Calibration;
   ds: Dataset;
-  /** One world on `doc` (reconciled here) stepped through `months` (default the host's window). */
-  run(doc: SimPolicy4, opts?: { months?: number; series?: boolean }): WorldRun;
+  /**
+   * One world on `doc` (reconciled here) stepped through `months` (default the host's window).
+   * `money` adds the run's money series (with `series`); `base` is the zoning the document
+   * compiles from (default `'plan'`; `'preFzp'` as the runner compiles the comparison).
+   */
+  run(
+    doc: SimPolicy4,
+    opts?: { months?: number; series?: boolean; money?: boolean; base?: 'plan' | 'preFzp' }
+  ): WorldRun;
 }
 
 /** `<dir>/<path>` for `/data/<datasetVersion>/<path>`; null for another prefix. */
@@ -161,7 +190,7 @@ function dirSources(dir: string, m: Manifest): Pick<DatasetDeps, 'fetch' | 'fetc
  * optional file (transit, neighborhoods) the dataset lacks resolves to no lot.
  */
 function lotResolver(
-  dir: string,
+  file: (u: unknown) => unknown,
   m: Manifest,
   parcels: ScenarioParcels,
   policy: BrushData['policy'],
@@ -169,16 +198,6 @@ function lotResolver(
 ): (doc: SimPolicy4) => Record<string, ParcelId[]> {
   let index: LotIndex | null = null;
   let data: BrushData | null = null;
-  const file = (u: unknown): unknown => {
-    const url = datasetUrl(m, u);
-    const path = url === null ? null : pathIn(dir, m, url);
-    if (path === null) return null;
-    try {
-      return JSON.parse(readFileSync(path, 'utf8'));
-    } catch {
-      return null;
-    }
-  };
   const dataOf = (): BrushData => {
     if (data !== null) return data;
     const transit = file(m.transit);
@@ -208,25 +227,114 @@ function lotResolver(
   };
 }
 
+/** A brush file of a directory, parsed; null when the dataset lacks it or it does not parse. */
+function dirFile(dir: string, m: Manifest): (u: unknown) => unknown {
+  return (u) => {
+    const url = datasetUrl(m, u);
+    const path = url === null ? null : pathIn(dir, m, url);
+    if (path === null) return null;
+    try {
+      return JSON.parse(readFileSync(path, 'utf8'));
+    } catch {
+      return null;
+    }
+  };
+}
+
+/** The manifest, the fetches and the brush files of a dataset source. */
+async function worldSource(src: DataSource): Promise<{
+  manifest: Manifest;
+  sources: Pick<DatasetDeps, 'fetch' | 'fetchBytes'>;
+  file: (u: unknown) => unknown;
+}> {
+  if ('dir' in src) {
+    let manifest: Manifest;
+    try {
+      manifest = parseManifest(JSON.parse(readFileSync(join(src.dir, 'manifest.json'), 'utf8')));
+    } catch {
+      throw new Error(`no dataset at ${src.dir}`);
+    }
+    return { manifest, sources: dirSources(src.dir, manifest), file: dirFile(src.dir, manifest) };
+  }
+  // The engine runner's source and messages (`openSource`).
+  const sources = versionFetch(src.version, src.origin);
+  const missing = `no dataset ${src.version} at ${src.origin}`;
+  const r = await sources.fetch(`/data/${src.version}/manifest.json`);
+  if (!r.ok) throw new Error(missing);
+  let manifest: Manifest;
+  try {
+    manifest = parseManifest(await r.json());
+  } catch {
+    throw new Error(missing);
+  }
+  if (manifest.datasetVersion !== src.version) {
+    throw new Error(`the manifest of ${src.version} names ${manifest.datasetVersion}`);
+  }
+  // The brush files are fetched now: the lot resolver reads them synchronously. A file that
+  // answers 404 or does not parse is null, as a missing file under a directory is.
+  const fetched = new Map<string, unknown>();
+  for (const u of [manifest.transit, manifest.neighborhoods]) {
+    const url = datasetUrl(manifest, u);
+    if (url === null || fetched.has(url)) continue;
+    const f = await sources.fetch(url);
+    let parsed: unknown = null;
+    if (f.ok) {
+      try {
+        parsed = await f.json();
+      } catch {
+        parsed = null;
+      }
+    }
+    fetched.set(url, parsed);
+  }
+  const file = (u: unknown): unknown => {
+    const url = datasetUrl(manifest, u);
+    return url === null ? null : (fetched.get(url) ?? null);
+  };
+  return { manifest, sources, file };
+}
+
 /**
- * Loads a dataset directory with the timeline host's loader. Rejects with `no dataset at <dir>` or
+ * The money series of a run's score series, rows `0..through`. A dataset without finance (its
+ * score statics carry no tier baseline, so the series has no tiers) reads as zeros, as the page
+ * shows no money; any other error propagates.
+ */
+function runMoney(
+  series: WorldSeries,
+  score: ScoreStatics,
+  world: World,
+  through: number
+): RunMoney {
+  if (score.tierBaseline === null) {
+    const zeros = () => new Array<number>(through + 1).fill(0);
+    return { funded: zeros(), affordable: zeros(), waiting: zeros() };
+  }
+  const e = extrasOf(series);
+  return {
+    funded: e.homes(0, through).map((h) => h.funded),
+    affordable: e.tiers(0, through).map((t) => t.veryLow + t.low + t.moderate),
+    waiting: e.waiting(world, 0, through)
+  };
+}
+
+/**
+ * Loads a dataset (a directory, as a string or `{ dir }`, or a published `{ version, origin }`)
+ * with the timeline host's loader. Rejects with `no dataset at <dir>`,
+ * `no dataset <version> at <origin>`, `the manifest of <v> names <other>` or
  * `load failed: <code>: <message>`.
  */
 export async function openWorlds(
-  dir: string,
+  src: DataSource | string,
   opts: { warn?: (msg: string) => void; world?: WorldSetting } = {}
 ): Promise<Worlds> {
   const warn = opts.warn ?? (() => {});
-  let manifest: Manifest;
-  try {
-    manifest = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
-  } catch {
-    throw new Error(`no dataset at ${dir}`);
-  }
+  const { manifest, sources, file } = await worldSource(
+    typeof src === 'string' ? { dir: src } : src
+  );
   const urls = simInputUrls(manifest);
   if (urls === null) throw new Error(`dataset ${manifest.datasetVersion} has no fzp scenario`);
   const deps: DatasetDeps = {
-    ...dirSources(dir, manifest),
+    ...sources,
     later: (fn, ms) => setTimeout(fn, ms),
     clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
     now: () => performance.now(),
@@ -248,7 +356,8 @@ export async function openWorlds(
   if ('code' in ds) throw new Error(`load failed: ${ds.code}: ${ds.message}`);
   const input = applyOutlook(ds.loaded.fzp, opts.world);
   const { asOf, calibration: cal } = input;
-  const lotsOf = lotResolver(dir, manifest, input.parcels, ds.loaded.policy, warn);
+  const statics = input === ds.loaded.fzp ? ds.statics : staticsOf(input);
+  const lotsOf = lotResolver(file, manifest, input.parcels, ds.loaded.policy, warn);
   return {
     datasetVersion: manifest.datasetVersion,
     asOf,
@@ -257,12 +366,12 @@ export async function openWorlds(
     run(doc, o = {}) {
       const months = o.months ?? WINDOW_MONTHS;
       const policy = reconcilePolicy4(doc, cal, asOf).doc;
-      const compile = compileTimeline(policy, lotsOf(policy), { ...ds.ctx(months), input }, 'plan');
+      const base = o.base ?? 'plan';
+      const compile = compileTimeline(policy, lotsOf(policy), { ...ds.ctx(months), input }, base);
       compile.step(Infinity);
       const timeline = compile.result();
-      const statics = input === ds.loaded.fzp ? ds.statics : staticsOf(input);
       const score = o.series
-        ? scoreStaticsOf(input, timeline, 'plan', months, ds.loaded.projects.rhnaCompletedNet)
+        ? scoreStaticsOf(input, timeline, base, months, ds.loaded.projects.rhnaCompletedNet)
         : null;
       const series = score === null ? null : createWorldSeries(score);
       // The ensemble's plain loop: events of `createWorld` fed once it returns, the rest live.
@@ -285,11 +394,13 @@ export async function openWorlds(
       }
       if (series === null || score === null) return { world: w, rows: [], months: [] };
       const through = series.finalThrough();
-      return {
+      const run: WorldRun = {
         world: w,
         rows: series.rows(0, through),
         months: score.months.slice(0, through + 1)
       };
+      if (o.money) run.money = runMoney(series, score, w, through);
+      return run;
     }
   };
 }
@@ -842,7 +953,7 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     };
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
-    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS });
+    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
     const { world } = run;
     const window: [Day, Day] = [
       monthFirstDay(worlds.asOf, 1),
