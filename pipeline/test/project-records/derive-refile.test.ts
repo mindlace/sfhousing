@@ -892,3 +892,53 @@ describe('resized entries: exclusions, count and report line', () => {
     expect(r.counts['sizes.resized']).toBe(0);
   });
 });
+
+describe('pr.units.site-part: a new-construction permit at another address', () => {
+  const SITE = 'quality.pr.units.site-part';
+  /** One project filed at 1,100 homes at 700 Test Ave, a 241-home permit at `street`. */
+  const siteRaw = (street: [string, string, string] | null) =>
+    rawOf({
+      later: false,
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = '1100';
+        rowOf(x, EARLIER).project_address = '700 TEST AVE 94110';
+        if (street === null) return;
+        withPermit(x, EARLIER, '202403010019', '2024-03-01', 241);
+        const permit = x['datasf-permits-newcon'].at(-1)!;
+        [permit.street_number, permit.street_name, permit.street_suffix] = street;
+      }
+    });
+
+  it('has no resized entry, carries the rule and is tallied', () => {
+    const r = run(siteRaw(['720', 'TEST', 'AVE']));
+    const p = projectOf(r, E)!;
+    // Precondition: in flight with a permit whose count differs from the Planning count.
+    expect(p.history.permitFiled).toBe(day('2024-03-01'));
+    expect('sizes' in p).toBe(false);
+    expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
+    expect(r.counts['sizes.resized']).toBe(0);
+    expect(r.counts[`${SITE}.fired`]).toBe(1);
+  });
+
+  it('a permit at the Planning record address keeps its resized entry', () => {
+    const r = run(siteRaw(['700', 'Test', 'Ave']));
+    expect(projectOf(r, E)!.sizes).toEqual([
+      {
+        units: 1100,
+        stories: null,
+        until: day('2024-03-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: EARLIER }
+      }
+    ]);
+    expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(r.counts[`${SITE}.fired`]).toBe(0);
+  });
+
+  it('a project with no permit is unchanged', () => {
+    const r = run(siteRaw(null));
+    expect(projectOf(r, E)!.history.permitFiled).toBeUndefined();
+    expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(r.counts[`${SITE}.fired`]).toBe(0);
+  });
+});

@@ -436,6 +436,8 @@
     "quality.pr.units.filed-earliest.of": 25,
     "quality.pr.units.filed-zero.fired": 1,
     "quality.pr.units.filed-zero.of": 26,
+    "quality.pr.units.site-part.fired": 0,
+    "quality.pr.units.site-part.of": 1,
     "quality.pr.units.split-filed.fired": 2,
     "quality.pr.units.split-filed.of": 26,
     "quality.sc.exit.last-stage.fired": 0,
