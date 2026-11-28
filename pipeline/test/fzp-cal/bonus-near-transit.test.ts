@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  bonusReport,
   encodeLotSet,
   fitBonus,
   majorStopPoints,
@@ -11,10 +12,11 @@ import {
   nearTransitOf,
   type NearTransitPlace
 } from '../../lib/fzp-cal/bonus';
-import type { CalInput } from '../../lib/fzp-cal/calibrate';
+import type { CalInput, CalOutput } from '../../lib/fzp-cal/calibrate';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
 import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
 import { isoToDay } from '../../project-records/multiphase';
+import type { BonusModel } from '../../../src/lib/sim/choice/types';
 import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
 import type { ModeId, Pattern, TransitNetwork } from '../../../src/lib/data/transit';
 import { LAT0, LNG0, M_PER_DEG_LNG } from '../../../src/lib/plan/geometry';
@@ -242,5 +244,82 @@ describe('the near-transit rule in the bonus model', () => {
       );
     expect(at(rawShipped())).toEqual([]);
     expect(at(law)).toEqual([0]);
+  });
+});
+
+const outOf = (bonus: BonusModel): CalOutput =>
+  ({ calibration: { bonus } }) as unknown as CalOutput;
+const handBuilt = (nearTransit: BonusModel['nearTransit']): BonusModel => ({
+  ...structuredClone(
+    fitBonus(
+      rawShipped(),
+      { ...input, transit: metroNet, parcels: lotsAt([100]) },
+      FIXTURE_CAL,
+      []
+    )!
+  ),
+  nearTransit
+});
+
+describe('the near-transit lines of the report', () => {
+  it('print the count and share of lots in the set beside the quotes and the method', () => {
+    const lots = lotsAt([100, 5000, 5000, 5000]);
+    const model = fitBonus(
+      rawShipped(),
+      { ...input, transit: metroNet, parcels: lots },
+      FIXTURE_CAL,
+      []
+    )!;
+    const text = bonusReport(outOf(model)).join('\n');
+    expect(text).toContain('Lots within 805 metres of a major transit stop: 1 of 4 (25%)');
+    expect(text).toContain(
+      'Added stories: 3, and no density cap, for an all-affordable bonus on those lots.'
+    );
+    for (const s of [
+      '§65915(f)(3)(D)(ii)',
+      '§65915(d)(2)(D)',
+      '§65915(o)(3)',
+      '§65915(o)(5)',
+      '§21155(b)',
+      '§21064.3'
+    ])
+      expect(text).toContain(s);
+    expect(text).toContain(model.provenance.nearTransit.method);
+    expect(text).not.toContain('Not modelled');
+  });
+  it('a dataset with no network says the set is empty', () => {
+    const lots = lotsAt([100]);
+    const model = fitBonus(
+      rawShipped(),
+      { ...input, transit: null, parcels: lots },
+      FIXTURE_CAL,
+      []
+    )!;
+    expect(bonusReport(outOf(model))).toContain(
+      'No transit network: the near-transit set is empty.'
+    );
+  });
+  it('a law file with no near-transit rule says so', () => {
+    const law = rawShipped();
+    delete law.statute.nearTransitRules;
+    delete law.statute.nearTransitStories;
+    delete law.statute.majorTransitStop;
+    delete law.statute.majorStopBusIntervalMinutes;
+    const model = fitBonus(
+      law,
+      { ...input, transit: metroNet, parcels: lotsAt([100]) },
+      FIXTURE_CAL,
+      []
+    )!;
+    expect(bonusReport(outOf(model))).toContain(
+      'No near-transit rule: the law file has no nearTransitStories.'
+    );
+  });
+  it('a hand-built model prints its added stories and the one counts-not-available line', () => {
+    const text = bonusReport(outOf(handBuilt({ addedStories: 3, lots: 'gSE=' }))).join('\n');
+    expect(text).toContain(
+      'Added stories: 3, and no density cap, for an all-affordable bonus on those lots.'
+    );
+    expect(text).toContain('The record counts are not available for this model.');
   });
 });

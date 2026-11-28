@@ -8,7 +8,6 @@ import {
   BONUS_SIZE_EDGES,
   FIXTURE_TAKE_UP_LABEL,
   RESEARCH_NOTE,
-  UNMODELLED_TRANSIT_RULES,
   basePrototypeId,
   bonusDiagnostics,
   bonusProblems,
@@ -628,24 +627,6 @@ describe('bonus diagnostics and the report', () => {
     expect(s).toMatchObject({ stacks: false, provenance: { tier: 1 } });
     expect(s.provenance.method).toContain('206.10(b)(5)');
     expect(s.provenance.method).toContain('does not receive any density or development bonuses');
-  });
-  it('the report states both near-transit rules as limits of the model, with their quotes', () => {
-    const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;
-    const text = bonusReport(outWith(m)).join('\n');
-    expect(UNMODELLED_TRANSIT_RULES.map((r) => r.section)).toEqual([
-      'Government Code §65915(f)(3)(D)(ii)',
-      'Government Code §65915(d)(2)(D)'
-    ]);
-    for (const rule of UNMODELLED_TRANSIT_RULES) {
-      expect(text).toContain(rule.section);
-      expect(text).toContain(rule.quote);
-    }
-    expect(text).toContain('shall not impose any maximum controls on density');
-    expect(text).toContain('a height increase of up to three additional stories, or 33 feet');
-    expect(bonusReport(outWith(structuredClone(m))).join('\n')).toContain('§65915(d)(2)(D)');
-    expect(UNMODELLED_TRANSIT_RULES[1].why).toMatch(/only near a major transit stop/);
-    expect(UNMODELLED_TRANSIT_RULES[1].why).toMatch(/story room/);
-    expect(text).not.toContain('physical maximum');
   });
   it('the report lists the story room beside the room for each prototype', () => {
     const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;

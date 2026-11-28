@@ -269,30 +269,6 @@ export function nearTransitOf(
   };
 }
 
-/**
- * The two rules for an all-affordable project near transit that the model leaves out, read at
- * Government Code §65915 (retrieved 2026-11-27). The report states them as limits of the model.
- */
-export const UNMODELLED_TRANSIT_RULES = [
-  {
-    section: 'Government Code §65915(f)(3)(D)(ii)',
-    quote:
-      '(ii) If the housing development is located within one-half mile of a major transit stop, ' +
-      'the city, county, or city and county shall not impose any maximum controls on density.',
-    why: 'the room has no place for a location, and the statute gives no number for it'
-  },
-  {
-    section: 'Government Code §65915(d)(2)(D)',
-    quote:
-      'If the project is located within one-half mile of a major transit stop or is located in a ' +
-      'very low vehicle travel area in a designated county, the applicant shall also receive a ' +
-      'height increase of up to three additional stories, or 33 feet.',
-    why:
-      'the rule applies only near a major transit stop, which the room has no place for, ' +
-      "and a bonus envelope's stories follow the Controller's story room"
-  }
-] as const;
-
 /** Starting band edges on the base: the most homes an in-limit building holds (tier 4, invented). */
 export const BONUS_SIZE_EDGES = [9, 49, 999999] as const;
 
@@ -553,6 +529,39 @@ export function fixtureBonus(law: BonusLawFile, place: NearTransitPlace): BonusM
   };
 }
 
+/** What the report prints of the near-transit rule beside the model's own fields. */
+export interface NearTransitFigures {
+  /** rows in the set, and rows in parcels.bin */
+  lots: number;
+  of: number;
+  /** false when the dataset has no transit network */
+  network: boolean;
+  rules: { section: string; quote: string }[];
+  definitions: { section: string; url: string; retrieved: string; quote: string }[];
+}
+
+const nearTransitFigureMap = new WeakMap<BonusModel, NearTransitFigures>();
+
+/** What fitBonus recorded for the model it returned (either profile); undefined otherwise. */
+export function nearTransitFigures(model: BonusModel): NearTransitFigures | undefined {
+  return nearTransitFigureMap.get(model);
+}
+
+function recordNearTransit(model: BonusModel, law: BonusLawFile, place: NearTransitPlace): void {
+  const statute = law.statute;
+  if (!model.nearTransit || !statute?.nearTransitRules || !statute.majorTransitStop) return;
+  let lots = 0;
+  for (const byte of Buffer.from(model.nearTransit.lots, 'base64'))
+    for (let b = byte; b; b &= b - 1) lots++;
+  nearTransitFigureMap.set(model, {
+    lots,
+    of: place.parcels.count,
+    network: place.transit !== null,
+    rules: statute.nearTransitRules.map((r) => ({ section: r.section, quote: r.quote })),
+    definitions: statute.majorTransitStop.map((d) => ({ ...d }))
+  });
+}
+
 /** B1: the density bonus. Absent means no start uses a bonus. */
 export function fitBonus(
   raw: unknown,
@@ -563,8 +572,13 @@ export function fitBonus(
   if (raw === undefined) return undefined;
   const law = parseBonusLaw(raw);
   const place: NearTransitPlace = { transit: input.transit ?? null, parcels: input.parcels };
-  if (cal.name === 'fixture') return fixtureBonus(law, place);
+  if (cal.name === 'fixture') {
+    const model = fixtureBonus(law, place);
+    recordNearTransit(model, law, place);
+    return model;
+  }
   const { model, fit, counted } = bonusModelOf(law, records, input.asOf, cal, place);
+  recordNearTransit(model, law, place);
   const lp = law.localProgram;
   diagnostics.set(model, {
     bands: fit.bands,
@@ -661,6 +675,35 @@ export function fiveYearShares(counted: readonly BonusRecord[]): BonusDiagnostic
     .map(([from, { n, over }]) => ({ from, to: from + 4, n, over, share: round6(over / n) }));
 }
 
+/** The near-transit lines: the rule, the definition, the lots in the set and the method. */
+function nearTransitLines(model: BonusModel): string[] {
+  const near = model.nearTransit;
+  if (!near) return ['No near-transit rule: the law file has no nearTransitStories.'];
+  const stories =
+    `Added stories: ${near.addedStories}, and no density cap, ` +
+    'for an all-affordable bonus on those lots.';
+  const f = nearTransitFigures(model);
+  if (!f) return [stories];
+  const p = model.provenance.nearTransit;
+  const count = f.network
+    ? `Lots within ${NEAR_TRANSIT_METRES} metres of a major transit stop: ${f.lots} of ` +
+      `${f.of} (${f.of ? Math.round((100 * f.lots) / f.of) : 0}%).`
+    : 'No transit network: the near-transit set is empty.';
+  return [
+    `Near a major transit stop, for an all-affordable bonus (tier ${p.tier}: ${p.label}):`,
+    '',
+    ...f.rules.map((r) => `- ${r.section}: "${r.quote}"`),
+    '',
+    stories,
+    '',
+    ...f.definitions.map((d) => `- ${d.section} (${d.url}, read ${d.retrieved}): "${d.quote}"`),
+    '',
+    count,
+    '',
+    `Method: ${p.method}`
+  ];
+}
+
 /**
  * The calibration report's lines on building over the limit (report.ts writes the heading): the
  * model's room, Local Program finding and take-up, then the counts fitBonus recorded, or one line
@@ -684,11 +727,7 @@ export function bonusReport(out: CalOutput): string[] {
     `Local Program and the State Density Bonus stack: ${localProgramStacks} ` +
       `(tier ${provenance.localProgramStacks.tier}): ${provenance.localProgramStacks.method}`,
     '',
-    'Not modelled, for an all-affordable project near transit:',
-    '',
-    ...UNMODELLED_TRANSIT_RULES.map(
-      (r) => `- ${r.section}: "${r.quote}" Left out because ${r.why}.`
-    ),
+    ...nearTransitLines(model),
     '',
     `Take-up by size band (tier ${provenance.takeUp.tier}: ${provenance.takeUp.label}):`,
     '',
