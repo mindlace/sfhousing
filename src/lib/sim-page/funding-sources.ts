@@ -489,3 +489,33 @@ export const ELECTION_DAYS: Sourced<Day[]> = {
       'Special statewide elections are called case by case and are not listed.'
   }
 };
+
+/** `d` moved `n` calendar months on, the day of month kept (held to the month's last day). */
+function calendarMonthsOn(d: Day, n: number): Day {
+  const at = new Date(d * 86_400_000);
+  const y = at.getUTCFullYear();
+  const m = at.getUTCMonth() + n;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Math.round(Date.UTC(y, m, Math.min(at.getUTCDate(), last)) / 86_400_000);
+}
+
+/**
+ * The day an earliest start's money could first arrive: its event's day (the first 1 July, or 1
+ * October for `federal-year`, or the first election day, at least six months after `asOf`) plus
+ * `lagMonths` calendar months. `null` for a preset that starts at once, or when no listed
+ * election day is far enough out. Mirrors the event rule of `presetStartMonth`.
+ */
+export function earliestDay(earliest: EarliestStart, asOf: Day): Day | null {
+  if (earliest.after === 'now') return null;
+  const six = calendarMonthsOn(asOf, 6);
+  const onOrAfter = (month: number, day: number): Day => {
+    const y = new Date(six * 86_400_000).getUTCFullYear();
+    const c = dayOf(y, month, day);
+    return c >= six ? c : dayOf(y + 1, month, day);
+  };
+  let event: Day | undefined;
+  if (earliest.after === 'federal-year') event = onOrAfter(10, 1);
+  else if (earliest.after === 'election') event = ELECTION_DAYS.value.find((d) => d >= six);
+  else event = onOrAfter(7, 1);
+  return event === undefined ? null : calendarMonthsOn(event, earliest.lagMonths);
+}

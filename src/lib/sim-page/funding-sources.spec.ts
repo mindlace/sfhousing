@@ -3,7 +3,7 @@ import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { dayOf, isoOf } from '$lib/sim/world/dates';
 import { monthOfDay } from '$lib/sim/world/months';
 import { fundingPresets, presetStartMonth } from './funding-presets';
-import { ELECTION_DAYS, EARLIEST } from './funding-sources';
+import { ELECTION_DAYS, EARLIEST, earliestDay } from './funding-sources';
 import { fundingCalibration } from './test/funding';
 
 const ASOF = dayOf(2026, 11, 27);
@@ -132,4 +132,25 @@ describe('shipped start months from 2026-11-27', () => {
   it('a preset with no entry starts at once', () => {
     expect(startOf('state-off')).toBe(1);
   });
+});
+
+describe('earliestDay', () => {
+  it('is null for a preset that starts at once', () => {
+    expect(earliestDay(preset('state-off').earliest, ASOF)).toBeNull();
+  });
+  it('reads 1 July 2027 for a City budget preset from 2026-11-27', () => {
+    expect(isoOf(earliestDay(EARLIEST['general-revenue'], ASOF)!)).toBe('2027-07-01');
+    expect(isoOf(earliestDay(EARLIEST['public-bank'], ASOF)!)).toBe('2027-09-01');
+    expect(isoOf(earliestDay(EARLIEST['federal-support'], ASOF)!)).toBe('2027-10-01');
+  });
+  for (const asOf of [dayOf(2026, 11, 27), dayOf(2027, 3, 1)]) {
+    for (const id of Object.keys(EARLIEST)) {
+      it(`${id} agrees with presetStartMonth from ${isoOf(asOf)}`, () => {
+        const p = fundingPresets({ ...fundingCalibration(), asOf }).find((x) => x.id === id)!;
+        const day = earliestDay(EARLIEST[id], asOf)!;
+        const month = Math.min(WINDOW_MONTHS, Math.max(1, monthOfDay(asOf, day)));
+        expect(presetStartMonth(p, asOf, WINDOW_MONTHS)).toBe(month);
+      });
+    }
+  }
 });
