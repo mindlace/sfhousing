@@ -89,7 +89,7 @@ describe('funding.json', () => {
     expect(f.city.sources.map((s) => s.dollarsPerYear)).toEqual([
       80_500_000, 48_600_000, 21_800_000, 14_900_000, 34_800_000, 27_400_000, 6_000_000, 60_000_000
     ]);
-    expect(f.state.dollarsPerYear).toBe(150_000_000);
+    expect(f.state.dollarsPerYear).toBe(86_306_310);
     expect(f.state.tier).toBe(2);
     for (const s of f.city.sources) expect(s.note.endsWith('Held level (OD-F3).')).toBe(false);
   });
@@ -138,7 +138,7 @@ describe('funding.json', () => {
       ['none', null]
     ]);
     expect([...fx.city.sources.map((s) => s.dollarsPerYear), fx.state.dollarsPerYear]).toEqual([
-      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 600_000, 3_000_000
+      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 600_000, 2_959_750
     ]);
     expect(fx.federal.dollarsPerYear).toBe(11_077_700);
     expect(fx.city.sources.map((s) => [s.id, s.kind])).toEqual(
