@@ -73,6 +73,7 @@ import {
   createWorldSeries,
   scoreStaticsOf,
   type MonthRow,
+  type ScoreStatics,
   type WorldSeries
 } from '../src/lib/sim/world/score';
 // The spec (effect audit, §sec-design-runs) has `money` read from the run's own score series, as
@@ -293,20 +294,25 @@ async function worldSource(src: DataSource): Promise<{
   return { manifest, sources, file };
 }
 
-/** The money series of a run's score series, rows `0..through`; zeros without finance. */
-function runMoney(series: WorldSeries, world: World, through: number): RunMoney {
-  const e = extrasOf(series);
-  let tiers;
-  try {
-    tiers = e.tiers(0, through);
-  } catch {
-    // A dataset without finance: the page shows no money, and the series read as zeros.
+/**
+ * The money series of a run's score series, rows `0..through`. A dataset without finance (its
+ * score statics carry no tier baseline, so the series has no tiers) reads as zeros, as the page
+ * shows no money; any other error propagates.
+ */
+function runMoney(
+  series: WorldSeries,
+  score: ScoreStatics,
+  world: World,
+  through: number
+): RunMoney {
+  if (score.tierBaseline === null) {
     const zeros = () => new Array<number>(through + 1).fill(0);
     return { funded: zeros(), affordable: zeros(), waiting: zeros() };
   }
+  const e = extrasOf(series);
   return {
     funded: e.homes(0, through).map((h) => h.funded),
-    affordable: tiers.map((t) => t.veryLow + t.low + t.moderate),
+    affordable: e.tiers(0, through).map((t) => t.veryLow + t.low + t.moderate),
     waiting: e.waiting(world, 0, through)
   };
 }
@@ -393,7 +399,7 @@ export async function openWorlds(
         rows: series.rows(0, through),
         months: score.months.slice(0, through + 1)
       };
-      if (o.money) run.money = runMoney(series, w, through);
+      if (o.money) run.money = runMoney(series, score, w, through);
       return run;
     }
   };

@@ -40,6 +40,43 @@ import { catalogueDoc } from '../src/lib/game/offer';
 import { openEngine, type Engine } from './lib/engine-runner';
 import type { Worlds } from './record-check';
 
+// Seams for the money option's narrowing: `tiersError` makes the series' tiers throw, and
+// `noFinance` gives the score statics no tier baseline (a dataset without finance). Both pass
+// through when unset.
+const moneySeam = vi.hoisted(() => ({ tiersError: null as Error | null, noFinance: false }));
+vi.mock('../src/lib/sim/world/score/series', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/lib/sim/world/score/series')>();
+  return {
+    ...real,
+    extrasOf: (...a: Parameters<typeof real.extrasOf>) => {
+      const e = real.extrasOf(...a);
+      const err = moneySeam.tiersError;
+      return err === null
+        ? e
+        : {
+            ...e,
+            tiers: () => {
+              throw err;
+            }
+          };
+    }
+  };
+});
+vi.mock('../src/lib/sim/world/score', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/lib/sim/world/score')>();
+  return {
+    ...real,
+    scoreStaticsOf: (...a: Parameters<typeof real.scoreStaticsOf>) => {
+      const s = real.scoreStaticsOf(...a);
+      return moneySeam.noFinance ? { ...s, tierBaseline: null } : s;
+    }
+  };
+});
+afterEach(() => {
+  moneySeam.tiersError = null;
+  moneySeam.noFinance = false;
+});
+
 const compiled = vi.hoisted(() => ({ inputs: [] as unknown[] }));
 vi.mock('../src/lib/sim/world/policy/compile', async (importOriginal) => {
   const real = await importOriginal<typeof import('../src/lib/sim/world/policy/compile')>();
@@ -741,4 +778,26 @@ describe('the world builders on a published source', () => {
       openWorlds({ version: 'fixture-0', origin: 'http://127.0.0.1:9' })
     ).rejects.toThrow(/^no dataset fixture-0 at /);
   });
+});
+
+describe("the world builders' money without finance", () => {
+  it(
+    'reads zeros for a dataset without finance and lets any other error through',
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      moneySeam.noFinance = true;
+      const r = w.run(DEFAULT_POLICY4, { series: true, money: true });
+      const zeros = r.rows.map(() => 0);
+      expect(r.money).toEqual({ funded: zeros, affordable: zeros, waiting: zeros });
+      moneySeam.noFinance = false;
+      moneySeam.tiersError = new Error('a tiers bug');
+      expect(() => w.run(DEFAULT_POLICY4, { series: true, money: true })).toThrow('a tiers bug');
+      // The no-finance message from a series of a dataset with finance is a bug too.
+      moneySeam.tiersError = new Error('world-score: no tiers without finance');
+      expect(() => w.run(DEFAULT_POLICY4, { series: true, money: true })).toThrow(
+        'world-score: no tiers without finance'
+      );
+    },
+    FILL_HOOK_MS
+  );
 });
