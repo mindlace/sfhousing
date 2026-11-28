@@ -32,8 +32,13 @@ import { FIXTURE_CAL, LIVE_CAL } from '../../lib/fzp-cal/config';
 import type { ChoiceRecord } from '../../lib/fzp-cal/choice-fit';
 import { isoToDay } from '../../project-records/multiphase';
 import { CalibrationError } from '../../lib/fzp-cal/types';
+import { parseCalibration } from '../../../src/lib/timelapse/model';
 
 const BONUS_LAW_PATH = resolve(__dirname, '../../enrichment/bonus-law.json');
+const FIXTURE_CALIBRATION_PATH = resolve(
+  __dirname,
+  '../../../e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json'
+);
 
 const ROWS = {
   A: { base: { stories: 5, homes: 45 }, bonus: { stories: 7, homes: 60 } },
@@ -585,5 +590,13 @@ describe('bonus diagnostics and the report', () => {
     expect(m.takeUp.market.upTo).toHaveLength(2);
     expect(bonusDiagnostics(m)!.bands.market.map((b) => b.upTo)).toEqual(m.takeUp.market.upTo);
     expect(bonusDiagnostics(m)!.bands.market.map((b) => b.share)).toEqual(m.takeUp.market.share);
+  });
+});
+
+describe('fixture-0', () => {
+  it("fixture-0's bonus has take-up 0 and parses", () => {
+    const cal = parseCalibration(JSON.parse(readFileSync(FIXTURE_CALIBRATION_PATH, 'utf8')));
+    expect(cal.bonus?.takeUp.market.share).toEqual([0]);
+    expect(cal.bonus?.takeUp.affordable.share).toEqual([0]);
   });
 });
