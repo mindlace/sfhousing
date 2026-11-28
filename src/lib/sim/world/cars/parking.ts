@@ -14,6 +14,7 @@ import * as financeModule from '$lib/sim/finance';
 import type { Prototype } from '$lib/sim/finance';
 import type { ParkingShift, PolicyFrame, PolicyTimeline, ZoningView } from '../policy/frame';
 import * as internModule from '../policy/intern';
+import * as limitsModule from '../policy/limits';
 import type { Statics } from '../statics';
 import type { CarColumns } from './columns';
 
@@ -23,6 +24,7 @@ const { signedOddsShift } = financeModule;
 const { BUILDING_TYPES, stepAt } = typesModule;
 const { optionPrototype } = pricingModule;
 const { frameIdOf, serialOf } = internModule;
+const { copyAttribution } = limitsModule;
 
 /** Spaces per home: a zone's shift changes only by whole steps. */
 export const SPACES_STEP = 0.01;
@@ -391,6 +393,7 @@ function buildView(
       }
     };
     out = { ...frame, id: frameIdOf(`parking|${sysKey}|${frame.id}|${s.key}`), parking };
+    copyAttribution(frame, out);
     s.frames.set(frame, out);
     return out;
   };

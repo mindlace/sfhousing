@@ -54,6 +54,7 @@ interface Award {
   homes: number;
   programmes: string[];
   construction?: string;
+  end?: string;
 }
 
 function runWith(awards: Award[], waiting: number, months = 48): WorldRun {

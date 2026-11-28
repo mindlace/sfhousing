@@ -3,7 +3,13 @@ import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { dayOf, isoOf } from '$lib/sim/world/dates';
 import { monthOfDay } from '$lib/sim/world/months';
 import { fundingPresets, presetStartMonth } from './funding-presets';
-import { ELECTION_DAYS, EARLIEST } from './funding-sources';
+import {
+  ELECTION_DAYS,
+  EARLIEST,
+  calendarMonthsOn,
+  earliestDay,
+  earliestStartDay
+} from './funding-sources';
 import { fundingCalibration } from './test/funding';
 
 const ASOF = dayOf(2026, 11, 27);
@@ -121,15 +127,50 @@ describe('shipped start months from 2026-11-27', () => {
     // The first statewide election day the code sets on or after 2027-05-27: the March 2028
     // consolidated presidential primary (Elections Code sections 1001(b), 1201, 1202).
     expect(isoOf(election)).toBe('2028-03-07');
-    const lag = EARLIEST['housing-bond'].lagMonths;
-    // presetStartMonth adds the lag in model months to the month holding the event's day.
-    expect(startOf('housing-bond')).toBe(monthOfDay(ASOF, election) + lag);
+    // The lag counts calendar months with the day kept: 2028-03-07 plus 11 is 2029-02-07.
+    expect(startOf('housing-bond')).toBe(monthOfDay(ASOF, dayOf(2029, 2, 7)));
   });
   it('the public bank starts its lag after the City budget of 2027-07-01', () => {
-    const lag = EARLIEST['public-bank'].lagMonths;
-    expect(startOf('public-bank')).toBe(monthOfDay(ASOF, dayOf(2027, 7, 1)) + lag);
+    expect(startOf('public-bank')).toBe(monthOfDay(ASOF, dayOf(2027, 9, 1)));
   });
   it('a preset with no entry starts at once', () => {
     expect(startOf('state-off')).toBe(1);
+  });
+});
+
+describe('earliestDay', () => {
+  it('is null for a preset that starts at once', () => {
+    expect(earliestDay(preset('state-off').earliest, ASOF)).toBeNull();
+  });
+  it('reads 1 July 2027 for a City budget preset from 2026-11-27', () => {
+    expect(isoOf(earliestDay(EARLIEST['general-revenue'], ASOF)!)).toBe('2027-07-01');
+    expect(isoOf(earliestDay(EARLIEST['public-bank'], ASOF)!)).toBe('2027-09-01');
+    expect(isoOf(earliestDay(EARLIEST['federal-support'], ASOF)!)).toBe('2027-10-01');
+  });
+  it('agrees with presetStartMonth on every day of 2026 and 2027, for every entry', () => {
+    const base = fundingCalibration();
+    for (let asOf = dayOf(2026, 1, 1); asOf <= dayOf(2027, 12, 31); asOf++) {
+      const ps = fundingPresets({ ...base, asOf });
+      for (const id of Object.keys(EARLIEST)) {
+        const day = earliestDay(EARLIEST[id], asOf)!;
+        const month = Math.min(WINDOW_MONTHS, Math.max(1, monthOfDay(asOf, day)));
+        expect(
+          presetStartMonth(
+            ps.find((x) => x.id === id)!,
+            asOf,
+            WINDOW_MONTHS
+          )
+        ).toBe(month);
+      }
+    }
+  });
+  it('holds a month-end event to the last day of the later month', () => {
+    const jan = { ...EARLIEST['housing-bond'], lagMonths: 1 };
+    // An election on 2027-12-31 plus one calendar month is 2028-01-31; on 2028-01-31, Feb 29.
+    expect(isoOf(earliestStartDay(jan, dayOf(2026, 11, 30), [dayOf(2027, 12, 31)])!)).toBe(
+      '2028-01-31'
+    );
+    expect(isoOf(calendarMonthsOn(dayOf(2027, 1, 31), 1))).toBe('2027-02-28');
+    expect(isoOf(calendarMonthsOn(dayOf(2028, 1, 31), 1))).toBe('2028-02-29');
   });
 });

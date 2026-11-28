@@ -844,8 +844,8 @@
             "E": {
               "stories": 4,
               "homes": 13,
-              "costPerHome": 929700,
-              "valuePerHome": 576700
+              "costPerHome": 959700,
+              "valuePerHome": 606700
             }
           },
           "aboveTopCostRatio": 1,
@@ -872,7 +872,7 @@
             "url": "https://media.api.sf.gov/documents/TAC_Meeting_2_Presentation_-_2-11-2026.pdf"
           }
         ],
-        "method": "Each anchor is a Controller prototype (src/lib/sim/finance/prototypes.ts): A 5 stories, 45 homes, cost 729700, value 552700; B 8 stories, 130 homes, cost 736700, value 584700; C 13 stories, 227 homes, cost 857700, value 651700; D 24 stories, 341 homes, cost 918700, value 626700; E 4 stories, 13 homes, cost 929700, value 576700. Value per home = cost − shortfall. Read from the Controller's report, accessed 2026-11-09: stories and homes p. 11 rows 1 and 5 (also p. 8); costPerHome p. 11 row 11 \"Total Costs (Total / Unit)\", which excludes land (footnote (a) as printed in the February 2026 draft, TAC meeting 2 deck slide 14; the final report prints no notes); shortfallPerHome the negation of p. 4 \"Residual Land Value per Unit\", apartments, row 1 \"Base - Current Projects\", with \"current\" the requirements that will apply, absent legislative action, on November 1, 2026 (p. 3, footnote 2). Assigning a project to this prototype by its stories and homes is a tier 4 binning (PROTOTYPE_BINNING)."
+        "method": "Each anchor is a Controller prototype (src/lib/sim/finance/prototypes.ts): A 5 stories, 45 homes, cost 729700, value 552700; B 8 stories, 130 homes, cost 736700, value 584700; C 13 stories, 227 homes, cost 857700, value 651700; D 24 stories, 341 homes, cost 918700, value 626700; E 4 stories, 13 homes, cost 959700, value 606700. Value per home = cost − shortfall. Read from the Controller's report, accessed 2026-11-09: stories and homes p. 11 rows 1 and 5 (also p. 8); costPerHome p. 11 row 11 \"Total Costs (Total / Unit)\", which excludes land (footnote (a) as printed in the February 2026 draft, TAC meeting 2 deck slide 14; the final report prints no notes); shortfallPerHome the negation of p. 4 \"Residual Land Value per Unit\", apartments, row 1 \"Base - Current Projects\", with \"current\" the requirements that will apply, absent legislative action, on November 1, 2026 (p. 3, footnote 2). Assigning a project to this prototype by its stories and homes is a tier 4 binning (PROTOTYPE_BINNING)."
       },
       "aboveTopCostRatio": {
         "tier": 4,

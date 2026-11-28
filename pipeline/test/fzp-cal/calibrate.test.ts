@@ -29,7 +29,13 @@ import {
   miniCalInput,
   permitRows
 } from './mini-cal-input';
-import { REPORT_SECTIONS, aliasGroups, marketSection, num } from '../../lib/fzp-cal/report';
+import {
+  HOOK_SECTIONS,
+  REPORT_SECTIONS,
+  aliasGroups,
+  marketSection,
+  num
+} from '../../lib/fzp-cal/report';
 import { SC_RULE_IDS } from '../../lib/fzp-cal/types';
 import { purgeCensor } from '../../lib/fzp-cal/purge';
 import { buildSpells, normalise, qualifies } from '../../lib/fzp-cal/spells';
@@ -180,8 +186,14 @@ describe('calibrate', () => {
       '## 15. Car back-cast',
       "## 16. The developer's choice and height-band stage time"
     ]);
-    // Without car data there is no section 14, and without the back-cast's inputs no 15.
-    const sections = [...REPORT_SECTIONS.slice(0, 13), REPORT_SECTIONS[15]];
+    // Without car data there is no section 14, and without the back-cast's inputs no 15. Of the
+    // hook sections, cost parts and the bonus have lines here; outlooks and funding dates do not.
+    const sections = [
+      ...REPORT_SECTIONS.slice(0, 13),
+      REPORT_SECTIONS[15],
+      HOOK_SECTIONS.costParts,
+      HOOK_SECTIONS.bonus
+    ];
     const lines = a.reportMd.split('\n');
     expect(lines[0]).toBe('# Calibration report: test-0');
     const at = sections.map((h) => lines.findIndex((l) => l === h || l.startsWith(`${h}:`)));
@@ -190,6 +202,8 @@ describe('calibrate', () => {
     expect(lines.filter((l) => /^#{1,2} /.test(l))).toHaveLength(sections.length);
     expect(a.reportMd).not.toContain('## 14. Car ownership');
     expect(a.reportMd).not.toContain('## 15. Car back-cast');
+    expect(a.reportMd).not.toContain(HOOK_SECTIONS.outlooks);
+    expect(a.reportMd).not.toContain(HOOK_SECTIONS.fundingDates);
     expect(a.calibration.cars).toBeUndefined();
     expect(a.reportMd).toContain('calibration.window.preRoll');
     expect(a.reportMd).toContain('calibration.method.permitOnlyPre2015');
@@ -367,7 +381,7 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(bf.provenance.every((p) => p.tier === 4)).toBe(true);
     expect(bf.check.provenance.tier).toBe(4);
     expect(a.counts['calibration.funding.mohcdRows']).toBe(2);
-    expect(a.counts['calibration.funding.impliedHomesPerYear']).toBe(20);
+    expect(a.counts['calibration.funding.impliedHomesPerYear']).toBe(22);
     expect(a.counts['calibration.funding.observedHomesPerYear']).toBe(25);
   });
 

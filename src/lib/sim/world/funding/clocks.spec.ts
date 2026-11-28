@@ -441,7 +441,7 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
     }
   });
 
-  it('bonusArgOf gives no model and a closed lot here', () => {
+  it('bonusArgOf gives no model and a closed lot on a calibration with no bonus', () => {
     for (const lot of [0, 6, 14]) {
       expect(bonusArgOf(frame, statics, lot, 0.4, 'affordable')).toEqual({
         u: 0.4,
@@ -452,16 +452,16 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
     }
   });
 
-  it('sizeIn ignores the bonus argument', () => {
-    const open: SizeBonus = { u: 0.99, cohort: 'affordable', model: MODEL, open: true };
+  it('sizeIn with a closed lot or no model is the size with no bonus', () => {
+    const shut: SizeBonus = { u: 0.01, cohort: 'affordable', model: MODEL, open: false };
     let sized = 0;
     for (let lot = 0; lot < view.parcels.count; lot++) {
       const existing = view.parcels.existingUnits[lot];
       for (const uS of [0.05, 0.3, 0.6, 0.95]) {
         for (const rule of ['market', 'most-homes'] as const) {
-          const closed = bonusArgOf(frame, statics, lot, 0.01, 'market');
-          const a = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, closed);
-          const b = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, open);
+          const none = bonusArgOf(frame, statics, lot, 0.01, 'market');
+          const a = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, none);
+          const b = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, shut);
           expect(b).toEqual(a);
           if (a !== null) sized++;
         }

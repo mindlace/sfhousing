@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { NULL_CAP } from '$lib/data/policy-codec';
 import { stockTable } from '$lib/sim/levers/layers';
 import { parcelsView } from '$lib/sim/levers/view';
-import { allowedCount, optionHomes } from '$lib/sim/choice/choose';
+import { bonusEnvelope, priceStepOf } from '$lib/sim/choice/bonus';
+import {
+  allowedCount,
+  capFrom,
+  choiceRow,
+  optionHomes,
+  pickOption,
+  topHomes
+} from '$lib/sim/choice/choose';
 import type { ChoiceModel, PriceStep } from '$lib/sim/choice/types';
 import { precomputeOf } from '$lib/sim/world/input/build';
 import type { SimInput } from '$lib/sim/world/input/types';
@@ -15,9 +23,11 @@ import { monthFirstDay } from './months';
 import { staticsOf } from './statics';
 import { miniInput } from './test/mini';
 import { horizonMonth, Recorder, runWorld, SEEDS } from './test/run';
-import { changingAt, frameOf, oneFrame } from './test/timeline';
+import { changingAt, frameOf, oneFrame, viewOf } from './test/timeline';
 import { ORIGIN_SIM, type World } from './types';
 import { scheduleAt } from './read';
+import { bonusModel, limitedTo, withBonus } from './funding/bonus-fixture';
+import { drawOn, P } from './rules/rng';
 
 const input = miniInput();
 const t = input.options;
@@ -166,5 +176,142 @@ describe("a start chooses among the lot's options", () => {
     const pre = precomputeOf({ ...input, parcels });
     expect(pre.hazard[lot]).toBe(0);
     expect(pre.logit[lot]).toBe(-Infinity);
+  });
+});
+
+/**
+ * The first candidate lot whose envelope under a 5-story limit opens (an in-limit option gains a
+ * home, one above 5 stories gains after the bonus cap), against its homes now.
+ */
+function bonusLot(): number {
+  const m = bonusModel({ takeUp: 1, localProgramStacks: true });
+  const pre = precomputeOf(input);
+  const prices = priceStepOf(pre.choice, pre.choiceStep);
+  for (const lot of pre.candidates) {
+    const cap = capFrom(input.parcels.fzpCap[lot]);
+    const existing = input.parcels.existingUnits[lot];
+    if (input.parcels.envelopeStories[lot] <= 5) continue;
+    if (bonusEnvelope(t, lot, 5, cap, existing, m.room.market, prices) !== null) return lot;
+  }
+  throw new Error('no mini lot opens a bonus at 5 stories');
+}
+
+describe('a start takes the density bonus', () => {
+  const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true });
+
+  it('a start with take-up 1 on a lot limited to 5 stories builds above 5 stories within the bonus cap', () => {
+    const lot = bonusLot();
+    const inp = limitedTo(withBonus(input, takeUp1), lot, 5);
+    const pre = precomputeOf(inp);
+    const step = pre.choiceStep;
+    const prices = priceStepOf(pre.choice, step);
+    const cap = capFrom(inp.parcels.fzpCap[lot]);
+    const statics = staticsOf(inp);
+    const allowed = allowedCount(t, lot, 5);
+    const cum = new Float32Array(t.offset[lot + 1] - t.offset[lot]);
+    let seen = 0;
+    for (const seed of SEEDS) {
+      const { w } = runMini({ months: horizonMonth(input.asOf), seed, input: inp });
+      const p = w.projects;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || p.funded[r] === 1 || p.src[r] !== lot) continue;
+        const existing = p.existing[r];
+        const envelope = bonusEnvelope(t, lot, 5, cap, existing, takeUp1.room.market, prices)!;
+        const s = scheduleAt(w, statics, r, Number.MAX_SAFE_INTEGER)!;
+        const first = s.revisions[0];
+        expect(first.stories!).toBeGreaterThan(5);
+        expect(first.units).toBeLessThanOrEqual(envelope.cap);
+        expect(first.option!).toBeGreaterThanOrEqual(allowed);
+        choiceRow(pre.choice, step, lot, allowed, cap, existing, 'market', cum);
+        const f = pickOption(cum, allowed, drawOn(p.stream[r], P.SIZE, 0));
+        const j = t.offset[lot] + f;
+        expect(s.bonus).toEqual({
+          base: envelope.base,
+          within: { units: optionHomes(t, j, cap, existing), stories: t.stories[j] }
+        });
+        expect(p.limitStories[r]).toBe(5);
+        expect(p.env[r]).toBe(envelope.stories);
+        expect(p.optCap[r]).toBe(envelope.cap);
+        expect(p.top[r]).toBe(topHomes(t, lot, allowed, cap, existing));
+        expect(p.top[r]).toBe(envelope.base);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('take-up 0 and no model leave every start as it was', () => {
+    const none = withBonus(input, undefined);
+    const zero = withBonus(input, bonusModel({ takeUp: 0, localProgramStacks: true }));
+    const months = horizonMonth(input.asOf);
+    for (const seed of SEEDS.slice(0, 4)) {
+      const plain = runMini({ months, seed });
+      const a = runMini({ months, seed, input: none });
+      const b = runMini({ months, seed, input: zero });
+      expect(a.rec.events).toEqual(plain.rec.events);
+      expect(b.rec.events).toEqual(plain.rec.events);
+      for (const [w, inp] of [
+        [b.w, zero],
+        [a.w, none]
+      ] as const) {
+        const statics = staticsOf(inp);
+        for (let r = 0; r < w.projects.n; r++) {
+          if (w.projects.origin[r] !== ORIGIN_SIM) continue;
+          expect(scheduleAt(w, statics, r, Number.MAX_SAFE_INTEGER)!.bonus).toBeUndefined();
+          expect(w.projects.limitStories[r]).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("a bonus project's resizes stay within the bonus cap and its type", () => {
+    const lot = bonusLot();
+    const inp = limitedTo(withBonus(input, takeUp1), lot, 5);
+    let bonusRows = 0;
+    for (const seed of SEEDS) {
+      const { w } = runMini({ months: horizonMonth(input.asOf), seed, input: inp });
+      const p = w.projects;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || p.bonusBase[r] === 0) continue;
+        const from = t.offset[p.src[r]];
+        for (let at = p.revLast[r]; at >= 0; at = p.revPrev[at]) {
+          expect(p.revUnits[at]).toBeLessThanOrEqual(p.optCap[r]);
+          expect(t.type[from + p.revLevel[at]]).toBe(p.btype[r]);
+        }
+        bonusRows++;
+      }
+    }
+    expect(bonusRows).toBeGreaterThan(0);
+  });
+
+  it('the bonus never makes a lot host', () => {
+    const lot = input.parcels.index.get(MINI_NO_GAIN_ID)!;
+    const inp = withBonus(input, takeUp1);
+    for (const seed of SEEDS.slice(0, 4)) {
+      const { w } = runMini({ months: horizonMonth(input.asOf), seed, input: inp });
+      const p = w.projects;
+      let rows = 0;
+      for (let r = 0; r < p.n; r++) if (p.origin[r] === ORIGIN_SIM && p.src[r] === lot) rows++;
+      expect(rows).toBe(0);
+    }
+  });
+
+  it('capacity and the start-odds features are the same with and without a bonus model', () => {
+    const other = withBonus(input, bonusModel({ takeUp: 1 }));
+    const a = precomputeOf(input);
+    const b = precomputeOf(other);
+    expect(b).not.toBe(a);
+    expect(Array.from(b.candidates)).toEqual(Array.from(a.candidates));
+    for (let s = 0; s < a.choice.from.length; s++) {
+      const ca = a.columns(s);
+      const cb = b.columns(s);
+      expect(cb.expHomes).toEqual(ca.expHomes);
+      expect(cb.expStories).toEqual(ca.expStories);
+      expect(cb.valueOverCost).toEqual(ca.valueOverCost);
+      expect(cb.gains).toEqual(ca.gains);
+      expect(cb.best).toEqual(ca.best);
+      expect(cb.logit).toEqual(ca.logit);
+    }
+    expect(viewOf(other).parcels.hostable).toEqual(viewOf(input).parcels.hostable);
   });
 });

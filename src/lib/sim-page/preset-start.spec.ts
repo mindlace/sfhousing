@@ -52,7 +52,7 @@ describe('presetStartMonth', () => {
   it('an election takes the first listed day at least six months out, plus its lag', () => {
     const asOf = dayOf(2026, 11, 27);
     expect(presetStartMonth(at('election', 3), asOf, 480)).toBe(
-      monthOfDay(asOf, dayOf(2027, 6, 8)) + 3
+      monthOfDay(asOf, dayOf(2027, 9, 8))
     );
     expect(presetStartMonth(at('election'), dayOf(2027, 1, 1), 480)).toBe(
       monthOfDay(dayOf(2027, 1, 1), dayOf(2028, 3, 5))
