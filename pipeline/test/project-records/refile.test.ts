@@ -20,8 +20,12 @@ import {
   refileCandidates,
   refileChains,
   refileHash,
+  lowConfidenceLine,
+  parseUnreviewedLine,
   refileLinks,
-  type RefileCandidate
+  unreviewedLine,
+  type RefileCandidate,
+  type ReportedCandidate
 } from '../../project-records/refile';
 import type { Prj, RawRow } from '../../project-records/types';
 import { miniProjectInput } from '../fixtures/mini/projects-raw';
@@ -341,6 +345,71 @@ describe('re-file links before derive is wired', () => {
     };
     expect(bytesOf(deriveProjects(miniProjectInput(), { refileReviews: [review] }))).toBe(
       bytesOf(deriveProjects(miniProjectInput()))
+    );
+  });
+});
+
+describe('report lines', () => {
+  const c: ReportedCandidate = {
+    earlier: {
+      project: 'PRJ:2019-000101PRJ',
+      record: '2019-000101PRJ',
+      address: '100 "TEST" AVE',
+      openDay: '2019-03-01',
+      status: 'Open',
+      units: 13,
+      description: 'Thirteen "new" homes\nover a garage'
+    },
+    later: {
+      project: 'PRJ:2021-000102PRJ',
+      record: '2021-000102PRJ',
+      address: null,
+      openDay: null,
+      status: null,
+      units: null,
+      description: null
+    },
+    inputHash: hex('c')
+  };
+
+  it('an unreviewed line parses back to its candidate', () => {
+    const line = unreviewedLine(c);
+    expect(line.startsWith('refiles: unreviewed ')).toBe(true);
+    expect(line).not.toContain('\n');
+    expect(parseUnreviewedLine(line)).toEqual(c);
+  });
+
+  it('any other warning is not an unreviewed line', () => {
+    const low: RefileReview = {
+      earlier: 'PRJ:a',
+      later: 'PRJ:b',
+      label: 'refile',
+      confidence: 'low',
+      reason: 'r',
+      inputHash: hex('d')
+    };
+    for (const w of [
+      lowConfidenceLine(low, '100 TEST AVE', '102 TEST AVE'),
+      'pipeline has no valid current_status_date; cutoff = asOf',
+      'refiles: unreviewed not json',
+      'refiles: unreviewed {"earlier":1}',
+      'refiles: unreviewed null'
+    ]) {
+      expect(parseUnreviewedLine(w), w).toBeNull();
+    }
+  });
+
+  it('a low-confidence line names both ids and addresses', () => {
+    const low: RefileReview = {
+      earlier: 'PRJ:a',
+      later: 'PRJ:b',
+      label: 'refile',
+      confidence: 'low',
+      reason: 'r',
+      inputHash: hex('d')
+    };
+    expect(lowConfidenceLine(low, '100 TEST AVE', '102 TEST AVE')).toBe(
+      'refiles: low confidence refile PRJ:a (100 TEST AVE) -> PRJ:b (102 TEST AVE)'
     );
   });
 });

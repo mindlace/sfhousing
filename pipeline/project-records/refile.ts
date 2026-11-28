@@ -149,3 +149,90 @@ export function refileLinks(
   });
   return { tied, notProjects, unreviewed, dropped };
 }
+
+/** One Planning record as the build report lists it beside a candidate (spec, Counts). */
+export interface ReportedRecord {
+  /** The project id. */
+  project: string;
+  /** The project's primary Planning record id. */
+  record: string;
+  address: string | null;
+  /** ISO day. */
+  openDay: string | null;
+  status: string | null;
+  units: number | null;
+  description: string | null;
+}
+
+/** An unreviewed candidate with both records' fields and the hash a review must carry. */
+export interface ReportedCandidate {
+  earlier: ReportedRecord;
+  later: ReportedRecord;
+  inputHash: string;
+}
+
+const UNREVIEWED = 'refiles: unreviewed ';
+
+export function reportedRecord(projectId: string, primary: Prj): ReportedRecord {
+  return {
+    project: projectId,
+    record: primary.recordId,
+    address: primary.address,
+    openDay: primary.openDay === null ? null : isoOf(primary.openDay),
+    status: primary.status,
+    units: primary.unitsProp,
+    description: primary.description
+  };
+}
+
+/** The build report's line for an unreviewed candidate: the prefix, then its JSON on one line. */
+export function unreviewedLine(c: ReportedCandidate): string {
+  return UNREVIEWED + JSON.stringify(c);
+}
+
+const RECORD_KEYS = ['project', 'record', 'address', 'openDay', 'status', 'units', 'description'];
+
+function isReportedRecord(x: unknown): x is ReportedRecord {
+  if (typeof x !== 'object' || x === null) return false;
+  const r = x as Record<string, unknown>;
+  const text = (v: unknown) => v === null || typeof v === 'string';
+  return (
+    RECORD_KEYS.every((k) => k in r) &&
+    typeof r.project === 'string' &&
+    typeof r.record === 'string' &&
+    text(r.address) &&
+    text(r.openDay) &&
+    text(r.status) &&
+    (r.units === null || typeof r.units === 'number') &&
+    text(r.description)
+  );
+}
+
+/** The candidate an `unreviewedLine` holds; null for any other warning. */
+export function parseUnreviewedLine(line: string): ReportedCandidate | null {
+  if (!line.startsWith(UNREVIEWED)) return null;
+  let x: unknown;
+  try {
+    x = JSON.parse(line.slice(UNREVIEWED.length));
+  } catch {
+    return null;
+  }
+  if (typeof x !== 'object' || x === null) return null;
+  const c = x as Record<string, unknown>;
+  if (!isReportedRecord(c.earlier) || !isReportedRecord(c.later)) return null;
+  if (typeof c.inputHash !== 'string') return null;
+  return { earlier: c.earlier, later: c.later, inputHash: c.inputHash };
+}
+
+/** The build report's line for a low-confidence review: its label, both ids and addresses. */
+export function lowConfidenceLine(
+  r: RefileReview,
+  earlierAddress: string | null,
+  laterAddress: string | null
+): string {
+  const at = (a: string | null) => a ?? 'no address';
+  return (
+    `refiles: low confidence ${r.label} ${r.earlier} (${at(earlierAddress)}) -> ` +
+    `${r.later} (${at(laterAddress)})`
+  );
+}

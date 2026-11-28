@@ -9,7 +9,7 @@
  * tally once through `recordQuality` into the caller's counts.
  */
 import type { ParcelId } from '../../src/lib/data/parcel';
-import type { RefileReview } from '../enrichment/refiles-schema';
+import { parseRefiles, type RefileReview } from '../enrichment/refiles-schema';
 import { DISTRICT_DEFAULT_MIN_UNITS } from '../../src/lib/generator/constants';
 import { recordQuality } from '../lib/quality';
 import { PR, PR_RULES, type PrRuleId } from '../lib/quality-rules/pr';
@@ -53,6 +53,8 @@ import {
   sourcesOf,
   storiesDetail,
   carriedFiledUnits,
+  tiedSources,
+  tiedUnitsAt,
   unitsAt,
   type Capacity,
   type InFlightStatus
@@ -62,6 +64,15 @@ import { isSplitPart, linkProjects } from './link';
 import { checkMultiphaseFile, netMasters, type Netting } from './multiphase';
 import { linkNoDateRows, rowKey } from './nodate';
 import { resolveParcels } from './parcels';
+import {
+  currentReviews,
+  lowConfidenceLine,
+  refileCandidates,
+  refileChains,
+  refileLinks,
+  reportedRecord,
+  unreviewedLine
+} from './refile';
 import { supersessions } from './supersede';
 import { fillPlaceholderValuations } from './valuation';
 import {
@@ -122,7 +133,8 @@ export function serializeHistories(f: ProjectHistoriesFile): string {
 }
 
 type Entered = Partial<Record<Stage, Day>>;
-type Status = InFlightStatus | 'noDates';
+/** `notAProject`: a later Planning record reviewed as paperwork on an earlier project. */
+type Status = InFlightStatus | 'noDates' | 'notAProject';
 
 const STATUSES: readonly Status[] = [
   'inFlight',
@@ -135,7 +147,8 @@ const STATUSES: readonly Status[] = [
   'suspended',
   'superseded',
   'verifiedDead',
-  'noDates'
+  'noDates',
+  'notAProject'
 ];
 
 /** Above this, `rhna.xdhtLagDays` warns (spec 4.9). */
@@ -222,6 +235,11 @@ interface Assessed {
   stories: ReturnType<typeof storiesDetail>;
   /** T14 rule ids that changed or estimated one of this project's values (spec 4.11). */
   quality: Set<string>;
+  /**
+   * Refile-links spec, Tying: the filings this one replaced, oldest first; [] when none. Set on
+   * the last project of an applied chain, whose history starts at the first filing.
+   */
+  tiedFrom: Assessed[];
 }
 
 /** Per history: which stale-open rule examined it (`*Of`) and which acted. */
@@ -388,7 +406,8 @@ function assess(
     multiPhase,
     status,
     stories,
-    quality
+    quality,
+    tiedFrom: []
   };
 }
 
@@ -538,32 +557,62 @@ function applyStale(
 
 /**
  * A history's `sources` plus the xdht-4php rows that dated its evidence completion (Ruling C2),
- * as `{ dataset: 'xdht-4php', id: <bpa>, key: 'bpa' }`; sorted and unique, as `sourcesOf`.
+ * as `{ dataset: 'xdht-4php', id: <bpa>, key: 'bpa' }`; unique, and sorted as `sourcesOf` unless
+ * `keepOrder` (a tied history's sources run oldest filing first; the rows append after them).
  */
 function withEvidenceSources(
   sources: ProjectHistory['sources'],
-  bpas: readonly string[]
+  bpas: readonly string[],
+  keepOrder = false
 ): ProjectHistory['sources'] {
   if (bpas.length === 0) return sources;
   const all = [...sources, ...bpas.map((id) => ({ dataset: 'xdht-4php', id, key: 'bpa' }))];
-  const seen = new Map(all.map((s) => [`${s.dataset}\0${s.id}\0${s.key ?? ''}`, s]));
-  return [...seen.values()].sort(
+  const seen = new Map<string, ProjectHistory['sources'][number]>();
+  for (const s of all) {
+    const k = `${s.dataset}\0${s.id}\0${s.key ?? ''}`;
+    if (!seen.has(k)) seen.set(k, s);
+  }
+  const unique = [...seen.values()];
+  if (keepOrder) return unique;
+  return unique.sort(
     (x, y) => cmp(x.dataset, y.dataset) || cmp(x.id, y.id) || cmp(x.key ?? '', y.key ?? '')
   );
 }
 
-function history(a: Assessed, input: ProjectRecordsInput): ProjectHistory {
+/** The rules that replace a history's `unitsAt.filed` with a carried count (Ruling U1). */
+const CARRY_RULES = [PR.unitsSplitFiled, PR.unitsFiledZero] as const;
+
+/** A history's `unitsAt` before its `filed` rules: no `complete` that no certificate dated. */
+function stageUnits(a: Assessed): Partial<Record<Stage, number>> {
   const at = unitsAt(a.proj);
   // A completion from evidence or a verdict certifies no units, so it sets no unitsAt.complete.
   const ruled = a.stale.evidence !== null || a.stale.verdict;
   if (a.histEntered.complete === undefined || ruled) delete at.complete;
-  if (a.quality.has(PR.unitsSplitFiled) || a.quality.has(PR.unitsFiledZero)) {
+  return at;
+}
+
+/** A filing's own `unitsAt.filed` after its carry rules; undefined when it has none. */
+function filedUnits(a: Assessed): number | undefined {
+  const at = stageUnits(a);
+  if (CARRY_RULES.some((id) => a.quality.has(id))) {
     // Ruling U1: the Planning value is not this history's size at filing; carry the next
     // recorded count (its own permits, else its certified completion) backwards, if any.
-    delete at.filed;
-    const carried = carriedFiledUnits(at);
-    if (carried !== null) at.filed = carried;
+    return carriedFiledUnits(at) ?? undefined;
   }
+  return at.filed;
+}
+
+function history(a: Assessed, input: ProjectRecordsInput): ProjectHistory {
+  const own = stageUnits(a);
+  const filed = filedUnits(a);
+  delete own.filed;
+  if (filed !== undefined) own.filed = filed;
+  // A tied history's size at filing is its first filing's (refile-links spec, Tying).
+  const tied = a.tiedFrom.length > 0;
+  const at = tied ? tiedUnitsAt(own, filedUnits(a.tiedFrom[0])) : own;
+  const sources = tied
+    ? tiedSources([...a.tiedFrom.map((t) => t.proj), a.proj])
+    : sourcesOf(a.proj);
   return {
     id: a.proj.id,
     pathway: a.pathway,
@@ -574,7 +623,7 @@ function history(a: Assessed, input: ProjectRecordsInput): ProjectHistory {
     existingUnits: existingUnitsAt(a.proj.parcelIds, a.rollYear, input.assessorUnits),
     storiesProposed: a.stories.stories,
     baseStoriesAtFiling: baseStoriesAt(a.proj.parcelIds, a.rollYear, input.baseStories),
-    sources: withEvidenceSources(sourcesOf(a.proj), a.stale.evidenceBpas),
+    sources: withEvidenceSources(sources, a.stale.evidenceBpas, tied),
     quality: historyQuality(a.quality),
     planningProposed: a.proj.primary
       ? { units: a.proj.primary.unitsProp, affordable: a.proj.primary.affordableProp }
@@ -613,6 +662,8 @@ interface TallyInput {
   supersede: { tested: number; superseded: readonly string[] };
   /** Spec 4.3: rows of `rhnaCompletedNet.byTier` counted as tier not recorded. */
   rhna: { fired: number; of: number; sample: string[] };
+  /** Refile-links spec: the re-file candidates found and the later ids reviewed not a project. */
+  refiles: { candidates: number; notProjects: readonly string[] };
 }
 
 /**
@@ -748,6 +799,21 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
     fired: supersede.superseded.length,
     of: supersede.tested,
     sample: [...supersede.superseded]
+  }),
+  // Refile-links spec, Tying: of the histories; the ones tied from an earlier filing (they carry
+  // the id); their ids.
+  [PR.historyRefiled]: ({ withHistory }) => {
+    const sample = withHistory
+      .filter((a) => a.quality.has(PR.historyRefiled))
+      .map((a) => a.proj.id);
+    return { fired: sample.length, of: withHistory.length, sample };
+  },
+  // Refile-links spec, Tying (no record carries it): of the re-file candidates; the later records
+  // reviewed `not-a-project`; their ids.
+  [PR.projectsNotAProject]: ({ refiles }) => ({
+    fired: refiles.notProjects.length,
+    of: refiles.candidates,
+    sample: [...refiles.notProjects]
   }),
   // Spec 4.8 capacity: permits with recorded stories and units on a project with parcels; the
   // ones above their lot's physical limit on a project with a fallback unit source (voided); both
@@ -899,6 +965,12 @@ function zeroCounts(): Record<string, number> {
     'histories.statutoryExpiry.excludedCompletePermit': 0,
     'histories.unitsFiledCarried': 0,
     'histories.unitsFiledOmitted': 0,
+    'refiles.candidates': 0,
+    'refiles.tied': 0,
+    'refiles.notProjects': 0,
+    'refiles.unrelated': 0,
+    'refiles.unreviewed': 0,
+    'refiles.lowConfidence': 0,
     'parse.named.kept': 0,
     'parse.named.unnamed': 0,
     'parse.named.inNewcon': 0
@@ -938,17 +1010,130 @@ function zeroCounts(): Record<string, number> {
   return c;
 }
 
+/** A project whose history the loop below writes: in the population with an entered stage. */
+function writesHistory(a: Assessed): boolean {
+  return a.proj.kind !== 'pipelineOnly' && a.inPopulation && a.firstEntered !== null;
+}
+
+/**
+ * Refile-links spec, Tying: one chain's stage map, folded from the oldest filing. For each stage,
+ * the earlier link's day when it entered that stage before the next link's first day, else the
+ * next's; then `clampStages`, so the days rise in `STAGE_ORDER`.
+ */
+function tiedStages(chain: readonly Assessed[]): { entered: Entered; clamped: Stage[] } {
+  let acc: Entered = { ...chain[0].histEntered };
+  for (const next of chain.slice(1)) {
+    const nextFirst = firstDay(next.histEntered);
+    if (nextFirst === null) continue;
+    const merged: Entered = {};
+    for (const s of STAGE_ORDER) {
+      const before = acc[s];
+      const own = next.histEntered[s];
+      if (before !== undefined && before < nextFirst) merged[s] = before;
+      else if (own !== undefined) merged[s] = own;
+    }
+    acc = merged;
+  }
+  return clampStages(acc);
+}
+
+/**
+ * Applies the reviews (refile-links spec): not-a-project ids get status `notAProject`; each tied
+ * chain whose last project writes a history gets the merged stages, `tiedFrom` and
+ * `pr.history.refiled`, and its other members are returned in `tiedAway`. Writes the `refiles.*`
+ * counts; returns the report's lines, sorted.
+ */
+function applyRefiles(
+  assessed: readonly Assessed[],
+  reviews: readonly RefileReview[],
+  counts: Record<string, number>
+): { tiedAway: Set<string>; notProjects: string[]; candidates: number; warnings: string[] } {
+  const byId = new Map(assessed.map((a) => [a.proj.id, a]));
+  const candidates = refileCandidates(assessed.map((a) => a.proj));
+  const links = refileLinks(candidates, reviews);
+  const current = currentReviews(candidates, reviews);
+  const lines = [...links.dropped];
+
+  const notProjects = [...links.notProjects].sort(cmp);
+  for (const id of notProjects) (byId.get(id) as Assessed).status = 'notAProject';
+
+  const tiedAway = new Set<string>();
+  let tied = 0;
+  for (const ids of refileChains(links.tied)) {
+    const chain = ids.map((id) => byId.get(id) as Assessed);
+    const last = chain[chain.length - 1];
+    if (!writesHistory(last)) {
+      // Review Focus 4: the project must not vanish; the earlier stands.
+      lines.push(
+        `refiles: refile ${ids.join(' -> ')} not applied: ${last.proj.id} writes no history`
+      );
+      continue;
+    }
+    const earlier = chain.slice(0, -1);
+    const { entered, clamped } = tiedStages(chain);
+    last.tiedFrom = earlier;
+    last.histEntered = entered;
+    last.quality.add(PR.historyRefiled);
+    if (clamped.length > 0) {
+      last.clamped = [...new Set([...last.clamped, ...clamped])];
+      last.quality.add(PR.stagesForwardClamp);
+    }
+    // Its `filed` is the first filing's, so it carries that filing's carry rules, not its own.
+    if (filedUnits(earlier[0]) !== undefined) {
+      for (const id of CARRY_RULES) {
+        if (earlier[0].quality.has(id)) last.quality.add(id);
+        else last.quality.delete(id);
+      }
+    }
+    for (const a of earlier) tiedAway.add(a.proj.id);
+    tied += earlier.length;
+  }
+
+  const primaryOf = (id: string) => byId.get(id)?.proj.primary ?? null;
+  for (const c of links.unreviewed) {
+    const e = primaryOf(c.earlier);
+    const l = primaryOf(c.later);
+    if (e === null || l === null) continue;
+    lines.push(
+      unreviewedLine({
+        earlier: reportedRecord(c.earlier, e),
+        later: reportedRecord(c.later, l),
+        inputHash: c.inputHash
+      })
+    );
+  }
+  const low = current.filter((r) => r.confidence === 'low');
+  for (const r of low) {
+    lines.push(
+      lowConfidenceLine(
+        r,
+        primaryOf(r.earlier)?.address ?? null,
+        primaryOf(r.later)?.address ?? null
+      )
+    );
+  }
+
+  counts['refiles.candidates'] = candidates.length;
+  counts['refiles.tied'] = tied;
+  counts['refiles.notProjects'] = notProjects.length;
+  counts['refiles.unrelated'] = current.filter((r) => r.label === 'unrelated').length;
+  counts['refiles.unreviewed'] = links.unreviewed.length;
+  counts['refiles.lowConfidence'] = low.length;
+  return { tiedAway, notProjects, candidates: candidates.length, warnings: lines.sort(cmp) };
+}
+
 /**
  * `opts.counts` is the build's single report counts (T14): every count of this run, the `pr.*`
  * rules' `recordQuality` rows included, is written into it. Each rule is recorded once per counts
- * object, so a rerun needs a fresh one. `opts.refileReviews` is the parsed `refiles.json`; read by
- * nothing yet.
+ * object, so a rerun needs a fresh one. `opts.refileReviews` is the parsed `refiles.json`; it is
+ * validated (`parseRefiles`, throwing `RefilesFormatError`) before anything reads it.
  */
 export function deriveProjects(
   input: ProjectRecordsInput,
   opts: { counts?: Record<string, number>; refileReviews?: readonly RefileReview[] } = {}
 ): DeriveResult {
   const { asOf } = input;
+  const reviews = opts.refileReviews === undefined ? [] : parseRefiles(opts.refileReviews);
   const warnings: string[] = [];
   const parsed = parseAll(input.raw, asOf);
   const resolve = (blklots: string[]) => resolveParcels(blklots, input).ids;
@@ -1046,6 +1231,12 @@ export function deriveProjects(
     dropped: dq2.dropped.map((x) => x.from)
   };
 
+  // Re-file links (refile-links spec), once the projects and their stages are fixed: a later record
+  // reviewed `not-a-project` writes nothing (it stays in `assessed`, so the lapse rules still see
+  // its activity on the parcels), and each reviewed chain becomes one history under its last id.
+  const refile = applyRefiles(assessed, reviews, counts);
+  warnings.push(...refile.warnings);
+
   // Histories: population projects that are not pipeline-only, with at least one entered stage.
   // The stale-open rulings (spec 4.6) rewrite histories here, after DQ-2 and before DA netting:
   // all three on a project not in flight (a `suspended` one included, so one past its deadline
@@ -1125,6 +1316,8 @@ export function deriveProjects(
       counts['projects.excludedSuspendedUnits'] += a.units ?? 0;
       leftFlight.push(`${a.proj.id}: every permit suspended; left flight`);
     }
+    // A record that is not a project, and a filing tied into a later one, write no history.
+    if (a.status === 'notAProject' || refile.tiedAway.has(a.proj.id)) continue;
     if (a.proj.kind === 'pipelineOnly' || !a.inPopulation) continue;
     if (a.firstEntered === null) {
       counts['histories.droppedNoDates']++;
@@ -1410,6 +1603,8 @@ export function deriveProjects(
     const ended = a.histEnd ?? a.end;
     if (ended !== null && ended.kind !== 'open') continue;
     if (a.status === 'superseded') continue;
+    // A record reviewed as not a project covers no row: its earlier project does.
+    if (a.status === 'notAProject') continue;
     for (const r of a.proj.pipelineRows) {
       coverage.rows++;
       coverage.rowUnits += r.newUnits ?? 0;
@@ -1468,7 +1663,8 @@ export function deriveProjects(
     noDate,
     netting,
     supersede: { tested: supersede.tested, superseded: [...supersede.superseded.keys()] },
-    rhna: rhna.tierUnrecorded
+    rhna: rhna.tierUnrecorded,
+    refiles: { candidates: refile.candidates, notProjects: refile.notProjects }
   };
   for (const r of PR_RULES) recordQuality(counts, r.id, PR_TALLIES[r.id as PrRuleId](tallyInput));
 

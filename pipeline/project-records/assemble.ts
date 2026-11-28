@@ -85,8 +85,8 @@ export const T3_ONLY_QUALITY: ReadonlySet<string> = new Set([
 
 /**
  * The rules that act only on T4d values (spec §4.8 `unitsAt`, Ruling S2; spec §4.6 stale open
- * histories, Rulings C2, E2, C3, IL1 and SE1): a T3 project never carries them, so they never reach
- * `qualityRules`.
+ * histories, Rulings C2, E2, C3, IL1 and SE1; the refile-links spec's tied history): a T3 project
+ * never carries them, so they never reach `qualityRules`.
  */
 export const T4D_ONLY_QUALITY: ReadonlySet<string> = new Set([
   PR.unitsSplitFiled,
@@ -95,7 +95,8 @@ export const T4D_ONLY_QUALITY: ReadonlySet<string> = new Set([
   PR.stagesStatutoryExpiry,
   PR.stagesVerifiedConstruction,
   PR.stagesInferredLapse,
-  PR.stagesStreamlinedExpiry
+  PR.stagesStreamlinedExpiry,
+  PR.historyRefiled
 ]);
 
 function sortedIds(ids: Iterable<string>): string[] {
