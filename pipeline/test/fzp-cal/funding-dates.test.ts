@@ -79,7 +79,7 @@ describe('funding dates findings', () => {
     expect(disagreementSentence(d)).toBe(
       'funding-dates.json says a ends by none, but funding.json gives it a bound of kind remaining'
     );
-    expect(fundingDatesLines(v)).toContain(`- warning: ${disagreementSentence(d)}.`);
+    expect(fundingDatesLines(v)).toContain(`- warning: ${disagreementSentence(d)}`);
     expect(fundingDatesProblemsOf(v)).toEqual(DISAGREEMENT_FAILS ? [disagreementSentence(d)] : []);
   });
   it('maps each bound kind to its basis', () => {
@@ -110,19 +110,19 @@ describe('funding dates report', () => {
     expect(lines).toContain('- a inflows: 2026-11 $5; 2027-07 $7');
     expect(lines).toContain('- b inflows: none in two years');
     expect(lines).toContain(
-      '- a: arrives 07-01 (Source, p. 3); opening $1,234,567 tier 1; ends by total (Source, p. 3).'
+      '- a: arrives 07-01 (Source, p. 3); opening $1,234,567 tier 1; ends by total (Source, p. 3)'
     );
     expect(lines).toContain(
-      '- b: arrives 07-01 (Source, p. 3); opening none; ends by none (Source, p. 3).'
+      '- b: arrives 07-01 (Source, p. 3); opening none; ends by none (Source, p. 3)'
     );
   });
   it('reads a source with no entry', () => {
     const lines = fundingDatesLines(view({ entries: { a: entry('total') } }));
-    expect(lines).toContain('- b: no entry (arrives on the dataset date, no opening).');
+    expect(lines).toContain('- b: no entry (arrives on the dataset date, no opening)');
   });
   it('says the City debt record was not found', () => {
     const line =
-      '- city-debt opening: the bond summary gives no issued and unspent amount; record not found.';
+      '- city-debt opening: the bond summary gives no issued and unspent amount; record not found';
     const b = { 'city-debt': none };
     expect(
       fundingDatesLines(view({ entries: { 'city-debt': entry('none') }, bounds: b }))
@@ -152,7 +152,7 @@ describe('funding dates bounds and hooks', () => {
     } as unknown as CalOutput;
     expect(fundingDatesProblems(out)).toEqual([missingSentence('b')]);
     expect(fundingDatesReport(out)).toContain(
-      '- a: arrives 07-01 (Source, p. 3); opening none; ends by total (Source, p. 3).'
+      '- a: arrives 07-01 (Source, p. 3); opening none; ends by total (Source, p. 3)'
     );
   });
 });

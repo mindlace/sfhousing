@@ -100,11 +100,11 @@ export interface FundingDatesView {
 }
 
 function sourceLine(id: string, e: SourceDates | undefined): string {
-  if (!e) return `- ${id}: no entry (arrives on the dataset date, no opening).`;
+  if (!e) return `- ${id}: no entry (arrives on the dataset date, no opening)`;
   const opening = e.opening ? `${money(e.opening.dollars)} tier ${e.opening.tier}` : 'none';
   return (
     `- ${id}: arrives ${two(e.arrives.month)}-${two(e.arrives.day)} (${cited(e.arrives.cite)}); ` +
-    `opening ${opening}; ends by ${e.ends.basis} (${cited(e.ends.cite)}).`
+    `opening ${opening}; ends by ${e.ends.basis} (${cited(e.ends.cite)})`
   );
 }
 
@@ -129,7 +129,7 @@ export function fundingDatesLines(view: FundingDatesView): string[] {
   const debt = view.entries['city-debt'];
   if (debt && debt.opening === null) {
     lines.push(
-      '- city-debt opening: the bond summary gives no issued and unspent amount; record not found.'
+      '- city-debt opening: the bond summary gives no issued and unspent amount; record not found'
     );
   }
   const prop = PROP_C_RECORD;
@@ -138,20 +138,20 @@ export function fundingDatesLines(view: FundingDatesView): string[] {
       prop.approved
         ? `- Proposition C (2026): in current law (${
             prop.certified ? 'certified' : 'final count, not yet certified'
-          }; ${cited(prop.cite)}).`
-        : `- Proposition C (2026): not in current law; the record shows it did not pass (${cited(prop.cite)}).`
+          }; ${cited(prop.cite)})`
+        : `- Proposition C (2026): not in current law; the record shows it did not pass (${cited(prop.cite)})`
     );
   }
   for (const c of CORRECTED_BOUNDS) {
     const bound = view.bounds[c.id];
     if (bound) {
       lines.push(
-        `- corrected ${c.id}: ${c.before} → ${boundSummary(bound)} (${cited(bound.cite)}).`
+        `- corrected ${c.id}: ${c.before} → ${boundSummary(bound)} (${cited(bound.cite)})`
       );
     }
   }
   for (const d of fundingDatesFindings(view.entries, view.bounds).disagree) {
-    lines.push(`- warning: ${disagreementSentence(d)}.`);
+    lines.push(`- warning: ${disagreementSentence(d)}`);
   }
   for (const pool of view.pools) lines.push(inflowLine(pool, view.asOf));
   return lines;
