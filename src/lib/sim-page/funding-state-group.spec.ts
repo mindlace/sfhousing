@@ -66,6 +66,17 @@ describe('the state group on a dataset with two state streams', () => {
     expect(r.funding).toBe(f);
   });
 
+  it('reconcile keeps a `state` entry but drops a programme whose pool is `state`', () => {
+    const f = withScale([{ pool: 'state', from, scale: 0 }]);
+    f.programmes = [
+      { ...baselineFixture().finance.programmes[0], id: 'p-state', label: 'P', pool: 'state' }
+    ];
+    const r = reconcileFunding(f, calTwo);
+    expect(r.funding.baselineScale).toEqual([{ pool: 'state', from, scale: 0 }]);
+    expect(r.report.droppedProgrammes.map((g) => g.id)).toEqual(['p-state']);
+    expect(r.funding.programmes).toEqual([]);
+  });
+
   it('reconcile drops a `state` entry when the data has no state pool', () => {
     const b = baselineFixture(FIXTURE_AS_OF);
     b.baselineFunding.pools = b.baselineFunding.pools.filter((p) => p.kind !== 'state');
