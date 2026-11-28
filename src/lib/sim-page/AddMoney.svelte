@@ -1,6 +1,6 @@
 <!--
   "+ Add money" (funding-ui spec 4.6): a disclosure button that reveals the chooser, the
-  available presets in four groups under h4 headings (City money, The public bank, State money,
+  offered presets (available, not retired) in four groups under h4 headings (City money, The public bank, State money,
   Federal money; an empty group is not shown), each with its description as visible muted text
   and as its accessible description, then "Your own pool". While `disabledReason` is set (12
   added pools, or a draft open) the toggle and every choice are aria-disabled with that reason as
@@ -8,7 +8,7 @@
   `role="alert"` line. The tab closes the chooser after a choice (`open` is bindable).
 -->
 <script lang="ts">
-  import type { FundingPreset } from './funding-presets';
+  import { offeredPresets, type FundingPreset } from './funding-presets';
 
   interface Props {
     presets: FundingPreset[];
@@ -43,7 +43,7 @@
   const groups = $derived(
     GROUPS.map((g) => ({
       ...g,
-      items: presets.filter((p) => p.available && p.group === g.group)
+      items: offeredPresets(presets).filter((p) => p.group === g.group)
     })).filter((g) => g.items.length > 0)
   );
 

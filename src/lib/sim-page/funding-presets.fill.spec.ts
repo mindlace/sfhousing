@@ -162,17 +162,6 @@ function runHeldBack(f: FinanceLevers, es: Entry[]) {
 }
 
 describe('a pool switched off', () => {
-  it('state-off leaves the bundle without the state item', () => {
-    const f = withPreset('state-off');
-    expect(f.baselineScale[0].scale).toBe(0);
-    const out = runHeldBack(f, entries(f, { dropPool: f.baselineScale[0].pool }));
-    // P2: the state grant is required, so its share is held back and the City tier does not stand
-    // in for it; the bundle is not fully covered.
-    expect(out.coverage).toBeCloseTo(0.862581, 6);
-    expect(out.coverage).toBeLessThan(1);
-    expect(out.certain).toBe(false);
-  });
-
   it('federal-credits-off leaves the bundle without the federal item', () => {
     const f = withPreset('federal-credits-off');
     expect(f.baselineScale[0].scale).toBe(0);

@@ -323,6 +323,4 @@ export interface CarSystem {
 export interface WorldOptions {
   /** Default true. Tests that compare against a fixed expectation without the closing run with false. */
   poolClosing?: boolean;
-  /** False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it. */
-  expiry?: boolean;
 }
