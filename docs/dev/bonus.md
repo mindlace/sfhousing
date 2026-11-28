@@ -72,9 +72,8 @@ by Ord. 136-26) requires an HC-SF project not to receive any other density or de
 
 Report section `## 19. Building over the limit`: the room, the Local Program finding, the
 near-transit rule (its statute, its definition of a major transit stop and its lots), the take-up,
-the counted records by band and cohort, the share over by
-five-year band of first record year, and the Local Program lots where the bonus would allow more
-homes than the envelope.
+the counted records by band and cohort, the share over by five-year band of first record year, and
+the Local Program lots where the bonus would allow more homes than the envelope.
 
 ## A bonus project in the world (B2)
 

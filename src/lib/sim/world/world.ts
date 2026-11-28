@@ -372,7 +372,8 @@ function stepCtx(
     // no bonus model, the lot takes no bonus (`bonusOpenOn`: a Local Program limit that does not
     // stack), the lot's envelope does not open, or the start's BONUS draw does not take it. A funded
     // start: its size (`sizeIn`) drew the bonus when its option is above the limit; its envelope is
-    // recomputed here, with the near-transit added stories its size was drawn under. `within` is the option the same SIZE draw picks among the in-limit ones.
+    // recomputed here, with the near-transit added stories its size was drawn under. `within` is
+    // the option the same SIZE draw picks among the in-limit ones.
     let envelope: BonusEnvelope | null = null;
     let within = -1;
     const step = from.choiceStep ?? view.pre.choiceStep;
