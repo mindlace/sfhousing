@@ -5,7 +5,9 @@ import { createHash } from 'node:crypto';
 import type { RecordedSize } from '../../src/lib/timelapse/projects';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { RefileReview } from '../enrichment/refiles-schema';
+import { PLANNING_START } from '../lib/fzp-cal/window';
 import { pathwayOf } from './classify';
+import { isoToDay } from './multiphase';
 import { isoOf } from './parse';
 import { clampStages, rawStages } from './stages';
 import { DATASET, type LinkedProject, type Prj } from './types';
@@ -41,7 +43,48 @@ export function refileHash(earlier: Prj, later: Prj): string {
     .digest('hex');
 }
 
-/** Pairs of projects on one parcel, the earlier filed first and short of construction. */
+const WINDOW_START = isoToDay(PLANNING_START);
+
+/** A Planning record or permit of the project states a count of proposed units above 0. */
+function proposesHome(proj: LinkedProject): boolean {
+  const prjs = [...proj.anchors, ...proj.satellites];
+  return (
+    prjs.some((p) => (p.unitsProp ?? 0) > 0) || proj.permits.some((p) => (p.proposedUnits ?? 0) > 0)
+  );
+}
+
+/**
+ * A project's first recorded day (refile-links spec, Candidates and Tying): the earliest day any
+ * of its Planning records and permits carries, in any field; null when none carries a day.
+ * Planning records are its PRJs (qvu5-m3a2) and their child records (y673-d69b). Review-time
+ * (d4jk), completion (j67f) and development-pipeline rows are other datasets and do not count.
+ */
+export function firstRecordedDay(proj: LinkedProject): Day | null {
+  const days: (Day | null)[] = [];
+  for (const p of [...proj.anchors, ...proj.satellites]) {
+    days.push(p.openDay, p.closeDay, p.decisionDay);
+  }
+  for (const c of [...proj.children, ...proj.sourceOnlyChildren]) days.push(c.openDay, c.closeDay);
+  for (const p of proj.permits) {
+    days.push(
+      p.statusDay,
+      p.filedDay,
+      p.issuedDay,
+      p.fcdDay,
+      p.completedDateDay,
+      p.lastActivityDay
+    );
+  }
+  let first: Day | null = null;
+  for (const d of days) if (d !== null && (first === null || d < first)) first = d;
+  return first;
+}
+
+/**
+ * Pairs of projects on one parcel that each propose a home and were each first recorded on or
+ * after PLANNING_START, the later first recorded strictly after the earlier, the earlier short of
+ * construction (refile-links spec, Candidates).
+ */
 export function refileCandidates(projects: readonly LinkedProject[]): RefileCandidate[] {
   interface Entry {
     proj: LinkedProject;
@@ -51,14 +94,14 @@ export function refileCandidates(projects: readonly LinkedProject[]): RefileCand
   }
   const byParcel = new Map<string, Entry[]>();
   for (const proj of projects) {
-    if (proj.primary === null) continue;
+    if (proj.primary === null || !proposesHome(proj)) continue;
+    const first = firstRecordedDay(proj);
+    if (first === null || first < WINDOW_START) continue;
     const entered = clampStages(rawStages(proj, pathwayOf(proj))).entered;
-    const days = Object.values(entered) as Day[];
-    if (days.length === 0) continue;
     const entry: Entry = {
       proj,
       primary: proj.primary,
-      first: Math.min(...days),
+      first,
       started: entered.construction !== undefined || entered.complete !== undefined
     };
     for (const parcel of proj.parcelIds) {

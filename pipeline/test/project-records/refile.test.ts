@@ -227,6 +227,215 @@ describe('refileCandidates', () => {
     expect(refileCandidates(ps)).toEqual(refileCandidates(scenario()));
   });
 
+  it('a pair where only the earlier proposes a home is none', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 0)
+    );
+    expect(refileCandidates(linkedOf(raw))).toEqual([]);
+  });
+
+  it('a pair where only the later proposes a home is none', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 0),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    expect(refileCandidates(linkedOf(raw))).toEqual([]);
+  });
+
+  it('a pair that proposes no housing is none', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 0),
+      prj(LATER, '008', '2021-05-01', 0)
+    );
+    expect(refileCandidates(linkedOf(raw))).toEqual([]);
+  });
+
+  it('a count above 0 on a permit only counts as proposing', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 0, '201904010021'),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-permits-newcon'].push(
+      permitRow({
+        number: '201904010021',
+        lot: '008',
+        status: 'filed',
+        filed: '2019-04-01',
+        units: 6
+      })
+    );
+    const ps = linkedOf(raw);
+    expect(byPrimary(ps, EARLIER).primary?.unitsProp).toBe(0);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
+  it('an earlier project first recorded before 2015-01-01 is none', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj('2014-000401PRJ', '008', '2014-06-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    expect(refileCandidates(linkedOf(raw))).toEqual([]);
+  });
+
+  it('a project first recorded on 2015-01-01 is in the window', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj('2015-000402PRJ', '008', '2015-01-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    expect(refileCandidates(linkedOf(raw)).map((x) => [x.earlier, x.later])).toEqual([
+      ['PRJ:2015-000402PRJ', `PRJ:${LATER}`]
+    ]);
+  });
+
+  it('the first recorded day is the earliest day of any record, not of a stage', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj('2016-000403PRJ', '008', '2016-02-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    // A child record whose type is no filing evidence, opened before the window.
+    raw['datasf-planning-records'].push({
+      record_id: '2014-000403SHD',
+      record_type: 'SHD',
+      record_status: 'Closed',
+      block: '3512',
+      lot: '008',
+      parent_id: '2016-000403PRJ',
+      open_date: ts('2014-06-01')
+    });
+    const ps = linkedOf(raw);
+    const earlier = byPrimary(ps, '2016-000403PRJ');
+    // Precondition: no stage of the earlier project falls before the window.
+    const entered = clampStages(rawStages(earlier, pathwayOf(earlier))).entered;
+    expect(Math.min(...(Object.values(entered) as number[]))).toBeGreaterThanOrEqual(
+      day('2015-01-01')
+    );
+    expect(earlier.children.map((c) => c.recordId)).toContain('2014-000403SHD');
+    expect(refileCandidates(ps)).toEqual([]);
+  });
+
+  it('a day on a non-stage record can make the later project the earlier', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-planning-records'].push({
+      record_id: '2018-000102SHD',
+      record_type: 'SHD',
+      record_status: 'Closed',
+      block: '3512',
+      lot: '008',
+      parent_id: LATER,
+      open_date: ts('2018-06-01')
+    });
+    const ps = linkedOf(raw);
+    // Precondition: by stage days the later project is still the later.
+    const later = byPrimary(ps, LATER);
+    expect(clampStages(rawStages(later, pathwayOf(later))).entered.filed).toBe(day('2021-05-01'));
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${LATER}`, `PRJ:${EARLIER}`]
+    ]);
+  });
+
+  it('a day on a non-stage record that ties the first days drops the pair', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-planning-records'].push({
+      record_id: '2019-000102SHD',
+      record_type: 'SHD',
+      record_status: 'Closed',
+      block: '3512',
+      lot: '008',
+      parent_id: LATER,
+      open_date: ts('2019-03-01')
+    });
+    expect(refileCandidates(linkedOf(raw))).toEqual([]);
+  });
+
+  it('a day before 2015 on a development-pipeline row does not count', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-dev-pipeline'].push({
+      blklot: '3512008',
+      current_status: 'PL Filed',
+      current_status_date: ts('2014-06-01'),
+      case_no: EARLIER,
+      new_pipeline_units: '13'
+    });
+    const ps = linkedOf(raw);
+    // Precondition: the row is the earlier project's.
+    expect(byPrimary(ps, EARLIER).pipelineRows.map((r) => r.statusDay)).toEqual([
+      day('2014-06-01')
+    ]);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
+  it('a day before 2015 on a completion row does not count', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20, '202106010051')
+    );
+    raw['datasf-permits-newcon'].push(
+      permitRow({
+        number: '202106010051',
+        lot: '008',
+        status: 'filed',
+        filed: '2021-06-01',
+        units: 20
+      })
+    );
+    raw['datasf-unit-completions'].push({
+      building_permit_application: '202106010051',
+      date_issued: ts('2014-06-01'),
+      document_type: 'Initial TCO',
+      number_of_units_certified: '20'
+    });
+    const ps = linkedOf(raw);
+    // Precondition: the completion row is the later project's.
+    expect(byPrimary(ps, LATER).completions.map((c) => c.day)).toEqual([day('2014-06-01')]);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
+  it('a day before 2015 on a Planning review-time row does not count', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-planning-review'].push({
+      b1_alt_id: EARLIER,
+      start_event_type: 'accepted',
+      start_event_date: ts('2014-06-01')
+    });
+    const ps = linkedOf(raw);
+    // Precondition: the d4jk row is the earlier project's.
+    expect(byPrimary(ps, EARLIER).reviews.map((r) => r.startDay)).toEqual([day('2014-06-01')]);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
   it('pathway and stages are read as the derivation reads them', () => {
     const ps = scenario();
     for (const p of ps) expect(clampStages(rawStages(p, pathwayOf(p))).entered).toBeDefined();

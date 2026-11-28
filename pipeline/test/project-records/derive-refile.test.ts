@@ -260,6 +260,35 @@ describe('re-file links in deriveProjects', () => {
     expect(go).toThrow('inputHash');
   });
 
+  it("the split is at the later's first recorded day, not its first stage day", () => {
+    const raw = rawOf({
+      edit: (x) => {
+        rowOf(x, EARLIER).project_decision = 'Approved';
+        rowOf(x, EARLIER).project_decision_date = ts('2020-06-01');
+        // A child record of no filing type: a recorded day of the later, before any of its stages.
+        x['datasf-planning-records'].push({
+          record_id: '2020-000102SHD',
+          record_type: 'SHD',
+          record_status: 'Closed',
+          block: '3512',
+          lot: '008',
+          parent_id: LATER,
+          open_date: ts('2020-01-01')
+        });
+      }
+    });
+    const plain = run(raw);
+    // Preconditions: the earlier was entitled after the later's first record, before its first stage.
+    expect(historyOf(plain, E)!.entered.entitled).toBe(day('2020-06-01'));
+    expect(historyOf(plain, L)!.entered.filed).toBe(day('2021-05-01'));
+    expect(historyOf(plain, L)!.entered.entitled).toBeUndefined();
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(r.counts['refiles.tied']).toBe(1);
+    const h = historyOf(r, L)!;
+    expect(h.entered.filed).toBe(day('2019-03-01'));
+    expect(h.entered.entitled).toBeUndefined();
+  });
+
   it('merged stages stay in order', () => {
     const raw = mergedRaw();
     // Precondition: the earlier entered permitFiled before the later's first day.
@@ -292,7 +321,8 @@ describe('re-file links in deriveProjects', () => {
   it('a refile whose later writes no history is not applied', () => {
     const raw = rawOf({
       edit: (x) => {
-        rowOf(x, LATER).number_of_units_prop = '0';
+        // Twenty homes proposed, but not new construction: the later is outside the population.
+        rowOf(x, LATER).new_construction = '';
         const pipeline = x['datasf-dev-pipeline'];
         pipeline.splice(
           pipeline.findIndex((p) => p.case_no === LATER),
@@ -447,7 +477,22 @@ describe('re-file links in flight', () => {
   });
 
   it('a replaced filing with no units gives no entry', () => {
-    const raw = rawOf({ edit: (x) => delete rowOf(x, EARLIER).number_of_units_prop });
+    const raw = rawOf({
+      edit: (x) => {
+        // The Planning record states no count; a permit's count keeps the earlier a candidate.
+        delete rowOf(x, EARLIER).number_of_units_prop;
+        rowOf(x, EARLIER).building_permits = '202004010041';
+        x['datasf-permits-newcon'].push(
+          permitRow({
+            number: '202004010041',
+            lot: '008',
+            status: 'filed',
+            filed: '2020-04-01',
+            units: 13
+          })
+        );
+      }
+    });
     const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
     expect(r.counts['refiles.tied']).toBe(1);
     expect(historyOf(r, L)!.unitsAt.filed).toBe(20);
@@ -465,6 +510,28 @@ describe('re-file links in flight', () => {
     expect(r.counts['quality.pr.projects.superseded.fired']).toBe(0);
     expect(projectOf(r, E)).toBeUndefined();
     expect(projectOf(r, L)!.sizes).toEqual([refiled(10, '2021-05-01', EARLIER)]);
+  });
+
+  it("a refiled entry's until is the next filing's first recorded day", () => {
+    const raw = rawOf({
+      edit: (x) => {
+        // A child record of no filing type: a recorded day of the later, before any of its stages.
+        x['datasf-planning-records'].push({
+          record_id: '2020-000102SHD',
+          record_type: 'SHD',
+          record_status: 'Closed',
+          block: '3512',
+          lot: '008',
+          parent_id: LATER,
+          open_date: ts('2020-01-01')
+        });
+      }
+    });
+    // Precondition: the later's first stage day is its own filing.
+    expect(historyOf(run(raw), L)!.entered.filed).toBe(day('2021-05-01'));
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(r.counts['refiles.tied']).toBe(1);
+    expect(projectOf(r, L)!.sizes).toEqual([refiled(13, '2020-01-01', EARLIER)]);
   });
 
   it('sizes survive serialization', () => {
@@ -671,8 +738,9 @@ describe('several Planning records in a tied history', () => {
     const h = historyOf(r, L)!;
     expect(h.unitsAt.filed).toBe(13);
     expect(h.quality).not.toContain('pr.units.filed-earliest');
+    // The later was first recorded on its satellite's opening day, before its own filing.
     expect(projectOf(r, L)!.sizes).toEqual([
-      refiled(13, '2021-05-01', EARLIER),
+      refiled(13, '2020-06-01', EARLIER),
       {
         units: 17,
         stories: null,
