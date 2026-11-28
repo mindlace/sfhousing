@@ -159,6 +159,57 @@ describe('bonus law', () => {
     expect(() => parseBonusLaw(law({ statute: statute(0) }))).toThrow(CalibrationError);
   });
 
+  it('schema: the shipped file holds the near-transit rule, its definition and interval 20', () => {
+    const s = parseBonusLaw(JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'))).statute!;
+    expect(s.nearTransitStories).toBe(3);
+    expect(s.majorStopBusIntervalMinutes).toBe(20);
+    expect(s.nearTransitRules!.map((r) => r.section)).toEqual([
+      'Government Code §65915(f)(3)(D)(ii)',
+      'Government Code §65915(d)(2)(D)'
+    ]);
+    expect(s.nearTransitRules![0].quote).toContain(
+      'shall not impose any maximum controls on density'
+    );
+    expect(s.nearTransitRules![1].quote).toContain(
+      'height increase of up to three additional stories, or 33 feet'
+    );
+    expect(s.majorTransitStop!.map((d) => d.section)).toEqual([
+      'Government Code §65915(o)(3)',
+      'Government Code §65915(o)(5)',
+      'Public Resources Code §21155(b)',
+      'Public Resources Code §21064.3'
+    ]);
+    for (const d of s.majorTransitStop!) {
+      expect(d.url.startsWith('https://leginfo.legislature.ca.gov/')).toBe(true);
+      expect(d.retrieved).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    expect(s.majorTransitStop![3].quote).toContain('20 minutes');
+  });
+
+  it('schema: a statute block with nearTransitStories and no majorStopBusIntervalMinutes fails', () => {
+    const raw = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+    delete raw.statute.majorStopBusIntervalMinutes;
+    expect(() => parseBonusLaw(raw)).toThrow(/majorStopBusIntervalMinutes/);
+  });
+
+  it('schema: a statute block with no near-transit field parses', () => {
+    const raw = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+    for (const k of [
+      'nearTransitRules',
+      'nearTransitStories',
+      'majorTransitStop',
+      'majorStopBusIntervalMinutes'
+    ])
+      delete raw.statute[k];
+    expect(parseBonusLaw(raw).statute!.nearTransitStories).toBeUndefined();
+  });
+
+  it('schema: a statute block holding some of the four near-transit fields fails', () => {
+    const raw = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+    delete raw.statute.nearTransitStories;
+    expect(() => parseBonusLaw(raw)).toThrow(/nearTransitStories/);
+  });
+
   it('affordable room: a statute share of 0.8 gives 0.8 for every prototype', () => {
     const r = roomOf(law({ statute: statute(0.8) }));
     expect(r.room.affordable).toEqual({ A: 0.8, B: 0.8, C: 0.8, D: 0.8, E: 0.8 });
