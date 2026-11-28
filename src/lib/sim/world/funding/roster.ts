@@ -16,6 +16,7 @@ import { lotRow } from '../columns';
 import { LOT_FREE, type StepCtx } from '../types';
 import type { Application } from './apply';
 import { KIND_AFFORDABLE, type FundLine } from './columns';
+import type { FinanceFrame } from '../policy/frame';
 import type { FrameMoney } from './frame-money';
 import { sizedPrototype } from './line-price';
 
@@ -38,18 +39,29 @@ export function largestArrival(pool: Pool, from: Day): number {
   return most;
 }
 
-/** By frame money, then month's first day: the largest arrival of each required pool. */
-const limits = new WeakMap<FrameMoney, Map<Day, Map<number, number>>>();
+/** By the month's money frame, then its first day: the largest arrival of each required pool. */
+const limits = new WeakMap<FinanceFrame, Map<Day, Map<number, number>>>();
 
-/** The largest arrival from `from` on of each required (baseline federal) pool of `fm`. */
-export function federalLimits(fm: FrameMoney, from: Day): ReadonlyMap<number, number> {
-  let byDay = limits.get(fm);
-  if (byDay === undefined) limits.set(fm, (byDay = new Map()));
+/**
+ * The largest arrival from `from` on of each required (baseline federal) pool, read from `fin`,
+ * the money frame of the month (`ctx.frame.finance`): the definition in force that month, scaled
+ * as its policy scales it. Not from `fm.fin`: a `FrameMoney` is shared by every frame of one id,
+ * and the frame id leaves inflows out, so a policy that only scales a pool shares it with the
+ * months before. `fm` gives only each pool's rule (pools have the same ids and order in every
+ * frame of a timeline).
+ */
+export function federalLimits(
+  fm: FrameMoney,
+  fin: FinanceFrame,
+  from: Day
+): ReadonlyMap<number, number> {
+  let byDay = limits.get(fin);
+  if (byDay === undefined) limits.set(fin, (byDay = new Map()));
   let m = byDay.get(from);
   if (m === undefined) {
     m = new Map();
-    for (let q = 0; q < fm.fin.pools.length; q++)
-      if (fm.index.poolRule[q] === POOL_REQUIRED) m.set(q, largestArrival(fm.fin.pools[q], from));
+    for (let q = 0; q < fin.pools.length; q++)
+      if (fm.index.poolRule[q] === POOL_REQUIRED) m.set(q, largestArrival(fin.pools[q], from));
     byDay.set(from, m);
   }
   return m;
@@ -94,7 +106,7 @@ export function homesWaiting(ctx: StepCtx, line: FundLine): number {
 /**
  * The applications of `apps` that join the line in `ctx.month`, in joining order (key order). A
  * market application always joins. An affordable one joins when it is not over the size rule
- * (`overSize` against `federalLimits` of the month) and, with `rosterHomes` in the frame's money,
+ * (`overSize` against `federalLimits` of the month's own money frame) and, with `rosterHomes` in the frame's money,
  * when the homes waiting with the month's earlier joiners in are fewer than it. With no roster
  * there is no cap.
  */
@@ -107,7 +119,7 @@ export function admit(
   const sorted = [...apps].sort((a, b) => a.key - b.key);
   if (!sorted.some((a) => a.kind === KIND_AFFORDABLE)) return sorted;
   const roster = ctx.frame.finance!.rosterHomes;
-  const limit = federalLimits(fm, ctx.firstDay);
+  const limit = federalLimits(fm, ctx.frame.finance!, ctx.firstDay);
   let waiting = roster === undefined ? 0 : homesWaiting(ctx, line);
   const out: Application[] = [];
   for (const a of sorted) {

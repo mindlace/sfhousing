@@ -7,6 +7,7 @@
 // hand with two state streams: test values, not data.
 import { describe, expect, it } from 'vitest';
 import { allowedCount, capFrom, mostHomes, optionHomes } from '$lib/sim/choice/choose';
+import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import { asksOf, awardSet, chooseStream, lineKey, type Award } from '$lib/sim/world/rules/funding';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { LedgerEvent } from '$lib/sim/world/types';
@@ -860,8 +861,15 @@ describe('The roster', () => {
   it('under a policy that halves the federal pool the limit halves from the policy month', () => {
     const PER_YEAR = 600_000_000;
     // The market guarantee is left out: the lever build asks a term the fixture does not source.
+    // The terms are the ones `buildFinance` resolves, as a real dataset has them, so the money
+    // key of months 12 and 13 is the same and only the inflows differ (the frame id leaves them
+    // out).
     const both = twoStreams({ fedPerYear: PER_YEAR });
-    const fin = { ...both, programmes: both.programmes.filter((g) => g.reach === 'affordable') };
+    const fin: Finance = {
+      ...both,
+      programmes: both.programmes.filter((g) => g.reach === 'affordable'),
+      terms: resolveTerms(MARKET_TERMS, {})
+    };
     const halving: Policy = {
       id: 'half',
       label: 'half',
@@ -876,9 +884,13 @@ describe('The roster', () => {
       ]
     };
     const t = moneyTimeline(fundedMini(fin), miniDoc(halving));
+    // The case at issue: the two months share one frame id, and so one FrameMoney.
+    expect(t.frameAt(13).id).toBe(t.frameAt(12).id);
     const fedQ = (m: number) => frameMoney(t, t.frameAt(m)).pool.get('federal')!;
     const limitAt = (m: number) =>
-      federalLimits(frameMoney(t, t.frameAt(m)), monthFirstDay(asOf, m)).get(fedQ(m));
+      federalLimits(frameMoney(t, t.frameAt(m)), t.frameAt(m).finance!, monthFirstDay(asOf, m)).get(
+        fedQ(m)
+      );
     expect(limitAt(12)).toBe(PER_YEAR);
     expect(limitAt(13)).toBe(PER_YEAR / 2);
     // An application asking between the two joins in month 12 and not in month 13.

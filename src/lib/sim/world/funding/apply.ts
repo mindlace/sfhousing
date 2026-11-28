@@ -557,7 +557,7 @@ export function remakeRow(ctx: StepCtx, fm: FrameMoney, line: FundLine, i: numbe
 
 /** Whether affordable re-make `re` is over the size rule under `ctx.frame` (`overSize`). */
 function overSizeRemade(ctx: StepCtx, fm: FrameMoney, re: Remade): boolean {
-  const limit = federalLimits(fm, ctx.firstDay);
+  const limit = federalLimits(fm, ctx.frame.finance!, ctx.firstDay);
   if (limit.size === 0) return false;
   const bundle = fm.bundleIds(re.bundle);
   if (bundle === null) return false;
