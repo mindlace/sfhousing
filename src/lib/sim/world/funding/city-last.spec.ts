@@ -35,7 +35,14 @@ import { moneyIn } from './pools';
 import { admit, federalLimits } from './roster';
 import { serveLine } from './serve';
 import { createFundingSystem } from './system';
-import { fundedMini, moneyTimeline, oneMoneyTimeline, runFunded } from './test/fixtures';
+import {
+  benchMoney,
+  fundedMini,
+  moneyTimeline,
+  oneMoneyTimeline,
+  runFunded
+} from './test/fixtures';
+import { benchInput } from '../test/cities.node';
 import { checkStep, type StepSums } from './test/identities';
 import { miniDoc, span } from '../policy/test/fixtures';
 
@@ -777,6 +784,8 @@ describe.each(SCANS)('Waiting (%s scan)', (_name, scan) => {
 
 // sec-tests "The roster": who joins the line. Every roster here is hand-made: test values.
 describe('The roster', () => {
+  // Built once at collection, outside the tests' time budget (as serve.spec does).
+  const bench = benchMoney(benchInput());
   const [big, small] = bigSmall();
   const third = LOTS.find((l) => l !== big && l !== small)!;
   const fourth = LOTS.find((l) => l !== big && l !== small && l !== third)!;
@@ -947,6 +956,48 @@ describe('The roster', () => {
     line.version++;
     for (let m = m0 + 1; m <= 240; m++) applyLots(tAt(m), Int32Array.of(lot));
     expect(affordableOf(lot)).toBe(0);
+  });
+
+  it('with federal credits withdrawn the line fills to the roster and stays there', () => {
+    // On the bench city, its federal programmes offered only after the run: no affordable
+    // application can be awarded.
+    const R = 3000;
+    const off = (f: Finance): Finance => ({
+      ...f,
+      programmes: f.programmes.map((g) =>
+        g.pool === 'federal' ? { ...g, from: bench.asOf + 100_000 } : g
+      )
+    });
+    const st = staticsOf(bench);
+    const waitingHomes = (f: Finance) => {
+      const t = oneMoneyTimeline({ ...bench, finance: f }, f);
+      const homes: number[] = [];
+      let most = 0;
+      const r = runFunded(st, t, 1, 120, {
+        ledger: false,
+        afterStep(w) {
+          const { line } = fundOf(w);
+          let h = 0;
+          for (let i = 0; i < line.n; i++)
+            if (line.gone[i] === 0 && line.kind[i] === KIND_AFFORDABLE) {
+              h += line.units[i];
+              most = Math.max(most, line.units[i]);
+            }
+          homes.push(h);
+        }
+      });
+      expect(r.events.filter((e) => e.kind === 'award' && e.month > 0)).toEqual([]);
+      return { homes, most };
+    };
+    const { homes, most } = waitingHomes({ ...off(bench.finance!), rosterHomes: R });
+    const full = homes.findIndex((h) => h >= R);
+    expect(full).toBeGreaterThanOrEqual(0);
+    // Each joiner came in below the roster, so the line never passes it by a whole application,
+    // and once full it stays near it: rows leave only when their lots start ordinarily.
+    for (const h of homes) expect(h).toBeLessThan(R + most);
+    for (const h of homes.slice(full)) expect(h).toBeGreaterThanOrEqual(R - 2 * most);
+    // Not vacuous: with no roster the line grows past it.
+    expect(Math.max(...waitingHomes(off(bench.finance!)).homes)).toBeGreaterThanOrEqual(R + most);
   });
 
   it('a re-make of a waiting application keeps its place with the roster full, and leaves when over the size rule', () => {
