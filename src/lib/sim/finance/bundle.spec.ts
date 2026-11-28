@@ -4,6 +4,7 @@ import {
   CERTAIN_TOLERANCE,
   CITY_GAP_CEILING,
   fundBundle,
+  isCityTier,
   isCertain,
   projectDollars,
   type BundleItem
@@ -123,7 +124,7 @@ describe('fundBundle tiers', () => {
     expect(r.certain).toBe(true);
   });
 
-  it('two goBond grants of 1 each pay half', () => {
+  it('two goBond grants of 1 split the capped gap', () => {
     const r = fundBundle([grant(1, 'goBond'), grant(1, 'goBond')], 'affordable', B, TERMS);
     // P1: the City tier pays the gap U, capped at CITY_GAP_CEILING, split by share.
     expect(r.items[0].granted).toBeCloseTo(245000, 6);
@@ -189,7 +190,7 @@ describe('fundBundle floating point', () => {
     expect(Math.abs(sum - U)).toBeLessThan(1e-6);
   });
 
-  it('every bundle whose grants bind is certain (10,000 seeded draws)', () => {
+  it('certain exactly when the City gap is within the ceiling (10,000 seeded draws)', () => {
     const rand = mulberry32(20261110);
     const city: PoolKind[] = ['bank', 'dedicatedTax', 'generalRevenue', 'goBond', 'cop'];
     let failures = 0;
@@ -197,7 +198,8 @@ describe('fundBundle floating point', () => {
       const fed = 0.01 + rand() * 0.49;
       const st = 0.01 + rand() * 0.39;
       const left = 1 - fed - st;
-      // the first City grant alone is above what remains, so the City tier is oversubscribed
+      // the first grant alone is above what federal and state leave: a bank one fills the rest,
+      // a City one makes the City tier pay the whole gap left
       const c1 = left + (1 - rand()) * (1 - left);
       const c2 = 0.01 + rand() * 0.99;
       const items = [
@@ -212,6 +214,14 @@ describe('fundBundle floating point', () => {
       const bank = city[n % 5] === 'bank' ? c1 : city[(n + 2) % 5] === 'bank' ? c2 : 0;
       const certain = Math.max(0, left - bank) * U <= CITY_GAP_CEILING.value;
       if (isCertain(r.coverage) !== certain || r.certain !== certain) failures++;
+      if (certain && !(Math.abs(r.coverage - 1) < CERTAIN_TOLERANCE)) failures++;
+      if (!certain) {
+        const paid = r.items.reduce(
+          (s, it, k) => (isCityTier(items[k].poolKind) ? s + it.granted : s),
+          0
+        );
+        if (!(Math.abs(paid - CITY_GAP_CEILING.value) < 1e-6)) failures++;
+      }
     }
     expect(failures).toBe(0);
   });

@@ -291,6 +291,13 @@ describe('fundBundle share-fill', () => {
     );
     expect(b.items[2].granted).toBeCloseTo(Math.min(0.3 * U2, CITY_GAP_CEILING.value), 6);
   });
+  it('throws for a requiredAbsentShare outside 0 to 1', () => {
+    for (const share of [-0.1, 1.1, NaN]) {
+      expect(() => fund([grant(0.1, 'goBond')], { requiredAbsentShare: share })).toThrow(
+        RangeError
+      );
+    }
+  });
   it('isCityTier holds for the four City kinds only', () => {
     expect((['goBond', 'cop', 'generalRevenue', 'dedicatedTax'] as const).every(isCityTier)).toBe(
       true

@@ -312,8 +312,8 @@ function groupOf(poolKind: PoolKind): 0 | 1 | 2 | 3 {
 /**
  * Prices a bundle per home (spec 4.5, row F8; money-limited P1). Loans and guarantees count at
  * full value. Federal, state and then `bank` grants fit in what remains of the uncovered cost or
- * are scaled by one fraction to cover exactly it, each group after its own loans; City and bank
- * loans come off before the bank grants. The City tier's grants (`goBond`, `cop`,
+ * are scaled by one fraction to cover exactly it: federal and state grants after their own loans,
+ * bank grants after bank and City loans. The City tier's grants (`goBond`, `cop`,
  * `generalRevenue`, `dedicatedTax`) are then scaled by one factor, up or down, to pay exactly the
  * gap left, less `requiredAbsentShare` of the uncovered cost held for required grants absent
  * from the bundle, never above CITY_GAP_CEILING dollars a home.
