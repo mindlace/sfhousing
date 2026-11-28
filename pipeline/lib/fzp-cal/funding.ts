@@ -22,6 +22,7 @@ import {
 import { datasf } from './provenance';
 import { roundShares } from './round';
 import { CalibrationError, type CalProfile, type RuleTally } from './types';
+import type { CalOutput } from './calibrate';
 
 export const AMI_BANDS = [
   '_20_ami',
@@ -570,4 +571,8 @@ export function baselineFunding(
     tally: { fired: mix.undeclared, of: mix.affordable, sample },
     warnings: warning === null ? [] : [warning]
   };
+}
+
+export function fundingReportExtra(_out: CalOutput): string[] {
+  return [];
 }

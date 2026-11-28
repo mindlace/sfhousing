@@ -64,7 +64,8 @@ const EDGES: Record<FeatureId, number[]> = {
   improvementShare: [0, 0.5],
   rentControlLikely: [0, 1],
   landUseClass: [0, 1, 2, 3, 4, 5],
-  choiceMargin: [-100, 0, 0.1]
+  choiceMargin: [-100, 0, 0.1],
+  valueOverCost: [0, 1]
 };
 
 const FEATS: Record<FeatureId, number> = {
@@ -76,7 +77,8 @@ const FEATS: Record<FeatureId, number> = {
   improvementShare: 0.3,
   rentControlLikely: 1,
   landUseClass: 2,
-  choiceMargin: 0.05
+  choiceMargin: 0.05,
+  valueOverCost: 1
 };
 
 function row(mapblklot: string, over: Partial<PanelYearRow> = {}): PanelYearRow {
@@ -270,7 +272,8 @@ describe('aggregatePanel', () => {
       improvementShare: 0,
       rentControlLikely: 0,
       landUseClass: 4,
-      choiceMargin: 0.3
+      choiceMargin: 0.3,
+      valueOverCost: 1
     };
     const res = await aggregatePanel(
       source([2020], () => [row('A', { features: feats })]),
@@ -451,7 +454,8 @@ describe('duckPanelSource', () => {
         improvementShare: 0.25,
         rentControlLikely: 1,
         landUseClass: 5,
-        choiceMargin: NaN
+        choiceMargin: NaN,
+        valueOverCost: NaN
       },
       choice: { optionRow: 0, baseStories: 6, baseCap: 40, existingUnits: 2, existingStories: 1 }
     });
@@ -461,7 +465,11 @@ describe('duckPanelSource', () => {
     const options = table([
       { options: [opt('V', 'walkup', 3, 12), opt('III', 'podium', 6, 40)], locationValue: 1 }
     ]);
-    const filled = withChoiceFeatures(src, choiceCtxOf(options, choiceModel(0.5), heightTime));
+    const filled = withChoiceFeatures(
+      src,
+      choiceCtxOf(options, choiceModel(0.5), heightTime),
+      () => 0
+    );
     const ev = initiationEvents([hist('h', ['A'], { filed: d('2016-03-10') })], new Map(), noArea);
     const fromDuck = await aggregatePanel(filled, ev, EDGES);
     expect(fromDuck.exposureMonths).toBe(12 + 12 + 3);
