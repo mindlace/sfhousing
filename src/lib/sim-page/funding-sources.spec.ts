@@ -19,17 +19,26 @@ const startOf = (id: string) => presetStartMonth(preset(id), ASOF, WINDOW_MONTHS
 const GOB_SUMMARY =
   'https://media.api.sf.gov/documents/08c._GOB_Project_Summary_2027_September_2026.pdf';
 const MFC_PLAN = 'https://lafco.archive.sf.gov/sites/default/files/rwg051823_MFC-Final.pdf';
+const SOS_2018 =
+  'https://www.sos.ca.gov/elections/prior-elections/statewide-election-results/general-election-november-6-2018/statement-vote';
+const HCD_MHP_2019 =
+  'https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments';
+// A preset still offered that has no EARLIEST entry: Proposition C's dates are set in law.
+const NO_ENTRY = 'htf-2026';
 
 describe('EARLIEST', () => {
-  it('holds the six presets with their events', () => {
+  it('holds the seven presets with their events', () => {
     expect(Object.keys(EARLIEST).sort()).toEqual([
       'federal-support',
       'general-revenue',
       'housing-bond',
       'public-bank',
       'revolving-fund',
+      'state-bond-next',
       'state-double'
     ]);
+    expect(EARLIEST['state-bond-next']).toMatchObject({ after: 'election', lagMonths: 13 });
+    expect('state-off' in EARLIEST).toBe(false);
     expect(EARLIEST['housing-bond'].after).toBe('election');
     expect(EARLIEST['general-revenue']).toMatchObject({ after: 'city-budget', lagMonths: 0 });
     expect(EARLIEST['revolving-fund']).toMatchObject({ after: 'city-budget', lagMonths: 0 });
@@ -58,6 +67,7 @@ describe('EARLIEST', () => {
       'revolving-fund': /Charter section 9\.100\(a\)/,
       'federal-support': /31 U\.S\.C\. section 1102/,
       'state-double': /Government Code section 13290/,
+      'state-bond-next': /2018 state housing bond/,
       'public-bank': /Municipal Finance Corporation plan/
     };
     for (const [id, source] of Object.entries(named)) {
@@ -72,6 +82,14 @@ describe('EARLIEST', () => {
     expect(EARLIEST['housing-bond'].provenance.sources.map((s) => s.url)).toContain(GOB_SUMMARY);
     expect(EARLIEST['public-bank'].lagMonths).toBe(2);
     expect(EARLIEST['public-bank'].provenance.sources.map((s) => s.url)).toContain(MFC_PLAN);
+    // The 2018 state housing bond: voted 2018-11-06, first Multifamily Housing Program awards
+    // 2019-12-20, 13 whole calendar months.
+    expect(EARLIEST['state-bond-next'].lagMonths).toBe(13);
+    const urls = EARLIEST['state-bond-next'].provenance.sources.map((s) => s.url);
+    expect(urls).toContain(SOS_2018);
+    expect(urls).toContain(HCD_MHP_2019);
+    expect(EARLIEST['state-bond-next'].provenance.method).toMatch(/November 6, 2018/);
+    expect(EARLIEST['state-bond-next'].provenance.method).toMatch(/December 20, 2019/);
   });
 });
 
@@ -134,33 +152,37 @@ describe('shipped start months from 2026-11-27', () => {
     expect(startOf('public-bank')).toBe(monthOfDay(ASOF, dayOf(2027, 9, 1)));
   });
   it('a preset with no entry starts at once', () => {
-    expect(startOf('federal-credits-off')).toBe(1);
+    expect(NO_ENTRY in EARLIEST).toBe(false);
+    expect(startOf(NO_ENTRY)).toBe(1);
   });
 });
 
 describe('earliestDay', () => {
   it('is null for a preset that starts at once', () => {
-    expect(earliestDay(preset('federal-credits-off').earliest, ASOF)).toBeNull();
+    expect(earliestDay(preset(NO_ENTRY).earliest, ASOF)).toBeNull();
   });
   it('reads 1 July 2027 for a City budget preset from 2026-11-27', () => {
     expect(isoOf(earliestDay(EARLIEST['general-revenue'], ASOF)!)).toBe('2027-07-01');
     expect(isoOf(earliestDay(EARLIEST['public-bank'], ASOF)!)).toBe('2027-09-01');
     expect(isoOf(earliestDay(EARLIEST['federal-support'], ASOF)!)).toBe('2027-10-01');
   });
+  it('reads the second state housing bond from the March 2028 election plus 13 months', () => {
+    // The first election day at least six months after 2026-11-27 is 2028-03-07; plus 13
+    // calendar months, the day kept, is 2029-04-07.
+    expect(isoOf(earliestDay(EARLIEST['state-bond-next'], ASOF)!)).toBe('2029-04-07');
+  });
   it('agrees with presetStartMonth on every day of 2026 and 2027, for every entry', () => {
+    // An entry whose preset another unit adds (state-bond-next) is skipped while that preset is
+    // not in fundingPresets; the check covers it once it is.
     const base = fundingCalibration();
     for (let asOf = dayOf(2026, 1, 1); asOf <= dayOf(2027, 12, 31); asOf++) {
       const ps = fundingPresets({ ...base, asOf });
       for (const id of Object.keys(EARLIEST)) {
+        const p = ps.find((x) => x.id === id);
+        if (!p) continue;
         const day = earliestDay(EARLIEST[id], asOf)!;
         const month = Math.min(WINDOW_MONTHS, Math.max(1, monthOfDay(asOf, day)));
-        expect(
-          presetStartMonth(
-            ps.find((x) => x.id === id)!,
-            asOf,
-            WINDOW_MONTHS
-          )
-        ).toBe(month);
+        expect(presetStartMonth(p, asOf, WINDOW_MONTHS)).toBe(month);
       }
     }
   });

@@ -68,6 +68,26 @@ export function bonusOpenOn(
   return hasAttribution(frame) && limitsAt(frame, lot).owner.kind !== 'fzp';
 }
 
+/** The near-transit set's bytes per bonus model, decoded on first use. */
+const nearTransitSets = new WeakMap<BonusModel, Uint8Array>();
+
+/**
+ * Whether `lot` is in the bonus model's near-transit set: false when its rule is null or the set
+ * has no byte for the lot. The set is decoded once per model object (a WeakMap).
+ */
+export function nearTransitOn(m: BonusModel, lot: number): boolean {
+  const rule = m.nearTransit;
+  if (rule === null) return false;
+  let bytes = nearTransitSets.get(m);
+  if (bytes === undefined) {
+    const text = atob(rule.lots);
+    bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    nearTransitSets.set(m, bytes);
+  }
+  return ((bytes[lot >> 3] ?? 0) & (1 << (lot & 7))) !== 0;
+}
+
 const S = STAGE_ORDER.length;
 const SI = Object.fromEntries(STAGE_ORDER.map((s, i) => [s, i])) as Record<Stage, number>;
 const PRE_APPLICATION = SI.preApplication;
@@ -289,7 +309,8 @@ function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
     parcels.existingUnits[lot],
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(choice, x.frame.choiceStep ?? view.pre.choiceStep)
+    priceStepOf(choice, x.frame.choiceStep ?? view.pre.choiceStep),
+    null
   );
   if (env === null) return null;
   const u = drawOn(streamOf(x.sh, rs.entity, 0), P.BONUS, 0);

@@ -56,6 +56,7 @@ export const PATHS: readonly string[] = [
   'src/lib/sim/choice',
   'src/lib/sim/finance',
   'src/lib/sim/cars',
+  'src/lib/sim/levers/brushes.ts',
   'src/lib/sim/levers/finance.ts',
   'src/lib/sim/levers/timers.ts',
   'src/lib/sim/levers/types.ts',

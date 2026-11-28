@@ -23,10 +23,16 @@ import {
 export interface BonusEnvelope {
   /**
    * The bonus story limit: `round(limitStories × (1 + storyRoom))`, with the story room of the
-   * prototype the base's option prices as, never above the lot's last option's stories.
+   * prototype the base's option prices as; with `addedStories`, the larger of that and
+   * `limitStories + addedStories`. Never above the lot's physical maximum (its last option's
+   * stories).
    */
   stories: number;
-  /** `round(base × (1 + room))`, with the room of the prototype the base's option prices as. */
+  /**
+   * `round(base × (1 + room))`, with the room of the prototype the base's option prices as; with
+   * `addedStories`, no density cap: the most homes any option above the limit and at or below the
+   * envelope's stories holds.
+   */
   cap: number;
   /** The most homes an in-limit option holds after the cap. */
   base: number;
@@ -52,10 +58,12 @@ export function priceStepOf(ctx: ChoiceCtx, step: number): PriceStep {
 
 /**
  * The bonus envelope of `lot` under story limit `limitStories` and cap `cap` against `existing`
- * homes, its room and story room those of the prototype the base's option prices as. Null when
- * no in-limit option gains a home over the existing ones, and when no option above the limit and
- * at or below the envelope's stories holds, after the envelope's cap, more homes than the
- * existing ones.
+ * homes, its room and story room those of the prototype the base's option prices as.
+ * `addedStories` is the near-transit rule's added stories for an affordable-cohort bonus on a lot
+ * in the rule's set, else null: given it, the stories are the larger of the story room's and
+ * `limitStories + addedStories`, and there is no density cap. Null when no in-limit option gains a
+ * home over the existing ones, and when no option above the limit and at or below the envelope's
+ * stories holds, after the envelope's cap, more homes than the existing ones.
  */
 export function bonusEnvelope(
   t: OptionTable,
@@ -65,7 +73,8 @@ export function bonusEnvelope(
   existing: number,
   room: Record<PrototypeId, number>,
   storyRoom: Record<PrototypeId, number>,
-  prices: PriceStep
+  prices: PriceStep,
+  addedStories: number | null
 ): BonusEnvelope | null {
   const from = t.offset[lot];
   const end = t.offset[lot + 1];
@@ -80,9 +89,17 @@ export function bonusEnvelope(
     homes: t.homes[j]
   };
   const proto = roomPrototype(own, prices);
-  const envelopeCap = Math.round(base * (1 + room[proto]));
-  const stories = Math.min(Math.round(limitStories * (1 + storyRoom[proto])), t.stories[end - 1]);
+  const roomStories = Math.round(limitStories * (1 + storyRoom[proto]));
+  const stories = Math.min(
+    addedStories === null ? roomStories : Math.max(roomStories, limitStories + addedStories),
+    t.stories[end - 1]
+  );
   const upTo = from + allowedCount(t, lot, stories);
+  let envelopeCap = Math.round(base * (1 + room[proto]));
+  if (addedStories !== null) {
+    envelopeCap = 0;
+    for (let k = from + allowed; k < upTo; k++) envelopeCap = Math.max(envelopeCap, t.homes[k]);
+  }
   let opens = false;
   for (let k = from + allowed; k < upTo; k++) {
     if (capHomes(t.homes[k], envelopeCap, existing) > existing) {
@@ -183,7 +200,10 @@ export interface BonusPick {
 
 let row = new Float32Array(64);
 
-/** The envelope, the take-up test on uBonus, then bonusRow picked by uSize; null at any no. */
+/**
+ * The envelope (given `addedStories`, the near-transit one), the take-up test on uBonus, then
+ * bonusRow picked by uSize; null at any no.
+ */
 export function pickBonus(
   ctx: ChoiceCtx,
   step: number,
@@ -195,7 +215,8 @@ export function pickBonus(
   cohort: BonusCohort,
   rule: ChoiceRule,
   uSize: number,
-  uBonus: number
+  uBonus: number,
+  addedStories: number | null = null
 ): BonusPick | null {
   const t = ctx.t;
   const envelope = bonusEnvelope(
@@ -206,7 +227,8 @@ export function pickBonus(
     existing,
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(ctx, step)
+    priceStepOf(ctx, step),
+    addedStories
   );
   if (!envelope || !takesBonus(m, cohort, envelope.base, uBonus)) return null;
   const n = t.offset[lot + 1] - t.offset[lot];

@@ -7,6 +7,7 @@
  */
 import type { OptionTable } from '../../../src/lib/data/option-table';
 import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
+import type { TransitNetwork } from '../../../src/lib/data/transit';
 import {
   allowedCount,
   choiceCtxOf,
@@ -125,6 +126,8 @@ export interface CalInput {
   outlooks?: unknown;
   /** B1: the parsed `pipeline/enrichment/bonus-law.json`; absent, no bonus. */
   bonusLaw?: unknown;
+  /** B1: the dataset's transit network (`transit.json`); null or absent, an empty near-transit set. */
+  transit?: TransitNetwork | null;
   /** F2: the parsed `pipeline/enrichment/funding-dates.json`; absent, no dated source. */
   fundingDates?: unknown;
   /** F1: the text of `pipeline/enrichment/ctcac-sf-awards.csv`; absent, no record. */
