@@ -84,10 +84,9 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
       stacks: lp.finding === 'both',
       provenance: {
         tier: 1,
-        label: `Local Program and the State Density Bonus: ${lp.finding} ` + `(${lp.section})`,
+        label: `Local Program and the State Density Bonus: ${lp.finding} (${lp.section})`,
         sources: [{ label: lp.section, url: lp.url }],
-        method:
-          `finding '${lp.finding}' from ${lp.section} ` + `(read ${lp.retrieved}): "${lp.quote}"`
+        method: `finding '${lp.finding}' from ${lp.section} (read ${lp.retrieved}): "${lp.quote}"`
       }
     };
   return {
@@ -109,19 +108,21 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
  */
 export const UNMODELLED_TRANSIT_RULES = [
   {
-    section: '§65915(f)(3)(D)(ii)',
+    section: 'Government Code §65915(f)(3)(D)(ii)',
     quote:
       '(ii) If the housing development is located within one-half mile of a major transit stop, ' +
       'the city, county, or city and county shall not impose any maximum controls on density.',
     why: 'the room has no place for a location, and the statute gives no number for it'
   },
   {
-    section: '§65915(d)(2)(D)',
+    section: 'Government Code §65915(d)(2)(D)',
     quote:
       'If the project is located within one-half mile of a major transit stop or is located in a ' +
       'very low vehicle travel area in a designated county, the applicant shall also receive a ' +
       'height increase of up to three additional stories, or 33 feet.',
-    why: "a bonus envelope's stories are already the lot's physical maximum; only its homes are capped"
+    why:
+      "a bonus envelope's stories are already the lot's physical maximum; " +
+      'only its homes are capped'
   }
 ] as const;
 

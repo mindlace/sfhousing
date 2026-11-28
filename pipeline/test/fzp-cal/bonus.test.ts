@@ -537,8 +537,8 @@ describe('bonus diagnostics and the report', () => {
     const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;
     const text = bonusReport(outWith(m)).join('\n');
     expect(UNMODELLED_TRANSIT_RULES.map((r) => r.section)).toEqual([
-      '§65915(f)(3)(D)(ii)',
-      '§65915(d)(2)(D)'
+      'Government Code §65915(f)(3)(D)(ii)',
+      'Government Code §65915(d)(2)(D)'
     ]);
     for (const rule of UNMODELLED_TRANSIT_RULES) {
       expect(text).toContain(rule.section);
