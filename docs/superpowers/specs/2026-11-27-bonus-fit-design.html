@@ -39,9 +39,10 @@ export type BonusCohort = 'market' | 'affordable';
 
 export interface BonusModel {
 room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
+storyRoom: Record&lt;PrototypeId, number&gt;;
 takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
 localProgramStacks: boolean;
-provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+provenance: Record&lt;'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
 }
 
 // src/lib/timelapse/types.ts
@@ -81,6 +82,7 @@ overLimit: OverLimitTarget[];
 export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+      <dt><code>storyRoom</code></dt><dd>The share a bonus adds to the lot's story limit, by the same prototype, for both cohorts.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
@@ -90,8 +92,9 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
     <ul>
-      <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+      <li>A room and a story room are from 0 to 4. A share is from 0 to 1.</li>
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+      <li>The story room is tier 1: the Controller's density-bonus stories over its base stories for each prototype, less 1. The affordable cohort takes the same story room, since the statute's general rule gives no story count; its provenance says so.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
       <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
@@ -117,24 +120,25 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <table id="tbl-room">
         <caption>The Controller's base and density-bonus prototypes</caption>
         <thead>
-          <tr><th scope="col">Prototype</th><th scope="col">Base</th><th scope="col">With the bonus</th><th scope="col">Room</th></tr>
+          <tr><th scope="col">Prototype</th><th scope="col">Base</th><th scope="col">With the bonus</th><th scope="col">Room</th><th scope="col">Story room</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">A</th><td>5 stories, 45 homes</td><td>7 stories, 60 homes</td><td>0.333333</td></tr>
-          <tr><th scope="row">B</th><td>8 stories, 130 homes</td><td>11 stories, 172 homes</td><td>0.323077</td></tr>
-          <tr><th scope="row">C</th><td>13 stories, 227 homes</td><td>18 stories, 301 homes</td><td>0.325991</td></tr>
-          <tr><th scope="row">D</th><td>24 stories, 341 homes</td><td>32 stories, 452 homes</td><td>0.325513</td></tr>
-          <tr><th scope="row">E</th><td>4 stories, 13 homes</td><td>6 stories, 20 homes</td><td>0.538462</td></tr>
+          <tr><th scope="row">A</th><td>5 stories, 45 homes</td><td>7 stories, 60 homes</td><td>0.333333</td><td>0.4</td></tr>
+          <tr><th scope="row">B</th><td>8 stories, 130 homes</td><td>11 stories, 172 homes</td><td>0.323077</td><td>0.375</td></tr>
+          <tr><th scope="row">C</th><td>13 stories, 227 homes</td><td>18 stories, 301 homes</td><td>0.325991</td><td>0.384615</td></tr>
+          <tr><th scope="row">D</th><td>24 stories, 341 homes</td><td>32 stories, 452 homes</td><td>0.325513</td><td>0.333333</td></tr>
+          <tr><th scope="row">E</th><td>4 stories, 13 homes</td><td>6 stories, 20 homes</td><td>0.538462</td><td>0.5</td></tr>
         </tbody>
       </table>
       <ul>
         <li>The market room of a prototype is its bonus homes over its base homes, less 1, to six decimals.</li>
+        <li>The story room of a prototype is its bonus stories over its base stories, less 1, to six decimals, from the same tables at tier 1. It is the one story room for both cohorts; the affordable cohort's provenance says the statute's general rule gives no story count and the Controller's is taken.</li>
         <li>The file cites the report's URL, page and the day it was read. The provenance is tier 1.</li>
         <li>The affordable room is the state density bonus statute's general share for a project whose homes are all affordable. <code>bonus-law.json</code>'s <code>statute</code> block holds it: California Government Code §65915(b)(1)(G) and (f)(3)(D)(i), as amended by Stats. 2025, Ch. 486 (AB 87), effective 2026-01-01, "the density bonus shall be 80 percent of the number of units for lower income households", with its URL (<code>leginfo.legislature.ca.gov</code>, section 65915), the day it was read, 2026-11-27, the quote, and <code>allAffordableShare</code> 0.8.</li>
         <li>Its provenance is tier 1, and its method says the text was transcribed by hand from the rendered page.</li>
         <li>Where that share is above a prototype's market room, it is that prototype's affordable room: 0.8 for every prototype, each market room being below it.</li>
         <li>A <code>bonus-law.json</code> without a <code>statute</code> block gives an affordable room equal to the market room, and its provenance says so at tier 4.</li>
-        <li>The statute's rules for an all-affordable project within half a mile of a major transit stop are not written: no maximum controls on density (§65915(f)(3)(D)(ii)), since the room has no place for a location and the statute gives no number, and a height increase of up to three stories or 33 feet (§65915(d)(2)(D)), since a bonus envelope's stories are already the lot's physical maximum (B2) and only its homes are capped. The report states both as a limit of the model, with their quotes.</li>
+        <li>The statute's rules for an all-affordable project within half a mile of a major transit stop are not written: no maximum controls on density (§65915(f)(3)(D)(ii)), since the room has no place for a location and the statute gives no number, and a height increase of up to three stories or 33 feet (§65915(d)(2)(D)), since the transit rule applies only near a major transit stop, which the room has no place for, and a bonus envelope's stories follow the Controller's story room (B2). The report states both as a limit of the model, with their quotes.</li>
       </ul>
     </section>
 
@@ -202,7 +206,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>The room: the five values of the table from the file; a file with bonus homes below base homes fails its schema.</li>
+      <li>The room and the story room: the five values of each from the file; a file with bonus homes below base homes fails its schema.</li>
       <li>The affordable room: the shipped file's statute share of 0.8 gives 0.8 for every prototype at tier 1; a file with no <code>statute</code> block gives the market room at tier 4.</li>
       <li><code>localProgramStacks</code>: false at tier 1 from the shipped file (<code>bars</code>), false from a file that says alternatives, true from one that says both, false at tier 3 from a file with no <code>localProgram</code> block.</li>
       <li>The take-up: ten records in a band, three over their limit, give 0.3; a record at exactly its limit is not over.</li>

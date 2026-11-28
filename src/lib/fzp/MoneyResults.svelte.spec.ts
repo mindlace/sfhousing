@@ -28,7 +28,8 @@ const money: MoneyView = {
       spent: zeros(),
       repaid: zeros(),
       lost: zeros(),
-      lostCredit: zeros()
+      lostCredit: zeros(),
+      lapsed: zeros()
     }
   ],
   fundedHomes: zeros(),
@@ -66,6 +67,35 @@ async function scheme(value: 'light' | 'dark') {
 
 afterEach(async () => {
   await scheme('light');
+});
+
+describe('MoneyResults, lapsed', () => {
+  const lapsedMoney = {
+    ...money,
+    pools: [
+      {
+        ...money.pools[0],
+        lapsed: Array.from({ length: MONTHS }, (_, k) => (k === 5 ? 3_000_000 : 0))
+      }
+    ]
+  } as MoneyView;
+  const lapsedProps = (i: number) => ({
+    ...props(dayFromUtc(2030, 1, 1), i),
+    score: { money: lapsedMoney } as unknown as TimelineScore
+  });
+  it('reads Lapsed above 0 and is absent at 0', async () => {
+    render(MoneyResults, { props: lapsedProps(5) });
+    await page.getByRole('button', { name: /Money details/ }).click();
+    await expect.element(page.getByTestId('fzp-money-lapsed')).toHaveTextContent(/^Lapsed: /);
+    const axeRun = await axe.run(page.getByTestId('fzp-money').element(), {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] }
+    });
+    expect(axeRun.violations).toEqual([]);
+    page.getByTestId('fzp-money').element().remove();
+    render(MoneyResults, { props: lapsedProps(4) });
+    await expect.element(page.getByTestId('fzp-money-all')).toBeVisible();
+    expect(page.getByTestId('fzp-money-lapsed').elements()).toHaveLength(0);
+  });
 });
 
 describe('MoneyResults, ran-out lines', () => {

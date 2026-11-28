@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BuildError } from '../lib/build-error';
 import type { Http } from '../lib/http';
-import type { Lock, LockEntry } from '../lib/lock';
+import { rawPath, type Lock, type LockEntry } from '../lib/lock';
 import { storeBytes } from '../lib/raw';
 import { sheetHeader, sheetRecords, type XlsxCell } from '../lib/xlsx';
 
@@ -252,15 +252,17 @@ export async function fetchCtcacProjects(
   const res = await http.get(CTCAC_PROJECTS_URL);
   if (res.status !== 200) throw new Error(`GET ${CTCAC_PROJECTS_URL}: HTTP ${res.status}`);
   const awards = ctcacAwardsOf(res.body);
+  const f = storeBytes(rawDir, `${CTCAC_PROJECTS_ID}.xlsx`, CTCAC_PROJECTS_URL, res.body);
   if (existsSync(csvPath)) {
     const diff = transcriptionDiff(awards, readFileSync(csvPath, 'utf8'));
     if (diff) {
       throw new BuildError(
-        `ctcac-sf-awards.csv was transcribed from another workbook: ${diff} (run npx tsx scripts/ctcac-extract.ts)`
+        `ctcac-sf-awards.csv was transcribed from another workbook: ${diff} (stored at ` +
+          `${rawPath(rawDir, f)}; run npx tsx scripts/ctcac-extract.ts --workbook ` +
+          `${rawPath(rawDir, f)}, review the record's figures, then fetch again)`
       );
     }
   }
-  const f = storeBytes(rawDir, `${CTCAC_PROJECTS_ID}.xlsx`, CTCAC_PROJECTS_URL, res.body);
   return {
     id: CTCAC_PROJECTS_ID,
     files: [f],

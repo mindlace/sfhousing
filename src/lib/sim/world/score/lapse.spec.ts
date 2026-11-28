@@ -34,14 +34,20 @@ const ON = 37;
 const TIERS = { veryLow: 0.5, low: 0.5, moderate: 0, aboveModerate: 0 };
 
 const CTX = miniCompileCtx({ finance: true, windowMonths: W });
-/** The mini city whose own programmes open after the run: the added grant is all there is. */
+/**
+ * The mini city whose own programmes open after the run, except the baseline federal grant: it is
+ * required, so the added grant is what completes an affordable home's cover.
+ */
 const INPUT: SimInput = (() => {
   const fin = CTX.input.finance!;
   const later = CTX.input.asOf + 100_000;
   return {
     ...CTX.input,
     calibration: miniCalibrationWithRoutes(),
-    finance: { ...fin, programmes: fin.programmes.map((g) => ({ ...g, from: later })) }
+    finance: {
+      ...fin,
+      programmes: fin.programmes.map((g) => (g.id === 'federal-grant' ? g : { ...g, from: later }))
+    }
   };
 })();
 

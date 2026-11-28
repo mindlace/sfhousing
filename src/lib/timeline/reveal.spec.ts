@@ -217,6 +217,18 @@ describe('scanned', () => {
     };
     expect(monthChanged(side(zeroB), side(onlyA), 5)).toBe(false);
     expect(monthChanged(side(a), side(onlyA), 5)).toBe(true);
+    // A pool's lapsed series moves.
+    const lapsedAt = (v: number) => ({
+      ...a,
+      money: {
+        ...a.money!,
+        pools: a.money!.pools.map((p, j) =>
+          j === 0 ? { ...p, lapsed: p.lapsed.map((x, m) => (m === 5 ? v : x)) } : p
+        )
+      }
+    });
+    expect(monthChanged(side(a), side(lapsedAt(a.money!.pools[0].lapsed[5] + 7)), 5)).toBe(true);
+    expect(monthChanged(side(a), side(lapsedAt(a.money!.pools[0].lapsed[5] + 7)), 4)).toBe(false);
     // A money series moves.
     const spent = {
       ...a,

@@ -13,6 +13,7 @@ import {
 } from '../../sources/ctcac';
 import type { CalInput } from './calibrate';
 import { MOHCD_PROGRAM } from './funding';
+import { datasf } from './provenance';
 import { CalibrationError } from './types';
 
 export { ctcacLockProblem } from '../../sources/ctcac';
@@ -146,6 +147,21 @@ export const FIXTURE_RECORD: FundingRecord = {
   ]
 };
 
+/** True for the record the fixture dataset gets. */
+export const isFixtureRecord = (r: FundingRecord): boolean =>
+  r.provenance[0]?.label.startsWith(FIXTURE_LABEL) === true;
+
+/**
+ * The award count and low-income homes a live record was built from, read back from its first
+ * provenance entry (written by fundingRecord); null for a record without them, as the fixture's.
+ */
+export function recordTotalsOf(r: FundingRecord): { awards: number; homes: number } | null {
+  const p = r.provenance[0];
+  const homes = p?.method.match(/Low Income Units \((\d+)\) over/);
+  if (p === undefined || p.n === undefined || !homes) return null;
+  return { awards: p.n, homes: Number(homes[1]) };
+}
+
 /** funding.json's `awards` block: RECORD_YEARS, and the new-construction rows in them. */
 export function awardRowsOf(
   awards: readonly CtcacAward[],
@@ -184,39 +200,37 @@ export function fundingRecord(input: CalInput): FundingRecord | undefined {
   const f = federalFigures(parseCtcacCsv(input.ctcacAwards), RECORD_YEARS);
   const snap = waitingSnapshot(input.mohcd);
   const waitingHomes: FundingRecord['waitingHomes'] = [snap];
+  const [from, to] = RECORD_YEARS;
+  const yearCount = to - from + 1;
   const provenance: Provenance[] = [
     {
       tier: 0,
-      label: 'Federal tax-credit homes per year, San Francisco, 2018 to 2025',
+      label: `Federal tax-credit homes per year, San Francisco, ${from} to ${to}`,
       sources: [{ label: WORKBOOK_LABEL, url: header.url }],
       method:
         `Sheet "San Francisco": rows with Construction Type "New Construction" and an ` +
-        `application year in 2018 to 2025 (${f.awards} awards); the sum of Low Income Units ` +
-        `(${f.homes}) over 8 years, rounded half up, gives ${f.homesPerYear} a year. The range ` +
+        `application year in ${from} to ${to} (${f.awards} awards); the sum of Low Income Units ` +
+        `(${f.homes}) over ${yearCount} years, rounded half up, gives ${f.homesPerYear} a year. The range ` +
         'is the least and greatest mean of three consecutive years.',
       n: f.awards,
-      window: ['2018-01-01', '2025-12-31']
+      window: [`${from}-01-01`, `${to}-12-31`]
     },
     {
       tier: 0,
       label: 'Affordable homes waiting for funds, 2023-09-30',
-      sources: [
-        {
-          label: 'DataSF MOHCD Affordable Housing Pipeline',
-          url: 'https://data.sf.gov/d/aaxw-2cb8'
-        }
-      ],
+      sources: [datasf('mohcdPipeline')],
       method:
         `Rows with project_status "Pre-Construction", project_type "${NEW_CONSTRUCTION}" and ` +
         `general_housing_program "${MOHCD_PROGRAM}": ${snap.projects} developments, ` +
         'total_project_units summed.',
-      n: snap.projects
+      n: snap.projects,
+      window: [snap.asOf, snap.asOf]
     }
   ];
   if (WAITING_REPORT !== null) {
     const { provenance: p, ...count } = WAITING_REPORT;
     waitingHomes.push(count);
-    provenance.push(p);
+    provenance.push({ ...p, n: count.projects, window: [count.asOf, count.asOf] });
   }
   return {
     federalHomesPerYear: f.homesPerYear,

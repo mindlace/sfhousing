@@ -77,6 +77,13 @@ export interface FinanceFrame {
   terms: ResolvedTerms;
   /** Money reaching each pool on a day of this month (month 1 also holds the dataset date); the step reads inflows only from here. */
   arrivals: { pool: number; day: Day; dollars: number }[];
+  /**
+   * The days of this month on which a pool lapses (frame pool index), ascending by day then pool:
+   * each arrival day of a yearly inflow of a baseline pool with `lapse: 'yearly'`, as the dataset
+   * gives it (unscaled, whatever is switched off), never the dataset date. Outside the frame id.
+   * Absent: none.
+   */
+  lapses?: { pool: number; day: Day }[];
 }
 
 /** The policy frames of one run, month by month. */

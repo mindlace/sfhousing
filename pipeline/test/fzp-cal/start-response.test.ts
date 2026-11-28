@@ -75,16 +75,18 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * began carrying the fitted persistence; and re-taken on the merged tree; re-taken on the merged
  * tree after contracts and outlooks (the report digest only: the outlooks unit's relabelled
  * today-holds adds 58 bytes to the json, and the report prints its byte count); re-taken for
- * the market diagnostics and own-basis residuals.
+ * the market diagnostics and own-basis residuals; re-taken when the report gained section 19,
+ * Building over the limit (the report digest only: this input has no bonus law, so the section
+ * says no bonus model was written).
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: '46b6d0f8d1086265548dfb0933b671f90bbb3b7de560cd18fb37b7b67ecb3269',
-    report: 'f1768ca36a7e54eaeb1ddaa1ba43fca879c1ff39bcc9e28f4c5f01287fab65c4'
+    json: 'b9cbcf65b5f1507a10ecabb8fd2570422639cc57fb9bec8ca0256e05ff5b4035',
+    report: '817feb1009164407d236d64f74eedec468442dcbf0566edbf073e70dc86cf9c0'
   },
   LIVE_DIGEST: {
-    json: 'ee219a2ed9067a1fdd9cb54b9082481bb9bc7b982780e0906da85271a8576e45',
-    report: '91b68adf5a2b75bdf9d7ea5a9d81fb8cc2fe17bdecae627f8418594042c76c37'
+    json: '30075bd136c3a978c0c41662a2316f7684eaedf28801eca1c6f8cd33cbb67c62',
+    report: '03baabdbba1d498de8b710a100fa86f49c3cee33c6538a76f7555102bbd2a478'
   }
 };
 
