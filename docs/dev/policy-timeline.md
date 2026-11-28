@@ -2,7 +2,7 @@
 
 Schema 4 of the simulation's policy: every policy has spans of days in which it is in force. A schema 4 document compiles to one `PolicyFrame` per model month for the step. Design: `docs/superpowers/specs/2026-11-13-policy-timeline-design.md` (rule numbers below are its rules). The levers each month's policies combine into are those of [sim-levers.md](sim-levers.md).
 
-Release A builds all of this and switches none of it on: `/api/policies`, `/s/[id]`, `SIM_CODEC`, the page and the autosave key `sfhousing:sim:v1` still use schema 3.
+The simulation, its autosave (`sfhousing:sim:v2`), `/api/policies` and `/s/[id]` use schema 4: publishing takes schema 4 only, and a stored schema 2 or 3 document opens upgraded.
 
 ## Files
 
@@ -16,7 +16,7 @@ Release A builds all of this and switches none of it on: `/api/policies`, `/s/[i
 | `src/lib/sim/world/months.ts`    | `monthFirstDay`, `monthLastDay`, `monthOfDay` (world-core owns it)                                                          |
 | `src/lib/sim/world/policy/`      | `combine`, `money`, `zoning-view`, `intern`, `compile`, `compare`, `lookups`, `limits`; `frame.ts` (S4 to S6 types, frozen) |
 
-All pure TypeScript, worker-safe. Under `src/lib/sim/world/` no `Math.exp`, `log`, `pow`, `log1p`, `expm1` or `**`. No hashed file changed.
+All pure TypeScript, worker-safe. Under `src/lib/sim/world/` no `Math.exp`, `log`, `pow`, `log1p`, `expm1` or `**`.
 
 ## The document
 
@@ -72,7 +72,7 @@ The publish route uses the same parser, so a published body may hold a given mea
 
 `upgradePolicy(p, asOf)` applies the pairs table to a schema 3 policy: each policy gets one span, from month 1's first day with no end (rules 1, 2). The default schema 3 document upgrades to nothing in force. In memory only; publishing writes schema 4.
 
-A schema 4 document saved on an earlier dataset has spans that no longer align with the one it opens on (rule 4 counts months from `asOf`). Opening therefore parses with `parsePolicy4(json, { asOf: null, presetLayer: 'reconcile' })`, then `reconcilePolicy4(doc, cal, asOf)`:
+A schema 4 document saved on an earlier dataset has spans that may not align with the one it opens on (rule 4 counts months from `asOf`). Opening therefore parses with `parsePolicy4(json, { asOf: null, presetLayer: 'reconcile' })`, then `reconcilePolicy4(doc, cal, asOf)`:
 
 - Snaps every span to the model months of the dataset opened on: `from` to the first day of its month (clamped to month 1), a non-null `to` to the last day of its month. A span wholly before month 1, or emptied by the snap, is dropped. Nothing is merged: adjacent spans with equal `what` stay two. If snapping makes two spans of a policy overlap, the earlier span's `to` becomes the day before the later one's `from` (dropped if that empties it). Days inside a `what` are not snapped.
 - Re-fits each permitting policy's preset layer to the calibration, drops scale entries and programmes that name a baseline pool the dataset lacks or need a term that is not sourced.
@@ -133,7 +133,7 @@ Slicing: a unit (a recompute step, `applyLevers`, `precomputeOf`) runs whole, so
 
 ## Saving and sharing
 
-`SimDoc4 = { schema: 4, kind: 'sim', datasetVersion, title?, policy }` (`sim-doc4.ts`). `parseSimDoc4` (strict) takes schema 4 only: 2 and 3 are `unknown-schema`, newer is `future-schema`. `openSimDoc4(text, { asOf, calibration })` opens 2, 3 or 4 as a reconciled schema 4 document, with `upgradedFrom` and the `Policy4Report`. `createSimCodec4` is the `DocCodec`; `SIM_KEY4` is `sfhousing:sim:v2`, and `migrateSimAutosave` copies a v1 autosave to v2 as an upgraded document, leaving v1 alone and never touching an existing v2. The D1 table does not change. Their callers (the server codec, the simulation) come with timeline-ui.
+`SimDoc4 = { schema: 4, kind: 'sim', datasetVersion, title?, world?, policy }` (`sim-doc4.ts`). `world` is the document's world setting (`WorldSetting`, `src/lib/timeline/world-setting.ts`; parsed by `parseWorldSetting`): a named outlook or a custom one; absent means the dataset's default outlook, and the page writes no key for it. Opening a document fits it to the dataset (`reconcileWorldSetting`) and names what it dropped in one notice, "Outlook reset: …" ([outlook.md](outlook.md)). `parseSimDoc4` (strict) takes schema 4 only: 2 and 3 are `unknown-schema`, newer is `future-schema`. `openSimDoc4(text, { asOf, calibration })` opens 2, 3 or 4 as a reconciled schema 4 document, with `upgradedFrom` and the `Policy4Report`. `createSimCodec4` is the `DocCodec`; `SIM_KEY4` is `sfhousing:sim:v2`, and `migrateSimAutosave` copies a v1 autosave to v2 as an upgraded document, leaving v1 alone and never touching an existing v2. The D1 table does not change. The server codec (`SIM_SERVER_CODEC4`, `server-codec.ts`, which keeps a stored document's `world`) and the simulation call them.
 
 `loadSimDoc4(text)` is the lenient, dataset-free load of a stored schema 4 body (envelope, title, policy unaligned and without the term check, stroke and size limits; nothing upgraded or reconciled; 2 and 3 are `unknown-schema`): use it where there is no dataset, such as the server's `/api/policies` row load, and `openSimDoc4` where there is one.
 
@@ -145,7 +145,7 @@ The slice bar is `src/lib/sim/world/policy/compile.perf.spec.ts` (project perf, 
 
 ## Measured cost of a compile
 
-Live city (dataset 2026-11-08-3b7fa918, 155,020 parcels), Apple M5 Pro, medians of 5, load 1.8 to 2.0: **ballpark**. Production has no `baselineFunding` or market, so the money loop was run on the pipeline mini-golden baseline.
+Live city (dataset 2026-11-08-3b7fa918, 155,020 parcels), Apple M5 Pro, medians of 5, load 1.8 to 2.0: **ballpark**. That dataset has no `baselineFunding` or market, so the money loop was run on the pipeline mini-golden baseline.
 
 | Edit from month 1                                                          | First frame | All frames |
 | -------------------------------------------------------------------------- | ----------- | ---------- |
