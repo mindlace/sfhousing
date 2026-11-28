@@ -376,13 +376,31 @@ function sourceSpan(text: string, id: string): [number, number] {
   if (open < 0 || comma < 0) throw new Error(`no comma before source ${id}`);
   return [comma, closeOf(text, open)];
 }
+/** The clause inside the source's note, exactly as given. */
+function clauseSpan(text: string, id: string, clause: string): [number, number] {
+  const at = text.indexOf(`"id": "${id}"`);
+  if (at < 0) throw new Error(`no source ${id}`);
+  const note = text.indexOf('"note": "', at);
+  const end = note < 0 ? -1 : text.indexOf('",\n', note);
+  const start = note < 0 ? -1 : text.indexOf(clause, note);
+  if (start < 0 || start > end) throw new Error(`no clause '${clause}' in the note of ${id}`);
+  return [start, start + clause.length];
+}
+
+/** The Housing Trust Fund note's clause giving its end: at Task 4's commit, and now. */
+const HTF_END_CLAUSE = {
+  before: 'running to 2043',
+  after: 'extended to 2058 by Proposition C (2026)'
+};
 
 /**
  * SHA-256 of funding.json at the Task 4 commit (ffe8a455) with each corrected source's bound
- * span cut; the new source was absent there.
+ * span and the HTF note's end clause (`HTF_END_CLAUSE.before`) cut, last to first; the new source
+ * was absent there. Recompute: `git show ffe8a455:pipeline/enrichment/funding.json`, cut those
+ * spans with boundSpan and clauseSpan, then `shasum -a 256` the rest.
  */
 const FUNDING_JSON_UNBOUND_SHA256 =
-  '842ba7429c31b3c478f7c9f1112d723375e60f7dfe387ef14fd683fa70241ca5';
+  'b1f430ae6a399f40125667d34cd17cbfda40733114f66cc78154fcc0f8c6d4c6';
 
 describe('the corrected bounds on the live data', () => {
   const LIVE = 'pipeline/enrichment/funding.json';
@@ -416,10 +434,18 @@ describe('the corrected bounds on the live data', () => {
     const t = text();
     const spans = [
       ...CORRECTED_BOUNDS.map((c) => boundSpan(t, c.id)),
+      clauseSpan(t, 'city-housing-trust-fund', HTF_END_CLAUSE.after),
       sourceSpan(t, 'city-housing-trust-fund-2026')
     ].sort((a, b) => b[0] - a[0]);
     const cut = spans.reduce((s, [from, to]) => s.slice(0, from) + s.slice(to), t);
     expect(createHash('sha256').update(cut).digest('hex')).toBe(FUNDING_JSON_UNBOUND_SHA256);
+  });
+
+  it("gives the Housing Trust Fund's 2058 end in its note", () => {
+    const file = parseFundingFile(JSON.parse(text()), LIVE);
+    const note = file.city.sources.find((s) => s.id === 'city-housing-trust-fund')!.note;
+    expect(note).toContain(HTF_END_CLAUSE.after);
+    expect(note).not.toContain('2043');
   });
 
   it('finds no disagreement on the live data', () => {
