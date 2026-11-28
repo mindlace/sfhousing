@@ -15,7 +15,7 @@ const TABLE = [
   ['B', 8, 130, 736_700, 152_000],
   ['C', 13, 227, 857_700, 206_000],
   ['D', 24, 341, 918_700, 292_000],
-  ['E', 4, 13, 929_700, 353_000]
+  ['E', 4, 13, 959_700, 353_000]
 ] as const;
 const UNCOVERED = [242_000, 217_000, 271_000, 357_000, 418_000];
 
@@ -39,6 +39,20 @@ describe('PROTOTYPES', () => {
       expect(p.provenance.method).toContain('accessed 2026-11-09');
       expect(p.provenance.sources.length).toBeGreaterThan(0);
     }
+  });
+  it('gives E the sum of its rows and says the printed total differs', () => {
+    const E = PROTOTYPES[4];
+    expect(E.costPerHome).toBe(959_700);
+    expect(E.costPerHome - E.shortfallPerHome).toBe(606_700);
+    for (const w of [
+      '929,700',
+      '959,700',
+      'approved by the owner on 2026-11-27',
+      '618,700',
+      '576,700'
+    ])
+      expect(E.provenance.method).toContain(w);
+    for (const p of PROTOTYPES.slice(0, 4)) expect(p.provenance.method).not.toContain('929,700');
   });
   it('has a tier 4 binning', () => {
     expect(PROTOTYPE_BINNING.value).toBeNull();

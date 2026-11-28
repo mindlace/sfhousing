@@ -699,34 +699,36 @@ describe('rule 10 on the bench city', () => {
   const st = staticsOf(bench);
   const t = moneyTimeline(bench, doc);
 
-  it('synthCity bench funding set, seed 1: awards waiting on money returned in month 24 come in month 25', () => {
-    const { world, events, ledger } = runFunded(st, t, 1, 25);
+  it('synthCity bench funding set, seed 1: awards waiting on money returned in month 144 come in month 145', () => {
+    const { world, events, ledger } = runFunded(st, t, 1, 145);
     const p = world.projects;
     const awards = (m: number): number[] =>
       events
         .flatMap((e) => (e.kind === 'award' && e.month === m ? [p.src[e.row]] : []))
         .sort((x, y) => x - y);
-    // In month 24 money returns to u-bench-fund (a release); lots 13256 and 18977, which applied
-    // before month 24, are awarded on month 25's first day: the money returned inside month 24's
+    // In month 144 money returns to u-bench-fund (a release); lots 13043 and 50993, which applied
+    // before month 144, are awarded on month 145's first day: the money returned inside month 144's
     // scan serves them only from the next month (rule 10). Recorded under the money-limited award
-    // rule (P2: required grants, full coverage), found by a search of seed 1's months for such a
-    // release and such awards.
+    // rule (P2: required grants, full coverage) with prototype E's cost of 959,700 (cost parts),
+    // found by a search of seed 1's months for such a release and such awards.
     expect(
       ledger.some(
         (e) =>
-          e.kind === 'release' && e.pool === 'u-bench-fund' && monthOfDay(bench.asOf, e.day) === 24
+          e.kind === 'release' && e.pool === 'u-bench-fund' && monthOfDay(bench.asOf, e.day) === 144
       )
     ).toBe(true);
-    const first = monthFirstDay(bench.asOf, 25);
-    for (const lot of [13256, 18977]) {
+    const first = monthFirstDay(bench.asOf, 145);
+    for (const lot of [13043, 50993]) {
       const award = events.find(
-        (e) => e.kind === 'award' && e.month === 25 && p.src[e.row] === lot
+        (e) => e.kind === 'award' && e.month === 145 && p.src[e.row] === lot
       )!;
       expect(award.day).toBe(first);
-      expect(p.applied[award.row]).toBeLessThan(monthFirstDay(bench.asOf, 24));
+      expect(p.applied[award.row]).toBeLessThan(monthFirstDay(bench.asOf, 144));
     }
-    expect(awards(24)).toEqual([]);
-    expect(awards(25)).toEqual([13256, 18977, 39303, 59349, 73997, 111335, 112009]);
+    expect(awards(144)).toEqual([710, 21918, 26632, 40026]);
+    expect(awards(145)).toEqual([
+      13043, 50993, 54458, 58054, 67809, 70003, 76286, 77964, 83778, 145138
+    ]);
   });
 });
 

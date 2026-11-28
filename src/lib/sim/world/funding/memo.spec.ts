@@ -51,18 +51,21 @@ const CHANGE = 120;
  * options.bin and are re-recorded with it. The synthCity values were re-recorded on 2026-11-27 for
  * pricing by option (building-choice Task 10): a funded application is priced by its option's type
  * and stories instead of the binning, so some awards and their days move (counts within 0.3%).
+ * The synthCity values were re-recorded on 2026-11-27 for prototype E's cost of 959,700 (cost
+ * parts): E's anchor moves, so some starts and awards move (counts within 0.2%).
  * The synthCity values were re-recorded on 2026-11-27 for share-fill (money-limited P1): the City
  * tier's grants pay the whole gap left, up to CITY_GAP_CEILING, so some awards and their days move
  * (counts within 2.5% lower). The synthCity values were re-recorded on 2026-11-27 for the
  * money-limited award rule (P2): a short federal or state pool keeps the row waiting, the City
  * never stands in for a required grant, and an affordable row is awarded only at full coverage, so
- * fewer lots start (counts about 30% lower).
+ * fewer lots start (counts about 30% lower). The synthCity values were re-recorded on 2026-11-27 on
+ * the merge of the two: P1 and P2's rules with prototype E's cost (counts within 0.6%).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': 'f5046d42/29393',
-  'synthCity baseline 2': 'e6b436f8/29465',
-  'synthCity bench 1': '0ba036c1/30110',
-  'synthCity bench 2': 'aefbd707/30213',
+  'synthCity baseline 1': '21a1354d/29370',
+  'synthCity baseline 2': 'f51f2d40/29447',
+  'synthCity bench 1': '4b242c41/29956',
+  'synthCity bench 2': 'd7a87d2d/30271',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'
