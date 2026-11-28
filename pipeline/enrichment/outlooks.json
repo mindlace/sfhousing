@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "sources": {
+    "controller": {
+      "label": "SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29",
+      "url": "https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf",
+      "retrieved": "2026-11-09"
+    },
+    "cushman": {
+      "label": "Cushman & Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)",
+      "url": "https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs",
+      "retrieved": "2026-11-27"
+    }
+  },
+  "pastReportLabel": "Rate continued past the report's 2045",
+  "outlooks": [
+    {
+      "id": "today-holds",
+      "label": "Today's costs hold",
+      "line": "Costs, values and the market stay where they are today.",
+      "holdResidual": { "label": "2026 costs, values and market held" }
+    },
+    {
+      "id": "controller-low",
+      "label": "Controller, low growth",
+      "line": "San Francisco home values grow at the U.S. long-term rate of 1.8% a year.",
+      "value": {
+        "kind": "rate",
+        "yearly": 0.018,
+        "cite": {
+          "source": "controller",
+          "locator": "slides 15 and 16",
+          "quote": "San Francisco housing prices are assumed to grow only at the U.S. long-term rate at 1.8% per year, in inflation-adjusted dollars"
+        }
+      }
+    },
+    {
+      "id": "tariffs-end",
+      "label": "Tariffs end",
+      "line": "Tariffs end in January 2028; only materials move, as no source gives a labour size.",
+      "value": { "kind": "as", "outlook": "controller-low" },
+      "parts": [
+        {
+          "what": "materials",
+          "rise": 0.06,
+          "on": "2028-01-01",
+          "sizeCite": {
+            "source": "cushman",
+            "locator": "Cushman & Wakefield tariff report",
+            "quote": "current tariff rates (as of April 7, 2026) will result in an increase to construction materials costs … by 6.0% relative to a 2024 baseline"
+          },
+          "dateNote": "owner's assumption: tariffs end in 2027 or 2028, read as January 2028"
+        }
+      ]
+    }
+  ]
+}
