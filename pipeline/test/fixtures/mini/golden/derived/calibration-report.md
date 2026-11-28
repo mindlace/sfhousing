@@ -115,7 +115,7 @@ Per-stage `sc.*` rule counts (records changed at each stage; gap-impute, no-FCD,
 | preApplication | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | filed | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | entitled | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| permitFiled | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| permitFiled | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | permitIssued | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | construction | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | complete | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -288,9 +288,9 @@ Exposure and event shares per `imputed` mask bit (T11/T13: 0 yearBuilt, 1 existi
 
 Size: the developer’s choice among the lot’s building options (see Choice below; the fill-level size model is retired).
 
-### Revision (tier 2, n = 5)
+### Revision (tier 2, n = 8)
 
-Ratio edges 0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3; sc.revision.ratio-clamp 0 of 0 revised pairs; sc.revision.carried-excluded 3 of 8 pairs left out (earlier count carried back; partner ruling).
+Ratio edges 0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3; sc.revision.ratio-clamp 0 of 0 revised pairs; sc.revision.carried-excluded 0 of 8 pairs left out (earlier count carried back; partner ruling).
 
 | stage | probability | ratio probs |
 |---|---|---|
@@ -299,7 +299,7 @@ Ratio edges 0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3; sc.revision.ratio-cla
 
 | pairs | all histories | without tied histories |
 | --- | --- | --- |
-| permitFiled pairs | 3 | 3 |
+| permitFiled pairs | 6 | 6 |
 | permitFiled changed size | 0 | 0 |
 | permitIssued pairs | 2 | 2 |
 | permitIssued changed size | 0 | 0 |
@@ -307,7 +307,7 @@ Ratio edges 0.25, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3; sc.revision.ratio-cla
 | first recorded | projects with a counted pair | share that changed size | median change of those that changed | projects with a counted pair, without tied | share that changed size, without tied | median change of those that changed, without tied |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2010–2014 | 1 | 0.000 | — | 1 | 0.000 | — |
-| 2015–2019 | 2 | 0.000 | — | 2 | 0.000 | — |
+| 2015–2019 | 5 | 0.000 | — | 5 | 0.000 | — |
 
 ## 7. New projects: pathway mix and ppaShare
 
@@ -446,7 +446,7 @@ The `fired` and `of` counts `recordQuality` writes into report.json; the top-25 
 | sc.exit.last-stage | An exit is placed at the last stage the project entered, no earlier than that stage's start | 2 | replace | 0 | 10 | 0% |
 | sc.exit.purge-censor | An exit inside an administrative purge window counts as still open, not as a project decision | 4 | replace | 0 | 8 | 0% |
 | sc.revision.ratio-clamp | A resize outside 0.25× to 3× is clamped to that range | 4 | replace | 0 | 0 | none |
-| sc.revision.carried-excluded | A revision pair whose earlier home count was carried back from a later record is left out of the resize estimate | 2 | none | 3 | 8 | 37.5% |
+| sc.revision.carried-excluded | A revision pair whose earlier home count was carried back from a later record is left out of the resize estimate | 2 | none | 0 | 8 | 0% |
 | sc.funding.ami-undeclared | Affordable homes with no income band were left out of the baseline programmes' income mix | 2 | none | 1 | 8 | 12.5% |
 
 sc.exit.purge-censor, unwindowed (all qualifying exits): 0 censored of 10 exits; 0 purge windows.
