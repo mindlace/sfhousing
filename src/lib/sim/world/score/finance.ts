@@ -221,7 +221,8 @@ export function tiersOf(sc: Schedule, ctx: TierCtx): TierUnits {
     return splitByShares(u, affordableShares(sc, ids, ctx));
   }
   if (sc.origin === 'simulated') {
-    const inc = inclusionaryUnits(u);
+    // A bonus project's on-site homes follow its base (the most it could build within the limit).
+    const inc = inclusionaryUnits(sc.bonus ? Math.min(u, sc.bonus.base) : u);
     const onSite = inc.veryLow + inc.low + inc.moderate + inc.aboveModerate;
     return { ...inc, aboveModerate: inc.aboveModerate + u - onSite, unrecorded: 0 };
   }
@@ -256,7 +257,7 @@ export function tierBaselineLabel(since: Day): string {
 }
 
 /**
- * The sources of "Homes by income level" (spec 4.3), in the spec's order. Entry 6 is constant:
+ * The sources of "Homes by income level" (spec 4.3), in the spec's order. Entry 7 is constant:
  * the dataset's own `rhnaCompletedNet.provenance` is run data, shown beside it with
  * `tierBaselineLabel`.
  */
@@ -288,6 +289,16 @@ export const TIER_SOURCES: readonly Provenance[] = [
     label: 'Private projects',
     sources: [...INCLUSIONARY.provenance.sources, ...ASSUMED_TENURE.provenance.sources],
     method: `${INCLUSIONARY.provenance.method} ${ASSUMED_TENURE.provenance.method}`
+  },
+  {
+    tier: 4,
+    label: 'Density-bonus projects (invented)',
+    sources: [],
+    method:
+      'A private project built over its limit with the density bonus counts the on-site ' +
+      'affordable homes of its base, the most homes it could build within the limit; its other ' +
+      'homes count as above moderate. This is our reading, labelled invented until the Planning ' +
+      'Code confirms it.'
   },
   {
     tier: 0,

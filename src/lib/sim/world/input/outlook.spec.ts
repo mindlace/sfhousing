@@ -14,7 +14,7 @@ import { marketLevel, marketSteps, residualPath } from './market';
 import type { WorldSetting } from '$lib/timeline/world-setting';
 import { applyOutlook, outlookMarketSteps, resolveOutlook } from './outlook';
 import { capFrom, optionHomes } from '$lib/sim/choice/choose';
-import { AFFORDABLE } from '$lib/sim/finance';
+import { AFFORDABLE, uncoveredPerHome } from '$lib/sim/finance';
 import { miniFinance } from '../fixtures/mini-finance';
 import { joinLine, type Application } from '../funding/apply';
 import { KIND_AFFORDABLE, fundOf } from '../funding/columns';
@@ -421,6 +421,9 @@ describe('an affordable home at a later cost step', () => {
     expect(first.uncovered).toBeCloseTo(cost - own, 6);
     expect(later.multiple).toBe(2);
     expect(later.cost).toBe(2 * cost);
-    expect(later.uncovered).toBeCloseTo(2 * cost - own, 6);
+    expect(uncoveredPerHome('affordable', linePrototype(t, line, at(lots[1])))).toBeCloseTo(
+      2 * cost - own,
+      6
+    );
   });
 });
