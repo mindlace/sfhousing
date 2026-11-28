@@ -33,7 +33,7 @@ export interface LevelPool {
  * The level, the one place it is defined. Per filled month i, over the pools given whose lifetime
  * is not null and that the money carries:
  *
- *   Σ(shut ? 0 : leverage·lifetime − committed − spent − out − lostCredit) / Σ(leverage·lifetime)
+ *   Σ(shut ? 0 : leverage·lifetime − committed − spent − out − lostCredit − lapsed through i) / Σ(leverage·lifetime)
  *
  * what is left of all the money the pools receive in the window. A pool reads 1 until money is
  * committed, drains as it is used, and rises only when used money returns (a loan repaid, a
@@ -55,12 +55,14 @@ export function poolLevel(money: MoneyView, pools: readonly LevelPool[]): Float6
     cap += whole;
   }
   if (!(cap > 0)) return out;
+  const lapsedThrough = rows.map(() => 0);
   for (let i = 0; i < n; i++) {
     let left = 0;
-    for (const { whole, s, shut } of rows) {
-      if (shut[i] === true) continue;
-      left += whole - (s.committed[i] + s.spent[i] + s.out[i] + s.lostCredit[i]);
-    }
+    rows.forEach(({ whole, s, shut }, r) => {
+      lapsedThrough[r] += s.lapsed[i] ?? 0;
+      if (shut[i] === true) return;
+      left += whole - (s.committed[i] + s.spent[i] + s.out[i] + s.lostCredit[i] + lapsedThrough[r]);
+    });
     out[i] = Math.min(Math.max(left / cap, 0), 1);
   }
   return out;
