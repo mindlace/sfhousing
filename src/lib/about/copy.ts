@@ -114,3 +114,13 @@ export const CARS_ABOUT: readonly string[] = [
 ];
 /** The link after the sentences, to the car model's figures and sources in the assumptions. */
 export const CARS_DETAILS = 'Details';
+
+/** Assumptions' costs-and-values section (outlook-ui Task 9), shown when the dataset has outlooks. */
+export const OUTLOOK_ID = 'about-outlooks';
+export const OUTLOOK_HEADING = 'Costs and values over time';
+export const OUTLOOK_ABOUT: readonly string[] = [
+  "Cost per home has four parts. Their shares are from the Controller's cost table.",
+  "The forecast runs on one outlook: how the parts, home values and today's slowdown change.",
+  'No source gives a size for labour, so no named outlook changes it.',
+  'Home values are an input and do not respond to what gets built.'
+];

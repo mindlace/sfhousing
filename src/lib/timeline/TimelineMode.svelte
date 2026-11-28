@@ -1978,6 +1978,7 @@
           {manifest}
           {datasetVersion}
           sections={aboutSections}
+          {calibration}
           projectsUrl={manifest?.scenarios?.fzp.projects ?? null}
           onopen={() => (playing = false)}
         />
