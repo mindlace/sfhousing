@@ -115,11 +115,13 @@ const M: BonusModel = {
   storyRoom: { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 },
   takeUp: { market: { upTo: [999999], share: [0] }, affordable: { upTo: [999999], share: [0] } },
   localProgramStacks: false,
+  nearTransit: null,
   provenance: {
     room: testProvenance,
     storyRoom: testProvenance,
     takeUp: testProvenance,
-    localProgramStacks: testProvenance
+    localProgramStacks: testProvenance,
+    nearTransit: testProvenance
   }
 };
 const OL: OverLimitTarget[] = [];

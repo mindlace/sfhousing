@@ -8,7 +8,6 @@ import {
   BONUS_SIZE_EDGES,
   FIXTURE_TAKE_UP_LABEL,
   RESEARCH_NOTE,
-  UNMODELLED_TRANSIT_RULES,
   basePrototypeId,
   bonusDiagnostics,
   bonusProblems,
@@ -157,6 +156,57 @@ describe('bonus law', () => {
 
   it('schema: a share of 0 fails', () => {
     expect(() => parseBonusLaw(law({ statute: statute(0) }))).toThrow(CalibrationError);
+  });
+
+  it('schema: the shipped file holds the near-transit rule, its definition and interval 20', () => {
+    const s = parseBonusLaw(JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'))).statute!;
+    expect(s.nearTransitStories).toBe(3);
+    expect(s.majorStopBusIntervalMinutes).toBe(20);
+    expect(s.nearTransitRules!.map((r) => r.section)).toEqual([
+      'Government Code §65915(f)(3)(D)(ii)',
+      'Government Code §65915(d)(2)(D)'
+    ]);
+    expect(s.nearTransitRules![0].quote).toContain(
+      'shall not impose any maximum controls on density'
+    );
+    expect(s.nearTransitRules![1].quote).toContain(
+      'height increase of up to three additional stories, or 33 feet'
+    );
+    expect(s.majorTransitStop!.map((d) => d.section)).toEqual([
+      'Government Code §65915(o)(3)',
+      'Government Code §65915(o)(5)',
+      'Public Resources Code §21155(b)',
+      'Public Resources Code §21064.3'
+    ]);
+    for (const d of s.majorTransitStop!) {
+      expect(d.url.startsWith('https://leginfo.legislature.ca.gov/')).toBe(true);
+      expect(d.retrieved).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    expect(s.majorTransitStop![3].quote).toContain('20 minutes');
+  });
+
+  it('schema: a statute block with nearTransitStories and no majorStopBusIntervalMinutes fails', () => {
+    const raw = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+    delete raw.statute.majorStopBusIntervalMinutes;
+    expect(() => parseBonusLaw(raw)).toThrow(/majorStopBusIntervalMinutes/);
+  });
+
+  it('schema: a statute block with no near-transit field parses', () => {
+    const raw = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+    for (const k of [
+      'nearTransitRules',
+      'nearTransitStories',
+      'majorTransitStop',
+      'majorStopBusIntervalMinutes'
+    ])
+      delete raw.statute[k];
+    expect(parseBonusLaw(raw).statute!.nearTransitStories).toBeUndefined();
+  });
+
+  it('schema: a statute block holding some of the four near-transit fields fails', () => {
+    const raw = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+    delete raw.statute.nearTransitStories;
+    expect(() => parseBonusLaw(raw)).toThrow(/nearTransitStories/);
   });
 
   it('affordable room: a statute share of 0.8 gives 0.8 for every prototype', () => {
@@ -577,24 +627,6 @@ describe('bonus diagnostics and the report', () => {
     expect(s).toMatchObject({ stacks: false, provenance: { tier: 1 } });
     expect(s.provenance.method).toContain('206.10(b)(5)');
     expect(s.provenance.method).toContain('does not receive any density or development bonuses');
-  });
-  it('the report states both near-transit rules as limits of the model, with their quotes', () => {
-    const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;
-    const text = bonusReport(outWith(m)).join('\n');
-    expect(UNMODELLED_TRANSIT_RULES.map((r) => r.section)).toEqual([
-      'Government Code §65915(f)(3)(D)(ii)',
-      'Government Code §65915(d)(2)(D)'
-    ]);
-    for (const rule of UNMODELLED_TRANSIT_RULES) {
-      expect(text).toContain(rule.section);
-      expect(text).toContain(rule.quote);
-    }
-    expect(text).toContain('shall not impose any maximum controls on density');
-    expect(text).toContain('a height increase of up to three additional stories, or 33 feet');
-    expect(bonusReport(outWith(structuredClone(m))).join('\n')).toContain('§65915(d)(2)(D)');
-    expect(UNMODELLED_TRANSIT_RULES[1].why).toMatch(/only near a major transit stop/);
-    expect(UNMODELLED_TRANSIT_RULES[1].why).toMatch(/story room/);
-    expect(text).not.toContain('physical maximum');
   });
   it('the report lists the story room beside the room for each prototype', () => {
     const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;

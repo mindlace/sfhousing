@@ -103,7 +103,14 @@ const bonusWith = (o: { room?: number; storyRoom?: number; share?: number; upTo?
     storyRoom: o.storyRoom === undefined ? { ...STORY_ROOM } : room(o.storyRoom),
     takeUp: { market: takeUp(), affordable: takeUp() },
     localProgramStacks: false,
-    provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
+    nearTransit: null as { addedStories: number; lots: string } | null,
+    provenance: {
+      room: PROV,
+      storyRoom: PROV,
+      takeUp: PROV,
+      localProgramStacks: PROV,
+      nearTransit: PROV
+    }
   };
 };
 
@@ -293,6 +300,38 @@ const CASES: [string, (c: any) => void, string][] = [
     'bonus.provenance.storyRoom'
   ],
   [
+    'bonus without nearTransit',
+    (c) => {
+      c.bonus = bonusWith({});
+      delete c.bonus.nearTransit;
+    },
+    'bonus.nearTransit'
+  ],
+  [
+    'near-transit added stories 0',
+    (c) => {
+      c.bonus = bonusWith({});
+      c.bonus.nearTransit = { addedStories: 0, lots: 'gSE=' };
+    },
+    'bonus.nearTransit.addedStories'
+  ],
+  [
+    'near-transit lots not base64',
+    (c) => {
+      c.bonus = bonusWith({});
+      c.bonus.nearTransit = { addedStories: 3, lots: 'g S!' };
+    },
+    'bonus.nearTransit.lots'
+  ],
+  [
+    'near-transit provenance missing',
+    (c) => {
+      c.bonus = bonusWith({});
+      delete c.bonus.provenance.nearTransit;
+    },
+    'bonus.provenance.nearTransit'
+  ],
+  [
     'take-up share 1.2',
     (c) => (c.bonus = bonusWith({ share: 1.2 })),
     'bonus.takeUp.market.share[0]'
@@ -373,6 +412,19 @@ describe('parseCalibration: the new keys', () => {
     expect(cal.choice!.parts.parts).toHaveLength(8);
     expect(cal.bonus!.room.market.A).toBe(0.5);
     expect(cal.bonus!.storyRoom).toEqual(STORY_ROOM);
+  });
+
+  it('a bonus with nearTransit null parses', () => {
+    const c = base();
+    c.bonus = bonusWith({});
+    expect(parseCalibration(c).bonus!.nearTransit).toBeNull();
+  });
+
+  it('a bonus with a near-transit rule parses with the rule as written', () => {
+    const c = base();
+    c.bonus = bonusWith({});
+    c.bonus.nearTransit = { addedStories: 3, lots: 'gSE=' };
+    expect(parseCalibration(c).bonus!.nearTransit).toEqual({ addedStories: 3, lots: 'gSE=' });
   });
 
   it('parse of an old calibration is a copy with neutral reads and leaves the input as it was', () => {

@@ -152,7 +152,18 @@ export interface BonusModel {
   /** Band edges on the most homes an in-limit building holds (999999 is any) and the share over. */
   takeUp: Record<BonusCohort, { upTo: number[]; share: number[] }>;
   localProgramStacks: boolean;
-  provenance: Record<'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks', Provenance>;
+  /**
+   * The statute's rule for a project whose homes are all affordable within half a mile of a major
+   * transit stop: no density cap, and `addedStories` more stories than the lot's limit. `lots` is
+   * the set of the dataset's lots within half a mile of a major transit stop, a base64 bit set
+   * over the rows of parcels.bin, row i in bit i mod 8 of byte floor(i ÷ 8). Null when the law
+   * file has no near-transit rule.
+   */
+  nearTransit: { addedStories: number; lots: string } | null;
+  provenance: Record<
+    'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks' | 'nearTransit',
+    Provenance
+  >;
 }
 
 export interface ChoiceModel {
