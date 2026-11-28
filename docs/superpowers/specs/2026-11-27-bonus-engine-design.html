@@ -393,6 +393,8 @@ sizes?: RecordedSize[];
       <ul>
         <li>The height-over-limit lines compare the simulation's starts with the targets on all records, by limit bucket: the mean within 0.10 and the share at 0.9 or more within two standard errors, checked where the records' count is at least 30.</li>
         <li>Those lines count every start, ordinary and bonus alike, against every record, within its limit or over it. Reason: the records' share over the limit is the outcome the bonus draw has to reproduce, so the mix is part of what is checked.</li>
+        <li>They leave out a start on a lot the Local Program rule bars from the bonus in the start's frame, the lots on which <code>bonusArgOf</code> gives <code>open</code> false. Those starts are printed by bucket as a report line of their own, "Local Program lots: height ÷ limit", with their mean and share at 0.9 or more. Reason: the records were filed under the base limit with the bonus open, before the Local Program existed, so a Local Program lot has no like among them.</li>
+        <li>Every share line, the share at 0.9 or more and the share over the limit alike, has as its tolerance two standard errors of the difference: the square root of the target's squared standard error plus <code>p × (1 − p) ÷ n</code>, where <code>p</code> is the target share and <code>n</code> the line's count of starts. Reason: the simulated starts are a sample too, and in a small bucket one start moves the share by several points.</li>
         <li>A line per bucket compares the share of starts built over their limit, among starts on lots that could take the bonus, with the bucket's <code>overLimit</code> share. A lot could take the bonus when its bonus envelope is not null and the Local Program rule leaves it open in the start's frame, as <code>bonusArgOf</code> gives <code>open</code>: the same lots the take-up's records stand for (B1).</li>
         <li>A line per bucket compares the median of stories over limit among those starts with the bucket's <code>overLimit</code> ratio.</li>
         <li>Each of the two is checked where its target's count is at least 30, and is a report line below that.</li>
@@ -443,7 +445,7 @@ sizes?: RecordedSize[];
       <li>Tiers: a 60-home bonus project with base 45 has the on-site requirement of a 45-home project and 15 more homes above moderate.</li>
       <li>The card's lines, to the character, for a bonus project, a re-filed project with two earlier filings, and a recorded resize; none of them on a project with neither field.</li>
       <li>Capacity and the start-odds features of a lot are the same with and without a bonus model.</li>
-      <li>The record check: a synthetic run with over-limit starts matches a target share and ratio and passes; the in-limit lines print as reports.</li>
+      <li>The record check: a synthetic run with over-limit starts matches a target share and ratio and passes; the in-limit lines print as reports; a start on a Local Program lot barred from the bonus counts in no height ÷ limit line and in the Local Program report line; a share line with a target of 0.4 (standard error 0.05) over 20 starts has a tolerance of 2 × √(0.05² + 0.4 × 0.6 ÷ 20).</li>
       <li>The card passes the page's accessibility check with every line.</li>
     </ul>
   </section>
