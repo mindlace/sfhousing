@@ -30,6 +30,7 @@ import {
   type FundingDatesView
 } from '../../lib/fzp-cal/funding-dates';
 import { dayOf } from '../../../src/lib/sim/world/dates';
+import { parseCalibration } from '../../../src/lib/timelapse/model';
 import type { Pool } from '../../../src/lib/timelapse/types';
 
 const day = (iso: string) => {
@@ -472,6 +473,39 @@ describe('the corrected bounds on the live data', () => {
       expect(lines).toContain(
         `- corrected ${c.id}: ${c.before} → ${boundSummary(b[c.id])} (${cite.label}, ${cite.page})`
       );
+    }
+  });
+});
+
+describe('the fixture dataset', () => {
+  const FIXTURE_CAL = 'e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json';
+
+  it('fixture-0 pays on the arrival dates', () => {
+    const cal = parseCalibration(JSON.parse(readFileSync(FIXTURE_CAL, 'utf8')));
+    const asOf = cal.asOf;
+    expect(asOf).toBe(day('2026-10-10'));
+    const pools = cal.baselineFunding?.pools ?? [];
+    const pool = (id: string) => {
+      const p = pools.find((q) => q.id === id);
+      if (!p) throw new Error(`no fixture pool ${id}`);
+      return p;
+    };
+    const horizon = day('2040-12-31');
+    const arrivals = (p: Pool) =>
+      p.inflows.flatMap((f) => inflowArrivals(f, asOf, horizon)).sort((a, b) => a - b);
+
+    expect(arrivals(pool('city-ocoh'))[0]).toBe(day('2027-07-01'));
+
+    const opening = fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')))[
+      'city-debt'
+    ].opening;
+    const onAsOf = pool('city-debt').inflows.filter((f) => f.kind === 'once' && f.day === asOf);
+    expect(onAsOf).toEqual(opening ? [{ kind: 'once', day: asOf, dollars: opening.dollars }] : []);
+
+    if (PROP_C_RECORD?.approved) {
+      const scheduled = arrivals(pool('city-housing-trust-fund-2026'));
+      expect(scheduled.length).toBeGreaterThan(0);
+      expect(scheduled.filter((d) => d < day('2028-07-01'))).toEqual([]);
     }
   });
 });

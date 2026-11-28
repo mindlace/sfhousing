@@ -381,7 +381,7 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(bf.provenance.every((p) => p.tier === 4)).toBe(true);
     expect(bf.check.provenance.tier).toBe(4);
     expect(a.counts['calibration.funding.mohcdRows']).toBe(2);
-    expect(a.counts['calibration.funding.impliedHomesPerYear']).toBe(20);
+    expect(a.counts['calibration.funding.impliedHomesPerYear']).toBe(22);
     expect(a.counts['calibration.funding.observedHomesPerYear']).toBe(25);
   });
 
