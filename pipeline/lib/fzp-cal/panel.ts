@@ -36,7 +36,7 @@ export const PANEL_FEATURES: readonly FeatureId[] = [
   'improvementShare',
   'rentControlLikely',
   'landUseClass',
-  'choiceMargin'
+  'valueOverCost'
 ];
 /** Timeline values. */
 const COVERED = -1;
@@ -100,6 +100,8 @@ export interface PanelStart {
    * V); null when none of its permits records one.
    */
   type: BuildingType | null;
+  /** the start row's `valueOverCost` feature */
+  valueOverCost: number;
 }
 
 /** The construction types the developer's choice models; II and IV are not modelled. */
@@ -412,7 +414,7 @@ export async function aggregatePanel(
               `panel: event without a start record: ${r.mapblklot} ${month}`
             );
           }
-          res.starts.push({ year: y, basis, ...meta });
+          res.starts.push({ year: y, basis, ...meta, valueOverCost: r.features.valueOverCost });
         }
       }
       const rowExposure = exposure[0] + exposure[1];

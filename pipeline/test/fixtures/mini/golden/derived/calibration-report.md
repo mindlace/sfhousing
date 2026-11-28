@@ -215,13 +215,14 @@ Initial edges 0, 1, 2, 3, 4, 5; merged edges 0, 1, 2, 3, 4, 5.
 | 4 | 72 | 0 | 3.6 | none |
 | 5 | 0 | 0 | 0 | none |
 
-### choiceMargin
+### valueOverCost
 
-Initial edges -100, 0, 0.001, 0.02, 0.05, 0.1, 0.2, 0.5; merged edges -100.
+Initial edges 0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25; merged edges 0, 0.7.
 
 | bin ≥ | exposure | events | predicted | coefficient |
 |---|---|---|---|---|
-| -100 | 165 | 3 | 8.24999 | none |
+| 0 | 27 | 1 | 1.35 | none |
+| 0.7 | 138 | 2 | 6.89999 | none |
 
 ### Back-cast
 
@@ -418,7 +419,7 @@ Tier 4 (made up) unless noted.
 | initial bins: rentControlLikely | 0, 1 |
 | initial bins: landUseClass | 0, 1, 2, 3, 4, 5 |
 | initial bins: choiceMargin | -100, 0, 0.001, 0.02, 0.05, 0.1, 0.2, 0.5 |
-| initial bins: valueOverCost | 0, 0.5, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2 |
+| initial bins: valueOverCost | 0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25 |
 
 ## 10. Data-quality rules (sc.*) and method counts
 

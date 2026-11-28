@@ -26,7 +26,7 @@ const RECENT = [2023, 2025] as const;
 const logit = (p: number) => Math.log(p / (1 - p));
 
 function start(year: number, cohort: StartCohort = 'private'): PanelStart {
-  return { year, basis: 0, cohort, homes: 10, stories: 4, type: null };
+  return { year, basis: 0, cohort, homes: 10, stories: 4, type: null, valueOverCost: 1 };
 }
 
 /** `counts[y]` starts in year y, the first `affordable[y]` of them in the affordable cohort. */
@@ -324,7 +324,7 @@ function at(
   cohort: StartCohort = 'private',
   type: BuildingType | null = null
 ): PanelStart {
-  return { year, basis: 0, cohort, homes, stories, type };
+  return { year, basis: 0, cohort, homes, stories, type, valueOverCost: 1 };
 }
 
 /** The weights input: every recent start hand-placed, one start before the weight years. */

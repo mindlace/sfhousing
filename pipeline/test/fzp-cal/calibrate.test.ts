@@ -435,7 +435,7 @@ describe('calibrate', () => {
     expect(want.potentialRatio).toBeGreaterThan(0);
     expect(app.features(i).potentialRatio).toBe(want.potentialRatio);
     expect(app.features(i).storiesGap).toBe(want.storiesGap);
-    expect(app.features(i).choiceMargin).toBe(want.choiceMargin);
+    expect(app.features(i).valueOverCost).toBe(want.valueOverCost);
     expect(app.features(i).lotAreaM2).toBe(parcels.lotAreaM2[i]);
   });
 
@@ -742,7 +742,15 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
   const starts: MarketInput['starts'] = [];
   for (const y of [2021, 2022]) {
     for (let i = 0; i < 7; i++)
-      starts.push({ year: y, basis: 0, cohort: 'private', homes: 30, stories: 5, type: null });
+      starts.push({
+        year: y,
+        basis: 0,
+        cohort: 'private',
+        homes: 30,
+        stories: 5,
+        type: null,
+        valueOverCost: 1
+      });
   }
   const recentCells: MarketInput['recentCells'] = [];
   observed.forEach((n, i) => {
@@ -757,7 +765,8 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
         cohort: k === 0 ? 'affordable' : 'private',
         homes: 10,
         stories: 4,
-        type: null
+        type: null,
+        valueOverCost: 1
       });
     }
   });

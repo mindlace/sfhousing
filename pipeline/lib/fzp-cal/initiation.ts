@@ -35,11 +35,10 @@ export const INITIAL_EDGES: Record<FeatureId, number[]> = {
   improvementShare: [0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85],
   rentControlLikely: [0, 1],
   landUseClass: [0, 1, 2, 3, 4, 5],
-  // unitless (choose.ts expectations); 0 is a lot at break-even whose best-per-dollar option is
-  // allowed, so the second edge splits it from margins above
+  // the retired margin term; kept for the Record type, no longer fitted
   choiceMargin: [-100, 0, 0.001, 0.02, 0.05, 0.1, 0.2, 0.5],
   // location value over the least cost with carrying: 1 is break-even (tier 4 binning choice)
-  valueOverCost: [0, 0.5, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2]
+  valueOverCost: [0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25]
 };
 
 /** The design's term order: the §4.6 feature table, the same order as `FitCell.bins`. */
@@ -52,7 +51,7 @@ export const TERM_ORDER: FeatureId[] = [
   'improvementShare',
   'rentControlLikely',
   'landUseClass',
-  'choiceMargin'
+  'valueOverCost'
 ];
 
 /** Features that never merge: a binary flag and a category index. */
@@ -654,6 +653,13 @@ export function initiationReportExtra(_out: CalOutput): string[] {
   return [];
 }
 
-export function initiationProblems(_out: CalOutput): string[] {
-  return [];
+/** What the calibration check names about a start model: any retired choiceMargin term. */
+export function startModelProblems(model: InitiationModel): string[] {
+  return model.terms.some((t) => t.feature === 'choiceMargin')
+    ? ['initiation: the start model has a choiceMargin term']
+    : [];
+}
+
+export function initiationProblems(out: CalOutput): string[] {
+  return startModelProblems(out.calibration.initiation);
 }
