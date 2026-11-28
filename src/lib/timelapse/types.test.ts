@@ -89,6 +89,7 @@ interface RowCalibration {
     programmes: Programme[];
     provenance: RowProvenance[];
     check: FundingCheck;
+    roster?: { homes: number; developments: number; asOf: string; provenance: RowProvenance };
   };
   cars?: CarModel;
   choice?: ChoiceModel;

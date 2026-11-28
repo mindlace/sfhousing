@@ -493,5 +493,36 @@
       }
     ]
   },
-  "retiredIds": []
+  "retiredIds": [],
+  "roster": {
+    "asOf": "2025-07-01",
+    "tier": 1,
+    "method": "Fixture: the rows that are not rehabilitation give the roster's homes and developments.",
+    "cite": {
+      "label": "Fixture: synthetic roster",
+      "url": "https://fixture.invalid/roster",
+      "page": "FIXTURE-ROSTER",
+      "retrieved": "2026-11-28"
+    },
+    "rows": [
+      {
+        "type": "Fixture: sites bought",
+        "developments": 3,
+        "homes": 300,
+        "rehabilitation": false
+      },
+      {
+        "type": "Fixture: public sites",
+        "developments": 2,
+        "homes": 150,
+        "rehabilitation": false
+      },
+      {
+        "type": "Fixture: rehabilitation",
+        "developments": 4,
+        "homes": 200,
+        "rehabilitation": true
+      }
+    ]
+  }
 }

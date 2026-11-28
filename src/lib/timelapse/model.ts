@@ -1083,7 +1083,10 @@ function checkFundingRecord(v: unknown, path: string): void {
 function checkBaselineFunding(v: unknown): void {
   const path = 'baselineFunding';
   const b = record(v, path);
-  exactKeys(b, path, ['pools', 'programmes', 'provenance', 'check']);
+  for (const k of ['pools', 'programmes', 'provenance', 'check']) {
+    if (b[k] === undefined) fail(`${path}.${k}`, 'missing');
+  }
+  checkKeys(b, path, ['pools', 'programmes', 'provenance', 'check', 'roster']);
   const pools = array(b.pools, `${path}.pools`);
   if (pools.length === 0) fail(`${path}.pools`, 'expected at least one pool');
   const poolIds = new Set<string>();
@@ -1141,6 +1144,30 @@ function checkBaselineFunding(v: unknown): void {
     }
   }
   checkProvenance(c.provenance, `${path}.check.provenance`);
+  if (b.roster !== undefined) checkFundingRoster(b.roster, `${path}.roster`);
+}
+
+/** The City's roster (ruling conductor-17): whole homes and developments, the day of the count. */
+function checkFundingRoster(v: unknown, path: string): void {
+  const r = record(v, path);
+  checkKeys(r, path, ['homes', 'developments', 'asOf', 'provenance']);
+  for (const k of ['homes', 'developments'] as const) {
+    const x = r[k];
+    if (typeof x !== 'number' || !Number.isInteger(x) || x <= 0) {
+      fail(`${path}.${k}`, `expected a positive integer, got ${String(x)}`);
+    }
+  }
+  const asOf = r.asOf;
+  const ms = typeof asOf === 'string' ? Date.parse(`${asOf}T00:00:00Z`) : NaN;
+  if (
+    typeof asOf !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(asOf) ||
+    !Number.isFinite(ms) ||
+    new Date(ms).toISOString().slice(0, 10) !== asOf
+  ) {
+    fail(`${path}.asOf`, `expected an ISO date, got ${String(asOf)}`);
+  }
+  checkProvenance(r.provenance, `${path}.provenance`);
 }
 
 /**
