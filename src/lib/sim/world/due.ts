@@ -12,7 +12,7 @@ import type { Due, FundingSystem, StepCtx, StepSink, World } from './types';
 const { seedHash } = rngModule;
 const { monthFirstDay, monthLastDay } = monthsModule;
 const { dueMonthOf } = pipelineModule;
-const { initDraw, ordinaryStart, rateOf, skipBound, startRates } = ratesModule;
+const { initDraw, oddsStepOf, ordinaryStart, rateOf, skipBound, startRates } = ratesModule;
 const { LOT_FREE } = typesModule;
 
 const FIRST_BUCKET = 64;
@@ -238,7 +238,7 @@ export function eachFreeLot(
   for (const c of timeline.changes()) if (c > 1 && c <= month) frames.push(timeline.frameAt(c));
   // A frame with a parking shift is read lot by lot (`rateOf`), never as a per-lot array.
   const rateRows = frames.map((f) =>
-    f.parking ? null : startRates(f.view, f.market, null, f.choiceStep)
+    f.parking ? null : startRates(f.view, f.market, null, oddsStepOf(f))
   );
   const l = world.lots;
   const rowOf = l.rowOf;
@@ -256,7 +256,7 @@ function anyBelowZero(frames: PolicyFrame[], rows: (Float64Array | null)[], lot:
   for (let j = 0; j < rows.length; j++) {
     const row = rows[j];
     const f = frames[j];
-    if ((row !== null ? row[lot] : rateOf(f.view, f.market, f.parking, lot, f.choiceStep)) < 0)
+    if ((row !== null ? row[lot] : rateOf(f.view, f.market, f.parking, lot, oddsStepOf(f))) < 0)
       return true;
   }
   return false;

@@ -16,7 +16,8 @@ export function fmix32(h: number): number {
  * Draw purposes (spec 4.4.1). A stage step draws its kind on `STAGE` and its time on `STAGE_TIME`
  * (paired-draw fix). 17-23 are the retired in-flight stage redraws and are never reused; 7 and 10
  * are the affordable latent's (`INIT_AFFORDABLE`, `INIT_DAY_AFFORDABLE`). 24-29 belong to the car
- * system (`CAR_P`, `src/lib/sim/cars/types.ts`).
+ * system (`CAR_P`, `src/lib/sim/cars/types.ts`). `BONUS` is whether a start takes the density bonus
+ * (`src/lib/sim/choice/bonus.ts`), drawn at index 0 of the stream its size is drawn on.
  */
 export const P = {
   INIT: 1,
@@ -30,7 +31,8 @@ export const P = {
   REV_RATIO: 9,
   INIT_DAY_AFFORDABLE: 10,
   PHASE_GAP: 11,
-  STAGE_TIME: 12
+  STAGE_TIME: 12,
+  BONUS: 13
 } as const;
 
 /** Entity id of a parcel-keyed draw stream. */

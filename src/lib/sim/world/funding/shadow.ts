@@ -5,7 +5,7 @@ import { P, drawOn, seedHash, streamOf } from '$lib/sim/world/rules/rng';
 import { lotRow } from '../columns';
 import { lotEntity, ordinaryStart, type OrdinaryStart } from '../rates';
 import type { StepCtx } from '../types';
-import { sizeIn } from './clocks';
+import { bonusArgOf, sizeIn } from './clocks';
 import { addShadow, dropShadows, fundOf, type FundLine } from './columns';
 import { compact } from './line-index';
 
@@ -73,8 +73,11 @@ export function stepShadows(ctx: StepCtx): void {
     // The view and calibration `startRow` reads for this ordinary start (`world.ts`).
     const g = timeline.frameAt(Math.min(s.frameMonth, month));
     const existing = line.shadowExisting[i];
-    const uS = drawOn(streamOf(sh, lotEntity(statics, lot), k), P.SIZE, 0);
-    const size = sizeIn(g.view, g.choiceStep, lot, existing, uS);
+    const stream = streamOf(sh, lotEntity(statics, lot), k);
+    const uS = drawOn(stream, P.SIZE, 0);
+    // A shadow is an ordinary start: its cohort is market.
+    const bonus = bonusArgOf(g, statics, lot, drawOn(stream, P.BONUS, 0), 'market');
+    const size = sizeIn(g.view, g.choiceStep, lot, existing, uS, 'market', bonus);
     if (size !== null) ctx.displace(line.shadowRow[i], lot, s.day, size.units - existing);
   }
   dropShadows(line, ended);

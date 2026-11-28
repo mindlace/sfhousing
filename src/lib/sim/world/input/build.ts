@@ -11,6 +11,7 @@ import {
   choiceStepAt,
   expectations,
   featuresOf,
+  valueOverCostOf,
   type ChoiceCtx
 } from '$lib/sim/choice/choose';
 import { exp, log as ln } from '$lib/timelapse/math';
@@ -23,8 +24,8 @@ import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import {
   FUNDING_WITHOUT_MARKET_WARNING,
   marketLevel,
-  marketSteps,
-  NO_MARKET_WARNING
+  NO_MARKET_WARNING,
+  residualPath
 } from './market';
 import { simEntity } from '../rules/rng';
 import type { SimInput } from './types';
@@ -73,7 +74,9 @@ export function buildSimInput(
     warn?.(NO_MARKET_WARNING);
     if (calibration.baselineFunding) warn?.(FUNDING_WITHOUT_MARKET_WARNING);
   }
-  const market = marketSteps(calibration.market, projects.asOf, marketLevel(calibration));
+  const market = calibration.market
+    ? residualPath(calibration.market, projects.asOf, marketLevel(calibration))
+    : [];
   const bf = calibration.baselineFunding;
   const m = calibration.market;
   return {
@@ -98,14 +101,14 @@ export function buildSimInput(
   };
 }
 
-/** One cost step's choice columns (`Precompute.byStep`), per lot row of the input's parcels. */
+/** One cost step's choice columns (`Precompute.columns`), per lot row of the input's parcels. */
 export interface ChoiceStepColumns {
   /** The step's first day (`ChoiceCtx.from`). */
   from: Day;
   /** `expectations` at the envelope and cap against the existing homes; 0 where none gains. */
   expHomes: Float32Array;
   expStories: Float32Array;
-  margin: Float32Array;
+  valueOverCost: Float32Array;
   /** 1 where the lot is hostable and some allowed option gains a home. */
   gains: Uint8Array;
   /** The best option's index in the lot's row (`expectations().best`), -1 where none gains. */
@@ -126,7 +129,7 @@ export interface Precompute {
   /** log(1 − hazard[i]) from math.ts */
   log1mh: Float64Array;
   /**
-   * `byStep[choiceStep].logit`: the initiation linear predictor at the cost step in force at
+   * `columns(choiceStep).logit`: the initiation linear predictor at the cost step in force at
    * `asOf` (no market step added; finance-engine spec 4.4 adds the step itself). Per view through
    * `regimes[v − 1].logit`.
    */
@@ -140,6 +143,8 @@ export interface Precompute {
    * and its logit on them.
    */
   byStep: ChoiceStepColumns[];
+  /** One cost step's columns: the one read of `byStep`, a RangeError outside the steps. */
+  columns(step: number): ChoiceStepColumns;
   /**
    * per later market step m (`from` > `asOf`), log(1 − hazard) under that step's shift at the
    * cost step in force at `asOf`; [] when none
@@ -344,7 +349,7 @@ export function skipBounds(
  * (`featuresOf`, as the panel's `choiceFeatures`); a lot with no gaining option, or a non-finite
  * term feature (reported in one warning), gets no logit. Features read the `fzp` variant: a
  * `baseZoning` view supplies its base columns there. With `regimes`, `hazard`, `log1mh` and
- * `byStep` stay `input.parcels`' and `regimes` holds each view's. `market` (spec §4.8) adds the
+ * the columns stay `input.parcels`' and `regimes` holds each view's. `market` (spec §4.8) adds the
  * shift in force at `asOf` to every logit (`z + 0` is `z` exactly, so without a market every hazard
  * is `initiationHazard`'s), and each later step gets its own `stepLog1mh` row set; `segments`
  * merges the regime days, the later market days and the later cost-step days.
@@ -362,7 +367,7 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
     from,
     expHomes: new Float32Array(n),
     expStories: new Float32Array(n),
-    margin: new Float32Array(n),
+    valueOverCost: new Float32Array(n),
     gains: new Uint8Array(n),
     best: new Int32Array(n).fill(-1),
     logit: new Float64Array(n).fill(-Infinity)
@@ -400,10 +405,11 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
         const s = byStep[c];
         s.expHomes[i] = e.homes;
         s.expStories[i] = e.stories;
-        s.margin[i] = e.margin;
+        const voc = valueOverCostOf(ctx, c, i, allowed, cap, existing);
+        s.valueOverCost[i] = voc;
         s.gains[i] = 1;
         s.best[i] = e.best;
-        const choice = featuresOf(e, existing, p.existingStories[i]);
+        const choice = featuresOf(e, existing, p.existingStories[i], voc);
         let finite = true;
         for (const term of model.terms) {
           const v = featureValue(p, i, term.feature, choice);
@@ -483,6 +489,12 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
     choice: ctx,
     choiceStep: c0,
     byStep,
+    columns(step) {
+      if (!Number.isInteger(step) || step < 0 || step >= byStep.length) {
+        throw new RangeError(`cost step ${step} outside 0..${byStep.length - 1}`);
+      }
+      return byStep[step];
+    },
     stepLog1mh,
     stepRates,
     segments,
