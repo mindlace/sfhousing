@@ -511,6 +511,33 @@ describe.each(SCANS)('State awards in serving (%s scan)', (_name, scan) => {
     expect(poor.starts).toEqual([]);
   });
 
+  // sec-design-state-bond: a policy's added state pool (id `u-`, kind state) is a state award
+  // like a dataset stream's, tried after every dataset stream.
+  const withAdded = (): Finance => {
+    const f = twoStreams();
+    return {
+      ...f,
+      pools: [...f.pools, pool('u-state', 'state')],
+      programmes: [...f.programmes, grant('u-state-grant', 'u-state', 0.08)]
+    };
+  };
+  const added = (money: (line: FundLine, t: PolicyTimeline) => Record<string, number>) =>
+    serveOnce(withAdded(), [{ lot: big, bundle: `${FULL},u-state-grant` }], money, scan);
+  const ample = { federal: AMPLE, 'state-a': AMPLE, 'state-b': AMPLE, city: AMPLE };
+
+  it("takes one state award at most: the dataset's streams first, then a policy's added pool", () => {
+    const r = added(() => ({ ...ample, 'u-state': AMPLE }));
+    expect(r.starts[0].funded!.programmes).toEqual(['fed-grant', 'sa-grant', 'city-grant']);
+    expect(committedOf(r, 'u-state')).toBe(0);
+    const b = added(() => ({ ...ample, 'state-a': 0, 'u-state': AMPLE }));
+    expect(b.starts[0].funded!.programmes).toEqual(['fed-grant', 'sb-grant', 'city-grant']);
+    expect(committedOf(b, 'u-state')).toBe(0);
+    const c = added(() => ({ ...ample, 'state-a': 0, 'state-b': 0, 'u-state': AMPLE }));
+    expect(c.starts[0].funded!.programmes).toEqual(['fed-grant', 'city-grant', 'u-state-grant']);
+    expect(committedOf(c, 'u-state')).toBeGreaterThan(0);
+    expect(committedOf(c, 'state-a') + committedOf(c, 'state-b')).toBe(0);
+  });
+
   it('with federal credits short it waits whatever the state pools hold', () => {
     const r = one((line, t) => ({
       federal: askOf(t, line, 0, 'federal', 2) - 1,

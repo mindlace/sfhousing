@@ -125,9 +125,13 @@ export function isStreamPool(pool: Pool): boolean {
 }
 
 /**
- * The stream pool index of each programme reaching `kind`, by programme: a baseline programme
- * (id not `u-`) of affordable reach on a state stream's pool (`isStreamPool`); -1 otherwise. A
- * market programme is never a stream's: only an affordable application takes a state award.
+ * The state award pool index of each programme, by programme: an affordable grant programme on
+ * a pool of kind `state`, the dataset's stream (`isStreamPool`) or one a policy adds (id `u-`);
+ * -1 otherwise (sec-design-state-awards, sec-design-state-bond). An application takes at most
+ * one state award, trying pools in index order: the dataset's pools come before every added pool
+ * and added pools follow in the policy's order (`buildFinance`, `moneyOrder`), so the dataset's
+ * streams are tried in their listed order, then a policy's added state pools. A market programme
+ * is never a state award: only an affordable application takes one.
  */
 export function streamPoolsOf(
   pools: readonly Pool[],
@@ -138,8 +142,8 @@ export function streamPoolsOf(
     const q = at.get(g.pool);
     return q !== undefined &&
       g.reach === 'affordable' &&
-      !g.id.startsWith('u-') &&
-      isStreamPool(pools[q])
+      g.instrument.kind === 'grant' &&
+      pools[q].kind === 'state'
       ? q
       : -1;
   });

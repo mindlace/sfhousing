@@ -1098,16 +1098,32 @@ describe('a state award: one stream, or none', () => {
     expect(awardPasses(all, 'affordable', P0, units, avail, f)).toBe(false);
   });
 
-  it("a player's programme on a state pool is no stream: it stays in the set", () => {
+  it("a policy's added state pool is a state award, tried after every dataset stream", () => {
+    // sec-design-state-bond: an application takes at most one state award, the dataset's
+    // streams first in their order, then a policy's added state pools.
     const progs = [...PROGS, grant('u-state-grant', 'u-state', 0.05)];
     const g = financeIndexOf({ pools: POOLS, programmes: progs, off: [], slope: 1, terms });
-    const a = awardSet([0, 1, 2, 3, 4], 'affordable', P0, units, () => 1e12, g)!;
-    expect(a.set.map((i) => progs[i].id)).toEqual([
-      'fed-grant',
-      'sa-grant',
-      'city-grant',
-      'u-state-grant'
-    ]);
+    const five = [0, 1, 2, 3, 4];
+    const idsOf = (set: readonly number[]) => set.map((i) => progs[i].id);
+    const a = awardSet(five, 'affordable', P0, units, () => 1e12, g)!;
+    expect(idsOf(a.set)).toEqual(['fed-grant', 'sa-grant', 'city-grant']);
+    expect(a.asks.has(g.poolOf.get('u-state')!)).toBe(false);
+    const streamsShort = (p: number) => (POOLS[p].id.startsWith('state-') ? 0 : 1e12);
+    const b = awardSet(five, 'affordable', P0, units, streamsShort, g)!;
+    expect(idsOf(b.set)).toEqual(['fed-grant', 'city-grant', 'u-state-grant']);
+    expect(b.asks.get(g.poolOf.get('u-state')!)).toBe(projectDollars(0.05 * U, units));
+    // a set holding the dataset's streams and the added pool prices the first stream only
+    const r = g.price('affordable', five, P0);
+    expect(r.items[4].granted).toBe(0);
+    // the added pool alone with the dataset's streams short: one award, the added pool's
+    const onlyAdded = awardSet([0, 3, 4], 'affordable', P0, units, () => 1e12, g)!;
+    expect(idsOf(onlyAdded.set)).toEqual(['fed-grant', 'city-grant', 'u-state-grant']);
+    expect(holdOf(five, 'affordable', P0, units, streamsShort, g)).toEqual(
+      new Map([
+        [g.poolOf.get('federal')!, projectDollars(0.5 * U, units)],
+        [g.poolOf.get('u-state')!, projectDollars(0.05 * U, units)]
+      ])
+    );
   });
 
   it('holdOf: federal and the state award are taken; none when never awardable', () => {
@@ -1170,7 +1186,7 @@ describe('a state award: one stream, or none', () => {
       if (a === null) fails++;
       else {
         passes++;
-        const streams = a.set.filter((i) => i === 1 || i === 2);
+        const streams = a.set.filter((i) => i === 1 || i === 2 || i === 4);
         expect(streams.length).toBeLessThanOrEqual(1);
         if (streams[0] === 2) streamB++;
       }
