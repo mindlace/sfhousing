@@ -1010,6 +1010,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>A problems hook returns one sentence per broken rule. <code>invariants.ts</code> fails the build when any hook returns a sentence.</li>
         <li>Every hook returns an empty list here.</li>
         <li><code>CalOutput</code> carries each new fit's result, so a hook reads what its fit wrote.</li>
+        <li><code>CalOutput</code> also carries <code>profile: CalProfile['name']</code>, the name of the profile <code>calibrate</code> ran with: <code>'live'</code> on a live build, <code>'fixture'</code> on the fixture build and the pipeline's mini build. A problems hook whose rule holds only on a live build reads it. A test that builds a <code>CalOutput</code> by hand sets it.</li>
         <li>For the funding dates it carries two fields: <code>fundingDates: Record&lt;string, SourceDates&gt;</code>, what <code>fundingDatesOf</code> returned, and <code>fundingBounds: Record&lt;string, Bound&gt;</code>, each live source's bound as the funding data gives it, by source id. <code>fundingDatesReport</code> and <code>fundingDatesProblems</code> read both.</li>
       </ul>
     </section>
@@ -1097,7 +1098,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
         <li><code>pipeline/steps/projects.ts</code> reads <code>refiles.json</code> when it exists and passes the reviews to <code>deriveProjects</code>, which ignores them here.</li>
         <li><code>buildSimInput</code> takes its market steps from <code>residualPath</code>.</li>
-        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>, but for two changes: <code>start-response</code> removes the report lines on the margin's correlation with the slope, and the code that serves only them, from <code>calibrate.ts</code> and <code>report.ts</code>; and <code>money-limited-record</code> adds one call in <code>pipeline/steps/calibration.ts</code> that, on a live build, fails the build with the sentence <code>ctcacLockProblem</code> returns when the pinned awards workbook and the committed transcription differ.</li>
+        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>, but for three changes: <code>cost-parts</code> adds the <code>profile</code> field to <code>CalOutput</code> in <code>calibrate.ts</code> and sets it from the profile <code>calibrate</code> receives, and nothing else in that file; <code>start-response</code> removes the report lines on the margin's correlation with the slope, and the code that serves only them, from <code>calibrate.ts</code> and <code>report.ts</code>; and <code>money-limited-record</code> adds one call in <code>pipeline/steps/calibration.ts</code> that, on a live build, fails the build with the sentence <code>ctcacLockProblem</code> returns when the pinned awards workbook and the committed transcription differ.</li>
       </ul>
     </section>
 
