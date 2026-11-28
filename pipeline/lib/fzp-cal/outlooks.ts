@@ -40,6 +40,16 @@ const TODAY_HOLDS_LINE = 'Costs, values and the market stay where they are today
 const HOLD_RESIDUAL_LABEL = '2026 costs, values and market held';
 const HOLD_METHOD = "Today's residual held for the whole window (owner's assumption).";
 
+/** A chart path's first year; each charted value stands on 1 July of its year. */
+const CHART_FIRST_YEAR = 2025;
+/** The years whose rate continues a chart path past its last point. */
+const CHART_TAIL_YEARS = 5;
+/** A chart outlook is kept only above this yearly growth from 2025 to 2030. */
+const CHART_MIN_GROWTH_TO_2030 = 0.1;
+/** K2's limit on a part's or the value's multiple. */
+const MAX_MULTIPLE = 4;
+const HELD_AT_LIMIT = `; path held at ${MAX_MULTIPLE}, K2's limit`;
+
 const RATE_DATE_METHOD =
   "one change every 48 model months from month 25, at the path's value 24 months on";
 
@@ -53,6 +63,79 @@ export function calendarChangeDay(asOf: Day, on: Day): Day {
 function holdChange(asOf: Day, label: string): OutlookChange {
   const p: Provenance = { tier: 4, label, sources: [], method: HOLD_METHOD };
   return { what: 'residual', from: monthFirstDay(asOf, 1), to: 1, size: p, date: { ...p } };
+}
+
+const julyFirst = (year: number): Day => dayOf(year, 7, 1);
+
+/**
+ * A chart path's value on `day`: each year's value stands on its 1 July and the log is linear in
+ * days between two of them; before 1 July 2025 the 2025 to 2026 rate continues back, and after 1
+ * July of `lastYear` the last five years' yearly rate continues (days over 365.25).
+ */
+export function chartPathAt(years: Record<string, number>, lastYear: number, day: Day): number {
+  const value = (y: number) => years[String(y)];
+  const lastDay = julyFirst(lastYear);
+  if (day > lastDay) {
+    const yearlyLog = log(value(lastYear) / value(lastYear - CHART_TAIL_YEARS)) / CHART_TAIL_YEARS;
+    return value(lastYear) * exp((yearlyLog * (day - lastDay)) / 365.25);
+  }
+  let year = CHART_FIRST_YEAR;
+  while (year + 1 < lastYear && day >= julyFirst(year + 1)) year++;
+  const start = julyFirst(year);
+  const share = (day - start) / (julyFirst(year + 1) - start);
+  return value(year) * exp(log(value(year + 1) / value(year)) * share);
+}
+
+/** The yearly rate of a chart path from 2025 to 2030. */
+export function chartGrowthTo2030(years: Record<string, number>): number {
+  return exp(log(years['2030'] / years[String(CHART_FIRST_YEAR)]) / 5) - 1;
+}
+
+function chartChanges(
+  file: OutlooksFile,
+  path: Extract<ValuePath, { kind: 'chart' }>,
+  asOf: Day
+): OutlookChange[] {
+  const src = file.sources[path.cite.source];
+  const sources = [{ label: src.label, url: src.url }];
+  const lastDay = julyFirst(path.lastYear);
+  const sizeMethod =
+    `The chart's value (${path.cite.locator}, each year read to one decimal by height ` +
+    `against its axis) on the change's read day, ${RATE_READ_AHEAD_MONTHS} model months after ` +
+    `its own day, over its value on the dataset date: each year's value on its 1 July, the log ` +
+    `linear in days between them; after 1 July ${path.lastYear} the rate of the chart's last ` +
+    `${CHART_TAIL_YEARS} years continues.`;
+  const at = chartPathAt(path.years, path.lastYear, asOf);
+  const changes: OutlookChange[] = [];
+  for (let m = RATE_FIRST_MONTH; m <= RATE_LAST_MONTH; m += RATE_STEP_MONTHS) {
+    const from = monthFirstDay(asOf, m);
+    const read = monthFirstDay(asOf, m + RATE_READ_AHEAD_MONTHS);
+    const multiple = chartPathAt(path.years, path.lastYear, read) / at;
+    const held = multiple > MAX_MULTIPLE;
+    const label = read <= lastDay ? src.label : file.pastChartLabel;
+    changes.push({
+      what: 'value',
+      from,
+      to: held ? MAX_MULTIPLE : multiple,
+      size: { tier: 3, label: held ? label + HELD_AT_LIMIT : label, sources, method: sizeMethod },
+      date: { tier: 3, label: src.label, sources: [...sources], method: RATE_DATE_METHOD }
+    });
+  }
+  return changes;
+}
+
+/** The chart path an outlook's value follows, through `as` links; undefined for none. */
+function chartPathOf(
+  file: OutlooksFile,
+  def: OutlookDef,
+  seen: Set<string> = new Set()
+): Extract<ValuePath, { kind: 'chart' }> | undefined {
+  const path = def.value;
+  if (!path || path.kind === 'rate' || seen.has(def.id)) return undefined;
+  if (path.kind === 'chart') return path;
+  seen.add(def.id);
+  const named = file.outlooks.find((o) => o.id === path.outlook);
+  return named ? chartPathOf(file, named, seen) : undefined;
 }
 
 function rateChanges(
@@ -99,7 +182,7 @@ function valueChanges(
   if (seen.has(def.id)) throw new CalibrationError(`outlooks: ${def.id}: value paths form a loop`);
   seen.add(def.id);
   if (path.kind === 'rate') return rateChanges(file, path, asOf);
-  if (path.kind === 'chart') throw new CalibrationError(`not implemented: ${def.id}`);
+  if (path.kind === 'chart') return chartChanges(file, path, asOf);
   const named = file.outlooks.find((o) => o.id === path.outlook);
   if (!named) throw new CalibrationError(`outlooks: ${def.id}: no outlook ${path.outlook}`);
   return valueChanges(file, named, asOf, seen);
@@ -214,7 +297,11 @@ export function buildOutlooks(
   const defs = file.outlooks
     .map((def, i) => ({ def, i }))
     .sort((a, b) => rank(a.def.id) - rank(b.def.id) || a.i - b.i)
-    .map(({ def }) => def);
+    .map(({ def }) => def)
+    .filter((def) => {
+      const chart = chartPathOf(file, def);
+      return !chart || chartGrowthTo2030(chart.years) > CHART_MIN_GROWTH_TO_2030;
+    });
   const outlooks = defs.map((def) => buildOne(file, def, ctx.asOf, partIds));
   const wanted = ctx.fixture ? TODAY_HOLDS_ID : 'controller-low';
   if (!outlooks.some((o) => o.id === wanted)) {

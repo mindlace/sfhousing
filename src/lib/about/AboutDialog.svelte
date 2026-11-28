@@ -38,6 +38,7 @@
   import { ABOUT_TITLE } from './copy';
   import { focusLanding } from './land';
   import { interceptAboutLinks } from './links';
+  import type { Calibration } from '$lib/timelapse/types';
 
   interface Props {
     manifest: ManifestSources | null;
@@ -46,11 +47,14 @@
     sections: ProvSection[];
     /** `manifest.scenarios.fzp.projects`; null until the manifest is known. */
     projectsUrl: string | null;
+    /** The run's calibration: its outlooks get a section in the assumptions. */
+    calibration?: Calibration | null;
     fetchFn?: typeof fetch;
     onopen?: () => void;
   }
 
-  let { manifest, datasetVersion, sections, projectsUrl, fetchFn, onopen }: Props = $props();
+  let { manifest, datasetVersion, sections, projectsUrl, calibration, fetchFn, onopen }: Props =
+    $props();
 
   const headingId = $props.id();
 
@@ -196,7 +200,7 @@
       <AboutAssumptions
         bind:this={assumptions}
         level={3}
-        live={{ sections, projectsUrl }}
+        live={{ sections, projectsUrl, calibration }}
         {fetchFn}
       />
       <AboutData level={3} {datasetVersion} {manifest} />

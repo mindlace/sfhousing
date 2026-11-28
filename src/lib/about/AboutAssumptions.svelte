@@ -8,12 +8,14 @@
 -->
 <script lang="ts">
   import type { ManifestSources } from '$lib/data/manifest';
+  import type { Calibration } from '$lib/timelapse/types';
   import ProvenanceBody from '$lib/fzp/ProvenanceBody.svelte';
   import { fetchCalibration } from '$lib/fzp/load';
   import { CARS_SECTION_ID, modelSections, type ProvSection } from '$lib/fzp/provenance';
   import Message from '$lib/shell/Message.svelte';
   import { BUTTON_QUIET, TARGET } from '$lib/shell/ui';
   import { onMount, untrack } from 'svelte';
+  import AboutOutlooks from './AboutOutlooks.svelte';
   import { focusLanding } from './land';
   import {
     ABOUT_ID,
@@ -28,7 +30,11 @@
   interface Props {
     level: 2 | 3;
     /** The dialog: the run's sections, shown at once. */
-    live?: { sections: ProvSection[]; projectsUrl: string | null };
+    live?: {
+      sections: ProvSection[];
+      projectsUrl: string | null;
+      calibration?: Calibration | null;
+    };
     manifest?: ManifestSources | null;
     fetchFn?: typeof fetch;
   }
@@ -39,7 +45,7 @@
     | { kind: 'idle' }
     | { kind: 'loading' }
     | { kind: 'failed' }
-    | { kind: 'ready'; sections: ProvSection[] };
+    | { kind: 'ready'; sections: ProvSection[]; calibration: Calibration };
 
   const fzp = $derived(manifest?.scenarios?.fzp ?? null);
   const bodyLevel = $derived((level + 1) as 3 | 4);
@@ -74,7 +80,7 @@
     const f = fetchFn ?? ((...a) => fetch(...a));
     fetchCalibration(fzp.calibration, (u) => f(u)).then(
       (cal) => {
-        model = { kind: 'ready', sections: modelSections(cal) };
+        model = { kind: 'ready', sections: modelSections(cal), calibration: cal };
       },
       () => {
         model = { kind: 'failed' };
@@ -152,6 +158,9 @@
     {/each}
   {/if}
   {#if live}
+    {#if live.calibration}
+      <AboutOutlooks calibration={live.calibration} level={bodyLevel} />
+    {/if}
     <ProvenanceBody
       bind:this={body}
       sections={live.sections}
@@ -175,6 +184,7 @@
         <div class="mt-2"><Message text={ASSUMPTIONS_FAILED} actions={retry} /></div>
       {/if}
       {#if model.kind === 'ready'}
+        <AboutOutlooks calibration={model.calibration} level={bodyLevel} />
         <ProvenanceBody
           bind:this={body}
           sections={model.sections}

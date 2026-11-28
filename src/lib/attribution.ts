@@ -44,6 +44,35 @@ export const SOFTWARE: { name: string; license: string; url: string }[] = [
   { name: 'SimpleWebAuthn', license: 'MIT', url: 'https://simplewebauthn.dev' }
 ];
 
+export interface CitedReport {
+  label: string;
+  url: string;
+}
+
+/** `list` with each of `add` whose URL it lacks, in order. */
+export function withReports(
+  list: readonly CitedReport[],
+  add: readonly CitedReport[]
+): CitedReport[] {
+  const out = [...list];
+  for (const r of add) if (!out.some((o) => o.url === r.url)) out.push(r);
+  return out;
+}
+
+/** Reports the forecast's costs and values cite, listed under Data and licences. */
+export const CITED_REPORTS: CitedReport[] = [
+  {
+    label:
+      'SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29',
+    url: 'https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf'
+  },
+  {
+    label:
+      'Cushman & Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)',
+    url: 'https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs'
+  }
+];
+
 /** First 10 chars of a valid ISO date/datetime, else the input unchanged. */
 export function isoDate(s: string): string {
   return /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(s) ? s.slice(0, 10) : s;
