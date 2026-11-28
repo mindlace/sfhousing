@@ -4,7 +4,7 @@ import { FIXTURE_LABEL } from '../../pipeline/lib/fzp-cal/ctcac';
 import { dayOf, isoOf } from '../../src/lib/sim/world/dates';
 import { KIND_AFFORDABLE, waitingAt } from '../../src/lib/sim/world/funding/columns';
 import { monthOfDay } from '../../src/lib/sim/world/months';
-import { NO_DAY, ORIGIN_SIM, type LedgerEvent, type World } from '../../src/lib/sim/world/types';
+import { NO_DAY, ORIGIN_SIM, type World } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
 import { STAGE_ORDER, type Calibration, type FundingRecord } from '../../src/lib/timelapse/types';
 import type { CheckLine, WorldRun } from '../record-check';
@@ -20,12 +20,6 @@ import type { CheckLine, WorldRun } from '../record-check';
 const MEAN_WAIT_MONTHS = 17;
 const FEDERAL_SHARE_OF_AWARDS = 1.02;
 const STATE_DOLLARS_PER_HOME = 118_390;
-
-/**
- * The run the funding lines read. `ledger` is the step's ledger events (`StepSink.ledger`) of the
- * run, in day order; without it the state money line has no figure.
- */
-export type FundingRun = WorldRun & { ledger?: readonly LedgerEvent[] };
 
 const STAGES = STAGE_ORDER.length;
 const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
@@ -88,7 +82,7 @@ const mk = (
   n: number | null
 ): CheckLine => ({ check, status, sim, simN, target, tol, n });
 
-export function fundingCheckLines(run: FundingRun, cal: Calibration): CheckLine[] {
+export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] {
   const funding = cal.baselineFunding;
   const record: FundingRecord | undefined = funding?.check.record;
   if (!funding || !record)
@@ -190,6 +184,8 @@ export function fundingCheckLines(run: FundingRun, cal: Calibration): CheckLine[
 
   // State money per home: state grant dollars committed in the window over the homes of every
   // award in it, with a state award or without one. A state stream's pool is known by its kind.
+  // Only affordable applications take a state award, so both sides count the same rows. Without
+  // the run's ledger the line has no figure.
   const statePools = new Set(funding.pools.filter((q) => q.kind === 'state').map((q) => q.id));
   for (const q of run.timeline?.frameAt(1).finance?.pools ?? [])
     if (q.kind === 'state') statePools.add(q.id);
@@ -214,7 +210,6 @@ export function fundingCheckLines(run: FundingRun, cal: Calibration): CheckLine[
   );
 
   // Pools in awards.
-  const total = homes;
   let federalSeen = false;
   for (const pool of funding.pools) {
     const mine = inWindow.filter((a) => poolsOf(a).has(pool.id));
@@ -224,7 +219,7 @@ export function fundingCheckLines(run: FundingRun, cal: Calibration): CheckLine[
       mk(
         `funding: awarded homes with ${pool.id}`,
         'report',
-        total > 0 ? sum(mine) / total : null,
+        homes > 0 ? sum(mine) / homes : null,
         mine.length,
         isFirstFederal ? FEDERAL_SHARE_OF_AWARDS : null,
         null,
