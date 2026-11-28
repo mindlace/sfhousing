@@ -64,7 +64,9 @@ describe('contract stubs', () => {
   });
   it('fitBonus, fundingRecord and fundingDatesOf give nothing', () => {
     expect(fitBonus(undefined, input, FIXTURE_CAL, [])).toBeUndefined();
-    expect(overLimitTargets([], ASOF)).toEqual([]);
+    const empty = overLimitTargets([], ASOF);
+    expect(empty).toHaveLength(5);
+    expect(empty.every((b) => b.share.n === 0 && !b.share.checked && !b.ratio.checked)).toBe(true);
     expect(fundingRecord(input)).toBeUndefined();
     expect(fundingDatesOf(undefined)).toEqual({});
   });
