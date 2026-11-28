@@ -4,12 +4,15 @@ import type { CarColumns } from './cars/columns';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
 import type { Statics } from './statics';
 
+/** The kinds a ledger event's `kind` takes; `lapse` is emitted by nothing yet. */
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+
 /** F10: one event per programme of a project, in day order; `programme` is null on `in`. */
 export type LedgerEvent = {
   day: Day;
   pool: string;
   programme: string | null;
-  kind: 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
+  kind: LedgerEventKind;
   dollars: Dollars;
 };
 
@@ -123,6 +126,14 @@ export interface ProjectColumns {
   env: Int32Array;
   /** The most homes among the options the start allowed (after the cap). */
   top: Int32Array;
+  /** `BonusEnvelope.base` on a bonus start; 0 on any other row. */
+  bonusBase: Int32Array;
+  /** The in-limit option's homes after the lot's cap on a bonus start; 0 on any other row. */
+  withinUnits: Int32Array;
+  /** The in-limit option's stories on a bonus start; 0 on any other row. */
+  withinStories: Uint8Array;
+  /** The lot's story limit at the start on a bonus start (`env` holds the envelope's); 0 else. */
+  limitStories: Int32Array;
   /** 0 = none. */
   phaseNext: Int32Array;
   phaseDay: Int32Array;
@@ -312,4 +323,6 @@ export interface CarSystem {
 export interface WorldOptions {
   /** Default true. Tests that compare against a fixed expectation without the closing run with false. */
   poolClosing?: boolean;
+  /** False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it. */
+  expiry?: boolean;
 }

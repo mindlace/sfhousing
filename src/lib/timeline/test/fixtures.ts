@@ -69,7 +69,8 @@ export function poolRow(id: string, k: number, base = 0): MoneyRow['pools'][numb
     spent: v / 2,
     repaid: 0,
     lost: 0,
-    lostCredit: 0
+    lostCredit: 0,
+    lapsed: 0
   };
 }
 

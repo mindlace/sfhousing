@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "sources": {
+    "controller": {
+      "label": "SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29",
+      "url": "https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf",
+      "retrieved": "2026-11-09"
+    },
+    "cushman": {
+      "label": "Cushman & Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)",
+      "url": "https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs",
+      "retrieved": "2026-11-27"
+    }
+  },
+  "pastReportLabel": "Rate continued past the report's 2045",
+  "pastChartLabel": "Rate of the chart's last five years continued past its 2043",
+  "outlooks": [
+    {
+      "id": "today-holds",
+      "label": "Today's costs hold",
+      "line": "Costs, values and the market stay where they are today.",
+      "holdResidual": { "label": "2026 costs, values and market held" }
+    },
+    {
+      "id": "controller-low",
+      "label": "Controller, low growth",
+      "line": "San Francisco home values grow at the U.S. long-term rate of 1.8% a year.",
+      "value": {
+        "kind": "rate",
+        "yearly": 0.018,
+        "cite": {
+          "source": "controller",
+          "locator": "slides 15 and 16",
+          "quote": "San Francisco housing prices are assumed to grow only at the U.S. long-term rate at 1.8% per year, in inflation-adjusted dollars"
+        }
+      }
+    },
+    {
+      "id": "controller-high",
+      "label": "Controller, high growth",
+      "line": "San Francisco prices regain their pre-pandemic ratio to U.S. prices by 2030, then grow at the city's long-term rate.",
+      "value": {
+        "kind": "chart",
+        "years": {
+          "2025": 77.2,
+          "2026": 86.7,
+          "2027": 96.2,
+          "2028": 105.7,
+          "2029": 115.3,
+          "2030": 124.8,
+          "2031": 128.5,
+          "2032": 132.5,
+          "2033": 136.5,
+          "2034": 140.7,
+          "2035": 145.0,
+          "2036": 149.4,
+          "2037": 153.9,
+          "2038": 158.7,
+          "2039": 163.5,
+          "2040": 168.5,
+          "2041": 173.6,
+          "2042": 178.9,
+          "2043": 184.4
+        },
+        "lastYear": 2043,
+        "method": "Read on slide 15's chart (Historical and Forecast 10-Neighborhood Condo Prices, Inflation-Adjusted, 2016=100): the high-growth line's index value at each year it shows, from 2025 to 2043, by its height against the chart's axis, to one decimal, as market.json's costIndex was read from slide 16. The line ends at 2043, short of the axis's 2045. The values are the line's heights from the PDF's vector path for the line, against the axis ticks: (407.5435 - y) / 1.350997 in page points, the 0 tick at y 407.5435 and the 200 tick at y 137.3439, rounded to one decimal. Cross-check: page 15 rendered at 300 dpi (pdftoppm -r 300), the 0 tick at pixel row 1698 and the 200 tick at row 572, the line's centre rows 2025 row 1263.0; 2026 row 1209.5; 2027 row 1156.0; 2028 row 1102.5; 2029 row 1048.5; 2030 row 996.2; 2031 row 974.3; 2032 row 951.4; 2033 row 928.7; 2034 row 905.5; 2035 row 881.5; 2036 row 856.5; 2037 row 831.0; 2038 row 804.7; 2039 row 777.8; 2040 row 748.8; 2041 row 720.1; 2042 row 690.1; 2043 row 660.4 (2025 under the low-growth line, taken where the red segments meet it); (1698 - row) / 5.63 agrees with the vector values within 0.17 at every year.",
+        "cite": {
+          "source": "controller",
+          "locator": "slides 12, 15 and 16",
+          "quote": "Our high-growth scenario assumes that San Francisco's housing prices, relative to the U.S., return to pre-pandemic levels by 2030, and then grow at the city's long-term average rate until 2045. This implies a rapid growth in housing prices over the next five years, of over 10% per year."
+        }
+      }
+    },
+    {
+      "id": "tariffs-end",
+      "label": "Tariffs end",
+      "line": "Tariffs end in January 2028; only materials move, as no source gives a labour size.",
+      "value": { "kind": "as", "outlook": "controller-low" },
+      "parts": [
+        {
+          "what": "materials",
+          "rise": 0.06,
+          "on": "2028-01-01",
+          "sizeCite": {
+            "source": "cushman",
+            "locator": "Cushman & Wakefield tariff report",
+            "quote": "current tariff rates (as of April 7, 2026) will result in an increase to construction materials costs … by 6.0% relative to a 2024 baseline"
+          },
+          "dateNote": "owner's assumption: tariffs end in 2027 or 2028, read as January 2028"
+        }
+      ]
+    }
+  ]
+}

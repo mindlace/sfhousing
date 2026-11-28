@@ -1,0 +1,566 @@
+import { optionTableOf, type OptionTable } from '../../../src/lib/data/option-table';
+import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
+import {
+  allowedCount,
+  capFrom,
+  mostHomes,
+  optionHomes,
+  topHomes
+} from '../../../src/lib/sim/choice/choose';
+import {
+  BUILDING_TYPES,
+  type BonusCohort,
+  type BonusModel,
+  type BuildingType
+} from '../../../src/lib/sim/choice/types';
+import { PROTOTYPES, type PrototypeId } from '../../../src/lib/sim/finance/prototypes';
+import type { Day, Provenance } from '../../../src/lib/timelapse/types';
+import { isoOf } from '../../project-records/parse';
+import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
+import type { CalInput, CalOutput } from './calibrate';
+import type { ChoiceRecord } from './choice-fit';
+import { bandIndex } from './height-time';
+import { PLANNING_DIRECTOR_BULLETIN_11, datasf } from './provenance';
+import { round6 } from './round';
+import type { CalProfile } from './types';
+import { PLANNING_START } from './window';
+
+export const RESEARCH_NOTE = 'docs/superpowers/research/2026-10-16-fzp-calibration-literature.md';
+
+const PROTOTYPE_IDS: readonly PrototypeId[] = ['A', 'B', 'C', 'D', 'E'];
+
+/**
+ * The share a bonus adds to a prototype's homes. Market: the Controller's bonus homes over its
+ * base homes, less 1. Affordable: the statute's all-affordable share where it is above the market
+ * room; with no statute read, the market room. One provenance for both cohorts: the weaker part
+ * sets the tier.
+ */
+export function roomOf(law: BonusLawFile): {
+  room: BonusModel['room'];
+  provenance: Provenance;
+} {
+  const { controller, statute } = law;
+  const market = {} as Record<PrototypeId, number>;
+  const affordable = {} as Record<PrototypeId, number>;
+  for (const id of PROTOTYPE_IDS) {
+    const { base, bonus } = controller.prototypes[id];
+    market[id] = round6(bonus.homes / base.homes - 1);
+    affordable[id] = statute ? Math.max(statute.allAffordableShare, market[id]) : market[id];
+  }
+  const controllerSource = { label: controller.label, url: controller.url };
+  const marketMethod =
+    `market room: bonus homes over base homes, less 1, to six decimals, from the base and ` +
+    `State Density Bonus prototypes on page ${controller.page} (read ${controller.retrieved})`;
+  const provenance: Provenance = statute
+    ? {
+        tier: 1,
+        label: "Density bonus room: the Controller's prototypes and the state statute",
+        sources: [controllerSource, { label: statute.section, url: statute.url }],
+        method:
+          `${marketMethod}; affordable room: the larger of the market room and the share ` +
+          `${statute.allAffordableShare} for an all-affordable project, ${statute.section} ` +
+          `(effective ${statute.effective}, read ${statute.retrieved}; the statute's text was ` +
+          `transcribed by hand from the rendered page): "${statute.quote}"`
+      }
+    : {
+        tier: 4,
+        label:
+          "Density bonus room: market from the Controller's prototypes; affordable " +
+          'invented: statute not read, affordable room equals the market room',
+        sources: [controllerSource],
+        method: `${marketMethod}; affordable room: the market room (the statute was not read)`
+      };
+  return { room: { market, affordable }, provenance };
+}
+
+/**
+ * Whether a Local Program project may also use the State Density Bonus: true only when the
+ * ordinance allows both. With no finding read, false from the research note.
+ */
+export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Provenance } {
+  const lp = law.localProgram;
+  if (lp)
+    return {
+      stacks: lp.finding === 'both',
+      provenance: {
+        tier: 1,
+        label: `Local Program and the State Density Bonus: ${lp.finding} (${lp.section})`,
+        sources: [{ label: lp.section, url: lp.url }],
+        method: `finding '${lp.finding}' from ${lp.section} (read ${lp.retrieved}): "${lp.quote}"`
+      }
+    };
+  return {
+    stacks: false,
+    provenance: {
+      tier: 3,
+      label: 'Local Program and the State Density Bonus: alternatives (ordinance not read)',
+      sources: [PLANNING_DIRECTOR_BULLETIN_11],
+      method:
+        `the ordinance was not read at the source; ${RESEARCH_NOTE} records the Local Program ` +
+        `as an "alternative to State Density Bonus (not both)"`
+    }
+  };
+}
+
+/**
+ * The two rules for an all-affordable project near transit that the model leaves out, read at
+ * Government Code §65915 (retrieved 2026-11-27). The report states them as limits of the model.
+ */
+export const UNMODELLED_TRANSIT_RULES = [
+  {
+    section: 'Government Code §65915(f)(3)(D)(ii)',
+    quote:
+      '(ii) If the housing development is located within one-half mile of a major transit stop, ' +
+      'the city, county, or city and county shall not impose any maximum controls on density.',
+    why: 'the room has no place for a location, and the statute gives no number for it'
+  },
+  {
+    section: 'Government Code §65915(d)(2)(D)',
+    quote:
+      'If the project is located within one-half mile of a major transit stop or is located in a ' +
+      'very low vehicle travel area in a designated county, the applicant shall also receive a ' +
+      'height increase of up to three additional stories, or 33 feet.',
+    why:
+      "a bonus envelope's stories are already the lot's physical maximum; " +
+      'only its homes are capped'
+  }
+] as const;
+
+/** Starting band edges on the base: the most homes an in-limit building holds (tier 4, invented). */
+export const BONUS_SIZE_EDGES = [9, 49, 999999] as const;
+
+/**
+ * The ten record years to asOf's year, not before the planning window's first year: [first, last]
+ * calendar years.
+ */
+export function recordYears(asOf: Day): [number, number] {
+  const last = Number(isoOf(asOf).slice(0, 4));
+  return [Math.max(Number(PLANNING_START.slice(0, 4)), last - 9), last];
+}
+
+export interface BonusRecord {
+  /** the base: most homes after the cap among options at or below the limit */
+  size: number;
+  limit: number;
+  stories: number;
+  over: boolean;
+  /** a gaining option within the limit (after the cap) and a gaining option above it */
+  counted: boolean;
+  cohort: BonusCohort;
+  year: number;
+}
+
+/** The records in recordYears(asOf), classified; every one, counted or not. */
+export function bonusRecords(records: readonly ChoiceRecord[], asOf: Day): BonusRecord[] {
+  const [first, last] = recordYears(asOf);
+  const kept = records.filter(
+    (r) =>
+      r.limit >= 1 && r.stories >= 1 && r.year !== undefined && r.year >= first && r.year <= last
+  );
+  const t = optionTableOf(
+    'bonus-fit',
+    kept.map((r) => ({ options: r.options, locationValue: r.locationValue }))
+  );
+  return kept.map((r, i) => {
+    const existing = r.existing ?? 0;
+    const size = topHomes(t, i, allowedCount(t, i, r.limit), r.cap ?? null, existing);
+    const aboveGains = r.options.some((o) => o.stories > r.limit && o.homes > existing);
+    return {
+      size,
+      limit: r.limit,
+      stories: r.stories,
+      over: r.stories > r.limit,
+      counted: size > existing && aboveGains,
+      cohort: r.cohort === 'affordable' ? 'affordable' : 'market',
+      year: r.year!
+    };
+  });
+}
+
+/**
+ * Merge thin bands on one count series (height-time.ts's rule): a band whose running count, with
+ * any carry, reaches `minN` opens a group; a thinner one joins the last group, raising its upTo;
+ * with no group yet it carries into the band above. With no group at all, one group of every band.
+ */
+export function mergeBands(
+  counts: readonly number[],
+  edges: readonly number[],
+  minN: number
+): { upTo: number; bands: number[] }[] {
+  const groups: { upTo: number; bands: number[] }[] = [];
+  let carry: number[] = [];
+  for (let b = 0; b < edges.length; b++) {
+    const members = [...carry, b];
+    if (members.reduce((a, i) => a + counts[i], 0) >= minN) {
+      groups.push({ upTo: edges[b], bands: members });
+      carry = [];
+    } else if (groups.length > 0) {
+      const lastGroup = groups[groups.length - 1];
+      lastGroup.upTo = edges[b];
+      lastGroup.bands.push(...members);
+    } else {
+      carry = members;
+    }
+  }
+  return groups.length > 0
+    ? groups
+    : [{ upTo: edges[edges.length - 1], bands: edges.map((_, i) => i) }];
+}
+
+export interface BandCount {
+  upTo: number;
+  n: number;
+  over: number;
+  share: number;
+}
+
+export interface TakeUpFit {
+  takeUp: BonusModel['takeUp'];
+  provenance: Provenance;
+  bands: Record<BonusCohort, BandCount[]>;
+  affordableFromMarket: boolean;
+}
+
+function bandsOf(records: readonly BonusRecord[], minN: number): BandCount[] {
+  const edges = BONUS_SIZE_EDGES;
+  const n = edges.map(() => 0);
+  const over = edges.map(() => 0);
+  for (const r of records) {
+    const b = bandIndex(edges, r.size);
+    n[b]++;
+    if (r.over) over[b]++;
+  }
+  return mergeBands(n, edges, minN).map((g) => {
+    const gn = g.bands.reduce((a, i) => a + n[i], 0);
+    const go = g.bands.reduce((a, i) => a + over[i], 0);
+    return { upTo: g.upTo, n: gn, over: go, share: gn === 0 ? 0 : round6(go / gn) };
+  });
+}
+
+const takeUpOfBands = (bands: readonly BandCount[]): { upTo: number[]; share: number[] } => ({
+  upTo: bands.map((b) => b.upTo),
+  share: bands.map((b) => b.share)
+});
+
+/**
+ * Take-up by size band and cohort: the share of records whose lot could hold a bonus building
+ * that built over their limit. Only counted records enter; `years` is the window the records came
+ * from. The affordable cohort takes the market's bands when it has fewer than `minN` records.
+ */
+export function takeUpOf(
+  records: readonly BonusRecord[],
+  minN: number,
+  years: [number, number]
+): TakeUpFit {
+  const counted = records.filter((r) => r.counted);
+  const market = counted.filter((r) => r.cohort === 'market');
+  const affordable = counted.filter((r) => r.cohort === 'affordable');
+  const window: [string, string] = [`${years[0]}-01-01`, `${years[1]}-12-31`];
+  const sources = [datasf('planningProjects'), datasf('permits')];
+  const bandText = (label: string, bands: readonly BandCount[]): string =>
+    `${label}: ` + bands.map((b) => `up to ${b.upTo} ${b.over} of ${b.n}`).join(', ');
+  const affordableOwn = affordable.length >= minN;
+  if (market.length === 0) {
+    const none: BandCount[] = [{ upTo: 999999, n: 0, over: 0, share: 0 }];
+    const affordableBands = affordableOwn ? bandsOf(affordable, minN) : none;
+    return {
+      takeUp: { market: takeUpOfBands(none), affordable: takeUpOfBands(affordableBands) },
+      provenance: {
+        tier: 4,
+        label: 'Density bonus take-up: 0 in one band (invented: no records)',
+        sources,
+        method:
+          `no market record in ${window[0]} to ${window[1]} has a gaining option within its ` +
+          `limit and one above it, so the market has one band at share 0 (invented); ` +
+          (affordableOwn
+            ? `the affordable cohort has its own bands from ${affordable.length} counted ` +
+              `records (${bandText('affordable', affordableBands)})`
+            : `the affordable cohort takes the same band (${affordable.length} counted records, ` +
+              `under ${minN})`)
+      },
+      bands: { market: none, affordable: affordableBands },
+      affordableFromMarket: !affordableOwn
+    };
+  }
+  const marketBands = bandsOf(market, minN);
+  const affordableFromMarket = !affordableOwn;
+  const affordableBands = affordableFromMarket ? marketBands : bandsOf(affordable, minN);
+  const method =
+    `records first recorded in ${years[0]} to ${years[1]} (record years) whose lot has an option ` +
+    `within its base limit that gains a home after the cap and an option above the limit that ` +
+    `gains a home; a record is over when its proposed stories exceed its base stories at ` +
+    `filing; the share is the records over, out of the records, in each band of the most homes ` +
+    `an in-limit building holds; band edges ${BONUS_SIZE_EDGES.join(', ')} (tier 4, invented); ` +
+    `a band under ${minN} records joins the band below, the first the one above; ` +
+    bandText('market', marketBands) +
+    '; ' +
+    (affordableFromMarket
+      ? `affordable cohort takes the market bands (${affordable.length} counted records, ` +
+        `under ${minN})`
+      : bandText('affordable', affordableBands)) +
+    `; cross-check: the research note (${RESEARCH_NOTE}, section 8) reports more than half of ` +
+    `projects of ten or more homes used a density bonus in 2018 to 2021 (tier 3)`;
+  return {
+    takeUp: { market: takeUpOfBands(marketBands), affordable: takeUpOfBands(affordableBands) },
+    provenance: {
+      tier: 0,
+      label: `SF permits and planning projects ${years[0]}-${years[1]}: density bonus take-up`,
+      sources,
+      method,
+      n: counted.length,
+      window
+    },
+    bands: { market: marketBands, affordable: affordableBands },
+    affordableFromMarket
+  };
+}
+
+export const FIXTURE_TAKE_UP_LABEL =
+  "The fixture's take-up: 0 in one band (fixture-0 only; invented)";
+
+/** The model from the records: room and stacks from the law, take-up from the counted records. */
+export function bonusModelOf(
+  law: BonusLawFile,
+  records: readonly ChoiceRecord[],
+  asOf: Day,
+  cal: CalProfile
+): { model: BonusModel; fit: TakeUpFit; counted: BonusRecord[] } {
+  const room = roomOf(law);
+  const stacks = stacksOf(law);
+  const counted = bonusRecords(records, asOf).filter((r) => r.counted);
+  const fit = takeUpOf(counted, cal.sizeMinN, recordYears(asOf));
+  return {
+    model: {
+      room: room.room,
+      takeUp: fit.takeUp,
+      localProgramStacks: stacks.stacks,
+      provenance: {
+        room: room.provenance,
+        takeUp: fit.provenance,
+        localProgramStacks: stacks.provenance
+      }
+    },
+    fit,
+    counted
+  };
+}
+
+/** The fixture's model: the law's room and stacks, a take-up of 0 so fixture-0's forecasts hold. */
+export function fixtureBonus(law: BonusLawFile): BonusModel {
+  const room = roomOf(law);
+  const stacks = stacksOf(law);
+  const zero = { upTo: [999999], share: [0] };
+  return {
+    room: room.room,
+    takeUp: { market: structuredClone(zero), affordable: structuredClone(zero) },
+    localProgramStacks: stacks.stacks,
+    provenance: {
+      room: room.provenance,
+      takeUp: {
+        tier: 4,
+        label: FIXTURE_TAKE_UP_LABEL,
+        sources: [],
+        method: 'fixed for fixture-0 so its forecasts are unchanged'
+      },
+      localProgramStacks: stacks.provenance
+    }
+  };
+}
+
+/** B1: the density bonus. Absent means no start uses a bonus. */
+export function fitBonus(
+  raw: unknown,
+  input: CalInput,
+  cal: CalProfile,
+  records: readonly ChoiceRecord[]
+): BonusModel | undefined {
+  if (raw === undefined) return undefined;
+  const law = parseBonusLaw(raw);
+  if (cal.name === 'fixture') return fixtureBonus(law);
+  const { model, fit, counted } = bonusModelOf(law, records, input.asOf, cal);
+  const lp = law.localProgram;
+  diagnostics.set(model, {
+    bands: fit.bands,
+    affordableFromMarket: fit.affordableFromMarket,
+    localProgram: lp ? { section: lp.section, quote: lp.quote } : null,
+    fiveYears: fiveYearShares(counted),
+    localProgramGain: localProgramGain(input.parcels, input.options, model.room.market)
+  });
+  return model;
+}
+
+export interface BonusDiagnostics {
+  bands: Record<BonusCohort, BandCount[]>;
+  affordableFromMarket: boolean;
+  /** null when the ordinance was not read */
+  localProgram: { section: string; quote: string } | null;
+  fiveYears: { from: number; to: number; n: number; over: number; share: number }[];
+  localProgramGain: number;
+}
+
+const diagnostics = new WeakMap<BonusModel, BonusDiagnostics>();
+
+/** The figures fitBonus recorded for the model it returned; undefined for any other object. */
+export function bonusDiagnostics(model: BonusModel): BonusDiagnostics | undefined {
+  return diagnostics.get(model);
+}
+
+const C_STORIES = PROTOTYPES.find((p) => p.id === 'C')!.stories;
+
+/**
+ * E for Type V under 25 homes, A other V, B III, C Type I to the C prototype's stories, D above.
+ * Repeats pricing.ts's private fixedAnchor type rule by design (a report-only count), but takes
+ * C's stories from PROTOTYPES rather than the price step's anchors.C.stories.
+ */
+export function basePrototypeId(type: BuildingType, homes: number, stories: number): PrototypeId {
+  if (type === 'V') return homes < 25 ? 'E' : 'A';
+  if (type === 'III') return 'B';
+  return stories <= C_STORIES ? 'C' : 'D';
+}
+
+/**
+ * Local Program lots where the bonus would allow more homes than the envelope: the base is the
+ * option with the most homes at the base stories after the base cap; its bonus cap,
+ * round(base × (1 + room)), is counted when above the most homes at the envelope's stories with
+ * no cap (Local Program lots have none). A lot with no gaining base option is skipped.
+ */
+export function localProgramGain(
+  parcels: Pick<
+    ScenarioParcels,
+    'count' | 'localProgram' | 'baseStories' | 'envelopeStories' | 'baseCap' | 'existingUnits'
+  >,
+  options: OptionTable,
+  room: Record<PrototypeId, number>
+): number {
+  let gain = 0;
+  for (let i = 0; i < parcels.count; i++) {
+    if (parcels.localProgram[i] !== 1) continue;
+    const existing = parcels.existingUnits[i];
+    const cap = capFrom(parcels.baseCap[i]);
+    const k = mostHomes(
+      options,
+      i,
+      allowedCount(options, i, parcels.baseStories[i]),
+      cap,
+      existing
+    );
+    if (k < 0) continue;
+    const j = options.offset[i] + k;
+    const base = optionHomes(options, j, cap, existing);
+    const id = basePrototypeId(
+      BUILDING_TYPES[options.type[j]],
+      options.homes[j],
+      options.stories[j]
+    );
+    const bonusCap = Math.round(base * (1 + room[id]));
+    const envelopeN = allowedCount(options, i, parcels.envelopeStories[i]);
+    if (bonusCap > topHomes(options, i, envelopeN, null, existing)) gain++;
+  }
+  return gain;
+}
+
+/** The share over the limit by five-year band of first record year (2015–2019, …), bands with records. */
+export function fiveYearShares(counted: readonly BonusRecord[]): BonusDiagnostics['fiveYears'] {
+  const byFrom = new Map<number, { n: number; over: number }>();
+  for (const r of counted) {
+    const from = 2015 + 5 * Math.floor((r.year - 2015) / 5);
+    const b = byFrom.get(from) ?? { n: 0, over: 0 };
+    b.n++;
+    if (r.over) b.over++;
+    byFrom.set(from, b);
+  }
+  return [...byFrom.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([from, { n, over }]) => ({ from, to: from + 4, n, over, share: round6(over / n) }));
+}
+
+/**
+ * The calibration report's lines on building over the limit (report.ts writes the heading): the
+ * model's room, Local Program finding and take-up, then the counts fitBonus recorded, or one line
+ * saying they are not available.
+ */
+export function bonusReport(out: CalOutput): string[] {
+  const model = out.calibration?.bonus;
+  if (!model) return ['No bonus model was written.'];
+  const { room, takeUp, localProgramStacks, provenance } = model;
+  const lines = [
+    `Room by prototype (tier ${provenance.room.tier}: ${provenance.room.label}):`,
+    '',
+    '| Prototype | Market | Affordable |',
+    '| --- | --- | --- |',
+    ...PROTOTYPE_IDS.map((id) => `| ${id} | ${room.market[id]} | ${room.affordable[id]} |`),
+    '',
+    `Local Program and the State Density Bonus stack: ${localProgramStacks} ` +
+      `(tier ${provenance.localProgramStacks.tier}): ${provenance.localProgramStacks.method}`,
+    '',
+    'Not modelled, for an all-affordable project near transit:',
+    '',
+    ...UNMODELLED_TRANSIT_RULES.map(
+      (r) => `- ${r.section}: "${r.quote}" Left out because ${r.why}.`
+    ),
+    '',
+    `Take-up by size band (tier ${provenance.takeUp.tier}: ${provenance.takeUp.label}):`,
+    '',
+    '| Cohort | Up to | Share |',
+    '| --- | --- | --- |',
+    ...(['market', 'affordable'] as const).flatMap((cohort) =>
+      takeUp[cohort].upTo.map((u, b) => `| ${cohort} | ${u} | ${takeUp[cohort].share[b]} |`)
+    )
+  ];
+  const d = bonusDiagnostics(model);
+  if (!d) return [...lines, '', 'The record counts are not available for this model.'];
+  for (const cohort of ['market', 'affordable'] as const) {
+    lines.push(
+      '',
+      `Counted ${cohort} records by size band:`,
+      '',
+      '| Up to | Records | Over | Share |',
+      '| --- | --- | --- | --- |',
+      ...d.bands[cohort].map((b) => `| ${b.upTo} | ${b.n} | ${b.over} | ${b.share} |`)
+    );
+  }
+  lines.push(
+    '',
+    d.affordableFromMarket
+      ? "The affordable cohort takes the market's bands (too few records)."
+      : 'The affordable cohort has its own bands.',
+    '',
+    'Share over the limit by five-year band of first record year:',
+    '',
+    '| Years | Records | Over | Share |',
+    '| --- | --- | --- | --- |',
+    ...d.fiveYears.map((b) => `| ${b.from}–${b.to} | ${b.n} | ${b.over} | ${b.share} |`),
+    '',
+    `Local Program lots where the bonus allows more: ${d.localProgramGain}`
+  );
+  return lines;
+}
+
+/** B1's ranges, and that a live build's take-up has a band above 0. */
+export function bonusProblems(out: CalOutput): string[] {
+  const bonus = out.calibration?.bonus;
+  if (!bonus) return [];
+  const problems: string[] = [];
+  for (const cohort of ['market', 'affordable'] as const) {
+    for (const id of PROTOTYPE_IDS) {
+      const v = bonus.room[cohort][id];
+      if (!(v >= 0 && v <= 4))
+        problems.push(`bonus: the ${cohort} room for prototype ${id} is ${v}, outside 0 to 4`);
+    }
+    const { upTo, share } = bonus.takeUp[cohort];
+    if (upTo.length !== share.length)
+      problems.push(
+        `bonus: the ${cohort} take-up has ${upTo.length} edges and ${share.length} shares`
+      );
+    if (share.some((v) => !(v >= 0 && v <= 1)))
+      problems.push(`bonus: a ${cohort} take-up share is outside 0 to 1`);
+    if (upTo.some((v, i) => i > 0 && v <= upTo[i - 1]) || upTo[upTo.length - 1] !== 999999)
+      problems.push(`bonus: the ${cohort} take-up edges must rise and end at 999999`);
+  }
+  if (
+    bonus.provenance.takeUp.label !== FIXTURE_TAKE_UP_LABEL &&
+    bonus.takeUp.market.share.every((v) => v === 0)
+  )
+    problems.push('bonus: the live take-up has no band above 0');
+  return problems;
+}

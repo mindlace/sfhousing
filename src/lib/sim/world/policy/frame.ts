@@ -26,10 +26,17 @@ export interface PolicyFrame {
   /** The shift in the log-odds of starting. */
   market: number;
   /**
-   * The cost step in force on the month's first day (`choiceStepAt` of the view's choice): start
-   * odds read `view.pre.byStep[choiceStep].logit`. Absent: the step in force at the dataset date.
+   * The cost step in force on the month's first day (`choiceStepAt` of the view's choice): sizes
+   * and prices read it, and start odds too unless `oddsStep` is set. Absent: the step in force at
+   * the dataset date.
    */
   choiceStep?: number;
+  /**
+   * The cost step start odds read (`view.pre.columns(oddsStep).logit`): the one in force
+   * `initiation.valueLagMonths` before the month's first day. Set only where it differs from
+   * `choiceStep`; read through `oddsStepOf` (`rates.ts`).
+   */
+  oddsStep?: number;
   finance: FinanceFrame | null;
   /**
    * A log-odds shift per lot added to `z + market` for market starts (the parking a start no longer
@@ -70,6 +77,13 @@ export interface FinanceFrame {
   terms: ResolvedTerms;
   /** Money reaching each pool on a day of this month (month 1 also holds the dataset date); the step reads inflows only from here. */
   arrivals: { pool: number; day: Day; dollars: number }[];
+  /**
+   * The days of this month on which a pool lapses (frame pool index), ascending by day then pool:
+   * each arrival day of a yearly inflow of a baseline pool with `lapse: 'yearly'`, as the dataset
+   * gives it (unscaled, whatever is switched off), never the dataset date. Outside the frame id.
+   * Absent: none.
+   */
+  lapses?: { pool: number; day: Day }[];
 }
 
 /** The policy frames of one run, month by month. */

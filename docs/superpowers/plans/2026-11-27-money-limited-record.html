@@ -1,0 +1,598 @@
+<article>
+  <header>
+    <h1>Money-limited record plan</h1>
+    <p>The record half of the money-limited spec: the CTCAC awards workbook pinned and transcribed, the federal record and level from it, the lapsing federal pool in the data, and the funding lines of the record check.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Row F1's record half: <code>fundingRecord</code>, the federal level of 729 homes a year with its award rows and <code>lapse: 'yearly'</code> in <code>funding.json</code>, and <code>fundingCheckLines</code>.</dd>
+      <dt>Architecture</dt>
+      <dd>The fetch step pins the CTCAC "List of Projects" workbook; <code>scripts/ctcac-extract.ts</code> writes the San Francisco sheet as a committed CSV under a header naming the workbook's sha256 (the SB 79 exemptions' pattern, <code>pipeline/sources/sfbos.ts:56-68</code>), and the fetch step refuses a workbook whose San Francisco rows differ from it. The calibration step (the contracts unit's wiring) hands the CSV's text to <code>fundingRecord</code>, which computes the record; <code>funding.json</code>'s award rows and federal level are written from the same CSV and a test holds them equal. <code>fundingCheckLines</code> reads a current-law <code>WorldRun</code>'s project and line columns.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, zod (the funding schema), <code>fflate</code> (already a devDependency, <code>package.json:97</code>, used by <code>pipeline/lib/gtfs.ts:4</code>) for the workbook, Vitest projects <code>pipeline</code> and <code>server</code>, <code>tsx</code> scripts.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-27-money-limited-design.html</code> (§sec-if-f1, §sec-design-p3, §sec-design-checks, §sec-design-monotone, §sec-files, §sec-tests), with the contracts spec <code>docs/superpowers/specs/2026-11-27-contracts-design.html</code> (§sec-if-f1, §tbl-stubs, §sec-design-hooks, §sec-design-more-seams, §sec-design-wiring, §sec-design-checks-seam). Build graph row <code>money-limited-record</code>.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Requires the contracts unit merged</strong> At plan time neither <code>pipeline/lib/fzp-cal/ctcac.ts</code> nor <code>scripts/lib/funding-checks.ts</code> exists on <code>sim-realism-contracts</code> or on this branch, and <code>FundingRecord</code>, <code>FundingCheck</code>, <code>Pool.lapse</code>, <code>WAIT_EXPIRY_MONTHS</code>, the <code>fundingReportExtra</code> hook and the CSV field of <code>CalInput</code> are not in the code. Merge <code>superconductor/sim-realism</code> after the contracts unit lands before Task 2. Task 1 needs none of them. This plan consumes the shapes by the contract signatures and never defines them.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>The spec's, verbatim:</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only closing uploads it, and no other unit uploads a dataset.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+    <p>And for this unit:</p>
+    <ul>
+      <li>Commits carry no <code>Co-Authored-By</code> trailer and no generated-with footer.</li>
+      <li>Commands are limited to <code>npm run</code>, <code>npm test</code>, <code>npx vitest</code>, <code>npx tsx</code>, <code>npx prettier</code>, <code>npx eslint</code>, <code>npx svelte-check</code>. No <code>curl</code>, no <code>git push</code>. Network fetches go through <code>npm run pipeline -- fetch</code>; reading a web page for a citation uses the agent's web-fetch tool.</li>
+      <li>Files this unit writes, and no others: <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, the workbook's entry in <code>pipeline/sources.lock.json</code> (written by the fetch), its registration in <code>pipeline/steps/fetch.ts</code>; <code>pipeline/lib/fzp-cal/ctcac.ts</code>; <code>pipeline/enrichment/funding.json</code> (the federal level and method, the award rows, the federal pool's lapse; never a <code>bound</code>, never reformatted); <code>pipeline/enrichment/funding-schema.ts</code>; <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>; <code>pipeline/lib/fzp-cal/funding.ts</code>; <code>scripts/lib/funding-checks.ts</code> and <code>funding-checks.spec.ts</code>; new pipeline test files; generated <code>e2e/fixtures/data/fixture-0/</code> and <code>pipeline/test/fixtures/mini/golden/</code> (Task 5 only). The one call of <code>ctcacLockProblem</code> in <code>pipeline/steps/calibration.ts</code> (<a href="#q-build">above</a>); the expectations that pin the federal level, the award rows or the best-year rule in <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code> (<a href="#q-tests">above</a>), and no other expectation in them.</li>
+      <li>The record's figures are the spec's: 46 awards, 5,835 low-income homes, 729 a year (5,835 / 8 = 729.375, half up), the range of three-year means [1,420/3, 836] = [473.33, 836]; by year 2018 820, 2019 677, 2020 976, 2021 283, 2022 571, 2023 566, 2024 1,261, 2025 681 (checked against the workbook copy with sha256 <code>fe1999ab0a96d6c9962aaf0f491f31a4ebb0c9bb8d659866a93f80879c8ab1ae</code>). The federal level is 729 × $443,108 = <strong>$323,025,732</strong> a year. The 2023 waiting record is 3,883 homes in 26 developments on 2023-09-30 (checked on the locked MOHCD rows: <code>project_status</code> 'Pre-Construction', <code>project_type</code> 'New Construction', <code>general_housing_program</code> 'MOHCD 100% Affordable (New Development)').</li>
+      <li>Half up is <code>Math.floor(x + 0.5)</code>, as <code>pipeline/lib/fzp-cal/funding.ts:179</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li id="rf-1">A project name holding a comma or a double quote: the CSV quotes it (RFC 4180) and reads it back whole. Test in Task 1.</li>
+      <li id="rf-2">A dataset date on 31 December or 1 January: the window is the first three calendar years that start after the dataset date (2026-12-31 gives 2027 to 2029; 2027-01-01 gives 2028 to 2030). Test in Task 4.</li>
+      <li id="rf-3">A run that stops before the third December: <code>fundingCheckLines</code> throws naming the month it needs, so the record check exits 2 instead of reading zeros. Test in Task 4.</li>
+      <li id="rf-4">A workbook without a "San Francisco" sheet, or with a renamed column: the reader throws naming the sheet or column, never writes an empty transcription. Test in Task 1.</li>
+      <li id="rf-5">Shared strings stored as rich text (several <code>&lt;r&gt;&lt;t&gt;</code> runs in one <code>&lt;si&gt;</code>): the reader joins the runs. Test in Task 1.</li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>How the build fails, and the pins this unit edits</h2>
+    <p id="q-build">The spec (§sec-design-p3) makes a changed workbook fail the build three ways: the fetch step refuses a workbook whose San Francisco rows differ from the transcription, so the lock never names one (Task 1); a pipeline test fails when the transcription does not match the lock's entry (Task 1); and on a live build <code>pipeline/steps/calibration.ts</code> calls <code>ctcacLockProblem(lock, csvText)</code>, exported from <code>pipeline/lib/fzp-cal/ctcac.ts</code>, and fails with the sentence it returns (Task 2). That one call is the only edit this unit makes to <code>calibration.ts</code>.</p>
+    <p id="q-tests">The spec (§sec-files) has this unit set, in <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code>, the expectations that pin the federal level, the award rows or the best-year rule to the spec's values. No other expectation in them changes. At plan time they were <code>funding-schema.test.ts:96-111</code> (1,274 × 443,108; 19 rows; sums 1,274, 686, 1,384, 839), <code>:138</code> (fixture 13,293,240), <code>:290-294</code> (the best-year message); <code>funding.test.ts:137, 238-244, 259, 354, 508-518, 656</code>; <code>calibrate.test.ts:518</code> (re-locate them on the merged tree).</p>
+    <aside data-kind="note"><strong>Settled by reading</strong> The record check's call is not a gap: the contracts spec's §sec-design-checks-seam has the contracts unit make <code>scripts/record-check.ts</code> append <code>fundingCheckLines</code> of its current-law run before it computes its exit code. The monotone report (§sec-design-monotone) needs nothing in this unit's files: the drops become flags in <code>effect-audit</code>'s A1 (<code>money-drop</code>), and <code>scripts/money-monotone.ts</code> stays as it is. Docs under <code>docs/dev/</code> (the new source in <code>pipeline.md</code>, the record in <code>finance-data.md</code>) are <code>closing</code>'s (contracts §sec-out-of-scope).</aside>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files and what each holds</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/lib/xlsx.ts</code> (new)</th><td>One sheet of an .xlsx as records keyed by its header row, with <code>fflate.unzipSync</code></td><td>1</td></tr>
+        <tr><th scope="row"><code>pipeline/sources/ctcac.ts</code> (new)</th><td>The workbook's lock entry and fetch; the San Francisco awards; the transcription's format, header and comparison</td><td>1</td></tr>
+        <tr><th scope="row"><code>pipeline/steps/fetch.ts</code></th><td>Registers <code>ctcac-list-of-projects</code> beside <code>dgs-ccci</code></td><td>1</td></tr>
+        <tr><th scope="row"><code>scripts/ctcac-extract.ts</code> (new)</th><td>Writes the CSV from the locked workbook; prints <code>funding.json</code>'s award block</td><td>1, 3</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/ctcac-sf-awards.csv</code> (new, generated by the script, committed)</th><td>The transcription</td><td>1</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/ctcac.ts</code> (over the stub)</th><td>The federal figures, the waiting records, the fixture's record, the award rows, <code>fundingRecord</code></td><td>2</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/funding.json</code>, <code>funding-schema.ts</code>, the mini's <code>funding.json</code></th><td>The federal level against the mean, the award rows, <code>lapse</code></td><td>3</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding.ts</code></th><td>The federal pool's <code>lapse</code>, the award texts, <code>fundingReportExtra</code></td><td>3</td></tr>
+        <tr><th scope="row"><code>scripts/lib/funding-checks.ts</code> (over the stub) and its spec</th><td>The window, the awards of a run, <code>fundingCheckLines</code></td><td>4</td></tr>
+        <tr><th scope="row"><code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code></th><td>Regenerated</td><td>5</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The CTCAC workbook as a pinned source, and its transcription</h2>
+    <ul>
+      <li>Create: <code>pipeline/lib/xlsx.ts</code>, <code>pipeline/sources/ctcac.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code> (by the script), <code>pipeline/test/ctcac-source.test.ts</code></li>
+      <li>Modify: <code>pipeline/steps/fetch.ts:19</code> (import), <code>:28-42</code> (<code>FETCH_IDS</code>, after <code>DGS_CCCI_ID</code>), <code>:205-206</code> (dispatch beside <code>fetchDgsCcci</code>); <code>pipeline/sources.lock.json</code> (by the fetch)</li>
+    </ul>
+    <p>This task needs nothing from the contracts unit. The pattern is <code>pipeline/sources/dgs.ts:101-125</code> (fetch into the raw cache, return a <code>LockEntry</code>) and <code>pipeline/sources/sfbos.ts:56-68</code> (a transcription whose comment header names the original by sha256).</p>
+    <h3 id="t1-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>Http</code> (<code>pipeline/lib/http.ts:8</code>), <code>storeBytes</code> (<code>pipeline/lib/raw.ts:8</code>), <code>LockEntry</code>, <code>Lock</code>, <code>rawPath</code> (<code>pipeline/lib/lock.ts:14, 26, 77</code>), <code>BuildError</code>.</li>
+      <li>Produces (Tasks 2 to 4 rely on these names):</li>
+    </ul>
+    <pre><code data-lang="ts">// pipeline/lib/xlsx.ts
+export type XlsxCell = string | number | null;
+/** The sheet's rows after the first, keyed by the first row's text; throws `no sheet "<name>"`. */
+export function sheetRecords(xlsx: Uint8Array, sheet: string): Record&lt;string, XlsxCell&gt;[];
+
+// pipeline/sources/ctcac.ts
+export const CTCAC_PROJECTS_ID = 'ctcac-list-of-projects';
+export const CTCAC_PROJECTS_URL =
+  'https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx';
+export const CTCAC_PROJECTS_HOMEPAGE = 'https://www.treasurer.ca.gov/ctcac/projects.asp';
+export const CTCAC_PROJECTS_LABEL = 'CTCAC List of Projects (tax-credit awards)';
+export const CTCAC_PROJECTS_LICENSE = 'Public record (California Tax Credit Allocation Committee)';
+export const CTCAC_SHEET = 'San Francisco';
+/** pipeline/enrichment/ctcac-sf-awards.csv */
+export const CTCAC_AWARDS_CSV: string;
+
+export interface CtcacAward {
+  application: string; // 'CA-2018-602'
+  year: number; // from the application number's middle part
+  credit: '4%' | '9%'; // 0.04 and '4% ARRA' read as '4%'; 0.09 and '9% ARRA' as '9%'
+  construction: string; // 'Construction Type' as written; '' when blank
+  stage: string; // 'Application Stage' as written
+  project: string; // 'Project Name'
+  totalUnits: number;
+  lowIncomeUnits: number;
+}
+export interface CtcacHeader { sha256: string; url: string; retrieved: string }
+
+/** Every row of the San Francisco sheet with an application number, in workbook order. */
+export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAward[];
+/** `# original sha256=&lt;hex&gt; &lt;url&gt; retrieved=&lt;YYYY-MM-DD&gt;`, then the column line, then rows. */
+export function ctcacCsv(awards: readonly CtcacAward[], header: CtcacHeader): string;
+export function parseCtcacCsv(text: string): CtcacAward[];
+export function readCtcacHeader(text: string): CtcacHeader | null;
+/** The first differing row as a sentence, or null when the rows are equal (header ignored). */
+export function transcriptionDiff(awards: readonly CtcacAward[], csvText: string): string | null;
+/** A sentence when the CSV header's sha256 is not the lock entry's, or the lock has none. */
+export function ctcacLockProblem(lock: Lock, csvText: string): string | null;
+export function fetchCtcacProjects(
+  rawDir: string,
+  http: Http,
+  now?: Date,
+  csvPath?: string
+): Promise&lt;LockEntry&gt;;</code></pre>
+    <aside data-kind="decision"><strong>Builder's call: CSV columns</strong> <code>application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits</code>, every San Francisco row (277 in the workbook read at plan time), so a change anywhere in the sheet shows in the diff. A field holding a comma, a double quote or a newline is quoted with doubled inner quotes. Reason: the award rows need the project name, and the whole sheet is what the spec calls the transcription.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the comparison sits in <code>fetchCtcacProjects</code></strong> When <code>csvPath</code> exists and <code>transcriptionDiff</code> returns a sentence, the fetch throws <code>BuildError</code>: "ctcac-sf-awards.csv was transcribed from another workbook: &lt;sentence&gt; (run npx tsx scripts/ctcac-extract.ts)", and no lock entry is written. With no CSV yet it stores the workbook and returns its entry. Reason: the fetch is the first of the three ways a changed workbook fails the build (<a href="#q-build">above</a>); the calibration step adds the third.</aside>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/ctcac-source.test.ts</code>. A helper <code>makeXlsx(sheets: Record&lt;string, XlsxCell[][]&gt;, opts?: { richText?: boolean })</code> in the test file builds a workbook with <code>fflate.zipSync</code> (<code>xl/workbook.xml</code>, <code>xl/_rels/workbook.xml.rels</code>, <code>xl/sharedStrings.xml</code>, one <code>xl/worksheets/sheetN.xml</code> per sheet).
+        <pre><code data-lang="ts">const HEAD = ['Application Number', 'Type of Tax Credit Funding', 'Construction Type',
+  'Application Stage', 'Project Name', 'Total Units', 'Low Income Units'];
+const SF = [HEAD,
+  ['CA-2018-602', 0.04, 'New Construction', 'Placed in Service', 'Casa, "A"', 120, 118],
+  ['CA-2019-057', '9% ARRA', null, 'Preliminary Reservation', 'Second', 60, 59]];
+
+it('reads a named sheet by its header, shared and inline strings and numbers', () =&gt; {
+  const r = sheetRecords(makeXlsx({ Alameda: [HEAD], 'San Francisco': SF }), 'San Francisco');
+  expect(r).toHaveLength(2);
+  expect(r[0]['Type of Tax Credit Funding']).toBe(0.04);
+  expect(r[1]['Construction Type']).toBeNull();
+});
+it('joins the runs of a rich-text shared string', () =&gt; {
+  const r = sheetRecords(makeXlsx({ 'San Francisco': SF }, { richText: true }), 'San Francisco');
+  expect(r[0]['Project Name']).toBe('Casa, "A"');
+});
+it('refuses a workbook without the sheet', () =&gt; {
+  expect(() =&gt; sheetRecords(makeXlsx({ Alameda: [HEAD] }), 'San Francisco')).toThrow(
+    'no sheet "San Francisco"'
+  );
+});
+it('ctcacAwardsOf names a missing column', () =&gt; {
+  const bad = [HEAD.map((h) =&gt; (h === 'Low Income Units' ? 'LI Units' : h)), ...SF.slice(1)];
+  expect(() =&gt; ctcacAwardsOf(makeXlsx({ 'San Francisco': bad }))).toThrow(/Low Income Units/);
+});
+it('maps credits and years, and round-trips the CSV with a quoted name', () =&gt; {
+  const a = ctcacAwardsOf(makeXlsx({ 'San Francisco': SF }));
+  expect(a.map((x) =&gt; [x.year, x.credit, x.construction])).toEqual([
+    [2018, '4%', 'New Construction'], [2019, '9%', '']
+  ]);
+  const h = { sha256: 'a'.repeat(64), url: CTCAC_PROJECTS_URL, retrieved: '2026-11-27' };
+  const text = ctcacCsv(a, h);
+  expect(parseCtcacCsv(text)).toEqual(a);
+  expect(readCtcacHeader(text)).toEqual(h);
+  expect(transcriptionDiff(a, text)).toBeNull();
+  expect(transcriptionDiff([{ ...a[0], lowIncomeUnits: 117 }, a[1]], text)).toMatch(/CA-2018-602/);
+});
+it('fetch refuses a workbook whose San Francisco rows differ from the transcription', async () =&gt; {
+  // csv written from SF; http serves SF with one changed Low Income Units
+  await expect(fetchCtcacProjects(raw, http, now, csv)).rejects.toThrow(
+    /transcribed from another workbook.*ctcac-extract/
+  );
+});
+it('fetch locks one file when the rows agree', async () =&gt; {
+  const e = await fetchCtcacProjects(raw, http, now, csv);
+  expect(e).toMatchObject({ id: CTCAC_PROJECTS_ID, rowCount: 2, homepage: CTCAC_PROJECTS_HOMEPAGE });
+  expect(e.files).toHaveLength(1);
+});
+it('the committed transcription names the locked workbook', () =&gt; {
+  const lock = readLock(LOCK_PATH);
+  expect(ctcacLockProblem(lock, readFileSync(CTCAC_AWARDS_CSV, 'utf8'))).toBeNull();
+});
+it('ctcacLockProblem names a lock without the entry', () =&gt; {
+  expect(ctcacLockProblem({ sources: [] }, text)).toMatch(/ctcac-list-of-projects/);
+});
+it('FETCH_IDS has the source', () =&gt; expect(FETCH_IDS).toContain(CTCAC_PROJECTS_ID));</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail (module not found).
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/ctcac-source.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>sheetRecords</code> in <code>pipeline/lib/xlsx.ts</code>: <code>unzipSync</code> with a filter keeping only <code>xl/workbook.xml</code>, <code>xl/_rels/workbook.xml.rels</code>, <code>xl/sharedStrings.xml</code> and the named sheet's part (the real workbook's "California Mapped Projects" sheet is 13 MB unzipped, so read the workbook and rels first, then unzip again for the one sheet). Resolve the sheet through its <code>r:id</code>; a shared string is all of its <code>&lt;t&gt;</code> texts joined; a cell of type <code>s</code> is a shared string, <code>inlineStr</code> its <code>&lt;is&gt;</code> text, <code>str</code> its <code>&lt;v&gt;</code> text, anything else a number when <code>&lt;v&gt;</code> parses as one, else null; column letters give the index, so a skipped cell is null. Unescape the five XML entities. No new dependency.</li>
+      <li id="t1-s4"><input type="checkbox"> Implement <code>pipeline/sources/ctcac.ts</code> by the interfaces above, register it in <code>pipeline/steps/fetch.ts</code> (it joins <code>DEFAULT_FETCH_IDS</code> as <code>dgs-ccci</code> does), and <code>scripts/ctcac-extract.ts</code>: with no arguments it reads the lock's <code>ctcac-list-of-projects</code> entry, the raw file at <code>rawPath(sharedCache().raw, entry.files[0])</code>, and writes <code>CTCAC_AWARDS_CSV</code> with the header <code>{ sha256: entry.files[0].sha256, url: CTCAC_PROJECTS_URL, retrieved: entry.retrievedAt.slice(0, 10) }</code>; <code>--workbook &lt;path&gt; --out &lt;path&gt;</code> override both. The lock entry's <code>rowCount</code> is the number of San Francisco awards and <code>upstreamVersion</code> the file's sha256's first 12 characters.</li>
+      <li id="t1-s5"><input type="checkbox"> Run the unit tests (all but the committed-transcription test pass).
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/ctcac-source.test.ts</code></pre>
+      </li>
+      <li id="t1-s6"><input type="checkbox"> Fetch and transcribe.
+        <pre><code data-lang="sh">npm run pipeline -- fetch --only ctcac-list-of-projects
+npx tsx scripts/ctcac-extract.ts
+npm run pipeline -- fetch --only ctcac-list-of-projects</code></pre>
+        Expected: the first fetch writes the lock entry (sha256 <code>fe1999ab…ab1ae</code> if CTCAC has not republished); the extract writes 277 rows; the second fetch agrees with the transcription and rewrites the entry unchanged but for <code>retrievedAt</code>. If the sha256 differs, go on only if Task 2's federal figures still come out at 46, 5,835 and 729; if they do not, stop and report the new figures: the spec's numbers are binding and changing them needs a ruling.</li>
+      <li id="t1-s7"><input type="checkbox"> Run the whole file, the fetch tests and lint; every test passes.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/ctcac-source.test.ts pipeline/test/fetch.test.ts
+npx eslint pipeline/lib/xlsx.ts pipeline/sources/ctcac.ts pipeline/steps/fetch.ts scripts/ctcac-extract.ts
+npx prettier --check pipeline/lib/xlsx.ts pipeline/sources/ctcac.ts scripts/ctcac-extract.ts pipeline/sources.lock.json</code></pre>
+      </li>
+      <li id="t1-s8"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/xlsx.ts pipeline/sources/ctcac.ts pipeline/steps/fetch.ts pipeline/sources.lock.json scripts/ctcac-extract.ts pipeline/enrichment/ctcac-sf-awards.csv pipeline/test/ctcac-source.test.ts
+git commit -m "feat(pipeline): pin the CTCAC award workbook and transcribe its San Francisco sheet"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The federal record (<code>fundingRecord</code>)</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/ctcac.ts</code> (the contracts unit's stub, which returns undefined)</li>
+      <li>Modify: <code>pipeline/steps/calibration.ts</code> (one call only: <code>ctcacLockProblem</code> on a live build, <a href="#q-build">above</a>)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/ctcac.test.ts</code> (new); <code>pipeline/test/calibration-ctcac.test.ts</code> (new)</li>
+    </ul>
+    <h3 id="t2-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>CtcacAward</code>, <code>parseCtcacCsv</code>, <code>readCtcacHeader</code>, <code>CTCAC_AWARDS_CSV</code>, <code>CTCAC_PROJECTS_URL</code>; from the contracts unit <code>FundingRecord</code> (<code>src/lib/timelapse/types.ts</code>), <code>CalInput</code> (<code>pipeline/lib/fzp-cal/calibrate.ts:90</code>) with the transcription's text, and the stub's signature <code>fundingRecord(input: CalInput): FundingRecord | undefined</code>; <code>CalInput.mohcd</code> and <code>CalInput.datasetVersion</code> (<code>calibrate.ts:103, 109</code>); <code>MOHCD_PROGRAM</code> (<code>funding.ts:62</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// pipeline/lib/fzp-cal/ctcac.ts
+export const RECORD_YEARS: [number, number]; // [2018, 2025]
+export const FIXTURE_LABEL = 'Fixture (tier 4): ';
+export interface FederalFigures {
+  awards: number;
+  homes: number;
+  byYear: Record&lt;number, number&gt;;
+  homesPerYear: number; // half up
+  threeYearRange: [number, number]; // least and greatest mean of three consecutive years, unrounded
+}
+/** New construction only ('Construction Type' 'New Construction'), low-income units. */
+export function federalFigures(awards: readonly CtcacAward[], years: [number, number]): FederalFigures;
+/** The MOHCD pipeline's 100% affordable new developments in pre-construction, on 2023-09-30. */
+export function waitingSnapshot(mohcd: RawRow[]): { homes: number; projects: number; asOf: string };
+/** The December 2025 count as read and cited in step 4, or null when it could not be read. */
+export const WAITING_REPORT: { homes: number; projects: number; asOf: string; provenance: Provenance } | null;
+export const FIXTURE_RECORD: FundingRecord;
+/** funding.json's `awards` block: RECORD_YEARS, and the new-construction rows in them. */
+export function awardRowsOf(awards: readonly CtcacAward[], header: CtcacHeader): FundingFile['awards'];
+export function fundingRecord(input: CalInput): FundingRecord | undefined;
+/** Task 1's function, exported from here as the spec names it. */
+export { ctcacLockProblem } from '../../sources/ctcac';</code></pre>
+    <aside data-kind="note"><strong>The CSV field of <code>CalInput</code></strong> The contracts spec says the calibration step "passes its text in <code>CalInput</code>" without naming the field. Use the name the merged contracts code gives it; this plan writes it <code>input.ctcacAwards</code>.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the fixture's record</strong> <code>fundingRecord</code> returns <code>FIXTURE_RECORD</code> whenever <code>input.datasetVersion</code> matches <code>/^fixture-\d+$/</code> (the convention of <code>pipeline/steps/build.ts:81</code>), whatever text it is handed: <code>{ federalHomesPerYear: 25, federalHomesThreeYearRange: [20, 30], waitingHomes: [{ homes: 40, projects: 2, asOf: '2023-09-30' }] }</code>, every provenance tier 4 with a label starting <code>FIXTURE_LABEL</code> and "invented". Reason: <code>fundingRecord</code> has no <code>CalProfile</code>, and 25 is the mini funding file's own mean (20 and 30 homes in 2024 and 2025).</aside>
+    <aside data-kind="decision"><strong>Builder's call: provenance order</strong> <code>provenance[0]</code> is the federal record (tier 0; source the workbook with its URL; <code>n</code> 46; window 2018-01-01 to 2025-12-31; method naming the sheet, the filter, the sum and the half-up rule); then one per <code>waitingHomes</code> entry in order (the 2023 snapshot tier 0 from <code>datasf('mohcdPipeline')</code>, the December 2025 count tier 1 with its page). Award rows' <code>credit</code>, <code>application</code> and <code>project</code> come from the CSV, <code>newConstruction</code> is true, <code>homes</code> is <code>lowIncomeUnits</code>, and <code>cite</code> is <code>{ label: 'CTCAC List of Projects, San Francisco sheet', url: CTCAC_PROJECTS_URL, page: application, retrieved: header.retrieved }</code>.</aside>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/fzp-cal/ctcac.test.ts</code>.
+        <pre><code data-lang="ts">const text = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
+const awards = parseCtcacCsv(text);
+
+it('the transcription gives the spec\'s federal record', () =&gt; {
+  const f = federalFigures(awards, RECORD_YEARS);
+  expect(f.awards).toBe(46);
+  expect(f.homes).toBe(5835);
+  expect(f.homesPerYear).toBe(729);
+  expect(f.byYear).toEqual({ 2018: 820, 2019: 677, 2020: 976, 2021: 283, 2022: 571,
+    2023: 566, 2024: 1261, 2025: 681 });
+  expect(f.threeYearRange[0]).toBeCloseTo(1420 / 3, 9);
+  expect(f.threeYearRange[1]).toBe(836);
+});
+it('fundingRecord on a live input carries the level, the range and the 2023 stock', () =&gt; {
+  const r = fundingRecord(liveInput({ ctcacAwards: text, mohcd: MOHCD_ROWS }))!;
+  expect(r.federalHomesPerYear).toBe(729);
+  expect(r.federalHomesThreeYearRange).toEqual(federalFigures(awards, RECORD_YEARS).threeYearRange);
+  expect(r.waitingHomes[0]).toEqual({ homes: 3883, projects: 26, asOf: '2023-09-30' });
+  expect(r.waitingHomes).toHaveLength(WAITING_REPORT === null ? 1 : 2);
+  expect(r.provenance).toHaveLength(r.waitingHomes.length + 1);
+  expect(r.provenance[0]).toMatchObject({ tier: 0, n: 46, window: ['2018-01-01', '2025-12-31'] });
+});
+it('fundingRecord without the transcription is undefined', () =&gt; {
+  expect(fundingRecord(liveInput({ ctcacAwards: undefined, mohcd: MOHCD_ROWS }))).toBeUndefined();
+});
+it('a fixture build gets the fixture\'s record, labelled', () =&gt; {
+  const r = fundingRecord(liveInput({ datasetVersion: 'fixture-0', ctcacAwards: text }))!;
+  expect(r).toEqual(FIXTURE_RECORD);
+  for (const p of r.provenance) {
+    expect(p.tier).toBe(4);
+    expect(p.label.startsWith(FIXTURE_LABEL)).toBe(true);
+  }
+});
+it('award rows: 2018 to 2025 and the 46 new-construction awards', () =&gt; {
+  const block = awardRowsOf(awards, readCtcacHeader(text)!);
+  expect(block.years).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]);
+  expect(block.rows).toHaveLength(46);
+  expect(block.rows.reduce((a, r) =&gt; a + r.homes, 0)).toBe(5835);
+  expect(block.rows.every((r) =&gt; r.newConstruction)).toBe(true);
+});</code></pre>
+        <code>MOHCD_ROWS</code> is the locked MOHCD file read through <code>readRows</code> when the raw cache has it (the record count test uses the real 3,883 / 26); <code>liveInput</code> builds a <code>CalInput</code> with only the fields <code>fundingRecord</code> reads, cast. A second <code>waitingSnapshot</code> test on three hand-made rows (one pre-construction new development, one in construction, one rehabilitation) gives <code>{ homes: &lt;the first's units&gt;, projects: 1 }</code>, so the rule is pinned without the cache.</li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/ctcac.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement the functions above. <code>federalFigures</code> fills every year of the span (a year with no award is 0) before taking the three-year means. <code>waitingSnapshot</code> reads <code>project_status</code>, <code>project_type</code>, <code>general_housing_program</code> and <code>total_project_units</code> from the raw rows (the select at <code>pipeline/sources/datasf.ts:218</code>) and throws <code>CalibrationError</code> when no row qualifies.</li>
+      <li id="t2-s4"><input type="checkbox"> Read the December 2025 count at its source. Open <code>https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf</code> (the Planning Department's affordable-sites report found at plan time; a search also shows an October 2025 version, <code>ahlc-AHSAS-report-sfplanning-102825.pdf</code>) with the web-fetch tool and find the sentence giving 12,600 affordable homes in 59 projects waiting for funds. If it is there, set <code>WAITING_REPORT</code> to <code>{ homes: 12600, projects: 59, asOf: &lt;the document's own date, YYYY-MM-DD&gt;, provenance: { tier: 1, label, sources: [{ label: '&lt;title&gt;, p. &lt;page&gt;', url }], method: &lt;the quoted sentence&gt; } }</code>; if the document is dated other than December 2025, use its date and say so in the commit body. If neither document can be read or neither holds the figure, set <code>WAITING_REPORT = null</code>. Never type the figure in without the page.</li>
+      <li id="t2-s4a"><input type="checkbox"> Fail a live build on a changed workbook. In <code>writeCalibration</code> (<code>pipeline/steps/calibration.ts</code>, which already holds <code>o.lock</code> and knows a fixture build, see its V28 line), on a live build only, call <code>ctcacLockProblem(o.lock, csvText)</code> with the transcription's text it already reads for <code>CalInput</code>, and throw <code>BuildError</code> with the returned sentence when it is not null. No other edit to that file. Test first in <code>pipeline/test/calibration-ctcac.test.ts</code>: a live build whose lock entry's sha256 differs from the CSV header's rejects with that sentence; a fixture build with the same mismatch does not throw on it. Run it red, implement, run it green.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/calibration-ctcac.test.ts</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Run the tests and see them pass; lint.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/ctcac.test.ts
+npx vitest run --project pipeline pipeline/test/calibration-ctcac.test.ts
+npx eslint pipeline/lib/fzp-cal/ctcac.ts pipeline/test/fzp-cal/ctcac.test.ts pipeline/steps/calibration.ts pipeline/test/calibration-ctcac.test.ts</code></pre>
+      </li>
+      <li id="t2-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/ctcac.ts pipeline/test/fzp-cal/ctcac.test.ts pipeline/steps/calibration.ts pipeline/test/calibration-ctcac.test.ts
+git commit -m "feat(pipeline): the federal award record and the waiting stock in the calibration"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The federal level, the award rows and the lapsing federal pool in the data</h2>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/funding.json</code> (the <code>federal</code> object's <code>dollarsPerYear</code>, <code>method</code> and a new <code>lapse</code> line, lines 249-272; the <code>awards</code> block, lines 273-543); <code>pipeline/test/fixtures/mini/enrichment/funding.json</code> (<code>federal.dollarsPerYear</code>, <code>method</code>, <code>lapse</code>, lines 244-267; those fields only, never reformatted: the <code>funding-dates</code> unit adds a twin of <code>city-housing-trust-fund-2026</code> to this file on top of these edits); <code>pipeline/enrichment/funding-schema.ts:49-59, 238-246, 294-314</code>; <code>pipeline/lib/fzp-cal/funding.ts:317-336, 340-363, 395-404, 476-488, 521-534</code> and the <code>fundingReportExtra</code> hook; <code>scripts/ctcac-extract.ts</code> (<code>--awards</code>)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/ctcac-funding.test.ts</code> (new); the pins listed <a href="#q-tests">above</a></li>
+    </ul>
+    <h3 id="t3-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 2's <code>awardRowsOf</code>, <code>federalFigures</code>, <code>RECORD_YEARS</code>, <code>FIXTURE_LABEL</code>, <code>WAITING_REPORT</code>; Task 1's <code>parseCtcacCsv</code>, <code>readCtcacHeader</code>; the contracts unit's <code>Pool.lapse?: 'yearly'</code> and hook signature <code>fundingReportExtra(out: CalOutput): string[]</code>.</li>
+      <li>Produces: <code>FederalSource.lapse?: 'yearly'</code> in the schema; the baseline federal pool with <code>lapse: 'yearly'</code> in <code>calibration.baselineFunding.pools</code> (live and fixture); <code>fundingReportExtra</code> lines.</li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call: <code>lapse</code> sits in <code>funding.json</code> and <code>funding.ts</code> copies it</strong> The schema gains an optional <code>lapse: z.literal('yearly')</code> on <code>federal</code> only (<code>state</code> and the City sources stay strict, so a lapse there fails the parse); <code>funding.ts</code>'s <code>spec()</code> puts <code>lapse</code> on the pool when the source has it, and no key otherwise. Reason: the spec names both files for the federal pool's lapse, and a funding file without the key keeps today's pools.</aside>
+    <aside data-kind="decision"><strong>Builder's call: copy</strong> The federal provenance label becomes <code>`${label}: ${millions(dollarsPerYear)} a year, lapsing yearly (${end})`</code>. In the check's provenance, "bond and tax-credit award rows" becomes "CTCAC new-construction award rows" and "Award homes are total units (managers' homes included)." becomes "Award homes are low-income units." In <code>funding.json</code> the federal method's ceiling sentence becomes: "The yearly level is the mean of San Francisco's new-construction tax-credit awards of 2018 to 2025 in the CTCAC List of Projects: 46 awards, 5,835 low-income homes, 729 a year, times $443,108, $323,025,732 (the awards tier 0; all federal money taken as credits, tier 2). Money unspent at a yearly arrival lapses." The rest of the method stays, including "'includes the Low-Income Housing Tax Credit' (p. 6)". The mini's method becomes "The fixture level is the mean of 25 homes a year over 2024 and 2025 times $443,108; invented (tier 4)."</aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests in <code>pipeline/test/fzp-cal/ctcac-funding.test.ts</code>.
+        <pre><code data-lang="ts">it('funding.json\'s award rows are the transcription\'s', () =&gt; {
+  const text = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
+  expect(load(LIVE).awards).toEqual(awardRowsOf(parseCtcacCsv(text), readCtcacHeader(text)!));
+});
+it('the live federal level is the mean: 729 homes times 443,108', () =&gt; {
+  const f = load(LIVE);
+  expect(f.federal.dollarsPerYear).toBe(323_025_732);
+  expect(f.federal.lapse).toBe('yearly');
+});
+it('the fixture federal level is its mean: 25 homes times 443,108', () =&gt; {
+  const f = load(FIXTURE);
+  expect(f.federal.dollarsPerYear).toBe(11_077_700);
+  expect(f.federal.lapse).toBe('yearly');
+});
+it('the schema checks the level against the mean, not the best year', () =&gt; {
+  const f = raw(LIVE);
+  f.federal.dollarsPerYear = 1261 * 443_108; // the best year
+  expect(() =&gt; parseFundingFile(f, 'funding.json')).toThrow(
+    '$.federal.dollarsPerYear: federal.dollarsPerYear must be the mean new-construction homes ' +
+      'awarded a year, rounded half up, times perHome.federal'
+  );
+});
+it('a lapse on the state source is refused', () =&gt; {
+  const f = raw(LIVE);
+  f.state.lapse = 'yearly';
+  expect(() =&gt; parseFundingFile(f, 'funding.json')).toThrow(/\$\.state/);
+});
+it('the baseline federal pool lapses yearly, and only it', () =&gt; {
+  const bf = baselineFunding(load(LIVE), PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
+  expect(bf.pools.filter((p) =&gt; p.lapse === 'yearly').map((p) =&gt; p.id)).toEqual([
+    'federal-tax-credits'
+  ]);
+});
+it('a funding file without lapse gives pools with no lapse key', () =&gt; {
+  const f = load(LIVE);
+  delete f.federal.lapse;
+  const bf = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
+  for (const p of bf.pools) expect('lapse' in p).toBe(false);
+});
+it('fundingReportExtra prints the record, both waiting stocks or the left-out line, and the lapse', () =&gt; {
+  const lines = fundingReportExtra(outWith(recordOf2023Only)).join('\n');
+  expect(lines).toContain('46 awards, 5,835 low-income homes, 729 a year');
+  expect(lines).toContain('3,883 homes in 26 developments on 2023-09-30');
+  expect(lines).toMatch(/December 2025 count: left out/);
+  expect(lines).toContain('lapses');
+  expect(fundingReportExtra(outWith(undefined))).toEqual([
+    'Funding record: absent (no transcription).'
+  ]);
+});</code></pre>
+        <code>load</code>, <code>raw</code>, <code>PER_BAND</code> and <code>AS_OF</code> as in <code>pipeline/test/fzp-cal/funding.test.ts:31-40, 102</code>; <code>outWith(record)</code> builds a <code>CalOutput</code> whose <code>calibration.baselineFunding.check.record</code> is <code>record</code>.</li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/ctcac-funding.test.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Add <code>--awards</code> to <code>scripts/ctcac-extract.ts</code>: it prints <code>JSON.stringify(awardRowsOf(parseCtcacCsv(csv), header), null, 2)</code>. Splice its output into <code>funding.json</code> as the value of <code>"awards"</code> (replace lines 273-543 only), set the federal <code>dollarsPerYear</code> to <code>323025732</code>, replace the method's ceiling sentence, and add <code>"lapse": "yearly",</code> after <code>"dollarsPerYear"</code>; leave every <code>bound</code> and every other line untouched. In the mini file set <code>dollarsPerYear</code> to <code>11077700</code>, its method, and the same <code>lapse</code> line.
+        <pre><code data-lang="sh">npx tsx scripts/ctcac-extract.ts --awards
+npx prettier --check pipeline/enrichment/funding.json pipeline/test/fixtures/mini/enrichment/funding.json
+git diff --stat pipeline/enrichment/funding.json</code></pre>
+        Expected: prettier passes without a write, and the diff touches only the <code>federal</code> lines named and the <code>awards</code> block.</li>
+      <li id="t3-s4"><input type="checkbox"> In <code>funding-schema.ts</code> add <code>lapse?: 'yearly'</code> to <code>FederalSource</code> and the zod <code>federal</code> object, and replace the best-year rule (<code>:294-314</code>) with: <code>federal.dollarsPerYear === Math.floor(newConstructionHomes / awards.years.length + 0.5) * perHome.federal</code>, message as in the test. Update the header comment's "yearly ceiling" wording.</li>
+      <li id="t3-s5"><input type="checkbox"> In <code>funding.ts</code>: <code>spec()</code> (<code>:317-336</code>) takes the source's <code>lapse</code> and sets it on the pool only when present; the federal <code>spec(...)</code> call (<code>:359-363</code>) passes <code>file.federal</code>'s; the copy changes of the decision above; and <code>fundingReportExtra(out)</code> over the contracts stub, reading <code>out.calibration.baselineFunding?.check.record</code> and the record's provenance (<code>n</code>, <code>method</code>) for the line texts. The award sentence (<code>:400-404</code>) and <code>observedHomesPerYear</code> (<code>:395</code>) need no code change: they now read the CTCAC rows.</li>
+      <li id="t3-s6"><input type="checkbox"> Update the pins named <a href="#q-tests">above</a> to the new values, each from a run, never by guess: the live federal level 323,025,732; 46 award rows; observed 729; the federal implied homes and the least implied (both now about 729: read them from the failing output and confirm against 323,025,732 ÷ (share × 861,525)); the federal label text; the fixture's 11,077,700; and the schema message. No other expectation changes.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/ctcac-funding.test.ts pipeline/test/fzp-cal/funding.test.ts pipeline/test/enrichment/funding-schema.test.ts pipeline/test/fzp-cal/calibrate.test.ts pipeline/test/fzp-cal/ctcac.test.ts</code></pre>
+        Expected: all pass.</li>
+      <li id="t3-s7"><input type="checkbox"> Lint, then commit.
+        <pre><code data-lang="sh">npx eslint pipeline/lib/fzp-cal/funding.ts pipeline/enrichment/funding-schema.ts scripts/ctcac-extract.ts pipeline/test/fzp-cal pipeline/test/enrichment
+git add pipeline/enrichment/funding.json pipeline/enrichment/funding-schema.ts pipeline/test/fixtures/mini/enrichment/funding.json pipeline/lib/fzp-cal/funding.ts scripts/ctcac-extract.ts pipeline/test/fzp-cal/ctcac-funding.test.ts pipeline/test/fzp-cal/funding.test.ts pipeline/test/enrichment/funding-schema.test.ts pipeline/test/fzp-cal/calibrate.test.ts
+git commit -m "feat(pipeline): the federal level is the 2018-2025 mean of the CTCAC awards and lapses yearly"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The funding lines of the record check (<code>fundingCheckLines</code>)</h2>
+    <ul>
+      <li>Modify: <code>scripts/lib/funding-checks.ts</code> (the contracts unit's stub, which returns no line)</li>
+      <li>Test: <code>scripts/lib/funding-checks.spec.ts</code></li>
+    </ul>
+    <h3 id="t4-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>WorldRun</code> and <code>CheckLine</code> (<code>scripts/record-check.ts:100-106, 489-501</code>; <code>import type</code> only, since <code>record-check.ts</code> imports this file); <code>Calibration.asOf</code> and <code>baselineFunding</code> (<code>src/lib/timelapse/types.ts:76, 96-105</code>) with the contracts unit's <code>check.record?: FundingRecord</code>; <code>WAIT_EXPIRY_MONTHS</code> (<code>src/lib/sim/finance/instruments.ts</code>, contracts stub, value 24); the project columns <code>origin</code>, <code>kind</code>, <code>funded</code>, <code>applied</code>, <code>programmes</code>, <code>entered</code>, <code>endDay</code>, <code>units</code> (<code>src/lib/sim/world/types.ts:77-137</code>), <code>ORIGIN_SIM</code>, <code>NO_DAY</code> (<code>:17, 21</code>); <code>FundLine.waitHomes</code> (<code>src/lib/sim/world/funding/columns.ts:67-70</code>); <code>monthOfDay</code> (<code>src/lib/sim/world/months.ts:20</code>); <code>MONTH_DAYS</code>, <code>STAGE_ORDER</code>; Task 2's <code>FIXTURE_LABEL</code>.</li>
+      <li>Produces (the contract signature, for <code>closing</code> and the record check):</li>
+    </ul>
+    <pre><code data-lang="ts">// scripts/lib/funding-checks.ts
+export interface FundingWindow {
+  years: [number, number, number];
+  from: Day; // 1 January of the first year
+  to: Day; // 31 December of the third
+}
+/** The first three calendar years that start after asOf. */
+export function fundingWindow(asOf: Day): FundingWindow;
+export interface FundedAward {
+  row: number;
+  applied: Day;
+  awarded: Day; // the row's earliest entered stage day
+  homes: number;
+  programmes: string[];
+}
+/** Every simulated, funded, affordable row of the world. */
+export function fundedAwards(world: World): FundedAward[];
+export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
+    <table id="tbl-lines">
+      <caption>The lines, in order (the check strings are stable: the accepted-miss list is keyed by them)</caption>
+      <thead>
+        <tr><th scope="col">check</th><th scope="col">sim</th><th scope="col">target, tol, n</th><th scope="col">status</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>funding: federal-backed homes a year</code></th><td>Homes of awards in the window holding the baseline federal programme (the programme whose pool has kind <code>federal</code>), over 3</td><td>The range's midpoint, its half-width, n = the record's <code>provenance[0].n</code></td><td>pass inside the range (ends included), else miss</td></tr>
+        <tr><th scope="row"><code>funding: longest wait, months (at most)</code></th><td>The largest <code>(awarded − applied) / MONTH_DAYS</code> of awards in the window</td><td><code>WAIT_EXPIRY_MONTHS.value + 1</code> (25), null, null</td><td>pass at or below, else miss; report with sim null when no award</td></tr>
+        <tr><th scope="row"><code>funding: mean wait, months</code></th><td>The mean of the same</td><td>17 (tier 3), null, null</td><td>report</td></tr>
+        <tr><th scope="row"><code>funding: homes waiting, third December</code></th><td><code>waitHomes[monthOfDay(asOf, to)]</code> plus homes of awards on or before <code>to</code> not in construction and not ended by <code>to</code></td><td><code>waitingHomes[0].homes</code>, null, its projects</td><td>report; the check reads <code>… third December (outside half to double)</code> when sim is below half or above double</td></tr>
+        <tr><th scope="row"><code>funding: homes waiting, third December, against December 2025</code></th><td>The same</td><td><code>waitingHomes[1].homes</code>, null, its projects</td><td>report; only when the entry exists</td></tr>
+        <tr><th scope="row"><code>funding: awarded homes with &lt;pool id&gt;</code>, one per baseline pool in pool order</td><td>Share of awarded homes in the window whose programmes include that pool's</td><td>1.02 (tier 2) on the federal pool, else null; null; null</td><td>report</td></tr>
+        <tr><th scope="row"><code>funding: record absent</code></th><td>null</td><td>null, null, null</td><td>report; the only line when <code>check.record</code> is absent</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Builder's call: encoding a band in <code>CheckLine</code></strong> <code>CheckLine</code> (another unit's type) has a target and a symmetric tolerance; the federal range is written as its midpoint ± half-width so <code>formatLine</code> prints exactly the band. A one-sided limit has <code>tol</code> null and says "(at most)" in its name. Reason: the record check's printer and exit rule stay untouched.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the fixture</strong> A record whose <code>provenance[0].label</code> starts with <code>FIXTURE_LABEL</code> turns every line's status to <code>report</code> (the spec: "on it every funding line is a report line"). A run whose <code>world.month</code> is below <code>monthOfDay(asOf, to)</code> throws <code>Error('funding checks need model month &lt;m&gt;; the run reached &lt;n&gt;')</code>, which the record check turns into exit 2. The record values for 17 and 1.02 are constants in the file with their sources in a comment: 17 months after a failed first application (tier 3, the money-limited plan's literature reading); 5,835 credit-financed homes over 5,702 fully affordable completions of 2018 to 2025 (DataSF Housing Production, tier 2).</aside>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests in <code>scripts/lib/funding-checks.spec.ts</code>. A helper <code>runWith(awards: { applied: string; awarded: string; homes: number; programmes: string[]; construction?: string }[], waiting: number, months = 48)</code> builds a <code>WorldRun</code> with only the columns read (<code>as unknown as World</code>), <code>waitHomes</code> filled with <code>waiting</code>; <code>CAL</code> has <code>asOf</code> 2026-11-27, two pools (<code>federal-tax-credits</code> kind federal, <code>state</code> kind state) with programmes <code>baseline-federal-tax-credits</code> and <code>baseline-state</code>, and <code>check.record</code> = <code>{ federalHomesPerYear: 729, federalHomesThreeYearRange: [1420 / 3, 836], waitingHomes: [{ homes: 3883, projects: 26, asOf: '2023-09-30' }], provenance: [live] }</code>.
+        <pre><code data-lang="ts">const FED = ['baseline-federal-tax-credits', 'baseline-state'];
+const line = (ls: CheckLine[], c: string) =&gt; ls.find((l) =&gt; l.check === c)!;
+
+it('the window is the first three calendar years after the dataset date', () =&gt; {
+  expect(fundingWindow(day('2026-11-27'))).toEqual({
+    years: [2027, 2028, 2029], from: day('2027-01-01'), to: day('2029-12-31') });
+  expect(fundingWindow(day('2026-12-31')).years).toEqual([2027, 2028, 2029]);
+  expect(fundingWindow(day('2027-01-01')).years).toEqual([2028, 2029, 2030]);
+});
+it.each([
+  [1950, 'pass'], [1419, 'miss'], [1420, 'pass'], [2508, 'pass'], [2509, 'miss']
+])('federal-backed homes: %i homes over three years is %s', (homes, status) =&gt; {
+  const ls = fundingCheckLines(runWith([{ applied: '2027-03-01', awarded: '2028-02-01', homes,
+    programmes: FED }], 0), CAL);
+  expect(line(ls, 'funding: federal-backed homes a year')).toMatchObject({
+    status, sim: homes / 3, target: (1420 / 3 + 836) / 2, tol: (836 - 1420 / 3) / 2 });
+});
+it('federal-backed homes count only federal awards inside the window', () =&gt; {
+  const ls = fundingCheckLines(runWith([
+    { applied: '2026-12-01', awarded: '2026-12-20', homes: 900, programmes: FED },
+    { applied: '2027-03-01', awarded: '2027-06-01', homes: 900, programmes: ['baseline-state'] },
+    { applied: '2027-03-01', awarded: '2027-06-01', homes: 1800, programmes: FED }
+  ], 0), CAL);
+  expect(line(ls, 'funding: federal-backed homes a year').sim).toBe(600);
+});
+it('longest wait: 25 months passes, 26 misses; the mean is a report beside 17', () =&gt; {
+  const wait = (m: number) =&gt; runWith([{ applied: '2027-01-01',
+    awarded: iso(day('2027-01-01') + m * MONTH_DAYS), homes: 2000, programmes: FED }], 0);
+  expect(line(fundingCheckLines(wait(25), CAL), 'funding: longest wait, months (at most)'))
+    .toMatchObject({ status: 'pass', target: 25 });
+  expect(line(fundingCheckLines(wait(26), CAL), 'funding: longest wait, months (at most)').status)
+    .toBe('miss');
+  expect(line(fundingCheckLines(wait(26), CAL), 'funding: mean wait, months'))
+    .toMatchObject({ status: 'report', target: 17 });
+});
+it('homes waiting adds awarded homes not yet in construction at the third December', () =&gt; {
+  const ls = fundingCheckLines(runWith([
+    { applied: '2029-01-01', awarded: '2029-06-01', homes: 100, programmes: FED },
+    { applied: '2028-01-01', awarded: '2028-06-01', homes: 50, programmes: FED,
+      construction: '2029-03-01' }
+  ], 3783), CAL);
+  expect(line(ls, 'funding: homes waiting, third December')).toMatchObject({
+    status: 'report', sim: 3883, target: 3883, n: 26 });
+});
+it('homes waiting outside half to double says so in its check', () =&gt; {
+  const ls = fundingCheckLines(runWith([], 1000), CAL);
+  expect(ls.some((l) =&gt; l.check === 'funding: homes waiting, third December (outside half to double)'))
+    .toBe(true);
+});
+it('the December 2025 record gets its own line', () =&gt; {
+  const cal = withWaiting(CAL, { homes: 12600, projects: 59, asOf: '2025-12-01' });
+  expect(line(fundingCheckLines(runWith([], 3883), cal),
+    'funding: homes waiting, third December, against December 2025')).toMatchObject({
+    status: 'report', target: 12600, n: 59 });
+});
+it('pools in awards: a share per baseline pool, the federal one beside 1.02', () =&gt; {
+  const ls = fundingCheckLines(runWith([
+    { applied: '2027-03-01', awarded: '2027-06-01', homes: 300, programmes: FED },
+    { applied: '2027-03-01', awarded: '2027-06-01', homes: 100, programmes: ['baseline-state'] }
+  ], 0), CAL);
+  expect(line(ls, 'funding: awarded homes with federal-tax-credits')).toMatchObject({
+    status: 'report', sim: 0.75, target: 1.02 });
+  expect(line(ls, 'funding: awarded homes with state')).toMatchObject({ sim: 1, target: null });
+});
+it('no award: federal misses at 0, the waits report with no figure', () =&gt; {
+  const ls = fundingCheckLines(runWith([], 0), CAL);
+  expect(line(ls, 'funding: federal-backed homes a year')).toMatchObject({ status: 'miss', sim: 0 });
+  expect(line(ls, 'funding: longest wait, months (at most)')).toMatchObject({
+    status: 'report', sim: null });
+});
+it('on the fixture\'s record every line is a report', () =&gt; {
+  const ls = fundingCheckLines(runWith([], 0), withRecord(CAL, FIXTURE_RECORD));
+  expect(ls.length).toBeGreaterThan(1);
+  expect(ls.every((l) =&gt; l.status === 'report')).toBe(true);
+});
+it('without a record: one report line', () =&gt; {
+  expect(fundingCheckLines(runWith([], 0), withRecord(CAL, undefined))).toEqual([
+    { check: 'funding: record absent', status: 'report', sim: null, simN: 0, target: null,
+      tol: null, n: null }
+  ]);
+});
+it('a run that stops before the third December throws', () =&gt; {
+  expect(() =&gt; fundingCheckLines(runWith([], 0, 30), CAL)).toThrow(/need model month \d+/);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/lib/funding-checks.spec.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>fundingWindow</code>, <code>fundedAwards</code> and <code>fundingCheckLines</code> by <a href="#tbl-lines">the table</a>. <code>simN</code> is the number of awards the line reads (on the waiting lines, the awards added to <code>waitHomes</code>). Programmes split on <code>','</code>; a programme maps to its pool through <code>cal.baselineFunding.programmes</code>.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the spec and the record check's spec; both pass.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/lib/funding-checks.spec.ts scripts/record-check.spec.ts
+npx eslint scripts/lib/funding-checks.ts scripts/lib/funding-checks.spec.ts</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Commit. Delivers row F1: with Tasks 2 and 3 the federal record, the lapsing federal pool in the data and the record checks are in.
+        <pre><code data-lang="sh">git add scripts/lib/funding-checks.ts scripts/lib/funding-checks.spec.ts
+git commit -m "feat(scripts): the record check's funding lines against the federal record"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Regenerate the fixture and the mini golden</h2>
+    <ul>
+      <li>Generated: <code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code> (<code>docs/dev/pipeline.md:141</code>)</li>
+    </ul>
+    <p>Run on the tree that holds the contracts unit's merge. Generated files are never merged by hand: if a merge brings a conflict in them, take either side and regenerate.</p>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Rebuild the fixture and its golden.
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
+git diff --stat e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden</code></pre>
+        Expected: <code>scenarios/fzp/calibration.json</code> and <code>derived/calibration-report.md</code> change (the federal pool's 11,077,700 and <code>"lapse":"yearly"</code>, <code>check.record</code> with the fixture's labels, the report's funding lines), with <code>report.json</code> and <code>manifest.json</code>. A change under <code>parcels/</code>, <code>transit.json</code> or <code>neighborhoods.geojson</code> is a fault: stop and report it.</li>
+      <li id="t5-s2"><input type="checkbox"> Run the pipeline suite and the server specs that read <code>fixture-0</code>.
+        <pre><code data-lang="sh">npm run test:pipeline
+npx vitest run --project server src/lib/sim/world/funding/bounds.spec.ts src/lib/sim/world/funding/ledger-identities.spec.ts src/lib/sim/world/host.spec.ts scripts/record-check.spec.ts scripts/money-monotone.spec.ts</code></pre>
+        Expected: all pass. A world or e2e figure that moves with the fixture's federal money (for example the rounds' <code>FIXTURE_AMOUNT</code> months in <code>docs/dev/testing.md:92</code>) is <code>closing</code>'s to retune: report it with the figure, do not edit it.</li>
+      <li id="t5-s3"><input type="checkbox"> Run the record check on the fixture.
+        <pre><code data-lang="sh">npx tsx scripts/record-check.ts e2e/fixtures/data/fixture-0</code></pre>
+        Expected (once the contracts unit's call is in): every line starting <code>funding:</code> has status <code>report</code>, and the exit code is the one the other lines give.</li>
+      <li id="t5-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden
+git commit -m "chore(fixture): regenerate fixture-0 with the federal record and its lapse"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>

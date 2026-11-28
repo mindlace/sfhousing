@@ -14,6 +14,7 @@ import { lotRow } from '../columns';
 import { applyLots, leaveLine, planLotMonth } from './apply';
 import { closedTimeline, reopenArrivals } from './closing';
 import { fundOf, initFunding, type FundLine, type FundPools } from './columns';
+import { expireRows } from './expiry';
 import { policyChanged } from './policy';
 import { moneyIn, moneyOnEvent } from './pools';
 import { serveLine } from './serve';
@@ -126,10 +127,12 @@ function closedOf(world: World, statics: Statics, timeline: PolicyTimeline): Pol
 /**
  * The funding system. `opts.poolClosing` (default true) closes spent pools in system 5 and steps
  * and plans the world under its closings' view; false serves as the older engine does, an
- * application waiting on a spent pool.
+ * application waiting on a spent pool. `opts.expiry` (default true) expires a row that has waited
+ * WAIT_EXPIRY_MONTHS in system 2, before the month's money arrives; false lets it wait.
  */
 export function createFundingSystem(opts: WorldOptions = {}): FundingSystem {
   const closing = opts.poolClosing !== false;
+  const expiry = opts.expiry !== false;
   return {
     beforeStep(world, statics, timeline) {
       // A closed pool opens on its next arrival, before the month's view is taken.
@@ -149,6 +152,7 @@ export function createFundingSystem(opts: WorldOptions = {}): FundingSystem {
     },
     moneyIn(ctx) {
       ensure(ctx);
+      if (expiry) expireRows(ctx);
       moneyIn(ctx);
     },
     onProjectEvent(ctx, e) {

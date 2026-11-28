@@ -4,7 +4,7 @@ import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import type { GeneratedBuilding } from '$lib/generator';
 import type { Target } from '$lib/scoreboard';
-import type { InFlightProject } from '$lib/timelapse/projects';
+import type { InFlightProject, RecordedSize } from '$lib/timelapse/projects';
 import type { Day } from '$lib/timelapse/time';
 import type {
   Calibration,
@@ -67,6 +67,7 @@ interface RowSchedule {
     displaced: number;
     certain: boolean;
   };
+  bonus?: { base: number; within: { units: number; stories: number } };
 }
 type RowSimInput = {
   parcels: ScenarioParcels;
@@ -104,6 +105,8 @@ type RowProjectCard = {
   phase: RowSchedule['phase'];
   kind?: 'affordable';
   funding?: { programmes: string[]; certain: boolean };
+  bonus?: { within: { units: number; stories: number } };
+  sizes?: RecordedSize[];
   localProgram: boolean;
   lookups: 'inFlight' | 'fresh';
   chanceShift: { stage: Stage; months: number } | null;
@@ -164,6 +167,7 @@ interface RowTimelineScore {
       repaid: number[];
       lost: number[];
       lostCredit: number[];
+      lapsed: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];

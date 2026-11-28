@@ -14,6 +14,7 @@ import { FINANCE_LIMITS, LAST_DAY } from '$lib/sim/levers/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import { dayOf } from '$lib/sim/world/dates';
+import { monthOfDay } from '$lib/sim/world/months';
 import type {
   Calibration,
   Day,
@@ -27,6 +28,9 @@ import { isGiven } from '$lib/game/limits';
 import type { Effect, Policy } from '$lib/timeline/policy4';
 import { canonicalJson } from './policy';
 import {
+  ELECTION_DAYS,
+  EARLIEST,
+  type EarliestStart,
   type Evidence,
   BOND_PRINCIPAL,
   CITY_GRANT_SHARE_PROVENANCE,
@@ -39,6 +43,7 @@ import {
   NEXT_FISCAL_START_PROVENANCE,
   PLAYER_START_PROVENANCE,
   POOL_KIND_DEFAULTS,
+  earliestStartDay,
   PROP_C_SCHEDULE,
   PUBLIC_BANK_COST_SHARE,
   PUBLIC_BANK_HOUSING,
@@ -47,6 +52,9 @@ import {
   REVOLVING_RATE,
   STATE_DOUBLE_TERM_YEARS
 } from './funding-sources';
+
+/** A preset before its earliest start is placed. */
+type Unplaced = Omit<FundingPreset, 'earliest'>;
 
 export interface FundingPreset {
   id: string;
@@ -61,6 +69,30 @@ export interface FundingPreset {
   provenance: Provenance[];
   available: boolean;
   reason?: string;
+  /** What must happen before its first money. */
+  earliest: EarliestStart;
+}
+
+const STARTS_AT_ONCE: EarliestStart = {
+  after: 'now',
+  lagMonths: 0,
+  provenance: {
+    tier: 4,
+    label: 'starts at once (invented)',
+    sources: [],
+    method: 'No earliest start is known for this preset.'
+  }
+};
+
+/**
+ * The model month a preset's first money can start: its earliest event at least six months out
+ * from `asOf`, plus its lag in calendar months (day kept), held to 1..`windowMonths`. A preset with no listed day far enough
+ * out starts in the window's last month.
+ */
+export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths: number): number {
+  const day = earliestStartDay(preset.earliest, asOf, ELECTION_DAYS.value);
+  if (day === null) return windowMonths;
+  return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day)));
 }
 
 const round6 = (x: number): number => Math.round(x * 1e6) / 1e6;
@@ -107,7 +139,7 @@ const unavailable = (
   description: string,
   group: FundingPreset['group'],
   reason: string
-): FundingPreset => ({
+): Unplaced => ({
   id,
   label,
   description,
@@ -153,7 +185,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     build: () => Pick<FundingPreset, 'baselineScale' | 'pools' | 'programmes' | 'provenance'>,
     /** Build the content even though the preset is held back, so certifying it is one flag. */
     keepContent = false
-  ): FundingPreset => {
+  ): Unplaced => {
     const reason = reasonOf();
     if (reason !== null) {
       const held = unavailable(id, label, description, group, reason);
@@ -208,7 +240,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     provenance: Provenance[],
     reasonOf: () => string | null,
     keepContent = false
-  ): FundingPreset =>
+  ): Unplaced =>
     mk(
       id,
       label,
@@ -249,7 +281,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     scale: number,
     /** A later entry: the scale `years` after `from`. */
     then?: { years: number; scale: number }
-  ): FundingPreset => {
+  ): Unplaced => {
     const target = kind === 'state' ? statePool : federalPool;
     return mk(
       id,
@@ -284,11 +316,11 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     .sort((a, b) => a.day - b.day)[0];
   const goBondDebt = POOL_KIND_DEFAULTS.goBond.debt;
 
-  const list: FundingPreset[] = [
+  const list: Unplaced[] = [
     grantPreset(
       'housing-bond',
       'A housing bond',
-      "A City bond, repaid with interest over 20 years, that shares the City's part of each new affordable home with today's City money, so more homes get built while there are projects waiting for money; it needs a two-thirds vote.",
+      "A City bond, repaid with interest over 20 years, toward the City's part of each new affordable home; it needs a two-thirds vote.",
       'Housing bond',
       'Housing bond: grant toward an affordable home',
       'goBond',
@@ -300,7 +332,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     grantPreset(
       'general-revenue',
       'General revenue, yearly',
-      "More City general-fund money every year for 30 years, shared with today's City money toward new affordable homes, so more homes get built each year while there are projects waiting for money.",
+      "More City general-fund money every year for 30 years toward the City's part of each new affordable home.",
       'General revenue for housing',
       'General revenue: grant toward an affordable home',
       'generalRevenue',
@@ -319,20 +351,20 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     grantPreset(
       'htf-2026',
       'Housing Trust Fund increase (Proposition C, 2026)',
-      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.',
+      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35.',
       'Housing Trust Fund increase (Proposition C)',
       'Housing Trust Fund increase: grant toward an affordable home',
       'generalRevenue',
       PROP_C_SCHEDULE.value.map((f) => ({ ...f })),
       {},
       [PROP_C_SCHEDULE.provenance],
-      () => 'Not yet certified (passed November 2026).',
+      () => 'In current law (Proposition C, 2026)',
       true
     ),
     mk(
       'revolving-fund',
       'A revolving construction-loan fund',
-      'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the saving on each home is small, so it adds only a few private starts, and the loan size is a guess, not from any source.',
+      'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.',
       'city',
       () => loanTerms(revolvingLoan) ?? needsModel(),
       () => {
@@ -369,7 +401,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     mk(
       'public-bank',
       'The SF public bank, as planned',
-      "The planned public bank's lending to affordable housing over its first five years at its planned rate; each loan saves a project little, so it stretches City money only slightly, and the loan size is a guess, not from any source.",
+      "The planned public bank's lending to affordable housing over its first five years at its planned rate; the loan size is a guess, not from any source.",
       'bank',
       () => loanTerms(bankLoan) ?? needsGrantBase(),
       () => {
@@ -409,14 +441,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     unavailable(
       'state-bond-2026',
       'State housing bond (Proposition 1, 2026)',
-      "The state housing bond passed in November 2026; it is not offered because the result is not certified and San Francisco's share is not published, so to try an amount of your own, add a state source yourself.",
+      'The state housing bond passed in November 2026; to try an amount of your own, add a state source yourself.',
       'state',
       "Not yet certified, and San Francisco's share is not published."
     ),
     scalePreset(
       'state-off',
       'No state money from a date',
-      'No state money from a date you choose, so new affordable homes are no longer fully paid for and far fewer of them start.',
+      'No state money from a date you choose.',
       'state',
       'state',
       fiscal,
@@ -425,7 +457,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     scalePreset(
       'state-double',
       'State money doubled from a date',
-      "Twice today's state money for ten years from a date you choose; on its own this adds no homes while the City's money is the limit, so pair it with more City or federal money.",
+      "Twice today's state money for ten years.",
       'state',
       'state',
       fiscal,
@@ -435,7 +467,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     mk(
       'federal-support',
       'Federal support from a year',
-      "A new yearly federal grant for ten years from a year you choose that pays the City's part of each affordable home while it lasts; no law provides it yet, so the amount is your own.",
+      "A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own.",
       'federal',
       () =>
         needsGrantBase() ??
@@ -477,7 +509,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     scalePreset(
       'federal-credits-off',
       'Federal tax credits withdrawn from a date',
-      'Federal tax credits withdrawn from a date you choose, which shows how few affordable homes start when the City and the state cannot cover what the credits paid.',
+      'Federal tax credits withdrawn from a date you choose.',
       'federal',
       'federal',
       start ?? nextCalendar(asOf),
@@ -486,13 +518,17 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     unavailable(
       'regional-bond',
       'A regional bond',
-      'A Bay Area housing bond; it is not offered until a measure is put to voters.',
+      'A Bay Area housing bond.',
       'state',
       'There is no regional measure yet.'
     )
   ];
   // Proposition C's dates are set in law: they ignore `start`.
-  return list.map((p) => (p.id === 'htf-2026' ? { ...p, dates: 'fixed' } : p));
+  return list.map((p) => ({
+    ...p,
+    ...(p.id === 'htf-2026' ? { dates: 'fixed' as const } : {}),
+    earliest: EARLIEST[p.id] ?? STARTS_AT_ONCE
+  }));
 }
 
 /** The least positive n with neither `u-<presetId>-<n>` a pool id nor a programme id in `f`. */

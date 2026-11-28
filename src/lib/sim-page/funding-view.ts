@@ -24,7 +24,7 @@ import {
 } from '$lib/sim/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { CITY_POOL_KINDS } from '$lib/sim/world/score/finance';
-import { inflowArrivals } from '$lib/sim/world/rules/funding';
+import { inflowArrivals, requiredAbsentShare } from '$lib/sim/world/rules/funding';
 import {
   formatDollars,
   formatDollarsExact,
@@ -177,14 +177,28 @@ export function bundleOn(
   return { programmes, items, needsTerm };
 }
 
-/** `bundleOn(day)` priced by `fundBundle` for an affordable home. */
+/**
+ * `bundleOn(day)` priced by `fundBundle` for an affordable home, as the award rule prices it: the
+ * share of the required federal and state grants not offered that day is held back from the City.
+ */
 export function priceOn(
   f: FinanceLevers,
   baseline: Baseline | undefined,
   day: Day
 ): { programmes: Programme[]; funding: BundleFunding } {
   const { programmes, items } = bundleOn(f, baseline, day);
-  return { programmes, funding: fundBundle(items, 'affordable', PROTOTYPES[0], termsOf(f)) };
+  const absent = requiredAbsentShare(
+    poolsOf(f, baseline),
+    [...(baseline?.programmes ?? []), ...f.programmes],
+    new Set(programmes.map((g) => g.id)),
+    'affordable'
+  );
+  return {
+    programmes,
+    funding: fundBundle(items, 'affordable', PROTOTYPES[0], termsOf(f), {
+      requiredAbsentShare: absent
+    })
+  };
 }
 
 /** Sums of `grantEquivalent` and `lent` over the priced items whose pool is in `group`. */

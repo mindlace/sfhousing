@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { yearsAfter as anniversary } from '$lib/sim-page/funding-presets';
 import { baselineFixture, fundingOnly } from '$lib/sim/levers/fixtures/finance';
 import { miniFinance } from '$lib/sim/world/fixtures/mini-finance';
 import type { SimInput } from '$lib/sim/world/input/types';
@@ -318,5 +319,70 @@ describe('without finance', () => {
     const doc = miniDoc(fund('f', pool('u-a'), [prog('u-pa', 'u-a')]));
     const t = createMoneyTrack(doc, { asOf: AS_OF, finance: undefined });
     expect(t.month(1, moneyLeversOf(inForceAt(doc, first(1))))).toBeNull();
+  });
+});
+
+describe('lapse days', () => {
+  const EMPTY_DOC = miniDoc();
+  /** BASE with the federal pool lapsing yearly: one yearly inflow from the dataset date, and an opening. */
+  const lapsing = (): Finance => {
+    const f = BASE();
+    const fed = f.pools.find((p) => p.id === 'federal')!;
+    fed.lapse = 'yearly';
+    fed.inflows = [
+      { kind: 'once', day: AS_OF, dollars: 1_000 },
+      { kind: 'yearly', from: AS_OF, to: null, dollarsPerYear: 5_000 }
+    ];
+    return f;
+  };
+  const N = 40;
+  const lapsesOver = (doc: SimPolicy4, fin: Finance = lapsing()) =>
+    track(doc, N, fin).flatMap(({ frame }, k) =>
+      (frame.lapses ?? []).map((l) => [k + 1, frame.pools[l.pool].id, l.day])
+    );
+  const monthOfAnniversary = () => monthOfDay(AS_OF, anniversary(AS_OF, 1));
+
+  it('puts each arrival day of the lapsing pool on its month, never the dataset date', () => {
+    const rs = track(EMPTY_DOC, 30, lapsing());
+    const fed = moneyOrder(EMPTY_DOC, lapsing()).pools.indexOf('federal');
+    expect(rs[0].frame.lapses).toBeUndefined();
+    const m = monthOfAnniversary();
+    expect(rs[m - 1].frame.lapses).toEqual([{ pool: fed, day: anniversary(AS_OF, 1) }]);
+  });
+
+  it('keeps the lapse days with the pool scaled to 0 or switched off', () => {
+    const want = lapsesOver(EMPTY_DOC);
+    expect(want.length).toBeGreaterThan(0);
+    const scaled = miniDoc(baselinePolicy('b', [{ pool: 'federal', from: first(2), scale: 0 }]));
+    expect(lapsesOver(scaled)).toEqual(want);
+    const offFin = lapsing();
+    offFin.off.push({ pool: 'federal', from: AS_OF, to: AS_OF + 5000 });
+    expect(lapsesOver(EMPTY_DOC, offFin)).toEqual(want);
+  });
+
+  it('gives no lapse day to the state pool or to a pool a policy adds', () => {
+    const added = pool('u-lapse', [
+      { kind: 'yearly', from: AS_OF + 10, to: null, dollarsPerYear: 9 }
+    ]);
+    added.lapse = 'yearly';
+    const fin = lapsing();
+    fin.pools.find((p) => p.id === 'state')!.inflows = [
+      { kind: 'yearly', from: AS_OF + 3, to: null, dollarsPerYear: 9 }
+    ];
+    const doc = miniDoc(fund('f', added, []));
+    const ids = new Set(lapsesOver(doc, fin).map(([, id]) => id));
+    expect([...ids]).toEqual(['federal']);
+  });
+
+  it('leaves the lapse days out of the frame key', () => {
+    const m = monthOfAnniversary();
+    const a = track(EMPTY_DOC, m, lapsing());
+    expect(a[m - 1].frame.lapses).toBeDefined();
+    expect(a[m - 2].frame.lapses).toBeUndefined();
+    expect(a[m - 1].key).toBe(a[m - 2].key);
+  });
+
+  it('a dataset without a lapsing pool gives frames without lapses', () => {
+    for (const { frame } of track(EMPTY_DOC, 30)) expect('lapses' in frame).toBe(false);
   });
 });

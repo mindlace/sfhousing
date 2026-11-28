@@ -8,8 +8,18 @@ import {
   choiceRow,
   optionHomes,
   pickOption,
+  topHomes,
+  type ChoiceCtx,
   type ChoiceRule
 } from '$lib/sim/choice/choose';
+import {
+  bonusEnvelope,
+  pickBonus,
+  priceStepOf as bonusPriceStepOf,
+  takesBonus
+} from '$lib/sim/choice/bonus';
+import type { BonusCohort, BonusModel } from '$lib/sim/choice/types';
+import type { PrototypeId } from '$lib/sim/finance/prototypes';
 import { costPerHome, uncoveredPerHome } from '$lib/sim/finance';
 import { NEVER_KEY_DAY, cappedShift, coverageLevel } from '$lib/sim/world/rules/funding';
 import { lastInitiationMonth, piecewiseMonth } from '$lib/sim/world/input/build';
@@ -18,12 +28,13 @@ import { exp, log } from '$lib/timelapse/math';
 import { MONTH_DAYS, type Day } from '$lib/timelapse/time';
 import type { ProjectKind } from '$lib/timelapse/types';
 import { monthFirstDay, monthOfDay } from '../months';
+import { bonusOpenOn } from '../pipeline';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from '../policy/frame';
-import { logitsAt, rateOf } from '../rates';
+import { logitsAt, oddsStepOf, rateOf } from '../rates';
 import type { Statics } from '../statics';
 import { NO_BTYPE } from '../types';
 import { frameMoney } from './frame-money';
-import { priceTag, sizedPrototype, type PricedPrototype } from './line-price';
+import { priceTag, rowPriceTag, sizedPrototype, type PricedPrototype } from './line-price';
 
 const EMPTY: number[] = [];
 const logistic = (x: number) => 1 / (1 + exp(-x));
@@ -93,15 +104,84 @@ interface Size {
   btype: number;
   cstep: number;
   proto: PricedPrototype;
-  /** The line's price tag (`priceTag`). */
+  /** The market row's price tag (`priceTag`); a row's own is `rowPriceTag`'s. */
   price: string;
 }
 
 /**
- * Sizes per (parcels view, cost step, global option) against the view's own existing homes,
- * shared.
+ * Sizes per (choice context, parcels view, cost step, global option, bonus taken) against the
+ * view's own existing homes, shared. The choice context comes first: two contexts over one parcels
+ * object price one option on their own steps.
  */
-const sizeMemo = new WeakMap<ScenarioParcels, Map<number, Size>>();
+const sizeMemo = new WeakMap<ChoiceCtx, WeakMap<ScenarioParcels, Map<number, Size>>>();
+
+/**
+ * The bonus argument of a size draw (B2): the attempt's `P.BONUS` draw `u`, the start's cohort, the
+ * bonus model in force and whether the lot may take the bonus.
+ */
+export interface SizeBonus {
+  u: number;
+  cohort: BonusCohort;
+  model: BonusModel | undefined;
+  open: boolean;
+}
+
+/**
+ * The bonus argument of a size drawn in `frame` on `lot`, on draw `u` for a start of `cohort`:
+ * `model` the frame's calibration's bonus; `open` false with no model and on a lot the Local
+ * Program rule bars in that frame (`bonusOpenOn`), else true.
+ */
+export function bonusArgOf(
+  frame: PolicyFrame,
+  statics: Statics,
+  lot: number,
+  u: number,
+  cohort: BonusCohort
+): SizeBonus {
+  const model = frame.calibration.bonus;
+  const open = model !== undefined && bonusOpenOn(frame, lot, model, statics.localProgram);
+  return { u, cohort, model, open };
+}
+
+/**
+ * The room a size's envelope may have at any cost step: the cost step moves the base option's
+ * prototype only between C and D (by the C anchor's stories), so both take the larger of the two.
+ */
+function widestRoom(room: Record<PrototypeId, number>): Record<PrototypeId, number> {
+  const cd = Math.max(room.C, room.D);
+  return { ...room, C: cd, D: cd };
+}
+
+/**
+ * The most homes a size of `lot` can have in the view (the largest size a SIZE draw can give): the
+ * bonus envelope's cap when `bonus` has a model, `takesBonus` holds for its draw and cohort and
+ * the envelope is not null; else the most homes an option the view's envelope and cap allow
+ * holds after the cap. An upper bound on `sizeIn` in the same view at any cost step: it reads no
+ * `open` (the Local Program rule only removes the bonus) and the envelope's widest room.
+ */
+export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonus): number {
+  const p = view.parcels;
+  const choice = view.pre.choice;
+  const t = choice.t;
+  const limit = p.envelopeStories[lot];
+  const cap = capFrom(p.fzpCap[lot]);
+  const existing = p.existingUnits[lot];
+  const m = bonus.model;
+  if (m !== undefined) {
+    const envelope = bonusEnvelope(
+      t,
+      lot,
+      limit,
+      cap,
+      existing,
+      widestRoom(m.room[bonus.cohort]),
+      bonusPriceStepOf(choice, view.pre.choiceStep)
+    );
+    if (envelope !== null && takesBonus(m, bonus.cohort, envelope.base, bonus.u))
+      return envelope.cap;
+  }
+  return topHomes(t, lot, allowedCount(t, lot, limit), cap, existing);
+}
 
 /** The choice row of one size draw (one at a time). */
 let cum = new Float32Array(64);
@@ -111,8 +191,10 @@ let cum = new Float32Array(64);
  * frame's `choiceStep`; absent, the step in force at the dataset date), as `startRow` draws it:
  * the option the choice row of `rule` picks among those the view's envelope and cap allow
  * ('market' the draw, 'most-homes' the first option with the most homes, `uS` unread). Null when
- * no option gains a home. Priced by its option's type, stories and homes on that cost step's price
- * step (`optionPrototype`).
+ * no option gains a home. Then, with a bonus model and the lot open, the bonus (`pickBonus` on
+ * `bonus.u` for `bonus.cohort`, the same `uS` and `rule`): a pick replaces the size by its option
+ * above the limit, its homes after the envelope's cap. Priced by its option's type, stories and
+ * homes on that cost step's price step (`optionPrototype`).
  */
 export function sizeIn(
   view: ZoningView,
@@ -120,26 +202,45 @@ export function sizeIn(
   lot: number,
   existing: number,
   uS: number,
-  rule: ChoiceRule = 'market'
+  rule: ChoiceRule,
+  bonus: SizeBonus
 ): Size | null {
   const parcels = view.parcels;
   const choice = view.pre.choice;
   const t = choice.t;
-  const allowed = allowedCount(t, lot, parcels.envelopeStories[lot]);
+  const limit = parcels.envelopeStories[lot];
+  const allowed = allowedCount(t, lot, limit);
   const cap = capFrom(parcels.fzpCap[lot]);
   const cstep = step ?? view.pre.choiceStep;
   if (cum.length < allowed) cum = new Float32Array(allowed);
   if (!choiceRow(choice, cstep, lot, allowed, cap, existing, rule, cum)) return null;
-  const f = pickOption(cum, allowed, uS);
+  let f = pickOption(cum, allowed, uS);
   if (f < 0) return null;
+  const m = bonus.model;
+  const pick =
+    m !== undefined && bonus.open
+      ? pickBonus(choice, cstep, lot, limit, cap, existing, m, bonus.cohort, rule, uS, bonus.u)
+      : null;
+  if (pick !== null) f = pick.f;
   const j = t.offset[lot] + f;
-  const key = cstep * t.offset[t.count] + j;
+  const key = (cstep * t.offset[t.count] + j) * 2 + (pick !== null ? 1 : 0);
   const own = existing === parcels.existingUnits[lot];
-  let memo = own ? sizeMemo.get(parcels) : undefined;
-  if (own && memo === undefined) sizeMemo.set(parcels, (memo = new Map()));
+  let memo: Map<number, Size> | undefined;
+  if (own) {
+    let byParcels = sizeMemo.get(choice);
+    if (byParcels === undefined) sizeMemo.set(choice, (byParcels = new WeakMap()));
+    memo = byParcels.get(parcels);
+    if (memo === undefined) byParcels.set(parcels, (memo = new Map()));
+  }
+  const units = pick !== null ? pick.units : optionHomes(t, j, cap, existing);
   let sz = memo?.get(key);
+  // A bonus size's homes follow its cohort's room: one key may hold another cohort's, then
+  // this one is made apart.
+  if (sz !== undefined && sz.units !== units) {
+    sz = undefined;
+    memo = undefined;
+  }
   if (sz === undefined) {
-    const units = optionHomes(t, j, cap, existing);
     const stories = t.stories[j];
     const btype = t.type[j];
     const proto = sizedPrototype(choice, btype, stories, units, cstep);
@@ -202,13 +303,15 @@ function segOn(
   statics: Statics,
   spell: Spell,
   kind: ProjectKind,
-  uS: number
+  uS: number,
+  uB: number
 ): Seg {
   const market = kind === 'market';
   const lot = spell.lot;
-  const ord = market ? rateOf(g.view, g.market, g.parking, lot, g.choiceStep) : 0;
-  const z = logitsAt(g.view, g.choiceStep)[lot];
-  const size = sizeIn(g.view, g.choiceStep, lot, spell.existing, uS, ruleOf(g.view, kind));
+  const ord = market ? rateOf(g.view, g.market, g.parking, lot, oddsStepOf(g)) : 0;
+  const z = logitsAt(g.view, oddsStepOf(g))[lot];
+  const bonus = bonusArgOf(g, statics, lot, uB, kind);
+  const size = sizeIn(g.view, g.choiceStep, lot, spell.existing, uS, ruleOf(g.view, kind), bonus);
   // A frame with no money is a frame where nothing is offered and nothing shifts.
   if (size === null || z === -Infinity || g.finance === null)
     return { ord, rate: ord, ref: ord, bundle: EMPTY, level: 0, size };
@@ -281,9 +384,10 @@ export function kindClock(
   }
   const K = bounds.length;
   const uS = drawOn(stream, P.SIZE, 0);
+  const uB = drawOn(stream, P.BONUS, 0);
   const segs: Seg[] = new Array(months.length);
   for (let j = 0; j < months.length; j++)
-    segs[j] = segOn(timeline, timeline.frameAt(months[j]), statics, spell, kind, uS);
+    segs[j] = segOn(timeline, timeline.frameAt(months[j]), statics, spell, kind, uS, uB);
 
   const uO = drawOn(stream, P.INIT, 0);
   const LO = log(1 - uO);
@@ -351,7 +455,7 @@ export function kindClock(
     btype: s.size ? s.size.btype : NO_BTYPE,
     cstep: s.size ? s.size.cstep : 0,
     proto: s.size ? s.size.proto : null,
-    price: s.size && market ? s.size.price : '',
+    price: s.size ? rowPriceTag(kind, s.size.proto, s.size.price) : '',
     bundle: s.bundle,
     level: s.level
   };

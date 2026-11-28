@@ -273,7 +273,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -308,6 +308,7 @@ sizes?: RecordedSize[];
         <li>The owner of a lot's limit is read with <code>limitsAt</code> of the frame in use.</li>
         <li>The world reads the dataset's column from <code>Statics.localProgram</code>, which <code>staticsOf</code> sets from <code>input.parcels.localProgram</code>.</li>
         <li>A frame built from a compiled frame, as the funding closing and the parking step build theirs, answers <code>limitsAt</code> as the frame it was built from: <code>policy/limits.ts</code> exports <code>copyAttribution(from: PolicyFrame, to: PolicyFrame): void</code>, and both builders call it on the frame they return.</li>
+        <li>A frame with no compile behind it, such as a test's hand-built frame or a measurement script's, carries no policy, so its limits are the dataset's own and the plan owns every lot's limit: the gate reads owner kind <code>fzp</code> there, and a Local Program lot on such a frame takes no bonus while <code>localProgramStacks</code> is false. <code>policy/limits.ts</code> exports <code>hasAttribution(frame: PolicyFrame): boolean</code>, and the gate calls <code>limitsAt</code> only when it is true. <code>limitsAt</code> itself still throws on such a frame.</li>
       </ul>
     </section>
 
@@ -358,7 +359,7 @@ sizes?: RecordedSize[];
       <h3>The card</h3>
       <ul>
         <li>The card of a bonus project carries <code>bonus.within</code>, from its schedule. The card of a recorded project carries its <code>sizes</code>, which the card builder copies from the project's seeded <code>InFlightProject</code>; <code>Schedule</code> has no <code>sizes</code>.</li>
-        <li>A bonus line reads "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories", ending with the project's first size.</li>
+        <li>A bonus line reads "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories", ending with the project's first size. Only a simulated start carries <code>bonus</code>, and its first revision is a picked option, so its first size has stories; where a card's first size has none, the line ends at its homes: "Upsized with the density bonus: 45 homes, 5 stories to 60 homes".</li>
         <li>A <code>refiled</code> entry reads "Re-filed: 62 → 89 homes, Aug 2026": its units, the units of the next entry or of the project's first revision, and the month of its <code>until</code>.</li>
         <li>A <code>resized</code> entry reads "Resized: 24 → 30 homes, Mar 2025, recorded", by the same rule.</li>
         <li>Each entry's line links its record as the card's other sources are linked.</li>

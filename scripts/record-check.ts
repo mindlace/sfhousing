@@ -47,6 +47,8 @@ import type { ParcelId } from '../src/lib/data/parcel';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
 import { decodeTransit } from '../src/lib/data/transit-codec';
 import { generate, generateForUnits, type GeneratedBuilding } from '../src/lib/generator';
+import type { OptionTable } from '../src/lib/data/option-table';
+import { allowedCount } from '../src/lib/sim/choice/choose';
 import { BUILDING_TYPES, type BuildingType } from '../src/lib/sim/choice/types';
 import {
   BrushDataMissing,
@@ -58,6 +60,7 @@ import {
 } from '../src/lib/sim/levers/brushes';
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
+import { applyOutlook } from '../src/lib/sim/world/input/outlook';
 import { monthFirstDay, monthLastDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
 import {
@@ -67,7 +70,17 @@ import {
   type DatasetDeps
 } from '../src/lib/sim/world/runner/dataset';
 import { SEED } from '../src/lib/sim/world/runner/ensemble';
-import { createWorldSeries, scoreStaticsOf, type MonthRow } from '../src/lib/sim/world/score';
+import { staticsOf } from '../src/lib/sim/world/statics';
+import {
+  createWorldSeries,
+  scoreStaticsOf,
+  type MonthRow,
+  type ScoreStatics,
+  type WorldSeries
+} from '../src/lib/sim/world/score';
+// The spec (effect audit, §sec-design-runs) has `money` read from the run's own score series, as
+// the page's money view reads it, so the record check reads the series' extras directly.
+import { extrasOf } from '../src/lib/sim/world/score/series';
 import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
 import {
   NO_BTYPE,
@@ -84,8 +97,11 @@ import {
   type ProjectHistoriesFile,
   type ProjectHistory
 } from '../src/lib/timelapse/types';
+import type { WorldSetting } from '../src/lib/timeline/world-setting';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../src/lib/timeline/policy4';
 import { reconcilePolicy4 } from '../src/lib/timeline/reconcile4';
+import { versionFetch, type DataSource } from './lib/engine-runner';
+import { fundingCheckLines } from './lib/funding-checks';
 import { ACCEPTED_MISSES } from './record-check-accepted';
 
 /** The model months the record check runs: the first ten simulated years (spec, Acceptance). */
@@ -97,12 +113,24 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
 
 // --- the world runner ---
 
+/** A run's money series, one value per row: as the page's money view reads them. */
+export interface RunMoney {
+  /** The money view's `fundedHomes`. */
+  funded: number[];
+  /** Very low, low and moderate homes of the tier row. */
+  affordable: number[];
+  /** Homes waiting for money. */
+  waiting: number[];
+}
+
 export interface WorldRun {
   world: World;
   /** The score series' month rows (as the view's `rows`); empty unless `series` was asked. */
   rows: MonthRow[];
   /** The first day of each row's calendar month (the view's `months`); empty as `rows`. */
   months: Day[];
+  /** Present only when `run` was asked `money: true` (with `series: true`); one value per row. */
+  money?: RunMoney;
 }
 
 export interface Worlds {
@@ -110,8 +138,15 @@ export interface Worlds {
   asOf: Day;
   cal: Calibration;
   ds: Dataset;
-  /** One world on `doc` (reconciled here) stepped through `months` (default the host's window). */
-  run(doc: SimPolicy4, opts?: { months?: number; series?: boolean }): WorldRun;
+  /**
+   * One world on `doc` (reconciled here) stepped through `months` (default the host's window).
+   * `money` adds the run's money series (with `series`); `base` is the zoning the document
+   * compiles from (default `'plan'`; `'preFzp'` as the runner compiles the comparison).
+   */
+  run(
+    doc: SimPolicy4,
+    opts?: { months?: number; series?: boolean; money?: boolean; base?: 'plan' | 'preFzp' }
+  ): WorldRun;
 }
 
 /** `<dir>/<path>` for `/data/<datasetVersion>/<path>`; null for another prefix. */
@@ -157,7 +192,7 @@ function dirSources(dir: string, m: Manifest): Pick<DatasetDeps, 'fetch' | 'fetc
  * optional file (transit, neighborhoods) the dataset lacks resolves to no lot.
  */
 function lotResolver(
-  dir: string,
+  file: (u: unknown) => unknown,
   m: Manifest,
   parcels: ScenarioParcels,
   policy: BrushData['policy'],
@@ -165,16 +200,6 @@ function lotResolver(
 ): (doc: SimPolicy4) => Record<string, ParcelId[]> {
   let index: LotIndex | null = null;
   let data: BrushData | null = null;
-  const file = (u: unknown): unknown => {
-    const url = datasetUrl(m, u);
-    const path = url === null ? null : pathIn(dir, m, url);
-    if (path === null) return null;
-    try {
-      return JSON.parse(readFileSync(path, 'utf8'));
-    } catch {
-      return null;
-    }
-  };
   const dataOf = (): BrushData => {
     if (data !== null) return data;
     const transit = file(m.transit);
@@ -204,25 +229,114 @@ function lotResolver(
   };
 }
 
+/** A brush file of a directory, parsed; null when the dataset lacks it or it does not parse. */
+function dirFile(dir: string, m: Manifest): (u: unknown) => unknown {
+  return (u) => {
+    const url = datasetUrl(m, u);
+    const path = url === null ? null : pathIn(dir, m, url);
+    if (path === null) return null;
+    try {
+      return JSON.parse(readFileSync(path, 'utf8'));
+    } catch {
+      return null;
+    }
+  };
+}
+
+/** The manifest, the fetches and the brush files of a dataset source. */
+async function worldSource(src: DataSource): Promise<{
+  manifest: Manifest;
+  sources: Pick<DatasetDeps, 'fetch' | 'fetchBytes'>;
+  file: (u: unknown) => unknown;
+}> {
+  if ('dir' in src) {
+    let manifest: Manifest;
+    try {
+      manifest = parseManifest(JSON.parse(readFileSync(join(src.dir, 'manifest.json'), 'utf8')));
+    } catch {
+      throw new Error(`no dataset at ${src.dir}`);
+    }
+    return { manifest, sources: dirSources(src.dir, manifest), file: dirFile(src.dir, manifest) };
+  }
+  // The engine runner's source and messages (`openSource`).
+  const sources = versionFetch(src.version, src.origin);
+  const missing = `no dataset ${src.version} at ${src.origin}`;
+  const r = await sources.fetch(`/data/${src.version}/manifest.json`);
+  if (!r.ok) throw new Error(missing);
+  let manifest: Manifest;
+  try {
+    manifest = parseManifest(await r.json());
+  } catch {
+    throw new Error(missing);
+  }
+  if (manifest.datasetVersion !== src.version) {
+    throw new Error(`the manifest of ${src.version} names ${manifest.datasetVersion}`);
+  }
+  // The brush files are fetched now: the lot resolver reads them synchronously. A file that
+  // answers 404 or does not parse is null, as a missing file under a directory is.
+  const fetched = new Map<string, unknown>();
+  for (const u of [manifest.transit, manifest.neighborhoods]) {
+    const url = datasetUrl(manifest, u);
+    if (url === null || fetched.has(url)) continue;
+    const f = await sources.fetch(url);
+    let parsed: unknown = null;
+    if (f.ok) {
+      try {
+        parsed = await f.json();
+      } catch {
+        parsed = null;
+      }
+    }
+    fetched.set(url, parsed);
+  }
+  const file = (u: unknown): unknown => {
+    const url = datasetUrl(manifest, u);
+    return url === null ? null : (fetched.get(url) ?? null);
+  };
+  return { manifest, sources, file };
+}
+
 /**
- * Loads a dataset directory with the timeline host's loader. Rejects with `no dataset at <dir>` or
+ * The money series of a run's score series, rows `0..through`. A dataset without finance (its
+ * score statics carry no tier baseline, so the series has no tiers) reads as zeros, as the page
+ * shows no money; any other error propagates.
+ */
+function runMoney(
+  series: WorldSeries,
+  score: ScoreStatics,
+  world: World,
+  through: number
+): RunMoney {
+  if (score.tierBaseline === null) {
+    const zeros = () => new Array<number>(through + 1).fill(0);
+    return { funded: zeros(), affordable: zeros(), waiting: zeros() };
+  }
+  const e = extrasOf(series);
+  return {
+    funded: e.homes(0, through).map((h) => h.funded),
+    affordable: e.tiers(0, through).map((t) => t.veryLow + t.low + t.moderate),
+    waiting: e.waiting(world, 0, through)
+  };
+}
+
+/**
+ * Loads a dataset (a directory, as a string or `{ dir }`, or a published `{ version, origin }`)
+ * with the timeline host's loader. Rejects with `no dataset at <dir>`,
+ * `no dataset <version> at <origin>`, `the manifest of <v> names <other>` or
  * `load failed: <code>: <message>`.
  */
 export async function openWorlds(
-  dir: string,
-  opts: { warn?: (msg: string) => void } = {}
+  src: DataSource | string,
+  opts: { warn?: (msg: string) => void; world?: WorldSetting } = {}
 ): Promise<Worlds> {
   const warn = opts.warn ?? (() => {});
-  let manifest: Manifest;
-  try {
-    manifest = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
-  } catch {
-    throw new Error(`no dataset at ${dir}`);
-  }
+  const { manifest, sources, file } = await worldSource(
+    typeof src === 'string' ? { dir: src } : src
+  );
   const urls = simInputUrls(manifest);
   if (urls === null) throw new Error(`dataset ${manifest.datasetVersion} has no fzp scenario`);
   const deps: DatasetDeps = {
-    ...dirSources(dir, manifest),
+    ...sources,
     later: (fn, ms) => setTimeout(fn, ms),
     clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
     now: () => performance.now(),
@@ -242,9 +356,10 @@ export async function openWorlds(
     { gen: generate, genForUnits: generateForUnits, logOnce: () => {} }
   );
   if ('code' in ds) throw new Error(`load failed: ${ds.code}: ${ds.message}`);
-  const input = ds.loaded.fzp;
+  const input = applyOutlook(ds.loaded.fzp, opts.world);
   const { asOf, calibration: cal } = input;
-  const lotsOf = lotResolver(dir, manifest, input.parcels, ds.loaded.policy, warn);
+  const statics = input === ds.loaded.fzp ? ds.statics : staticsOf(input);
+  const lotsOf = lotResolver(file, manifest, input.parcels, ds.loaded.policy, warn);
   return {
     datasetVersion: manifest.datasetVersion,
     asOf,
@@ -253,12 +368,12 @@ export async function openWorlds(
     run(doc, o = {}) {
       const months = o.months ?? WINDOW_MONTHS;
       const policy = reconcilePolicy4(doc, cal, asOf).doc;
-      const compile = compileTimeline(policy, lotsOf(policy), ds.ctx(months), 'plan');
+      const base = o.base ?? 'plan';
+      const compile = compileTimeline(policy, lotsOf(policy), { ...ds.ctx(months), input }, base);
       compile.step(Infinity);
       const timeline = compile.result();
-      const statics = ds.statics;
       const score = o.series
-        ? scoreStaticsOf(input, timeline, 'plan', months, ds.loaded.projects.rhnaCompletedNet)
+        ? scoreStaticsOf(input, timeline, base, months, ds.loaded.projects.rhnaCompletedNet)
         : null;
       const series = score === null ? null : createWorldSeries(score);
       // The ensemble's plain loop: events of `createWorld` fed once it returns, the rest live.
@@ -281,11 +396,13 @@ export async function openWorlds(
       }
       if (series === null || score === null) return { world: w, rows: [], months: [] };
       const through = series.finalThrough();
-      return {
+      const run: WorldRun = {
         world: w,
         rows: series.rows(0, through),
         months: score.months.slice(0, through + 1)
       };
+      if (o.money) run.money = runMoney(series, score, w, through);
+      return run;
     }
   };
 }
@@ -299,8 +416,13 @@ export interface SimProject {
   /** Its stories and homes now (after any revision). */
   stories: number;
   units: number;
-  /** The envelope stories its options were allowed up to at the start. */
+  /** The lot's story limit at the start: `limitStories` on a bonus row, else `env`. */
   limit: number;
+  /**
+   * The lot's bonus envelope is not null at the start: some option above `limit` holds more homes
+   * than the row's existing ones (the room and prices do not enter, B1).
+   */
+  bonusRoom: boolean;
   type: BuildingType | null;
   lotAreaM2: number;
   affordable: boolean;
@@ -312,8 +434,24 @@ export interface SimProject {
 const S = STAGE_ORDER.length;
 const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
 
-/** Every simulated row of `world` (pipeline rows, masters and phases left out). */
-export function simProjectsOf(world: World, parcels: ScenarioParcels): SimProject[] {
+/** Whether some option of `lot` above `limit` stories holds more than `existing` homes. */
+function roomAbove(t: OptionTable, lot: number, limit: number, existing: number): boolean {
+  const end = t.offset[lot + 1];
+  for (let j = t.offset[lot] + allowedCount(t, lot, limit); j < end; j++) {
+    if (t.homes[j] > existing) return true;
+  }
+  return false;
+}
+
+/**
+ * Every simulated row of `world` (pipeline rows, masters and phases left out), its options read in
+ * `t` (the dataset's option table).
+ */
+export function simProjectsOf(
+  world: World,
+  parcels: ScenarioParcels,
+  t: OptionTable
+): SimProject[] {
   const p = world.projects;
   const out: SimProject[] = [];
   const day = (row: number, s: number): Day | null => {
@@ -329,11 +467,13 @@ export function simProjectsOf(world: World, parcels: ScenarioParcels): SimProjec
     }
     const stories = p.stories[row];
     if (!Number.isFinite(start) || !Number.isFinite(stories)) continue;
+    const limit = p.limitStories[row] > 0 ? p.limitStories[row] : p.env[row];
     out.push({
       start,
       stories,
       units: p.units[row],
-      limit: p.env[row],
+      limit,
+      bonusRoom: roomAbove(t, p.src[row], limit, p.existing[row]),
       type: p.btype[row] === NO_BTYPE ? null : BUILDING_TYPES[p.btype[row]],
       lotAreaM2: parcels.lotAreaM2[p.src[row]],
       affordable: p.kind[row] === 1,
@@ -379,6 +519,12 @@ export interface SimStats {
   largeLotTypeI: { n: number; k: number };
   /** Starts in the window: stories ÷ limit by cohort. */
   cohort: { affordable: { n: number; mean: number }; private: { n: number; mean: number } };
+  /**
+   * Starts in the window with a limit of 1 or more and bonus room, by limit bucket: their n, the
+   * share built over the limit and that count, and the median stories ÷ limit among those (0 when
+   * none).
+   */
+  overLimit: { upTo: number; n: number; share: number; overN: number; ratio: number }[];
 }
 
 const medians = (): SimMedian[] => HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, median: 0 }));
@@ -393,7 +539,8 @@ export function emptySimStats(): SimStats {
     stageMonths: { permitIssued: medians(), construction: medians(), issuedToComplete: medians() },
     homesPerProject: medians(),
     largeLotTypeI: { n: 0, k: 0 },
-    cohort: { affordable: { n: 0, mean: 0 }, private: { n: 0, mean: 0 } }
+    cohort: { affordable: { n: 0, mean: 0 }, private: { n: 0, mean: 0 } },
+    overLimit: LIMIT_BUCKETS.map((upTo) => ({ upTo, n: 0, share: 0, overN: 0, ratio: 0 }))
   };
 }
 
@@ -423,6 +570,8 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   const s = emptySimStats();
   const inWindow = (d: Day | null): d is Day => d !== null && d >= from && d <= to;
   const ratios = LIMIT_BUCKETS.map((): number[] => []);
+  const roomy = LIMIT_BUCKETS.map(() => 0);
+  const overRatios = LIMIT_BUCKETS.map((): number[] => []);
   const cohorts = { affordable: [] as number[], private: [] as number[] };
   const months = {
     permitIssued: HEIGHT_BANDS.map((): number[] => []),
@@ -437,8 +586,13 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
       if (p.type === 'III' && p.stories > TYPE_MAX_STORIES.III) s.over.III++;
       if (p.limit >= 1) {
         const r = p.stories / p.limit;
-        ratios[bandIndex(LIMIT_BUCKETS, p.limit)].push(r);
+        const b = bandIndex(LIMIT_BUCKETS, p.limit);
+        ratios[b].push(r);
         cohorts[p.affordable ? 'affordable' : 'private'].push(r);
+        if (p.bonusRoom) {
+          roomy[b]++;
+          if (p.stories > p.limit) overRatios[b].push(r);
+        }
       }
     }
     if (inWindow(p.issued)) {
@@ -472,6 +626,19 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
     s.heightRatio[i].mean = mean(rs);
     s.heightRatio[i].nearLimit =
       rs.length === 0 ? 0 : rs.filter((r) => r >= NEAR_LIMIT).length / rs.length;
+  });
+  overRatios.forEach((rs, i) => {
+    const o = s.overLimit[i];
+    o.n = roomy[i];
+    o.overN = rs.length;
+    o.share = o.n === 0 ? 0 : rs.length / o.n;
+    o.ratio =
+      rs.length === 0
+        ? 0
+        : quantile(
+            [...rs].sort((a, b) => a - b),
+            0.5
+          );
   });
   fillMedians(s.stageMonths.permitIssued, months.permitIssued);
   fillMedians(s.stageMonths.construction, months.construction);
@@ -533,9 +700,9 @@ const bandName = (upTo: number, prev: number | undefined): string =>
   upTo === 999 ? `above ${prev}` : `≤ ${upTo}`;
 
 /**
- * Built height ÷ limit targets over the records built at or under their limit (owner ruling
- * 2026-11-27): no option exceeds the limit, and the density bonus that lets a project do so is a
- * later spec. The same `recordTargets` the calibration step runs, on those histories only.
+ * Built height ÷ limit targets over the records built at or under their limit, the check's report
+ * lines beside the all-record ones (the density bonus lets a start build over its limit). The same
+ * `recordTargets` the calibration step runs, on those histories only.
  */
 export function inLimitHeightRatio(
   histories: readonly ProjectHistory[],
@@ -553,28 +720,48 @@ export function inLimitHeightRatio(
 
 /**
  * Every check of the spec's Acceptance table, simulated against the records. The height ÷ limit
- * checks take `inLimit` (the records at or under their limit, `inLimitHeightRatio`; by default
- * `targets.heightRatio`, every record), and each bucket reports the share of all its records
- * built over their limit.
+ * checks are judged on every record (`targets.heightRatio`); with `inLimit` (the records at or under
+ * their limit, `inLimitHeightRatio`) the same two lines per bucket print as reports. Each bucket
+ * reports the share of all its records built over their limit, and each `targets.overLimit` entry
+ * checks the share of starts with bonus room built over their limit and their median stories ÷
+ * limit.
  */
 export function checkLines(
   targets: RecordTargets,
   sim: SimStats,
-  inLimit: RecordTargets['heightRatio'] = targets.heightRatio
+  inLimit?: RecordTargets['heightRatio']
 ): CheckLine[] {
   const lines: CheckLine[] = [];
-  inLimit.forEach((t, i) => {
+  const hr = targets.heightRatio;
+  hr.forEach((t, i) => {
     const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
-    const name = `height ÷ limit ${bandName(t.upTo, inLimit[i - 1]?.upTo)}`;
+    const name = `height ÷ limit ${bandName(t.upTo, hr[i - 1]?.upTo)}`;
     lines.push(judged(`${name}: mean`, s?.mean ?? 0, s?.n ?? 0, t.mean));
     lines.push(judged(`${name}: share ≥ ${NEAR_LIMIT}`, s?.nearLimit ?? 0, s?.n ?? 0, t.nearLimit));
-    const all = targets.heightRatio.find((b) => b.upTo === t.upTo);
-    if (all !== undefined) {
-      const n = all.mean.n;
-      lines.push(
-        report(`${name}: records over their limit`, null, 0, n ? all.overLimit / n : null, n)
-      );
-    }
+    const n = t.mean.n;
+    lines.push(report(`${name}: records over their limit`, null, 0, n ? t.overLimit / n : null, n));
+  });
+  inLimit?.forEach((t, i) => {
+    const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
+    const simN = s?.n ?? 0;
+    const name = `height ÷ limit ${bandName(t.upTo, inLimit[i - 1]?.upTo)}, records within their limit`;
+    const at = (x: number | undefined) => (simN === 0 ? null : (x ?? null));
+    lines.push(report(`${name}: mean`, at(s?.mean), simN, t.mean.stat, t.mean.n));
+    lines.push(
+      report(
+        `${name}: share ≥ ${NEAR_LIMIT}`,
+        at(s?.nearLimit),
+        simN,
+        t.nearLimit.stat,
+        t.nearLimit.n
+      )
+    );
+  });
+  targets.overLimit.forEach((t, i) => {
+    const s = sim.overLimit.find((b) => b.upTo === t.upTo);
+    const name = `over limit ${bandName(t.upTo, targets.overLimit[i - 1]?.upTo)}`;
+    lines.push(judged(`${name}: share of starts`, s?.share ?? 0, s?.n ?? 0, t.share));
+    lines.push(judged(`${name}: median stories ÷ limit`, s?.ratio ?? 0, s?.overN ?? 0, t.ratio));
   });
 
   const ct = targets.constructionType;
@@ -838,13 +1025,18 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     };
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
-    const { world } = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS });
+    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
+    const { world } = run;
     const window: [Day, Day] = [
       monthFirstDay(worlds.asOf, 1),
       monthLastDay(worlds.asOf, RECORD_MONTHS)
     ];
-    const sim = simStats(simProjectsOf(world, worlds.ds.loaded.fzp.parcels), window);
-    const lines = acceptMisses(checkLines(checked, sim, inLimit));
+    const { parcels, options } = worlds.ds.loaded.fzp;
+    const sim = simStats(simProjectsOf(world, parcels, options), window);
+    const lines = acceptMisses([
+      ...checkLines(checked, sim, inLimit),
+      ...fundingCheckLines(run, worlds.cal)
+    ]);
     for (const w of warnings) io.err(w);
     if (args.json) {
       io.out(

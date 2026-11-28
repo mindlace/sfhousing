@@ -72,6 +72,7 @@ export function moneyRowsOf(
           repaid: q.repaid[i],
           lost: q.lost[i],
           lostCredit: q.lostCredit[i],
+          lapsed: q.lapsed[i],
           closed,
           shut
         };

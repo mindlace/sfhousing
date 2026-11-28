@@ -11,6 +11,7 @@ import {
   choiceStepAt,
   expectations,
   featuresOf,
+  valueOverCostOf,
   type ChoiceCtx
 } from '$lib/sim/choice/choose';
 import { exp, log as ln } from '$lib/timelapse/math';
@@ -23,8 +24,8 @@ import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import {
   FUNDING_WITHOUT_MARKET_WARNING,
   marketLevel,
-  marketSteps,
-  NO_MARKET_WARNING
+  NO_MARKET_WARNING,
+  residualPath
 } from './market';
 import { simEntity } from '../rules/rng';
 import type { SimInput } from './types';
@@ -73,7 +74,9 @@ export function buildSimInput(
     warn?.(NO_MARKET_WARNING);
     if (calibration.baselineFunding) warn?.(FUNDING_WITHOUT_MARKET_WARNING);
   }
-  const market = marketSteps(calibration.market, projects.asOf, marketLevel(calibration));
+  const market = calibration.market
+    ? residualPath(calibration.market, projects.asOf, marketLevel(calibration))
+    : [];
   const bf = calibration.baselineFunding;
   const m = calibration.market;
   return {
@@ -98,14 +101,14 @@ export function buildSimInput(
   };
 }
 
-/** One cost step's choice columns (`Precompute.byStep`), per lot row of the input's parcels. */
+/** One cost step's choice columns (`Precompute.columns`), per lot row of the input's parcels. */
 export interface ChoiceStepColumns {
   /** The step's first day (`ChoiceCtx.from`). */
   from: Day;
   /** `expectations` at the envelope and cap against the existing homes; 0 where none gains. */
   expHomes: Float32Array;
   expStories: Float32Array;
-  margin: Float32Array;
+  valueOverCost: Float32Array;
   /** 1 where the lot is hostable and some allowed option gains a home. */
   gains: Uint8Array;
   /** The best option's index in the lot's row (`expectations().best`), -1 where none gains. */
@@ -126,7 +129,7 @@ export interface Precompute {
   /** log(1 − hazard[i]) from math.ts */
   log1mh: Float64Array;
   /**
-   * `byStep[choiceStep].logit`: the initiation linear predictor at the cost step in force at
+   * `columns(choiceStep).logit`: the initiation linear predictor at the cost step in force at
    * `asOf` (no market step added; finance-engine spec 4.4 adds the step itself). Per view through
    * `regimes[v − 1].logit`.
    */
@@ -136,15 +139,17 @@ export interface Precompute {
   /** The cost step in force at `asOf` (`choiceStepAt`). */
   choiceStep: number;
   /**
-   * Per cost step of `choice.from` (the memo keyed by (lot, step)): the lot's choice expectations
-   * and its logit on them.
+   * One cost step of `choice.from`: every lot's choice expectations and its logit on them. The
+   * step in force at `asOf` is built with the precompute; any other on its first call, then kept
+   * (silently: the non-finite-feature warning is the `asOf` step's). A RangeError outside the
+   * steps.
    */
-  byStep: ChoiceStepColumns[];
+  columns(step: number): ChoiceStepColumns;
   /**
    * per later market step m (`from` > `asOf`), log(1 − hazard) under that step's shift at the
-   * cost step in force at `asOf`; [] when none
+   * cost step in force at `asOf`; [] when none. Built on its first read.
    */
-  stepLog1mh: Float64Array[];
+  readonly stepLog1mh: Float64Array[];
   /**
    * log(1 − h) per row at cost step `c` under market step `m` (0 = the step in force at `asOf`,
    * m ≥ 1 = `stepLog1mh[m − 1]`'s): `log1mh` and `stepLog1mh` themselves at `choiceStep`,
@@ -156,13 +161,16 @@ export interface Precompute {
    * ascending, equal days merged; for segment j (0 .. days.length) its regime view (0 = this
    * input's parcels) and its log1mh array, read at the market and cost steps in force on its first
    * day. Without later steps: days = regime days, view[j] = j, log1mh[j] =
-   * j === 0 ? log1mh : regimes[j − 1].log1mh.
+   * j === 0 ? log1mh : regimes[j − 1].log1mh. Built on its first read (it builds the columns of
+   * every later cost step).
    */
-  segments: { days: Day[]; view: number[]; log1mh: Float64Array[] };
+  readonly segments: { days: Day[]; view: number[]; log1mh: Float64Array[] };
   parcelIndexOf(id: ParcelId): number; // -1 if absent
   /**
-   * the rows that can initiate (hostable, a gaining option, a hazard under some market or cost
-   * step), ascending; with regimes, the rows that can initiate in any view
+   * the rows that can initiate, ascending: hostable, and a hazard at the cost step in force at
+   * `asOf` under the market step in force or a later one, or (with a later cost step) a gaining
+   * option at the `asOf` step; with regimes, the rows that can initiate in any view. A superset
+   * of the rows with a hazard at some step, built without any later step's columns.
    */
   candidates: Int32Array;
   /** `simEntity` of each candidate's parcel id, index-aligned with `candidates` */
@@ -337,39 +345,123 @@ export function skipBounds(
   return out;
 }
 
+/** What each precompute has built: its cost steps' columns and whether `stepLog1mh` exists. */
+const built = new WeakMap<
+  Precompute,
+  { columns: (ChoiceStepColumns | undefined)[]; marketRates: () => boolean }
+>();
+
 /**
- * The per-input precompute (spec §4.2 step 7, §4.4.4), memoised by `SimInput` identity. For each
- * cost step, every hostable lot's choice row at its envelope (`allowedCount`) and cap
- * (`fzpCap`) against its existing homes gives the expectations and the choice features
- * (`featuresOf`, as the panel's `choiceFeatures`); a lot with no gaining option, or a non-finite
- * term feature (reported in one warning), gets no logit. Features read the `fzp` variant: a
- * `baseZoning` view supplies its base columns there. With `regimes`, `hazard`, `log1mh` and
- * `byStep` stay `input.parcels`' and `regimes` holds each view's. `market` (spec §4.8) adds the
- * shift in force at `asOf` to every logit (`z + 0` is `z` exactly, so without a market every hazard
- * is `initiationHazard`'s), and each later step gets its own `stepLog1mh` row set; `segments`
- * merges the regime days, the later market days and the later cost-step days.
+ * Test and cost-report hook: the steps whose columns exist, ascending, and whether stepLog1mh
+ * exists.
+ */
+export function builtOf(pre: Precompute): { steps: number[]; marketRates: boolean } {
+  const b = built.get(pre);
+  if (!b) throw new Error('builtOf: not a precomputeOf result');
+  const steps: number[] = [];
+  b.columns.forEach((s, c) => {
+    if (s !== undefined) steps.push(c);
+  });
+  return { steps, marketRates: b.marketRates() };
+}
+
+/**
+ * One cost step's columns over every row of `input.parcels`: each hostable lot's choice row at
+ * its envelope and cap against its existing homes gives the expectations and the choice
+ * features; a lot with no gaining option, or a non-finite term feature, gets no logit. `bad` and
+ * `firstBad` count and name the lots with a non-finite feature.
+ */
+function stepColumnsOf(
+  input: SimInput,
+  ctx: ChoiceCtx,
+  c: number
+): { columns: ChoiceStepColumns; bad: number; firstBad: string } {
+  const p = input.parcels;
+  const model = input.calibration.initiation;
+  const t = input.options;
+  const n = p.count;
+  const s: ChoiceStepColumns = {
+    from: ctx.from[c],
+    expHomes: new Float32Array(n),
+    expStories: new Float32Array(n),
+    valueOverCost: new Float32Array(n),
+    gains: new Uint8Array(n),
+    best: new Int32Array(n).fill(-1),
+    logit: new Float64Array(n).fill(-Infinity)
+  };
+  const features = {} as Record<FeatureId, number>;
+  let bad = 0;
+  let firstBad = '';
+  for (let i = 0; i < n; i++) {
+    if (p.hostable[i] !== 1) continue;
+    const allowed = allowedCount(t, i, p.envelopeStories[i]);
+    const cap = capFrom(p.fzpCap[i]);
+    const existing = p.existingUnits[i];
+    const e = expectations(ctx, c, i, allowed, cap, existing);
+    if (!e.gains) continue;
+    s.expHomes[i] = e.homes;
+    s.expStories[i] = e.stories;
+    const voc = valueOverCostOf(ctx, c, i, allowed, cap, existing);
+    s.valueOverCost[i] = voc;
+    s.gains[i] = 1;
+    s.best[i] = e.best;
+    const choice = featuresOf(e, existing, p.existingStories[i], voc);
+    let finite = true;
+    for (const term of model.terms) {
+      const v = featureValue(p, i, term.feature, choice);
+      if (!Number.isFinite(v)) {
+        if (bad === 0) firstBad = `${p.id[i]} ${term.feature}`;
+        bad++;
+        finite = false;
+        break;
+      }
+      features[term.feature] = v;
+    }
+    if (finite) s.logit[i] = initiationLogit(model, features);
+  }
+  return { columns: s, bad, firstBad };
+}
+
+/** log(1 − h) for logit `z` under market shift `shift`: 0 where `z` is −Infinity. */
+const rateOf = (z: number, shift: number) =>
+  z === -Infinity ? 0 : ln(1 - 1 / (1 + exp(-(z + shift))));
+
+/**
+ * The per-input precompute (spec §4.2 step 7, §4.4.4), memoised by `SimInput` identity. The
+ * cost step in force at `asOf` gets its columns here (`stepColumnsOf`, with one warning for the
+ * lots with a non-finite feature); every other step gets them on its first `columns` call.
+ * Features read the `fzp` variant: a `baseZoning` view supplies its base columns there. With
+ * `regimes`, `hazard`, `log1mh` and the columns stay `input.parcels`' and `regimes` holds each
+ * view's. `market` (spec §4.8) adds the shift in force at `asOf` to every logit (`z + 0` is `z`
+ * exactly, so without a market every hazard is `initiationHazard`'s), and each later step gets
+ * its own `stepLog1mh` row set, built on its first read; `segments`, also built on its first
+ * read, merges the regime days, the later market days and the later cost-step days.
  */
 export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Precompute {
   const hit = memo.get(input);
   if (hit) return hit;
   const p = input.parcels;
-  const model = input.calibration.initiation;
   const n = p.count;
   const ctx = choiceCtxFor(input);
-  const t = input.options;
   const c0 = choiceStepAt(ctx, input.asOf);
-  const byStep: ChoiceStepColumns[] = ctx.from.map((from) => ({
-    from,
-    expHomes: new Float32Array(n),
-    expStories: new Float32Array(n),
-    margin: new Float32Array(n),
-    gains: new Uint8Array(n),
-    best: new Int32Array(n).fill(-1),
-    logit: new Float64Array(n).fill(-Infinity)
-  }));
-  const hazard = new Float64Array(n);
-  const log1mh = new Float64Array(n);
-  const logit = byStep[c0].logit;
+  const cols: (ChoiceStepColumns | undefined)[] = ctx.from.map(() => undefined);
+  const first = stepColumnsOf(input, ctx, c0);
+  cols[c0] = first.columns;
+  if (first.bad > 0) {
+    warn?.(
+      `parcels.bin: hazard 0 for ${first.bad} parcel(s) with a non-finite feature; ` +
+        `first: ${first.firstBad}`
+    );
+  }
+  const columns = (step: number): ChoiceStepColumns => {
+    if (!Number.isInteger(step) || step < 0 || step >= cols.length) {
+      throw new RangeError(`cost step ${step} outside 0..${cols.length - 1}`);
+    }
+    let s = cols[step];
+    if (s === undefined) cols[step] = s = stepColumnsOf(input, ctx, step).columns;
+    return s;
+  };
+  const logit = first.columns.logit;
   // the market step in force at asOf (s0) and the later steps
   const steps = input.market ?? [];
   let s0 = 0;
@@ -383,71 +475,34 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
   const later = steps.slice(k0 + 1);
   const M = later.length;
   const shifts = [s0, ...later.map((s) => s.logOdds)];
-  const stepLog1mh = later.map(() => new Float64Array(n));
-  const features = {} as Record<FeatureId, number>;
-  let bad = 0;
-  let firstBad = '';
+  const hazard = new Float64Array(n);
+  const log1mh = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    if (p.hostable[i] === 1) {
-      const allowed = allowedCount(t, i, p.envelopeStories[i]);
-      const cap = capFrom(p.fzpCap[i]);
-      const existing = p.existingUnits[i];
-      let counted = false;
-      for (let c = 0; c < byStep.length; c++) {
-        const e = expectations(ctx, c, i, allowed, cap, existing);
-        // whether an option gains does not depend on the cost step
-        if (!e.gains) break;
-        const s = byStep[c];
-        s.expHomes[i] = e.homes;
-        s.expStories[i] = e.stories;
-        s.margin[i] = e.margin;
-        s.gains[i] = 1;
-        s.best[i] = e.best;
-        const choice = featuresOf(e, existing, p.existingStories[i]);
-        let finite = true;
-        for (const term of model.terms) {
-          const v = featureValue(p, i, term.feature, choice);
-          if (!Number.isFinite(v)) {
-            // a lot counts once, at whichever step its feature is non-finite
-            if (!counted) {
-              if (bad === 0) firstBad = `${p.id[i]} ${term.feature}`;
-              bad++;
-              counted = true;
-            }
-            finite = false;
-            break;
-          }
-          features[term.feature] = v;
-        }
-        if (finite) s.logit[i] = initiationLogit(model, features);
-      }
-      const z = logit[i];
-      if (z !== -Infinity) {
-        hazard[i] = 1 / (1 + exp(-(z + s0)));
-        for (let m = 0; m < M; m++) {
-          stepLog1mh[m][i] = ln(1 - 1 / (1 + exp(-(z + later[m].logOdds))));
-        }
-      }
-    }
+    const z = logit[i];
+    if (p.hostable[i] === 1 && z !== -Infinity) hazard[i] = 1 / (1 + exp(-(z + s0)));
     log1mh[i] = ln(1 - hazard[i]);
   }
-  if (bad > 0) {
-    warn?.(
-      `parcels.bin: hazard 0 for ${bad} parcel(s) with a non-finite feature; first: ${firstBad}`
-    );
-  }
+  let stepLog1mh: Float64Array[] | undefined;
+  const stepLog1mhOf = (): Float64Array[] => {
+    if (stepLog1mh === undefined) {
+      stepLog1mh = later.map((s) => {
+        const out = new Float64Array(n);
+        for (let i = 0; i < n; i++) if (p.hostable[i] === 1) out[i] = rateOf(logit[i], s.logOdds);
+        return out;
+      });
+    }
+    return stepLog1mh;
+  };
   const rateMemo = new Map<string, Float64Array>();
   const stepRates = (c: number, m: number): Float64Array => {
-    if (c === c0) return m === 0 ? log1mh : stepLog1mh[m - 1];
+    if (c === c0) return m === 0 ? log1mh : stepLog1mhOf()[m - 1];
     const key = `${c}:${m}`;
     let out = rateMemo.get(key);
     if (!out) {
-      const z = byStep[c].logit;
+      const z = columns(c).logit;
       const shift = shifts[m];
       out = new Float64Array(n);
-      for (let i = 0; i < n; i++) {
-        if (z[i] !== -Infinity) out[i] = ln(1 - 1 / (1 + exp(-(z[i] + shift))));
-      }
+      for (let i = 0; i < n; i++) if (z[i] !== -Infinity) out[i] = rateOf(z[i], shift);
       rateMemo.set(key, out);
     }
     return out;
@@ -455,10 +510,14 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
   const regimes = regimeInputsOf(input).map((r) => precomputeOf(r, warn));
   const inRegime = new Uint8Array(regimes.length > 0 ? n : 0);
   for (const g of regimes) for (const i of g.candidates) inRegime[i] = 1;
+  const laterCost = ctx.from.slice(c0 + 1);
+  // Without a later step's columns: a later market step's rate as a scalar, and with a later cost
+  // step every row that gains at the asOf step (gaining does not depend on the cost step).
   const laterStarts = (i: number) => {
-    for (let m = 0; m < M; m++) if (stepLog1mh[m][i] < 0) return true;
-    for (let c = c0 + 1; c < byStep.length; c++) if (byStep[c].logit[i] !== -Infinity) return true;
-    return false;
+    const z = logit[i];
+    if (z !== -Infinity)
+      for (let m = 0; m < M; m++) if (rateOf(z, later[m].logOdds) < 0) return true;
+    return laterCost.length > 0 && first.columns.gains[i] === 1;
   };
   const isCandidate = (i: number) =>
     (p.hostable[i] === 1 && ((hazard[i] > 0 && log1mh[i] < 0) || laterStarts(i))) ||
@@ -472,9 +531,15 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
     candidates[c] = i;
     entity[c++] = entityOf(p.id, i);
   }
-  const laterCost = ctx.from.slice(c0 + 1);
-  const segments = segmentsOf(input, later, laterCost, c0, stepRates, regimes);
-  const segmentBounds = regimeMonths(input.asOf, segments.days);
+  let segments: Precompute['segments'] | undefined;
+  let segmentBounds: number[] | undefined;
+  const segmentsOfPre = (): Precompute['segments'] => {
+    if (segments === undefined) {
+      segments = segmentsOf(input, later, laterCost, c0, stepRates, regimes);
+      segmentBounds = regimeMonths(input.asOf, segments.days);
+    }
+    return segments;
+  };
   const bounds = new Map<Day, Float64Array>();
   const pre: Precompute = {
     hazard,
@@ -482,10 +547,14 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
     logit,
     choice: ctx,
     choiceStep: c0,
-    byStep,
-    stepLog1mh,
+    columns,
+    get stepLog1mh() {
+      return stepLog1mhOf();
+    },
     stepRates,
-    segments,
+    get segments() {
+      return segmentsOfPre();
+    },
     parcelIndexOf: (id) => p.index.get(id) ?? -1,
     candidates,
     entity,
@@ -493,13 +562,15 @@ export function precomputeOf(input: SimInput, warn?: (msg: string) => void): Pre
       let b = bounds.get(horizon);
       if (!b) {
         const Tmax = lastInitiationMonth(input.asOf, horizon);
-        b = skipBounds(segments.log1mh, candidates, Tmax, segmentBounds);
+        const seg = segmentsOfPre();
+        b = skipBounds(seg.log1mh, candidates, Tmax, segmentBounds!);
         bounds.set(horizon, b);
       }
       return b;
     },
     regimes
   };
+  built.set(pre, { columns: cols, marketRates: () => stepLog1mh !== undefined });
   memo.set(input, pre);
   return pre;
 }

@@ -112,8 +112,8 @@ function scanLine(ctx: StepCtx, opts: ServeOpts): void {
       const bundle = fm.bundleIds(g.bundle);
       if (bundle === null) throw notOffered(g.bundle);
       const kind: ProjectKind = g.kind === KIND_AFFORDABLE ? 'affordable' : 'market';
-      // Every member of a group's price tag is priced alike, so its first member prices it;
-      // affordable pricing ignores the prototype (`funding.ts` price).
+      // Every member of a group shares one price tag (an affordable row's tag is its cost
+      // multiple), so the first member prices the group.
       const r = g.rep;
       const choice = ctx.timeline.frameAt(r.viewMonth).view.pre.choice;
       const proto = sizedPrototype(choice, r.btype, r.stories, r.units, r.cstep);

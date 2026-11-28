@@ -13,9 +13,26 @@ import { monthFirstDay } from '../months';
 import { lotEntity, ordinaryStart } from '../rates';
 import { staticsOf, type Statics } from '../statics';
 import { changingAt, frameOf, limited } from '../test/timeline';
-import { STABLE_FROM, kindClock, logSurvival, type Spell } from './clocks';
-import { allowedCount, capFrom, choiceRow, mostHomes, pickOption } from '$lib/sim/choice/choose';
-import type { ChoiceModel } from '$lib/sim/choice/types';
+import {
+  STABLE_FROM,
+  bonusArgOf,
+  kindClock,
+  largestFundedSize,
+  logSurvival,
+  sizeIn,
+  type SizeBonus,
+  type Spell
+} from './clocks';
+import captured from './fixtures/largest-funded-size-mini.json';
+import {
+  allowedCount,
+  capFrom,
+  choiceCtxOf,
+  choiceRow,
+  mostHomes,
+  pickOption
+} from '$lib/sim/choice/choose';
+import type { BonusModel, ChoiceModel } from '$lib/sim/choice/types';
 import type { PolicyFrame, PolicyTimeline } from '../policy/frame';
 import { frameIdOf } from '../policy/intern';
 import { financeFrameOf, fundedMini, oneMoneyTimeline } from './test/fixtures';
@@ -394,5 +411,90 @@ describe('the size and price of a funded latent (building-choice Task 10)', () =
     });
     expect(seen[0]).toBeGreaterThan(0);
     expect(seen[1]).toBeGreaterThan(0);
+  });
+});
+
+describe('the bonus seam on a funded size (contracts Task 6)', () => {
+  const input = fundedMini();
+  const frame = oneMoneyTimeline(input, input.finance!).frameAt(1);
+  const view = frame.view;
+  const statics = staticsOf(input);
+  const PROV = { tier: 4 as const, label: 'invented', sources: [], method: 'test' };
+  const ROOM = { A: 0.5, B: 0.5, C: 0.5, D: 0.5, E: 0.5 };
+  const MODEL: BonusModel = {
+    room: { market: ROOM, affordable: ROOM },
+    takeUp: {
+      market: { upTo: [999999], share: [1] },
+      affordable: { upTo: [999999], share: [1] }
+    },
+    localProgramStacks: false,
+    provenance: { room: PROV, takeUp: PROV, localProgramStacks: PROV }
+  };
+
+  it('largestFundedSize equals what apply.ts computed, for every lot of the mini city', () => {
+    // topYield(view, lot) per lot, captured by a one-off run on the code before the move
+    const want = captured as number[];
+    expect(want).toHaveLength(view.parcels.count);
+    for (let lot = 0; lot < view.parcels.count; lot++) {
+      const bonus = bonusArgOf(frame, statics, lot, 0.3, 'market');
+      expect(largestFundedSize(view, lot, bonus)).toBe(want[lot]);
+    }
+  });
+
+  it('bonusArgOf gives no model and a closed lot on a calibration with no bonus', () => {
+    for (const lot of [0, 6, 14]) {
+      expect(bonusArgOf(frame, statics, lot, 0.4, 'affordable')).toEqual({
+        u: 0.4,
+        cohort: 'affordable',
+        model: undefined,
+        open: false
+      });
+    }
+  });
+
+  it('sizeIn with a closed lot or no model is the size with no bonus', () => {
+    const shut: SizeBonus = { u: 0.01, cohort: 'affordable', model: MODEL, open: false };
+    let sized = 0;
+    for (let lot = 0; lot < view.parcels.count; lot++) {
+      const existing = view.parcels.existingUnits[lot];
+      for (const uS of [0.05, 0.3, 0.6, 0.95]) {
+        for (const rule of ['market', 'most-homes'] as const) {
+          const none = bonusArgOf(frame, statics, lot, 0.01, 'market');
+          const a = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, none);
+          const b = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, shut);
+          expect(b).toEqual(a);
+          if (a !== null) sized++;
+        }
+      }
+    }
+    expect(sized).toBeGreaterThan(0);
+  });
+
+  it('two choice contexts over one parcels object give each its own priced prototype', () => {
+    const choice = view.pre.choice;
+    const step0 = choice.m.prices[0];
+    const anchors = structuredClone(step0.value.anchors);
+    for (const id of ['A', 'B', 'C', 'D', 'E'] as const) anchors[id].costPerHome *= 2;
+    const doubledModel: ChoiceModel = {
+      ...choice.m,
+      prices: [{ from: step0.from, value: { ...step0.value, anchors } }]
+    };
+    const other = {
+      parcels: view.parcels,
+      pre: { ...view.pre, choice: choiceCtxOf(choice.t, doubledModel, choice.ht) }
+    };
+    let compared = 0;
+    for (let lot = 0; lot < view.parcels.count; lot++) {
+      const existing = view.parcels.existingUnits[lot];
+      const B = bonusArgOf(frame, statics, lot, 0.5, 'market');
+      const a = sizeIn(view, 0, lot, existing, 0.5, 'market', B);
+      const b = sizeIn(other, 0, lot, existing, 0.5, 'market', B);
+      // the doubled cost may pick another option: compare where both pick the same one
+      if (a === null || b === null || a.f !== b.f) continue;
+      expect(b.proto).not.toBe(a.proto);
+      expect(b.proto.costPerHome).toBeCloseTo(a.proto.costPerHome * 2, 6);
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(0);
   });
 });

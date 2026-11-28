@@ -2,14 +2,16 @@
  * Schema 2 of the hand-transcribed baseline funding `pipeline/enrichment/funding.json`
  * (finance-data spec 4.5; finite-funding spec, the funding file): the Budget and Legislative
  * Analyst's per-home and City-source figures, the state and federal pool texts, the federal
- * pool's yearly ceiling, a bound on every source (when its money ends, what is left, or why
- * nothing bounds it), and the CDLAC/CTCAC award rows. Fixture builds read
- * `pipeline/test/fixtures/mini/enrichment/funding.json`. Pipeline only (zod).
+ * pool's yearly level (the mean of the award rows' homes a year; it lapses), a bound on every
+ * source (when its money ends, what is left, or why nothing bounds it), and the CDLAC/CTCAC
+ * award rows. Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
+ * Pipeline only (zod).
  */
 import { z } from 'zod';
 import { BuildError } from '../lib/build-error';
 import { AFFORDABLE } from '../../src/lib/sim/finance/prototypes';
 import type { IsoDate } from './schema';
+import { dayExistsEveryYear } from './funding-dates-schema';
 
 export interface Cite {
   label: string;
@@ -25,6 +27,13 @@ export type Bound =
   | { kind: 'remaining'; dollars: number; method: string; tier: 1 | 2 | 3; cite: Cite }
   | { kind: 'none'; reason: string; tier: 1 | 2 | 3; cite: Cite };
 
+/** One run of a dated schedule: the yearly amount paid on each anniversary of from to to. */
+export interface ScheduleRun {
+  from: IsoDate;
+  to: IsoDate;
+  dollarsPerYear: number;
+}
+
 export interface CitySource {
   id: string;
   label: string;
@@ -34,6 +43,8 @@ export interface CitySource {
   note: string;
   cite: Cite;
   bound: Bound;
+  /** Dated runs that pay in place of dollarsPerYear, which then weighs the City split only. */
+  schedule?: ScheduleRun[];
 }
 
 export interface StateSource {
@@ -49,8 +60,10 @@ export interface StateSource {
 export interface FederalSource {
   id: string;
   label: string;
-  /** The yearly ceiling. */
+  /** The yearly level: the mean new-construction homes awarded a year times perHome.federal. */
   dollarsPerYear: number;
+  /** Money unspent at the next yearly arrival lapses. */
+  lapse?: 'yearly';
   tier: number;
   method: string;
   cite: Cite;
@@ -178,8 +191,57 @@ const source = z.strictObject({
     .nullable(),
   note: text,
   cite,
-  bound
+  bound,
+  schedule: z
+    .array(
+      z.strictObject({
+        from: isoDate,
+        to: isoDate,
+        dollarsPerYear: z.number().int().positive()
+      })
+    )
+    .min(1, 'a schedule must have at least one run')
+    .optional()
 });
+
+/** A schedule's rules beyond each run's own shape; issues at `path` or below. */
+function scheduleIssues(s: CitySource, path: (string | number)[], ctx: z.RefinementCtx): void {
+  const runs = s.schedule ?? [];
+  runs.forEach((r, j) => {
+    if (r.from > r.to) {
+      ctx.addIssue({ code: 'custom', path: [...path, j], message: "a run's from is after its to" });
+    }
+    if (j > 0 && r.from <= runs[j - 1].to) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...path, j, 'from'],
+        message: "runs must be ascending and not overlap: each from after the previous run's to"
+      });
+    }
+    if (!dayExistsEveryYear(Number(r.from.slice(5, 7)), Number(r.from.slice(8, 10)))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...path, j, 'from'],
+        message: "a run's from must be a day that exists in every year (February at most 28)"
+      });
+    }
+  });
+  const last = runs[runs.length - 1];
+  if (last !== undefined && (s.bound.kind !== 'ends' || s.bound.on !== last.to)) {
+    ctx.addIssue({
+      code: 'custom',
+      path,
+      message: "a scheduled source's bound is ends, on the last run's to"
+    });
+  }
+  if (runs.length > 0 && s.dollarsPerYear !== Math.max(...runs.map((r) => r.dollarsPerYear))) {
+    ctx.addIssue({
+      code: 'custom',
+      path,
+      message: "a scheduled source's dollarsPerYear is the largest of its runs'"
+    });
+  }
+}
 
 const award = z.strictObject({
   year,
@@ -223,8 +285,11 @@ export const FundingSchema: z.ZodType<FundingFile> = z
         sources: z.array(source).min(1, 'city.sources must list at least one source')
       })
       .refine(
-        (c) => c.sources.reduce((a, s) => a + s.dollarsPerYear, 0) === c.total,
-        'city sources must sum to total'
+        (c) =>
+          c.sources
+            .filter((s) => s.schedule === undefined)
+            .reduce((a, s) => a + s.dollarsPerYear, 0) === c.total,
+        'city sources must sum to total, over the sources without a schedule'
       ),
     state: z.strictObject({
       id: text,
@@ -239,6 +304,7 @@ export const FundingSchema: z.ZodType<FundingFile> = z
       id: text,
       label: text,
       dollarsPerYear: dollars,
+      lapse: z.literal('yearly').optional(),
       tier: sourceTier,
       method: text,
       cite,
@@ -276,6 +342,7 @@ export const FundingSchema: z.ZodType<FundingFile> = z
           message: 'debt must be set exactly for goBond and cop'
         });
       }
+      if (s.schedule !== undefined) scheduleIssues(s, ['city', 'sources', i, 'schedule'], ctx);
     });
     const bounded: { dollarsPerYear: number; bound: Bound; path: (string | number)[] }[] = [
       ...f.city.sources.map((s, i) => ({ ...s, path: ['city', 'sources', i, 'bound'] })),
@@ -291,21 +358,17 @@ export const FundingSchema: z.ZodType<FundingFile> = z
         });
       }
     }
-    const bestYear = Math.max(
-      0,
-      ...f.awards.years.map((y) =>
-        f.awards.rows
-          .filter((r) => r.year === y && r.newConstruction)
-          .reduce((a, r) => a + r.homes, 0)
-      )
-    );
-    if (f.federal.dollarsPerYear !== bestYear * f.perHome.federal) {
+    const newConstructionHomes = f.awards.rows
+      .filter((r) => r.newConstruction)
+      .reduce((a, r) => a + r.homes, 0);
+    const meanHomes = Math.floor(newConstructionHomes / Math.max(1, f.awards.years.length) + 0.5);
+    if (f.federal.dollarsPerYear !== meanHomes * f.perHome.federal) {
       ctx.addIssue({
         code: 'custom',
         path: ['federal', 'dollarsPerYear'],
         message:
-          'federal.dollarsPerYear must be the most new-construction homes awarded in one year ' +
-          'times perHome.federal'
+          'federal.dollarsPerYear must be the mean new-construction homes awarded a year, ' +
+          'rounded half up, times perHome.federal'
       });
     }
     const ys = f.awards.years;

@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import { parseProjectsFile } from '../../../src/lib/timelapse/projects';
 import type { Calibration, ProjectHistoriesFile } from '../../../src/lib/timelapse/types';
+import { todayHolds } from '../../../src/lib/sim/choice/types';
 import { FIXTURE_PROFILE } from '../../config';
 import { QUALITY_RULES } from '../../lib/quality';
 import { openDuck } from '../../lib/duck';
@@ -15,7 +16,14 @@ import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
 import { checkV25, checkV26, checkV27, fundingOutcomes } from '../../lib/fzp-cal/invariants';
 import { duckPanelSource } from '../../lib/fzp-cal/panel';
 import { which } from '../../lib/exec';
-import { CALIBRATION_JSON, MARKET_JSON, readPermits, sameRuns } from '../../steps/calibration';
+import {
+  CALIBRATION_JSON,
+  ENRICHMENT_DIR,
+  MARKET_JSON,
+  readEnrichment,
+  readPermits,
+  sameRuns
+} from '../../steps/calibration';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
@@ -32,7 +40,7 @@ const skipTiles = !(await which('tippecanoe'));
 const ids = ['V25', 'V26', 'V27', 'V28', 'V29'];
 const FUNDING_JSON = join(REPO, 'pipeline/test/fixtures/mini/enrichment/funding.json');
 /** The fixture's programme shares: every pool's but the two spent City sources'. */
-const FIXTURE_MILLIONTHS = 947_762;
+const FIXTURE_MILLIONTHS = 952_511;
 
 describe('calibration invariants on fixture-0', () => {
   const outDir = mkdtempSync(join(tmpdir(), 'sfh-calinv-out-'));
@@ -190,6 +198,8 @@ describe('calibration invariants on fixture-0', () => {
     const d = copy();
     editCal(d, (c) => {
       c.asOf += 1;
+      // A calibration made on that day: its outlooks are dated from its asOf.
+      c.outlooks = { default: 'today-holds', outlooks: [todayHolds(c.asOf)] };
     });
     const r = (await run(d)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(false);
@@ -212,7 +222,7 @@ describe('calibration invariants on fixture-0', () => {
 
   it('fundingOutcomes holds on the fixture calibration and names the three outcomes', () => {
     const cal = parseCalibration(JSON.parse(json));
-    const funding = `baselineFunding 9 pools, 7 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment`;
+    const funding = `baselineFunding 10 pools, 8 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment`;
     expect(fundingOutcomes(cal, false)).toEqual({
       problems: [],
       detail: `${funding}; affordableRoutes tier 4`
@@ -227,7 +237,7 @@ describe('calibration invariants on fixture-0', () => {
   it('fundingOutcomes fails when the programmes are not one per pool with an inflow, in order', () => {
     const cal = () => parseCalibration(JSON.parse(json));
     const order =
-      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-state, baseline-federal-tax-credits\]$/;
+      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-city-housing-trust-fund-2026, baseline-state, baseline-federal-tax-credits\]$/;
     const dropped = cal();
     dropped.baselineFunding!.programmes.pop();
     expect(fundingOutcomes(dropped, false).problems).toEqual([expect.stringMatching(order)]);
@@ -327,7 +337,7 @@ describe('calibration invariants on fixture-0', () => {
     const r = (await run(outDir)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(true);
     expect(r.detail).toContain(
-      `baselineFunding 9 pools, 7 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4`
+      `baselineFunding 10 pools, 8 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4`
     );
   });
 
@@ -422,7 +432,9 @@ describe('calibration invariants on fixture-0', () => {
         mohcd: MOHCD_RAW,
         costIndex: annualCostIndex(CCCI_CSV),
         // The car step's model as the build wrote it (the mini city has a Census population).
-        cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] }
+        cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] },
+        // The new fits' enrichment, as the calibration step reads it.
+        ...readEnrichment(ENRICHMENT_DIR)
       };
       const a = await calibrate(input, FIXTURE_CAL);
       const b = await calibrate(input, FIXTURE_CAL);

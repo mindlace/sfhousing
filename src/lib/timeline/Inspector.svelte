@@ -38,6 +38,8 @@
   import { addPolicy, AddLimitError, poolCount, type AddChoice, type AddOffer } from './add';
   import AddMenu from './AddMenu.svelte';
   import { spanLens, type EditStore } from './lens';
+  import OutlookDetails from './OutlookDetails.svelte';
+  import { outlookEditable, outlookViewOf, worldInPlay } from './outlook-view';
   import PolicyDetails from './PolicyDetails.svelte';
   import { viewMonthOf } from './playhead';
   import type { PolicyKind, SimPolicy4 } from './policy4';
@@ -46,10 +48,12 @@
     FIXED_LABEL,
     FIXED_NOTE,
     isFixedRef,
+    isOutlookRef,
     KIND_LABEL,
     MARKET_ID,
     MARKET_LABEL,
-    marketText
+    marketText,
+    OUTLOOK_LABEL
   } from './rows';
   import {
     movePolicy,
@@ -362,9 +366,11 @@
       : poolDraft !== null
         ? 'Your own pool'
         : fixed !== null
-          ? fixed.id === MARKET_ID
-            ? MARKET_LABEL
-            : FIXED_LABEL[fixed.kind]
+          ? isOutlookRef(fixed)
+            ? OUTLOOK_LABEL
+            : fixed.id === MARKET_ID
+              ? MARKET_LABEL
+              : FIXED_LABEL[fixed.kind]
           : (policy?.label ?? '')
   );
   /** A catalogue policy the game keeps fixed: its pane is read-only details (no editor at all). */
@@ -432,6 +438,20 @@
         />
       </ul>
       <p role="alert" class={alertClass(addAlert)}>{addAlert}</p>
+    {:else if fixed !== null && isOutlookRef(fixed)}
+      <p class={muted}>The world · whole window</p>
+      <OutlookDetails
+        view={outlookViewOf(
+          calibration,
+          asOf,
+          worldInPlay(store.world, limits),
+          outlookEditable(readonly, limits)
+        )}
+        {calibration}
+        {asOf}
+        world={store.world}
+        onworld={(w, l, c) => store.setWorld(w, l, c)}
+      />
     {:else if fixed !== null}
       <p class={muted}>{KIND_LABEL[fixed.kind]} · whole window</p>
       {#if fixed.id === MARKET_ID}

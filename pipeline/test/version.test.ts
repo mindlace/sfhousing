@@ -104,16 +104,22 @@ describe('codeTreeHash', () => {
     expect(committed).not.toBe(clean);
     expect(committed).not.toBe(dirty);
   });
-  it.each([
-    'src/lib/sim/world/rules/stages.ts',
-    'src/lib/sim/levers/apply.ts',
-    'src/lib/scoreboard/index.ts'
-  ])('codeTreeHash ignores a change to %s', async (file) => {
+  it.each(['src/lib/sim/world/rules/stages.ts', 'src/lib/sim/levers/apply.ts'])(
+    'codeTreeHash ignores a change to %s',
+    async (file) => {
+      const { dir, git } = tempRepo();
+      const clean = await codeTreeHash(dir);
+      writeFileSync(join(dir, file), 'export const changed = 1;\n');
+      git('commit', '-q', '-am', 'change');
+      expect(await codeTreeHash(dir)).toBe(clean);
+    }
+  );
+  it('codeTreeHash covers src/lib/scoreboard/index.ts', async () => {
     const { dir, git } = tempRepo();
     const clean = await codeTreeHash(dir);
-    writeFileSync(join(dir, file), 'export const changed = 1;\n');
+    writeFileSync(join(dir, 'src/lib/scoreboard/index.ts'), 'export const changed = 1;\n');
     git('commit', '-q', '-am', 'change');
-    expect(await codeTreeHash(dir)).toBe(clean);
+    expect(await codeTreeHash(dir)).not.toBe(clean);
   });
   it('codeTreeHash covers src/lib/sim/world/rules/rng.ts', async () => {
     const { dir, git } = tempRepo();
@@ -168,13 +174,13 @@ describe('treeHash refactor', () => {
     // Values computed with the pre-refactor codeTreeHash on this fixed temp repo state.
     const { dir } = tempRepo();
     expect(await codeTreeHash(dir)).toBe(
-      '5a89e8309b76d99eb074bf2f03abdbabb2743b6eb8882c8250f39f0e287fc0fe'
+      '48d810c38610124e9d2f05200a061c30cfd1fe114bfe566e71369a388c77cb13'
     );
     writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 2;\n');
     writeFileSync(join(dir, 'pipeline/new.ts'), 'export const n = 1;\n');
     writeFileSync(join(dir, 'pipeline/sources.lock.json'), '{}\n');
     expect(await codeTreeHash(dir)).toBe(
-      '5a89e8309b76d99eb074bf2f03abdbabb2743b6eb8882c8250f39f0e287fc0fe' +
+      '48d810c38610124e9d2f05200a061c30cfd1fe114bfe566e71369a388c77cb13' +
         '33c7af423bbd34db2bd634dbdc009ffe7e642a922904ccaba46f44f58f2f53f2' +
         'e22445c7c5ef7b19b64996dfd7c78b39a0f9436fb265185ae056d4f7b93f51a2'
     );
