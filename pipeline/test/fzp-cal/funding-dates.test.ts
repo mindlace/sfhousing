@@ -168,6 +168,18 @@ describe('funding dates bounds and hooks', () => {
       '- a: arrives 07-01 (Source, p. 3); opening none; ends by total (Source, p. 3)'
     );
   });
+  it('fails a live build with no entries, naming every source', () => {
+    const out = (profile: string) =>
+      ({
+        profile,
+        fundingDates: {},
+        fundingBounds: { a: remaining, b: none },
+        calibration: { asOf: day('2026-11-27') }
+      }) as unknown as CalOutput;
+    expect(fundingDatesProblems(out('live'))).toEqual([missingSentence('a'), missingSentence('b')]);
+    expect(fundingDatesReport(out('live'))).toEqual([]);
+    expect(fundingDatesProblems(out('fixture'))).toEqual([]);
+  });
 });
 
 describe('the live entries on the mini fixture', () => {

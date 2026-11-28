@@ -232,6 +232,8 @@ export function fundingDatesReport(out: CalOutput): string[] {
   return hasEntries(out) ? fundingDatesLines(viewOf(out)) : [];
 }
 
+/** On a live build every source needs an entry, so no entries names every source as missing. */
 export function fundingDatesProblems(out: CalOutput): string[] {
-  return hasEntries(out) ? fundingDatesProblemsOf(viewOf(out)) : [];
+  if (hasEntries(out)) return fundingDatesProblemsOf(viewOf(out));
+  return out.profile === 'live' ? Object.keys(out.fundingBounds).map(missingSentence) : [];
 }
