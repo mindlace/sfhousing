@@ -370,11 +370,12 @@ interface Closing {
 }
 
 /**
- * The mini city with its federal pool at 20,000,000 a year: every pool of an affordable bundle
+ * The mini city with its federal pool at 200,000,000 a year: every pool of an affordable bundle
  * runs short at times, so applications wait on the line (P2: a short federal pool keeps them
- * waiting; a short CLOSE_POOL alone is dropped).
+ * waiting; a short CLOSE_POOL alone is dropped). The arrival is above every mini application's
+ * federal ask, so the roster's size rule turns none away (sec-design-p4).
  */
-const capped = (asOf: Day) => withFederalYearly(miniFinance(asOf), asOf, 20_000_000);
+const capped = (asOf: Day) => withFederalYearly(miniFinance(asOf), asOf, 200_000_000);
 const MINI = fundedMini(capped(asOf));
 
 function closing(
@@ -764,7 +765,8 @@ describe('closeSpent: a spent pool closes', () => {
       ...fin,
       programmes: fin.programmes.filter((g) => g.id !== 'm-bank-loan')
     });
-    const r = closing(doc, 120, { system, input: noLoan, seed: WAITING_SEED });
+    // Seed 3: with the federal pool at 200,000,000 a year some application still waits after T.
+    const r = closing(doc, 120, { system, input: noLoan, seed: 3 });
     expect(r.closedDayOf(CLOSE_POOL)).toBe(NO_DAY);
     // Not vacuous: applications wait on the line after T, and closeSpent scanned it before.
     let waited = 0;

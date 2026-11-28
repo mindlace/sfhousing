@@ -5,6 +5,7 @@
  */
 import {
   fiscalYearWindow,
+  rosterSums,
   type Bound,
   type FundingFile,
   type ScheduleRun,
@@ -21,6 +22,7 @@ import type { Day } from '../../../src/lib/timelapse/time';
 import {
   INCOME_TIERS,
   type Calibration,
+  type FundingRoster,
   type IncomeTier,
   type Inflow,
   type Pool,
@@ -909,12 +911,35 @@ export function baselineFunding(
     .map((r) => r.projectId)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
+  const rosterTable = file.roster;
+  let roster: FundingRoster | undefined;
+  if (rosterTable !== undefined) {
+    const sums = rosterSums(rosterTable);
+    const c = rosterTable.cite;
+    roster = {
+      homes: sums.homes,
+      developments: sums.developments,
+      asOf: rosterTable.asOf,
+      provenance: mark({
+        tier: rosterTable.tier,
+        label:
+          `City roster: ${count(sums.homes)} homes in ${count(sums.developments)} developments ` +
+          `(${MONTH_NAMES[Number(rosterTable.asOf.slice(5, 7)) - 1]} ${rosterTable.asOf.slice(0, 4)})`,
+        sources: [{ label: `${c.label}, ${c.page}`, url: c.url }],
+        method: rosterTable.method,
+        n: sums.rows,
+        window: [rosterTable.asOf, rosterTable.asOf]
+      })
+    };
+  }
+
   return {
     baselineFunding: {
       pools: specs.map((s) => s.pool),
       programmes,
       provenance: [...poolProvenance, mixProvenance, groupProvenance],
-      check: { impliedHomesPerYear, observedHomesPerYear, provenance: checkProvenance }
+      check: { impliedHomesPerYear, observedHomesPerYear, provenance: checkProvenance },
+      ...(roster === undefined ? {} : { roster })
     },
     report,
     tally: { fired: mix.undeclared, of: mix.affordable, sample },

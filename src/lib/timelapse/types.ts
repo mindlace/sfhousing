@@ -70,6 +70,14 @@ export interface Transition {
   tailProvenance: Provenance; // tier 2: extrapolation beyond the observed months
 }
 
+/** F1: the City's roster of pre-construction affordable homes (ruling conductor-17). */
+export interface FundingRoster {
+  homes: number;
+  developments: number;
+  asOf: string;
+  provenance: Provenance;
+}
+
 /** The `scenarios/fzp/calibration.json` object. Keys are emitted in this order. */
 export interface Calibration {
   schema: 1;
@@ -98,6 +106,11 @@ export interface Calibration {
     programmes: Programme[];
     provenance: Provenance[];
     check: FundingCheck;
+    /**
+     * The City's new 100% affordable homes not yet in construction, the developments they are
+     * in, and the day of the count. Absent, the line has no cap.
+     */
+    roster?: FundingRoster;
   };
   /** The car-ownership model (`src/lib/sim/cars`); absent means no car model. */
   cars?: CarModel;

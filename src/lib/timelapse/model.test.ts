@@ -1432,6 +1432,47 @@ describe('affordableRoutes and baselineFunding', () => {
     expect(parseCalibration(c)).toBe(c);
   });
 
+  describe("the roster's data", () => {
+    const roster = (): any => ({
+      homes: 9421,
+      developments: 38,
+      asOf: '2025-07-01',
+      provenance: { ...prov, tier: 1, n: 6, window: ['2025-07-01', '2025-07-01'] }
+    });
+    const withRoster = (r: any): any => ({
+      ...clone(),
+      baselineFunding: { ...fixtureFunding(), roster: r }
+    });
+
+    it('a calibration with a roster parses; one without parses and has no roster', () => {
+      const c = withRoster(roster());
+      expect(parseCalibration(c).baselineFunding!.roster).toEqual(roster());
+      const without = { ...clone(), baselineFunding: fixtureFunding() };
+      expect(parseCalibration(without).baselineFunding!.roster).toBeUndefined();
+    });
+
+    const bad: [string, (r: any) => void, string, string][] = [
+      ['homes 0', (r) => (r.homes = 0), 'homes', 'expected a positive integer, got 0'],
+      ['homes not whole', (r) => (r.homes = 1.5), 'homes', 'expected a positive integer, got 1.5'],
+      [
+        'developments missing',
+        (r) => delete r.developments,
+        'developments',
+        'expected a positive integer, got undefined'
+      ],
+      ['asOf not a day', (r) => (r.asOf = '2025-02-30'), 'asOf', 'expected an ISO date'],
+      ['provenance tier 1 without n', (r) => delete r.provenance.n, 'provenance.n', 'expected n'],
+      ['an extra key', (r) => (r.total = 1), 'total', 'unexpected key']
+    ];
+    it.each(bad)('rejects a roster with %s', (_name, spoil, at, message) => {
+      const r = roster();
+      spoil(r);
+      const e = rejection(withRoster(r));
+      expect(e.path).toBe(`baselineFunding.roster.${at}`);
+      expect(e.message).toContain(message);
+    });
+  });
+
   const cases: [string, (c: any) => void, string, string][] = [
     [
       'debt on a general-fund pool',

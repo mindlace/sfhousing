@@ -60,6 +60,9 @@ import {
 import { P, draw, simEntity } from '../rules/rng';
 import { monthFirstDay } from '../months';
 import { applyOutlook } from './outlook';
+import { inForceAt, moneyLeversOf } from '../policy/combine';
+import { createMoneyTrack } from '../policy/money';
+import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
 
 const NO_CAP = 0xffff;
 const miniCalibration = (): Calibration =>
@@ -315,6 +318,35 @@ describe('buildSimInput', () => {
     expect(buildSimInput(files).market).toEqual([
       { from: files.projects.asOf, logOdds: market.today.private }
     ]);
+  });
+
+  it("the roster's homes reach the finance input; with no roster there is no key", () => {
+    const files = miniFiles();
+    const roster = {
+      homes: 9421,
+      developments: 38,
+      asOf: '2025-07-01',
+      provenance: miniFunding().check.provenance
+    };
+    files.calibration = {
+      ...files.calibration,
+      market: miniMarket(),
+      baselineFunding: { ...miniFunding(), roster }
+    };
+    const input = buildSimInput(files);
+    expect(input.finance!.rosterHomes).toBe(9421);
+    // It reaches the money frames the engine reads.
+    const track = createMoneyTrack(DEFAULT_POLICY4, input);
+    expect(
+      track.month(1, moneyLeversOf(inForceAt(DEFAULT_POLICY4, input.asOf)))!.frame.rosterHomes
+    ).toBe(9421);
+    files.calibration = { ...files.calibration, baselineFunding: miniFunding() };
+    const none = buildSimInput(files);
+    expect('rosterHomes' in none.finance!).toBe(false);
+    const noTrack = createMoneyTrack(DEFAULT_POLICY4, none);
+    expect(
+      'rosterHomes' in noTrack.month(1, moneyLeversOf(inForceAt(DEFAULT_POLICY4, none.asOf)))!.frame
+    ).toBe(false);
   });
 
   describe('the four rows of the market and funding table (spec 4.14)', () => {

@@ -84,6 +84,8 @@ export interface FinanceFrame {
    * Absent: none.
    */
   lapses?: { pool: number; day: Day }[];
+  /** The input's `finance.rosterHomes`, the same in every frame; outside the frame id. Absent: no cap. */
+  rosterHomes?: number;
 }
 
 /** The policy frames of one run, month by month. */
