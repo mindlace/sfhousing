@@ -19,9 +19,12 @@ import {
   type PriceStep
 } from './types';
 
-/** The options a bonus opens on a lot: up to its physical stories, homes capped at `cap`. */
+/** The options a bonus opens on a lot: up to its bonus story limit, homes capped at `cap`. */
 export interface BonusEnvelope {
-  /** The lot's physical maximum stories. */
+  /**
+   * The bonus story limit: `round(limitStories × (1 + storyRoom))`, with the story room of the
+   * prototype the base's option prices as, never above the lot's last option's stories.
+   */
   stories: number;
   /** `round(base × (1 + room))`, with the room of the prototype the base's option prices as. */
   cap: number;
@@ -49,8 +52,10 @@ export function priceStepOf(ctx: ChoiceCtx, step: number): PriceStep {
 
 /**
  * The bonus envelope of `lot` under story limit `limitStories` and cap `cap` against `existing`
- * homes. Null when no in-limit option gains a home over the existing ones, and when no option
- * above the limit holds more homes than the existing ones.
+ * homes, its room and story room those of the prototype the base's option prices as. Null when
+ * no in-limit option gains a home over the existing ones, and when no option above the limit and
+ * at or below the envelope's stories holds, after the envelope's cap, more homes than the
+ * existing ones.
  */
 export function bonusEnvelope(
   t: OptionTable,
@@ -59,6 +64,7 @@ export function bonusEnvelope(
   cap: number | null,
   existing: number,
   room: Record<PrototypeId, number>,
+  storyRoom: Record<PrototypeId, number>,
   prices: PriceStep
 ): BonusEnvelope | null {
   const from = t.offset[lot];
@@ -73,16 +79,19 @@ export function bonusEnvelope(
     stories: t.stories[j],
     homes: t.homes[j]
   };
-  const envelopeCap = Math.round(base * (1 + room[roomPrototype(own, prices)]));
+  const proto = roomPrototype(own, prices);
+  const envelopeCap = Math.round(base * (1 + room[proto]));
+  const stories = Math.min(Math.round(limitStories * (1 + storyRoom[proto])), t.stories[end - 1]);
+  const upTo = from + allowedCount(t, lot, stories);
   let opens = false;
-  for (let k = from + allowed; k < end; k++) {
+  for (let k = from + allowed; k < upTo; k++) {
     if (capHomes(t.homes[k], envelopeCap, existing) > existing) {
       opens = true;
       break;
     }
   }
   if (!opens) return null;
-  return { stories: t.stories[end - 1], cap: envelopeCap, base };
+  return { stories, cap: envelopeCap, base };
 }
 
 /** Whether a start of `cohort` whose in-limit base is `base` homes takes the bonus on draw `u`. */
@@ -98,8 +107,9 @@ let rlv = new Float64Array(64);
 
 /**
  * Cumulative probabilities of all the lot's options into out[0..n), n its option count: the options
- * at or below limitStories 0; the others by `rule` with homes after env.cap. False, row 0, when none
- * above the limit gains a home over `existing`.
+ * at or below limitStories 0; those above it and at or below env.stories by `rule` with homes after
+ * env.cap; those above env.stories add nothing (1, as the tail). False, row 0, when none above the
+ * limit and within env.stories gains a home over `existing`.
  */
 export function bonusRow(
   ctx: ChoiceCtx,
@@ -115,11 +125,12 @@ export function bonusRow(
   const from = t.offset[lot];
   const n = t.offset[lot + 1] - from;
   const allowed = allowedCount(t, lot, limitStories);
+  const upTo = allowedCount(t, lot, env.stories);
   out.fill(0, 0, n);
   if (rule === 'most-homes') {
     let best = -1;
     let most = existing;
-    for (let k = allowed; k < n; k++) {
+    for (let k = allowed; k < upTo; k++) {
       const h = capHomes(t.homes[from + k], env.cap, existing);
       if (h > most) {
         best = k;
@@ -134,7 +145,7 @@ export function bonusRow(
   const s = ctx.step(step);
   const value = Math.max(t.locationValue[lot], s.breakEvenValue[lot]);
   let last = -1;
-  for (let k = allowed; k < n; k++) {
+  for (let k = allowed; k < upTo; k++) {
     const j = from + k;
     const h = capHomes(t.homes[j], env.cap, existing);
     if (h <= existing) {
@@ -147,17 +158,18 @@ export function bonusRow(
   if (last < 0) return false;
   const scale = ctx.m.choiceSpread * s.meanOptionHomes[lot] * s.meanOptionCost[lot];
   let top = -Infinity;
-  for (let k = allowed; k < n; k++) if (rlv[k] > top) top = rlv[k];
+  for (let k = allowed; k < upTo; k++) if (rlv[k] > top) top = rlv[k];
   let sum = 0;
-  for (let k = allowed; k < n; k++) {
+  for (let k = allowed; k < upTo; k++) {
     rlv[k] = Number.isNaN(rlv[k]) ? 0 : Math.exp((rlv[k] - top) / scale);
     sum += rlv[k];
   }
   let acc = 0;
-  for (let k = allowed; k < n; k++) {
+  for (let k = allowed; k < last; k++) {
     acc += rlv[k];
-    out[k] = k >= last ? 1 : acc / sum;
+    out[k] = acc / sum;
   }
+  out.fill(1, last, n);
   return true;
 }
 
@@ -193,6 +205,7 @@ export function pickBonus(
     cap,
     existing,
     m.room[cohort],
+    m.storyRoom,
     priceStepOf(ctx, step)
   );
   if (!envelope || !takesBonus(m, cohort, envelope.base, uBonus)) return null;

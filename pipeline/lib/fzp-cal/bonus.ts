@@ -74,6 +74,36 @@ export function roomOf(law: BonusLawFile): {
 }
 
 /**
+ * The share a bonus adds to a prototype's story limit: the Controller's bonus stories over its
+ * base stories, less 1, tier 1. One story room for both cohorts: the statute's general rule gives
+ * no story count, so the affordable cohort takes the Controller's.
+ */
+export function storyRoomOf(law: BonusLawFile): {
+  storyRoom: BonusModel['storyRoom'];
+  provenance: Provenance;
+} {
+  const { controller } = law;
+  const storyRoom = {} as Record<PrototypeId, number>;
+  for (const id of PROTOTYPE_IDS) {
+    const { base, bonus } = controller.prototypes[id];
+    storyRoom[id] = round6(bonus.stories / base.stories - 1);
+  }
+  return {
+    storyRoom,
+    provenance: {
+      tier: 1,
+      label: "Density bonus story room: the Controller's prototypes",
+      sources: [{ label: controller.label, url: controller.url }],
+      method:
+        `bonus stories over base stories, less 1, to six decimals, from the base and State ` +
+        `Density Bonus prototypes on page ${controller.page} (read ${controller.retrieved}); ` +
+        `used for both cohorts: the affordable cohort takes the Controller's, since the ` +
+        `statute's general rule gives no story count`
+    }
+  };
+}
+
+/**
  * Whether a Local Program project may also use the State Density Bonus: true only when the
  * ordinance allows both. With no finding read, false from the research note.
  */
@@ -121,8 +151,8 @@ export const UNMODELLED_TRANSIT_RULES = [
       'very low vehicle travel area in a designated county, the applicant shall also receive a ' +
       'height increase of up to three additional stories, or 33 feet.',
     why:
-      "a bonus envelope's stories are already the lot's physical maximum; " +
-      'only its homes are capped'
+      'the rule applies only near a major transit stop, which the room has no place for, ' +
+      "and a bonus envelope's stories follow the Controller's story room"
   }
 ] as const;
 
@@ -318,7 +348,10 @@ export function takeUpOf(
 export const FIXTURE_TAKE_UP_LABEL =
   "The fixture's take-up: 0 in one band (fixture-0 only; invented)";
 
-/** The model from the records: room and stacks from the law, take-up from the counted records. */
+/**
+ * The model from the records: room, story room and stacks from the law, take-up from the counted
+ * records.
+ */
 export function bonusModelOf(
   law: BonusLawFile,
   records: readonly ChoiceRecord[],
@@ -326,16 +359,19 @@ export function bonusModelOf(
   cal: CalProfile
 ): { model: BonusModel; fit: TakeUpFit; counted: BonusRecord[] } {
   const room = roomOf(law);
+  const storyRoom = storyRoomOf(law);
   const stacks = stacksOf(law);
   const counted = bonusRecords(records, asOf).filter((r) => r.counted);
   const fit = takeUpOf(counted, cal.sizeMinN, recordYears(asOf));
   return {
     model: {
       room: room.room,
+      storyRoom: storyRoom.storyRoom,
       takeUp: fit.takeUp,
       localProgramStacks: stacks.stacks,
       provenance: {
         room: room.provenance,
+        storyRoom: storyRoom.provenance,
         takeUp: fit.provenance,
         localProgramStacks: stacks.provenance
       }
@@ -345,17 +381,23 @@ export function bonusModelOf(
   };
 }
 
-/** The fixture's model: the law's room and stacks, a take-up of 0 so fixture-0's forecasts hold. */
+/**
+ * The fixture's model: the law's room, story room and stacks, a take-up of 0 so fixture-0's
+ * forecasts hold.
+ */
 export function fixtureBonus(law: BonusLawFile): BonusModel {
   const room = roomOf(law);
+  const storyRoom = storyRoomOf(law);
   const stacks = stacksOf(law);
   const zero = { upTo: [999999], share: [0] };
   return {
     room: room.room,
+    storyRoom: storyRoom.storyRoom,
     takeUp: { market: structuredClone(zero), affordable: structuredClone(zero) },
     localProgramStacks: stacks.stacks,
     provenance: {
       room: room.provenance,
+      storyRoom: storyRoom.provenance,
       takeUp: {
         tier: 4,
         label: FIXTURE_TAKE_UP_LABEL,
@@ -482,13 +524,17 @@ export function fiveYearShares(counted: readonly BonusRecord[]): BonusDiagnostic
 export function bonusReport(out: CalOutput): string[] {
   const model = out.calibration?.bonus;
   if (!model) return ['No bonus model was written.'];
-  const { room, takeUp, localProgramStacks, provenance } = model;
+  const { room, storyRoom, takeUp, localProgramStacks, provenance } = model;
   const lines = [
     `Room by prototype (tier ${provenance.room.tier}: ${provenance.room.label}):`,
+    `Story room (tier ${provenance.storyRoom.tier}: ${provenance.storyRoom.label}), ` +
+      'both cohorts.',
     '',
-    '| Prototype | Market | Affordable |',
-    '| --- | --- | --- |',
-    ...PROTOTYPE_IDS.map((id) => `| ${id} | ${room.market[id]} | ${room.affordable[id]} |`),
+    '| Prototype | Market | Affordable | Story room |',
+    '| --- | --- | --- | --- |',
+    ...PROTOTYPE_IDS.map(
+      (id) => `| ${id} | ${room.market[id]} | ${room.affordable[id]} | ${storyRoom[id]} |`
+    ),
     '',
     `Local Program and the State Density Bonus stack: ${localProgramStacks} ` +
       `(tier ${provenance.localProgramStacks.tier}): ${provenance.localProgramStacks.method}`,
@@ -541,6 +587,11 @@ export function bonusProblems(out: CalOutput): string[] {
   const bonus = out.calibration?.bonus;
   if (!bonus) return [];
   const problems: string[] = [];
+  for (const id of PROTOTYPE_IDS) {
+    const v = bonus.storyRoom[id];
+    if (!(v >= 0 && v <= 4))
+      problems.push(`bonus: the story room for prototype ${id} is ${v}, outside 0 to 4`);
+  }
   for (const cohort of ['market', 'affordable'] as const) {
     for (const id of PROTOTYPE_IDS) {
       const v = bonus.room[cohort][id];

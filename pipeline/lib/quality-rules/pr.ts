@@ -23,6 +23,7 @@ export const PR = {
   unitsSplitFiled: 'pr.units.split-filed',
   unitsFiledZero: 'pr.units.filed-zero',
   unitsFiledEarliest: 'pr.units.filed-earliest',
+  unitsSitePart: 'pr.units.site-part',
   pipelineStatusDateLinked: 'pr.pipeline.status-date-linked',
   pipelineNoStatusDate: 'pr.pipeline.no-status-date',
   pipelineRecordsWin: 'pr.pipeline.records-win',
@@ -299,7 +300,10 @@ export const PR_RULES: readonly QualityRule[] = [
     maskBit: null,
     label: 'A project filed again as a new Planning record is one history from its first filing',
     denominator: 'histories',
-    warnShare: 0.01,
+    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts): reviewed
+    // re-files are an expected outcome at about one history in a hundred (live 48 / 4,674), so the
+    // bound catches a labelling run that ties far more.
+    warnShare: 0.03,
     failShare: 0.1,
     unitsWeighted: false
   },
@@ -437,6 +441,28 @@ export const PR_RULES: readonly QualityRule[] = [
     maskBit: null,
     label: "A project's home count at first filing is its earliest Planning record's",
     denominator: 'histories of projects with a Planning record that states a home count above 0',
+    warnShare: 0.01,
+    failShare: 0.1,
+    unitsWeighted: false
+  },
+  {
+    // Refile-links spec, In flight: T4d only. A project one of whose new-construction permits
+    // stands at an address other than its primary Planning record's (the address key supersede.ts
+    // uses) is one building of a site the Planning record counts whole: it gets no `resized`
+    // entry and the resize fit leaves its first pair out.
+    id: PR.unitsSitePart,
+    owner: OWNER,
+    source: 'datasf-planning-projects, datasf-permits-newcon',
+    field: 'sizes',
+    kind: 'shape',
+    action: 'drop',
+    tier: 3,
+    valueTier: null,
+    maskBit: null,
+    label:
+      "A project with a building permit at an address other than its Planning record's has no change of size",
+    denominator:
+      'histories of projects with a Planning record address and a new-construction permit address',
     warnShare: 0.01,
     failShare: 0.1,
     unitsWeighted: false
