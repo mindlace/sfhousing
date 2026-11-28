@@ -76,10 +76,9 @@ it is 1, tier 4 ("held: too few years"). The fixture ships 1 (held).
 The engine's market steps follow the residual's fade (`residualPath`,
 `src/lib/sim/world/input/market.ts`): today's level on the dataset date, then the level times
 `yearly` each year, in at most 10 steps on model month starts, reaching 0 once `yearly^years`
-falls under a tenth (at most 40 years). Persistence outside [0, 1] clamps, and not finite reads as
-
-1. `yearly` 1 or a level of 0 is one step: today's level held. An outlook may hold or scale the
-   residual instead ([outlook.md](outlook.md)).
+falls under a tenth (at most 40 years). Persistence outside [0, 1] clamps, and a persistence that
+is not finite reads as one. A `yearly` of 1, or a level of 0, gives one step: today's level held.
+An outlook may hold or scale the residual instead ([outlook.md](outlook.md)).
 
 ### Pricing a start: its type, else the binning
 
