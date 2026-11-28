@@ -3,13 +3,20 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE, POLICY_KEYS, ROUNDS } from '../src/lib/game/catalogue/rounds';
 import { onKeys } from '../src/lib/game/offer';
+import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
+import { addProject, emptyWorld, pushRev } from '../src/lib/sim/world/columns';
 import { firstOfMonth } from '../src/lib/sim/world/dates';
+import type { Statics } from '../src/lib/sim/world/statics';
+import { ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { STAGE_ORDER } from '../src/lib/timelapse/types';
 import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
 import { openEngine } from './lib/engine-runner';
 import { partsSeries, type AuditRun } from './lib/effect-audit';
 import {
   FINISHED_LIMITS,
   auditDocuments,
+  auditProjectsOf,
+  auditRunOf,
   gatherRuns,
   limitsOfRound,
   main,
@@ -135,6 +142,65 @@ describe('gatherRuns on fixture-0', () => {
         engine.close();
       }
       expect(Number.isFinite(gathered.planEffect2045)).toBe(true);
+    },
+    FILL_HOOK_MS
+  );
+});
+
+describe('auditProjectsOf with revisions', () => {
+  it("gives a row its last revision's homes and stories", () => {
+    const w = emptyWorld(0);
+    const p = w.projects;
+    const row = addProject(p);
+    p.origin[row] = ORIGIN_SIM;
+    p.src[row] = 0;
+    p.units[row] = 10;
+    p.stories[row] = 4;
+    p.existing[row] = 2;
+    const S = STAGE_ORDER.length;
+    p.entered[row * S] = 100;
+    p.entered[row * S + STAGE_ORDER.indexOf('construction')] = 300;
+    p.entered[row * S + STAGE_ORDER.indexOf('complete')] = 400;
+    pushRev(p, row, 100, 10, 4);
+    pushRev(p, row, 200, 14, 6);
+    const parcels = { id: ['p0'] } as unknown as ScenarioParcels;
+    const [a] = auditProjectsOf(w, {} as Statics, parcels, 50);
+    expect([a.homes, a.existing, a.stories]).toEqual([12, 2, 6]);
+    pushRev(p, row, 250, 8, null);
+    const [b] = auditProjectsOf(w, {} as Statics, parcels, 50);
+    expect([b.homes, b.stories]).toEqual([6, null]);
+  });
+});
+
+describe('a fixture-0 run whose projects are revised', () => {
+  it(
+    "sums its parts to the engine's net in every month, counting a revised row at its size",
+    async () => {
+      const worlds = await openWorlds(FIXTURE);
+      // Every pre-construction stage revises, and every revision shrinks a row (0.5x to 0.75x):
+      // fixture-0's own revision probability is 0.
+      for (const a of worlds.cal.revision.at) {
+        a.probability = 1;
+        a.ratio = { ...a.ratio, probs: a.ratio.probs.map((_, i) => (i === 1 ? 1 : 0)) };
+      }
+      const r = worlds.run(DEFAULT_POLICY4, { series: true, money: true });
+      const run = auditRunOf(r, worlds);
+      const n = run.series.net.length;
+      const p = r.world.projects;
+      const S = STAGE_ORDER.length;
+      const complete = STAGE_ORDER.indexOf('complete');
+      const last = r.months[n - 1];
+      let revised = 0;
+      for (let row = 0; row < p.n; row++) {
+        const at = p.revLast[row];
+        const done = p.entered[row * S + complete];
+        if (at < 0 || p.revUnits[at] === p.units[row]) continue;
+        if (done < p.revDay[at] || done > last) continue;
+        revised++;
+      }
+      // Not vacuous: some row completes in the window at a size other than its start's.
+      expect(revised).toBeGreaterThan(0);
+      expect(partsSeries(run.projects, worlds.asOf, n)).toEqual(run.series.net);
     },
     FILL_HOOK_MS
   );
