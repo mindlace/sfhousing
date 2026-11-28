@@ -129,9 +129,10 @@ const HOLD: Provenance = deepFreeze({
 });
 
 /**
- * K2: the one definition of the `today-holds` outlook: no part or value change, and one residual
- * change to 1 on model month 1's first day (`asOf + 1`), which holds today's residual for the
- * whole window.
+ * K2: the shape of the `today-holds` outlook: no part or value change, and one residual change to
+ * 1 on model month 1's first day (`asOf + 1`), which holds today's residual for the whole window.
+ * Only tests call it: the dataset's outlook is built from `pipeline/enrichment/outlooks.json`,
+ * whose label ("Today's costs hold") and line differ from this one's.
  */
 export function todayHolds(asOf: Day): Outlook {
   return {
