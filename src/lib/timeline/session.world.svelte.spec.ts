@@ -235,3 +235,52 @@ describe('TimelineSession and the world setting', () => {
     expect(client.opens.at(-1)).toEqual([MANIFEST, doc1, {}, w1]);
   });
 });
+
+describe('TimelineSession and the world setting: pairs and re-opens', () => {
+  it('an outlook change after a policy edit whose lots are unresolved waits for its send', () => {
+    opened();
+    s.edited(); // a policy edit: its brush query has not resolved
+    expect(s.setWorld(w1)).toBe(false);
+    expect(client.sets).toEqual([]);
+    expect(s.pending).toBe(true);
+    s.send(withPaint, lots);
+    expect(client.sets).toEqual([[withPaint, lots, w1]]);
+  });
+
+  it('a crash restart after an outlook change re-opens with the world in force', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const workers: FakeTimelineWorker[] = [];
+    const real = new TimelineSession({
+      manifest: MANIFEST,
+      calibration: cal,
+      undoTo,
+      createWorker: () => {
+        const f = new FakeTimelineWorker();
+        workers.push(f);
+        return f;
+      },
+      now: () => 0,
+      setTimeout: (() => 0) as unknown as typeof setTimeout,
+      clearTimeout: (() => {}) as unknown as typeof clearTimeout
+    });
+    const worker = () => workers[workers.length - 1];
+    real.open(doc1, {});
+    worker().emit(compiledMsg(1, STATICS, 0));
+    worker().emit(filledMsg(1, 0, LAST + 1));
+    expect(real.setWorld(w1)).toBe(true);
+    worker().emit(refillMsg(2, 0));
+    worker().crash();
+    real.retry({ id: 'crash', retry: 'restart' });
+    expect(workers).toHaveLength(2);
+    expect(worker().lastOf('openTimeline')!.world).toEqual(w1);
+    expect(worker().all('setPolicy')).toEqual([]);
+    expect(real.acceptedWorld).toEqual(w1);
+    // Retry after an error re-opens with it too.
+    worker().emit(compiledMsg(3, STATICS, 0));
+    worker().emit(errorMsg(3, 'timeline'));
+    real.retry({ id: 'error', text: "The simulation couldn't load.", retry: 'open' });
+    expect(worker().all('openTimeline')).toHaveLength(2);
+    expect(worker().lastOf('openTimeline')!.world).toEqual(w1);
+    real.dispose();
+  });
+});

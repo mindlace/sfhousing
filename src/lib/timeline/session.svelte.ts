@@ -265,6 +265,10 @@ export class TimelineSession {
   get accepted(): SimPolicy4 | null {
     return this.#accepted;
   }
+  /** The world setting every later open and send carries (reconciled); undefined: none. */
+  get world(): WorldSetting | undefined {
+    return this.#world;
+  }
   /** The world setting `accepted` runs with; undefined: none (the dataset's default outlook). */
   get acceptedWorld(): WorldSetting | undefined {
     return this.#acceptedWorld;
@@ -299,7 +303,8 @@ export class TimelineSession {
    * The document's world setting: reconciled (R-3, warned once) and kept for every later send;
    * posted at once with the last pair asked for when it has lots. True when it went out: an edit,
    * stale until its refill. With the last pair's lots null the edit is marked and the next `send`
-   * carries the world.
+   * carries the world; so it does with a policy edit unsent (`edited()` came first): a store step
+   * that changes both goes out as one pair, never the old policy with the new world.
    */
   setWorld(world: WorldSetting | undefined): boolean {
     const w = this.#reconcileWorld(world);
@@ -308,7 +313,7 @@ export class TimelineSession {
     const cur = this.#current;
     if (cur === null || this.#openRev === 0) return false; // `open` sends it
     this.#current = { ...cur, world: w };
-    if (cur.lots === null) {
+    if (cur.lots === null || this.#dirty) {
       this.edited();
       return false;
     }
@@ -316,10 +321,7 @@ export class TimelineSession {
       this.#settleIfDone();
       return false;
     }
-    // An unsent policy edit (its lots still resolving) stays unsent: its own send follows.
-    const dirty = this.#dirty;
     this.#post(cur.policy, cur.lots);
-    this.#dirty = dirty;
     return true;
   }
 

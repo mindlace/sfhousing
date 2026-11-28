@@ -1352,7 +1352,8 @@
   });
 
   // A change of the world setting that runs: an edit as above. It goes out at once with the pair
-  // the session last took (or marks the edit, its lots unresolved, for the next send to carry).
+  // the session last took, or, with an edit unsent (a policy change in the same step, or lots
+  // unresolved), the edit's send carries it.
   $effect(() => {
     const wo = world;
     untrack(() => {
@@ -1360,8 +1361,9 @@
       seenWorld = wo;
       const seen = shown.view ? { view: shown.view, inForce } : null;
       const shownDoc = hold(session);
-      const pendingBefore = session.pending;
-      if (!session.setWorld(wo) && session.pending === pendingBefore) return;
+      const before = session.world;
+      session.setWorld(wo);
+      if (session.world === before) return; // the same setting once reconciled
       heldDoc = shownDoc;
       playing = false;
       if (!g) {

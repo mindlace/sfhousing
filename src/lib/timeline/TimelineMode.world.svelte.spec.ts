@@ -2,7 +2,7 @@
 // the world that runs; a change of it is an edit (paused, stale) and a rejected one is undone.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '../../routes/layout.css';
 import { parseManifest, type Manifest } from '$lib/data/manifest';
 import { fixtureCalibration } from '$lib/fzp/fixtures/calibration';
@@ -11,10 +11,13 @@ import { stub } from '$lib/fzp/test/sim-map-stub';
 import type { ScoreStatics } from '$lib/sim/world/score/types';
 import type { Day } from '$lib/timelapse/time';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
-import { DEFAULT_POLICY4, type SimPolicy4 } from './policy4';
+import type { GameStore } from '$lib/game/store.svelte';
+import { monthFirstDay } from '$lib/sim/world/months';
+import { DEFAULT_POLICY4, type Policy, type SimPolicy4 } from './policy4';
 import type { Lots } from './session.svelte';
 import { FakeTimelineWorker, compiledMsg, errorMsg, filledMsg } from './test/fake-timeline-worker';
 import { statics as baseStatics } from './test/fixtures';
+import { gameWith } from './test/game';
 import { outlookCalibration } from './test/outlooks';
 import TimelineModeHost from './test/TimelineModeHost.svelte';
 import type { WorldSetting } from './world-setting';
@@ -31,6 +34,15 @@ const STATICS: ScoreStatics = { ...baseStatics({ lastIndex: LAST }), asOf, month
 
 const w1: WorldSetting = { kind: 'named', outlook: 'tariffs-end' };
 const w2: WorldSetting = { kind: 'named', outlook: 'controller-high' };
+const protect = (years: number): Policy => ({
+  id: 'a',
+  label: 'Protect',
+  preset: null,
+  on: true,
+  where: { tag: 'category', category: 'newerThan' },
+  spans: [{ from: monthFirstDay(asOf, 2), to: null, what: { tag: 'protect', years } }]
+});
+const doc2: SimPolicy4 = { schema: 4, kinds: { zoning: [protect(5)], permitting: [], money: [] } };
 
 let workers: FakeTimelineWorker[];
 const worker = () => workers[workers.length - 1];
@@ -41,9 +53,14 @@ function setup(
   over: {
     initialWorld?: WorldSetting;
     onundoto?: (p: SimPolicy4, w: WorldSetting | undefined) => void;
+    game?: GameStore;
   } = {}
 ) {
-  const ctl: { setWorld?: (w: WorldSetting | undefined) => void } = {};
+  const ctl: {
+    setWorld?: (w: WorldSetting | undefined) => void;
+    setPolicy?: (p: SimPolicy4) => void;
+    setLots?: (l: Lots | null) => void;
+  } = {};
   render(TimelineModeHost, {
     props: {
       manifest,
@@ -62,12 +79,28 @@ function setup(
       initialLots: {} as Lots,
       ...(over.initialWorld ? { initialWorld: over.initialWorld } : {}),
       ...(over.onundoto ? { onundoto: over.onundoto } : {}),
+      ...(over.game ? { game: over.game } : {}),
       ctl,
       statusMs: 0,
       fetchPlaces: async () => null
     }
   });
-  return { setWorld: (w: WorldSetting | undefined) => ctl.setWorld!(w) };
+  return {
+    setWorld: (w: WorldSetting | undefined) => ctl.setWorld!(w),
+    setPolicy: (p: SimPolicy4) => ctl.setPolicy!(p),
+    setLots: (l: Lots | null) => ctl.setLots!(l)
+  };
+}
+
+/** Opened with `over`, compiled and filled through the last month at the open's rev. */
+async function opened(over: Parameters<typeof setup>[0] = {}) {
+  const s = setup(over);
+  await expect.poll(() => worker()?.lastOf('openTimeline')).toBeTruthy();
+  const open = worker().lastOf('openTimeline')!;
+  worker().emit(compiledMsg(open.rev, STATICS));
+  worker().emit(filledMsg(open.rev, 0, LAST + 1));
+  await expect.poll(() => debug().filledThrough).toBe(LAST);
+  return { ...s, open };
 }
 
 beforeEach(async () => {
@@ -121,5 +154,41 @@ describe('TimelineMode and the world setting', () => {
     expect(onundoto).toHaveBeenCalledWith(open.policy, w1);
     // Exactly one setPolicy for the change.
     expect(worker().all('setPolicy')).toHaveLength(before + 1);
+  });
+
+  it('one store step that changes policy and world posts one setPolicy with both', async () => {
+    const onundoto = vi.fn<(p: SimPolicy4, w: WorldSetting | undefined) => void>();
+    const s = await opened({ initialWorld: w1, onundoto });
+    const before = worker().all('setPolicy').length;
+    // A redo across a pair step: policy and world in one change, then PolicySync's lots.
+    s.setPolicy(doc2);
+    s.setWorld(w2);
+    s.setLots({});
+    await expect.poll(() => worker().all('setPolicy').length).toBe(before + 1);
+    const sent = worker().lastOf('setPolicy')!;
+    expect(sent.policy).toEqual(doc2);
+    expect(sent.world).toEqual(w2);
+    // Rejected, it undoes to the pair the store held before.
+    worker().emit(errorMsg(sent.rev, 'bad-request'));
+    await expect.poll(() => onundoto.mock.calls.length).toBe(1);
+    expect(onundoto).toHaveBeenCalledWith(DEFAULT_POLICY4, w1);
+    expect(worker().all('setPolicy')).toHaveLength(before + 1);
+  });
+
+  it('in a finished game not open, an outlook change resets as a policy edit does', async () => {
+    const game = gameWith({ phase: 'runs', finished: true });
+    const s = await opened({ initialWorld: w1, game });
+    const slider = page.getByRole('slider', { name: 'Date in the simulation' });
+    (slider.element() as HTMLElement).focus();
+    await userEvent.keyboard('{End}');
+    await expect.poll(() => debug().day).toBeGreaterThan(MONTHS[LAST - 1]);
+    s.setWorld(w2);
+    await expect.poll(() => worker().lastOf('setPolicy')?.world).toEqual(w2);
+    // The reset (P16): paused, the playhead at where the change starts (the dataset date for a
+    // world), the seen range restarted there.
+    await expect.poll(() => debug().day).toBe(asOf);
+    expect(debug().playing).toBe(false);
+    expect(debug().reached).toBe(asOf);
+    expect(debug().playFrom).toBeNull();
   });
 });
