@@ -8,9 +8,9 @@ import {
   type RefileLabel,
   type RefileReview
 } from '../../enrichment/refiles-schema';
-import { deriveProjects, type DeriveResult } from '../../project-records/derive';
+import { deriveProjects, serializeProjects, type DeriveResult } from '../../project-records/derive';
 import { checkV23 } from '../../project-records/invariants';
-import { parseAll } from '../../project-records/parse';
+import { isoOf, parseAll } from '../../project-records/parse';
 import { lowConfidenceLine, parseUnreviewedLine, refileHash } from '../../project-records/refile';
 import type { Prj, ProjectSourceId, RawRow } from '../../project-records/types';
 import { ASOF, baseInput, baseRaw, day, permitRow } from './derive-input';
@@ -321,5 +321,158 @@ describe('re-file links in deriveProjects', () => {
     expect(dropped.counts['quality.pr.projects.not-a-project.of']).toBe(
       dropped.counts['refiles.candidates']
     );
+  });
+});
+
+const refiled = (units: number, until: string, id: string) => ({
+  units,
+  stories: null,
+  until: day(until),
+  change: 'refiled',
+  source: { dataset: 'qvu5-m3a2', id }
+});
+
+/** Approves Planning record `id` the day before its permit `number`: filed `filed`, `units` homes. */
+function withPermit(x: Raw, id: string, number: string, filed: string, units: number): void {
+  rowOf(x, id).project_decision = 'Approved';
+  rowOf(x, id).project_decision_date = ts(isoOf(day(filed) - 1));
+  rowOf(x, id).building_permits = number;
+  x['datasf-permits-newcon'].push(
+    permitRow({ number, lot: '008', status: 'filed', filed, units, site: true })
+  );
+}
+
+/** Both rows at one address with `earlier` then `later` homes (within 25% when close). */
+function sameAddressRaw(earlier: number, later: number): Raw {
+  return rawOf({
+    edit: (x) => {
+      rowOf(x, EARLIER).number_of_units_prop = String(earlier);
+      rowOf(x, LATER).number_of_units_prop = String(later);
+      rowOf(x, LATER).project_address = '100 TEST AVE';
+      for (const p of x['datasf-dev-pipeline']) {
+        if (p.case_no === EARLIER) p.new_pipeline_units = String(earlier);
+        if (p.case_no === LATER) p.new_pipeline_units = String(later);
+      }
+    }
+  });
+}
+
+describe('re-file links in flight', () => {
+  it('a refile pair of 13 then 20 homes leaves one project in flight', () => {
+    const raw = rawOf();
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(projectOf(r, L)).toBeDefined();
+    expect(projectOf(r, E)).toBeUndefined();
+    expect(projectOf(r, L)!.sizes).toEqual([refiled(13, '2021-05-01', EARLIER)]);
+    expect(r.counts['projects.excludedSuperseded']).toBe(1);
+    expect(r.counts['projects.excludedSupersededUnits']).toBe(13);
+    expect(projectOf(r, L)!.history.filed).toBe(day('2021-05-01'));
+    expect(r.warnings).toContain(`${E}: re-filed as ${L} (refiles.json); left flight`);
+  });
+
+  it('a chain of three gives two entries, oldest first', () => {
+    const raw = rawOf({ third: true });
+    const r = run(raw, [
+      review(raw, EARLIER, LATER, 'refile'),
+      review(raw, LATER, THIRD, 'refile')
+    ]);
+    const sizes = projectOf(r, T)!.sizes!;
+    expect(sizes.map((s) => [s.units, s.until])).toEqual([
+      [13, day('2021-05-01')],
+      [20, day('2023-02-01')]
+    ]);
+    expect(sizes.every((s) => s.change === 'refiled')).toBe(true);
+    expect(projectOf(r, E)).toBeUndefined();
+    expect(projectOf(r, L)).toBeUndefined();
+    expect(r.counts['projects.excludedSuperseded']).toBe(2);
+  });
+
+  it('an unreviewed pair within 25% is still superseded by the existing rule', () => {
+    const r = run(sameAddressRaw(10, 12), []);
+    expect(projectOf(r, E)).toBeUndefined();
+    expect(projectOf(r, L)).toBeDefined();
+    expect(r.counts['quality.pr.projects.superseded.fired']).toBe(1);
+    expect('sizes' in projectOf(r, L)!).toBe(false);
+  });
+
+  it('a project filed at 24 homes with a permit filed at 30 has one resized entry of 24 homes', () => {
+    const raw = rawOf({
+      later: false,
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = '24';
+        withPermit(x, EARLIER, '202403010009', '2024-03-01', 30);
+      }
+    });
+    const p = projectOf(run(raw), E)!;
+    expect(p.history.permitFiled).toBe(day('2024-03-01'));
+    expect(p.sizes).toEqual([
+      {
+        units: 24,
+        stories: null,
+        until: day('2024-03-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: EARLIER }
+      }
+    ]);
+  });
+
+  it('one with equal counts has no sizes key', () => {
+    const raw = rawOf({
+      later: false,
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = '24';
+        withPermit(x, EARLIER, '202403010009', '2024-03-01', 24);
+      }
+    });
+    const p = projectOf(run(raw), E)!;
+    expect(p.history.permitFiled).toBe(day('2024-03-01'));
+    expect('sizes' in p).toBe(false);
+  });
+
+  it('a refile pair of 13 then 20 homes with a permit filed at 30 has a refiled entry of 13 and a resized entry of 20', () => {
+    const raw = rawOf({
+      edit: (x) => withPermit(x, LATER, '202203010011', '2022-03-01', 30)
+    });
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(projectOf(r, L)!.sizes).toEqual([
+      refiled(13, '2021-05-01', EARLIER),
+      {
+        units: 20,
+        stories: null,
+        until: day('2022-03-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: LATER }
+      }
+    ]);
+  });
+
+  it('a replaced filing with no units gives no entry', () => {
+    const raw = rawOf({ edit: (x) => delete rowOf(x, EARLIER).number_of_units_prop });
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(r.counts['refiles.tied']).toBe(1);
+    expect(historyOf(r, L)!.unitsAt.filed).toBe(20);
+    expect(projectOf(r, L)).toBeDefined();
+    expect('sizes' in projectOf(r, L)!).toBe(false);
+  });
+
+  it('order: the refile exit runs before the 25% rule', () => {
+    const raw = sameAddressRaw(10, 12);
+    // Precondition: without the review the 25% rule takes the earlier.
+    expect(run(raw).counts['quality.pr.projects.superseded.fired']).toBe(1);
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(r.counts['refiles.tied']).toBe(1);
+    expect(r.counts['projects.excludedSuperseded']).toBe(1);
+    expect(r.counts['quality.pr.projects.superseded.fired']).toBe(0);
+    expect(projectOf(r, E)).toBeUndefined();
+    expect(projectOf(r, L)!.sizes).toEqual([refiled(10, '2021-05-01', EARLIER)]);
+  });
+
+  it('sizes survive serialization', () => {
+    const raw = rawOf();
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    const back = JSON.parse(serializeProjects(r.file)) as typeof r.file;
+    expect(back.projects.find((p) => p.id === L)!.sizes).toEqual([
+      refiled(13, '2021-05-01', EARLIER)
+    ]);
   });
 });

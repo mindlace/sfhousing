@@ -13,7 +13,7 @@ import { parseRefiles, type RefileReview } from '../enrichment/refiles-schema';
 import { DISTRICT_DEFAULT_MIN_UNITS } from '../../src/lib/generator/constants';
 import { recordQuality } from '../lib/quality';
 import { PR, PR_RULES, type PrRuleId } from '../lib/quality-rules/pr';
-import type { InFlightProject, ProjectsFile } from '../../src/lib/timelapse/projects';
+import type { InFlightProject, ProjectsFile, RecordedSize } from '../../src/lib/timelapse/projects';
 import type { Day } from '../../src/lib/timelapse/time';
 import { PATHWAYS, STAGE_ORDER } from '../../src/lib/timelapse/types';
 import type {
@@ -67,6 +67,7 @@ import { resolveParcels } from './parcels';
 import {
   currentReviews,
   lowConfidenceLine,
+  recordedSizes,
   refileCandidates,
   refileChains,
   refileLinks,
@@ -245,6 +246,11 @@ interface Assessed {
    * never reads them (a tied history's merge clamp: the T3 stage map is the project's own).
    */
   historyOnly: Set<string>;
+  /**
+   * A tied chain's last project's own `filedUnits`, kept before it takes the first filing's carry
+   * rules (refile-links spec, In flight: the present filing's size); null when untied.
+   */
+  ownFiled: { units: number | undefined } | null;
 }
 
 /** Per history: which stale-open rule examined it (`*Of`) and which acted. */
@@ -413,7 +419,8 @@ function assess(
     stories,
     quality,
     tiedFrom: [],
-    historyOnly: new Set()
+    historyOnly: new Set(),
+    ownFiled: null
   };
 }
 
@@ -606,6 +613,44 @@ function filedUnits(a: Assessed): number | undefined {
     return carriedFiledUnits(at) ?? undefined;
   }
   return at.filed;
+}
+
+/** The present filing's own units at filing: the last re-file's for a tied project. */
+function presentFiledUnits(a: Assessed): number | undefined {
+  return a.ownFiled === null ? filedUnits(a) : a.ownFiled.units;
+}
+
+/**
+ * A T3 project's earlier sizes (refile-links spec, In flight): a `refiled` entry per filing it
+ * replaced, until the next filing's first day, and a `resized` entry when its present filing's
+ * units at filing differ from its units at permit filing, until the permit's filing day.
+ */
+function sizesOf(a: Assessed): RecordedSize[] | undefined {
+  const filings = [...a.tiedFrom, a];
+  const replaced = a.tiedFrom.flatMap((t, i) => {
+    const until = filings[i + 1].firstEntered;
+    if (t.proj.primary === null || until === null) return [];
+    return [
+      {
+        units: filedUnits(t) ?? null,
+        stories: t.stories.stories,
+        until,
+        recordId: t.proj.primary.recordId
+      }
+    ];
+  });
+  const present = presentFiledUnits(a);
+  const permitUnits = unitsAt(a.proj).permitFiled;
+  const permitDay = a.entered.permitFiled;
+  const resized =
+    present !== undefined &&
+    permitDay !== undefined &&
+    permitUnits !== undefined &&
+    present !== permitUnits &&
+    a.proj.primary !== null
+      ? { units: present, until: permitDay, recordId: a.proj.primary.recordId }
+      : null;
+  return recordedSizes({ replaced, resized });
 }
 
 function history(a: Assessed, input: ProjectRecordsInput): ProjectHistory {
@@ -1046,14 +1091,19 @@ function tiedStages(chain: readonly Assessed[]): { entered: Entered; clamped: St
 /**
  * Applies the reviews (refile-links spec): not-a-project ids get status `notAProject`; each tied
  * chain whose last project writes a history gets the merged stages, `tiedFrom` and
- * `pr.history.refiled`, and its other members are returned in `tiedAway`. Writes the `refiles.*`
- * counts; returns the report's lines, sorted.
+ * `pr.history.refiled`, and its other members are returned in `tiedAway`, each mapped to the
+ * filing that replaced it. Writes the `refiles.*` counts; returns the report's lines, sorted.
  */
 function applyRefiles(
   assessed: readonly Assessed[],
   reviews: readonly RefileReview[],
   counts: Record<string, number>
-): { tiedAway: Set<string>; notProjects: string[]; candidates: number; warnings: string[] } {
+): {
+  tiedAway: Map<string, string>;
+  notProjects: string[];
+  candidates: number;
+  warnings: string[];
+} {
   const byId = new Map(assessed.map((a) => [a.proj.id, a]));
   const candidates = refileCandidates(assessed.map((a) => a.proj));
   const links = refileLinks(candidates, reviews);
@@ -1063,7 +1113,7 @@ function applyRefiles(
   const notProjects = [...links.notProjects].sort(cmp);
   for (const id of notProjects) (byId.get(id) as Assessed).status = 'notAProject';
 
-  const tiedAway = new Set<string>();
+  const tiedAway = new Map<string, string>();
   let tied = 0;
   for (const ids of refileChains(links.tied)) {
     const chain = ids.map((id) => byId.get(id) as Assessed);
@@ -1078,6 +1128,7 @@ function applyRefiles(
     const earlier = chain.slice(0, -1);
     const { entered, clamped } = tiedStages(chain);
     last.tiedFrom = earlier;
+    last.ownFiled = { units: filedUnits(last) };
     last.histEntered = entered;
     last.quality.add(PR.historyRefiled);
     if (clamped.length > 0) {
@@ -1092,7 +1143,7 @@ function applyRefiles(
         else last.quality.delete(id);
       }
     }
-    for (const a of earlier) tiedAway.add(a.proj.id);
+    earlier.forEach((a, i) => tiedAway.set(a.proj.id, chain[i + 1].proj.id));
     tied += earlier.length;
   }
 
@@ -1326,8 +1377,17 @@ export function deriveProjects(
       counts['projects.excludedSuspendedUnits'] += a.units ?? 0;
       leftFlight.push(`${a.proj.id}: every permit suspended; left flight`);
     }
+    // Refile-links spec, In flight: a filing tied into a later one leaves flight whatever the
+    // counts, before the 25% rule below reads the in-flight set.
+    const replacedBy = refile.tiedAway.get(a.proj.id);
+    if (replacedBy !== undefined && a.status === 'inFlight') {
+      a.status = 'superseded';
+      counts['projects.excludedSuperseded']++;
+      counts['projects.excludedSupersededUnits'] += a.units ?? 0;
+      leftFlight.push(`${a.proj.id}: re-filed as ${replacedBy} (refiles.json); left flight`);
+    }
     // A record that is not a project, and a filing tied into a later one, write no history.
-    if (a.status === 'notAProject' || refile.tiedAway.has(a.proj.id)) continue;
+    if (a.status === 'notAProject' || replacedBy !== undefined) continue;
     if (a.proj.kind === 'pipelineOnly' || !a.inPopulation) continue;
     if (a.firstEntered === null) {
       counts['histories.droppedNoDates']++;
@@ -1558,6 +1618,7 @@ export function deriveProjects(
     const units = nettedR.get(a.proj.id) ?? (a.units as number);
     const affordable = affordableHomesOf(a.proj, a.multiPhase, units);
     if (affordable.clamped) a.quality.add(PR.affordableOverUnits);
+    const sizes = sizesOf(a);
     const p: InFlightProject = orderProject({
       id: a.proj.id,
       label: labelOf(a.proj, curated),
@@ -1576,7 +1637,8 @@ export function deriveProjects(
       phases: m ? m.phases : null,
       ...(m ? { daHeights: m.daHeights } : {}),
       sources: sourcesOf(a.proj),
-      quality: projectQuality(a.quality)
+      quality: projectQuality(a.quality),
+      ...(sizes === undefined ? {} : { sizes })
     });
     projects.push(p);
     t3.push({ a, p });

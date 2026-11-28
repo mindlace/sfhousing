@@ -22,6 +22,7 @@ import {
   refileHash,
   lowConfidenceLine,
   parseUnreviewedLine,
+  recordedSizes,
   refileLinks,
   unreviewedLine,
   type RefileCandidate,
@@ -29,7 +30,7 @@ import {
 } from '../../project-records/refile';
 import type { Prj, RawRow } from '../../project-records/types';
 import { miniProjectInput } from '../fixtures/mini/projects-raw';
-import { ASOF, baseInput, baseRaw, permitRow } from './derive-input';
+import { ASOF, baseInput, baseRaw, day, permitRow } from './derive-input';
 
 const ts = (iso: string) => `${iso}T00:00:00.000`;
 
@@ -411,5 +412,49 @@ describe('report lines', () => {
     expect(lowConfidenceLine(low, '100 TEST AVE', '102 TEST AVE')).toBe(
       'refiles: low confidence refile PRJ:a (100 TEST AVE) -> PRJ:b (102 TEST AVE)'
     );
+  });
+});
+
+describe('recordedSizes', () => {
+  it('one replaced filing gives one refiled entry', () => {
+    const sizes = recordedSizes({
+      replaced: [
+        { units: 13, stories: null, until: day('2021-05-01'), recordId: '2019-000101PRJ' }
+      ],
+      resized: null
+    });
+    expect(sizes).toEqual([
+      {
+        units: 13,
+        stories: null,
+        until: day('2021-05-01'),
+        change: 'refiled',
+        source: { dataset: 'qvu5-m3a2', id: '2019-000101PRJ' }
+      }
+    ]);
+  });
+
+  it('empty input gives undefined', () => {
+    expect(recordedSizes({ replaced: [], resized: null })).toBeUndefined();
+  });
+
+  it('a filing with no units gives no entry', () => {
+    const replaced = [{ units: null, stories: 4, until: day('2021-05-01'), recordId: 'a' }];
+    expect(recordedSizes({ replaced, resized: null })).toBeUndefined();
+  });
+
+  it('entries come out in order of until', () => {
+    const sizes = recordedSizes({
+      replaced: [
+        { units: 20, stories: 5, until: day('2023-02-01'), recordId: 'b' },
+        { units: 13, stories: null, until: day('2021-05-01'), recordId: 'a' }
+      ],
+      resized: { units: 26, until: day('2022-03-01'), recordId: 'c' }
+    });
+    expect(sizes?.map((s) => [s.units, s.until, s.change, s.stories])).toEqual([
+      [13, day('2021-05-01'), 'refiled', null],
+      [26, day('2022-03-01'), 'resized', null],
+      [20, day('2023-02-01'), 'refiled', 5]
+    ]);
   });
 });

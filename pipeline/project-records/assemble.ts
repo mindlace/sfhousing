@@ -237,7 +237,18 @@ export function orderProject(p: InFlightProject): InFlightProject {
       ? {}
       : { daHeights: p.daHeights === null ? null : orderDaHeights(p.daHeights) }),
     sources: p.sources.map(orderSource),
-    quality: [...p.quality]
+    quality: [...p.quality],
+    ...(p.sizes === undefined
+      ? {}
+      : {
+          sizes: p.sizes.map((s) => ({
+            units: s.units,
+            stories: s.stories,
+            until: s.until,
+            change: s.change,
+            source: { dataset: s.source.dataset, id: s.source.id }
+          }))
+        })
   };
 }
 

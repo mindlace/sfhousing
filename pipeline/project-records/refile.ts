@@ -2,12 +2,13 @@
 // projects on one parcel, the earlier still short of construction; a reviewer labels each pair,
 // and a label counts only while the records it was made on are unchanged (`inputHash`).
 import { createHash } from 'node:crypto';
+import type { RecordedSize } from '../../src/lib/timelapse/projects';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { RefileReview } from '../enrichment/refiles-schema';
 import { pathwayOf } from './classify';
 import { isoOf } from './parse';
 import { clampStages, rawStages } from './stages';
-import type { LinkedProject, Prj } from './types';
+import { DATASET, type LinkedProject, type Prj } from './types';
 
 export interface RefileCandidate {
   earlier: string;
@@ -235,4 +236,44 @@ export function lowConfidenceLine(
     `refiles: low confidence ${r.label} ${r.earlier} (${at(earlierAddress)}) -> ` +
     `${r.later} (${at(laterAddress)})`
   );
+}
+
+/**
+ * A project's earlier sizes (refile-links spec, In flight): one `refiled` entry per filing it
+ * replaced and one `resized` entry for its present filing's size before permit, in order of
+ * `until` (stable). Each source is a Planning record. A filing with no count above 0 gives none;
+ * undefined when none remain.
+ */
+export function recordedSizes(o: {
+  replaced: readonly {
+    units: number | null;
+    stories: number | null;
+    until: Day;
+    recordId: string;
+  }[];
+  resized: { units: number; until: Day; recordId: string } | null;
+}): RecordedSize[] | undefined {
+  const dataset = DATASET['datasf-planning-projects'];
+  const sizes: RecordedSize[] = [];
+  for (const r of o.replaced) {
+    if (r.units === null || r.units < 1) continue;
+    sizes.push({
+      units: r.units,
+      stories: r.stories,
+      until: r.until,
+      change: 'refiled',
+      source: { dataset, id: r.recordId }
+    });
+  }
+  if (o.resized !== null && o.resized.units >= 1) {
+    sizes.push({
+      units: o.resized.units,
+      stories: null,
+      until: o.resized.until,
+      change: 'resized',
+      source: { dataset, id: o.resized.recordId }
+    });
+  }
+  sizes.sort((a, b) => a.until - b.until);
+  return sizes.length === 0 ? undefined : sizes;
 }
