@@ -703,17 +703,12 @@ describe('the "Funded by" line (funding-ui 4.13)', () => {
 });
 
 describe('sizeChangeLines', () => {
-  const rec = (
-    change: 'refiled' | 'resized',
-    units: number,
-    until: number,
-    dataset = 'qvu5-m3a2'
-  ) => ({
+  const rec = (change: 'refiled' | 'resized', units: number, until: number) => ({
     units,
     stories: 5,
     until,
     change,
-    source: { dataset, id: '2023-001234PRJ' }
+    source: { dataset: 'qvu5-m3a2', id: '2023-001234PRJ' }
   });
 
   it('says the bonus size against the first revision', () => {
@@ -772,6 +767,21 @@ describe('sizeChangeLines', () => {
         href: 'https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2023-001234PRJ'
       }
     ]);
+  });
+
+  it('ends the bonus line at its homes when the first size has no stories', () => {
+    const bonus = { within: { units: 45, stories: 5 } };
+    const expected = ['Upsized with the density bonus: 45 homes, 5 stories to 60 homes'];
+    const revised: ProjectCard = {
+      ...SIMULATED,
+      units: 60,
+      stories: null,
+      revisions: [{ day: 1, units: 60, stories: null }],
+      bonus
+    };
+    expect(sizeChangeLines(revised).map((l) => l.text)).toEqual(expected);
+    const bare: ProjectCard = { ...revised, revisions: [] };
+    expect(sizeChangeLines(bare).map((l) => l.text)).toEqual(expected);
   });
 
   it('has none for a plain card', () => {
