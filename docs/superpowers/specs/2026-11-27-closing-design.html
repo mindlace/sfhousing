@@ -1007,6 +1007,8 @@ editable: boolean
       <h3>The first verdicts</h3>
       <ul>
         <li>For each flag, read the audit's rows by class and its ten lots, and trace the mechanism in the code.</li>
+        <li>Flags that share one traced mechanism form a group, and the group's verdict is written once: one mechanism sentence, one evidence citation, one tier, the day it was ruled and the dataset, with the exact list of keys it covers. Each key in the list is spelled whole as the audit prints it; no key is matched by a pattern, a prefix or a range. <code>scripts/effect-audit-verdicts.ts</code> expands each group into one <code>Verdict</code> per listed key, so <code>VERDICTS</code> is the list A1 defines and the loader and the matching are unchanged.</li>
+        <li>A key joins a group only when its own rows by class and by building type show the group's mechanism: the same subjects' difference and the same sign pattern across classes. The ten lots are read and the mechanism traced in the code for at least one key of each distinct pattern of figures within the group. A key whose rows do not fit stands alone and gets its own reading.</li>
         <li>A verdict needs evidence at tier 3 or better that the mechanism exists outside the model. The engine doing what its code says is not evidence.</li>
         <li>A flag with no such evidence is an artifact. This unit writes no verdict for it: it reports the flag, the mechanism it traced and the unit that owns that mechanism, and the artifact is fixed there in a fix round before the upload.</li>
         <li>After a fix round the dataset is rebuilt and the three checks run again.</li>
