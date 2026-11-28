@@ -550,7 +550,6 @@ Grants fill a project's uncovered cost in three tiers: federal, then state, then
 
 Funding record: 25 a year (least and greatest three-year mean: 20 to 30).
 Waiting for funds: 40 homes in 2 developments on 2023-09-30.
-December 2025 count: left out (it could not be read).
 Federal: low-income housing tax credits lapses: money unspent at a yearly arrival is lost.
 
 ## 13. Where publicly funded housing starts
