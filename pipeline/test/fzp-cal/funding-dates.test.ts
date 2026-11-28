@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Bound } from '../../enrichment/funding-schema';
@@ -10,11 +11,13 @@ import { roundShares } from '../../lib/fzp-cal/round';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import {
+  CORRECTED_BOUNDS,
   DISAGREEMENT_FAILS,
   FUNDING_DATES_PATH,
   PROP_C_RECORD,
   fundingDatesOf,
   basisOf,
+  boundSummary,
   boundsOf,
   disagreementSentence,
   fundingDatesFindings,
@@ -308,5 +311,108 @@ describe("Proposition C's increase on the live data", () => {
     );
     const row = out.report.rows.find((r) => r.pool === ID);
     expect(row?.impliedHomesPerYear).toBeNull();
+  });
+});
+
+/** The index just past the brace that closes the one at `open`, skipping strings. */
+function closeOf(text: string, open: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = open; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === '\\') i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return i + 1;
+  }
+  throw new Error(`no brace closes the one at ${open}`);
+}
+/** From `"bound": {` after the source's id to its matching close brace, inclusive. */
+function boundSpan(text: string, id: string): [number, number] {
+  const at = text.indexOf(`"id": "${id}"`);
+  if (at < 0) throw new Error(`no source ${id}`);
+  const start = text.indexOf('"bound": {', at);
+  if (start < 0) throw new Error(`no bound after source ${id}`);
+  return [start, closeOf(text, text.indexOf('{', start))];
+}
+/** From the comma before the source's opening brace to its closing brace, inclusive. */
+function sourceSpan(text: string, id: string): [number, number] {
+  const at = text.indexOf(`"id": "${id}"`);
+  if (at < 0) throw new Error(`no source ${id}`);
+  const open = text.lastIndexOf('{', at);
+  const comma = text.lastIndexOf(',', open);
+  if (open < 0 || comma < 0) throw new Error(`no comma before source ${id}`);
+  return [comma, closeOf(text, open)];
+}
+
+/**
+ * SHA-256 of funding.json at the Task 4 commit (ffe8a455) with each corrected source's bound
+ * span cut; the new source was absent there.
+ */
+const FUNDING_JSON_UNBOUND_SHA256 =
+  '842ba7429c31b3c478f7c9f1112d723375e60f7dfe387ef14fd683fa70241ca5';
+
+describe('the corrected bounds on the live data', () => {
+  const LIVE = 'pipeline/enrichment/funding.json';
+  const text = () => readFileSync(LIVE, 'utf8');
+  const bounds = () => boundsOf(parseFundingFile(JSON.parse(text()), LIVE));
+  const dates = () => fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
+
+  it('corrects each contradicted bound to its law', () => {
+    expect(CORRECTED_BOUNDS.length).toBeGreaterThan(0);
+    for (const c of CORRECTED_BOUNDS) {
+      const bound = bounds()[c.id];
+      const entry = dates()[c.id];
+      expect(basisOf(bound.kind)).toBe(entry.ends.basis);
+      expect(bound.cite).toEqual(entry.ends.cite);
+      expect(boundSummary(bound)).not.toBe(c.before);
+    }
+  });
+
+  it("ends the Housing Trust Fund on Proposition C's date", () => {
+    expect(PROP_C_RECORD?.approved).toBe(true);
+    const bound = bounds()['city-housing-trust-fund'];
+    const file = parseFundingFile(JSON.parse(text()), LIVE);
+    const runs = file.city.sources.find((s) => s.id === 'city-housing-trust-fund-2026')!.schedule!;
+    expect(bound.kind).toBe('ends');
+    expect(bound.kind === 'ends' && bound.on).toBe('2058-06-30');
+    expect(bound.kind === 'ends' && bound.on).toBe(runs[runs.length - 1].to);
+    expect(bound.tier).toBe(2);
+  });
+
+  it('changes no other byte of funding.json', () => {
+    const t = text();
+    const spans = [
+      ...CORRECTED_BOUNDS.map((c) => boundSpan(t, c.id)),
+      sourceSpan(t, 'city-housing-trust-fund-2026')
+    ].sort((a, b) => b[0] - a[0]);
+    const cut = spans.reduce((s, [from, to]) => s.slice(0, from) + s.slice(to), t);
+    expect(createHash('sha256').update(cut).digest('hex')).toBe(FUNDING_JSON_UNBOUND_SHA256);
+  });
+
+  it('finds no disagreement on the live data', () => {
+    expect(fundingDatesFindings(dates(), bounds())).toEqual({ missing: [], disagree: [] });
+  });
+
+  it('fails on a disagreement', () => {
+    expect(DISAGREEMENT_FAILS).toBe(true);
+    const v = view({ entries: { a: entry('none'), b: entry('none') } });
+    const d = { id: 'a', basis: 'none' as const, kind: 'remaining' as const };
+    expect(fundingDatesProblemsOf(v)).toEqual([disagreementSentence(d)]);
+    expect(fundingDatesLines(v)).toContain(`- warning: ${disagreementSentence(d)}`);
+  });
+
+  it('reports each correction', () => {
+    const b = bounds();
+    const lines = fundingDatesLines(view({ entries: dates(), bounds: b }));
+    expect(CORRECTED_BOUNDS.length).toBeGreaterThan(0);
+    for (const c of CORRECTED_BOUNDS) {
+      const cite = b[c.id].cite;
+      expect(lines).toContain(
+        `- corrected ${c.id}: ${c.before} → ${boundSummary(b[c.id])} (${cite.label}, ${cite.page})`
+      );
+    }
   });
 });

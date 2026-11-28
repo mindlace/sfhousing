@@ -153,7 +153,7 @@ describe('baselineFunding on the live file', () => {
         {
           kind: 'yearly',
           from: day('2026-11-10'),
-          to: day('2043-06-30'),
+          to: day('2058-06-30'),
           dollarsPerYear: 27_400_000
         }
       ],
@@ -161,9 +161,9 @@ describe('baselineFunding on the live file', () => {
       leverage: 1
     });
     const arrivals = inflowArrivals(trust.inflows[0], AS_OF, day('2066-12-31'));
-    expect(arrivals).toHaveLength(17);
+    expect(arrivals).toHaveLength(32);
     expect(isoOf(arrivals[0])).toBe('2026-11-10');
-    expect(isoOf(arrivals[16])).toBe('2042-11-10');
+    expect(isoOf(arrivals[31])).toBe('2057-11-10');
     expect(bf.programmes.find((p) => p.pool === 'city-housing-trust-fund')!.to).toBeNull();
     expect(shape(poolOf(bf.pools, 'city-debt'))).toEqual({
       id: 'city-debt',
@@ -274,7 +274,7 @@ describe('baselineFunding on the live file', () => {
       'no end',
       'spent',
       '$45.2 million left',
-      'ends 2043-06-30',
+      'ends 2058-06-30',
       'spent',
       'ends 2058-06-30',
       'no end',
@@ -290,12 +290,22 @@ describe('baselineFunding on the live file', () => {
       'no end',
       'spent',
       '$45.2 million left',
-      'ends 2043-06-30',
+      'ends 2058-06-30',
       'spent',
       'ends 2058-06-30'
     ];
     live.city.sources.forEach((s, i) => {
-      if (s.schedule !== undefined) return;
+      if (s.schedule !== undefined) {
+        const entry = bf.provenance[i];
+        expect(entry.label.endsWith(`(${ends[i]})`)).toBe(true);
+        expect(ends[i]).toBe('ends 2058-06-30');
+        expect(entry.tier).toBe(2);
+        expect(entry.sources).toContainEqual({
+          label: `${s.bound.cite.label}, ${s.bound.cite.page}`,
+          url: s.bound.cite.url
+        });
+        return;
+      }
       const entry = bf.provenance[i];
       const pool = bf.pools[i];
       expect(entry.tier).toBe(Math.max(2, s.bound.tier));

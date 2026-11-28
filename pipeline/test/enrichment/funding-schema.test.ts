@@ -25,7 +25,7 @@ const POOL_IDS = [
 ];
 
 /** The Housing Trust Fund's end: the Charter's last fiscal year (spec, the data). */
-const HTF_PIN = ['ends', '2043-06-30', 2];
+const HTF_PIN = ['ends', '2058-06-30', 2];
 /** The state bound: none found in a primary (spec, the data). */
 const STATE_PIN = ['none', null, 2];
 

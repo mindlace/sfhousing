@@ -34,10 +34,15 @@ export interface CorrectedBound {
   /** boundSummary of the old bound */
   before: string;
 }
-/** The corrections this unit made to funding.json; none until they land. */
-export const CORRECTED_BOUNDS: readonly CorrectedBound[] = [];
+/**
+ * The corrections this unit made to funding.json. The Housing Trust Fund ends on 30 June 2058,
+ * by Charter section 16.110(h) as Proposition C (November 2026) amends it.
+ */
+export const CORRECTED_BOUNDS: readonly CorrectedBound[] = [
+  { id: 'city-housing-trust-fund', before: 'ends 2043-06-30' }
+];
 /** Whether a disagreement is a problem (true) or only a warning line of the report (false). */
-export const DISAGREEMENT_FAILS = false;
+export const DISAGREEMENT_FAILS = true;
 
 export interface PropCRecord {
   approved: boolean;
