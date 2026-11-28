@@ -44,8 +44,24 @@ export interface PropCRecord {
   certified: boolean;
   cite: SourceCite;
 }
-/** The Department of Elections' record of Proposition C (2026); none until it is read. */
-export const PROP_C_RECORD: PropCRecord | null = null;
+/**
+ * The Department of Elections' record of Proposition C (2026): Measure C, "Contributions to the
+ * Housing Trust Fund", YES 267,742 (81.80%) to NO 59,558 with all 514 precincts in; a majority
+ * measure. Summary Report 13 of 23 November 2026 is the count on the dataset date; the
+ * Department certifies by 3 December 2026.
+ */
+export const PROP_C_RECORD: PropCRecord | null = {
+  approved: true,
+  certified: false,
+  cite: {
+    label:
+      'Department of Elections, November 3, 2026 Consolidated General Election, Summary Report 13 ' +
+      '(23 November 2026), Measure C',
+    url: 'https://sfelections.org/results/20261103/data/20261123/summary.pdf',
+    page: 'p. 16',
+    retrieved: '2026-11-27'
+  }
+};
 
 /** City sources in file order, then state, then federal. */
 export function boundsOf(file: FundingFile): Record<string, Bound> {

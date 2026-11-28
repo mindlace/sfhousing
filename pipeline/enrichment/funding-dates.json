@@ -1,0 +1,212 @@
+{
+  "sources": {
+    "city-debt": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": {
+        "dollars": 95623147,
+        "method": "Issued bond money not yet spent or committed on 30 September 2026: the summary's Unencumbered column, which is Appropriation (F) less Actual Expenditures (G) less Reserved less Encumbered. 2015 Proposition A (row [10]): 317,735,868 - 308,781,521 - 0 - 0 = 8,954,347. 2019 Proposition A (row [13]): 488,744,883 - 442,903,900 - 2,465 - 12,314,075 = 33,524,443. 2024 Proposition A (row [16]): 147,116,053 - 67,178,061 - 0 - 26,793,635 = 53,144,357. Sum 95,623,147. Every figure is read off the summary; spending between 30 September and the dataset date is not counted.",
+        "tier": 1,
+        "cite": {
+          "label": "City and County of San Francisco, General Obligation Bonds Project Summary, 30 September 2026",
+          "url": "https://media.api.sf.gov/documents/08c._GOB_Project_Summary_2027_September_2026.pdf",
+          "page": "rows [10], [13] and [16], columns Appropriation (F), Actual Expenditures (G), Reserved, Encumbered and Unencumbered",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "ends": {
+        "basis": "total",
+        "cite": {
+          "label": "City and County of San Francisco, General Obligation Bonds Project Summary, 30 September 2026",
+          "url": "https://media.api.sf.gov/documents/08c._GOB_Project_Summary_2027_September_2026.pdf",
+          "page": "rows [10], [13] and [16], column Unissued Amount",
+          "retrieved": "2026-11-27"
+        }
+      }
+    },
+    "city-ocoh": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "none",
+        "cite": {
+          "label": "Treasurer and Tax Collector, Homelessness Gross Receipts Tax (HGR): Proposition C (November 2018), Business and Tax Regulations Code Article 28, imposed beginning in 2019 with no end date",
+          "url": "https://sftreasurer.org/business/taxes-fees/homelessness-gross-receipts-tax-hgr",
+          "page": "Homelessness Gross Receipts Tax page",
+          "retrieved": "2026-11-27"
+        }
+      }
+    },
+    "city-general-fund": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "none",
+        "cite": {
+          "label": "Controller, Budget and Appropriation Ordinance, Fiscal Year Ending June 30, 2027 and Fiscal Year Ending June 30, 2028 (appropriated each fiscal year)",
+          "url": "https://media.api.sf.gov/documents/FY2027__FY2028_-_FINAL_AAO.pdf",
+          "page": "p. 3",
+          "retrieved": "2026-11-27"
+        }
+      }
+    },
+    "city-housing-stability-fund": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "total",
+        "cite": {
+          "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
+          "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
+          "page": "p. 100",
+          "retrieved": "2026-11-09"
+        }
+      }
+    },
+    "city-impact-fees": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "total",
+        "cite": {
+          "label": "Mayor's Office of Housing and Community Development, FY2024-25 Annual Report, Table 2: Affordable Housing Fund Summary",
+          "url": "https://media.api.sf.gov/documents/MOHCD_FY_2024-2025_Annual_Report.pdf",
+          "page": "p. 21",
+          "retrieved": "2026-11-22"
+        }
+      }
+    },
+    "city-housing-trust-fund": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "date",
+        "cite": {
+          "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+          "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+          "page": "p. 10 of the amendment (PDF p. 13)",
+          "retrieved": "2026-11-27"
+        }
+      }
+    },
+    "city-redevelopment": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "total",
+        "cite": {
+          "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05 (the Low- and Moderate-Income Housing Asset Fund, Health and Safety Code section 34176, spent down)",
+          "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
+          "page": "p. 73",
+          "retrieved": "2026-11-27"
+        }
+      }
+    },
+    "state": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "California Government Code section 13290: \"The fiscal year shall commence on the first day of July.\"",
+          "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=13290",
+          "page": "section 13290",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "none",
+        "cite": {
+          "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05 (state programmes funded every year; no statute ending them was found)",
+          "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
+          "page": "p. 42",
+          "retrieved": "2026-11-27"
+        }
+      }
+    },
+    "federal-tax-credits": {
+      "arrives": {
+        "month": 1,
+        "day": 1,
+        "cite": {
+          "label": "26 U.S.C. 42(h)(3)(C): the State housing credit ceiling is set \"for any calendar year\"",
+          "url": "https://www.law.cornell.edu/uscode/text/26/42",
+          "page": "subsection (h)(3)(C)",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "none",
+        "cite": {
+          "label": "26 U.S.C. 42, low-income housing credit: no termination date; the 2025 amendment (Pub. L. 119-21, section 70422) applies to calendar years after 2025",
+          "url": "https://www.law.cornell.edu/uscode/text/26/42",
+          "page": "subsection (h)(3); Amendments note, 2025",
+          "retrieved": "2026-11-27"
+        }
+      }
+    }
+  }
+}

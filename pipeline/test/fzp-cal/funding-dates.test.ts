@@ -4,8 +4,13 @@ import type { Bound } from '../../enrichment/funding-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
 import type { SourceDates } from '../../enrichment/funding-dates-schema';
 import type { CalOutput } from '../../lib/fzp-cal/calibrate';
+import { boundInflows } from '../../lib/fzp-cal/funding';
+import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import {
   DISAGREEMENT_FAILS,
+  FUNDING_DATES_PATH,
+  PROP_C_RECORD,
+  fundingDatesOf,
   basisOf,
   boundsOf,
   disagreementSentence,
@@ -153,6 +158,66 @@ describe('funding dates bounds and hooks', () => {
     expect(fundingDatesProblems(out)).toEqual([missingSentence('b')]);
     expect(fundingDatesReport(out)).toContain(
       '- a: arrives 07-01 (Source, p. 3); opening none; ends by total (Source, p. 3)'
+    );
+  });
+});
+
+describe('the live entries on the mini fixture', () => {
+  const MINI = 'pipeline/test/fixtures/mini/enrichment/funding.json';
+  const mini = () => parseFundingFile(JSON.parse(readFileSync(MINI, 'utf8')), MINI);
+  const live = () => fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
+  const asOf = day('2026-11-27');
+  const inflowsOf = (id: string, at = asOf) => {
+    const file = mini();
+    const source = file.city.sources.find((s) => s.id === id);
+    if (!source) throw new Error(`no mini source ${id}`);
+    const entry = live()[id];
+    return boundInflows(
+      source.bound,
+      source.dollarsPerYear,
+      at,
+      entry.arrives,
+      entry.opening?.dollars ?? 0
+    );
+  };
+  const arrivals = (inflows: Pool['inflows'], at: number, horizon: number) =>
+    inflows.flatMap((f) => inflowArrivals(f, at, horizon)).sort((a, b) => a - b);
+
+  it('a City source first arrives on 2027-07-01', () => {
+    const days = arrivals(inflowsOf('city-ocoh'), asOf, day('2030-12-31'));
+    expect(days[0]).toBe(day('2027-07-01'));
+    expect(days.filter((d) => d < day('2027-07-01'))).toEqual([]);
+  });
+
+  it('City debt has its opening on the dataset date', () => {
+    const opening = live()['city-debt'].opening;
+    const inflows = inflowsOf('city-debt');
+    const bound = mini().city.sources.find((s) => s.id === 'city-debt')?.bound;
+    if (opening) {
+      expect(inflows[0]).toEqual({ kind: 'once', day: asOf, dollars: opening.dollars });
+      const later = inflows.slice(1);
+      expect(later.every((f) => f.kind === 'once' && f.day > asOf)).toBe(true);
+      const sum = later.reduce((s, f) => s + (f.kind === 'once' ? f.dollars : 0), 0);
+      expect(sum).toBe(bound?.kind === 'remaining' ? bound.dollars : NaN);
+    } else {
+      expect(arrivals(inflows, asOf, asOf)).toEqual([]);
+    }
+  });
+
+  it('arrives on the dataset date when it is an arrival date', () => {
+    const at = day('2027-07-01');
+    const days = arrivals(inflowsOf('city-ocoh', at), at, day('2030-12-31'));
+    expect(days[0]).toBe(at);
+  });
+
+  it("states Proposition C's record", () => {
+    expect(PROP_C_RECORD).not.toBeNull();
+    const prop = PROP_C_RECORD;
+    if (!prop) return;
+    const status = prop.certified ? 'certified' : 'final count, not yet certified';
+    expect(prop.approved).toBe(true);
+    expect(fundingDatesLines(view())).toContain(
+      `- Proposition C (2026): in current law (${status}; ${prop.cite.label}, ${prop.cite.page})`
     );
   });
 });

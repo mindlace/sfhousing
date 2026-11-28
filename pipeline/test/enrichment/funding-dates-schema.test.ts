@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BuildError } from '../../lib/build-error';
 import {
   dayExistsEveryYear,
   parseFundingDatesFile,
-  type FundingDatesFile
+  type FundingDatesFile,
+  type SourceCite
 } from '../../enrichment/funding-dates-schema';
-import { fundingDatesOf } from '../../lib/fzp-cal/funding-dates';
+import { parseFundingFile } from '../../enrichment/funding-schema';
+import { FUNDING_DATES_PATH, boundsOf, fundingDatesOf } from '../../lib/fzp-cal/funding-dates';
 
 const cite = () => ({
   label: 'A law',
@@ -109,5 +112,69 @@ describe('dayExistsEveryYear', () => {
   it('fails for days some years lack', () => {
     expect(dayExistsEveryYear(2, 29)).toBe(false);
     expect(dayExistsEveryYear(4, 31)).toBe(false);
+  });
+});
+
+const LIVE_FUNDING = 'pipeline/enrichment/funding.json';
+const liveBounds = () =>
+  boundsOf(parseFundingFile(JSON.parse(readFileSync(LIVE_FUNDING, 'utf8')), LIVE_FUNDING));
+const liveDates = () =>
+  parseFundingDatesFile(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')), FUNDING_DATES_PATH)
+    .sources;
+const CITY = [
+  'city-debt',
+  'city-ocoh',
+  'city-general-fund',
+  'city-housing-stability-fund',
+  'city-impact-fees',
+  'city-housing-trust-fund',
+  'city-redevelopment'
+];
+
+describe('the live funding-dates file', () => {
+  it('has an entry for every source of the live funding data and no other', () => {
+    expect(Object.keys(liveDates()).sort()).toEqual(Object.keys(liveBounds()).sort());
+  });
+
+  it('opens only City debt, from the bond summary', () => {
+    const dates = liveDates();
+    for (const [id, e] of Object.entries(dates)) {
+      if (id !== 'city-debt') expect(e.opening, id).toBeNull();
+    }
+    const opening = dates['city-debt'].opening;
+    if (opening) expect(opening.cite.url).toBe(liveBounds()['city-debt'].cite.url);
+    else expect(opening).toBeNull();
+  });
+
+  it('arrives on the first day of the fiscal year', () => {
+    const dates = liveDates();
+    for (const id of [...CITY, 'state']) {
+      expect({ id, month: dates[id].arrives.month, day: dates[id].arrives.day }).toEqual({
+        id,
+        month: 7,
+        day: 1
+      });
+    }
+    const federal = dates['federal-tax-credits'].arrives;
+    expect({ month: federal.month, day: federal.day }).toEqual({ month: 1, day: 1 });
+  });
+
+  it('keeps balance bounds as totals', () => {
+    const dates = liveDates();
+    const bounds = liveBounds();
+    for (const id of ['city-impact-fees', 'city-housing-stability-fund']) {
+      expect(dates[id].ends.basis).toBe('total');
+      expect(dates[id].ends.cite).toEqual(bounds[id].cite);
+    }
+  });
+
+  it('cites a page on every cite', () => {
+    const cites: SourceCite[] = Object.values(liveDates()).flatMap((e) => [
+      e.arrives.cite,
+      e.ends.cite,
+      ...(e.opening ? [e.opening.cite] : [])
+    ]);
+    expect(cites.length).toBeGreaterThan(0);
+    for (const c of cites) expect(c.page.trim()).not.toBe('');
   });
 });
