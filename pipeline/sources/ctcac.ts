@@ -8,7 +8,7 @@ import { BuildError } from '../lib/build-error';
 import type { Http } from '../lib/http';
 import type { Lock, LockEntry } from '../lib/lock';
 import { storeBytes } from '../lib/raw';
-import { sheetRecords, type XlsxCell } from '../lib/xlsx';
+import { sheetHeader, sheetRecords, type XlsxCell } from '../lib/xlsx';
 
 export const CTCAC_PROJECTS_ID = 'ctcac-list-of-projects';
 export const CTCAC_PROJECTS_URL =
@@ -83,12 +83,11 @@ function unitsOf(v: XlsxCell, name: string, application: string): number {
 
 /** Every row of the San Francisco sheet with an application number, in workbook order. */
 export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAward[] {
-  const records = sheetRecords(xlsx, CTCAC_SHEET);
-  if (records.length > 0) {
-    for (const c of SHEET_COLUMNS) {
-      if (!(c in records[0])) throw new BuildError(`sheet "${CTCAC_SHEET}" has no column "${c}"`);
-    }
+  const header = sheetHeader(xlsx, CTCAC_SHEET);
+  for (const c of SHEET_COLUMNS) {
+    if (!header.includes(c)) throw new BuildError(`sheet "${CTCAC_SHEET}" has no column "${c}"`);
   }
+  const records = sheetRecords(xlsx, CTCAC_SHEET);
   const out: CtcacAward[] = [];
   for (const r of records) {
     const application = text(r['Application Number']);
@@ -108,6 +107,7 @@ export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAward[] {
       lowIncomeUnits: unitsOf(r['Low Income Units'], 'Low Income Units', application)
     });
   }
+  if (out.length === 0) throw new BuildError(`sheet "${CTCAC_SHEET}" has no award rows`);
   return out;
 }
 

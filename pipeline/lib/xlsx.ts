@@ -64,6 +64,18 @@ function rowsOf(sheetXml: string, shared: string[]): XlsxCell[][] {
 
 /** The sheet's rows after the first, keyed by the first row's text; throws `no sheet "<name>"`. */
 export function sheetRecords(xlsx: Uint8Array, sheet: string): Record<string, XlsxCell>[] {
+  return readSheet(xlsx, sheet).records;
+}
+
+/** The first row's texts (the column names); throws `no sheet "<name>"`. */
+export function sheetHeader(xlsx: Uint8Array, sheet: string): string[] {
+  return readSheet(xlsx, sheet).header;
+}
+
+function readSheet(
+  xlsx: Uint8Array,
+  sheet: string
+): { header: string[]; records: Record<string, XlsxCell>[] } {
   const keep = new Set(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/sharedStrings.xml']);
   const base = unzipSync(xlsx, { filter: (f) => keep.has(f.name) });
   const workbook = base['xl/workbook.xml'];
@@ -87,13 +99,14 @@ export function sheetRecords(xlsx: Uint8Array, sheet: string): Record<string, Xl
     ? sharedStrings(strFromU8(base['xl/sharedStrings.xml']))
     : [];
   const [head, ...rest] = rowsOf(strFromU8(sheetBytes), shared);
-  if (!head) return [];
+  if (!head) return { header: [], records: [] };
   const keys = head.map((h) => (h === null ? null : String(h)));
-  return rest.map((row) => {
+  const records = rest.map((row) => {
     const rec: Record<string, XlsxCell> = {};
     keys.forEach((k, i) => {
       if (k !== null) rec[k] = row[i] ?? null;
     });
     return rec;
   });
+  return { header: keys.filter((k): k is string => k !== null), records };
 }

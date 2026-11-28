@@ -39,7 +39,7 @@ function makeXlsx(
         if (v === null) return '';
         if (typeof v === 'number') return `<c r="${ref}"><v>${v}</v></c>`;
         // Every other string row is shared, the rest inline, so both paths are read.
-        if (r % 2 === 0) {
+        if (opts.richText || r % 2 === 0) {
           shared.push(v);
           return `<c r="${ref}" t="s"><v>${shared.length - 1}</v></c>`;
         }
@@ -114,6 +114,11 @@ describe('ctcac source', () => {
   it('ctcacAwardsOf names a missing column', () => {
     const bad = [HEAD.map((h) => (h === 'Low Income Units' ? 'LI Units' : h)), ...SF.slice(1)];
     expect(() => ctcacAwardsOf(makeXlsx({ 'San Francisco': bad }))).toThrow(/Low Income Units/);
+  });
+  it('refuses a header-only sheet, naming a renamed column first', () => {
+    expect(() => ctcacAwardsOf(makeXlsx({ 'San Francisco': [HEAD] }))).toThrow(/no award rows/);
+    const renamed = [HEAD.map((h) => (h === 'Low Income Units' ? 'LI Units' : h))];
+    expect(() => ctcacAwardsOf(makeXlsx({ 'San Francisco': renamed }))).toThrow(/Low Income Units/);
   });
   it('maps credits and years, and round-trips the CSV with a quoted name', () => {
     const a = ctcacAwardsOf(makeXlsx({ 'San Francisco': SF }));
