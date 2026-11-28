@@ -25,8 +25,10 @@ describe('parseRefiles', () => {
     expect(parseRefiles(json)).toEqual(json);
   });
 
-  it('parses the shipped file to an empty array', () => {
-    expect(parseRefiles(JSON.parse(readFileSync(REFILES_JSON, 'utf8')))).toEqual([]);
+  it('parses the shipped file to its own reviews, at least one', () => {
+    const json = JSON.parse(readFileSync(REFILES_JSON, 'utf8'));
+    expect(parseRefiles(json)).toEqual(json);
+    expect(json.length).toBeGreaterThan(0);
   });
 
   it.each([

@@ -261,12 +261,13 @@ const AFFORDABLE_SHARE = 0.95;
 
 /**
  * The resize ceilings of a recorded row that takes the density bonus (B2): the bonus envelope's
- * cap and physical stories on its lot. Null, the row keeping today's ceilings, with no bonus model
- * in month 1's frame; on a project on other than one lot (the envelope and the room are a lot's);
- * at or after construction at the dataset date; over its lot's capacity or its story limit (null
- * stories within its limit when its units are within capacity); on a lot `bonusOpenOn` closes;
- * with no envelope; and when the row's BONUS draw on its job's stream does not take it. Cohort
- * `'affordable'` when its recorded affordable homes are at least 95% of its homes.
+ * cap and stories (its bonus story limit) on its lot. Null, the row keeping today's ceilings,
+ * with no bonus model in month 1's frame; on a project on other than one lot (the envelope and
+ * the room are a lot's); at or after construction at the dataset date; over its lot's capacity or
+ * its story limit (null stories within its limit when its units are within capacity); on a lot
+ * `bonusOpenOn` closes; with no envelope; and when the row's BONUS draw on its job's stream does
+ * not take it. Cohort `'affordable'` when its recorded affordable homes are at least 95% of its
+ * homes.
  */
 function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
   const m = x.frame.calibration.bonus;
@@ -287,6 +288,7 @@ function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
     capFrom(parcels.fzpCap[lot]),
     parcels.existingUnits[lot],
     m.room[cohort],
+    m.storyRoom,
     priceStepOf(choice, x.frame.choiceStep ?? view.pre.choiceStep)
   );
   if (env === null) return null;

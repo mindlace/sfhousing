@@ -19,8 +19,10 @@ import { FIXTURE_CAL, LIVE_CAL } from '../pipeline/lib/fzp-cal/config';
 import {
   HEIGHT_BANDS,
   bandIndex,
-  completedByBand,
-  storiedById
+  spellsByBand,
+  storiedById,
+  survivalMedian,
+  type TimedSpell
 } from '../pipeline/lib/fzp-cal/height-time';
 import { purgeCensor } from '../pipeline/lib/fzp-cal/purge';
 import { buildSpells, normalise, qualifies } from '../pipeline/lib/fzp-cal/spells';
@@ -35,11 +37,11 @@ import {
   PROJECT_MIN_HOMES,
   RECORD_TARGETS_JSON,
   TYPE_MAX_STORIES,
-  medianTarget,
   quantile,
   recordTargets,
-  type BandTarget,
+  stageBandTarget,
   type RecordTargets,
+  type StageBandTarget,
   type Target
 } from '../pipeline/lib/building-records';
 import { parseManifest, type Manifest } from '../src/lib/data/manifest';
@@ -47,9 +49,9 @@ import type { ParcelId } from '../src/lib/data/parcel';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
 import { decodeTransit } from '../src/lib/data/transit-codec';
 import { generate, generateForUnits, type GeneratedBuilding } from '../src/lib/generator';
-import type { OptionTable } from '../src/lib/data/option-table';
-import { allowedCount } from '../src/lib/sim/choice/choose';
-import { BUILDING_TYPES, type BuildingType } from '../src/lib/sim/choice/types';
+import { bonusEnvelope, priceStepOf } from '../src/lib/sim/choice/bonus';
+import { capFrom } from '../src/lib/sim/choice/choose';
+import { BUILDING_TYPES, type BonusCohort, type BuildingType } from '../src/lib/sim/choice/types';
 import {
   BrushDataMissing,
   createLotIndex,
@@ -61,8 +63,10 @@ import {
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
-import { monthFirstDay, monthLastDay } from '../src/lib/sim/world/months';
+import { bonusArgOf } from '../src/lib/sim/world/funding/clocks';
+import { monthFirstDay, monthLastDay, monthOfDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
+import type { PolicyFrame, PolicyTimeline } from '../src/lib/sim/world/policy/frame';
 import {
   createChunkSet,
   loadDataset,
@@ -70,7 +74,7 @@ import {
   type DatasetDeps
 } from '../src/lib/sim/world/runner/dataset';
 import { SEED } from '../src/lib/sim/world/runner/ensemble';
-import { staticsOf } from '../src/lib/sim/world/statics';
+import { staticsOf, type Statics } from '../src/lib/sim/world/statics';
 import {
   createWorldSeries,
   scoreStaticsOf,
@@ -83,6 +87,7 @@ import {
 import { extrasOf } from '../src/lib/sim/world/score/series';
 import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
 import {
+  END_EXIT,
   NO_BTYPE,
   NO_DAY,
   ORIGIN_SIM,
@@ -131,6 +136,8 @@ export interface WorldRun {
   months: Day[];
   /** Present only when `run` was asked `money: true` (with `series: true`); one value per row. */
   money?: RunMoney;
+  /** The compiled timeline the run stepped (always set by `Worlds.run`). */
+  timeline?: PolicyTimeline;
 }
 
 export interface Worlds {
@@ -138,6 +145,8 @@ export interface Worlds {
   asOf: Day;
   cal: Calibration;
   ds: Dataset;
+  /** The statics every run steps with. */
+  statics: Statics;
   /**
    * One world on `doc` (reconciled here) stepped through `months` (default the host's window).
    * `money` adds the run's money series (with `series`); `base` is the zoning the document
@@ -365,6 +374,7 @@ export async function openWorlds(
     asOf,
     cal,
     ds,
+    statics,
     run(doc, o = {}) {
       const months = o.months ?? WINDOW_MONTHS;
       const policy = reconcilePolicy4(doc, cal, asOf).doc;
@@ -394,12 +404,13 @@ export async function openWorlds(
         ds.core.step(w, due, statics, timeline, SEED, sink);
         series?.stepped(m);
       }
-      if (series === null || score === null) return { world: w, rows: [], months: [] };
+      if (series === null || score === null) return { world: w, rows: [], months: [], timeline };
       const through = series.finalThrough();
       const run: WorldRun = {
         world: w,
         rows: series.rows(0, through),
-        months: score.months.slice(0, through + 1)
+        months: score.months.slice(0, through + 1),
+        timeline
       };
       if (o.money) run.money = runMoney(series, score, w, through);
       return run;
@@ -413,44 +424,81 @@ export async function openWorlds(
 export interface SimProject {
   /** Its first stage's day. */
   start: Day;
-  /** Its stories and homes now (after any revision). */
+  /**
+   * Its stories and homes now: its last revision's, or its start's with no revision or one that
+   * states no stories.
+   */
   stories: number;
   units: number;
   /** The lot's story limit at the start: `limitStories` on a bonus row, else `env`. */
   limit: number;
   /**
-   * The lot's bonus envelope is not null at the start: some option above `limit` holds more homes
-   * than the row's existing ones (the room and prices do not enter, B1).
+   * The lot could take the bonus in the start's frame: its bonus envelope under `limit` is not
+   * null for the start's cohort (room, story room and prices of that frame), and the Local
+   * Program rule leaves it open there (`bonusArgOf`'s `open`). False with no bonus model.
    */
   bonusRoom: boolean;
+  /**
+   * The Local Program rule bars the lot from the bonus in the start's frame: a bonus model in
+   * force and `bonusArgOf`'s `open` false. Such a start counts in no height ÷ limit line and in
+   * the "Local Program lots" report line.
+   */
+  localProgramBarred: boolean;
   type: BuildingType | null;
   lotAreaM2: number;
   affordable: boolean;
   issued: Day | null;
   construction: Day | null;
   complete: Day | null;
+  /** The day the world ended the row with an exit (a withdrawal or a lapse), else null. */
+  exit: Day | null;
 }
 
 const S = STAGE_ORDER.length;
 const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
 
-/** Whether some option of `lot` above `limit` stories holds more than `existing` homes. */
-function roomAbove(t: OptionTable, lot: number, limit: number, existing: number): boolean {
-  const end = t.offset[lot + 1];
-  for (let j = t.offset[lot] + allowedCount(t, lot, limit); j < end; j++) {
-    if (t.homes[j] > existing) return true;
-  }
-  return false;
+/**
+ * The bonus gate of a start of `cohort` on `lot` under story limit `limit` against `existing`
+ * homes in `frame`. `barred`: a bonus model is in force and `bonusArgOf` gives `open` false (the
+ * Local Program rule bars the lot). `room`: `bonusArgOf` leaves the lot open (a model, and the
+ * Local Program rule not barring it) and its bonus envelope in the frame's view, at the frame's
+ * cost step, is not null.
+ */
+function bonusGateOf(
+  frame: PolicyFrame,
+  statics: Statics,
+  lot: number,
+  limit: number,
+  existing: number,
+  cohort: BonusCohort
+): { barred: boolean; room: boolean } {
+  const { model: m, open } = bonusArgOf(frame, statics, lot, 0, cohort);
+  if (m === undefined) return { barred: false, room: false };
+  if (!open) return { barred: true, room: false };
+  const view = frame.view;
+  const choice = view.pre.choice;
+  const envelope = bonusEnvelope(
+    choice.t,
+    lot,
+    limit,
+    capFrom(view.parcels.fzpCap[lot]),
+    existing,
+    m.room[cohort],
+    m.storyRoom,
+    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)
+  );
+  return { barred: false, room: envelope !== null };
 }
 
 /**
- * Every simulated row of `world` (pipeline rows, masters and phases left out), its options read in
- * `t` (the dataset's option table).
+ * Every simulated row of `world` (pipeline rows, masters and phases left out). Whether its lot
+ * could take the bonus is read in the frame of `timeline` in force in its start's month.
  */
 export function simProjectsOf(
   world: World,
   parcels: ScenarioParcels,
-  t: OptionTable
+  timeline: PolicyTimeline,
+  statics: Statics
 ): SimProject[] {
   const p = world.projects;
   const out: SimProject[] = [];
@@ -465,21 +513,41 @@ export function simProjectsOf(
       const d = day(row, s);
       if (d !== null && d < start) start = d;
     }
-    const stories = p.stories[row];
-    if (!Number.isFinite(start) || !Number.isFinite(stories)) continue;
+    if (!Number.isFinite(start) || !Number.isFinite(p.stories[row])) continue;
+    // The size as the run leaves it: the last revision's homes and stories (as the score series
+    // and the effect audit read it); the start's size with no revision or one stating no stories.
+    const rev = p.revLast[row];
+    const revised = rev >= 0 && !Number.isNaN(p.revStories[rev]);
+    const stories = revised ? p.revStories[rev] : p.stories[row];
+    const units = revised ? p.revUnits[rev] : p.units[row];
     const limit = p.limitStories[row] > 0 ? p.limitStories[row] : p.env[row];
+    // The start's frame is read from its calendar month: an approximation of the engine's
+    // frameAt(min(frameMonth, month)), differing only for a start whose month straddles a frame
+    // change.
+    const month = Math.min(Math.max(monthOfDay(statics.asOf, start), 1), timeline.readyThrough());
+    const affordable = p.kind[row] === 1;
+    const gate = bonusGateOf(
+      timeline.frameAt(month),
+      statics,
+      p.src[row],
+      limit,
+      p.existing[row],
+      affordable ? 'affordable' : 'market'
+    );
     out.push({
       start,
       stories,
-      units: p.units[row],
+      units,
       limit,
-      bonusRoom: roomAbove(t, p.src[row], limit, p.existing[row]),
+      bonusRoom: gate.room,
+      localProgramBarred: gate.barred,
       type: p.btype[row] === NO_BTYPE ? null : BUILDING_TYPES[p.btype[row]],
       lotAreaM2: parcels.lotAreaM2[p.src[row]],
-      affordable: p.kind[row] === 1,
+      affordable,
       issued: day(row, STAGE('permitIssued')),
       construction: day(row, STAGE('construction')),
-      complete: day(row, STAGE('complete'))
+      complete: day(row, STAGE('complete')),
+      exit: p.endKind[row] === END_EXIT ? p.endDay[row] : null
     });
   }
   return out;
@@ -493,10 +561,26 @@ export interface SimMedian {
   median: number;
 }
 
+/**
+ * A simulated stage band: the Kaplan-Meier median months of its spells (null when the estimate
+ * never reaches 0.5, or with no spell), `n` its completed spells and `unfinished` the others.
+ */
+export interface SimStageMedian {
+  upTo: number;
+  n: number;
+  unfinished: number;
+  median: number | null;
+}
+
 /** The simulated side of every record check, over one window of days. */
 export interface SimStats {
-  /** Starts in the window: stories ÷ limit, by limit bucket (`LIMIT_BUCKETS`), uncapped. */
+  /**
+   * Starts in the window: stories ÷ limit, by limit bucket (`LIMIT_BUCKETS`), uncapped; starts on
+   * lots the Local Program rule bars from the bonus left out.
+   */
   heightRatio: { upTo: number; n: number; mean: number; nearLimit: number }[];
+  /** The starts `heightRatio` leaves out (`localProgramBarred`), the same statistics. */
+  localProgram: { upTo: number; n: number; mean: number; nearLimit: number }[];
   /** Permits issued in the window, by height band (`HEIGHT_BANDS`) and type. */
   typeByBand: { upTo: number; n: number; V: number; III: number; I: number }[];
   /** Starts in the window above the code limits (`TYPE_MAX_STORIES`). */
@@ -504,14 +588,15 @@ export interface SimStats {
   /** Permits issued in the window at 8 to 12 stories, and how many are Type I. */
   typeI8to12: { n: number; k: number };
   /**
-   * Median months of spells entered in the window and completed by its end, by height band:
-   * `permitIssued` (issued to construction), `construction` (construction to completion), and
-   * `issuedToComplete`, the two summed per project (ruling F8).
+   * Kaplan-Meier median months of spells entered in the window, by height band, a spell not
+   * finished by the window's end unfinished at its length then: `permitIssued` (issued to
+   * construction), `construction` (construction to completion), and `issuedToComplete`, the
+   * project's from issue to completion (ruling F8; height-time spec, stage targets).
    */
   stageMonths: {
-    permitIssued: SimMedian[];
-    construction: SimMedian[];
-    issuedToComplete: SimMedian[];
+    permitIssued: SimStageMedian[];
+    construction: SimStageMedian[];
+    issuedToComplete: SimStageMedian[];
   };
   /** Median homes of permits issued in the window for `PROJECT_MIN_HOMES` or more, by band. */
   homesPerProject: SimMedian[];
@@ -528,15 +613,22 @@ export interface SimStats {
 }
 
 const medians = (): SimMedian[] => HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, median: 0 }));
+const stageMedians = (): SimStageMedian[] =>
+  HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, unfinished: 0, median: null }));
 
 /** Statistics of no project. */
 export function emptySimStats(): SimStats {
   return {
     heightRatio: LIMIT_BUCKETS.map((upTo) => ({ upTo, n: 0, mean: 0, nearLimit: 0 })),
+    localProgram: LIMIT_BUCKETS.map((upTo) => ({ upTo, n: 0, mean: 0, nearLimit: 0 })),
     typeByBand: HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, V: 0, III: 0, I: 0 })),
     over: { V: 0, III: 0 },
     typeI8to12: { n: 0, k: 0 },
-    stageMonths: { permitIssued: medians(), construction: medians(), issuedToComplete: medians() },
+    stageMonths: {
+      permitIssued: stageMedians(),
+      construction: stageMedians(),
+      issuedToComplete: stageMedians()
+    },
     homesPerProject: medians(),
     largeLotTypeI: { n: 0, k: 0 },
     cohort: { affordable: { n: 0, mean: 0 }, private: { n: 0, mean: 0 } },
@@ -561,6 +653,16 @@ function fillMedians(out: SimMedian[], byBand: number[][]): void {
   });
 }
 
+/** Fills `out` (by band) with the Kaplan-Meier median and the counts of each band's spells. */
+function fillStageMedians(out: SimStageMedian[], byBand: TimedSpell[][]): void {
+  byBand.forEach((xs, i) => {
+    const n = xs.filter((x) => x.done).length;
+    out[i].n = n;
+    out[i].unfinished = xs.length - n;
+    out[i].median = survivalMedian(xs);
+  });
+}
+
 /**
  * The simulated statistics over `[from, to]`, computed as the record targets are
  * (`recordTargets`, pipeline/lib/building-records.ts): built height ÷ limit uncapped (Task 5),
@@ -570,13 +672,24 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   const s = emptySimStats();
   const inWindow = (d: Day | null): d is Day => d !== null && d >= from && d <= to;
   const ratios = LIMIT_BUCKETS.map((): number[] => []);
+  const barredRatios = LIMIT_BUCKETS.map((): number[] => []);
   const roomy = LIMIT_BUCKETS.map(() => 0);
   const overRatios = LIMIT_BUCKETS.map((): number[] => []);
   const cohorts = { affordable: [] as number[], private: [] as number[] };
   const months = {
-    permitIssued: HEIGHT_BANDS.map((): number[] => []),
-    construction: HEIGHT_BANDS.map((): number[] => []),
-    issuedToComplete: HEIGHT_BANDS.map((): number[] => [])
+    permitIssued: HEIGHT_BANDS.map((): TimedSpell[] => []),
+    construction: HEIGHT_BANDS.map((): TimedSpell[] => []),
+    issuedToComplete: HEIGHT_BANDS.map((): TimedSpell[] => [])
+  };
+  // A spell from `entry`, in months: done at `end` when that falls by `to`, else unfinished at
+  // min(exit, to); none when the row exited before `entry` (it never entered the stage).
+  const spell = (entry: Day, end: Day | null, exit: Day | null): TimedSpell | null => {
+    if (end !== null && end <= to) return { x: (end - entry) / MONTH_DAYS, done: true };
+    if (exit !== null && exit < entry) return null;
+    return { x: (Math.min(exit ?? to, to) - entry) / MONTH_DAYS, done: false };
+  };
+  const push = (xs: TimedSpell[], x: TimedSpell | null) => {
+    if (x !== null) xs.push(x);
   };
   const homes = HEIGHT_BANDS.map((): number[] => []);
   for (const p of projects) {
@@ -587,7 +700,7 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
       if (p.limit >= 1) {
         const r = p.stories / p.limit;
         const b = bandIndex(LIMIT_BUCKETS, p.limit);
-        ratios[b].push(r);
+        (p.localProgramBarred ? barredRatios : ratios)[b].push(r);
         cohorts[p.affordable ? 'affordable' : 'private'].push(r);
         if (p.bonusRoom) {
           roomy[b]++;
@@ -610,23 +723,21 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
         }
       }
       if (p.units >= PROJECT_MIN_HOMES) homes[band].push(p.units);
-      if (p.construction !== null && p.construction <= to) {
-        months.permitIssued[band].push((p.construction - p.issued) / MONTH_DAYS);
-      }
-      if (p.complete !== null && p.complete <= to) {
-        months.issuedToComplete[band].push((p.complete - p.issued) / MONTH_DAYS);
-      }
+      push(months.permitIssued[band], spell(p.issued, p.construction, p.exit));
+      push(months.issuedToComplete[band], spell(p.issued, p.complete, p.exit));
     }
-    if (inWindow(p.construction) && p.complete !== null && p.complete <= to) {
-      months.construction[band].push((p.complete - p.construction) / MONTH_DAYS);
+    if (inWindow(p.construction)) {
+      push(months.construction[band], spell(p.construction, p.complete, p.exit));
     }
   }
-  ratios.forEach((rs, i) => {
-    s.heightRatio[i].n = rs.length;
-    s.heightRatio[i].mean = mean(rs);
-    s.heightRatio[i].nearLimit =
-      rs.length === 0 ? 0 : rs.filter((r) => r >= NEAR_LIMIT).length / rs.length;
-  });
+  const fillRatios = (out: SimStats['heightRatio'], byBucket: number[][]) =>
+    byBucket.forEach((rs, i) => {
+      out[i].n = rs.length;
+      out[i].mean = mean(rs);
+      out[i].nearLimit = rs.length === 0 ? 0 : rs.filter((r) => r >= NEAR_LIMIT).length / rs.length;
+    });
+  fillRatios(s.heightRatio, ratios);
+  fillRatios(s.localProgram, barredRatios);
   overRatios.forEach((rs, i) => {
     const o = s.overLimit[i];
     o.n = roomy[i];
@@ -640,9 +751,9 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
             0.5
           );
   });
-  fillMedians(s.stageMonths.permitIssued, months.permitIssued);
-  fillMedians(s.stageMonths.construction, months.construction);
-  fillMedians(s.stageMonths.issuedToComplete, months.issuedToComplete);
+  fillStageMedians(s.stageMonths.permitIssued, months.permitIssued);
+  fillStageMedians(s.stageMonths.construction, months.construction);
+  fillStageMedians(s.stageMonths.issuedToComplete, months.issuedToComplete);
   fillMedians(s.homesPerProject, homes);
   s.cohort = {
     affordable: { n: cohorts.affordable.length, mean: mean(cohorts.affordable) },
@@ -665,6 +776,8 @@ export interface CheckLine {
   tol: number | null;
   /** The records' n; null where it is not known. */
   n: number | null;
+  /** The sides of a stage line whose Kaplan-Meier estimate never reaches 0.5 ("no median"). */
+  noMedian?: ('sim' | 'records')[];
 }
 
 /**
@@ -688,6 +801,17 @@ function judged(check: string, sim: number, simN: number, t: Target): CheckLine 
   return { check, status, sim: simN === 0 ? null : sim, simN, target: t.stat, tol: t.tol, n: t.n };
 }
 
+/**
+ * A share line: `judged` with two standard errors of the difference as its tolerance,
+ * 2 × √(se² + p(1 − p) ÷ n), p the target share and n the line's count of starts (the target's
+ * own tolerance with no start, which misses a checked target anyway).
+ */
+function judgedShare(check: string, sim: number, simN: number, t: Target): CheckLine {
+  if (simN === 0) return judged(check, sim, simN, t);
+  const tol = 2 * Math.sqrt(t.se * t.se + (t.stat * (1 - t.stat)) / simN);
+  return judged(check, sim, simN, { ...t, tol });
+}
+
 const report = (
   check: string,
   sim: number | null,
@@ -695,6 +819,33 @@ const report = (
   target: number | null,
   n: number | null
 ): CheckLine => ({ check, status: 'report', sim, simN, target, tol: null, n });
+
+/** The sides of a stage line with spells but no median; undefined when both have one. */
+function noMedianSides(
+  sim: SimStageMedian | undefined,
+  recordsStat?: number | null
+): CheckLine['noMedian'] {
+  const sides: ('sim' | 'records')[] = [];
+  if (sim !== undefined && sim.median === null && sim.n + sim.unfinished > 0) sides.push('sim');
+  if (recordsStat === null) sides.push('records');
+  return sides.length === 0 ? undefined : sides;
+}
+
+/**
+ * A stage line: judged as `judged` when both sides have a median; a report when either side has
+ * spells but no median. A simulation with no spell misses a checked target, as `judged`.
+ */
+function judgedStage(check: string, s: SimStageMedian | undefined, t: StageBandTarget): CheckLine {
+  const noMedian = noMedianSides(s, t.stat);
+  const simN = s?.n ?? 0;
+  if (noMedian === undefined && t.stat !== null) {
+    return judged(check, s?.median ?? 0, simN, { ...t, stat: t.stat });
+  }
+  return {
+    ...report(check, s?.median ?? null, simN, t.stat, t.n),
+    ...(noMedian === undefined ? {} : { noMedian })
+  };
+}
 
 const bandName = (upTo: number, prev: number | undefined): string =>
   upTo === 999 ? `above ${prev}` : `≤ ${upTo}`;
@@ -737,9 +888,25 @@ export function checkLines(
     const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
     const name = `height ÷ limit ${bandName(t.upTo, hr[i - 1]?.upTo)}`;
     lines.push(judged(`${name}: mean`, s?.mean ?? 0, s?.n ?? 0, t.mean));
-    lines.push(judged(`${name}: share ≥ ${NEAR_LIMIT}`, s?.nearLimit ?? 0, s?.n ?? 0, t.nearLimit));
+    lines.push(
+      judgedShare(`${name}: share ≥ ${NEAR_LIMIT}`, s?.nearLimit ?? 0, s?.n ?? 0, t.nearLimit)
+    );
     const n = t.mean.n;
     lines.push(report(`${name}: records over their limit`, null, 0, n ? t.overLimit / n : null, n));
+    // Starts the Local Program rule bars from the bonus: the records have no like for them.
+    const lp = sim.localProgram.find((b) => b.upTo === t.upTo);
+    const lpN = lp?.n ?? 0;
+    const lpName = `Local Program lots: ${name}`;
+    lines.push(report(`${lpName}: mean`, lpN === 0 ? null : (lp?.mean ?? null), lpN, null, null));
+    lines.push(
+      report(
+        `${lpName}: share ≥ ${NEAR_LIMIT}`,
+        lpN === 0 ? null : (lp?.nearLimit ?? null),
+        lpN,
+        null,
+        null
+      )
+    );
   });
   inLimit?.forEach((t, i) => {
     const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
@@ -760,12 +927,12 @@ export function checkLines(
   targets.overLimit.forEach((t, i) => {
     const s = sim.overLimit.find((b) => b.upTo === t.upTo);
     const name = `over limit ${bandName(t.upTo, targets.overLimit[i - 1]?.upTo)}`;
-    lines.push(judged(`${name}: share of starts`, s?.share ?? 0, s?.n ?? 0, t.share));
+    lines.push(judgedShare(`${name}: share of starts`, s?.share ?? 0, s?.n ?? 0, t.share));
     lines.push(judged(`${name}: median stories ÷ limit`, s?.ratio ?? 0, s?.overN ?? 0, t.ratio));
   });
 
   const ct = targets.constructionType;
-  const starts = sim.heightRatio.reduce((a, b) => a + b.n, 0);
+  const starts = [...sim.heightRatio, ...sim.localProgram].reduce((a, b) => a + b.n, 0);
   for (const type of ['V', 'III'] as const) {
     const over = sim.over[type];
     lines.push({
@@ -807,14 +974,16 @@ export function checkLines(
     targets.stageMonths[key].forEach((t, i) => {
       const s = sim.stageMonths[key].find((b) => b.upTo === t.upTo);
       const name = `${label} ${bandName(t.upTo, targets.stageMonths[key][i - 1]?.upTo)} stories (months)`;
-      lines.push(judged(name, s?.median ?? 0, s?.n ?? 0, t));
+      lines.push(judgedStage(name, s, t));
     });
   }
   sim.stageMonths.issuedToComplete.forEach((s, i) => {
     const name = `issued to completion ${bandName(s.upTo, HEIGHT_BANDS[i - 1])} stories (months)`;
-    lines.push(
-      report(name, s.n === 0 ? null : s.median, s.n, RAW_PULL_ISSUED_TO_COMPLETE[i], null)
-    );
+    const noMedian = noMedianSides(s);
+    lines.push({
+      ...report(name, s.median, s.n, RAW_PULL_ISSUED_TO_COMPLETE[i], null),
+      ...(noMedian === undefined ? {} : { noMedian })
+    });
   });
 
   targets.homesPerProject.forEach((t, i) => {
@@ -872,9 +1041,11 @@ const byId = (a: { id: string }, b: { id: string }): number =>
 /**
  * Stage-month targets on the intervals the height-time fit uses (spec, Call: the fits and the
  * checks use the same intervals): the spells `shippedStep` builds (qualifying histories,
- * normalised, purge-censored) entered from PLANNING_START to `asOf`, completed, with both ends
- * recorded (`completedByBand`), by height band. The calibration's `recordTargets` takes the latest
- * ten years without the purge censor, which timed `≤ 4` construction differently from its fit.
+ * normalised, purge-censored) entered from PLANNING_START to `asOf`, as the fit selects them
+ * (`spellsByBand`: open, exited and purge-censored spells unfinished at their observed length), by
+ * height band, each band's target the Kaplan-Meier median of `stageBandTarget`. The calibration's
+ * `recordTargets` takes the latest ten years without the purge censor, which timed `≤ 4`
+ * construction differently from its fit.
  */
 export function stageMonthTargets(
   histories: readonly ProjectHistory[],
@@ -886,9 +1057,9 @@ export function stageMonthTargets(
   const { spells } = buildSpells(norm, asOf);
   const storied = storiedById(norm);
   const window: [Day, Day] = [isoToDay(PLANNING_START), asOf];
-  const bands = (stage: 'permitIssued' | 'construction'): BandTarget[] =>
-    completedByBand(spells, storied, stage, HEIGHT_BANDS, window).flatMap((xs, i) =>
-      xs.length === 0 ? [] : [{ upTo: HEIGHT_BANDS[i], ...medianTarget(xs, MONTH_DAYS) }]
+  const bands = (stage: 'permitIssued' | 'construction'): StageBandTarget[] =>
+    spellsByBand(spells, storied, stage, HEIGHT_BANDS, window).flatMap((xs, i) =>
+      xs.length === 0 ? [] : [stageBandTarget(HEIGHT_BANDS[i], xs)]
     );
   return { permitIssued: bands('permitIssued'), construction: bands('construction') };
 }
@@ -913,8 +1084,9 @@ const num = (x: number): string =>
 
 /** One printed line: status, check, the simulated figure and the records'. */
 export function formatLine(l: CheckLine): string {
-  const sim = l.sim === null ? 'none' : num(l.sim);
-  const target = l.target === null ? '—' : num(l.target);
+  const sim = l.sim !== null ? num(l.sim) : l.noMedian?.includes('sim') ? 'no median' : 'none';
+  const target =
+    l.target !== null ? num(l.target) : l.noMedian?.includes('records') ? 'no median' : '—';
   const tol = l.tol === null ? '' : ` ± ${num(l.tol)}`;
   const n = l.n === null ? '' : ` (n ${num(l.n)})`;
   return `${l.status.padEnd(8)} ${l.check}: sim ${sim} (n ${num(l.simN)}), records ${target}${tol}${n}`;
@@ -1026,13 +1198,14 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
     const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
-    const { world } = run;
+    const { world, timeline } = run;
+    if (timeline === undefined) throw new Error('record-check: the run carries no timeline');
     const window: [Day, Day] = [
       monthFirstDay(worlds.asOf, 1),
       monthLastDay(worlds.asOf, RECORD_MONTHS)
     ];
-    const { parcels, options } = worlds.ds.loaded.fzp;
-    const sim = simStats(simProjectsOf(world, parcels, options), window);
+    const { parcels } = worlds.ds.loaded.fzp;
+    const sim = simStats(simProjectsOf(world, parcels, timeline, worlds.statics), window);
     const lines = acceptMisses([
       ...checkLines(checked, sim, inLimit),
       ...fundingCheckLines(run, worlds.cal)

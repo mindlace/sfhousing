@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { SCORE_ONLY_QUALITY_ID, parseProjectsFile } from '../../../src/lib/timelapse/projects';
-import { QUALITY_RULES, qualityRule, type QualityRule } from '../../lib/quality';
+import { QUALITY_RULES, checkQuality, qualityRule, type QualityRule } from '../../lib/quality';
 import { PR, PR_RULES } from '../../lib/quality-rules/pr';
 import { T3_ONLY_QUALITY, historyQuality } from '../../project-records/assemble';
 import { carriedFiledUnits } from '../../project-records/inflight';
@@ -176,6 +176,17 @@ const TABLE: Record<string, Spec> = {
     failShare: 0.1,
     label: "A project's home count at first filing is its earliest Planning record's"
   },
+  'pr.units.site-part': {
+    kind: 'shape',
+    action: 'drop',
+    tier: 3,
+    valueTier: null,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label:
+      "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size"
+  },
   'pr.projects.superseded': {
     kind: 'shape',
     action: 'drop',
@@ -192,9 +203,10 @@ const TABLE: Record<string, Spec> = {
     tier: 3,
     valueTier: 2,
     unitsWeighted: false,
-    warnShare: 0.01,
-    failShare: 0.1,
-    label: 'A project filed again as a new Planning record is one history from its first filing'
+    label: 'A project filed again as a new Planning record is one history from its first filing',
+    // Ruling closing-17: a tier-4 check bound (owner's assumption), not the kind default.
+    warnShare: 0.03,
+    failShare: 0.1
   },
   'pr.projects.not-a-project': {
     kind: 'shape',
@@ -388,6 +400,25 @@ describe('pr.* registry (spec §4.11)', () => {
 
   it('pr.projects.not-a-project carries the tier-4 check bound 0.40 / 0.75', () => {
     expect(qualityRule(PR.projectsNotAProject)).toMatchObject({ warnShare: 0.4, failShare: 0.75 });
+  });
+
+  it('pr.history.refiled warns above 3% and fails above 10% of the histories', () => {
+    const counts: Record<string, number> = {};
+    deriveProjects(baseInput(), { counts });
+    const judged = (fired: number) => {
+      const c = {
+        ...counts,
+        'quality.pr.history.refiled.fired': fired,
+        'quality.pr.history.refiled.of': 100
+      };
+      const q = checkQuality(c, { shares: true });
+      const mine = (xs: string[]) => xs.filter((x) => x.startsWith('pr.history.refiled:'));
+      return { warnings: mine(q.warnings).length, failures: mine(q.failures).length };
+    };
+    expect(judged(3)).toEqual({ warnings: 0, failures: 0 });
+    expect(judged(4)).toEqual({ warnings: 1, failures: 0 });
+    expect(judged(10)).toEqual({ warnings: 1, failures: 0 });
+    expect(judged(11)).toEqual({ warnings: 0, failures: 1 });
   });
 
   it('labels are generic: no permit number, PRJ, PRX or block-lot', () => {

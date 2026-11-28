@@ -50,6 +50,7 @@ function envelopeIn(view: ZoningView, lot: number, m: BonusModel, cohort: BonusC
     capFrom(p.fzpCap[lot]),
     p.existingUnits[lot],
     m.room[cohort],
+    m.storyRoom,
     priceStepOf(choice, view.pre.choiceStep)
   );
 }
@@ -65,7 +66,7 @@ const input = limitedAll(fundedMini(), LIMIT);
 const view = viewOf(input);
 const t = view.pre.choice.t;
 const lots = view.parcels.count;
-const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true });
+const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 });
 /** Lots whose bonus envelope opens under the limit, for the market room. */
 const openLots: number[] = [];
 for (let lot = 0; lot < lots; lot++)
@@ -116,16 +117,20 @@ describe('sizeIn with the bonus', () => {
   });
 
   it('a funded affordable start with take-up 1 takes the most homes above the limit under the envelope', () => {
-    const m = bonusModel({ takeUp: 1, localProgramStacks: true });
+    const m = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 });
+    let tall = 0;
     for (const lot of openLots) {
       const existing = view.parcels.existingUnits[lot];
       const env = envelopeIn(view, lot, m, 'affordable')!;
       const from = t.offset[lot];
       const n = t.offset[lot + 1] - from;
       const allowed = allowedCount(t, lot, view.parcels.envelopeStories[lot]);
+      // the options above the limit and at or below the envelope's stories
+      const upTo = allowedCount(t, lot, env.stories);
+      expect(upTo).toBeLessThanOrEqual(n);
       let best = -1;
       let most = existing;
-      for (let k = allowed; k < n; k++) {
+      for (let k = allowed; k < upTo; k++) {
         const h = capHomes(t.homes[from + k], env.cap, existing);
         if (h > most) [best, most] = [k, h];
       }
@@ -143,12 +148,16 @@ describe('sizeIn with the bonus', () => {
       expect(s!.units).toBe(most);
       expect(s!.units).toBeLessThanOrEqual(env.cap);
       expect(s!.stories).toBe(t.stories[from + best]);
+      expect(s!.stories).toBeLessThanOrEqual(env.stories);
       expect(s!.btype).toBe(t.type[from + best]);
+      if (t.stories[from + n - 1] > env.stories) tall++;
     }
+    // not vacuous: some lot has options above the envelope's stories
+    expect(tall).toBeGreaterThan(0);
   });
 
   it('a market size with take-up 1 is the ordinary start’s pickBonus; at the share it is today’s', () => {
-    const at = bonusModel({ takeUp: 0.45, localProgramStacks: true });
+    const at = bonusModel({ takeUp: 0.45, localProgramStacks: true, storyRoom: 1 / 3 });
     const step = view.pre.choiceStep;
     let picked = 0;
     for (const lot of openLots) {
@@ -175,6 +184,10 @@ describe('sizeIn with the bonus', () => {
           if (pick === null) expect(s).toEqual(today);
           else {
             expect(s).not.toBeNull();
+            expect(s!.stories).toBeLessThanOrEqual(pick.envelope.stories);
+            expect(pick.envelope.stories).toBeLessThanOrEqual(
+              Math.round(p.envelopeStories[lot] * (1 + 1 / 3))
+            );
             expect({ f: s!.f, units: s!.units, stories: s!.stories }).toEqual({
               f: pick.f,
               units: pick.units,
@@ -205,7 +218,8 @@ describe('sizeIn with the bonus', () => {
   });
 
   it('one bonus option under two cohorts’ rooms gives each its own homes, cached or not', () => {
-    const m = bonusModel({ takeUp: 1, localProgramStacks: true, affordableRoom: 4 });
+    // a story room wide enough to reach every lot's last option: the cohorts' rooms alone differ
+    const m = bonusModel({ takeUp: 1, localProgramStacks: true, affordableRoom: 4, storyRoom: 10 });
     let differ = 0;
     for (const lot of openLots) {
       const existing = view.parcels.existingUnits[lot];
@@ -348,8 +362,13 @@ describe('the funded mini world with the bonus', () => {
           cap,
           existing,
           takeUp1.room[kind],
+          takeUp1.storyRoom,
           priceStepOf(choice, step)
         )!;
+        // the bonus story limit: the row and every revision within round(limit × 4/3)
+        expect(p.env[r]).toBeLessThanOrEqual(Math.round(limit * (1 + 1 / 3)));
+        for (let at = p.revLast[r]; at >= 0; at = p.revPrev[at])
+          expect(p.revStories[at]).toBeLessThanOrEqual(p.env[r]);
         expect(p.level[r]).toBeGreaterThanOrEqual(allowed);
         expect(p.optCap[r]).toBe(env.cap);
         expect(p.env[r]).toBe(env.stories);

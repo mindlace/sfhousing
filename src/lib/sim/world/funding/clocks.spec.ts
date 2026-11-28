@@ -423,12 +423,13 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
   const ROOM = { A: 0.5, B: 0.5, C: 0.5, D: 0.5, E: 0.5 };
   const MODEL: BonusModel = {
     room: { market: ROOM, affordable: ROOM },
+    storyRoom: { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 },
     takeUp: {
       market: { upTo: [999999], share: [1] },
       affordable: { upTo: [999999], share: [1] }
     },
     localProgramStacks: false,
-    provenance: { room: PROV, takeUp: PROV, localProgramStacks: PROV }
+    provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
   };
 
   it('largestFundedSize equals what apply.ts computed, for every lot of the mini city', () => {

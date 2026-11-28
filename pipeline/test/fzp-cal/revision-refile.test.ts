@@ -119,6 +119,16 @@ const carriedQ = (h: NormHistory, rule = 'pr.units.split-filed'): NormHistory =>
 });
 const REV3: CalProfile = { ...FIXTURE_CAL, revMinN: 3 };
 
+describe('revisionPairs: pr.units.site-part', () => {
+  it('a history carrying pr.units.site-part adds no first pair', () => {
+    // Precondition: without the rule the history's filed-to-permit pair counts.
+    expect(revisionPairs([pf('site', 1100, 241)], ASOF).pairs).toHaveLength(1);
+    expect(
+      revisionPairs([carriedQ(pf('site', 1100, 241), 'pr.units.site-part')], ASOF).pairs
+    ).toEqual([]);
+  });
+});
+
 /** revision.test.ts's cases; their outputs were recorded before revisionPairs existed. */
 const CASES: Record<string, { norm: NormHistory[]; cal: CalProfile }> = {
   permitFiled: {
