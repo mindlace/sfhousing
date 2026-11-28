@@ -16,12 +16,17 @@ import {
   fundingRecord,
   waitingSnapshot
 } from '../../lib/fzp-cal/ctcac';
+import { parseCalibration } from '../../../src/lib/timelapse/model';
 import { CalibrationError } from '../../lib/fzp-cal/types';
 import type { CalInput } from '../../lib/fzp-cal/calibrate';
 import { readRows } from '../../steps/projects';
 import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
 import type { RawRow } from '../../project-records/types';
 
+const FIXTURE_CALIBRATION = join(
+  import.meta.dirname,
+  '../../../e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json'
+);
 const text = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
 const awards = parseCtcacCsv(text);
 
@@ -129,5 +134,22 @@ describe('the federal record', () => {
     expect(() => waitingSnapshot([row('Construction', 'New Construction', '30')])).toThrow(
       CalibrationError
     );
+  });
+  it('a live record, with the December 2025 report, passes parseCalibration, each entry at tier 0 to 2 with its n and window', () => {
+    const record = fundingRecord(
+      liveInput({ ctcacAwards: text, mohcd: [row('Pre-Construction', 'New Construction', '40')] })
+    )!;
+    const cal = JSON.parse(readFileSync(FIXTURE_CALIBRATION, 'utf8'));
+    cal.baselineFunding.check.record = record;
+    expect(() => parseCalibration(cal)).not.toThrow();
+    expect(record.provenance).toHaveLength(3);
+    for (const p of record.provenance) {
+      expect(p.tier).toBeLessThanOrEqual(2);
+      expect(p.n).toBeGreaterThan(0);
+      expect(p.window).toBeDefined();
+    }
+    expect(record.provenance[1].window).toEqual(['2023-09-30', '2023-09-30']);
+    expect(record.provenance[2].window).toEqual(['2025-12-01', '2025-12-01']);
+    expect(record.provenance[2].n).toBe(59);
   });
 });
