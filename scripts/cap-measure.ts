@@ -12,11 +12,13 @@ import { POLICY_KEYS } from '../src/lib/game/catalogue/rounds';
 import { catalogueDoc } from '../src/lib/game/offer';
 import { BUILDING_TYPES } from '../src/lib/sim/choice/types';
 import { STOP_TYPES } from '../src/lib/sim/levers/brushes';
+import { resolveOutlook } from '../src/lib/sim/world/input/outlook';
 import { monthFirstDay } from '../src/lib/sim/world/months';
 import { NO_BTYPE, ORIGIN_SIM, type World } from '../src/lib/sim/world/types';
 import type { Day } from '../src/lib/timelapse/time';
 import type { Calibration } from '../src/lib/timelapse/types';
 import { DEFAULT_POLICY4, type Policy, type SimPolicy4 } from '../src/lib/timeline/policy4';
+import type { WorldSetting } from '../src/lib/timeline/world-setting';
 import { openWorlds, type Worlds } from './record-check';
 
 /** The caps measured, in stories. */
@@ -119,9 +121,11 @@ const NAMES: Record<Who, string> = {
 export function capLines(
   datasetVersion: string,
   rows: readonly CapRow[],
-  years: { 168: string; 479: string } = { 168: '2040', 479: '2066' }
+  years: { 168: string; 479: string } = { 168: '2040', 479: '2066' },
+  outlook?: string
 ): string[] {
-  const lines = [`Dataset ${datasetVersion}; old figures from dataset ${OLD_DATASET}`];
+  const named = outlook === undefined ? '' : `, outlook ${outlook}`;
+  const lines = [`Dataset ${datasetVersion}${named}; old figures from dataset ${OLD_DATASET}`];
   for (const r of rows) {
     const name = r.cap === null ? NAMES[r.who] : `${NAMES[r.who]}, ${r.cap} stories`;
     const figs = MONTHS.map((m) => `${years[m]} ${count(r.now[m])} (was ${count(r.old[m])})`);
@@ -221,18 +225,35 @@ const CONSOLE_IO: CapIo = {
   progress: (line) => console.error(line)
 };
 
-const USAGE = 'usage: npx tsx scripts/cap-measure.ts <datasetDir> [--json]';
+const USAGE = 'usage: npx tsx scripts/cap-measure.ts <datasetDir> [--json] [--outlook <id>]';
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export async function main(argv: string[], io: CapIo = CONSOLE_IO): Promise<0 | 2> {
   const json = argv.includes('--json');
   const rest = argv.filter((a) => a !== '--json');
+  const at = rest.indexOf('--outlook');
+  const given = at < 0 ? undefined : rest[at + 1];
+  if (at >= 0) {
+    if (given === undefined || given.startsWith('--')) {
+      io.err(`cap-measure: ${USAGE}`);
+      return 2;
+    }
+    rest.splice(at, 2);
+  }
   if (rest.length !== 1 || rest[0].startsWith('--')) {
     io.err(`cap-measure: ${USAGE}`);
     return 2;
   }
   try {
-    const worlds = await openWorlds(rest[0], { warn: (m) => io.err(m) });
+    const world: WorldSetting | undefined =
+      given === undefined ? undefined : { kind: 'named', outlook: given };
+    const options: Parameters<typeof openWorlds>[1] = {
+      warn: (m) => io.err(m),
+      ...(world === undefined ? {} : { world })
+    };
+    const worlds = await openWorlds(rest[0], options);
+    // Resolved before any run, so an unknown id is refused with the ids the dataset has.
+    const outlook = resolveOutlook(worlds.cal, worlds.asOf, world).id;
     const plan: [Who, number | null, SimPolicy4][] = [
       ['current', null, DEFAULT_POLICY4],
       ...CAPS.map((c): [Who, number, SimPolicy4] => ['transit', c, transitDoc(worlds.asOf, c)]),
@@ -252,13 +273,13 @@ export async function main(argv: string[], io: CapIo = CONSOLE_IO): Promise<0 | 
     if (json) {
       io.out(
         JSON.stringify(
-          { datasetVersion: worlds.datasetVersion, oldDataset: OLD_DATASET, years, rows },
+          { outlook, datasetVersion: worlds.datasetVersion, oldDataset: OLD_DATASET, years, rows },
           null,
           2
         )
       );
     } else {
-      for (const line of capLines(worlds.datasetVersion, rows, years)) io.out(line);
+      for (const line of capLines(worlds.datasetVersion, rows, years, outlook)) io.out(line);
     }
     return 0;
   } catch (e) {
