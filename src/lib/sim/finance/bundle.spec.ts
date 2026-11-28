@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Instrument, PoolKind } from '../../timelapse/types';
 import {
   CERTAIN_TOLERANCE,
+  CITY_GAP_CEILING,
   fundBundle,
   isCertain,
   projectDollars,
@@ -124,8 +125,9 @@ describe('fundBundle tiers', () => {
 
   it('two goBond grants of 1 each pay half', () => {
     const r = fundBundle([grant(1, 'goBond'), grant(1, 'goBond')], 'affordable', B, TERMS);
-    expect(r.items[0].granted).toBeCloseTo(430762.5, 6);
-    expect(r.items[1].granted).toBeCloseTo(430762.5, 6);
+    // P1: the City tier pays the gap U, capped at CITY_GAP_CEILING, split by share.
+    expect(r.items[0].granted).toBeCloseTo(245000, 6);
+    expect(r.items[1].granted).toBeCloseTo(245000, 6);
   });
 
   it('a City loan plus a City grant of 1 on B: the grant pays U less the loan', () => {
@@ -205,7 +207,11 @@ describe('fundBundle floating point', () => {
         grant(c2, city[(n + 2) % 5])
       ];
       const r = fundBundle(items, 'affordable', B, TERMS);
-      if (!isCertain(r.coverage) || !r.certain) failures++;
+      // P1: a bank grant fits first; the City tier is certain only while the gap left is
+      // within CITY_GAP_CEILING.
+      const bank = city[n % 5] === 'bank' ? c1 : city[(n + 2) % 5] === 'bank' ? c2 : 0;
+      const certain = Math.max(0, left - bank) * U <= CITY_GAP_CEILING.value;
+      if (isCertain(r.coverage) !== certain || r.certain !== certain) failures++;
     }
     expect(failures).toBe(0);
   });

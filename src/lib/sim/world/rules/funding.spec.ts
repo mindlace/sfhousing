@@ -221,8 +221,9 @@ describe('the award rule', () => {
     const got = awardSet(B, 'affordable', proto, u, avail, f);
     expect(got).not.toBeNull();
     expect(names(f, got!.set)).toEqual(['t-fed', 't-state', 't-bond-grant']);
-    expect(got!.priced.coverage).toBeCloseTo((443108 + 118390 + 172305) / 861525, 9);
-    expect(got!.priced.certain).toBe(false);
+    // P1: the bond grant alone fills the gap left by federal and state.
+    expect(got!.priced.coverage).toBeCloseTo(1, 9);
+    expect(got!.priced.certain).toBe(true);
     expect(awardPasses(B, 'affordable', proto, u, avail, f)).toBe(true);
   });
   it('bond short: the City grant pays its full share again', () => {

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { Instrument } from '../../timelapse/types';
+import type { Instrument, PoolKind } from '../../timelapse/types';
 import {
   CERTAIN_TOLERANCE,
+  CITY_GAP_CEILING,
   INSTRUMENT_BOUNDS,
   coverage,
+  fundBundle,
+  isCityTier,
+  type BundleItem,
+  type BundleOptions,
   grantEquivalentPerHome,
   isCertain,
   missingTerms,
@@ -15,7 +20,7 @@ import {
 } from './instruments';
 import { MARKET_TERMS } from './terms';
 import { B, SLOPE_FIXTURE, TERMS, TERMS_CUT } from './test/fixtures';
-import { AFFORDABLE, PROTOTYPES } from './prototypes';
+import { AFFORDABLE, PROTOTYPES, uncoveredPerHome } from './prototypes';
 
 const GRANT_MSG = 'A grant pays more than 0% and at most 100% of the uncovered cost.';
 const COST_MSG = 'A loan or guarantee covers more than 0% and at most 100% of the cost.';
@@ -210,5 +215,86 @@ describe('projectDollars', () => {
   it('rounds once', () => {
     expect(projectDollars(300027, 130)).toBe(39003510);
     expect(projectDollars(0.5, 1)).toBe(1);
+  });
+});
+
+describe('fundBundle share-fill', () => {
+  const P0 = PROTOTYPES[0];
+  const U = uncoveredPerHome('affordable', P0);
+  const grant = (share: number, poolKind: PoolKind): BundleItem => ({
+    instrument: { kind: 'grant', share },
+    poolKind
+  });
+  const fund = (items: BundleItem[], opts?: BundleOptions) =>
+    fundBundle(items, 'affordable', P0, MARKET_TERMS, opts);
+
+  it('scales a City tier short of the gap up to exactly the gap', () => {
+    const b = fund([
+      grant(0.5, 'federal'),
+      grant(0.2, 'state'),
+      grant(0.1, 'goBond'),
+      grant(0.05, 'generalRevenue')
+    ]);
+    expect(b.items[2].granted).toBeCloseTo(0.2 * U, 6);
+    expect(b.items[3].granted).toBeCloseTo(0.1 * U, 6);
+    expect(b.coverage).toBeCloseTo(1, 12);
+    expect(b.certain).toBe(true);
+  });
+  it('scales a City tier above the gap down to it', () => {
+    const b = fund([
+      grant(0.5, 'federal'),
+      grant(0.2, 'state'),
+      grant(0.3, 'cop'),
+      grant(0.3, 'dedicatedTax')
+    ]);
+    expect(b.items[2].granted).toBeCloseTo(0.15 * U, 6);
+    expect(b.items[3].granted).toBeCloseTo(0.15 * U, 6);
+    expect(b.certain).toBe(true);
+  });
+  it('caps the City tier at CITY_GAP_CEILING dollars a home', () => {
+    const b = fund([
+      grant(0.3, 'federal'),
+      grant(0.1, 'state'),
+      grant(0.2, 'goBond'),
+      grant(0.2, 'generalRevenue')
+    ]);
+    expect(b.items[2].granted + b.items[3].granted).toBeCloseTo(CITY_GAP_CEILING.value, 6);
+    expect(b.coverage).toBeCloseTo((0.4 * U + CITY_GAP_CEILING.value) / U, 12);
+    expect(b.certain).toBe(false);
+  });
+  it('prices a bank grant by fit-or-scale before the City tier fills', () => {
+    const b = fund([grant(0.5, 'federal'), grant(0.3, 'bank'), grant(0.1, 'goBond')]);
+    expect(b.items[1].granted).toBeCloseTo(0.3 * U, 6);
+    expect(b.items[2].granted).toBeCloseTo(0.2 * U, 6);
+  });
+  it('takes the value of City and bank loans off the gap', () => {
+    const loan: BundleItem = {
+      instrument: { kind: 'loan', costShare: 0.3, rate: 0.01, requiredReturn: null },
+      poolKind: 'cop'
+    };
+    const b = fund([grant(0.5, 'federal'), loan, grant(0.1, 'generalRevenue')]);
+    expect(b.items[2].granted).toBeCloseTo(0.5 * U - b.items[1].grantEquivalent, 6);
+  });
+  it('never stands in for a required grant held back', () => {
+    const b = fund([grant(0.2, 'state'), grant(0.1, 'goBond')], { requiredAbsentShare: 0.5 });
+    expect(b.items[1].granted).toBeCloseTo(0.3 * U, 6);
+    expect(b.coverage).toBeCloseTo(0.5, 12);
+  });
+  it('holds the ceiling in dollars at a cost multiple', () => {
+    const P2 = { ...P0, costMultiple: 2 };
+    const U2 = uncoveredPerHome('affordable', P2);
+    const b = fundBundle(
+      [grant(0.5, 'federal'), grant(0.2, 'state'), grant(0.3, 'goBond')],
+      'affordable',
+      P2,
+      MARKET_TERMS
+    );
+    expect(b.items[2].granted).toBeCloseTo(Math.min(0.3 * U2, CITY_GAP_CEILING.value), 6);
+  });
+  it('isCityTier holds for the four City kinds only', () => {
+    expect((['goBond', 'cop', 'generalRevenue', 'dedicatedTax'] as const).every(isCityTier)).toBe(
+      true
+    );
+    expect((['federal', 'state', 'bank'] as const).some(isCityTier)).toBe(false);
   });
 });

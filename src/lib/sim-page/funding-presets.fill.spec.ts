@@ -148,15 +148,17 @@ describe('a pool switched off', () => {
     const f = withPreset('state-off');
     expect(f.baselineScale[0].scale).toBe(0);
     const out = run(entries(f, { dropPool: f.baselineScale[0].pool }));
-    expect(out.coverage).toBeCloseTo(0.862581, 6);
-    expect(out.certain).toBe(false);
+    // P1: the City tier fills the gap the state grant leaves, under the ceiling.
+    expect(out.coverage).toBeCloseTo(1, 6);
+    expect(out.certain).toBe(true);
   });
 
   it('federal-credits-off leaves the bundle without the federal item', () => {
     const f = withPreset('federal-credits-off');
     expect(f.baselineScale[0].scale).toBe(0);
     const out = run(entries(f, { dropPool: f.baselineScale[0].pool }));
-    expect(out.coverage).toBeCloseTo(0.48567, 6);
+    // P1: the City tier fills the gap up to CITY_GAP_CEILING: (118,390 + 490,000) / 861,525.
+    expect(out.coverage).toBeCloseTo(0.706178, 6);
     expect(out.certain).toBe(false);
   });
 });
