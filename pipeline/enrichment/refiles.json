@@ -146,9 +146,9 @@
   {
     "earlier": "PRJ:2015-009186PRJ",
     "later": "PRJ:2020-010606PRJ",
-    "label": "addition",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds four garage ADUs to the building where the earlier added two studios.",
+    "reason": "The later, 2020-010606PRJ, is itself re-filed as 2022-000825PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "82a1df5a250121f3dcd8d86b54156154702f2e4f65f16ca695f89f31bd212fd4"
   },
   {
@@ -642,9 +642,9 @@
   {
     "earlier": "PRJ:2017-007140PRJ",
     "later": "PRJ:2026-006605PRJ",
-    "label": "addition",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds three garage ADUs to the building where the earlier installed five ADUs.",
+    "reason": "The later, 2026-006605PRJ, is itself re-filed as 2026-008626PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "f09fb9e2e69e2d0a6bdd5cccebdbde5e4994a0776d2bb31c1134f90b36c45d48"
   },
   {
@@ -666,9 +666,9 @@
   {
     "earlier": "PRJ:2018-010231PRJ",
     "later": "PRJ:2022-003512PRJ",
-    "label": "addition",
-    "confidence": "low",
-    "reason": "The later legalizes an existing ADU in the building where the earlier sought a dormer variance.",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The later, 2022-003512PRJ, is itself re-filed as 2022-006002PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "a4258e00da76a252e74dd986fa9ec8de90bcac9149ec173c158916b1aa78b556"
   },
   {
@@ -1162,9 +1162,9 @@
   {
     "earlier": "PRJ:2024-007656PRJ",
     "later": "PRJ:2025-002055PRJ",
-    "label": "addition",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds three ADUs to the twelve-unit building whose third floor the earlier expands.",
+    "reason": "The later, 2025-002055PRJ, is itself re-filed as 2025-006431PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "80c8eea5ede09d611e60fa715b8f2fc0e1d6ec4a4d2572b1af49fbe21c534c76"
   },
   {
@@ -2330,9 +2330,9 @@
   {
     "earlier": "PRJ:2020-011117PRJ",
     "later": "PRJ:2023-002359PRJ",
-    "label": "addition",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later legalizes a rear ground-floor unit in the two-unit building where the earlier remodels a unit.",
+    "reason": "The later, 2023-002359PRJ, is itself re-filed as 2024-006185PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "61c7e153bf0ada9cdf2addc5d57368191869be66b4c5cc70630bb0707ae6a250"
   },
   {
@@ -2922,9 +2922,9 @@
   {
     "earlier": "PRJ:2019-002658PRJ",
     "later": "PRJ:2019-020701PRJ",
-    "label": "addition",
-    "confidence": "low",
-    "reason": "The later legalizes a unit in the house whose roof the earlier restores, eight months on.",
+    "label": "unrelated",
+    "confidence": "high",
+    "reason": "The later, 2019-020701PRJ, is itself re-filed as 2024-007139PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "f805222cffd8d9dfb2b3ff19770cf65b1775ead525bec10eedbd5f930278fa33"
   },
   {
