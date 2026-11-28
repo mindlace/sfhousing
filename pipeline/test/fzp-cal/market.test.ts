@@ -6,7 +6,13 @@ import type { StartCohort } from '../../lib/affordable-cohort';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { logistic } from '../../lib/fzp-cal/irls';
 import type { StartResponseFit } from '../../lib/fzp-cal/initiation';
-import { marketModel, marketToday, type MarketInput } from '../../lib/fzp-cal/market';
+import {
+  marketModel,
+  marketToday,
+  persistenceOf,
+  yearlyResiduals,
+  type MarketInput
+} from '../../lib/fzp-cal/market';
 import { LAND_PER_HOME, PROTOTYPES, type Prototype } from '../../../src/lib/sim/finance/prototypes';
 import type { MarketFile } from '../../enrichment/market-schema';
 import type { PanelStart } from '../../lib/fzp-cal/panel';
@@ -14,7 +20,6 @@ import type { BuildingType } from '../../../src/lib/sim/choice/types';
 import { datasf } from '../../lib/fzp-cal/provenance';
 import { sig6 } from '../../lib/fzp-cal/tail';
 import { CalibrationError } from '../../lib/fzp-cal/types';
-import { PERSISTENCE_HELD } from '../../../src/lib/timelapse/types';
 
 const MARKET_JSON_PATH = resolve(__dirname, '../../enrichment/market.json');
 const marketFile = parseMarketFile(
@@ -418,12 +423,7 @@ describe('marketModel: the weights and the slope', () => {
     expect(market.slope.perCostShare).toBe(
       sig6(-market.today.private / report.typicalUncoveredShare)
     );
-    expect(market.persistence).toEqual({
-      yearly: 1,
-      standardError: 0,
-      years: 0,
-      provenance: PERSISTENCE_HELD
-    });
+    expect(market.persistence.provenance.tier).toBe(2);
     expect(market.slope.crossChecks.fromResidual).toBe(market.slope.perCostShare);
     const [A, B] = PROTOTYPES;
     const value = (p: Prototype) => p.costPerHome / (p.costPerHome - p.shortfallPerHome);
@@ -647,5 +647,120 @@ describe('marketModel: shapes, tiers and counts', () => {
     const counts = marketModel(weightInput({ fixture: true, holdOut: null })).report.counts;
     expect(counts['calibration.market.recentStarts']).toBe(7);
     expect(counts['calibration.market.weightStarts']).toBe(4);
+  });
+});
+
+describe('persistenceOf', () => {
+  const src = [{ label: 'a source', url: 'https://example.org/a' }];
+  const series = (f: (k: number) => number, n = 10): Record<number, number> =>
+    Object.fromEntries(Array.from({ length: n }, (_, k) => [2010 + k, f(k)]));
+  it('a series that halves each year gives 0.5', () => {
+    expect(
+      persistenceOf(
+        series((k) => 2 ** -k),
+        src
+      ).yearly
+    ).toBeCloseTo(0.5, 6);
+  });
+  it('a constant series gives 1', () => {
+    expect(
+      persistenceOf(
+        series(() => -0.4),
+        src
+      ).yearly
+    ).toBe(1);
+  });
+  it('a series that alternates in sign gives 0', () => {
+    expect(
+      persistenceOf(
+        series((k) => (k % 2 ? -0.3 : 0.3)),
+        src
+      ).yearly
+    ).toBe(0);
+  });
+  it('four year pairs give 1 at tier 4', () => {
+    const p = persistenceOf(
+      series((k) => 2 ** -k, 5),
+      src
+    );
+    expect(p).toMatchObject({ yearly: 1, standardError: 0, years: 4 });
+    expect(p.provenance).toMatchObject({ tier: 4, label: 'held: too few years (invented)' });
+  });
+  it('every earlier residual 0 gives 1 at tier 4', () => {
+    const p = persistenceOf(
+      series(() => 0),
+      src
+    );
+    expect(p).toMatchObject({ yearly: 1, standardError: 0 });
+    expect(p.provenance.tier).toBe(4);
+  });
+  it('a fitted persistence is tier 2 and states its pairs', () => {
+    const p = persistenceOf(
+      series((k) => 2 ** -k),
+      src
+    );
+    expect(p.provenance.tier).toBe(2);
+    expect(p.provenance.n).toBe(9);
+    expect(p.provenance.sources).toEqual(src);
+    expect(p.years).toBe(9);
+  });
+  it('holds the slope to 1 but reports the standard error of the unheld one', () => {
+    const p = persistenceOf(
+      series((k) => 1.5 ** k),
+      src
+    );
+    expect(p.yearly).toBe(1);
+    expect(p.standardError).toBeGreaterThanOrEqual(0);
+  });
+  it('pairs only consecutive years across a gap', () => {
+    const gap = Object.fromEntries(
+      Object.entries(series((k) => 2 ** -k, 11)).filter(([y]) => y !== '2015')
+    );
+    const p = persistenceOf(gap, src);
+    expect(p.years).toBe(8);
+    expect(p.yearly).toBeCloseTo(0.5, 6);
+  });
+  it('computes the standard error of the slope', () => {
+    // r = [1, 1, 3, 1, 1, 3]: pairs (1,1) (1,3) (3,1) (1,1) (1,3)
+    const r = { 2010: 1, 2011: 1, 2012: 3, 2013: 1, 2014: 1, 2015: 3 };
+    const sxx = 1 + 1 + 9 + 1 + 1;
+    const slope = (1 + 3 + 3 + 1 + 3) / sxx;
+    const rss = [1, 3, 1, 1, 3].reduce((a, y, i) => a + (y - slope * [1, 1, 3, 1, 1][i]) ** 2, 0);
+    const p = persistenceOf(r, src);
+    expect(p.standardError).toBeCloseTo(Math.sqrt(rss / 4 / sxx), 5);
+    expect(p.yearly).toBeCloseTo(slope, 5);
+  });
+});
+
+describe('yearlyResiduals', () => {
+  it('leaves out a year with no observed start', () => {
+    expect(yearlyResiduals({ 2010: 0, 2011: 4 }, { 2010: 2, 2011: 2 })).toEqual({
+      2011: Math.log(2)
+    });
+  });
+  it('leaves out a year with no implied start', () => {
+    expect(yearlyResiduals({ 2010: 3, 2011: 4 }, { 2011: 2 })).toEqual({
+      2011: Math.log(2)
+    });
+  });
+});
+
+describe('marketModel: persistence', () => {
+  it('ships the fitted persistence over the panel years', () => {
+    const { market } = marketModel(input());
+    expect(market.persistence.years).toBeGreaterThan(0);
+    expect(market.persistence.provenance.tier).toBe(2);
+  });
+  it("ships the fixture's 1", () => {
+    const { market } = marketModel(input({}, { fixture: true, holdOut: null }));
+    expect(market.persistence).toMatchObject({ yearly: 1, standardError: 0, years: 0 });
+    expect(market.persistence.provenance).toMatchObject({
+      tier: 4,
+      label: "fixture: today's market held (the fixture's)"
+    });
+  });
+  it('leaves today to its present rule', () => {
+    const x = input();
+    expect(marketModel(x).market.today).toEqual(marketToday(x).today);
   });
 });

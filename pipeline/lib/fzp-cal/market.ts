@@ -7,7 +7,7 @@
  */
 import { log } from '../../../src/lib/timelapse/math';
 import {
-  PERSISTENCE_HELD,
+  type MarketPersistence,
   type MarketModel,
   type Provenance
 } from '../../../src/lib/timelapse/types';
@@ -384,6 +384,67 @@ function dedupeByUrl(sources: { label: string; url: string }[]): { label: string
   return sources.filter((s) => !seen.has(s.url) && seen.add(s.url) !== undefined);
 }
 
+/** The fewest year pairs a persistence is fitted from. */
+export const PERSISTENCE_MIN_PAIRS = 5;
+
+/** log(observed ÷ implied) per year with observed > 0 and implied > 0. */
+export function yearlyResiduals(
+  observed: Record<number, number>,
+  implied: Record<number, number>
+): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const [y, imp] of Object.entries(implied)) {
+    const obs = observed[Number(y)];
+    if (obs > 0 && imp > 0) out[Number(y)] = log(obs / imp);
+  }
+  return out;
+}
+
+/**
+ * The slope through the origin of each year's residual on the year before's, held to 0 to 1.
+ * Fewer than PERSISTENCE_MIN_PAIRS pairs, or every earlier residual 0, is held at 1 (tier 4).
+ */
+export function persistenceOf(
+  residuals: Record<number, number>,
+  sources: { label: string; url: string }[]
+): MarketPersistence {
+  const pairs: [number, number][] = [];
+  for (const [y, r] of Object.entries(residuals)) {
+    const before = residuals[Number(y) - 1];
+    if (before !== undefined) pairs.push([before, r]);
+  }
+  const n = pairs.length;
+  const sxx = pairs.reduce((a, [p]) => a + p * p, 0);
+  if (n < PERSISTENCE_MIN_PAIRS || !(sxx > 0)) {
+    return {
+      yearly: 1,
+      standardError: 0,
+      years: n,
+      provenance: {
+        tier: 4,
+        label: 'held: too few years (invented)',
+        sources: [],
+        method: `Today's residual is held for the whole window: ${n} year pair${n === 1 ? '' : 's'} of residuals with a nonzero earlier year, ${PERSISTENCE_MIN_PAIRS} needed to fit a persistence.`
+      }
+    };
+  }
+  const slope = pairs.reduce((a, [p, r]) => a + p * r, 0) / sxx;
+  const rss = pairs.reduce((a, [p, r]) => a + (r - slope * p) * (r - slope * p), 0);
+  const yearly = Math.min(1, Math.max(0, slope));
+  return {
+    yearly: sig6(yearly),
+    standardError: sig6(Math.sqrt(rss / (n - 1) / sxx)),
+    years: n,
+    provenance: {
+      tier: 2,
+      label: `Yearly persistence of the market's residual: ${n} year pairs (tier 2)`,
+      sources,
+      method: `Each year's residual is log(observed starts ÷ starts the shipped start model implies). yearly is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1 (fitted slope ${sig6(slope)}), over ${n} consecutive-year pairs; standardError is that slope's, √((Σ(r − slope × r_before)² ÷ (n − 1)) ÷ Σ r_before²).`,
+      n
+    }
+  };
+}
+
 /** `calibration.market` and the report's section 11 inputs (spec §4.4, §4.6). */
 export function marketModel(x: MarketInput): { market: MarketModel; report: MarketReport } {
   const { today, ...rest } = marketToday(x);
@@ -538,12 +599,19 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     `costCoefficient = −β_c × C̄_H = ${-bc} × ${sig6(means.costRecent)} = ${costCoefficient}: a grant paying share s of construction cost is read as a proportional cut of s in the cost index, s × C̄_H index points. ` +
     `priceCoefficient = β_p × P̄_H × typicalCostOverValue = ${bp} × ${sig6(means.priceRecent)} × ${sig6(typicalCostOverValue)} = ${priceCoefficient}: a grant of g a home is read as a price rise of g on a building worth costPerHome − shortfallPerHome a home (residual land value = value − cost), with typicalCostOverValue = Σ w_p × costPerHome ÷ (costPerHome − shortfallPerHome) over the slope's weights. ` +
     `The index means are chart-read, approximate.`;
-  const persistence: MarketModel['persistence'] = {
-    yearly: 1,
-    standardError: 0,
-    years: 0,
-    provenance: PERSISTENCE_HELD
-  };
+  const persistence: MarketModel['persistence'] = fixture
+    ? {
+        yearly: 1,
+        standardError: 0,
+        years: 0,
+        provenance: {
+          tier: 4,
+          label: "fixture: today's market held (the fixture's)",
+          sources: [],
+          method: "The fixture's invented market: today's residual is held for the whole window."
+        }
+      }
+    : persistenceOf(yearlyResiduals(x.observedPerYear, x.impliedPerYear), x.initiationSources);
   const slope: MarketModel['slope'] = {
     perCostShare,
     provenance: fixture

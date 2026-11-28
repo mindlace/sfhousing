@@ -71,16 +71,17 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * unchanged; its report, and the live json and report, name and fit the new term), then the live
  * pair re-taken when unsupported falls were pooled (the 13-event live input pools 8 falls), then
  * re-taken when the start model was fitted at price lags of 0, 12 and 24 months (the live input's
- * three log-likelihoods tie within 0.5, so lag 0 ships; its method names the three fits).
+ * three log-likelihoods tie within 0.5, so lag 0 ships; its method names the three fits), then both
+ * pairs re-taken when calibration.market began carrying the fitted persistence.
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: '319090c6966e96e46a81fd0ce7b03ec828cc7dc594f778ce036576434d3f399a',
-    report: '5049afa4be8e61684aa950e4d6a8b1cf41519f0ab84fa3ed19c6b887b8b9910f'
+    json: '6e42150b3e87defa5efa76a5a936816afcc4831ed128748b621a461aa8a79a1d',
+    report: '3253859df5e7eb57673d1da180d633eec45ad717aa8b85b6c68acfe1a26afb5d'
   },
   LIVE_DIGEST: {
-    json: '3040166588b693a8e025ac4cf5ca0f66885f55985f4895315676b3b0b8b67471',
-    report: '15c0bb5cd43a7a35f317234a65c6f2ffdcca9e879c0492e2cb9caffe786850f8'
+    json: '290d5090739467b1a3f9909e152abd0e95b9af6c1cf3406422e82e4c09cc7c05',
+    report: '3ef0ca27ec833b23e98a7058b165dbc728ddb3f91289e5fe596eb05a38528613'
   }
 };
 
