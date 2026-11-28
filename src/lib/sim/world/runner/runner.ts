@@ -54,6 +54,10 @@
 // Map flushes go on while an edit compiles (the plan's world waits).
 // `setPolicy` rejects at once a document whose queries (`queriesOf4`, its own or its
 // comparison's) are not all in `lots`.
+// A world edit (K3): each document carries its world setting resolved (`WorldInForce`, an absent
+// one the dataset's default), both sides compile on its applied input, and one whose resolution
+// key differs from the one in force recompiles both and is accepted restoring from month 1 (a
+// `refill` from 0); one that does not resolve is rejected at once, as a missing query is.
 //
 // After a throw (rule 21) the next accepted edit recompiles both sides and re-creates every
 // world: a world whose step threw is not trusted.
@@ -77,6 +81,9 @@ import type { TimelineErrorCode, TimelineHostResponse } from '$lib/sim/timeline-
 import type { Day } from '$lib/timelapse/time';
 import { canonicalJson } from '$lib/sim-page/policy';
 import { queriesOf4, type SimPolicy4 } from '$lib/timeline/policy4';
+import type { WorldSetting } from '$lib/timeline/world-setting';
+import { applyOutlook, resolveOutlook } from '../input/outlook';
+import type { SimInput } from '../input/types';
 import { createMapStream, type MapStream } from '../map-stream';
 import { monthLastDay, monthOfDay } from '../months';
 import { comparisonOf, firstDifference } from '../policy/compare';
@@ -124,13 +131,21 @@ export interface Runner {
     lots: Record<string, ParcelId[]>,
     months: number,
     /** The document is an accepted `setPolicy`'s (taken before the load): a `refill` is owed. */
-    edited?: boolean
+    edited?: boolean,
+    /** K3: the whole world setting; absent means the dataset's default outlook. */
+    world?: WorldSetting
   ): void;
   /**
    * Rules 12 to 17: compile the edit; keep or restore each ensemble once it is accepted. S14: one
    * `refill` at the edit's rev answers it, after that rev's `compiled` and before its `filled`.
    */
-  setPolicy(rev: Rev, policy: SimPolicy4, lots: Record<string, ParcelId[]>): void;
+  setPolicy(
+    rev: Rev,
+    policy: SimPolicy4,
+    lots: Record<string, ParcelId[]>,
+    /** K3: as on `open`; absent means the dataset's default outlook. */
+    world?: WorldSetting
+  ): void;
   /** The `rev` of the timelines in use: the open's, or the last accepted edit's. */
   readonly rev: Rev;
   viewMonth(month: number): void;
@@ -176,6 +191,8 @@ export interface RunnerInternals {
   owed: number;
   /** The permitting last posted in `lookups` (D10), or null. */
   lookedAt: object | null;
+  /** K3: the resolved outlook id in force; null before an open resolves. */
+  outlook: string | null;
 }
 
 /** `cityInput`: a city build's inputs (`cityInputAt`); `heights`: a city or lid build's step. */
@@ -248,6 +265,18 @@ interface EditDoc {
   rev: Rev;
   policy: SimPolicy4;
   lots: Record<string, ParcelId[]>;
+  /** Its world setting, resolved: a document taken up again compiles on its own world. */
+  world: WorldInForce;
+}
+
+/** K3: a world setting resolved and applied to the dataset's input. */
+interface WorldInForce {
+  /** `canonicalJson(resolveOutlook(...))`: two settings with one key are one world. */
+  key: string;
+  /** The resolved outlook id. */
+  id: string;
+  /** The loaded input with the setting applied (`applyOutlook`). */
+  input: SimInput;
 }
 
 /** What `comparisonOf` gives, as D4 compares it. */
@@ -289,7 +318,10 @@ export function createRunner(deps: RunnerDeps): Runner {
 
   let rev: Rev = 0;
   let months = 0;
+  /** The compile context of the timelines in use: on the world in force's input. */
   let ctx: CompileCtx | null = null;
+  /** K3: the world of the timelines in use; null before an open resolves one. */
+  let inForce: WorldInForce | null = null;
   let plan: Side | null = null;
   let comp: Side | null = null;
   let stream: MapStream | null = null;
@@ -497,10 +529,27 @@ export function createRunner(deps: RunnerDeps): Runner {
   }
 
   /**
-   * A pending edit of `d` (its compiles created, none stepped). Throws `LeverFormatError` for a
-   * document rejected at once, anything else for a failure (M4).
+   * K3: `world` resolved against the dataset; throws `LeverFormatError` rooted at `world` when it
+   * does not resolve. A setting whose resolution is the one in force is that world itself, so an
+   * applied input the memo has since dropped never reads as a change (Review Focus 5).
    */
-  function editOf(d: EditDoc): Edit {
+  function worldOf(world: WorldSetting | undefined): WorldInForce {
+    const base = ds.loaded.fzp;
+    const r = resolveOutlook(base.calibration, asOf, world);
+    const key = canonicalJson(r);
+    if (inForce !== null && inForce.key === key) return inForce;
+    return { key, id: r.id, input: applyOutlook(base, world) };
+  }
+
+  /**
+   * A pending edit of `d` (its compiles created, none stepped), on `d`'s world. Throws
+   * `LeverFormatError` for a document rejected at once, anything else for a failure (M4).
+   */
+  function editOf(doc: EditDoc): Edit {
+    // a document taken up again whose world is now the one in force compiles on that very input
+    const d = doc.world.key === inForce!.key ? { ...doc, world: inForce! } : doc;
+    const worldChanged = d.world !== inForce;
+    const at = worldChanged ? ds.ctx(months, d.world.input) : ctx!;
     const c = comparisonOf(d.policy);
     const compKey = keyOf(c);
     // every query either document needs is in `lots` (S14): else rejected now, not at the
@@ -509,7 +558,7 @@ export function createRunner(deps: RunnerDeps): Runner {
     missingQuery(c.doc, d.lots);
     const compiling = (base: 'plan' | 'preFzp', doc: SimPolicy4): Compiling => ({
       base,
-      compile: compileTimeline(doc, d.lots, ctx!, base),
+      compile: compileTimeline(doc, d.lots, at, base),
       timeline: null,
       done: false,
       stalled: false
@@ -517,8 +566,8 @@ export function createRunner(deps: RunnerDeps): Runner {
     return {
       rev: d.rev,
       plan: compiling('plan', d.policy),
-      // D4; after a throw both sides are compiled again
-      comp: broken || compKey !== comp!.key ? compiling(c.base, c.doc) : null,
+      // D4; after a throw, or on another world, both sides are compiled again
+      comp: broken || worldChanged || compKey !== comp!.key ? compiling(c.base, c.doc) : null,
       compKey,
       doc: d
     };
@@ -604,7 +653,12 @@ export function createRunner(deps: RunnerDeps): Runner {
     // S14: the `compiled` a `refill` waits for is this rev's, even when an earlier one had this rev
     compiledRev = null;
     failed = false;
-    const fresh = broken;
+    // K3: another world withdraws every month (both sides restore from month 1)
+    const fresh = broken || ed.doc.world.key !== inForce!.key;
+    if (ed.doc.world !== inForce) {
+      inForce = ed.doc.world;
+      ctx = ds.ctx(months, inForce.input);
+    }
     broken = false;
     heightsBroken = false;
     // S14: one `refill` answers this edit (and any accepted one it superseded before its own)
@@ -775,7 +829,7 @@ export function createRunner(deps: RunnerDeps): Runner {
       s.justDone = false;
       // D2, D3: each ensemble's own statics, the very object (a clone throws)
       const st = scoreStaticsOf(
-        ds.loaded.fzp,
+        inForce!.input,
         s.timeline!,
         s.base,
         months,
@@ -1218,21 +1272,33 @@ export function createRunner(deps: RunnerDeps): Runner {
    * Both sides from nothing: the open, or an edit after an open whose document was rejected.
    * `edited`: the document is an accepted `setPolicy`'s, so its `refill` is owed (S14).
    */
-  function start(policy: SimPolicy4, lots: Record<string, ParcelId[]>, edited: boolean): void {
+  function start(
+    policy: SimPolicy4,
+    lots: Record<string, ParcelId[]>,
+    edited: boolean,
+    setting: WorldSetting | undefined
+  ): void {
+    let world: WorldInForce;
+    let at: CompileCtx;
     try {
+      // K3: a world that does not resolve rejects the document as the compiler would
+      world = worldOf(setting);
+      at = ds.ctx(months, world.input);
       const c = comparisonOf(policy);
-      plan = sideOf(true, 'plan', compileTimeline(policy, lots, ctx!, 'plan'), '');
-      comp = sideOf(false, c.base, compileTimeline(c.doc, lots, ctx!, c.base), keyOf(c));
+      plan = sideOf(true, 'plan', compileTimeline(policy, lots, at, 'plan'), '');
+      comp = sideOf(false, c.base, compileTimeline(c.doc, lots, at, c.base), keyOf(c));
     } catch (e) {
       plan = comp = null;
       // D11: a document the compiler rejects is `bad-request`; any other throw `timeline`
       return fail(e, e instanceof LeverFormatError ? 'bad-request' : 'timeline');
     }
+    inForce = world;
+    ctx = at;
     failed = false;
     broken = false;
     refillDue = edited;
     compiledRev = null;
-    inUse = { rev, policy, lots };
+    inUse = { rev, policy, lots, world };
     kick();
   }
 
@@ -1249,7 +1315,7 @@ export function createRunner(deps: RunnerDeps): Runner {
     get rev() {
       return rev;
     },
-    open(r, policy, lots, m, edited = false) {
+    open(r, policy, lots, m, edited = false, world) {
       rev = r;
       months = m;
       ctx = ds.ctx(months);
@@ -1268,20 +1334,21 @@ export function createRunner(deps: RunnerDeps): Runner {
         },
         months
       );
-      start(policy, lots, edited);
+      start(policy, lots, edited, world);
     },
-    setPolicy(r, policy, lots) {
+    setPolicy(r, policy, lots, world) {
       if (disposed || ctx === null) return;
       if (plan === null || comp === null) {
         // the open's document was rejected: this one opens
         dropEdits();
         rev = r;
-        return start(policy, lots, true);
+        return start(policy, lots, true, world);
       }
       let ed: Edit;
       try {
-        // M4: inside the try, so a throw is answered at this rev
-        ed = editOf({ rev: r, policy, lots });
+        // M4: inside the try, so a throw is answered at this rev; K3: so is a world that does not
+        // resolve
+        ed = editOf({ rev: r, policy, lots, world: worldOf(world) });
       } catch (e) {
         // rule 12: the timelines in use go on filling; S14: a rejected document leaves the edit
         // pending as it is (the page's last accepted document)
@@ -1378,7 +1445,8 @@ export function createRunner(deps: RunnerDeps): Runner {
         superseded: superseded.length,
         kept: kept.length,
         owed: owed.length,
-        lookedAt
+        lookedAt,
+        outlook: inForce?.id ?? null
       };
     },
     dispose() {

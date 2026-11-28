@@ -1,6 +1,7 @@
 /// <reference types="@vitest/browser-playwright" />
 import type { ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import axe from 'axe-core';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../routes/layout.css';
@@ -28,6 +29,7 @@ import {
   WITH_QUALITY
 } from './fixtures/cards';
 import { fixtureCalibration, tier3Calibration } from './fixtures/calibration';
+import { dayFromUtc } from './time';
 import { formatChance } from './format';
 import ProjectCardPanel from './ProjectCardPanel.svelte';
 import { SUMMARY_COPY, type SummaryState } from './summary-request';
@@ -657,5 +659,87 @@ describe('funded by (funding-ui 4.13)', () => {
     await expect.element(page.getByTestId('card-badge')).toBeVisible();
     expect(document.querySelector('[data-testid="card-funded-by"]')).toBeNull();
     expect(cardFunding(SIMULATED)).toBeNull();
+  });
+});
+
+describe('size changes', () => {
+  const rec = (change: 'refiled' | 'resized', units: number, until: number) => ({
+    units,
+    stories: 5,
+    until,
+    change,
+    source: { dataset: 'qvu5-m3a2', id: '2023-001234PRJ' }
+  });
+  const filed = stageDay(SIMULATED, 'filed');
+  const resize = stageDay(SIMULATED, 'entitled');
+  const bonusCard: ProjectCard = {
+    ...SIMULATED,
+    revisions: [
+      { day: filed, units: 24, stories: 6 },
+      { day: resize, units: 30, stories: 8 }
+    ],
+    bonus: { within: { units: 20, stories: 5 } }
+  };
+  const refiled: ProjectCard = {
+    ...SIMULATED,
+    revisions: [{ day: filed, units: 89, stories: 9 }],
+    sizes: [rec('refiled', 40, dayFromUtc(2024, 1, 15)), rec('refiled', 62, dayFromUtc(2026, 8, 3))]
+  };
+  const lines = () =>
+    [...panel().querySelectorAll('[data-testid="card-size-change"]')].map((e) =>
+      e.textContent?.trim()
+    );
+
+  it('shows the bonus line above a resize line', async () => {
+    await setup(project(bonusCard), { day: resize + 1 });
+    await expect.element(text(/^Resized: 24 → 30 homes, /)).toBeVisible();
+    const bonus = text(
+      /^Upsized with the density bonus: 20 homes, 5 stories to 24 homes, 6 stories/
+    );
+    await expect.element(bonus).toBeVisible();
+    expect(
+      bonus.element().compareDocumentPosition(text(/^Resized: 24 → 30 homes, /).element())
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows two re-file links with the new-tab suffix', async () => {
+    await setup(project(refiled), { day: resize + 1 });
+    const a = page.getByRole('link', {
+      name: 'Re-filed: 40 → 62 homes, Jan 2024 (opens in a new tab)'
+    });
+    const b = page.getByRole('link', {
+      name: 'Re-filed: 62 → 89 homes, Aug 2026 (opens in a new tab)'
+    });
+    await expect.element(a).toBeVisible();
+    await expect.element(b).toBeVisible();
+    expect(a.element().getAttribute('target')).toBe('_blank');
+    expect(a.element().getAttribute('rel')).toBe('noopener noreferrer');
+    expect(a.element().getAttribute('href')).toBe(
+      'https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2023-001234PRJ'
+    );
+  });
+
+  it('shows the lines on a day before and a day after the resize', async () => {
+    const first = await setup(project(bonusCard), { day: resize - 1 });
+    await expect.element(page.getByTestId('card-size-change')).toBeVisible();
+    expect(lines()).toHaveLength(1);
+    first.view.unmount();
+    await setup(project(bonusCard), { day: resize + 1 });
+    await expect.element(page.getByTestId('card-size-change')).toBeVisible();
+    expect(lines()).toHaveLength(1);
+  });
+
+  it('passes axe with every line', async () => {
+    const all: ProjectCard = { ...refiled, bonus: { within: { units: 30, stories: 5 } } };
+    await setup(project(all), { day: resize + 1 });
+    await expect.element(page.getByTestId('card-size-change').first()).toBeVisible();
+    expect(lines()).toHaveLength(3);
+    const r = await axe.run(panel(), {
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
+      }
+    });
+    expect(r.violations).toEqual([]);
   });
 });

@@ -6,8 +6,10 @@
  * `marketModel` adds the Controller cross-check, the public-money slope and the build's counts.
  */
 import { log } from '../../../src/lib/timelapse/math';
+import { binIndex } from '../../../src/lib/timelapse/model';
 import {
-  PERSISTENCE_HELD,
+  type InitiationModel,
+  type MarketPersistence,
   type MarketModel,
   type Provenance
 } from '../../../src/lib/timelapse/types';
@@ -65,7 +67,7 @@ export interface MarketInput {
    * typed Type I start above D's stories is priced with it.
    */
   aboveTopCostRatio: number;
-  /** The start-response fit (`fitStartResponse`); read for nothing yet. */
+  /** The start-response fit (`fitStartResponse`); the slope reads its model's valueOverCost term. */
   startResponse: StartResponseFit;
 }
 
@@ -262,6 +264,13 @@ export interface MarketReport extends Omit<MarketTodayResult, 'today'> {
   /** true when the fixture has no binned start and every prototype weighs the same */
   equalWeights: boolean;
   typicalUncoveredShare: number;
+  /**
+   * Pearson's r of the priced private starts' valueOverCost against the uncovered share of the row
+   * each is priced as; NaN under 2 starts or with no spread
+   */
+  valueOverCostVsShare: { r: number; n: number };
+  /** the mean log-odds gain of the priced private starts (`slopeOf` × typicalUncoveredShare) */
+  meanGain: number;
   typicalCostOverValue: number;
   /** the lagged index means: recent = the recent years, reference = every panel year */
   means: { costRecent: number; costReference: number; priceRecent: number; priceReference: number };
@@ -384,6 +393,111 @@ function dedupeByUrl(sources: { label: string; url: string }[]): { label: string
   return sources.filter((s) => !seen.has(s.url) && seen.add(s.url) !== undefined);
 }
 
+/** The mean log-odds gain from each valueOverCost bin to that of valueOverCost ÷ (1 − share). */
+function meanGainOf(
+  model: InitiationModel,
+  valueOverCost: readonly number[],
+  share: number
+): number {
+  const term = model.terms.find((t) => t.feature === 'valueOverCost');
+  if (!term || valueOverCost.length === 0) return 0;
+  let sum = 0;
+  for (const v of valueOverCost) {
+    sum += term.coef[binIndex(term.bins, v / (1 - share))] - term.coef[binIndex(term.bins, v)];
+  }
+  return sum / valueOverCost.length;
+}
+
+/**
+ * Each start's log-odds gain from its valueOverCost bin to the bin of valueOverCost ÷ (1 − share),
+ * averaged and divided by the share; 0 for every start when the model has no valueOverCost term.
+ */
+export function slopeOf(
+  model: InitiationModel,
+  valueOverCost: readonly number[],
+  share: number
+): number {
+  return meanGainOf(model, valueOverCost, share) / share;
+}
+
+/** Pearson's r of `xs` against `ys`; NaN under 2 points or with no spread. */
+function pearson(xs: readonly number[], ys: readonly number[]): { r: number; n: number } {
+  const n = xs.length;
+  if (n < 2) return { r: NaN, n };
+  const mx = xs.reduce((a, v) => a + v, 0) / n;
+  const my = ys.reduce((a, v) => a + v, 0) / n;
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i] - mx) * (ys[i] - my);
+    sxx += (xs[i] - mx) * (xs[i] - mx);
+    syy += (ys[i] - my) * (ys[i] - my);
+  }
+  return { r: sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : NaN, n };
+}
+
+/** The fewest year pairs a persistence is fitted from. */
+export const PERSISTENCE_MIN_PAIRS = 5;
+
+/** log(observed ÷ implied) per year with observed > 0 and implied > 0. */
+export function yearlyResiduals(
+  observed: Record<number, number>,
+  implied: Record<number, number>
+): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const [y, imp] of Object.entries(implied)) {
+    const obs = observed[Number(y)];
+    if (obs > 0 && imp > 0) out[Number(y)] = log(obs / imp);
+  }
+  return out;
+}
+
+/**
+ * The slope through the origin of each year's residual on the year before's, held to 0 to 1.
+ * Fewer than PERSISTENCE_MIN_PAIRS pairs, or every earlier residual 0, is held at 1 (tier 4).
+ */
+export function persistenceOf(
+  residuals: Record<number, number>,
+  sources: { label: string; url: string }[]
+): MarketPersistence {
+  const pairs: [number, number][] = [];
+  for (const [y, r] of Object.entries(residuals)) {
+    const before = residuals[Number(y) - 1];
+    if (before !== undefined) pairs.push([before, r]);
+  }
+  const n = pairs.length;
+  const sxx = pairs.reduce((a, [p]) => a + p * p, 0);
+  if (n < PERSISTENCE_MIN_PAIRS || !(sxx > 0)) {
+    return {
+      yearly: 1,
+      standardError: 0,
+      years: n,
+      provenance: {
+        tier: 4,
+        label: 'held: too few years (invented)',
+        sources: [],
+        method: `Today's residual is held for the whole window: ${n} year pair${n === 1 ? '' : 's'} of residuals with a nonzero earlier year, ${PERSISTENCE_MIN_PAIRS} needed to fit a persistence.`
+      }
+    };
+  }
+  const slope = pairs.reduce((a, [p, r]) => a + p * r, 0) / sxx;
+  const rss = pairs.reduce((a, [p, r]) => a + (r - slope * p) * (r - slope * p), 0);
+  const yearly = Math.min(1, Math.max(0, slope));
+  return {
+    yearly: sig6(yearly),
+    standardError: sig6(Math.sqrt(rss / (n - 1) / sxx)),
+    years: n,
+    provenance: {
+      tier: 2,
+      label: `Yearly persistence of the market's residual: ${n} year pairs (tier 2)`,
+      sources,
+      method: `Each year's residual is log(observed starts ÷ starts the shipped start model implies). yearly is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1 (fitted slope ${sig6(slope)}), over ${n} consecutive-year pairs; standardError is that slope's, √((Σ(r − slope × r_before)² ÷ (n − 1)) ÷ Σ r_before²).`,
+      n
+    }
+  };
+}
+
 /** `calibration.market` and the report's section 11 inputs (spec §4.4, §4.6). */
 export function marketModel(x: MarketInput): { market: MarketModel; report: MarketReport } {
   const { today, ...rest } = marketToday(x);
@@ -450,6 +564,8 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
   );
   const unbinned = { homes: 0, stories: 0 };
   const priced = { typed: 0, binned: 0 };
+  // each priced start's valueOverCost and the row it is priced as
+  const pricedStarts: { valueOverCost: number; id: PriceKey }[] = [];
   for (const s of x.starts) {
     if (s.year < years[0] || s.year > years[1] || s.cohort === 'affordable') continue;
     const b = priceStart(s, step);
@@ -469,6 +585,7 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     }
     row!.starts++;
     priced[b.typed ? 'typed' : 'binned']++;
+    pricedStarts.push({ valueOverCost: s.valueOverCost, id });
   }
   const nBinned = priced.typed + priced.binned;
   if (nBinned === 0 && !fixture) {
@@ -508,9 +625,22 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
       `market: typicalUncoveredShare ${typicalUncoveredShare} is not positive`
     );
   }
+  if (typicalUncoveredShare >= 1) {
+    throw new CalibrationError(
+      `market: typicalUncoveredShare ${typicalUncoveredShare} is 1 or more`
+    );
+  }
+  const shareOf = new Map(weights.map((w) => [w.id, w.uncoveredShare]));
+  const startValues = pricedStarts.map((p) => p.valueOverCost);
+  const valueOverCostVsShare = pearson(
+    startValues,
+    pricedStarts.map((p) => shareOf.get(p.id)!)
+  );
 
   // The slope and its cross-checks.
-  const perCostShare = sig6(-today.private / typicalUncoveredShare);
+  const meanGain = meanGainOf(x.startResponse.model, startValues, typicalUncoveredShare);
+  const fromResidual = sig6(-today.private / typicalUncoveredShare);
+  const perCostShare = fixture ? fromResidual : sig6(meanGain / typicalUncoveredShare);
   const costCoefficient = sig6(-bc * means.costRecent);
   const priceCoefficient = sig6(bp * means.priceRecent * typicalCostOverValue);
   const weightWindow: [string, string] = [`${years[0]}-01-01`, `${years[1]}-12-31`];
@@ -525,25 +655,37 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     )
     .join('; ');
   const slopeMethod =
-    `perCostShare = −today.private ÷ typicalUncoveredShare: closing a typical private project's whole uncovered cost (shortfall plus land) returns its odds to the ${ref} average. ` +
+    (fixture
+      ? `perCostShare = −today.private ÷ typicalUncoveredShare: closing a typical private project's whole uncovered cost (shortfall plus land) returns its odds to the ${ref} average. `
+      : `perCostShare = mean gain ÷ typicalUncoveredShare, read from the shipped start model's valueOverCost term: over the ${nBinned} priced private starts of ${weightSpan}, each start's gain is the model's log-odds with its valueOverCost × 1 ÷ (1 − s) less its log-odds as it is (the term's coefficient at the bin of valueOverCost ÷ (1 − s) less that at its own bin), s = typicalUncoveredShare: a grant closing share s of a typical private project's cost. `) +
     (equalWeights
       ? `The fixture panel has no binned private start in ${weightSpan}, so every prototype weighs ${sig6(1 / prototypes.length)} (tier 4). `
       : `Weights are the shares of the ${nBinned} priced private starts of ${weightSpan} (affordable-cohort starts left out) in each prototype: ${priced.typed} priced by their permit's construction type (Type V as A, or E under 25 homes; Type III as B; Type I as C, D or between them) and ${priced.binned} with no recorded type binned by stories and homes. `) +
     `Per prototype: ${weightText}. ` +
     `Left out: ${unbinned.homes} start${unbinned.homes === 1 ? '' : 's'} with homes not recorded and ${unbinned.stories} with stories not recorded where the price needs them (untyped of 25 homes or more, or Type I). ` +
     `typicalUncoveredShare = Σ w_p × uncoveredPerHome ÷ costPerHome = ${sig6(typicalUncoveredShare)}; ` +
-    `perCostShare = −(${today.private}) ÷ ${sig6(typicalUncoveredShare)} = ${perCostShare}.`;
+    (fixture
+      ? `perCostShare = −(${today.private}) ÷ ${sig6(typicalUncoveredShare)} = ${perCostShare}.`
+      : `mean gain ${sig6(meanGain)} over the ${nBinned} priced private starts; perCostShare = ${sig6(meanGain)} ÷ ${sig6(typicalUncoveredShare)} = ${perCostShare}.`);
   const crossChecksMethod =
     `The same quantity, a log-odds shift per 100% of construction cost, from each of the Controller's coefficients; reported, never applied. ` +
     `costCoefficient = −β_c × C̄_H = ${-bc} × ${sig6(means.costRecent)} = ${costCoefficient}: a grant paying share s of construction cost is read as a proportional cut of s in the cost index, s × C̄_H index points. ` +
     `priceCoefficient = β_p × P̄_H × typicalCostOverValue = ${bp} × ${sig6(means.priceRecent)} × ${sig6(typicalCostOverValue)} = ${priceCoefficient}: a grant of g a home is read as a price rise of g on a building worth costPerHome − shortfallPerHome a home (residual land value = value − cost), with typicalCostOverValue = Σ w_p × costPerHome ÷ (costPerHome − shortfallPerHome) over the slope's weights. ` +
-    `The index means are chart-read, approximate.`;
-  const persistence: MarketModel['persistence'] = {
-    yearly: 1,
-    standardError: 0,
-    years: 0,
-    provenance: PERSISTENCE_HELD
-  };
+    `The index means are chart-read, approximate. ` +
+    `fromResidual = −today.private ÷ typicalUncoveredShare = −(${today.private}) ÷ ${sig6(typicalUncoveredShare)} = ${fromResidual}: closing a typical private project's whole uncovered cost (shortfall plus land) returns its odds to the ${ref} average.`;
+  const persistence: MarketModel['persistence'] = fixture
+    ? {
+        yearly: 1,
+        standardError: 0,
+        years: 0,
+        provenance: {
+          tier: 4,
+          label: "fixture: today's market held (the fixture's)",
+          sources: [],
+          method: "The fixture's invented market: today's residual is held for the whole window."
+        }
+      }
+    : persistenceOf(yearlyResiduals(x.observedPerYear, x.impliedPerYear), x.initiationSources);
   const slope: MarketModel['slope'] = {
     perCostShare,
     provenance: fixture
@@ -558,7 +700,7 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
         }
       : {
           tier: 2,
-          label: `Odds shift for public money: closing a typical private project's uncovered cost returns its odds to the ${ref} average (tier 2)`,
+          label: `Odds shift for public money: the start model's valueOverCost term over ${nBinned} priced private starts of ${weightSpan} (tier 2)`,
           sources: slopeSources,
           method: slopeMethod,
           n: nBinned,
@@ -567,7 +709,7 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     crossChecks: {
       costCoefficient,
       priceCoefficient,
-      fromResidual: perCostShare,
+      fromResidual,
       provenance: fixture
         ? {
             tier: 4,
@@ -620,6 +762,8 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
       priced,
       equalWeights,
       typicalUncoveredShare,
+      valueOverCostVsShare,
+      meanGain,
       typicalCostOverValue,
       means,
       counts
@@ -627,6 +771,33 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
   };
 }
 
-export function marketReportExtra(_out: CalOutput): string[] {
-  return [];
+const finiteOr = (v: number | null | undefined): string =>
+  v === null || v === undefined || !Number.isFinite(v) ? 'not finite' : String(v);
+
+/**
+ * The market's lines for the report: the slope read from the valueOverCost term and that term's
+ * correlation with the slope's cost share, the persistence, and one line when the slope is 0 or
+ * less. Nothing without the market and its report.
+ */
+export function marketReportExtra(out: CalOutput): string[] {
+  // CalOutput carries the market report and the start-response fit once contracts lands (Q3).
+  const o = out as CalOutput & { marketReport?: MarketReport; startResponse?: StartResponseFit };
+  const market = o.calibration?.market;
+  const report = o.marketReport;
+  if (!market || !report) return [];
+  const { slope, persistence } = market;
+  const c = report.valueOverCostVsShare;
+  const lines = [
+    `The slope ${slope.perCostShare}, ${report.mode === 'fixture' ? "the fixture's" : 'read from the valueOverCost term'} (mean gain ${sig6(report.meanGain)} over typical uncovered share ${sig6(report.typicalUncoveredShare)}); correlation of valueOverCost with the slope's cost share over ${c.n} priced private starts: r = ${Number.isFinite(c.r) ? sig6(c.r) : 'not finite'}.`,
+    `Persistence ${persistence.yearly}, standard error ${persistence.standardError}, ${persistence.years} year pairs: ${persistence.provenance.label}`
+  ];
+  if (slope.perCostShare <= 0) {
+    const term = o.calibration.initiation?.terms.find((t) => t.feature === 'valueOverCost');
+    const bins = o.startResponse?.report.terms.find((t) => t.feature === 'valueOverCost')?.bins;
+    const errors = (bins ?? []).map((b) => finiteOr(b.standardError));
+    lines.push(
+      `Slope perCostShare ${slope.perCostShare} (0 or less), shipped as fitted: valueOverCost bins [${(term?.bins ?? []).join(', ')}], coefficients [${(term?.coef ?? []).join(', ')}], standard errors [${errors.join(', ')}]; the Controller's cost coefficient ${slope.crossChecks.costCoefficient}.`
+    );
+  }
+  return lines;
 }
