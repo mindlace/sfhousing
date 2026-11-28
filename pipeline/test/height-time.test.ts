@@ -1,8 +1,10 @@
 // Height-band stage time (building-choice spec, construction time by height band; ruling F8):
 // bands, the thin-band merge, multipliers against the pooled median and the provenance.
 import { describe, expect, it } from 'vitest';
+import type { HeightTimeModel } from '../../src/lib/sim/choice/types';
 import { MONTH_DAYS } from '../../src/lib/timelapse/time';
 import type { Day, Stage } from '../../src/lib/timelapse/types';
+import type { CalOutput } from '../lib/fzp-cal/calibrate';
 import { LIVE_CAL } from '../lib/fzp-cal/config';
 import {
   completedByBand,
@@ -14,8 +16,6 @@ import {
   storiedById,
   survivalMedian
 } from '../lib/fzp-cal/height-time';
-import type { CalOutput } from '../lib/fzp-cal/calibrate';
-import type { HeightTimeModel } from '../../src/lib/timelapse/types';
 import type { CalStage, NormHistory, Spell } from '../lib/fzp-cal/types';
 import { isoToDay, median } from '../project-records/multiphase';
 
