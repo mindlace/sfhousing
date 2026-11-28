@@ -359,7 +359,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     );
   };
 
-  /** The state pool's first arrival on or after `asOf`: its day and dollars. */
+  /** The State's continuing money: the yearly dollars of every state pool's inflow with no end. */
   const stateContinuing = (
     statePool === undefined ? [] : bf!.pools.filter((p) => p.kind === 'state')
   )

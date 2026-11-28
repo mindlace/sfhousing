@@ -330,7 +330,8 @@ export function randomFinance(seed: number): Finance {
  * values, drawn from their own generator): `fx` (federal, yearly, lapsing) with the affordable
  * grant `fx-grant`; `st-a` and `st-b` (state, in that order, yearly, one lapsing) with one
  * affordable grant each; `cx` (generalRevenue, yearly) with the City grant `cx-grant`. Serving
- * then holds federal money, takes state awards from either stream and passes City-short holders.
+ * then has the City commit in line order up to the first application it cannot cover, and takes
+ * state awards from either stream at award.
  */
 export function randomTwoStreams(seed: number): Finance {
   const base = randomFinance(seed);
