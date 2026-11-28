@@ -489,7 +489,9 @@ describe('openWorlds', () => {
       const ids = fundingPresets(w.cal)
         .filter((p) => p.available)
         .map((p) => p.id);
+      expect(ids.length).toBeGreaterThan(0);
       const doc = docFor(ids.slice(0, 1), w.cal, w.asOf);
+      expect(doc.kinds.money.length).toBeGreaterThan(0);
       const created = vi.spyOn(w.ds.core, 'createWorld');
       for (const d of [DEFAULT_POLICY4, doc]) {
         w.run(d, { months: 24 });
