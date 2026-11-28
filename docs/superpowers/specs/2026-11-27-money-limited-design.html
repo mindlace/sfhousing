@@ -1,7 +1,7 @@
 <article>
   <header>
     <h1>Money-limited affordable production</h1>
-    <p>Funded affordable homes are limited by money, as real ones are: City money fills the gap last, federal credits are capped and lapse, grants are required, and a waiting application expires.</p>
+    <p>Funded affordable homes are limited by money, as real ones are: federal credits come first and are required, a state award comes from one programme or not at all, City money fills the gap last, federal and state money lapse, and a waiting application keeps its place.</p>
   </header>
 
   <section id="sec-purpose">
@@ -10,8 +10,9 @@
     <ul>
       <li>Make the City's pools one pot that pays the gap left after every other source.</li>
       <li>Require grants and let loans and guarantees be optional.</li>
-      <li>Set the federal and state levels from the per-record awards and let unspent federal and state money lapse.</li>
-      <li>Expire an application that has waited 24 months.</li>
+      <li>Set the federal level from the per-record awards, state money as a group of dated streams from the State's award lists, and let unspent federal and state money lapse.</li>
+      <li>Serve City money last, to applications that have their federal money, and keep every waiting application's place.</li>
+      <li>Give a state award from one programme's pool or none, with the City paying the difference.</li>
       <li>Cap what the City pays per home.</li>
       <li>Check the result against records.</li>
     </ul>
@@ -32,7 +33,7 @@
         <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, the lapsing federal ceiling, expiry and the City ceiling.</td><td><a href="#sec-if-f1">F1</a></td></tr>
+        <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, City money last, the lapsing federal ceiling and the City ceiling.</td><td><a href="#sec-if-f1">F1</a></td></tr>
       </tbody>
     </table>
   <section id="sec-if-f1">
@@ -64,7 +65,6 @@ provenance: Provenance;
 
 // src/lib/sim/finance/instruments.ts
 export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
-export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
 
 // src/lib/sim/world/score/types.ts
 export interface MoneyLapse {
@@ -73,11 +73,6 @@ lapsed: number[];
 
 // src/lib/sim/world/types.ts
 export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
-
-export interface WorldOptions {
-// every field it has today, then:
-expiry?: boolean;
-}
 
 // pipeline/lib/fzp-cal/ctcac.ts
 export function fundingRecord(input: CalInput): FundingRecord | undefined;
@@ -90,22 +85,28 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
       <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
       <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
-      <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, the state award if the application has one, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
-      <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>Baseline federal credits are required whether or not their pool is short. The federal-support preset's pool takes the City grant test.</li>
+      <li>A state award is not required. An affordable application takes at most one, whole: from the first state stream's pool, in the order the funding data lists the streams, that can pay that stream's award for all its homes.</li>
+      <li>With no state award the City tier's gap is larger by it, and the application is awarded if the City tier covers that gap within its ceiling.</li>
       <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
-      <li>The baseline federal pool and the baseline state pool lapse. No other pool does.</li>
+      <li>The baseline federal pool and each state stream's pool lapse. No other pool does.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
       <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> expires at the end of the month it reaches that wait, after the month's arrivals and awards, and applies again on the next month's first day behind every earlier application, with the same lot, kind and size and a fresh clock.</li>
+      <li>A waiting application keeps its place in the line for as long as it waits. None expires.</li>
+      <li>City money comes last. In a month's serving the line is read in order, and a waiting affordable application whose federal money is there takes it, and the state award it can have, out of what later applications are offered, whether or not the City tier can pay its gap that month.</li>
+      <li>The City tier then pays, in line order, each of those applications whose whole gap it covers, and that application is awarded.</li>
+      <li>An application that has its federal money but not its City gap is not awarded. Nothing is committed or spent for it, and at the next serving it is read in its place again.</li>
+      <li>An application takes federal and state money from later ones only when it would be awarded if every other pool it asks held all it asks. One the City ceiling caps, and one whose federal programme is not offered, take none.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
-      <li>The state level is derived beside it: the funding data's state part of an affordable home times the federal level's new-construction homes a year, tier 2.</li>
-      <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
+      <li>State money is a group of dated streams. Each is a pool of its own with its own award per home, both computed from the State's own award lists.</li>
+      <li>In a policy, the pool <code>state</code> means every state stream's pool: a <code>baselineScale</code> or <code>off</code> entry that names it applies to each.</li>
+      <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), and the longest wait, the mean wait, the waiting stock and the pools in awards (reports).</li>
       <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
       <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
       <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
@@ -125,24 +126,62 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>A City tier short of the gap scales up as well as down. Reason: the City sizes its loan to the gap left after every other source; a fixed share made each added City pool a co-requirement of every project.</li>
         <li>The price depends on the set of programmes, never on a balance, so pricing stays pure and its cache stands.</li>
         <li>Share-fill applies wherever City grants sit in a bundle, which today is affordable bundles.</li>
-        <li>The gap is computed with federal and state grants at their full shares, whether or not their pools are short.</li>
+        <li>The gap is computed with the federal grant at its full share, whether or not its pool is short, and with the state award the application has, if any.</li>
       </ul>
     </section>
 
     <section id="sec-design-p2">
       <h3>P2. Grants are required; loans and guarantees are optional</h3>
       <ul>
-        <li>A short pool whose programmes in the bundle include a grant keeps the application waiting.</li>
+        <li>A short pool whose programmes in the bundle include a grant keeps the application waiting, except the pools the rules below treat otherwise: the City tier's, a state stream's and a policy's added pool.</li>
         <li>A short pool whose programmes in the bundle are all loans or guarantees is dropped, and the award goes ahead without it.</li>
-        <li>The baseline federal credits pool and the state pool are never dropped and the City never stands in for them. Reason: the 5,835 credit-financed homes of 2018 to 2025 match the 5,702 homes completed in fully affordable projects, so a project without credits does not close.</li>
+        <li>The baseline federal credits pool is never dropped and the City never stands in for it. Reason: the 5,835 credit-financed homes of 2018 to 2025 match the 5,702 homes completed in fully affordable projects, so a project without credits does not close.</li>
+        <li>State money is not required: §sec-design-state-awards.</li>
         <li>The federal-support preset's pool is a grant that pays the City's part of a home. It takes the City grant test: dropped when short, with the City paying if it can.</li>
-        <li>Only the baseline federal and state pools are required. A pool a policy adds, whatever its kind, a player's own state or federal pool included, takes the City grant test like the federal-support preset's.</li>
+        <li>Only the baseline federal pool is required. A pool a policy adds, whatever its kind, a player's own state or federal pool included, takes the City grant test like the federal-support preset's.</li>
         <li>An affordable application is awarded only on a kept set that covers its whole uncovered cost. A set the City ceiling caps, or one missing a required programme because that programme is not offered (as when federal credits are switched off), leaves part of the cost uncovered, and the application waits. Reason: a tax-credit project closes only when every source of its gap is committed.</li>
         <li>A market application, whose loans and guarantees cover part of its cost by design, is awarded on any kept set whose level is above 0.</li>
         <li>A market award never delays a start. When the lot's ordinary start, the attempt the award would pre-empt, falls in the award's month on a day before the award day, the award is not made: the lot starts on its ordinary day, unfunded, as the month's ordinary starts make it, and its application leaves the line because the lot is no longer free. Reason: a market start is due on its own and the loan only lowers its cost; a developer ready to build does not wait for a cheaper loan's money to arrive. An affordable application keeps the award day, since its award sets the building and the money it needs.</li>
         <li>The award test and the award set agree in every case; the existing check that they do stays.</li>
         <li>The finite start odds at full coverage stay as they are.</li>
-        <li>The page's coverage preview in <code>src/lib/sim-page/funding-view.ts</code> prices each day's bundle by the same rule: it passes <code>fundBundle</code> the share of the required baseline federal and state grant programmes not offered that day, from one helper exported by <code>src/lib/sim/world/rules/funding.ts</code> that the award rule also uses. So with state money switched off the preview shows the affordable bundle as not fully covered, as the engine keeps it waiting, and with one City pool at 0 the other City grants fill the gap.</li>
+        <li>The page's coverage preview in <code>src/lib/sim-page/funding-view.ts</code> prices each day's bundle by the same rule: it passes <code>fundBundle</code> the share of the required baseline federal grant programme not offered that day, from one helper exported by <code>src/lib/sim/world/rules/funding.ts</code> that the award rule also uses, and it prices the state award of the first state stream offered that day, as an application served with every pool full would have it. So with federal credits switched off the preview shows the affordable bundle as not fully covered, as the engine keeps it waiting; with state money switched off it shows the City paying that part; and with one City pool at 0 the other City grants fill the gap.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-state-awards">
+      <h3>A state award: one programme's, or none</h3>
+      <p>The owner's ruling of 2026-11-28: state money reaches a project as one programme's award, and no home requires it. Reason: the State's programmes run separate competitive rounds, and a project wins a large award from one of them or none, as 2550 Irving won 36,363,022 from the Multifamily Super NOFA, Balboa Upper Yard 29,952,200 from Affordable Housing and Sustainable Communities and 4200 Geary 20,000,000 from the Multifamily Housing Program; a project with no state award closes on a larger City loan. The Analyst's 118,390 a home is the average over projects with an award and without one. Requiring it of every home has no source, and it lets state money alone cap the homes funded.</p>
+      <ul>
+        <li>Each state stream compiles to a baseline pool of its own, kind <code>state</code>, with the stream's id, and one grant programme on it.</li>
+        <li>A stream's award per home is the dollars of its San Francisco award rows over the homes of the projects they went to, rows without a home count left out. Its programme's share is that award over the per-home uncovered cost, 861,525, so an award follows the cost outlook as every other part of a home does.</li>
+        <li>An award row's <code>homes</code> is the awarded project's assisted homes, read from the State's award list, or from the committed credit transcription when the list gives none.</li>
+        <li>A stream none of whose rows give homes takes the homes-weighted mean award per home of the streams that do, and its method says so.</li>
+        <li>An affordable application takes at most one state award. Reason: a project wins from one programme's round.</li>
+        <li>The award is whole: a state pool that cannot pay its stream's award for all the application's homes is passed over.</li>
+        <li>The application takes the award of the first state pool, in the order the funding data lists the streams, that can pay it. That order has no source: it is tier 4, labelled so in the group's method. It decides which programme pays a project, not how much state money is awarded, since each pool pays until it cannot pay another award.</li>
+        <li>With no state award the application's other programmes stand, the City tier's gap is larger by the award (P1), and the application is awarded if the City tier covers that gap within its ceiling (P6). It does not wait for state money.</li>
+        <li><code>perHome.state</code>, 118,390, stays in the data as the Analyst's average. Nothing prices from it. The record check prints the model's state dollars per home in awards beside it.</li>
+        <li>In a policy, the pool <code>state</code> means every state stream's pool: a <code>baselineScale</code> or <code>off</code> entry that names it applies to each, so "State money doubled" doubles every stream, "No state money" switches every stream off, and a policy published before the streams runs as it reads.</li>
+        <li>The state housing bond's preset stays unavailable, and its reason reads "In current law (Proposition 1, 2026)".</li>
+        <li>The funding data's implied homes a year (<code>baselineFunding.check</code>) is taken over the federal pool and the City pools. A state stream's pool is left out, since no home requires it, and the report prints the homes a year each stream's money awards at its award per home.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-city-last">
+      <h3>City money comes last</h3>
+      <p>The owner's ruling of 2026-11-28: City funding is last and pushes projects that are mostly funded over the line. Reason: the Budget and Legislative Analyst's report of 2026-06-05, p. 46, on how MOHCD funds a project: "Once the project secures all state and federal funding, MOHCD provides the final gap financing, which is typically allocated just before construction begins." A rule that hands City money to whichever application fits it first has no source, and under it a later, smaller application takes the City's money from an earlier, larger one that has its federal money.</p>
+      <ul>
+        <li>A month's serving reads the line once, in order, earliest application first.</li>
+        <li>A waiting affordable application <em>holds</em> when the required federal pool, less what earlier holders in this serving took, can pay what it asks of it. A holder also takes its state award, if a state pool can pay one, by §sec-design-state-awards.</li>
+        <li>A holder's federal ask and its state award come out of what every later application in that serving is offered, whether or not the holder is awarded.</li>
+        <li>Only an application that would be awarded if every other pool it asks held all it asks may hold. One whose kept set the City ceiling caps, and one whose federal programme is not offered, hold nothing. Reason: an application that can never be awarded must not take money from the line.</li>
+        <li>A holder is awarded by the award rule of P2, on the money the awards before it have left: when the set it keeps covers its whole uncovered cost, its money is committed as any award's is.</li>
+        <li>A holder the City tier cannot cover is passed over, and a later holder it can cover is awarded.</li>
+        <li>A holder that is not awarded has nothing committed or spent, so no ledger identity changes. It keeps its place, and at the next serving it is read before every later application again.</li>
+        <li>An affordable application that does not hold is not awarded in that serving, whatever the City tier has.</li>
+        <li>Federal or state money a holder took and no award spent lapses with its pool on the pool's next arrival date, as any unspent balance does. This stands in for the State's 24 months for an awarded project to secure the rest of its financing (HCD Disencumbrance Policy, Administrative Notice 2022-02), after which the award returns to the State.</li>
+        <li>A market application asks no federal or state pool. It is served in its place in the line as before.</li>
+        <li>The grouped line gives the same awards as the direct scan under this rule.</li>
       </ul>
     </section>
 
@@ -166,27 +205,57 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     </section>
 
     <section id="sec-design-state">
-      <h3>The state level and its lapse</h3>
+      <h3>State money: a group of dated streams</h3>
+      <p>The owner's ruling of 2026-11-28: current-law state money is "a group of its own, so that the different pools can come in and out without having to compress it into one thing". Reason: one yearly average of everything the State awarded the city from 2018 to 2025 carries the money of the 2018 bonds through the whole window, though those bonds are spent, and has no place for a bond the voters pass later.</p>
       <ul>
-        <li>The state level is the funding data's state part of an affordable home, <code>perHome.state</code> (118,390, Exhibit F), times the federal level's new-construction homes a year (729): 86,306,310 a year. Its provenance is tier 2, an inference from the per-record award count and the per-home average, and its method names both.</li>
-        <li>Reason: the state's yearly total for San Francisco, 150 million (the Budget and Legislative Analyst's "more than $1.2 billion … since 2018"), counts every state housing award in the city, acquisitions and preservation among them, while an affordable application draws only the new-construction share. A pool at that total is never short, and most of its money is never drawn.</li>
-        <li>That total stays in the state source's method as a cross-check.</li>
-        <li>The baseline state pool has <code>lapse: 'yearly'</code>, on its own arrival dates, by the rules above. Reason: state programmes award in competitive rounds across California, and money San Francisco's projects do not win in a round goes to projects elsewhere.</li>
-        <li>The funding schema's state source takes <code>lapse</code> as the federal source does, and checks the state level against <code>perHome.state</code> times the federal level's homes a year.</li>
-        <li>The pipeline's mini fixture's funding file carries the same rule.</li>
+        <li><code>funding.json</code>'s <code>state</code> is a group: <code>id</code> <code>state</code>, a label, <code>lapse: 'yearly'</code>, <code>streams</code> and <code>ended</code>.</li>
+        <li>A stream is one state programme or measure that pays for building affordable homes in San Francisco after the dataset date. It has an <code>id</code>, a label, its money, its <code>awards</code>, a tier, a method, a cite and a <code>bound</code>.</li>
+        <li>A stream's money is <code>dollarsPerYear</code> when it pays every year, or a <code>schedule</code> of runs, written as a City source's schedule is, when it pays on stated dates.</li>
+        <li><code>awards</code> holds each award the stream's figures rest on: the round, its year, the San Francisco project or projects, the dollars counted for San Francisco, the round's statewide dollars, and a cite to the State's own award list. Tier 0. A round San Francisco won nothing in is a row with 0.</li>
+        <li>No stream's money is typed. The funding schema recomputes each stream's <code>dollarsPerYear</code>, or its schedule's total, from its <code>awards</code> rows and the law amounts it states, and refuses a difference of a dollar.</li>
+        <li>Each stream is a pool of its own and pays its own awards: §sec-design-state-awards.</li>
+        <li>A scheduled stream's schedule ends with a run of 0 dollars one year after its last paying run, so what is unawarded then lapses.</li>
+        <li><code>ended</code> lists each programme or measure that awarded San Francisco money for building since 2018 and has none left: its id, label, award rows, the day of its last award and the cite that says it is spent. It pays nothing. The report prints it, so the record is whole.</li>
+        <li>Awards that bought existing buildings (Homekey) are neither a stream nor ended: they build no home.</li>
+      </ul>
+      <table id="tbl-state-streams">
+        <caption>The state streams</caption>
+        <thead>
+          <tr><th scope="col">Stream</th><th scope="col">What it is</th><th scope="col">Money</th><th scope="col">Tier</th><th scope="col">Bound</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>state-ahsc</code></th><td>Affordable Housing and Sustainable Communities, paid from the State's cap-and-trade auction proceeds: the housing loan and housing-related infrastructure grant of each award, never its transport or programme grants.</td><td>The mean of its rounds' San Francisco housing dollars, taken as one round a year. With rounds 6 to 9 (50,460,404, 83,000,000, 47,500,000 and 68,500,000) it is 62,365,101 a year.</td><td>2: awards at tier 0, one round a year at their mean an inference.</td><td>None, citing the statute that funds the programme; an end that statute sets is the bound.</td></tr>
+          <tr><th scope="row"><code>state-prop-1-2026</code></th><td>State Proposition 1 of November 2026: the Multifamily Housing Program's 5,100,000,000 and its supportive housing's 1,150,000,000 (§54054(b)(1) and (2) of the measure's text), the bond's money for building rental homes.</td><td>A schedule of five yearly paying runs from 1 July 2028 to 1 July 2032, each a fifth of San Francisco's expected part, and a closing run of 0 on 1 July 2033: 5,100,000,000 times its share of the Multifamily Housing Program and Super NOFA rounds of 2019 to 2026 (197,971,808 of 2,873,491,540), plus 1,150,000,000 times its share of No Place Like Home (91,304,629 of 2,000,000,000). That is 403,869,291, or 80,773,858 a run.</td><td>2: an inference from the award rows and the measure's amounts.</td><td>Ends on its last run.</td></tr>
+          <tr><th scope="row"><code>state-tax-credits</code></th><td>State low-income housing tax credits awarded to San Francisco new-construction projects.</td><td>The mean yearly state credit dollars of the awards of 2018 to 2025, read from the pinned CTCAC workbook's state award column, which this unit adds to the committed transcription.</td><td>2, as <code>state-ahsc</code>.</td><td>None, citing the Budget Act's yearly authorisation of the credit.</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>Proposition 1's first run is on the first state arrival date at least 13.5 months after the election of 2026-11-03. Reason: the 2018 bond's first Multifamily Housing Program awards came on 2019-12-20, 13.5 months after its vote.</li>
+        <li>It has five runs. Reason: the 2018 bond's awards ran about 4.75 years from first to last; the measure's text gives no schedule, and the Legislative Analyst says only that "the funds would be allocated over a number of years".</li>
+        <li>Its share rows are every Multifamily Housing Program and Super NOFA round from 2019 to 2026 but the round open only to Los Angeles fire-disaster projects, and No Place Like Home's four rounds against the programme's 2,000,000,000.</li>
+        <li>The measure's money for reinvesting in or buying existing homes, 950,000,000, is outside the stream.</li>
+        <li>The result is read at the Secretary of State. Until it is certified, on 2026-12-11, the stream's method says the count is preliminary and names that day. If the certified result shows the measure failed, the stream is not written and the report says so.</li>
+        <li>If the pinned workbook holds no state award column, <code>state-tax-credits</code> is the Budget and Legislative Analyst's figure for 2025 alone, 31,600,000 for two projects (p. 42), at tier 1, and its method says it rests on one year.</li>
+        <li><code>ended</code> holds the 2018 bonds (Propositions 1 and 2: the Multifamily Housing Program rounds 1 to 4, Super NOFA rounds 1 and 2, and No Place Like Home; 255,761,707 to San Francisco), citing the Legislative Analyst: "all bond funds and prior General Fund appropriations have been awarded for HCD's multifamily rental housing programs". It also holds the General Fund rounds of 2025 and 2026.</li>
+        <li>A General Fund appropriation for the Multifamily Housing Program in an enacted Budget Act that is not yet awarded is a stream of one run, at the Multifamily Housing Program share. This unit reads the 2026-27 Budget Act; if it holds none, the report says so.</li>
+        <li>The group's method keeps the Analyst's total as a cross-check: HCD and CalHFA programmes "have provided more than $1.2 billion in funding for affordable housing in San Francisco since 2018, according to MOHCD staff" (p. 42). The report prints the award rows' total for 2018 to 2025 beside it, with the Homekey awards.</li>
+        <li>Each state stream's pool has <code>lapse: 'yearly'</code>, by the rules above. Reason: San Francisco holds no state account. Its projects win awards in statewide competitive rounds, and money a round does not award, or that an award gives back, returns to later statewide rounds, so nothing unwon in one year waits for the city in the next. Tier 2, an inference from the programmes' own rules, which the group's method cites: the Multifamily Super NOFA's geographic targets, which name no city, and the Affordable Housing and Sustainable Communities round that re-awarded money disencumbered from earlier rounds statewide.</li>
+        <li>The Permanent Local Housing Allocation, San Francisco's by formula and under 10 million a year, is paid to the City and is not a state stream.</li>
+        <li>Each stream has an entry in <code>funding-dates.json</code> (F2): its <code>arrives</code> is 1 July, the first day of the State's fiscal year, and its <code>ends</code> agrees with its bound.</li>
+        <li>The calibration report lists each stream with its money, its rows and its bound, each ended programme, its award per home, and the state pools' total in each year of the window.</li>
+        <li>The pipeline's mini fixture's funding file carries the same group, with one yearly stream, one scheduled stream and one ended programme.</li>
+        <li>A figure this unit cannot read at its source is left out of the rows, and the report names it.</li>
       </ul>
     </section>
 
     <section id="sec-design-p4">
-      <h3>P4. Expiry</h3>
+      <h3>P4. Waiting</h3>
       <ul>
-        <li>An application's clock starts on the day it applied. A re-make that keeps its place does not reset it.</li>
-        <li>An application expires in the month it reaches <code>WAIT_EXPIRY_MONTHS</code> model months of waiting, after that month's arrivals and awards: money arriving in that month serves it first, and only an application still waiting at the month's end expires, counted with its own reason.</li>
-        <li>An expired application applies again at once: it joins the line on the next month's first day, behind every earlier application, for the same lot, with the same kind, building and size, and a fresh clock. Its spell does not restart and no new draw is taken. Reason: an unsuccessful tax-credit applicant reapplies in the next round (CTCAC reapplication guidance, tier 1), so a project that has not closed its financing stays in the competition and loses only its place.</li>
-        <li><code>WAIT_EXPIRY_MONTHS</code> is 24, tier 2, an inference labelled so: the State's 24 months for an awarded project to secure all its permanent financing (HCD Disencumbrance Policy, Administrative Notice 2022-02) read as the time after which a project's place in the line lapses. Its method says the source covers awarded funds and that the model reads it for the line's order.</li>
+        <li>A waiting application keeps its place in the line, by the month and day it applied, for as long as it waits. A re-make keeps its place.</li>
+        <li>No application expires, and none applies a second time. Reason: the State's 24 months (HCD Disencumbrance Policy, Administrative Notice 2022-02) is the time an awarded project has to secure the rest of its financing, not a limit on waiting for an award. No source describes a waiting project losing its place: MOHCD's pipeline holds a project from the day its site is acquired ("A project enters the pipeline when the site is acquired", the Analyst's report of 2026-06-05). Sending a waiting application to the back of the line reorders the line without shortening it, and a large project that smaller ones can then overtake is never funded.</li>
         <li>No money is committed while an application waits, so no ledger identity changes.</li>
-        <li>With federal credits withdrawn every affordable application waits and re-applies; the line holds at most one row a lot, so it stays bounded, and no row is older than the expiry at a month's end.</li>
-        <li>An application leaves the line only by an award or by its lot ceasing to be free; how often it has expired does not end it. Reason: no source gives a rate at which an unfunded affordable site gives up, and a tier 4 count would be invented. Where capped money funds fewer homes a year than apply, the homes waiting rise through the window, and a project's wait counted from its first application can run for decades. That is the money limit; the record check prints the homes waiting as a report line, and the docs state the limit with the dataset's figures: the peak homes waiting and its month, the expiries and the projects they fall on, and the longest wait from a first application.</li>
+        <li>With federal credits withdrawn every affordable application waits; the line holds at most one row a lot, so it stays bounded.</li>
+        <li>An application leaves the line only by an award or by its lot ceasing to be free. Reason: no source gives a rate at which an unfunded affordable site gives up, and a tier 4 count would be invented. Where capped money funds fewer homes a year than apply, the homes waiting rise through the window, and a project's wait can run for decades. That is the money limit; the record check prints the homes waiting as a report line, and the docs state the limit with the dataset's figures: the peak homes waiting and its month, whether it still rises at the window's end, and the longest wait.</li>
       </ul>
     </section>
 
@@ -194,7 +263,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>P6. The City's ceiling</h3>
       <ul>
         <li><code>CITY_GAP_CEILING</code> is 490,000 a home, the top of the City's own tier estimates, at tier 1.</li>
-        <li>It binds only when federal or state money shrinks. A bundle it caps leaves part of the cost uncovered, and that application waits as any uncovered one does.</li>
+        <li>At the data's costs a home with no state award asks the City 418,417, under the ceiling. The ceiling binds when federal money shrinks, or when the City's part of a home without a state award outgrows it. A bundle it caps leaves part of the cost uncovered, and that application waits as any uncovered one does.</li>
       </ul>
     </section>
 
@@ -208,9 +277,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         </thead>
         <tbody>
           <tr><th scope="row">Federal-backed homes</th><td>Homes in awards holding the baseline federal programme, mean of the first three whole calendar years.</td><td>729 a year, tier 0.</td><td>Inside the record's own range of three-year means.</td><td>Yes</td></tr>
-          <tr><th scope="row">Longest wait</th><td>Months from applying to award, the largest in the same years.</td><td>24 months to secure financing, tier 1.</td><td>At most 25: the month in which the clock ends.</td><td>Yes</td></tr>
+          <tr><th scope="row">Longest wait</th><td>Months from applying to award, the largest in the same years.</td><td>None: the State's 24 months covers a project already awarded.</td><td>Printed.</td><td>No</td></tr>
           <tr><th scope="row">Mean wait</th><td>The mean of the same.</td><td>17 months after a failed first application, tier 3.</td><td>Printed beside it; literature sets no band.</td><td>No</td></tr>
           <tr><th scope="row">Homes waiting</th><td>Homes waiting for money plus affordable homes awarded and not yet in construction, at the third December.</td><td>Each entry of <code>waitingHomes</code>: 3,883 in 26 developments on 2023-09-30; 12,600 in 59 projects in December 2025.</td><td>Warns outside half to double the first, a tier 4 convention; the second is printed.</td><td>No</td></tr>
+          <tr><th scope="row">State money per home</th><td>State grant dollars over the homes in awards, in the same years.</td><td>118,390, the Analyst's average, tier 1.</td><td>Printed.</td><td>No</td></tr>
           <tr><th scope="row">Pools in awards</th><td>Share of awarded affordable homes whose programmes include each pool.</td><td>Credit-financed homes over fully affordable completions, 1.02, tier 2.</td><td>Printed.</td><td>No</td></tr>
         </tbody>
       </table>
@@ -232,15 +302,6 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       </ul>
     </section>
 
-    <section id="sec-design-expiry-measure">
-      <h3>The expiry measurement</h3>
-      <ul>
-        <li><code>npx tsx scripts/expiry-measure.ts &lt;datasetDir&gt;</code> runs current law twice, with <code>WAIT_EXPIRY_MONTHS</code> as sourced and with expiry off, and prints both: affordable completions a year, the peak homes waiting, the longest wait and the count of expiries.</li>
-        <li>Expiry off is <code>WorldOptions.expiry</code> false, which only this script sets.</li>
-        <li>It is a report. Nothing gates on it.</li>
-      </ul>
-    </section>
-
     <section id="sec-design-monotone">
       <h3>The monotone report</h3>
       <ul>
@@ -255,19 +316,19 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/finance/instruments.ts</code> (share-fill, the ceiling) and its tests.</li>
-      <li><code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec: the award rule, the pools' lapse, expiry, closing, the ledger.</li>
+      <li><code>src/lib/sim/world/funding/</code> other than <code>clocks.ts</code> and its spec: the award rule and the order of serving, the pools' lapse, closing, the ledger.</li>
       <li>The ledger identity's lapsed term in the test helpers <code>src/lib/sim/world/funding/test/identities.ts</code> and <code>src/lib/sim/world/score/test/money-identities.ts</code>, so every test that checks the identity on lapsing data holds.</li>
       <li><code>src/lib/sim/world/policy/money.ts</code> and its spec, and the <code>lapses</code> field of <code>FinanceFrame</code> in <code>src/lib/sim/world/policy/frame.ts</code>: a month's lapse days.</li>
       <li><code>src/lib/sim/world/rules/funding.ts</code> where the award test lives, on top of <code>contracts</code>' affordable key of its bundle-price memo, which this unit keeps; <code>src/lib/sim/world/score/money.ts</code> and <code>types.ts</code> for <code>lapsed</code>.</li>
       <li>The <code>lapse</code> case of <code>poolSeries</code> in <code>src/lib/sim/world/score/finance.ts</code>: a <code>lapse</code> event, whose programme is null, adds its dollars to its pool's <code>lapsed</code> entry for its month: the dollars lapsed in that month, as F1's <code>MoneyLapse</code> says. Nothing else in that file, which <code>bonus-engine</code> also writes. The <code>lapse</code> case of the test oracle <code>src/lib/sim/world/score/test/oracles.ts</code>.</li>
       <li><code>lapsed</code> is a required series of every pool. Each hand-built pool series gains it, in the test fixtures <code>src/lib/fzp/fixtures/money.ts</code>, <code>src/lib/fzp/fixtures/timeline-score.ts</code> and <code>src/lib/timeline/test/fixtures.ts</code> and in the pool-series literals of existing spec files, with no other change to those files.</li>
       <li>The path of <code>lapsed</code> to the page, each with its spec: <code>src/lib/sim/world/score/view.ts</code>; the pool series type of <code>TimelineScore['money']</code> in <code>src/lib/sim/world/input/types.ts</code>; <code>src/lib/timeline/chunk-log.ts</code>, <code>reveal.ts</code> and <code>pool-level.ts</code>, where the money a pool has left is its money less the dollars lapsed through the month.</li>
-      <li>New: <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>scripts/expiry-measure.ts</code>.</li>
+      <li>New: <code>pipeline/sources/ctcac.ts</code>, <code>pipeline/lib/xlsx.ts</code>, <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>.</li>
       <li><code>pipeline/lib/fzp-cal/ctcac.ts</code>; the workbook's entry in <code>pipeline/sources.lock.json</code> and its registration in <code>pipeline/steps/fetch.ts</code>; the one call of <code>ctcacLockProblem</code> in <code>pipeline/steps/calibration.ts</code>.</li>
       <li><code>pipeline/test/fixtures/mini/enrichment/funding.json</code>.</li>
-      <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook. In <code>funding.json</code> this unit writes the federal level, the award rows, the state level and the federal and state pools' lapse; a source's <code>bound</code> is <code>funding-dates</code>' to correct where its law contradicts it. Neither unit reformats the file, and the one that merges second rebases on the first.</li>
+      <li><code>pipeline/enrichment/funding.json</code> and its schema; <code>pipeline/lib/fzp-cal/funding.ts</code>, with its report hook. In <code>funding.json</code> this unit writes the federal level, the award rows and the federal pool's lapse; the state group, §sec-design-state, is the <code>state-streams</code> unit's, written on top of this unit's merged work; a source's <code>bound</code> is <code>funding-dates</code>' to correct where its law contradicts it. Neither unit reformats the file, and the one that merges second rebases on the first.</li>
       <li><code>scripts/lib/funding-checks.ts</code> and its spec.</li>
-      <li>In the existing tests <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code>, the expectations that pin the federal level, the state level, the award rows or the best-year rule, set to this spec's values. No other expectation in them changes.</li>
+      <li>In the existing tests <code>pipeline/test/enrichment/funding-schema.test.ts</code>, <code>pipeline/test/fzp-cal/funding.test.ts</code> and <code>pipeline/test/fzp-cal/calibrate.test.ts</code>, the expectations that pin the federal level, the state group, the award rows or the best-year rule, set to this spec's values. No other expectation in them changes.</li>
       <li>In <code>src/lib/sim/world/score/lapse.spec.ts</code> and <code>src/lib/sim/world/runner/ensemble.spec.ts</code>, the setup of each test whose only affordable money is a policy-added City-tier grant, which under P1 and P2 never covers an affordable home's whole uncovered cost: the added pool's kind becomes <code>federal</code>, which takes the City grant test and prices at its full share, or a baseline federal or state grant stays offered, whichever is the smaller change that keeps the test's purpose. Every assertion stays, nothing else in either file changes, and no test is removed or weakened.</li>
       <li><code>src/lib/sim-page/funding-presets.ts</code> (descriptions, but the <code>htf-2026</code> preset's, which is <code>funding-dates</code>'), <code>src/lib/fzp/money-view.ts</code> and <code>MoneyResults.svelte</code> (the lapsed row); the required-grant share in the pricing of <code>src/lib/sim-page/funding-view.ts</code>, and nothing else in that file, with its spec.</li>
       <li>Generated: <code>fixture-0</code> and the funded golden, <code>src/lib/sim/world/funding/fixtures/funded-events-mini-seed1.json</code>, with the world golden if it moves.</li>
@@ -282,10 +343,11 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>The award split: a short loan pool is dropped and the award goes ahead; a short grant pool keeps the application waiting; short federal credits are never dropped; a short federal-support pool is dropped and the City pays; a market application whose lot's ordinary start falls earlier in the award's month than the award day gets no award and starts on its ordinary day, unfunded, while one whose ordinary start falls on or after the award day is awarded; an affordable bundle the City ceiling caps waits; with federal credits switched off an affordable application waits; a market loan covering part of the cost is awarded.</li>
       <li>The grouped line equals the direct scan under the new rule.</li>
       <li>The lapse: unspent, uncommitted federal money on an arrival date is lost and booked; committed money is not; an opening amount does not lapse on the dataset date; released money lapses at the next arrival; a pool switched off still lapses; the state pool lapses on its own arrival dates; the ledger identity holds after every event.</li>
-      <li>The state level: 118,390 times 729 gives 86,306,310 at tier 2; a funding file whose state level differs fails its schema.</li>
-      <li>The expiry measurement prints both runs, and with expiry off no row expires.</li>
+      <li>The state group: <code>state-ahsc</code>'s four rows give 62,365,101 a year; <code>state-prop-1-2026</code>'s share rows and law amounts give 403,869,291 in five runs of 80,773,858 from 2028-07-01 to 2032-07-01; a stream whose money differs from its rows by a dollar fails the schema; a stream with no award rows fails it; each stream compiles to a pool and a grant programme of its own, its share its award per home over 861,525; an ended programme adds no pool; a scheduled stream's closing run of 0 lapses what it holds.</li>
+      <li>State awards: an application takes the first listed state pool's award that the pool can pay whole, and never two; a state pool short of the whole award is passed over for the next; with every state pool short the application is awarded with the City paying that part, and waits only if the City cannot; with federal credits short it waits whatever the state pools hold; an entry naming <code>state</code> in <code>baselineScale</code> doubles every stream's pool and one in <code>off</code> switches every stream off; the preview prices the first offered stream's award.</li>
       <li>A world cloned or resumed in mid-run keeps its lapsed column, and a pool id it has not seen starts at 0.</li>
-      <li>Expiry: a row that reaches 24 months of waiting in a month whose arrival covers it is awarded that month and does not expire; one still waiting at that month's end expires and is in the line on the next month's first day, behind every earlier row, with the same lot, kind and size and a fresh clock, and no new spell draw is taken; a re-make does not reset the clock; with credits withdrawn the line stays bounded.</li>
+      <li>City money last: of two applications that both have their federal money, with City money for one, the earlier is awarded; with federal money for one application only, the earlier holds it and the later is not awarded even when the City could cover it; a holder the City cannot cover is passed over and a later holder it can cover is awarded; an application the City ceiling caps holds nothing and a later one is awarded; a holder that is not awarded commits nothing and the ledger identity holds; federal money a holder took and no award spent lapses on the pool's next arrival date; a market application is served as it is with no affordable application in the line.</li>
+      <li>Waiting: a row that has waited 60 months is in its place and is read before every later row; a re-make keeps its place; with credits withdrawn the line stays bounded; adding money to any pool never takes an earlier application's federal money for a later one.</li>
       <li>The federal record: 46 rows, 5,835 homes, 729 a year, and the three-year range, from the transcription; a changed workbook fails the build; a live record, with the December 2025 report, passes <code>parseCalibration</code>, each entry at tier 0 to 2 with its <code>n</code> and <code>window</code>.</li>
       <li>The check lines on a synthetic run: inside and outside each gate.</li>
       <li>A dataset without the new fields loads and runs as before.</li>
