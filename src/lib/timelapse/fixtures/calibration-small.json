@@ -575,6 +575,8 @@
   "initiation": {
     "kind": "logit-monthly",
     "intercept": -6,
+    "valueLagMonths": 0,
+    "keptFalls": [],
     "terms": [
       {
         "feature": "potentialRatio",

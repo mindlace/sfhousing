@@ -30,6 +30,7 @@ import { parsePolicy4 } from './parse4';
 import { DEFAULT_POLICY4, nothingInForce, type SimPolicy4 } from './policy4';
 import { programmeTermGaps, reconcilePolicy4, type Policy4Report } from './reconcile4';
 import { upgradePolicy } from './upgrade';
+import type { WorldSetting } from './world-setting';
 
 export const SIM_DOC4_SCHEMA = 4;
 /** The autosave key for the schema 4 /sim policy; `sfhousing:sim:v1` keeps the schema 3 one. */
@@ -40,6 +41,8 @@ export interface SimDoc4 {
   kind: 'sim';
   datasetVersion: string;
   title?: string;
+  /** K2: the world setting; absent means the dataset's default outlook. Not read yet. */
+  world?: WorldSetting;
   policy: SimPolicy4;
 }
 

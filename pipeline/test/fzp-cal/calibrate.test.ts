@@ -20,6 +20,7 @@ import {
   type CalOutput
 } from '../../lib/fzp-cal/calibrate';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
+import type { StartResponseFit } from '../../lib/fzp-cal/initiation';
 import { marketModel, type MarketInput } from '../../lib/fzp-cal/market';
 import { logistic } from '../../lib/fzp-cal/irls';
 import { datasf } from '../../lib/fzp-cal/provenance';
@@ -226,7 +227,12 @@ describe('calibrate', () => {
     expect(today.implied).toBe(20);
     expect(today.years).toEqual([2023, 2025]);
     expect(today.provenance.tier).toBe(4);
-    expect(Object.keys(a.calibration.market!)).toEqual(['today', 'crossCheck', 'slope']);
+    expect(Object.keys(a.calibration.market!)).toEqual([
+      'today',
+      'crossCheck',
+      'persistence',
+      'slope'
+    ]);
   });
 
   it('is deterministic: two calls give identical json, report, counts and tallies', () => {
@@ -764,7 +770,9 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
     starts,
     aboveTopCostRatio: 1.21,
     enrichment: { file: marketFile, path: 'market.json' },
-    initiationSources: [datasf('planningProjects')]
+    initiationSources: [datasf('planningProjects')],
+    // marketModel reads nothing of the start-response fit yet
+    startResponse: {} as StartResponseFit
   });
 }
 

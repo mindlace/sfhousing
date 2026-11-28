@@ -62,7 +62,8 @@ const EDGES: Record<FeatureId, number[]> = {
   improvementShare: [0, 0.5],
   rentControlLikely: [0, 1],
   landUseClass: [0, 1, 2, 3, 4, 5],
-  choiceMargin: [-100, 0, 0.1]
+  choiceMargin: [-100, 0, 0.1],
+  valueOverCost: [0, 1]
 };
 
 function row(mapblklot: string): PanelYearRow {
@@ -79,7 +80,8 @@ function row(mapblklot: string): PanelYearRow {
       improvementShare: 0.3,
       rentControlLikely: 1,
       landUseClass: 2,
-      choiceMargin: 0.05
+      choiceMargin: 0.05,
+      valueOverCost: 1
     }
   };
 }

@@ -88,6 +88,13 @@ function sameAsShipped(id: PrototypeId, p: PriceStep): boolean {
   );
 }
 
+/** `p` with each anchor's cost put back to the shipped one. */
+function shippedStep(p: PriceStep): PriceStep {
+  const anchors = { ...p.anchors };
+  for (const q of PROTOTYPES) anchors[q.id] = { ...anchors[q.id], costPerHome: q.costPerHome };
+  return { ...p, anchors };
+}
+
 /** PROTOTYPES' own object for A to E; a frozen synthetic prototype keyed by stories for Type I. */
 export function optionPrototype(o: Sized, p: PriceStep): Prototype & { id: PriceKey } {
   const id = fixedAnchor(o, p);
@@ -100,12 +107,14 @@ export function optionPrototype(o: Sized, p: PriceStep): Prototype & { id: Price
   if (hit) return hit;
   const base = PROTOTYPES.find((q) => q.id === (id ?? 'C'))!;
   const cost = costPerHome(o, p);
+  const ratio = cost / costPerHome(o, shippedStep(p));
   const made = Object.freeze({
     id: (id ?? `I${o.stories}`) as PriceKey,
     stories: id ? p.anchors[id].stories : o.stories,
     homes: id ? p.anchors[id].homes : Math.round(between(o, p, (a) => a.homes)),
     costPerHome: cost,
     shortfallPerHome: cost - valuePerHome(o, p),
+    ...(ratio === 1 ? {} : { costMultiple: ratio }),
     provenance: base.provenance
   }) as Prototype & { id: PriceKey };
   byStories.set(key, made);

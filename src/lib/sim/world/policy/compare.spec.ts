@@ -137,6 +137,8 @@ describe('firstDifference (rule 17)', () => {
   it('answers min(readyThrough) + 1 when a partly compiled timeline matches a whole one', () => {
     const whole = tl(before);
     const k = compileTimeline(before, LOTS, ctx, 'plan');
+    // The view is cached: the first unit asks its cost step's columns, the second makes month 1.
+    k.step(0);
     k.step(0);
     const partial = k.result();
     const ready = partial.readyThrough();
