@@ -54,6 +54,13 @@ export const NO_OUTLOOK_LABEL = "Today's costs and values";
 const VALUE_LABEL = 'Home values';
 const RESIDUAL_LABEL = "Today's slowdown";
 
+const OWNER = /owner's assumption/i;
+
+/** How a provenance is named: a tier 4 owner's assumption reads "Owner's assumption". */
+export function provenanceName(p: Provenance): string {
+  return p.tier === 4 && OWNER.test(p.label) ? "Owner's assumption" : p.label;
+}
+
 /** The dataset's label for a cost part; fixed words for the value and the residual. */
 export function whatLabel(cal: Calibration, what: string): string {
   if (what === 'value') return VALUE_LABEL;

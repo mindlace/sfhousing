@@ -41,6 +41,24 @@ describe('outlookRows', () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
+  it('keeps a provenance with no source as text, with its tier', () => {
+    const rows = outlookRows(outlookCalibration(mini));
+    const tariffs = rows.find((r) => r.label === 'Tariffs end')!;
+    expect(tariffs.sources).toEqual([
+      { label: 'Industry tariff study', url: 'https://example.org/1', tier: 3 },
+      { label: "Owner's assumption", url: null, tier: 4 }
+    ]);
+    const high = rows.find((r) => r.label === 'Controller, high growth')!;
+    expect(high.sources.map((s) => [s.label, s.url, s.tier])).toEqual([
+      ['Controller forecast', 'https://example.org/1', 2],
+      ["Owner's assumption", null, 4]
+    ]);
+    // An outlook of assumptions alone is not blank.
+    expect(rows.find((r) => r.label === 'Today holds')!.sources).toEqual([
+      { label: "Owner's assumption", url: null, tier: 4 }
+    ]);
+  });
+
   it('is empty without outlooks', () => {
     expect(outlookRows(outlookCalibration(mini, { outlooks: null }))).toEqual([]);
   });

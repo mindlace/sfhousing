@@ -1,11 +1,19 @@
 // About's costs and values over time: the cost parts' shares and the outlooks with their sources.
-import type { Calibration } from '$lib/timelapse/types';
+import { provenanceName } from '$lib/timeline/outlook-view';
+import type { Calibration, Provenance } from '$lib/timelapse/types';
 
 export interface AboutOutlookRow {
   label: string;
   line: string;
   isDefault: boolean;
-  sources: { label: string; url: string }[];
+  sources: AboutSource[];
+}
+
+/** A provenance: linked when it has a source, text otherwise; always with its tier. */
+export interface AboutSource {
+  label: string;
+  url: string | null;
+  tier: Provenance['tier'];
 }
 
 const percent = (x: number) => Math.round(x * 100);
@@ -29,14 +37,16 @@ export function outlookRows(cal: Calibration): AboutOutlookRow[] {
   if (!set) return [];
   return set.outlooks.map((o) => {
     const seen = new Set<string>();
-    const sources: { label: string; url: string }[] = [];
+    const sources: AboutSource[] = [];
     for (const c of o.changes) {
       for (const p of [c.size, c.date]) {
-        // The provenance's label, linked to its first source; an assumption has no link.
-        const url = p?.sources[0]?.url;
-        if (!p || !url || seen.has(url)) continue;
-        seen.add(url);
-        sources.push({ label: p.label, url });
+        if (!p) continue;
+        const label = provenanceName(p);
+        const url = p.sources[0]?.url ?? null;
+        const key = `${label}\n${url}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        sources.push({ label, url, tier: p.tier });
       }
     }
     return { label: o.label, line: o.line, isDefault: o.id === set.default, sources };

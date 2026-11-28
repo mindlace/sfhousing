@@ -7,6 +7,7 @@ import '../../routes/layout.css';
 import { CITED_REPORTS } from '$lib/attribution';
 import type { ManifestSources } from '$lib/data/manifest';
 import { parseManifest } from '$lib/data/manifest';
+import { TIER_LABEL } from '$lib/fzp/labels';
 import { fixtureCalibration } from '$lib/fzp/fixtures/calibration';
 import { provenanceSections } from '$lib/fzp/provenance';
 import { TIMELINE_SCORE } from '$lib/fzp/fixtures/timeline-score';
@@ -45,6 +46,17 @@ describe('AboutOutlooks', () => {
       .toBeVisible();
     const link = page.getByRole('link', { name: 'Industry tariff study' }).element();
     expect(link.getAttribute('href')).toBeTruthy();
+  });
+
+  it('shows an assumption as text with its tier, a source as a link with its tier', async () => {
+    await render(AboutOutlooks, { props: { calibration: cal, level: 3 } });
+    const row = page.getByRole('row', { name: /^Controller, high growth/ }).element();
+    expect(row.textContent).toContain("Owner's assumption");
+    expect(row.textContent).toContain(TIER_LABEL[4]);
+    expect(row.querySelector('a')?.textContent).toBe('Controller forecast');
+    expect([...row.querySelectorAll('a')].some((a) => a.textContent?.includes('Owner'))).toBe(
+      false
+    );
   });
 
   it('renders nothing without outlooks', async () => {

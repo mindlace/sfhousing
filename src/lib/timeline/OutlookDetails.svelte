@@ -6,7 +6,7 @@
 <script lang="ts">
   import { TIER_LABEL } from '$lib/fzp/labels';
   import type { Day } from '$lib/timelapse/time';
-  import type { Calibration, Provenance } from '$lib/timelapse/types';
+  import type { Calibration } from '$lib/timelapse/types';
   import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
   import { monthFirstDay } from '$lib/sim/world/months';
   import {
@@ -21,6 +21,7 @@
     monthValueOf,
     multipleOf,
     percentOf,
+    provenanceName,
     type OutlookView
   } from './outlook-view';
   import { WORLD_MAX_CHANGES, type CustomChange, type WorldSetting } from './world-setting';
@@ -135,10 +136,7 @@
 
   const muted = 'text-ink-muted dark:text-ink-dark-muted';
   const link = 'underline underline-offset-2 hover:no-underline';
-  const OWNER = /owner's assumption/i;
-
-  const name = (p: Provenance): string =>
-    p.tier === 4 && OWNER.test(p.label) ? "Owner's assumption" : p.label;
+  const name = provenanceName;
 </script>
 
 <div class="flex flex-col gap-3" data-testid="outlook-details">
