@@ -109,7 +109,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -177,6 +177,8 @@ sizes?: RecordedSize[];
         <li>A <code>refile</code>'s earlier project leaves flight, as a superseded one does, and counts under <code>projects.excludedSuperseded</code>.</li>
         <li>The project that stays gets one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, oldest first: that filing's units and stories, the day the next filing was first recorded as <code>until</code>, and that filing's primary record.</li>
         <li>A project in flight whose present filing proposed, when it was filed, a number of units other than its units at permit filing gets one <code>resized</code> entry: the present filing's units at filing, null stories, the permit's filing day as <code>until</code>, and that Planning record. The present filing is the project's own for an untied project and the last re-file for a tied one, so a project filed at 13, re-filed at 20 and permitted at 30 carries a <code>refiled</code> entry of 13 and a <code>resized</code> entry of 20.</li>
+        <li>A multi-phase project, and a project whose history carries <code>pr.units.split-filed</code> or <code>pr.units.filed-zero</code>, gets no <code>resized</code> entry. Its units at filing are a whole site's or carried from a later record, so they say nothing about a change of this project's size; the resize fit leaves the same first pairs out.</li>
+        <li>The build counts <code>sizes.resized</code>, the projects in flight with a <code>resized</code> entry, and the report lists each with both counts.</li>
         <li>Entries are in order of <code>until</code>. A project with none has no <code>sizes</code> key.</li>
         <li>The existing rule for pairs within 25% of each other runs after this one, on the projects still in flight, with its present conditions.</li>
         <li>The engine copies <code>sizes</code> from a recorded project to its card. That copy and the card's lines are <code>bonus-engine</code>'s.</li>
@@ -187,7 +189,8 @@ sizes?: RecordedSize[];
       <h3>Several Planning records in one project</h3>
       <ul>
         <li>For a linked project with more than one Planning record, the units at first filing are those of the earliest opened record that states a count above 0.</li>
-        <li>A history changed by this carries the quality rule <code>pr.units.filed-earliest</code>.</li>
+        <li>This holds whether the primary record states a smaller count, a larger one or no count at all: a primary with no stated count takes the count of the earliest opened record that states one above 0.</li>
+        <li>A history changed by this carries the quality rule <code>pr.units.filed-earliest</code>. The rule's tally counts it over the histories of projects with a Planning record that states a count above 0.</li>
         <li>A history already carrying a carried-count rule keeps today's handling: the resize fit leaves its first pair out.</li>
       </ul>
     </section>
@@ -238,7 +241,7 @@ sizes?: RecordedSize[];
       <li>A <code>not-a-project</code> record gives no history and no in-flight project, and the earlier is unchanged.</li>
       <li>An unreviewed candidate changes nothing and is counted and listed.</li>
       <li>In flight: a <code>refile</code> pair of 13 then 20 homes leaves one project in flight whose <code>sizes</code> is one <code>refiled</code> entry of 13 homes; a chain of three gives two entries, oldest first; an unreviewed pair within 25% is still superseded by the existing rule.</li>
-      <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key; a <code>refile</code> pair of 13 then 20 homes with a permit filed at 30 has a <code>refiled</code> entry of 13 and a <code>resized</code> entry of 20.</li>
+      <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key; a <code>refile</code> pair of 13 then 20 homes with a permit filed at 30 has a <code>refiled</code> entry of 13 and a <code>resized</code> entry of 20; a split part and a multi-phase project whose counts differ have no <code>resized</code> entry.</li>
       <li>The resize fit: a tied history of 62 then 89 homes with no permit adds one changed-size pair at <code>permitFiled</code> with ratio 1.435; an untied history with no permit adds none.</li>
       <li>The report hook: on a calibration output whose <code>revision</code> is the model the fit returned, its lines carry the pair counts with and without tied histories and the five-year bands; on a model built by hand, its one line says the figures are not available.</li>
       <li>The schema's five rejections.</li>

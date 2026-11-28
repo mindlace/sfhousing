@@ -58,6 +58,7 @@ import {
 } from '../src/lib/sim/levers/brushes';
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
+import { applyOutlook } from '../src/lib/sim/world/input/outlook';
 import { monthFirstDay, monthLastDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
 import {
@@ -67,6 +68,7 @@ import {
   type DatasetDeps
 } from '../src/lib/sim/world/runner/dataset';
 import { SEED } from '../src/lib/sim/world/runner/ensemble';
+import { staticsOf } from '../src/lib/sim/world/statics';
 import { createWorldSeries, scoreStaticsOf, type MonthRow } from '../src/lib/sim/world/score';
 import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
 import {
@@ -84,8 +86,10 @@ import {
   type ProjectHistoriesFile,
   type ProjectHistory
 } from '../src/lib/timelapse/types';
+import type { WorldSetting } from '../src/lib/timeline/world-setting';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../src/lib/timeline/policy4';
 import { reconcilePolicy4 } from '../src/lib/timeline/reconcile4';
+import { fundingCheckLines } from './lib/funding-checks';
 import { ACCEPTED_MISSES } from './record-check-accepted';
 
 /** The model months the record check runs: the first ten simulated years (spec, Acceptance). */
@@ -210,7 +214,7 @@ function lotResolver(
  */
 export async function openWorlds(
   dir: string,
-  opts: { warn?: (msg: string) => void } = {}
+  opts: { warn?: (msg: string) => void; world?: WorldSetting } = {}
 ): Promise<Worlds> {
   const warn = opts.warn ?? (() => {});
   let manifest: Manifest;
@@ -242,7 +246,7 @@ export async function openWorlds(
     { gen: generate, genForUnits: generateForUnits, logOnce: () => {} }
   );
   if ('code' in ds) throw new Error(`load failed: ${ds.code}: ${ds.message}`);
-  const input = ds.loaded.fzp;
+  const input = applyOutlook(ds.loaded.fzp, opts.world);
   const { asOf, calibration: cal } = input;
   const lotsOf = lotResolver(dir, manifest, input.parcels, ds.loaded.policy, warn);
   return {
@@ -253,10 +257,10 @@ export async function openWorlds(
     run(doc, o = {}) {
       const months = o.months ?? WINDOW_MONTHS;
       const policy = reconcilePolicy4(doc, cal, asOf).doc;
-      const compile = compileTimeline(policy, lotsOf(policy), ds.ctx(months), 'plan');
+      const compile = compileTimeline(policy, lotsOf(policy), { ...ds.ctx(months), input }, 'plan');
       compile.step(Infinity);
       const timeline = compile.result();
-      const statics = ds.statics;
+      const statics = input === ds.loaded.fzp ? ds.statics : staticsOf(input);
       const score = o.series
         ? scoreStaticsOf(input, timeline, 'plan', months, ds.loaded.projects.rhnaCompletedNet)
         : null;
@@ -838,13 +842,17 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     };
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
-    const { world } = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS });
+    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS });
+    const { world } = run;
     const window: [Day, Day] = [
       monthFirstDay(worlds.asOf, 1),
       monthLastDay(worlds.asOf, RECORD_MONTHS)
     ];
     const sim = simStats(simProjectsOf(world, worlds.ds.loaded.fzp.parcels), window);
-    const lines = acceptMisses(checkLines(checked, sim, inLimit));
+    const lines = acceptMisses([
+      ...checkLines(checked, sim, inLimit),
+      ...fundingCheckLines(run, worlds.cal)
+    ]);
     for (const w of warnings) io.err(w);
     if (args.json) {
       io.out(

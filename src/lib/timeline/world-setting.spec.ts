@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
 import { parseCalibration } from '$lib/timelapse/model';
-import { outlookViewOf } from './outlook-view';
 import { DEFAULT_POLICY4 } from './policy4';
 import { loadSimDoc4, serializeSimDoc4, type SimDoc4 } from './sim-doc4';
 import { parseWorldSetting, reconcileWorldSetting } from './world-setting';
@@ -15,9 +14,6 @@ describe('world setting stubs', () => {
     );
     expect(() => reconcileWorldSetting(undefined, cal, cal.asOf)).toThrow(
       'not implemented: reconcileWorldSetting'
-    );
-    expect(() => outlookViewOf(cal, cal.asOf, undefined, true)).toThrow(
-      'not implemented: outlookViewOf'
     );
   });
 
