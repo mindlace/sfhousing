@@ -1425,6 +1425,13 @@ describe('affordableRoutes and baselineFunding', () => {
     expect(parseCalibration(noMarket)).toBe(noMarket);
   });
 
+  it("accepts the state group's provenance entry after the programmes' entry", () => {
+    const f = fixtureFunding();
+    f.provenance.push(f.provenance[0]);
+    const c = { ...clone(), affordableRoutes: fallbackRoutes(), baselineFunding: f };
+    expect(parseCalibration(c)).toBe(c);
+  });
+
   const cases: [string, (c: any) => void, string, string][] = [
     [
       'debt on a general-fund pool',
@@ -1524,7 +1531,17 @@ describe('affordableRoutes and baselineFunding', () => {
       'eight provenances',
       (c) => c.baselineFunding.provenance.pop(),
       'baselineFunding.provenance',
-      "expected 9 entries (one per pool, then the programmes' tiers and minHomes), got 8"
+      "expected 9 or 10 entries (one per pool, then the programmes' tiers and minHomes, then optionally the state group's), got 8"
+    ],
+    [
+      'eleven provenances',
+      (c) =>
+        c.baselineFunding.provenance.push(
+          c.baselineFunding.provenance[0],
+          c.baselineFunding.provenance[0]
+        ),
+      'baselineFunding.provenance',
+      "expected 9 or 10 entries (one per pool, then the programmes' tiers and minHomes, then optionally the state group's), got 11"
     ],
     [
       'affordableRoutes summing to 0.9',

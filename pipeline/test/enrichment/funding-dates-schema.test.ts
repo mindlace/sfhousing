@@ -148,7 +148,13 @@ describe('the live funding-dates file', () => {
 
   it('arrives on the first day of the fiscal year', () => {
     const dates = liveDates();
-    for (const id of [...CITY, 'state']) {
+    for (const id of [
+      ...CITY,
+      'state-ahsc',
+      'state-prop-1-2026',
+      'state-mhp-general-fund-2026',
+      'state-tax-credits'
+    ]) {
       expect({ id, month: dates[id].arrives.month, day: dates[id].arrives.day }).toEqual({
         id,
         month: 7,

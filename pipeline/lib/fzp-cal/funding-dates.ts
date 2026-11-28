@@ -76,15 +76,25 @@ export interface StateMeasureRecord {
   cite: SourceCite | null;
 }
 /**
- * The Secretary of State's statewide result for Proposition 1 (3 November 2026) could not be read:
- * the results site serves a bot challenge to a non-browser client, and the figures a page summary
- * gave are unverified and not used. Revisit when the Statement of Vote is published (certification
- * is expected by mid-December 2026): set passed and a cite then.
+ * The Secretary of State's statewide result for Proposition 1 (3 November 2026), read in a browser
+ * on 28 November 2026: "Unofficial Election Results", YES 7,912,420 (61.2%) to NO 5,013,260 with
+ * all 23,860 precincts reporting as of 27 November 2026; a majority measure. The Secretary's
+ * unprocessed-ballots report of the same day estimates 5,203 ballots left (and 42,318 left to
+ * cure), far fewer than the 2,899,160 margin. Not yet certified: the Secretary certifies by
+ * 11 December 2026. Revisit at certification (2026-12-11): set certified then, or, if the
+ * certified result shows the measure failed, set passed to false.
  */
 export const STATE_PROP_1_RECORD: StateMeasureRecord = {
-  passed: null,
+  passed: true,
   certified: false,
-  cite: null
+  cite: {
+    label:
+      'California Secretary of State, State Ballot Measures, Statewide Results, 2026 General ' +
+      'Election (unofficial results, 27 November 2026)',
+    url: 'https://electionresults.sos.ca.gov/returns/ballot-measures',
+    page: 'Proposition 1',
+    retrieved: '2026-11-28'
+  }
 };
 
 /** City sources in file order, then state, then federal. */
@@ -145,8 +155,9 @@ function stateProp1Line(r: StateMeasureRecord): string {
   if (r.passed === null || !r.cite) {
     return '- State Proposition 1 (2026): statewide result not read; not modelled';
   }
+  const count = r.certified ? 'certified' : 'latest count, not yet certified';
   return r.passed
-    ? `- State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published (${cited(r.cite)})`
+    ? `- State Proposition 1 (2026): in force, modelled as state-prop-1-2026 (${count}; ${cited(r.cite)})`
     : `- State Proposition 1 (2026): not in force; the statewide result shows it did not pass (${cited(r.cite)})`;
 }
 

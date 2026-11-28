@@ -78,6 +78,41 @@ export const FundingDatesSchema: z.ZodType<FundingDatesFile> = z.strictObject({
   sources: z.record(text, sourceDates)
 });
 
+/** A state stream's arrival: 1 July, the first day of the State's fiscal year. */
+export const STATE_ARRIVES = { month: 7, day: 1 } as const;
+
+const two = (n: number): string => String(n).padStart(2, '0');
+
+/**
+ * Sentences for a state stream's entry not arriving 1 July, or a run of its schedule whose from is
+ * not on 1 July. A stream with no entry is not named here (fundingDatesProblems names it).
+ */
+export function stateStreamDateProblems(
+  entries: Record<string, SourceDates>,
+  streams: readonly { id: string; schedule?: readonly { from: string }[] }[]
+): string[] {
+  const out: string[] = [];
+  const on = `${two(STATE_ARRIVES.month)}-${two(STATE_ARRIVES.day)}`;
+  for (const s of streams) {
+    const a = entries[s.id]?.arrives;
+    if (a !== undefined && (a.month !== STATE_ARRIVES.month || a.day !== STATE_ARRIVES.day)) {
+      out.push(
+        `funding-dates.json: state stream ${s.id} arrives ${two(a.month)}-${two(a.day)}, not ` +
+          `${on}, the first day of the State's fiscal year`
+      );
+    }
+    for (const r of s.schedule ?? []) {
+      if (r.from.slice(5) !== on) {
+        out.push(
+          `funding.json: a run of state stream ${s.id} starts ${r.from}, not on ${on}, the ` +
+            "first day of the State's fiscal year"
+        );
+      }
+    }
+  }
+  return out;
+}
+
 /** Zod parse. Throws BuildError, one `path: $zodPath: message` per issue. */
 export function parseFundingDatesFile(json: unknown, path: string): FundingDatesFile {
   const r = FundingDatesSchema.safeParse(json);

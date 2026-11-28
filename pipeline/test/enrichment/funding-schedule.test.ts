@@ -66,9 +66,12 @@ function mohcdRow(id: string, units: string, bands: Partial<Record<AmiBand, stri
 const PER_BAND: RawRow[] = AMI_BANDS.map((b, i) => mohcdRow(`B${i}`, String(i + 1), { [b]: '1' }));
 
 /** Today's shares on the live file (pipeline/test/fzp-cal/funding.test.ts). */
+/** The City and federal shares (a state stream's pool is priced by its own award per home). */
 const TODAY_SHARES = [
-  0.095354, 0.057568, 0.025823, 0.017649, 0.041222, 0.032456, 0.007107, 0.071072, 0.137419, 0.51433
+  0.095354, 0.057568, 0.025823, 0.017649, 0.041222, 0.032456, 0.007107, 0.071072, 0.51433
 ];
+type Row = { kind: string; share: number };
+const notState = (rows: Row[]) => rows.filter((r) => r.kind !== 'state').map((r) => r.share);
 
 describe('a schedule on a City source', () => {
   it('accepts ascending runs', () => {
@@ -202,10 +205,14 @@ describe('baselineFunding with a scheduled source', () => {
     const cityPerHome = f.city.sources.map((s) => (perHome.city * s.dollarsPerYear) / weight);
     expect(cityPerHome[X]).toBe((perHome.city * 60_000_000) / weight);
     expect(Math.abs(cityPerHome.reduce((a, b) => a + b, 0) - perHome.city)).toBeLessThan(0.01);
-    const shares = out.report.rows.map((r) => r.share);
-    expect(shares).toEqual(roundShares([...cityPerHome, perHome.state, perHome.federal]));
-    expect(Math.round(shares.reduce((a, b) => a + b, 0) * 1_000_000)).toBe(1_000_000);
-    expect(base.report.rows.map((r) => r.share)).toEqual(TODAY_SHARES);
+    const shares = notState(out.report.rows);
+    const all = roundShares([...cityPerHome, perHome.state, perHome.federal]);
+    // the state slot (perHome.state) is dropped: it prices nothing
+    expect(shares).toEqual([...all.slice(0, -2), all[all.length - 1]]);
+    expect(Math.round((shares.reduce((a, b) => a + b, 0) + all[all.length - 2]) * 1_000_000)).toBe(
+      1_000_000
+    );
+    expect(notState(base.report.rows)).toEqual(TODAY_SHARES);
   });
 
   it("reads a scheduled source's dollarsPerYear only for the split", () => {
@@ -230,7 +237,7 @@ describe('baselineFunding with a scheduled source', () => {
     expect(row.firstYear).toBe(0);
     expect(row.impliedHomesPerYear).toBeNull();
     const others = out.report.rows
-      .filter((r) => r.pool !== 'x' && r.impliedHomesPerYear !== null)
+      .filter((r) => r.pool !== 'x' && r.kind !== 'state' && r.impliedHomesPerYear !== null)
       .map((r) => r.impliedHomesPerYear as number);
     expect(out.baselineFunding.check.impliedHomesPerYear).toBe(Math.min(...others));
   });
