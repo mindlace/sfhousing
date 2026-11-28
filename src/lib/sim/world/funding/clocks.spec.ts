@@ -455,13 +455,20 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
         u: 0.4,
         cohort: 'affordable',
         model: undefined,
-        open: false
+        open: false,
+        nearTransit: false
       });
     }
   });
 
   it('sizeIn with a closed lot or no model is the size with no bonus', () => {
-    const shut: SizeBonus = { u: 0.01, cohort: 'affordable', model: MODEL, open: false };
+    const shut: SizeBonus = {
+      u: 0.01,
+      cohort: 'affordable',
+      model: MODEL,
+      open: false,
+      nearTransit: false
+    };
     let sized = 0;
     for (let lot = 0; lot < view.parcels.count; lot++) {
       const existing = view.parcels.existingUnits[lot];

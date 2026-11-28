@@ -28,7 +28,7 @@ import { exp, log } from '$lib/timelapse/math';
 import { MONTH_DAYS, type Day } from '$lib/timelapse/time';
 import type { ProjectKind } from '$lib/timelapse/types';
 import { monthFirstDay, monthOfDay } from '../months';
-import { bonusOpenOn } from '../pipeline';
+import { bonusOpenOn, nearTransitOn } from '../pipeline';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from '../policy/frame';
 import { logitsAt, oddsStepOf, rateOf } from '../rates';
 import type { Statics } from '../statics';
@@ -117,19 +117,29 @@ const sizeMemo = new WeakMap<ChoiceCtx, WeakMap<ScenarioParcels, Map<number, Siz
 
 /**
  * The bonus argument of a size draw (B2): the attempt's `P.BONUS` draw `u`, the start's cohort, the
- * bonus model in force and whether the lot may take the bonus.
+ * bonus model in force, whether the lot may take the bonus and whether it is in the model's
+ * near-transit set.
  */
 export interface SizeBonus {
   u: number;
   cohort: BonusCohort;
   model: BonusModel | undefined;
   open: boolean;
+  nearTransit: boolean;
+}
+
+/** The rule's added stories for an affordable bonus on a lot in the set, else null. */
+export function addedStoriesOf(bonus: SizeBonus): number | null {
+  return bonus.cohort === 'affordable' && bonus.nearTransit
+    ? bonus.model!.nearTransit!.addedStories
+    : null;
 }
 
 /**
  * The bonus argument of a size drawn in `frame` on `lot`, on draw `u` for a start of `cohort`:
  * `model` the frame's calibration's bonus; `open` false with no model and on a lot the Local
- * Program rule bars in that frame (`bonusOpenOn`), else true.
+ * Program rule bars in that frame (`bonusOpenOn`), else true; `nearTransit` whether the model has
+ * a near-transit rule whose set holds the lot (`nearTransitOn`).
  */
 export function bonusArgOf(
   frame: PolicyFrame,
@@ -140,7 +150,9 @@ export function bonusArgOf(
 ): SizeBonus {
   const model = frame.calibration.bonus;
   const open = model !== undefined && bonusOpenOn(frame, lot, model, statics.localProgram);
-  return { u, cohort, model, open };
+  const nearTransit =
+    model !== undefined && model.nearTransit !== null && nearTransitOn(model, lot);
+  return { u, cohort, model, open, nearTransit };
 }
 
 /**
@@ -159,7 +171,8 @@ function widestRoom(room: Record<PrototypeId, number>): Record<PrototypeId, numb
  * the envelope is not null; else the most homes an option the view's envelope and cap allow
  * holds after the cap. An upper bound on `sizeIn` in the same view at any cost step: it reads no
  * `open` (the Local Program rule only removes the bonus) and the envelope's widest room and story
- * room (a taller envelope and a larger cap only open more options).
+ * room (a taller envelope and a larger cap only open more options), with the near-transit rule's
+ * added stories when `addedStoriesOf` gives them.
  */
 export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonus): number {
   const p = view.parcels;
@@ -179,7 +192,7 @@ export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonu
       widestRoom(m.room[bonus.cohort]),
       widestRoom(m.storyRoom),
       bonusPriceStepOf(choice, view.pre.choiceStep),
-      null
+      addedStoriesOf(bonus)
     );
     if (envelope !== null && takesBonus(m, bonus.cohort, envelope.base, bonus.u))
       return envelope.cap;
@@ -197,7 +210,9 @@ let cum = new Float32Array(64);
  * ('market' the draw, 'most-homes' the first option with the most homes, `uS` unread). Null when
  * no option gains a home. Then, with a bonus model and the lot open, the bonus (`pickBonus` on
  * `bonus.u` for `bonus.cohort`, the same `uS` and `rule`): a pick replaces the size by its option
- * above the limit and at or below the envelope's stories, its homes after the envelope's cap.
+ * above the limit and at or below the envelope's stories, its homes after the envelope's cap; an
+ * affordable start on a lot in the near-transit set takes the near-transit envelope
+ * (`addedStoriesOf`).
  * Priced by its option's type, stories and homes on that cost step's price step
  * (`optionPrototype`).
  */
@@ -224,7 +239,20 @@ export function sizeIn(
   const m = bonus.model;
   const pick =
     m !== undefined && bonus.open
-      ? pickBonus(choice, cstep, lot, limit, cap, existing, m, bonus.cohort, rule, uS, bonus.u)
+      ? pickBonus(
+          choice,
+          cstep,
+          lot,
+          limit,
+          cap,
+          existing,
+          m,
+          bonus.cohort,
+          rule,
+          uS,
+          bonus.u,
+          addedStoriesOf(bonus)
+        )
       : null;
   if (pick !== null) f = pick.f;
   const j = t.offset[lot] + f;

@@ -15,7 +15,7 @@ import {
 import type { Effect, Policy, SimPolicy4 } from '$lib/timeline/policy4';
 import { bonusModel, withBonus } from './funding/bonus-fixture';
 import { monthOfDay } from './months';
-import { bonusOpenOn, rowStaticsOf } from './pipeline';
+import { bonusOpenOn, nearTransitOn, rowStaticsOf } from './pipeline';
 import { compileTimeline } from './policy/compile';
 import type { PolicyFrame, PolicyTimeline } from './policy/frame';
 import { copyAttribution, hasAttribution, limitsAt } from './policy/limits';
@@ -85,6 +85,30 @@ describe('phases', () => {
     expect(rowStaticsOf(statics, view)).toBe(rs);
     expect(rowStaticsOf(staticsOf(input), view)).not.toBe(rs);
     expect(rs[0].phased!.phases.map((ph) => ph.projectId)[1]).toBe('CASE:SYN-M1PRX:phase:2');
+  });
+});
+
+describe('nearTransitOn', () => {
+  it('reads row i at bit i mod 8 of byte floor(i ÷ 8)', () => {
+    const m = bonusModel({ nearTransit: { addedStories: 3, rows: [0, 7, 8, 13], count: 20 } });
+    const on = Array.from({ length: 20 }, (_, i) => nearTransitOn(m, i));
+    expect(on.flatMap((x, i) => (x ? [i] : []))).toEqual([0, 7, 8, 13]);
+  });
+
+  it('is false past the set and with the rule null', () => {
+    const m = bonusModel({ nearTransit: { addedStories: 3, rows: [0], count: 8 } });
+    expect(nearTransitOn(m, 8)).toBe(false);
+    expect(nearTransitOn(m, 1000)).toBe(false);
+    expect(nearTransitOn(bonusModel(), 0)).toBe(false);
+  });
+
+  it('decodes the set once per model object', () => {
+    const m = bonusModel({ nearTransit: { addedStories: 3, rows: [2], count: 8 } });
+    const lots = m.nearTransit!.lots;
+    let reads = 0;
+    Object.defineProperty(m.nearTransit, 'lots', { get: () => (reads++, lots) });
+    for (let i = 0; i < 100; i++) nearTransitOn(m, i % 8);
+    expect(reads).toBe(1);
   });
 });
 

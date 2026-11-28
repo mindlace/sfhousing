@@ -39,8 +39,17 @@ function limitedAll(input: SimInput, stories: number): SimInput {
   return { ...input, parcels: { ...input.parcels, envelopeStories } };
 }
 
-/** The bonus envelope of `lot` in `view` at its own existing homes for `cohort`'s room. */
-function envelopeIn(view: ZoningView, lot: number, m: BonusModel, cohort: BonusCohort) {
+/**
+ * The bonus envelope of `lot` in `view` at its own existing homes for `cohort`'s room, with the
+ * near-transit rule's `addedStories` (null: none).
+ */
+function envelopeIn(
+  view: ZoningView,
+  lot: number,
+  m: BonusModel,
+  cohort: BonusCohort,
+  addedStories: number | null = null
+) {
   const p = view.parcels;
   const choice = view.pre.choice;
   return bonusEnvelope(
@@ -52,16 +61,21 @@ function envelopeIn(view: ZoningView, lot: number, m: BonusModel, cohort: BonusC
     m.room[cohort],
     m.storyRoom,
     priceStepOf(choice, view.pre.choiceStep),
-    null
+    addedStories
   );
 }
+
+/** The near-transit envelope of `lot` in `view`: the affordable room, 3 added stories. */
+const nearEnvelopeIn = (view: ZoningView, lot: number, m: BonusModel) =>
+  envelopeIn(view, lot, m, 'affordable', 3);
 
 const arg = (
   m: BonusModel | undefined,
   cohort: BonusCohort,
   u: number,
-  open = m !== undefined
-): SizeBonus => ({ u, cohort, model: m, open });
+  open = m !== undefined,
+  nearTransit = false
+): SizeBonus => ({ u, cohort, model: m, open, nearTransit });
 
 const input = limitedAll(fundedMini(), LIMIT);
 const view = viewOf(input);
@@ -72,6 +86,21 @@ const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 /
 const openLots: number[] = [];
 for (let lot = 0; lot < lots; lot++)
   if (envelopeIn(view, lot, takeUp1, 'market') !== null) openLots.push(lot);
+/** `takeUp1` with the near-transit rule (3 added stories) over the set of `rows`. */
+const nearModel = (rows: readonly number[]) =>
+  bonusModel({
+    takeUp: 1,
+    localProgramStacks: true,
+    storyRoom: 1 / 3,
+    nearTransit: { addedStories: 3, rows, count: lots }
+  });
+const allLots = Array.from({ length: lots }, (_, i) => i);
+const evenLots = allLots.filter((i) => i % 2 === 0);
+/** The frame at month 1 of the one-money timeline with `m` in its calibration. */
+const frameWith = (m: BonusModel | undefined) => {
+  const inp = withBonus(input, m);
+  return { frame: oneMoneyTimeline(inp, inp.finance!).frameAt(1), statics: staticsOf(inp) };
+};
 
 describe('bonusArgOf', () => {
   it('carries the draw, the cohort and the frame’s bonus model; no model is closed', () => {
@@ -81,7 +110,8 @@ describe('bonusArgOf', () => {
       u: 0.4,
       cohort: 'affordable',
       model: undefined,
-      open: false
+      open: false,
+      nearTransit: false
     });
     const withModel = withBonus(input, takeUp1);
     const frame = oneMoneyTimeline(withModel, withModel.finance!).frameAt(1);
@@ -111,6 +141,72 @@ describe('bonusArgOf', () => {
     expect(bonusArgOf(frameWith(stacks), statics, L, 0.5, 'market').open).toBe(true);
   });
 });
+
+describe('bonusArgOf and the near-transit set', () => {
+  it('bonusArgOf: nearTransit true on a lot in the set, false off it and everywhere with the rule null', () => {
+    const near = frameWith(nearModel(evenLots));
+    const plain = frameWith(takeUp1);
+    for (let lot = 0; lot < lots; lot++)
+      for (const cohort of COHORTS) {
+        const b = bonusArgOf(near.frame, near.statics, lot, 0.3, cohort);
+        expect(b.nearTransit).toBe(lot % 2 === 0);
+        expect(b.open).toBe(true);
+        expect(bonusArgOf(plain.frame, plain.statics, lot, 0.3, cohort).nearTransit).toBe(false);
+      }
+  });
+
+  it('bonusArgOf on a barred Local Program lot in the set: open false, so no bonus at all', () => {
+    const ctx = miniCompileCtx({ windowMonths: 12, finance: true, market: true });
+    const L = ctx.layers.parcels.index.get('0026T001A' as ParcelId)!;
+    const count = ctx.input.parcels.count;
+    const near = (stacks: boolean) =>
+      bonusModel({
+        takeUp: 1,
+        localProgramStacks: stacks,
+        storyRoom: 1 / 3,
+        nearTransit: { addedStories: 3, rows: [L], count }
+      });
+    const frameOf = (m: BonusModel) => {
+      const inp = withBonus(ctx.input, m);
+      const c = compileTimeline(miniDoc(), {}, { ...ctx, input: inp }, 'plan');
+      expect(c.step(Infinity)).toBe(true);
+      return c.result().frameAt(1);
+    };
+    const statics = staticsOf(ctx.input);
+    expect(statics.localProgram[L]).toBe(1);
+    const barred = frameOf(near(false));
+    const stacked = frameOf(near(true));
+    const existing = barred.view.parcels.existingUnits[L];
+    for (const cohort of COHORTS)
+      for (const rule of RULES)
+        for (const u of DRAWS) {
+          const shut = bonusArgOf(barred, statics, L, u, cohort);
+          expect(shut.nearTransit).toBe(true);
+          expect(shut.open).toBe(false);
+          expect(bonusArgOf(stacked, statics, L, u, cohort).open).toBe(true);
+          const size = (b: SizeBonus) =>
+            sizeIn(barred.view, barred.choiceStep, L, existing, u, rule, b);
+          expect(size(shut)).toEqual(size(arg(undefined, cohort, u)));
+        }
+    // L's limit is its last option's stories, so no bonus could open there: on the lots where one
+    // opens, the same argument closed is the size with no bonus, open it is not
+    const m = nearModel(allLots);
+    let differ = 0;
+    for (const lot of openLots) {
+      const existing = view.parcels.existingUnits[lot];
+      const size = (b: SizeBonus) => sizeIn(view, undefined, lot, existing, 0.5, 'most-homes', b);
+      const none = size(arg(undefined, 'affordable', 0.5));
+      expect(size(arg(m, 'affordable', 0.5, false, true))).toEqual(none);
+      if (!sameSize(size(arg(m, 'affordable', 0.5, true, true)), none)) differ++;
+    }
+    expect(differ).toBeGreaterThan(0);
+  });
+});
+
+/** Whether two sizes are the same option with the same homes (null equal only to null). */
+function sameSize(a: { f: number; units: number } | null, b: { f: number; units: number } | null) {
+  return a === null || b === null ? a === b : a.f === b.f && a.units === b.units;
+}
 
 describe('sizeIn with the bonus', () => {
   it('the fixture opens a bonus on some lot under the limit', () => {
@@ -237,6 +333,127 @@ describe('sizeIn with the bonus', () => {
       }
     }
     expect(differ).toBeGreaterThan(0);
+  });
+});
+
+describe('sizeIn with the near-transit envelope', () => {
+  it('a funded affordable start with take-up 1 on a near-transit lot builds the most homes at or below the near-transit stories', () => {
+    const m = nearModel(allLots);
+    let taller = 0;
+    for (const lot of openLots) {
+      const existing = view.parcels.existingUnits[lot];
+      const limit = view.parcels.envelopeStories[lot];
+      const env = nearEnvelopeIn(view, lot, m)!;
+      expect(env).not.toBeNull();
+      const from = t.offset[lot];
+      const allowed = allowedCount(t, lot, limit);
+      const upTo = allowedCount(t, lot, env.stories);
+      let best = -1;
+      let most = existing;
+      for (let k = allowed; k < upTo; k++) {
+        const h = capHomes(t.homes[from + k], env.cap, existing);
+        if (h > most) [best, most] = [k, h];
+      }
+      const s = sizeIn(
+        view,
+        undefined,
+        lot,
+        existing,
+        0.5,
+        'most-homes',
+        arg(m, 'affordable', 0.5, true, true)
+      );
+      expect(s).not.toBeNull();
+      expect(s!.f).toBe(best);
+      expect(s!.units).toBe(most);
+      expect(s!.stories).toBeLessThanOrEqual(env.stories);
+      if (s!.stories > Math.round(limit * (1 + 1 / 3))) taller++;
+    }
+    // not vacuous: some lot builds above the ordinary story room's limit
+    expect(taller).toBeGreaterThan(0);
+  });
+
+  it('the same start off the set, and a market start on it, build within the ordinary envelope', () => {
+    const m = nearModel(allLots);
+    let sized = 0;
+    for (let lot = 0; lot < lots; lot++) {
+      const existing = view.parcels.existingUnits[lot];
+      for (const rule of RULES)
+        for (const uS of DRAWS)
+          for (const u of DRAWS) {
+            const size = (b: SizeBonus) => sizeIn(view, undefined, lot, existing, uS, rule, b);
+            const offSet = size(arg(m, 'affordable', u, true, false));
+            expect(offSet).toEqual(size(arg(takeUp1, 'affordable', u)));
+            const market = size(arg(m, 'market', u, true, true));
+            expect(market).toEqual(size(arg(takeUp1, 'market', u)));
+            sized++;
+          }
+    }
+    expect(sized).toBeGreaterThan(0);
+    // and through bonusArgOf: the lots off the set take the ordinary envelope
+    const near = frameWith(nearModel(evenLots));
+    for (const lot of openLots) {
+      if (lot % 2 === 0) continue;
+      const existing = view.parcels.existingUnits[lot];
+      const b = bonusArgOf(near.frame, near.statics, lot, 0.5, 'affordable');
+      expect(sizeIn(view, undefined, lot, existing, 0.5, 'most-homes', b)).toEqual(
+        sizeIn(view, undefined, lot, existing, 0.5, 'most-homes', arg(takeUp1, 'affordable', 0.5))
+      );
+    }
+  });
+
+  it('a model with nearTransit null changes no start', () => {
+    const { frame, statics } = frameWith(takeUp1);
+    for (let lot = 0; lot < lots; lot++) {
+      const existing = view.parcels.existingUnits[lot];
+      for (const cohort of COHORTS)
+        for (const rule of RULES)
+          for (const u of DRAWS) {
+            const b = bonusArgOf(frame, statics, lot, u, cohort);
+            expect(b.nearTransit).toBe(false);
+            expect(sizeIn(view, undefined, lot, existing, u, rule, b)).toEqual(
+              sizeIn(view, undefined, lot, existing, u, rule, arg(takeUp1, cohort, u))
+            );
+          }
+    }
+    const empty = nearModel([]);
+    for (const seed of [1, 2, 3, 4]) {
+      const run = (m: BonusModel) => {
+        const inp = withBonus(input, m);
+        return runFunded(staticsOf(inp), oneMoneyTimeline(inp, inp.finance!), seed, 120).events;
+      };
+      const a = run(takeUp1);
+      expect(a.length).toBeGreaterThan(0);
+      expect(run(empty)).toEqual(a);
+    }
+  });
+
+  it('largestFundedSize with draw 0 is never below a near-transit size sizeIn gives', () => {
+    let sized = 0;
+    let above = 0;
+    for (const m of [nearModel(allLots), nearModel(evenLots)])
+      for (let lot = 0; lot < lots; lot++) {
+        const existing = view.parcels.existingUnits[lot];
+        for (const cohort of COHORTS)
+          for (const nearTransit of [true, false]) {
+            const bound = largestFundedSize(view, lot, arg(m, cohort, 0, true, nearTransit));
+            const ordinary = largestFundedSize(view, lot, arg(m, cohort, 0, true, false));
+            for (const open of [true, false])
+              for (const rule of RULES)
+                for (const uS of DRAWS)
+                  for (const u of DRAWS) {
+                    const b = arg(m, cohort, u, open, nearTransit);
+                    const s = sizeIn(view, undefined, lot, existing, uS, rule, b);
+                    if (s === null) continue;
+                    expect(s.units).toBeLessThanOrEqual(bound);
+                    if (s.units > ordinary) above++;
+                    sized++;
+                  }
+          }
+      }
+    expect(sized).toBeGreaterThan(0);
+    // not vacuous: some near-transit size is above the ordinary bound
+    expect(above).toBeGreaterThan(0);
   });
 });
 
