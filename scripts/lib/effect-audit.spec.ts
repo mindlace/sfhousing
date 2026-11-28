@@ -66,8 +66,7 @@ function runsOf(comparison: AuditRun, subjects: AuditRuns['subjects']): AuditRun
 }
 
 describe('effect audit', () => {
-  it('keeps the unbuilt step out of the stub contract', () => {
-    expect(() => auditExit([], VERDICTS, 'fixture-0')).toThrow('not implemented: auditExit');
+  it('keeps the lot classes and the verdict list', () => {
     expect(VERDICTS).toEqual([]);
     expect(LOT_CLASSES).toEqual([
       'same',
@@ -177,7 +176,8 @@ describe('effect audit', () => {
     expect(r.funded).toBe(10 + i);
     expect(r.affordable).toBe(5);
     expect(r.waiting).toBe(1 - 2 * i);
-    expect(flags).toEqual([]);
+    // a zero net effect is the one flag these series raise
+    expect(flags.map((f) => f.kind)).toEqual(['no-effect']);
   });
 
   it('throws an AuditDefect naming the subject and month when net is off its parts', () => {
@@ -199,5 +199,121 @@ describe('effect audit', () => {
       addMonths(dayOf(2026, 1, 1), 1),
       dayOf(2026, 3, 1)
     ]);
+  });
+
+  it('keys each kind to the character', () => {
+    const drop = {
+      from: ['state-bond', 'city-fund'],
+      added: 'housing-bond',
+      reading: 'net' as const,
+      year: 2045,
+      before: 100,
+      after: 94
+    };
+    const flags = auditOf({
+      ...runsOf(runOf([]), []),
+      drops: [drop, { ...drop, from: [] }],
+      keptFalls: [{ feature: 'valueOverCost', atBin: 2, fall: 0.4, standardError: 0.1 }],
+      allOff: [
+        {
+          subject: 'round-2',
+          run: runOf([
+            project({
+              id: 'z',
+              first: mid(2030, 1),
+              construction: mid(2030, 2),
+              completed: mid(2031, 3),
+              homes: 1
+            })
+          ])
+        }
+      ]
+    }).flags;
+    expect(flags.map((f) => f.key)).toEqual([
+      'money:>housing-bond:money-drop:net-2045',
+      'money:state-bond+city-fund>housing-bond:money-drop:net-2045',
+      'round-2:off-differs:2031-03',
+      'start-model:kept-fall:valueOverCost-2'
+    ]);
+    expect(flags.map((f) => f.homes)).toEqual([-6, -6, 1, 0]);
+  });
+
+  it('flags no effect at the window end within the tolerance', () => {
+    const gain = (h: number) =>
+      runOf([project({ id: 'a', homes: h, construction: mid(2028, 1), completed: mid(2029, 1) })]);
+    const loss = runOf([project({ id: 'b', homes: 0, existing: 3, completed: null })]);
+    const flags = (run: AuditRun) =>
+      auditOf(runsOf(runOf([]), [{ subject: 's', run }])).flags.filter(
+        (f) => f.kind === 'no-effect'
+      );
+    expect(flags(gain(3)).map((f) => [f.key, f.homes])).toEqual([['s:no-effect:2061-12', 3]]);
+    expect(flags(loss).map((f) => [f.key, f.homes])).toEqual([['s:no-effect:2061-12', -3]]);
+    expect(flags(gain(7))).toEqual([]);
+  });
+
+  it('flags a horizon more than the tolerance below the comparison', () => {
+    const below = (h: number) =>
+      auditOf(
+        runsOf(runOf([]), [
+          {
+            subject: 's',
+            run: runOf([
+              project({
+                id: 'a',
+                homes: 0,
+                existing: h,
+                completed: null,
+                construction: mid(2029, 1)
+              })
+            ])
+          }
+        ])
+      ).flags.filter((f) => f.kind === 'below-comparison');
+    expect(below(6).map((f) => [f.key, f.homes])).toContainEqual([
+      's:below-comparison:2030-12',
+      -6
+    ]);
+    expect(below(5)).toEqual([]);
+  });
+
+  it('flags off-differs only where an all-off run differs', () => {
+    const same = auditOf({
+      ...runsOf(runOf([]), []),
+      allOff: [{ subject: 'round-1', run: runOf([]) }]
+    }).flags;
+    expect(same).toEqual([]);
+    const waiting = new Array<number>(N).fill(0).map((_, i) => (i >= 5 ? -9 : 0));
+    const flags = auditOf({
+      ...runsOf(runOf([]), []),
+      allOff: [{ subject: 'round-1', run: runOf([], { waiting }) }]
+    }).flags;
+    expect(flags.map((f) => [f.key, f.homes])).toEqual([['round-1:off-differs:2026-06', -9]]);
+  });
+
+  it('gives equal sorted flags for the same runs', () => {
+    const runs = runsOf(runOf([]), [
+      { subject: 'b', run: runOf([project({ id: 'a', homes: 3 })]) },
+      { subject: 'a', run: runOf([project({ id: 'a', homes: 3 })]) }
+    ]);
+    const a = auditOf(runs).flags.map((f) => f.key);
+    expect(auditOf(runs).flags.map((f) => f.key)).toEqual(a);
+    expect(a).toEqual([...a].sort());
+    expect(a[0].startsWith('a:')).toBe(true);
+  });
+
+  it('exits 1 for a flag with no verdict for this dataset', () => {
+    const flag = { key: 'k', subject: 's', kind: 'no-effect' as const, horizon: 'h', homes: 1 };
+    const verdict = {
+      key: 'k',
+      mechanism: 'm',
+      evidence: 'e',
+      tier: 3 as const,
+      ruled: 'r',
+      dataset: 'd'
+    };
+    expect(auditExit([flag], [], 'd')).toBe(1);
+    expect(auditExit([flag], [verdict], 'd')).toBe(0);
+    expect(auditExit([flag], [verdict], 'other')).toBe(1);
+    expect(auditExit([], [], 'd')).toBe(0);
   });
 });

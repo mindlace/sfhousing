@@ -204,9 +204,79 @@ export function auditOf(runs: AuditRuns): { rows: EffectRow[]; flags: Flag[] } {
       });
     }
   }
-  return { rows, flags: [] };
+  return {
+    rows,
+    flags: flagsOf(
+      runs,
+      rows,
+      horizons.map((h) => h.horizon)
+    )
+  };
 }
 
-export function auditExit(_flags: Flag[], _verdicts: readonly Verdict[], _dataset: string): 0 | 1 {
-  throw new Error('not implemented: auditExit');
+/** A flag's key: subject, kind and horizon joined by colons, every space a hyphen. */
+export function flagKey(subject: string, kind: FlagKind, horizon: string): string {
+  return `${subject}:${kind}:${horizon}`.replace(/ /g, '-');
+}
+
+/** A money drop's subject: the presets it had, then the preset added, in the report's order. */
+export function moneySubject(o: Offender): string {
+  return `money:${o.from.join('+')}>${o.added}`;
+}
+
+function flagOf(subject: string, kind: FlagKind, horizon: string, homes: number): Flag {
+  return { key: flagKey(subject, kind, horizon), subject, kind, horizon, homes };
+}
+
+const SERIES = ['net', 'funded', 'affordable', 'waiting'] as const;
+
+/** The first month an all-off run's series differ from the comparison's, and the worst gap. */
+function offDiffers(subject: string, run: AuditRun, cmp: AuditRun, months: Day[]): Flag | null {
+  const n = Math.max(run.series.net.length, cmp.series.net.length);
+  let first = -1;
+  let worst = 0;
+  for (let i = 0; i < n; i++) {
+    for (const k of SERIES) {
+      const d = (run.series[k][i] ?? 0) - (cmp.series[k][i] ?? 0);
+      if (d === 0) continue;
+      if (first < 0) first = i;
+      if (Math.abs(d) > Math.abs(worst)) worst = d;
+    }
+  }
+  return first < 0 ? null : flagOf(subject, 'off-differs', monthName(months[first]), worst);
+}
+
+function flagsOf(runs: AuditRuns, rows: readonly EffectRow[], horizonNames: string[]): Flag[] {
+  const flags: Flag[] = [];
+  const last = horizonNames[horizonNames.length - 1];
+  for (const r of rows) {
+    if (r.horizon === last && Math.abs(r.net) <= TOLERANCE) {
+      flags.push(flagOf(r.subject, 'no-effect', r.horizon, r.net));
+    }
+    if (r.net < -TOLERANCE) flags.push(flagOf(r.subject, 'below-comparison', r.horizon, r.net));
+  }
+  for (const o of runs.drops) {
+    flags.push(flagOf(moneySubject(o), 'money-drop', `${o.reading} ${o.year}`, o.after - o.before));
+  }
+  for (const k of runs.keptFalls) {
+    flags.push(flagOf('start-model', 'kept-fall', `${k.feature} ${k.atBin}`, 0));
+  }
+  const months = seriesMonths(runs.asOf, runs.comparison.series.net.length);
+  for (const a of runs.allOff) {
+    const f = offDiffers(a.subject, a.run, runs.comparison, months);
+    if (f) flags.push(f);
+  }
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return flags.sort(
+    (a, b) => cmp(a.subject, b.subject) || cmp(a.kind, b.kind) || cmp(a.horizon, b.horizon)
+  );
+}
+
+/** A verdict answers a key for a dataset when the key and the dataset are the same, tier 3 or better. */
+export function verdictMatches(v: Verdict, key: string, dataset: string): boolean {
+  return v.key === key && v.dataset === dataset && v.tier <= 3;
+}
+
+export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1 {
+  return flags.every((f) => verdicts.some((v) => verdictMatches(v, f.key, dataset))) ? 0 : 1;
 }
