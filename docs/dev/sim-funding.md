@@ -8,7 +8,7 @@ The page side of the funding levers. Source: `src/lib/sim-page/` (`policy.ts`, `
 
 `restoreSimDoc` returns `{ doc, notices, funding: FundingLoadReport }`; the report is what the page's notices are built from (`funding-ui` owns their text). Days in a policy stay absolute and are never rewritten on load or when the dataset's `asOf` moves: money dated before `asOf` never arrives, a programme with `from` before `asOf` is active from `asOf`, and one whose `to` is before it is never active.
 
-A given measure is a policy made from a preset: it carries the preset's id (`Policy.preset`) and its label. `dateMeasure(policy, cal)` (`funding-presets.ts`) re-dates its money from its first span's start, by building the preset again with that start as the `start` argument of `fundingPresets`. It runs only when the measure is added (`addPolicy` in `src/lib/timeline/add.ts`) and when its first span's start moves (`redateMoved`). It compares what the measure pays with the preset's, leaving out ids, labels and dates, so the player may rename or move a measure and it is still re-dated. An edit to any other field stops it: a measure whose money no longer has the preset's shape is left as it is. An edit to what a given measure pays makes it the player's own measure (`preset` null, label kept); in a game a catalogue measure stays the game's through its id ([game.md](game.md), Limits). A preset with `dates: 'fixed'` is never re-dated. Money arrives only inside its policy's spans: a span's start and end bound every payment of its pool.
+A given measure is a policy made from a preset: it carries the preset's id (`Policy.preset`) and its label. `dateMeasure(policy, cal)` (`funding-presets.ts`) re-dates its money from its first span's start, by building the preset again with that start as the `start` argument of `fundingPresets`. It runs only when the measure is added (`addPolicy` in `src/lib/timeline/add.ts`) and when its first span's start moves (`redateMoved`). It compares what the measure pays with the preset's, leaving out ids, labels and dates, so the player may rename or move a measure and it is still re-dated. An edit to any other field stops it: a measure whose money has lost the preset's shape is left as it is. An edit to what a given measure pays makes it the player's own measure (`preset` null, label kept); in a game a catalogue measure stays the game's through its id ([game.md](game.md), Limits). A preset with `dates: 'fixed'` is never re-dated. Money arrives only inside its policy's spans: a span's start and end bound every payment of its pool.
 
 `pastItems(f, asOf)` returns the added pools with no arrival on or after `asOf`, the programmes whose `to` is before it, and the inflows with no arrival on or after it, for the page to mark "not counted".
 
@@ -89,15 +89,60 @@ The page reads `POOL_KIND_DEFAULTS` for a pool or loan it builds by hand: a valu
 
 ### What each preset does under the fill rule
 
-`fundBundle` (`finance-model`, `finance-engine`) fills three tiers in order: `federal` pools, then `state`, then the City's (`bank`, `dedicatedTax`, `generalRevenue`, `goBond`, `cop`). Within a tier, loans and guarantees count first, then grants; each grant pays its full `share × uncoveredPerHome` when the tier's grants fit in what remains, else the same fraction of its share, so the tier covers exactly what remains. The figures use the expected live baseline: grant shares federal 0.51433, state 0.137419, six City pools summing to 0.348251, together 1 of the $861,525 uncovered, so $300,027 a home is the City's part; the capped pools fully fund about 780 homes a year at the City pools and about 1,267 at the state pool; the slope is about 1.75. These are illustrations (tier 2 arithmetic), not run results.
+`fundBundle` (`finance-model`, `finance-engine`) fills in order: `federal` grants, then `state`,
+each after its own loans; then the `bank` and City loans and the `bank` grants; then the City tier
+(`dedicatedTax`, `generalRevenue`, `goBond`, `cop`), whose grants share-fill the gap left, never
+above `CITY_GAP_CEILING` ($490,000) a home and never paying an absent required grant's part. An
+affordable application is awarded only at full coverage, otherwise it waits, and it expires after
+`WAIT_EXPIRY_MONTHS` (24). The figures use the live baseline (`2026-11-28-31c227cb`): grant shares
+federal 0.51433, state 0.137419, six City pools summing to 0.348251, together 1 of the $861,525
+uncovered, so $300,027 a home is the City's part; the baseline pools fully fund 729 homes a year at
+the federal pool (it binds), 980 at the City pools and 1,267 at the state pool; the slope is
+1.55003. These are illustrations (tier 2 arithmetic), not run results.
 
-- **`housing-bond`, `general-revenue`.** The City tier's grants then sum to 0.696502 against 0.348251 remaining, so every City grant, the added one's included, pays half its share. The City's cost per home stays $300,027, so homes rise by about the added dollars over that cost: about 1,368 over the bond's life, about 122 a year for general revenue (to about 902 a year, below the state's 1,267, so the City still binds). The bond makes the state's 1,267 a year the bound while both pay. They do not change odds: the default affordable bundle is already certain.
-- **`revolving-fund`.** Market projects have no baseline programme, so the bundle is the loan alone. On prototype B its grant-equivalent is about $1,942 a home, coverage about 0.009, an odds shift of about 0.5% more starts on a reached lot; the pool still commits the whole principal at the start. The grant tiers do not touch it.
-- **`public-bank`.** A loan to affordable projects counts first at about $2,384 a home, so the City tier covers $297,643 in place of $300,027 and the City pools stretch to about 786 homes a year: a small gain. The bundle was already certain, so odds do not change; when the bank is short it is left out and the grants alone still cover the cost.
-- **`state-off`.** From its day the state programme leaves every bundle; City grants then fit and pay full shares, so affordable coverage is 0.862581, funded affordable projects are no longer certain, and start at a log-odds shift of about 1.36. Waiting applications are re-made on that day, lapse and are drawn again. The state pool's balance stays unspent.
-- **`state-double`.** Buys no homes on the baseline: the state tier's grant pays its full share and never more, and the City tier must still cover $300,027 from City money, which binds first. Extra state money accumulates. It adds homes only beside money that makes the state the bound (City money past about 1,267 a year, or `federal-support`).
-- **`federal-support`.** Federal grants (0.51433 + 0.348251 = 0.862581) fit and pay in full, the state pays its 0.137419, nothing remains for the City tier, so every City grant is scaled to 0 while the added pool has money: about 500 homes a year on top of the City's 780, until the state's 1,267 binds. A smaller amount scales City grants down by the same fraction.
-- **`federal-credits-off`.** State and City grants pay full shares; affordable coverage falls to 0.48567, funded affordable projects start only by chance (a shift of about 0.77), and waiting applications lapse as for `state-off`.
+- **`housing-bond`, `general-revenue`.** The City tier's grants then sum to 0.696502 against 0.348251
+  remaining, so every City grant, the added one's included, pays half its share. The City's cost per
+  home stays $300,027, so City money stretches by about the added dollars over that cost: about
+  1,368 homes over the bond's life, about 122 a year for general revenue. Homes rise only while the
+  City is the bound; with the federal pool binding at 729 a year, the added City money waits for
+  federal and state money. They do not change odds: the default affordable bundle is already
+  certain.
+- **`revolving-fund`.** Market projects have no baseline programme, so the bundle is the loan alone.
+  On prototype B its grant-equivalent is about $1,942 a home, coverage about 0.009, a small odds shift
+  on a reached lot; the pool still commits the whole principal
+  at the start. The grant tiers do not touch it.
+- **`public-bank`.** A loan to affordable projects counts before the City tier at about $2,384 a
+  home, so the City tier covers $297,643 in place of $300,027 and the City pools stretch a little.
+  The bundle was already certain, so odds do not change; when the bank is short it is left out (it
+  is an added pool) and the grants alone still cover the cost.
+- **`state-off`.** From its day the state programme leaves every bundle, and the City tier does not
+  pay its part, so affordable coverage is 0.862581: no affordable application is awarded while the
+  state is off. Waiting applications are re-made on that day and lapse, and new ones wait until they
+  expire. The state pool's balance stays unspent.
+- **`state-double`.** Buys no homes on the baseline: the state tier's grant pays its full share and
+  never more, and the federal pool binds first. Extra state money accumulates.
+- **`federal-support`.** Federal grants (0.51433 + 0.348251 = 0.862581) fit and pay in full, the
+  state pays its 0.137419, nothing remains for the City tier, so every City grant pays 0 while the
+  added pool has money. It raises the federal bound; a smaller amount scales City grants down by the
+  same fraction.
+- **`federal-credits-off`.** Affordable coverage falls to 0.48567, below full coverage, so no
+  affordable application is awarded while the credits are off, and waiting applications lapse as
+  for `state-off`.
+
+Each preset's earliest start (`EARLIEST`, `funding-sources.ts`; `earliestStartDay`) is the first
+event at least six months after `asOf`, plus a lag in calendar months, day of month kept: a City or
+state budget from 1 July (`city-budget`, `state-budget`), the federal fiscal year from 1 October
+(`federal-year`), or the first election day of `ELECTION_DAYS`. `housing-bond` is the first
+election plus 11 months (the median lag from election to first bond sale of the 2015, 2019 and 2024
+housing bonds, tier 2); `general-revenue` and `revolving-fund` the City budget, lag 0;
+`state-double` the state budget, lag 0; `public-bank` the City budget plus 2 months (the Municipal
+Finance Corporation plan's organizational phase, tier 3); `federal-support` the federal year, lag 0. Every other preset starts at once (`STARTS_AT_ONCE`, tier 4). On the live `asOf` (2026-11-27)
+that is Feb 2029 for the bond, Jul 2027 for the budget presets, Sep 2027 for the bank and Oct 2027
+for federal support. `presetStartMonth` turns it into the model month a game's money policy starts
+in ([game.md](game.md)), held to 1 to the window's last month (the last month when no listed
+election day is far enough out). The add menu shows it under each dated preset's button as
+"Earliest: Jul 2027" (`earliestLine`, `AddMenu.svelte`, also the button's accessible description);
+a preset that starts at once has no line.
 
 ### Measures in force
 
@@ -188,7 +233,7 @@ Every edit is a pure `(p: SimPolicy) => SimPolicy` in `funding-edit.ts` returnin
 ### Details, card and summary
 
 - **Details** (`MoneyResults.svelte`, rendered twice by `SimDetails` (`src/lib/timeline/SimDetails.svelte`) with `part="money"` and `part="tiers"` so the face keeps its order; neither shows at today, when nothing is spent or finished yet). "Public money" (`data-testid="fzp-money"`, only with `score.money`) comes after the stopped line: `fzp-money-city` "City money: {perAddedHome(money, i, 'city')} per added home · {spent} spent so far" (or "no homes added yet"), then `fzp-money-all` for all public money. The page never divides: per-home figures are `finance-score`'s `perAddedHome`. "Money details" opens the "By source" table (`fzp-money-sources`; zero columns dropped; "No ceiling" under Received for an older dataset's federal pool, `isNoCeiling` in `money-view.ts`), the lost-grants line (`lossOnExit` from the shown levers' `terms`), funded and added homes, displacement, repayment owed and the legal limits ("Over:" / "Within:"). "Who the homes are for" (`fzp-tiers`, only with `score.tiers`) comes right after it: "Affordable homes so far: {n}" and "Homes by income level" (`fzp-tiers-table`). Every value is read at the scrubbed month; while a revision is pending both blocks carry `aria-busy` (`pending`), and a failed revision keeps the old numbers under the existing stale line.
-- **The card's "Funded by" line** (`data-testid="card-funded-by"`): `fundingName(policy.funding, baselineFunding)` (`funding-view.ts`) names the pools of the programmes that pay a simulated project ("the City", "the state", "federal tax credits", or an added pool's name; "A, B and C", "and {n} more"), then " · fully funded" or " · partly funded"; an affordable start adds "100% affordable homes." An id that no longer resolves is left out ("Funded by: public money" when none do). Pipeline and unfunded projects show no line. `SimPage` passes `TimelineMode` its schema 4 form, `fundingName4` (`src/lib/timeline/owner.ts`), as `fundingName`, in the simulation and on `/s/<id>` (through `SimRoute`).
+- **The card's "Funded by" line** (`data-testid="card-funded-by"`): `fundingName(policy.funding, baselineFunding)` (`funding-view.ts`) names the pools of the programmes that pay a simulated project ("the City", "the state", "federal tax credits", or an added pool's name; "A, B and C", "and {n} more"), then " · fully funded" or " · partly funded"; an affordable start adds "100% affordable homes." An id that does not resolve is left out ("Funded by: public money" when none do). Pipeline and unfunded projects show no line. `SimPage` passes `TimelineMode` its schema 4 form, `fundingName4` (`src/lib/timeline/owner.ts`), as `fundingName`, in the simulation and on `/s/<id>` (through `SimRoute`).
 - **The read-only summary** (`PolicySummary`, "Public money" section): the coverage line, then `summaryRows`. A policy that changes only its money (`moneyOnly`: no rules, no painted areas, default protections, current timing, funding unlike the default) shows this section alone: a given measure reads as its money. The rows, in order:
   - "Today's funding: as today" when the funding equals the default, else one row per dated change (none when the measure only adds pools or programmes);
   - added programmes on baseline pools, then each added pool with its money sentence and its programmes indented;
