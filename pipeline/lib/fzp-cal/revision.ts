@@ -384,7 +384,10 @@ const fixed3 = (x: number | null) => (x === null ? '—' : x.toFixed(3));
  * projects that changed size and the median change of those that did.
  */
 export function revisionReportExtra(out: CalOutput): string[] {
-  const diag = revisionDiagnostics(out.calibration.revision);
+  // no model to report on (an output without a calibration): no line
+  const model = out.calibration?.revision;
+  if (model === undefined) return [];
+  const diag = revisionDiagnostics(model);
   if (diag === undefined) {
     return ['Resize figures by re-filing and by band are not available for this model.'];
   }

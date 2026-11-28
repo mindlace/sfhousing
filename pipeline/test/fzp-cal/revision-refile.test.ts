@@ -627,6 +627,11 @@ describe('revisionDiagnostics and revisionReportExtra', () => {
     ]);
   });
 
+  it('an output with no model to report on gives no line', () => {
+    expect(revisionReportExtra({} as CalOutput)).toEqual([]);
+    expect(revisionReportExtra({ calibration: {} } as CalOutput)).toEqual([]);
+  });
+
   it('a tied history does not change the untied figures', () => {
     const withTied = revisionDiagnostics(revisionModel(norm, ASOF, FIXTURE_CAL).revision)!;
     const without = revisionDiagnostics(revisionModel(norm.slice(1), ASOF, FIXTURE_CAL).revision)!;
