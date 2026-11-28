@@ -28,6 +28,7 @@ import {
   PANEL_FEATURES,
   aggregatePanel,
   withChoiceFeatures,
+  yearPricesContext,
   type FitCell,
   type InitiationEvents,
   type PanelResult,
@@ -169,6 +170,8 @@ export interface InitiationReport {
   logLik: number | null;
   /** every pooling, in the order made; empty in fixture mode */
   poolings: Pooling[];
+  /** the fit at each price lag (`fitStartResponse`); the fixture's lag 0 only */
+  lags: LagFit[];
   /** with each cell's own basis: per year and basis (cells with exposure), and per basis */
   backcast: {
     byYear: BackcastRow[];
@@ -668,6 +671,7 @@ export function fitInitiation(
     iterations: fit ? fit.iterations : null,
     logLik: fit ? fit.logLik : null,
     poolings,
+    lags: [],
     backcast: { byYear: backcastRows, byBasis },
     holdOut,
     impliedPerYear,
@@ -780,21 +784,145 @@ export interface StartResponseFit {
   ctx: ChoiceCtx;
 }
 
-/**
- * Everything from the panel's choice features to the shipped start model; the calibration step
- * calls it once. Today's single fit at the shipped prices: every roll year at step 0, a lag of 0,
- * no kept fall (`pricesOfYear` and `shipYear` are read by nothing yet).
- */
-export async function fitStartResponse(x: StartResponseInput): Promise<StartResponseFit> {
-  const ctx = choiceCtxOf(x.panelOptions, x.choice, x.heightTime);
-  const filled = withChoiceFeatures(x.panel, ctx, () => 0);
-  const panel = await aggregatePanel(filled, x.events, INITIAL_EDGES);
-  const { model, report } = fitInitiation(panel, x.cal, x.fzp(ctx), x.context);
-  return { model, report, panel, filled, ctx };
+/** The price lags the start model is fitted at, in months (start-response §sec-design-fit). */
+export const VALUE_LAGS = [0, 12, 24] as const;
+export type ValueLag = (typeof VALUE_LAGS)[number];
+/** Log-likelihoods within this of the best are a tie, which the shorter lag takes (tier 4). */
+export const LAG_TIE = 0.5;
+
+/** One lag's fit, as the report lists it. */
+export interface LagFit {
+  lag: ValueLag;
+  /** the fit's unpenalised log-likelihood of the panel's cells; null when its fit failed */
+  logLik: number | null;
+  /** why the fit could not be made */
+  error?: string;
+  /** that fit's valueOverCost bins with exposure, events, coefficient and standard error */
+  valueOverCost: InitiationBinReport[];
+  shipped: boolean;
 }
 
-export function initiationReportExtra(_out: CalOutput): string[] {
-  return [];
+/** The lag with the highest log-likelihood; the shorter on a tie within LAG_TIE. */
+export function chooseLag(fits: { lag: ValueLag; logLik: number }[]): ValueLag {
+  const best = Math.max(...fits.map((f) => f.logLik));
+  return fits.filter((f) => f.logLik >= best - LAG_TIE).sort((a, b) => a.lag - b.lag)[0].lag;
+}
+
+const valueOverCostBins = (report: InitiationReport): InitiationBinReport[] =>
+  report.terms.find((t) => t.feature === 'valueOverCost')?.bins ?? [];
+
+/**
+ * Everything from the panel's choice features to the shipped start model; the calibration step
+ * calls it once. One choice context holds each year's prices, from the panel's first year less 2
+ * to its last; for each lag in VALUE_LAGS (the fixture: 0 only) a roll year's features are at the
+ * prices `lag` months before, then the panel is aggregated and fitted (merged, pooled). The fit
+ * with the highest log-likelihood ships (`chooseLag`). A fit at 12 or 24 months that cannot be
+ * made is left out with its reason; one at 0 months fails the build. The FZP application is the
+ * run time's at the dataset date: `x.fzp` gets the shipped prices' context, which no lag moves.
+ */
+export async function fitStartResponse(x: StartResponseInput): Promise<StartResponseFit> {
+  const shippedCtx = choiceCtxOf(x.panelOptions, x.choice, x.heightTime);
+  const fzp = x.fzp(shippedCtx);
+  const years: number[] = [];
+  if (x.panel.years.length > 0) {
+    const first = Math.min(...x.panel.years);
+    const last = Math.max(...x.panel.years);
+    for (let y = first - 2; y <= last; y++) years.push(y);
+  }
+  const { ctx, stepOfYear } = yearPricesContext(
+    x.panelOptions,
+    x.choice,
+    x.heightTime,
+    x.pricesOfYear,
+    x.shipYear,
+    years
+  );
+  const lags: readonly ValueLag[] = x.cal.fixtureInitiation ? [0] : VALUE_LAGS;
+  type Made = Omit<StartResponseFit, 'ctx'>;
+  const made = new Map<ValueLag, Made>();
+  const errors = new Map<ValueLag, string>();
+  for (const lag of lags) {
+    try {
+      const filled = withChoiceFeatures(x.panel, ctx, (y) => stepOfYear(y - lag / 12));
+      const panel = await aggregatePanel(filled, x.events, INITIAL_EDGES);
+      const { model, report } = fitInitiation(panel, x.cal, fzp, x.context);
+      made.set(lag, { model, report, panel, filled });
+    } catch (e) {
+      if (lag === 0 || !(e instanceof CalibrationError)) throw e;
+      errors.set(lag, e.message);
+    }
+  }
+
+  const shippedLag = x.cal.fixtureInitiation
+    ? 0
+    : chooseLag([...made].map(([lag, m]) => ({ lag, logLik: m.report.logLik! })));
+  const shipped = made.get(shippedLag)!;
+  const lagFits: LagFit[] = lags.map((lag) => {
+    const m = made.get(lag);
+    return m
+      ? {
+          lag,
+          logLik: m.report.logLik,
+          valueOverCost: valueOverCostBins(m.report),
+          shipped: lag === shippedLag
+        }
+      : { lag, logLik: null, error: errors.get(lag), valueOverCost: [], shipped: false };
+  });
+  const report: InitiationReport = { ...shipped.report, lags: lagFits };
+  let model = shipped.model;
+  if (!x.cal.fixtureInitiation) {
+    const named = lagFits
+      .map((l) => `${l.lag} months ${l.logLik === null ? 'not fitted' : String(sig6(l.logLik))}`)
+      .join(', ');
+    model = {
+      ...model,
+      valueLagMonths: shippedLag,
+      provenance: {
+        ...model.provenance,
+        method:
+          model.provenance.method +
+          `; valueOverCost is at the prices ${shippedLag} months before each roll year: of the fits at price lags of ${named} (log-likelihood of the panel's cells), the highest ships, the shorter lag on a tie within LAG_TIE = ${LAG_TIE} (tier 4)`
+      }
+    };
+  }
+  return { model, report, panel: shipped.panel, filled: shipped.filled, ctx };
+}
+
+const finiteOr = (v: number | null): string =>
+  v === null || !Number.isFinite(v) ? 'not finite' : String(v);
+
+/**
+ * The start model's lines for the report's initiation section: each lag's log-likelihood (or why
+ * it was not fitted), its valueOverCost bins, which fit shipped, every pooling and every kept fall
+ * of the shipped fit. Nothing for the fixture, whose start model is fixed.
+ */
+export function initiationReportExtra(out: CalOutput): string[] {
+  const fit = (out as CalOutput & { startResponse?: StartResponseFit }).startResponse;
+  if (!fit || fit.report.mode === 'fixture') return [];
+  const lines: string[] = [];
+  for (const l of fit.report.lags) {
+    lines.push(
+      l.logLik === null
+        ? `Price lag ${l.lag} months: not fitted (${l.error ?? 'no fit'})`
+        : `Price lag ${l.lag} months: log-likelihood ${l.logLik}${l.shipped ? ', shipped' : ''}`
+    );
+    for (const b of l.valueOverCost) {
+      lines.push(
+        `- valueOverCost from ${b.lo}: exposure ${b.exposure}, events ${b.events}, coefficient ${finiteOr(b.coef)}, standard error ${finiteOr(b.standardError)}`
+      );
+    }
+  }
+  for (const p of fit.report.poolings) {
+    lines.push(
+      `Pooled ${p.feature} bins from ${p.lo} and ${p.hi}: fall ${p.fall}, standard error ${finiteOr(p.standardError)}`
+    );
+  }
+  for (const k of fit.model.keptFalls) {
+    lines.push(
+      `Kept fall ${k.feature} at bin ${k.atBin}: fall ${k.fall}, standard error ${k.standardError}`
+    );
+  }
+  return lines;
 }
 
 /** What the calibration check names about a start model: any retired choiceMargin term. */

@@ -1,8 +1,8 @@
 // A synthetic panel for the start model's response to prices (start-response plan, Task 3): lots
 // with their own options, one panel row per lot and roll year, per-year cost multiples from a
-// seeded generator, and a seeded sparse set of starts. The hazard's response to value over cost
-// is not drawn here: a test that needs one draws its own timeline from the returned pieces
-// (the panel through `withChoiceFeatures` and `yearPricesContext` at the lagged prices).
+// seeded generator, and a seeded sparse set of starts. `synthStartPanel`'s starts do not respond
+// to prices; `synthRespondingStartPanel` redraws them at a hazard that rises with each lot's
+// value over cost at the prices `lagYears` before.
 import { mulberry32 } from '../../../src/lib/generator/seed';
 import type { OptionTable } from '../../../src/lib/data/option-table';
 import {
@@ -24,7 +24,9 @@ import {
   PANEL_MONTHS,
   type InitiationEvents,
   type PanelSource,
-  type PanelYearRow
+  type PanelYearRow,
+  withChoiceFeatures,
+  yearPricesContext
 } from '../../lib/fzp-cal/panel';
 import type { FeatureId } from '../../../src/lib/timelapse/types';
 
@@ -41,20 +43,26 @@ function lotOptions(k: number): Option[] {
 
 const FIRST_PANEL_YEAR = 2007;
 const MONTHLY_START_CHANCE = 0.004;
+/** The first panel month whose events are by Planning record; before it, by permit filing. */
+const RECORD_MONTH = (2015 - FIRST_PANEL_YEAR) * 12;
 
-export function synthStartPanel(o: {
+export interface SynthStartOptions {
   lots: number;
   years: [number, number];
   lagYears: 0 | 1 | 2;
   seed: number;
-}): {
+}
+
+export interface SynthStartPanel {
   panel: PanelSource;
   panelOptions: OptionTable;
   choice: ChoiceModel;
   heightTime: HeightTimeModel;
   events: InitiationEvents;
   pricesOfYear(year: number): PriceStep;
-} {
+}
+
+export function synthStartPanel(o: SynthStartOptions): SynthStartPanel {
   const rng = mulberry32(o.seed);
   const [first, last] = o.years;
   const firstPriced = first - o.lagYears;
@@ -141,4 +149,64 @@ export function synthStartPanel(o: {
     events,
     pricesOfYear
   };
+}
+
+/** The responding panel's monthly start chance at break-even value over cost, and its slope. */
+const BREAK_EVEN_CHANCE = 0.003;
+const VALUE_SLOPE = 2.5;
+const MAX_MONTHLY_CHANCE = 0.05;
+
+/**
+ * `synthStartPanel`'s lots and prices with its starts redrawn: each lot-month's start is drawn
+ * with a generator seeded by `seed` at a monthly chance of
+ * BREAK_EVEN_CHANCE · e^(VALUE_SLOPE · (valueOverCost − 1)), at most MAX_MONTHLY_CHANCE, the lot's
+ * valueOverCost at the prices `lagYears` before the month's year. Events before 2015 are by
+ * permit filing, from 2015 by Planning record; a lot's months after its start are covered.
+ */
+export async function synthRespondingStartPanel(o: SynthStartOptions): Promise<SynthStartPanel> {
+  const s = synthStartPanel(o);
+  const [first, last] = o.years;
+  const span: number[] = [];
+  for (let y = first - o.lagYears; y <= last; y++) span.push(y);
+  const { ctx, stepOfYear } = yearPricesContext(
+    s.panelOptions,
+    s.choice,
+    s.heightTime,
+    s.pricesOfYear,
+    last,
+    span
+  );
+  const filled = withChoiceFeatures(s.panel, ctx, (y) => stepOfYear(y - o.lagYears));
+  const valueByYear = new Map<number, Map<string, number>>();
+  for (let y = first; y <= last; y++) {
+    const rows = await filled.read(y);
+    valueByYear.set(y, new Map(rows.map((r) => [r.mapblklot, r.features.valueOverCost])));
+  }
+
+  const rng = mulberry32(o.seed + 1);
+  const timeline: InitiationEvents['timeline'] = new Map();
+  const placed: InitiationEvents['placed'] = new Map();
+  for (const id of s.events.timeline.keys()) {
+    const t = new Int8Array(PANEL_MONTHS);
+    let started = false;
+    for (let m = (first - FIRST_PANEL_YEAR) * 12; m < (last + 1 - FIRST_PANEL_YEAR) * 12; m++) {
+      if (m < 0 || m >= PANEL_MONTHS) continue;
+      if (started) {
+        t[m] = -1;
+        continue;
+      }
+      const value = valueByYear.get(FIRST_PANEL_YEAR + Math.floor(m / 12))!.get(id)!;
+      const chance = Math.min(
+        MAX_MONTHLY_CHANCE,
+        BREAK_EVEN_CHANCE * Math.exp(VALUE_SLOPE * (value - 1))
+      );
+      if (rng() < chance) {
+        t[m] = m < RECORD_MONTH ? 2 : 1;
+        started = true;
+        placed.set(`${id}|${m}`, { cohort: 'private', homes: 20, stories: 5, type: 'V' });
+      }
+    }
+    timeline.set(id, t);
+  }
+  return { ...s, events: { ...s.events, timeline, placed } };
 }
