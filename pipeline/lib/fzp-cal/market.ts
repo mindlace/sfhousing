@@ -6,7 +6,11 @@
  * `marketModel` adds the Controller cross-check, the public-money slope and the build's counts.
  */
 import { log } from '../../../src/lib/timelapse/math';
-import type { MarketModel, Provenance } from '../../../src/lib/timelapse/types';
+import {
+  PERSISTENCE_HELD,
+  type MarketModel,
+  type Provenance
+} from '../../../src/lib/timelapse/types';
 import {
   PROTOTYPES,
   costPerHome,
@@ -531,6 +535,12 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     `costCoefficient = −β_c × C̄_H = ${-bc} × ${sig6(means.costRecent)} = ${costCoefficient}: a grant paying share s of construction cost is read as a proportional cut of s in the cost index, s × C̄_H index points. ` +
     `priceCoefficient = β_p × P̄_H × typicalCostOverValue = ${bp} × ${sig6(means.priceRecent)} × ${sig6(typicalCostOverValue)} = ${priceCoefficient}: a grant of g a home is read as a price rise of g on a building worth costPerHome − shortfallPerHome a home (residual land value = value − cost), with typicalCostOverValue = Σ w_p × costPerHome ÷ (costPerHome − shortfallPerHome) over the slope's weights. ` +
     `The index means are chart-read, approximate.`;
+  const persistence: MarketModel['persistence'] = {
+    yearly: 1,
+    standardError: 0,
+    years: 0,
+    provenance: PERSISTENCE_HELD
+  };
   const slope: MarketModel['slope'] = {
     perCostShare,
     provenance: fixture
@@ -554,6 +564,7 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     crossChecks: {
       costCoefficient,
       priceCoefficient,
+      fromResidual: perCostShare,
       provenance: fixture
         ? {
             tier: 4,
@@ -595,7 +606,7 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
   };
 
   return {
-    market: { today, crossCheck, slope },
+    market: { today, crossCheck, persistence, slope },
     report: {
       ...rest,
       warnings,
