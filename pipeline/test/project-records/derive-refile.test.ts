@@ -1,6 +1,6 @@
 // Re-file links through deriveProjects (refile-links spec, Tying and Counts): a reviewed `refile`
-// pair is one history under the later's id from the first filing; a `not-a-project` later record
-// writes nothing; an unreviewed or `unrelated` pair changes nothing and is counted and listed.
+// pair is one history under the later's id from the first filing; an unreviewed or `unrelated` pair
+// changes nothing and is counted and listed. No label removes a record (owner's ruling 18).
 import { describe, expect, it } from 'vitest';
 import { STAGE_ORDER } from '../../../src/lib/timelapse/types';
 import {
@@ -10,6 +10,8 @@ import {
 } from '../../enrichment/refiles-schema';
 import { deriveProjects, serializeProjects, type DeriveResult } from '../../project-records/derive';
 import { checkV23 } from '../../project-records/invariants';
+import { revisionPairs } from '../../lib/fzp-cal/revision';
+import { normalise } from '../../lib/fzp-cal/spells';
 import { isoOf, parseAll } from '../../project-records/parse';
 import { lowConfidenceLine, parseUnreviewedLine, refileHash } from '../../project-records/refile';
 import type { Prj, ProjectSourceId, RawRow } from '../../project-records/types';
@@ -182,18 +184,16 @@ describe('re-file links in deriveProjects', () => {
     expect(r.counts['refiles.unreviewed']).toBe(0);
   });
 
-  it('a not-a-project record gives no history and no in-flight project', () => {
+  it('a not-a-project review fails the schema: no label removes a record', () => {
     const raw = rawOf();
-    const r = run(raw, [review(raw, EARLIER, LATER, 'not-a-project')]);
-    const alone = run(rawOf({ later: false }));
-    expect(historyOf(r, L)).toBeUndefined();
-    expect(projectOf(r, L)).toBeUndefined();
-    expect(historyOf(r, E)).toEqual(historyOf(alone, E));
-    expect(projectOf(r, E)).toEqual(projectOf(alone, E));
-    expect(projectOf(r, E)).toBeDefined();
-    expect(r.counts['refiles.notProjects']).toBe(1);
-    expect(r.counts['projects.status.notAProject']).toBe(1);
-    expect(r.counts['refiles.tied']).toBe(0);
+    const bad = { ...review(raw, EARLIER, LATER, 'refile'), label: 'not-a-project' as RefileLabel };
+    expect(() => run(raw, [bad])).toThrow(RefilesFormatError);
+    expect(() => run(raw, [bad])).toThrow('review 0');
+    // Nor does the build count anything for the label.
+    const r = run(raw);
+    expect(r.counts['refiles.notProjects']).toBeUndefined();
+    expect(r.counts['projects.status.notAProject']).toBeUndefined();
+    expect(r.counts['quality.pr.projects.not-a-project.of']).toBeUndefined();
   });
 
   it('an unreviewed candidate changes nothing and is counted and listed', () => {
@@ -348,11 +348,6 @@ describe('re-file links in deriveProjects', () => {
     const tied = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
     expect(tied.counts['quality.pr.history.refiled.fired']).toBe(1);
     expect(tied.counts['quality.pr.history.refiled.of']).toBe(tied.counts['histories.total']);
-    const dropped = run(raw, [review(raw, EARLIER, LATER, 'not-a-project')]);
-    expect(dropped.counts['quality.pr.projects.not-a-project.fired']).toBe(1);
-    expect(dropped.counts['quality.pr.projects.not-a-project.of']).toBe(
-      dropped.counts['refiles.candidates']
-    );
   });
 });
 
@@ -1107,7 +1102,8 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     );
     expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
     expect(projectOf(r, E)!.sizes?.map((x) => x.change)).toEqual(['resized']);
-    expect(r.counts[`${SITE}.of`]).toBe(run(siteRaw(null)).counts[`${SITE}.of`]);
+    // The denominator counts it as a project with a new-construction permit of its own.
+    expect(r.counts[`${SITE}.of`]).toBe(run(siteRaw(null)).counts[`${SITE}.of`] + 1);
     // A name that merely contains ASSIGNED is a street name.
     const named = run(siteRaw(['720', 'ASSIGNED', 'AV'], '700 ASSIGNED AVE', { permitLot: '009' }));
     expect(historyOf(named, E)!.quality).toContain('pr.units.site-part');
@@ -1142,9 +1138,11 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     const lotless = run(siteRaw(['720', 'TEST', 'AVE'], undefined, { permitLot: '' }));
     expect(historyOf(lotless, E)!.quality ?? []).not.toContain('pr.units.site-part');
     expect(projectOf(lotless, E)!.sizes?.map((x) => x.change)).toEqual(['resized']);
-    // It leaves the denominator: one fewer than the same permit on another lot.
+    // The first site test leaves it out, but the denominator counts it as a project with a
+    // new-construction permit of its own, as the same permit on another lot is.
     const onOtherLot = run(siteRaw(['720', 'TEST', 'AVE'], undefined, { permitLot: '009' }));
-    expect(lotless.counts[`${SITE}.of`]).toBe(onOtherLot.counts[`${SITE}.of`] - 1);
+    expect(lotless.counts[`${SITE}.of`]).toBe(onOtherLot.counts[`${SITE}.of`]);
+    expect(lotless.counts[`${SITE}.of`]).toBe(run(siteRaw(null)).counts[`${SITE}.of`] + 1);
   });
 
   it('a project with no permit is unchanged', () => {
@@ -1152,5 +1150,261 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     expect(projectOf(r, E)!.history.permitFiled).toBeUndefined();
     expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
     expect(r.counts[`${SITE}.fired`]).toBe(0);
+  });
+});
+
+describe("pr.units.site-part: another project's new-construction permit on the project's parcel", () => {
+  const SITE = 'quality.pr.units.site-part';
+  /**
+   * A campus (owner's ruling 18, as at 3700 California): the earlier project filed at `filed`
+   * homes (273) at 700 TEST AVE on lot 008 with a `permit`-home permit (214) at that address on
+   * that lot; the later project, filed at 20, holds an `other`-home (36) new-construction permit
+   * on lot 008 filed on `otherFiled`.
+   */
+  const campusRaw = (
+    otherFiled: string,
+    o: { filed?: number; permit?: number; other?: number } = {}
+  ) =>
+    rawOf({
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = String(o.filed ?? 273);
+        rowOf(x, EARLIER).project_address = '700 TEST AVE';
+        withPermit(x, EARLIER, '202403010019', '2024-03-01', o.permit ?? 214);
+        const own = x['datasf-permits-newcon'].at(-1)!;
+        [own.street_number, own.street_name, own.street_suffix] = ['700', 'TEST', 'AVE'];
+        withPermit(x, LATER, '202501020001', otherFiled, o.other ?? 36);
+        const other = x['datasf-permits-newcon'].at(-1)!;
+        [other.street_number, other.street_name, other.street_suffix] = ['102', 'TEST', 'AVE'];
+      }
+    });
+  /** The resize fit's pairs for one history of a run. */
+  const pairsOf = (r: DeriveResult, id: string) =>
+    revisionPairs(normalise(r.histories, ASOF).norm, ASOF).pairs.filter((p) => p.id === id);
+
+  it('filed after the first recorded day: no resized entry, the rule, no first pair', () => {
+    const r = run(campusRaw('2025-01-02'));
+    const p = projectOf(r, E)!;
+    // Precondition: in flight with its own permit at its own address on its own lot, whose
+    // count differs from the Planning count, so the first site test alone keeps the entry.
+    expect(p.history.permitFiled).toBe(day('2024-03-01'));
+    expect(historyOf(r, E)!.unitsAt.permitFiled).toBe(214);
+    expect(historyOf(r, E)!.unitsAt.filed).toBe(273);
+    expect('sizes' in p).toBe(false);
+    expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
+    expect(pairsOf(r, E)).toEqual([]);
+    expect(r.counts[`${SITE}.fired`]).toBeGreaterThanOrEqual(1);
+  });
+
+  it('filed before the first recorded day: the resized entry is kept', () => {
+    const r = run(campusRaw('2018-06-01'));
+    expect(projectOf(r, E)!.sizes).toEqual([
+      {
+        units: 273,
+        stories: null,
+        until: day('2024-03-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: EARLIER }
+      }
+    ]);
+    expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(pairsOf(r, E)).toHaveLength(1);
+  });
+
+  it('a permit held by a project tied by refile is not another project', () => {
+    // The later, filed at 20, permitted at 15: fewer homes, so only the tie keeps its entry.
+    const raw = campusRaw('2025-01-02', { other: 15 });
+    const untied = run(raw);
+    // Precondition: untied, the earlier's permit on lot 008, filed after the later's first
+    // recorded day, takes the later's resized entry away.
+    expect(historyOf(untied, L)!.quality).toContain('pr.units.site-part');
+    expect('sizes' in projectOf(untied, L)!).toBe(false);
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(r.counts['refiles.tied']).toBe(1);
+    expect(historyOf(r, L)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(projectOf(r, L)!.sizes?.map((x) => x.change)).toEqual(['refiled', 'resized']);
+  });
+
+  it('the tally counts the histories of projects with a new-construction permit of their own', () => {
+    const none = run(rawOf());
+    const campus = run(campusRaw('2025-01-02'));
+    // Both projects hold a permit of their own in the campus, neither in the bare pair; only the
+    // earlier (273 to 214) has fewer homes at permit filing, the later grew (20 to 36).
+    expect(campus.counts[`${SITE}.of`]).toBe(none.counts[`${SITE}.of`] + 2);
+    expect(campus.counts[`${SITE}.fired`]).toBe(none.counts[`${SITE}.fired`] + 1);
+  });
+});
+
+describe("The second site test's direction (ruling refile-links-15)", () => {
+  const SITE = 'quality.pr.units.site-part';
+  /** The earlier project filed at `filed` with a `permit`-home permit at its own address on lot
+   * 008; the later holds a 36-home new-construction permit on lot 008 filed after both. */
+  const beside = (filed: number, permit: number) =>
+    rawOf({
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = String(filed);
+        rowOf(x, EARLIER).project_address = '700 TEST AVE';
+        withPermit(x, EARLIER, '202403010019', '2024-03-01', permit);
+        const own = x['datasf-permits-newcon'].at(-1)!;
+        [own.street_number, own.street_name, own.street_suffix] = ['700', 'TEST', 'AVE'];
+        withPermit(x, LATER, '202501020001', '2025-01-02', 36);
+        const other = x['datasf-permits-newcon'].at(-1)!;
+        [other.street_number, other.street_name, other.street_suffix] = ['102', 'TEST', 'AVE'];
+      }
+    });
+  const pairsOf = (r: DeriveResult, id: string) =>
+    revisionPairs(normalise(r.histories, ASOF).norm, ASOF).pairs.filter((p) => p.id === id);
+
+  it('filed at 222 with a permit at 303 beside a later permit keeps its resized entry', () => {
+    const r = run(beside(222, 303));
+    expect(historyOf(r, E)!.unitsAt.permitFiled).toBe(303);
+    expect(projectOf(r, E)!.sizes).toEqual([
+      {
+        units: 222,
+        stories: null,
+        until: day('2024-03-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: EARLIER }
+      }
+    ]);
+    expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(pairsOf(r, E)).toHaveLength(1);
+  });
+
+  it('filed at 273 with a permit at 215 beside such a permit has no entry and the rule', () => {
+    const r = run(beside(273, 215));
+    expect(historyOf(r, E)!.unitsAt.permitFiled).toBe(215);
+    expect('sizes' in projectOf(r, E)!).toBe(false);
+    expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
+    expect(pairsOf(r, E)).toEqual([]);
+  });
+
+  it('a project whose only permit has no block-lot is in the denominator', () => {
+    const lotless = run(
+      rawOf({
+        later: false,
+        edit: (x) => {
+          rowOf(x, EARLIER).number_of_units_prop = '222';
+          withPermit(x, EARLIER, '202403010019', '2024-03-01', 303);
+          x['datasf-permits-newcon'].at(-1)!.lot = '';
+        }
+      })
+    );
+    const bare = run(rawOf({ later: false }));
+    // Precondition: the permit has no block-lot, so the first site test gives no comparison.
+    expect(historyOf(lotless, E)!.unitsAt.permitFiled).toBe(303);
+    expect(lotless.counts[`${SITE}.of`]).toBe(bare.counts[`${SITE}.of`] + 1);
+  });
+});
+
+describe('Additions (ruling refile-links-16)', () => {
+  const FOURTH = '2024-000104PRJ';
+  const F = `PRJ:${FOURTH}`;
+  /** The earlier at `earlier` homes and the later at `later`, each in flight by its pipeline row. */
+  const pairRaw = (earlier: number, later: number, edit?: (x: Raw) => void) =>
+    rawOf({
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = String(earlier);
+        rowOf(x, LATER).number_of_units_prop = String(later);
+        for (const p of x['datasf-dev-pipeline']) {
+          if (p.case_no === EARLIER) p.new_pipeline_units = String(earlier);
+          if (p.case_no === LATER) p.new_pipeline_units = String(later);
+        }
+        edit?.(x);
+      }
+    });
+  const addition = (raw: Raw, later = LATER) => review(raw, EARLIER, later, 'addition');
+  const pairsOf = (r: DeriveResult, id: string) =>
+    revisionPairs(normalise(r.histories, ASOF).norm, ASOF).pairs.filter((p) => p.id === id);
+
+  it('a later of 8 homes added to an in-flight earlier of 7 is in flight with 7 existing homes', () => {
+    const raw = pairRaw(7, 8);
+    const plain = run(raw);
+    // Precondition: both in flight, the later with no existing homes of its own.
+    expect(projectOf(plain, E)!.units).toBe(7);
+    expect(projectOf(plain, L)!.existingUnits).toBe(0);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['refiles.additions']).toBe(1);
+    expect(projectOf(r, L)!.units).toBe(8);
+    expect(projectOf(r, L)!.existingUnits).toBe(7);
+    expect(projectOf(r, L)!.quality).toContain('pr.units.addition');
+    expect(projectOf(r, E)).toEqual(projectOf(plain, E));
+  });
+
+  it('with the earlier out of flight, the later is unchanged at 8 homes', () => {
+    const raw = pairRaw(7, 8, (x) => {
+      rowOf(x, EARLIER).record_status = 'Withdrawn';
+      rowOf(x, EARLIER).close_date = ts('2020-06-01');
+    });
+    const plain = run(raw);
+    // Precondition: the earlier has left flight, and the pair is still a candidate.
+    expect(projectOf(plain, E)).toBeUndefined();
+    expect(plain.counts['refiles.candidates']).toBe(1);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['refiles.additions']).toBe(1);
+    expect(projectOf(r, L)!.units).toBe(8);
+    expect(projectOf(r, L)!.existingUnits).toBe(projectOf(plain, L)!.existingUnits);
+  });
+
+  it('a later of 1 home added to an in-flight earlier of 4 is unchanged', () => {
+    const raw = pairRaw(4, 1);
+    const plain = run(raw);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['refiles.additions']).toBe(1);
+    expect(projectOf(r, L)!.units).toBe(1);
+    expect(projectOf(r, L)!.existingUnits).toBe(projectOf(plain, L)!.existingUnits);
+  });
+
+  it('three additions to one earlier project each keep their own count', () => {
+    const raw = pairRaw(4, 1, (x) => {
+      x['datasf-planning-projects'].push(
+        prjRow(THIRD, '2023-02-01', 1, '104 TEST AVE', 'One added home'),
+        prjRow(FOURTH, '2024-02-01', 1, '106 TEST AVE', 'One added home')
+      );
+      x['datasf-dev-pipeline'].push(pipelineRow(THIRD, 1), pipelineRow(FOURTH, 1));
+    });
+    const plain = run(raw);
+    const r = run(raw, [addition(raw), addition(raw, THIRD), addition(raw, FOURTH)]);
+    expect(r.counts['refiles.additions']).toBe(3);
+    for (const id of [L, T, F]) {
+      expect(projectOf(r, id)!.units, id).toBe(1);
+      expect(projectOf(r, id)!.existingUnits, id).toBe(projectOf(plain, id)!.existingUnits);
+      expect(historyOf(r, id)!.quality, id).toContain('pr.units.addition');
+    }
+  });
+
+  it('an addition filed at 4 with a permit at 5 has no resized entry and no first pair', () => {
+    const raw = pairRaw(13, 4, (x) => withPermit(x, LATER, '202203010011', '2022-03-01', 5));
+    const plain = run(raw);
+    // Precondition: without the review the later has a resized entry and a first pair.
+    expect(projectOf(plain, L)!.sizes?.map((x) => x.change)).toEqual(['resized']);
+    expect(pairsOf(plain, L)).toHaveLength(1);
+    const r = run(raw, [addition(raw)]);
+    expect('sizes' in projectOf(r, L)!).toBe(false);
+    expect(historyOf(r, L)!.quality).toContain('pr.units.addition');
+    expect(pairsOf(r, L)).toEqual([]);
+  });
+
+  it('both histories are as a run with no review writes them, but for the rule on the later', () => {
+    const raw = pairRaw(7, 8);
+    const plain = run(raw);
+    const r = run(raw, [addition(raw)]);
+    expect(historyOf(r, E)).toEqual(historyOf(plain, E));
+    const { quality, ...rest } = historyOf(r, L)!;
+    const { quality: before, ...plainRest } = historyOf(plain, L)!;
+    expect(rest).toEqual(plainRest);
+    expect(quality).toEqual([...(before ?? []), 'pr.units.addition'].sort());
+  });
+
+  it('the rule is tallied over the histories', () => {
+    const raw = pairRaw(7, 8);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['quality.pr.units.addition.fired']).toBe(1);
+    expect(r.counts['quality.pr.units.addition.of']).toBe(r.counts['histories.total']);
+  });
+
+  it('an addition review whose later is in a refile review fails the schema', () => {
+    const raw = rawOf({ third: true });
+    const bad = [review(raw, EARLIER, LATER, 'refile'), review(raw, THIRD, LATER, 'addition')];
+    expect(() => run(raw, bad)).toThrow(RefilesFormatError);
   });
 });

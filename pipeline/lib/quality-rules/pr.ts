@@ -16,7 +16,7 @@ export const PR = {
   permitsPlaceholderValuation: 'pr.permits.placeholder-valuation',
   projectsSuperseded: 'pr.projects.superseded',
   historyRefiled: 'pr.history.refiled',
-  projectsNotAProject: 'pr.projects.not-a-project',
+  unitsAddition: 'pr.units.addition',
   unitsCapacity: 'pr.units.capacity',
   unitsCapacityCap: 'pr.units.capacity-cap',
   unitsCapacityUnmapped: 'pr.units.capacity-unmapped',
@@ -308,22 +308,26 @@ export const PR_RULES: readonly QualityRule[] = [
     unitsWeighted: false
   },
   {
-    id: PR.projectsNotAProject,
+    // Ruling refile-links-16: a later record reviewed as an addition to an earlier project's
+    // building stays a project; in flight beside its in-flight earlier, with more units, its
+    // existing homes are at least the earlier's units. It gets no `resized` entry and the resize
+    // fit leaves its first pair out.
+    id: PR.unitsAddition,
     owner: OWNER,
-    source: 'pipeline/enrichment/refiles.json',
-    field: 'projects',
+    source: 'pipeline/enrichment/refiles.json, datasf-planning-projects',
+    field: 'existingUnits',
     kind: 'shape',
-    action: 'drop',
+    action: 'replace',
     tier: 3,
-    valueTier: null,
+    valueTier: 2,
     maskBit: null,
-    label: 'A Planning record reviewed as paperwork on an earlier project is not a project',
-    denominator: 're-file candidates',
-    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts): a reviewed label
-    // of paperwork is an expected outcome for a large part of the candidates, as the sampled pairs
-    // show, so the bound catches only a labelling run gone wrong.
-    warnShare: 0.4,
-    failShare: 0.75,
+    label:
+      "A record that adds homes to an earlier project's building; in flight beside it, it counts only the homes beyond it",
+    denominator: 'histories',
+    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts, ruling
+    // refile-links-16): the shape of pr.history.refiled's bound.
+    warnShare: 0.03,
+    failShare: 0.1,
     unitsWeighted: false
   },
   {
@@ -448,8 +452,11 @@ export const PR_RULES: readonly QualityRule[] = [
   {
     // Refile-links spec, In flight: T4d only. A project one of whose new-construction permits
     // stands on another site than its primary Planning record (another address by derive.ts's site
-    // key, and a block-lot other than the record's) is one building of a site the Planning record
-    // counts whole: it gets no `resized` entry and the resize fit leaves its first pair out.
+    // key, and a block-lot other than the record's), or with fewer homes at permit filing than its
+    // present filing proposed and on one of whose parcels another project holds a
+    // new-construction permit filed on or after its first recorded day (owner's ruling 18, ruling
+    // refile-links-15), is one building of a site the Planning record counts whole: it gets no `resized` entry
+    // and the resize fit leaves its first pair out.
     id: PR.unitsSitePart,
     owner: OWNER,
     source: 'datasf-planning-projects, datasf-permits-newcon',
@@ -460,9 +467,9 @@ export const PR_RULES: readonly QualityRule[] = [
     valueTier: null,
     maskBit: null,
     label:
-      "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size",
+      "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size",
     denominator:
-      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot',
+      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot, together with the histories of projects with a new-construction permit of their own',
     warnShare: 0.01,
     failShare: 0.1,
     unitsWeighted: false

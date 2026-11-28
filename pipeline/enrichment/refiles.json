@@ -148,7 +148,7 @@
     "later": "PRJ:2020-010606PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "Four garage ADUs filed in 2020 are a different proposal five years after the 2015 two-studio remodel.",
+    "reason": "The later, 2020-010606PRJ, is itself re-filed as 2022-000825PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "82a1df5a250121f3dcd8d86b54156154702f2e4f65f16ca695f89f31bd212fd4"
   },
   {
@@ -356,15 +356,15 @@
     "later": "PRJ:2025-003084PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "Adding three attic units in 2025 is a different proposal eight years after the 2017 security work.",
+    "reason": "The three attic units are tied to the building through the 2017 rehabilitation 2017-013687PRJ, not this security work.",
     "inputHash": "1d0fc6baf0d53a75574bf34a1aa58f15de58487da05a5d6c21cea2a89d976104"
   },
   {
     "earlier": "PRJ:2017-013687PRJ",
     "later": "PRJ:2025-003084PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "The 2025 facade restoration with three attic units comes eight years after the 2017 rehabilitation, a different proposal long after.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds three attic units to the building whose facades and interiors the earlier rehabilitates.",
     "inputHash": "6def8a8cb71897ccb6803413917b0c4eda0750d01a9ba79f2944bb00bcf7c0d8"
   },
   {
@@ -434,9 +434,9 @@
   {
     "earlier": "PRJ:2015-000487PRJ",
     "later": "PRJ:2021-003630PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "An ADU filed in 2021 is a different proposal six years after the 2015 addition.",
+    "reason": "The later adds an ADU on the first floor of the addition the earlier builds onto the house.",
     "inputHash": "5fb338b7a958728b33e17b62040030c5405b5df0b999c528494c639cf896dade"
   },
   {
@@ -492,7 +492,7 @@
     "later": "PRJ:2022-011719PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "A 2022 ADU is a different proposal from the 2018 soft-story retrofit.",
+    "reason": "The 2022 ADU is the re-file of its intake record 2022-010231PRJ, so it is already tied to the building through that record.",
     "inputHash": "48b77faee85f167c76334c225c30ba25496da7f3cc71506e449f73625e7a3a4f"
   },
   {
@@ -500,7 +500,7 @@
     "later": "PRJ:2024-005608PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "A 2024 hybrid ADU is a different proposal from the 2018 soft-story retrofit.",
+    "reason": "The 2024 hybrid ADU revises the 2022 ADU permit (2022-011719PRJ) rather than adding homes beside the retrofit.",
     "inputHash": "079588016d58913ca99a84d650b4f79e6d9a504b904c888a6aa9c1757b717e60"
   },
   {
@@ -530,17 +530,17 @@
   {
     "earlier": "PRJ:2020-011401PRJ",
     "later": "PRJ:2021-004246PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A deck and bathroom remodel and a ground-floor ADU are separate filings.",
+    "reason": "The later adds a ground-floor ADU to the house whose deck, bathroom and windows the earlier alters, six weeks on.",
     "inputHash": "ad7ad7d74658dd5f8e298e790e1446a613b03c38bc06a6a14717293ba2700a17"
   },
   {
     "earlier": "PRJ:2018-004565PRJ",
     "later": "PRJ:2018-007450PRJ",
-    "label": "unrelated",
-    "confidence": "low",
-    "reason": "An ADU made by enlarging a dormer is a new unit, not the existing unit the earlier legalized.",
+    "label": "addition",
+    "confidence": "high",
+    "reason": "The later adds a dormer ADU to the building where the earlier legalizes a unit.",
     "inputHash": "faeb910404d3795639ee40822fa52ce172fbc2d4cc7aaa7c7a3c8d4f58649935"
   },
   {
@@ -644,7 +644,7 @@
     "later": "PRJ:2026-006605PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "Three garage ADUs filed in 2026 are a different proposal nine years after the 2017 five-ADU filing.",
+    "reason": "The later, 2026-006605PRJ, is itself re-filed as 2026-008626PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "f09fb9e2e69e2d0a6bdd5cccebdbde5e4994a0776d2bb31c1134f90b36c45d48"
   },
   {
@@ -668,7 +668,7 @@
     "later": "PRJ:2022-003512PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "Legalizing a unit in 2022 is a different proposal from the 2018 dormer variance.",
+    "reason": "The later, 2022-003512PRJ, is itself re-filed as 2022-006002PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "a4258e00da76a252e74dd986fa9ec8de90bcac9149ec173c158916b1aa78b556"
   },
   {
@@ -810,9 +810,9 @@
   {
     "earlier": "PRJ:2021-004551PRJ",
     "later": "PRJ:2024-004424PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A 2024 vertical addition with an ADU is a different proposal three years after the garage expansion.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a first-floor ADU with a fourth story to the house whose garage and ground floor the earlier expands.",
     "inputHash": "2965ca9ec34105402fe5db2b0b5e70368869595fe8bccf39b015872a4f69736f"
   },
   {
@@ -820,7 +820,7 @@
     "later": "PRJ:2024-004424PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "A 2024 vertical addition with an ADU is a different proposal three years after the interior remodel.",
+    "reason": "The 2024 ADU is tied to the house through the garage and ground-floor expansion 2021-004551PRJ.",
     "inputHash": "6dfe83f397be155f8a7d39a44a9a45a7ac74b4ecbe1796b2fc95447f865784e7"
   },
   {
@@ -834,17 +834,17 @@
   {
     "earlier": "PRJ:2020-011813PRJ",
     "later": "PRJ:2021-002442PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "Seismic strapping and a unit legalization are separate filings.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later legalizes a unit in the house the earlier seismically strengthens, three months on.",
     "inputHash": "a0f1243873b463fde47a8bcf27968cc135588f4fb9a7215cb76c705fab4bf19f"
   },
   {
     "earlier": "PRJ:2022-006962PRJ",
     "later": "PRJ:2022-009867PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The attic unit and the ground-floor unit are two different legalizations.",
+    "reason": "The later legalizes the ground-floor unit as an ADU in the building where the earlier legalizes the attic unit.",
     "inputHash": "d4ccc72b4252709b42720f6153e969f9c41474a0a5f212fa612c9afecba81f19"
   },
   {
@@ -1084,7 +1084,7 @@
     "later": "PRJ:2017-009683PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "A change of use and a residential addition are separate filings.",
+    "reason": "The earlier's record carries the residential addition's own unit count, so tying the two would erase those homes; the change of use adds none.",
     "inputHash": "a0d8703794796660ce9523d0d092d277abc769c5124ff8da830db4f73d2e7563"
   },
   {
@@ -1092,7 +1092,7 @@
     "later": "PRJ:2017-009796PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "A change of use and a residential addition are separate filings.",
+    "reason": "The earlier's record carries the residential addition's own unit count, so tying the two would erase those homes; the change of use adds none.",
     "inputHash": "2f1caab7c44b25697a387fb60af8b38da0669bffd2174c2252248a6b0ca685e7"
   },
   {
@@ -1164,7 +1164,7 @@
     "later": "PRJ:2025-002055PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "Three ADUs are a different proposal from the third-floor expansion of one unit.",
+    "reason": "The later, 2025-002055PRJ, is itself re-filed as 2025-006431PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "80c8eea5ede09d611e60fa715b8f2fc0e1d6ec4a4d2572b1af49fbe21c534c76"
   },
   {
@@ -1346,9 +1346,9 @@
   {
     "earlier": "PRJ:2018-002107PRJ",
     "later": "PRJ:2018-009609PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds the ADU the earlier's rehabilitation proposed, filed separately in conjunction with the earlier's permit, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds the storage-area ADU to the building the earlier rehabilitates, filed in conjunction with the earlier's permit.",
     "inputHash": "d5e286554bcced92aaec0ed92b1bf387c8e9014ddf9a45ca2624915f8f65dfce"
   },
   {
@@ -1402,9 +1402,9 @@
   {
     "earlier": "PRJ:2016-008743PRJ",
     "later": "PRJ:2025-006299PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A 2025 rear extension with new units comes nine years after the 2016 childcare filing, a different proposal long after.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later proposes a unit and an ADU in a rear extension of the house where the earlier kept the in-home childcare.",
     "inputHash": "a3f10dce48e52bb979bed9ce22aa9f12236368739a6bb770ce3e29b150349ef8"
   },
   {
@@ -1594,9 +1594,9 @@
   {
     "earlier": "PRJ:2019-023395PRJ",
     "later": "PRJ:2026-009293PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A 2026 storage-to-ADU conversion is a different proposal six years after the 2020 legalization.",
+    "reason": "The later converts first-floor storage to an ADU in the building where the earlier legalized a ground-floor unit.",
     "inputHash": "2730ece7c9be1ee0214a6a838af8d8116bf63d4f2b677145ead8ca5e78af0830"
   },
   {
@@ -1658,9 +1658,9 @@
   {
     "earlier": "PRJ:2021-009419PRJ",
     "later": "PRJ:2023-000375PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later legalizes the second unit (Unit A) that the earlier said was proposed under a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later legalizes Unit A in the house where the earlier legalizes Unit B, as each record says of the other.",
     "inputHash": "81f90f8088980a573c83a1eaf2b4fe097d1be9b83ce8d52d970ebce05cbd5262"
   },
   {
@@ -1794,9 +1794,9 @@
   {
     "earlier": "PRJ:2016-014444PRJ",
     "later": "PRJ:2021-003840PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A 2021 ADU is a different proposal five years after the 2016 unit addition.",
+    "reason": "The later adds one ADU to the building where the earlier added a unit.",
     "inputHash": "69ade650be0d4010f412868b9b8644164bb5a2a0e8eabd5da71447f9540e4936"
   },
   {
@@ -1842,17 +1842,17 @@
   {
     "earlier": "PRJ:2021-003326PRJ",
     "later": "PRJ:2022-005875PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "The earlier horizontal addition added no unit, so the later first-level ADU is a project of its own.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a first-level ADU inside the expansion the earlier proposes, referring to that expansion's approval.",
     "inputHash": "cb49e89f545c13503ea903265986af505d4c303210f7448b8686c7fd30b85372"
   },
   {
     "earlier": "PRJ:2017-009461PRJ",
     "later": "PRJ:2018-001438PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "The later is a studio legalization, not the three ADUs the earlier variance was for.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later legalizes a studio in the building where the earlier sought a variance to add three ADUs.",
     "inputHash": "24d08b274d8a7e0b1b19175614c345f191f242664cca4fca163b9c78d4bc1b01"
   },
   {
@@ -1978,9 +1978,9 @@
   {
     "earlier": "PRJ:2023-008568PRJ",
     "later": "PRJ:2024-001414PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later vertical addition says the basement ADUs are under a separate permit, so these are two projects.",
+    "reason": "The later adds two units in a vertical addition to the house where the earlier adds two basement ADUs, naming that permit.",
     "inputHash": "eb53463c89d909d51b839aa6e9806ea1cf589669cca6c6948b787943449fe4f9"
   },
   {
@@ -2196,15 +2196,15 @@
     "later": "PRJ:2024-008370PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "The earlier's re-file is 2023-008371PRJ, so the ADU is not its re-file.",
+    "reason": "The first-floor ADU is tied to the house through this earlier's re-file 2023-008371PRJ.",
     "inputHash": "66d4a648968ab63721f369dbde372da5a8f9a520ecc44ef1848271f4bf84da5e"
   },
   {
     "earlier": "PRJ:2023-008371PRJ",
     "later": "PRJ:2024-008370PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A first-floor ADU is a different proposal from the vertical addition.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a first-floor ADU to the house whose storage the earlier converts to living space.",
     "inputHash": "bcdb82a26cbe4dddd079812517daee0d1596d450a6db58d3058c646497ff78c5"
   },
   {
@@ -2290,9 +2290,9 @@
   {
     "earlier": "PRJ:2019-005366PRJ",
     "later": "PRJ:2019-012607PRJ",
-    "label": "unrelated",
-    "confidence": "low",
-    "reason": "The later adds units beside the earlier's unit 6 legalization and reconfigures unit 6's kitchen, a separate filing rather than a re-file.",
+    "label": "addition",
+    "confidence": "high",
+    "reason": "The later adds two first-floor ADUs to the building where the earlier legalizes unit 6.",
     "inputHash": "1eca018ec61a58ebbef0e02041899269ba5e5b818c5d07ed714bb8e9a7d713d3"
   },
   {
@@ -2332,7 +2332,7 @@
     "later": "PRJ:2023-002359PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "A unit legalization is a different filing from the remodel of the existing unit.",
+    "reason": "The later, 2023-002359PRJ, is itself re-filed as 2024-006185PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "61c7e153bf0ada9cdf2addc5d57368191869be66b4c5cc70630bb0707ae6a250"
   },
   {
@@ -2482,9 +2482,9 @@
   {
     "earlier": "PRJ:2016-002089PRJ",
     "later": "PRJ:2020-011376PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A single ADU in 2020 is a different proposal four years after the two-unit addition.",
+    "reason": "The later adds one ADU to the building to which the earlier added two units.",
     "inputHash": "074e9a760e728cf7444fcaab66d37ef5aeec4f80ce90aa0f2e8090b33a069764"
   },
   {
@@ -2618,9 +2618,9 @@
   {
     "earlier": "PRJ:2023-000288PRJ",
     "later": "PRJ:2024-005303PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "Two new ADUs are a different proposal from legalizing the second-floor unit.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a ground-floor ADU and a detached rear ADU to the property whose main building the earlier gave a fifth unit.",
     "inputHash": "be4552a5fa5dddd3fbde1c3f8e89b122816b2171fe2720e9019cdaba8758f50a"
   },
   {
@@ -2924,7 +2924,7 @@
     "later": "PRJ:2019-020701PRJ",
     "label": "unrelated",
     "confidence": "high",
-    "reason": "Legalizing a unit is a different filing from restoring a roof.",
+    "reason": "The later, 2019-020701PRJ, is itself re-filed as 2024-007139PRJ, so it sits in a re-file chain and is not an addition to the earlier's building.",
     "inputHash": "f805222cffd8d9dfb2b3ff19770cf65b1775ead525bec10eedbd5f930278fa33"
   },
   {
@@ -2954,9 +2954,9 @@
   {
     "earlier": "PRJ:2016-009062PRJ",
     "later": "PRJ:2020-012208PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "Two ADUs inside the existing envelope, four years after three ADUs with a penthouse addition, are a different scope.",
+    "reason": "The later adds two ADUs inside the building to which the earlier added three ADUs and a penthouse.",
     "inputHash": "5810bde8f5cfbe728dcc2ef18f8a86e5fc20e0d0b72529c48dbea754a750c559"
   },
   {
@@ -2994,17 +2994,17 @@
   {
     "earlier": "PRJ:2019-015599PRJ",
     "later": "PRJ:2024-006597PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "low",
-    "reason": "A basement junior ADU five years after the grade-level studio legalization is a different unit.",
+    "reason": "The later proposes a basement junior ADU in the house where the earlier proposed legalizing the grade-level studio.",
     "inputHash": "e8a08490e1eff46ce476d2fdb5f2388d385c8de71da7bb9d77ec2020dd4b12d0"
   },
   {
     "earlier": "PRJ:2021-009364PRJ",
     "later": "PRJ:2023-000220PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later legalizes a separate unit and says the garage ADU is under its own permit.",
+    "reason": "The later legalizes a rear ground-floor unit in the house where the earlier adds a garage ADU, naming that permit.",
     "inputHash": "a4335242c7c86eaf7b2bca00b0ae44112d69cc0951dad70fee7cb645a77ca74f"
   },
   {
@@ -3042,41 +3042,41 @@
   {
     "earlier": "PRJ:2020-006404PRJ",
     "later": "PRJ:2021-012053PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later is the filing for the ADU of the earlier's approved demolition and new home, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later files the studio ADU inside the new house the earlier's approval proposes.",
     "inputHash": "77253559c3cfc63eb75c925e708c25007846c856a7e61979e9ee3dbb47c646bc"
   },
   {
     "earlier": "PRJ:2021-002929PRJ",
     "later": "PRJ:2021-011190PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "Legalizing the second-floor unit is a different unit from the first-floor ADU.",
+    "reason": "The later legalizes the second-floor unit in the house where the earlier adds a first-floor ADU, sharing its plans.",
     "inputHash": "93800976a9ca1ffda2b9f1fe27c43c1b5a297f7656f5a8431860ecce3b057928"
   },
   {
     "earlier": "PRJ:2019-001514PRJ",
     "later": "PRJ:2020-003496PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU to the new house under the earlier's building permit, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds a State ADU to the new single-family house the earlier proposes, naming that house's building permit.",
     "inputHash": "7295ef7a62fa713333fcadb2b7102755c6629492276d1a2036751f145a5a69d8"
   },
   {
     "earlier": "PRJ:2016-000413PRJ",
     "later": "PRJ:2019-021124PRJ",
-    "label": "unrelated",
-    "confidence": "low",
-    "reason": "Two ground-floor ADUs four years later are a different proposal from the fourth-story addition.",
+    "label": "addition",
+    "confidence": "high",
+    "reason": "The later adds two ground-floor ADUs to the building the earlier enlarges with a fourth story of three units.",
     "inputHash": "d806d8c4a0f7d671274b334763917cfa0352d1afa3b4e42ad91a4b062f73f427"
   },
   {
     "earlier": "PRJ:2018-011001PRJ",
     "later": "PRJ:2018-010770PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The ADU 2A and the legalization of unit 4A are two different units.",
+    "reason": "The later legalizes unit 4A in the building where the earlier adds ADU 2A, filed the same week.",
     "inputHash": "cce6d4177ba434eb74d6a2266401a9e264bbd1492d32f9f797f53b4e4f167a0b"
   },
   {
@@ -3130,57 +3130,57 @@
   {
     "earlier": "PRJ:2018-016519PRJ",
     "later": "PRJ:2019-014195PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The ADU (Unit 1) and the legalization (Unit 3) are two units processed concurrently, as both records say.",
+    "reason": "The later adds ADU Unit 1 to the house where the earlier legalizes Unit 3, as each record says of the other.",
     "inputHash": "d78e2460a989cb96960de481e791e562dfb21eb44b47b4ebfe440dd30ac7c827"
   },
   {
     "earlier": "PRJ:2018-014788PRJ",
     "later": "PRJ:2019-013338PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU to the new house that the earlier proposed, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the new house at 310 Woodside that the earlier proposes.",
     "inputHash": "190bdf4ecceb6704f498392c3c61f37aa0c4d11cca2951500acd1ac0b792a1dc"
   },
   {
     "earlier": "PRJ:2020-010277PRJ",
     "later": "PRJ:2021-003241PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later legalizes a separate unit and says the two ADUs are under a separate application.",
+    "reason": "The later legalizes a fifth-floor unit in the building where the earlier adds two ADUs, naming that application.",
     "inputHash": "fa44e3dbed984fb1e5d0e9cac459fd7122dba280255422bffe28593e66aabe84"
   },
   {
     "earlier": "PRJ:2016-000184PRJ",
     "later": "PRJ:2018-007778PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "low",
-    "reason": "The first-floor ADU appears to be a further unit beside the earlier's ground-floor legalization.",
+    "reason": "The later adds a first-floor ADU to the house where the earlier legalizes a ground-floor unit, citing a legalization permit for reference.",
     "inputHash": "e0148147a007676b1978443d6a7db83f629384c49b787bcb8ff09024a96905ca"
   },
   {
     "earlier": "PRJ:2016-008259PRJ",
     "later": "PRJ:2020-000559PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an eighth unit beside the seventh approved under the earlier's permit.",
+    "reason": "The later adds an eighth unit in the basement of the building where the earlier added the seventh, naming that permit.",
     "inputHash": "65e871696521550a42ecd41fc649e0393400aba80c708981dafbec2401682a8c"
   },
   {
     "earlier": "PRJ:2017-010769PRJ",
     "later": "PRJ:2019-014617PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "The variance is for an additional ADU beside the earlier's ADU.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later seeks a variance for a further ADU in the building where the earlier adds one.",
     "inputHash": "a1c5046b085abc5f67a4c1caa099d00d7ff107f1c971c5254b8a0213514d5b42"
   },
   {
     "earlier": "PRJ:2017-006457PRJ",
     "later": "PRJ:2017-011210PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later makes the rear second-floor unit an ADU beside the earlier's legalization, still under review.",
+    "reason": "The later makes the rear second-floor unit an ADU in the building where the earlier legalizes a unit, citing that permit.",
     "inputHash": "2cec104a78fe0b4382609fa8a67a7578714facdc5262c102859e24101fcd47e6"
   },
   {
@@ -3194,9 +3194,9 @@
   {
     "earlier": "PRJ:2015-015751PRJ",
     "later": "PRJ:2019-015668PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The ADU is a further unit beside the first-floor legalization the later refers to.",
+    "reason": "The later adds a ground-floor ADU to the house where the earlier legalizes the first-floor unit.",
     "inputHash": "70db2d541d35a063136d51134409c255cdea5590201e80ac2f75cf12a16b152e"
   },
   {
@@ -3210,25 +3210,25 @@
   {
     "earlier": "PRJ:2017-016032PRJ",
     "later": "PRJ:2018-016396PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The earlier says the rear unit legalization is a separate permit, which is this later filing.",
+    "reason": "The later legalizes the rear ground-floor unit that the earlier names as a separate permit, in the same building.",
     "inputHash": "993fcc64fe81a985660d9aab1cf069fb76dcc186244cab1a9eff52d032b1e222"
   },
   {
     "earlier": "PRJ:2019-016244PRJ",
     "later": "PRJ:2020-010106PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds a unit to the new house proposed under the earlier's building permit, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds a first-floor unit to the new house the earlier proposes, naming its building permit.",
     "inputHash": "6bda2e6df603739a749bed5b101e7ecc32f36d072a104cffe7ea365cefa0a741"
   },
   {
     "earlier": "PRJ:2015-018233PRJ",
     "later": "PRJ:2018-008185PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The earlier says the ground-floor ADU is a separate unit under a separate permit, which is this later filing.",
+    "reason": "The later adds the ground-floor ADU that the earlier says will be filed separately, in the same house.",
     "inputHash": "a277fcf4e2d78b32a9e4568acefe687ba605e89a0d7ba542ca391e9106467a5a"
   },
   {
@@ -3370,25 +3370,25 @@
   {
     "earlier": "PRJ:2020-009024PRJ",
     "later": "PRJ:2021-001910PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A ground-floor unit legalization is a different unit from the three ADUs.",
+    "reason": "The later legalizes a ground-floor unit in the building where the earlier adds three ADUs, four months on.",
     "inputHash": "e205e34a7e63b682d1dcf59f8a6da8cd9dcc560dbbf911a3844709d63ed12d40"
   },
   {
     "earlier": "PRJ:2018-014021PRJ",
     "later": "PRJ:2020-005748PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "low",
-    "reason": "The later, described only as ADU, looks like an ADU added to the earlier's new building, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later, filed as an ADU on the same lot, adds one unit to the three-unit building the earlier proposes.",
     "inputHash": "09348bde183b6ce89afbf40d83f91781204b6c3c49462e539423bc4159f3bd2d"
   },
   {
     "earlier": "PRJ:2017-009928PRJ",
     "later": "PRJ:2021-007021PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A 2021 ADU is a different proposal four years after the 2017 lower-unit expansion.",
+    "reason": "The later adds an ADU to the three-unit building whose lower unit the earlier expands.",
     "inputHash": "3e3fb3a2b71d234481d7a9bf7eee90632644fb3fd11e27dd653138dec80560c4"
   },
   {
@@ -3420,15 +3420,15 @@
     "later": "PRJ:2021-000191PRJ",
     "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the house at 950 Jamestown, built by another part of this record, not to this part's house at 938 Jamestown.",
     "inputHash": "38a2a619095a0f835b047ccaec491ba5875c50f791926c66fe1ca1f380e97c50"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316553",
     "later": "PRJ:2021-000459PRJ",
-    "label": "unrelated",
-    "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "label": "addition",
+    "confidence": "high",
+    "reason": "The later adds an ADU to the new house at 938 Jamestown that this part of the earlier builds.",
     "inputHash": "5c63b0b43c8558530c5899fedc93c7a07844d8d2b032c4a39466f737c0aa0d89"
   },
   {
@@ -3436,7 +3436,7 @@
     "later": "PRJ:2021-000614PRJ",
     "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the house at 960 Jamestown, built by another part of this record, not to this part's house at 938 Jamestown.",
     "inputHash": "030714525df710dc4d7348c59e3612a4c8c092f7109ea5ed041a24d8f0588441"
   },
   {
@@ -3444,7 +3444,7 @@
     "later": "PRJ:2021-000191PRJ",
     "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the house at 950 Jamestown, built by another part of this record, not to this part's house at 960 Jamestown.",
     "inputHash": "38a2a619095a0f835b047ccaec491ba5875c50f791926c66fe1ca1f380e97c50"
   },
   {
@@ -3452,23 +3452,23 @@
     "later": "PRJ:2021-000459PRJ",
     "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the house at 938 Jamestown, built by another part of this record, not to this part's house at 960 Jamestown.",
     "inputHash": "5c63b0b43c8558530c5899fedc93c7a07844d8d2b032c4a39466f737c0aa0d89"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316559",
     "later": "PRJ:2021-000614PRJ",
-    "label": "unrelated",
-    "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "label": "addition",
+    "confidence": "high",
+    "reason": "The later adds an ADU to the new house at 960 Jamestown that this part of the earlier builds.",
     "inputHash": "030714525df710dc4d7348c59e3612a4c8c092f7109ea5ed041a24d8f0588441"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316563",
     "later": "PRJ:2021-000191PRJ",
-    "label": "unrelated",
-    "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "label": "addition",
+    "confidence": "high",
+    "reason": "The later adds an ADU to the new house at 950 Jamestown that this part of the earlier builds.",
     "inputHash": "38a2a619095a0f835b047ccaec491ba5875c50f791926c66fe1ca1f380e97c50"
   },
   {
@@ -3476,7 +3476,7 @@
     "later": "PRJ:2021-000459PRJ",
     "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the house at 938 Jamestown, built by another part of this record, not to this part's house at 950 Jamestown.",
     "inputHash": "5c63b0b43c8558530c5899fedc93c7a07844d8d2b032c4a39466f737c0aa0d89"
   },
   {
@@ -3484,7 +3484,7 @@
     "later": "PRJ:2021-000614PRJ",
     "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the house at 960 Jamestown, built by another part of this record, not to this part's house at 950 Jamestown.",
     "inputHash": "030714525df710dc4d7348c59e3612a4c8c092f7109ea5ed041a24d8f0588441"
   },
   {
@@ -3562,9 +3562,9 @@
   {
     "earlier": "PRJ:2018-011991PRJ",
     "later": "PRJ:2022-003000PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU to the mixed-use building the earlier proposed, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds one ADU on the second floor of the mixed-use building the earlier proposes, under that building's permit.",
     "inputHash": "4005813c28f27f9317d25ef1051f117d6481a230f047741b54ad5d3d478ba51d"
   },
   {
@@ -3610,9 +3610,9 @@
   {
     "earlier": "PRJ:2018-003816PRJ",
     "later": "PRJ:2018-014538PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A ground-floor ADU is a separate project from the vertical addition.",
+    "reason": "The later adds a ground-floor ADU to the front building the earlier enlarges with a vertical addition.",
     "inputHash": "fc0eb33c8dc61ad0e0d44408d30ecd7ff1d1fd8405fe2acfd627f48c28a78a4e"
   },
   {
@@ -3634,9 +3634,9 @@
   {
     "earlier": "PRJ:2019-016216PRJ",
     "later": "PRJ:2020-011602PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "Two ADUs in the third-floor commercial units are different from the unit legalization.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later converts third-floor commercial space into two ADUs in the building where the earlier legalizes a unit.",
     "inputHash": "5e9c9be9e7cfb85c4cf5eecbd357f65305040800f4f45167dcd8bb95b1eff749"
   },
   {
@@ -3770,9 +3770,9 @@
   {
     "earlier": "PRJ:2015-015623PRJ",
     "later": "PRJ:2025-006907PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A 2025 State ADU comes ten years after the 2015 addition with a ground-floor unit, a different proposal long after.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a State ADU at the rear of the ground floor of the building where the earlier added a ground-floor unit.",
     "inputHash": "078f413101201416edbc3901469ffe8eac33322b649abc4fa6fc4e0926e37c4c"
   },
   {
@@ -3866,9 +3866,9 @@
   {
     "earlier": "PRJ:2022-000334PRJ",
     "later": "PRJ:2023-009052PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The earlier added no unit and says the ADU is under a separate permit, so the ADU is a project of its own.",
+    "reason": "The later converts the basement the earlier deepens into the ADU the earlier says is under a separate permit.",
     "inputHash": "d332137653e384f97d8f8377974abe69b6582670796f1aa85a1d6131c76c3a76"
   },
   {
@@ -3882,9 +3882,9 @@
   {
     "earlier": "PRJ:2019-018013PRJ",
     "later": "PRJ:2021-011333PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU to the new house built under the earlier's demolition approval, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU at the rear of the ground floor of the new house the earlier proposes.",
     "inputHash": "7dc3a2ccacf7dbefb41d29cb09337aa75f7f1c5a7ca7dfb8a126bcbae50f44fe"
   },
   {
@@ -4034,9 +4034,9 @@
   {
     "earlier": "PRJ:2019-005109PRJ",
     "later": "PRJ:2020-011427PRJ",
-    "label": "unrelated",
-    "confidence": "low",
-    "reason": "Two new basement ADUs in the front building differ from legalizing the existing rear basement unit.",
+    "label": "addition",
+    "confidence": "high",
+    "reason": "The later adds two basement ADUs to the front building where the earlier legalizes a rear basement unit.",
     "inputHash": "d7dd8df20f037411350febffd813fa613b4ccfa3d06ac122d035a372a1835e6d"
   },
   {
@@ -4106,9 +4106,9 @@
   {
     "earlier": "PRJ:2017-011948PRJ",
     "later": "PRJ:2026-009865PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A vertical addition creating a third unit, nine years after the unit legalization, is a different proposal long after.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a third unit by a vertical addition to the building where the earlier legalized a unit.",
     "inputHash": "f62b74cea4feac3b515e0e912bc711347f88949040cbedca7cfba7ed05266e40"
   },
   {
@@ -4148,7 +4148,7 @@
     "later": "PRJ:2026-009755PRJ",
     "label": "unrelated",
     "confidence": "low",
-    "reason": "Legalizing a junior ADU five years after the addition with a new ADU is a different unit and proposal.",
+    "reason": "The later may file again the rear addition and ADU the earlier proposed, now as a junior ADU, so it is not shown to add a home.",
     "inputHash": "b3a6ec86c1a62da5772d0b950c743f811c165c6c672ba30d5453a359471cc5ea"
   },
   {
@@ -4170,17 +4170,17 @@
   {
     "earlier": "PRJ:2015-006262PRJ",
     "later": "PRJ:2018-002343PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A ground-floor ADU is a different project from the fourth-story unit.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a ground-floor ADU to the building on which the earlier builds a fourth-story unit.",
     "inputHash": "64917c7ff149399784971d633e6a9f08d7766f679b6c4c62439ac6a1e1c99ab9"
   },
   {
     "earlier": "PRJ:2015-006262PRJ",
     "later": "PRJ:2018-012486PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A first-floor unit legalization is a different project from the fourth-story unit.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later legalizes a first-floor unit in the building on which the earlier builds a fourth-story unit.",
     "inputHash": "a6ad80db1a3a77243ccf61827a32c1e32beaeb3a595170ba46f8d852ef89a6ce"
   },
   {
@@ -4266,9 +4266,9 @@
   {
     "earlier": "PRJ:2015-010888PRJ",
     "later": "PRJ:2023-004208PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "low",
-    "reason": "The 2023 legalization of several units comes eight years after the 2015 manager-unit legalization.",
+    "reason": "The later legalizes further dwelling units in the same rear building at 1355 Jackson where the earlier legalized the manager unit.",
     "inputHash": "39e27c7e717a253e2084491e986772c112bc53246f6adb71ed1ea7df863f1f0f"
   },
   {
@@ -4282,17 +4282,17 @@
   {
     "earlier": "PRJ:2021-011122PRJ",
     "later": "PRJ:2026-001304PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "Four rear units with an office remodel, four years after the eight-unit interior conversion, are a different scope.",
+    "reason": "The later adds four rear units to the building the earlier converts to eight new units.",
     "inputHash": "5c8e15eac8c806f570bf7675fbc7becf8ab6e3dd36bef298616ef6f53ead1fa3"
   },
   {
     "earlier": "PRJ:2017-007539PRJ",
     "later": "PRJ:2022-008336PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "low",
-    "reason": "Legalizing the second-floor unit is a different unit from the ground-floor unit the earlier proposed.",
+    "reason": "The later legalizes the second-floor unit in the building where the earlier proposed legalizing the ground-floor unit.",
     "inputHash": "28954da3c92d1895973b87809efa3552c91acae7f033a78eff6a302873605496"
   },
   {
@@ -4314,9 +4314,9 @@
   {
     "earlier": "PRJ:2015-005717PRJ",
     "later": "PRJ:2020-008274PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "Three ADUs on Level 1, filed five years after the four basement units were withdrawn, are a different scope in another part of the building.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds three Level 1 ADUs to the building where the earlier proposed four basement units.",
     "inputHash": "749eab0e848f639b444dfa2feef07df2552f2f8220b5f0304085800c642d143e"
   },
   {
@@ -4386,9 +4386,9 @@
   {
     "earlier": "PRJ:2019-006178PRJ",
     "later": "PRJ:2024-005518PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "low",
-    "reason": "A first-floor ADU is a different unit from the fourth-floor in-law the earlier proposed.",
+    "reason": "The later adds a first-floor ADU to the building where the earlier proposed legalizing a fourth-floor in-law unit.",
     "inputHash": "87988707215f38c1410c7394c8cf88ed757964f986ccd2af5bae8b60b9a32630"
   },
   {
@@ -4410,17 +4410,17 @@
   {
     "earlier": "PRJ:2016-009088PRJ",
     "later": "PRJ:2022-001487PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "A 2022 ADU comes six years after the 2016 removal of an illegal unit, a different proposal long after.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later proposes a first-floor ADU in the house where the earlier removed an illegal unit; it was cancelled.",
     "inputHash": "37c7f2689113e07ed7af48f824b6fc5e2871ef2ebd756c9c2a224790d108c029"
   },
   {
     "earlier": "PRJ:2016-009088PRJ",
     "later": "PRJ:2022-002834PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "A 2022 ADU comes six years after the 2016 removal of an illegal unit, a different proposal long after.",
+    "reason": "The later adds a ground-floor ADU to the house where the earlier removed an illegal unit.",
     "inputHash": "31cd0a729609d574e7275b728eba2ebd9f0ec10351e62e691d7bca905d394b68"
   },
   {
@@ -4626,9 +4626,9 @@
   {
     "earlier": "PRJ:2017-008432PRJ",
     "later": "PRJ:2025-010535PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "The later converts unit 8 to an ADU; the earlier legalized unit 7.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later converts unit 8 to an ADU in the building where the earlier legalized unit 7.",
     "inputHash": "5de0fb13b87a96ed60c12c920c49c9f2642ee5fda95a98e3d6e8fd4909767914"
   },
   {
@@ -4650,9 +4650,9 @@
   {
     "earlier": "PRJ:2018-001528PRJ",
     "later": "PRJ:2021-003727PRJ",
-    "label": "unrelated",
-    "confidence": "high",
-    "reason": "The earlier added a bathroom; the first-floor ADU is a different proposal.",
+    "label": "addition",
+    "confidence": "low",
+    "reason": "The later adds a first-floor ADU to the house where the earlier proposed a bathroom.",
     "inputHash": "ec0c8701dd5f6058358be86f279ada3a3209773ae50d4d584fc8a21b72d68de1"
   },
   {
@@ -4682,9 +4682,9 @@
   {
     "earlier": "PRJ:2018-008516PRJ",
     "later": "PRJ:2022-000614PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds one ADU to the earlier's proposed four-unit building by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds one ground-floor ADU to the four-unit building the earlier proposes.",
     "inputHash": "f091d253ad6d73c6128893f6f87759daf16ed0486f3149b8e5a06414374eb4a8"
   },
   {
@@ -4698,9 +4698,9 @@
   {
     "earlier": "PRJ:2018-010777PRJ",
     "later": "PRJ:2019-012697PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The basement ADU, unit C, is the separate permit the earlier names beside its unit B legalization: a different unit.",
+    "reason": "The later adds basement ADU unit C to the house where the earlier legalizes unit B, as each record says of the other.",
     "inputHash": "e0d31a260ce31c1f507323226cdbba367531f5e8f629ac79210d08b92b2bf441"
   },
   {
@@ -4714,9 +4714,9 @@
   {
     "earlier": "PRJ:2018-013139PRJ",
     "later": "PRJ:2021-000798PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds the ADU inside the earlier's new building and names its permits, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later files the ADU inside the new three-unit building the earlier proposes and names its permits.",
     "inputHash": "e39542c7b9a98b0cb20b48eb2058816deeceb9f309eb86abd6ab948c2c5f1bad"
   },
   {
@@ -4762,9 +4762,9 @@
   {
     "earlier": "PRJ:2019-000650PRJ",
     "later": "PRJ:2021-004042PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU inside the earlier's new house and names its permit, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU on the lower level of the new four-story house the earlier proposes, naming its permit.",
     "inputHash": "348bca4efe1d60d4d73ba88dab0fd687eaae10479e0dbaf34180221416c9e385"
   },
   {
@@ -4842,9 +4842,9 @@
   {
     "earlier": "PRJ:2020-005176PRJ",
     "later": "PRJ:2021-011324PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later legalizes a basement unit inside the building the earlier renovates, a unit added by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later legalizes a basement unit as an ADU in the four-unit building the earlier renovates, citing that building application.",
     "inputHash": "d9f1ca66c3d15f91cd12150701c24d406e862d149d01b9841fe6811ee9763e43"
   },
   {
@@ -4898,25 +4898,25 @@
   {
     "earlier": "PRJ:2021-002443PRJ",
     "later": "PRJ:2021-000949PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the new house at 1240 Twin Peaks Boulevard, one of the four houses the earlier proposes.",
     "inputHash": "328e10a9d5eb0d943ec9a8424b40b034f4d158bfffcf6594d60db03b16b6c357"
   },
   {
     "earlier": "PRJ:2021-002443PRJ",
     "later": "PRJ:2021-000985PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the new house at 1234 Twin Peaks Boulevard, one of the four houses the earlier proposes.",
     "inputHash": "c4a3d45b462b82d82b9c8dff574670b9bfaee15d78944a91878a9c12c24b3935"
   },
   {
     "earlier": "PRJ:2021-002443PRJ",
     "later": "PRJ:2021-000987PRJ",
-    "label": "unrelated",
+    "label": "addition",
     "confidence": "high",
-    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
+    "reason": "The later adds an ADU to the new house at 1238 Twin Peaks Boulevard, one of the four houses the earlier proposes.",
     "inputHash": "7df2dc383dfcf5fbfd909c5f5de484db710fadaf1d7c4ac6405c22e61def3aaf"
   },
   {

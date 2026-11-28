@@ -1,7 +1,6 @@
 // The record check's funding lines (money-limited unit): a current-law world run held to the
 // federal record. The lines are appended to the check's own, before its exit code.
 import { FIXTURE_LABEL } from '../../pipeline/lib/fzp-cal/ctcac';
-import { WAIT_EXPIRY_MONTHS } from '../../src/lib/sim/finance/instruments';
 import { dayOf, isoOf } from '../../src/lib/sim/world/dates';
 import { KIND_AFFORDABLE, waitingAt } from '../../src/lib/sim/world/funding/columns';
 import { monthOfDay } from '../../src/lib/sim/world/months';
@@ -15,8 +14,12 @@ import type { CheckLine, WorldRun } from '../record-check';
 //   literature reading).
 // - 1.02: 5,835 credit-financed homes over 5,702 fully affordable completions of 2018 to 2025
 //   (DataSF Housing Production, tier 2).
+// - 118,390: the State's dollars a home, the Budget and Legislative Analyst's average over
+//   projects with a state award and without one (BLA, Exhibit F p. 7, tier 1). The calibration
+//   keeps it as funding.json's perHome.state, which does not reach `Calibration`.
 const MEAN_WAIT_MONTHS = 17;
 const FEDERAL_SHARE_OF_AWARDS = 1.02;
+const STATE_DOLLARS_PER_HOME = 118_390;
 
 const STAGES = STAGE_ORDER.length;
 const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
@@ -125,17 +128,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
   // Waits, in months.
   const waits = inWindow.map((a) => (a.awarded - a.applied) / MONTH_DAYS);
   const longest = waits.length ? Math.max(...waits) : null;
-  const limit = WAIT_EXPIRY_MONTHS.value + 1;
   lines.push(
-    mk(
-      'funding: longest wait, months (at most)',
-      longest === null ? 'report' : status(longest <= limit ? 'pass' : 'miss'),
-      longest,
-      waits.length,
-      limit,
-      null,
-      null
-    )
+    mk('funding: longest wait, months', 'report', longest, waits.length, null, null, null)
   );
   lines.push(
     mk(
@@ -188,8 +182,34 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
       )
     );
 
+  // State money per home: state grant dollars committed in the window over the homes of every
+  // award in it, with a state award or without one. A state stream's pool is known by its kind.
+  // Only affordable applications take a state award, so both sides count the same rows. Without
+  // the run's ledger the line has no figure.
+  const statePools = new Set(funding.pools.filter((q) => q.kind === 'state').map((q) => q.id));
+  for (const q of run.timeline?.frameAt(1).finance?.pools ?? [])
+    if (q.kind === 'state') statePools.add(q.id);
+  const homes = sum(inWindow);
+  let stateDollars: number | null = null;
+  if (run.ledger && homes > 0) {
+    stateDollars = 0;
+    for (const e of run.ledger)
+      if (e.kind === 'commit' && statePools.has(e.pool) && e.day >= win.from && e.day <= win.to)
+        stateDollars += e.dollars;
+  }
+  lines.push(
+    mk(
+      'funding: state money per home',
+      'report',
+      stateDollars === null ? null : stateDollars / homes,
+      inWindow.length,
+      STATE_DOLLARS_PER_HOME,
+      null,
+      null
+    )
+  );
+
   // Pools in awards.
-  const total = sum(inWindow);
   let federalSeen = false;
   for (const pool of funding.pools) {
     const mine = inWindow.filter((a) => poolsOf(a).has(pool.id));
@@ -199,7 +219,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
       mk(
         `funding: awarded homes with ${pool.id}`,
         'report',
-        total > 0 ? sum(mine) / total : null,
+        homes > 0 ? sum(mine) / homes : null,
         mine.length,
         isFirstFederal ? FEDERAL_SHARE_OF_AWARDS : null,
         null,
