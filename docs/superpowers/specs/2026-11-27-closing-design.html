@@ -622,6 +622,7 @@ export type ProjectCard = {
 sizes?: RecordedSize[];
 };</code></pre>
     <dl>
+      <dt><code>projects</code></dt><dd>The linked projects that write a history, as <code>deriveProjects</code> passes them: it tests each with the test that decides which projects get a history, whose existing units come from its input's assessor roll.</dd>
       <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
       <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
       <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
