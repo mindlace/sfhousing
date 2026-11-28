@@ -782,6 +782,18 @@ describe('Public money (funding-ui 4.12)', () => {
     expect(text.some((l) => l.startsWith('Loan and guarantee terms'))).toBe(true);
   });
 
+  it("titles the pools' entries, the programmes' and the state group's last", () => {
+    const c = structuredClone(live);
+    const bf = c.baselineFunding!;
+    const n = bf.pools.length;
+    bf.provenance = [...bf.provenance.slice(0, n + 1), { ...bf.provenance[n] }];
+    const s = money(resolveTerms(), c);
+    const title = (i: number) => s.entries.find((e) => e.id === `src-money-baseline-${i}`)?.title;
+    expect(title(0)).toBe(`Today's funding: ${bf.pools[0].label}`);
+    expect(title(n)).toBe("Today's funding: income levels and sizes");
+    expect(title(n + 1)).toBe("Today's funding: state money");
+  });
+
   it('a typed guarantee rate cut replaces its no-sourced-value line', () => {
     const s = money(resolveTerms(undefined, { guaranteeRateCut: 0.01 }));
     expect(s.intro).toContain('Guarantee rate cut: your value (custom, not sourced)');

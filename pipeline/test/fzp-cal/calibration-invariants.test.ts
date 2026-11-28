@@ -41,7 +41,13 @@ const skipTiles = !(await which('tippecanoe'));
 const ids = ['V25', 'V26', 'V27', 'V28', 'V29'];
 const FUNDING_JSON = join(REPO, 'pipeline/test/fixtures/mini/enrichment/funding.json');
 /** The fixture's programme shares: every pool's but the two spent City sources'. */
-const FIXTURE_MILLIONTHS = 952_511;
+/** The fixture's federal and City shares, and federal with the largest state stream's. */
+const FIXTURE_MILLIONTHS = 815_092;
+const FIXTURE_STATE_MILLIONTHS = 630_404;
+const FIXTURE_FUNDING =
+  `baselineFunding 11 pools, 9 programmes; federal and City shares ${FIXTURE_MILLIONTHS} ` +
+  `millionths, federal and largest state ${FIXTURE_STATE_MILLIONTHS}; no programme for ` +
+  'city-housing-stability-fund, city-redevelopment';
 
 describe('calibration invariants on fixture-0', () => {
   const outDir = mkdtempSync(join(tmpdir(), 'sfh-calinv-out-'));
@@ -225,7 +231,7 @@ describe('calibration invariants on fixture-0', () => {
 
   it('fundingOutcomes holds on the fixture calibration and names the three outcomes', () => {
     const cal = parseCalibration(JSON.parse(json));
-    const funding = `baselineFunding 10 pools, 8 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment`;
+    const funding = FIXTURE_FUNDING;
     expect(fundingOutcomes(cal, false)).toEqual({
       problems: [],
       detail: `${funding}; affordableRoutes tier 4`
@@ -240,7 +246,7 @@ describe('calibration invariants on fixture-0', () => {
   it('fundingOutcomes fails when the programmes are not one per pool with an inflow, in order', () => {
     const cal = () => parseCalibration(JSON.parse(json));
     const order =
-      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-city-housing-trust-fund-2026, baseline-state, baseline-federal-tax-credits\]$/;
+      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-city-housing-trust-fund-2026, baseline-state-ahsc, baseline-state-prop-1-2026, baseline-federal-tax-credits\]$/;
     const dropped = cal();
     dropped.baselineFunding!.programmes.pop();
     expect(fundingOutcomes(dropped, false).problems).toEqual([expect.stringMatching(order)]);
@@ -272,10 +278,28 @@ describe('calibration invariants on fixture-0', () => {
     const over = cal();
     grant(over, 0).share += 0.5;
     const overSum = FIXTURE_MILLIONTHS + 500_000;
+    expect(overSum).toBeGreaterThan(1_000_000);
     expect(fundingOutcomes(over, false).problems).toEqual([
-      `baselineFunding shares sum to ${overSum} millionths, over 1000000`
+      `baselineFunding federal and City shares sum to ${overSum} millionths, over 1000000`
     ]);
-    // Every pool with an inflow: the shares must sum to exactly 1,000,000.
+    // One application takes at most one state award: federal with the largest state share.
+    const state = cal();
+    const sps = state.baselineFunding!.programmes;
+    const i = sps.findIndex((p) => p.pool === 'state-ahsc');
+    const stateOver = 1_000_000 - FIXTURE_STATE_MILLIONTHS + 1;
+    grant(state, i).share += stateOver / 1e6;
+    const largest = Math.max(
+      ...sps
+        .filter((p) => p.pool.startsWith('state-'))
+        .map((p) => grant(state, sps.indexOf(p)).share)
+    );
+    const federal = grant(state, sps.length - 1).share;
+    expect(fundingOutcomes(state, false).problems).toEqual([
+      `baselineFunding federal and largest state shares sum to ${Math.round(
+        (federal + largest) * 1e6
+      )} millionths, over 1000000`
+    ]);
+    // Every pool with an inflow and the sums under 1: no "exactly 1" rule.
     const full = cal();
     const bf = full.baselineFunding!;
     for (const id of ['city-housing-stability-fund', 'city-redevelopment']) {
@@ -295,11 +319,8 @@ describe('calibration invariants on fixture-0', () => {
       pool: 'city-redevelopment',
       instrument: { kind: 'grant', share: 0.01 }
     });
-    const fullSum = FIXTURE_MILLIONTHS + 20_000;
-    expect(fullSum).toBeLessThan(1_000_000);
-    expect(fundingOutcomes(full, false).problems).toEqual([
-      `baselineFunding shares sum to ${fullSum} millionths, not 1000000`
-    ]);
+    expect(FIXTURE_MILLIONTHS + 20_000).toBeLessThan(1_000_000);
+    expect(fundingOutcomes(full, false).problems).toEqual([]);
   });
 
   it('fundingOutcomes fails when there is no programme', () => {
@@ -339,9 +360,7 @@ describe('calibration invariants on fixture-0', () => {
     );
     const r = (await run(outDir)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(true);
-    expect(r.detail).toContain(
-      `baselineFunding 10 pools, 8 programmes; shares ${FIXTURE_MILLIONTHS} millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4`
-    );
+    expect(r.detail).toContain(`${FIXTURE_FUNDING}; affordableRoutes tier 4`);
   });
 
   it('V26 fails when permitOnly.construction is deleted', async () => {

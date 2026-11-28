@@ -32,6 +32,7 @@ export interface CtcacAward {
   project: string; // 'Project Name'
   totalUnits: number;
   lowIncomeUnits: number;
+  stateAward: number; // 'Total State Award' dollars; blank reads as 0
 }
 export interface CtcacHeader {
   sha256: string;
@@ -47,7 +48,8 @@ const COLUMNS = [
   'stage',
   'project',
   'totalUnits',
-  'lowIncomeUnits'
+  'lowIncomeUnits',
+  'stateAward'
 ] as const;
 const COLUMN_LINE = COLUMNS.join(',');
 const SHEET_COLUMNS = [
@@ -57,7 +59,8 @@ const SHEET_COLUMNS = [
   'Application Stage',
   'Project Name',
   'Total Units',
-  'Low Income Units'
+  'Low Income Units',
+  'Total State Award'
 ] as const;
 
 const text = (v: XlsxCell): string => (v === null ? '' : String(v).trim());
@@ -104,7 +107,8 @@ export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAward[] {
       stage: text(r['Application Stage']),
       project: text(r['Project Name']),
       totalUnits: unitsOf(r['Total Units'], 'Total Units', application),
-      lowIncomeUnits: unitsOf(r['Low Income Units'], 'Low Income Units', application)
+      lowIncomeUnits: unitsOf(r['Low Income Units'], 'Low Income Units', application),
+      stateAward: unitsOf(r['Total State Award'], 'Total State Award', application)
     });
   }
   if (out.length === 0) throw new BuildError(`sheet "${CTCAC_SHEET}" has no award rows`);
@@ -127,7 +131,8 @@ export function ctcacCsv(awards: readonly CtcacAward[], header: CtcacHeader): st
         a.stage,
         a.project,
         a.totalUnits,
-        a.lowIncomeUnits
+        a.lowIncomeUnits,
+        a.stateAward
       ]
         .map((v) => field(String(v)))
         .join(',')
@@ -203,7 +208,8 @@ export function parseCtcacCsv(csv: string): CtcacAward[] {
       stage: r[4],
       project: r[5],
       totalUnits: Number(r[6]),
-      lowIncomeUnits: Number(r[7])
+      lowIncomeUnits: Number(r[7]),
+      stateAward: Number(r[8])
     };
   });
 }

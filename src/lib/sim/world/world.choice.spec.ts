@@ -28,6 +28,7 @@ import { ORIGIN_SIM, type World } from './types';
 import { scheduleAt } from './read';
 import { bonusModel, limitedTo, withBonus } from './funding/bonus-fixture';
 import { drawOn, P } from './rules/rng';
+import { fundedMini, oneMoneyTimeline, runFunded } from './funding/test/fixtures';
 
 const input = miniInput();
 const t = input.options;
@@ -323,6 +324,29 @@ describe('a start takes the density bonus', () => {
     expect(rows).toBeGreaterThan(0);
   });
 
+  it("every bonus row starts with more homes than its in-limit size (the pick's floor)", () => {
+    // The tall lots limited to 12 stories, where their options above the limit begin with fewer
+    // homes than the tallest within it (13 stories: 332 against 380 on one); the others above 5
+    // limited to 5.
+    let inp = withBonus(input, takeUp1);
+    for (let lot = 0; lot < inp.parcels.envelopeStories.length; lot++) {
+      const last = t.stories[t.offset[lot + 1] - 1];
+      if (last > 13) inp = limitedTo(inp, lot, 12);
+      else if (inp.parcels.envelopeStories[lot] > 5) inp = limitedTo(inp, lot, 5);
+    }
+    let rows = 0;
+    for (const seed of SEEDS) {
+      const { w } = runMini({ months: horizonMonth(input.asOf), seed, input: inp });
+      const p = w.projects;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || p.bonusBase[r] === 0) continue;
+        expect(p.revUnits[firstRev(w, r)]).toBeGreaterThan(p.withinUnits[r]);
+        rows++;
+      }
+    }
+    expect(rows).toBeGreaterThan(0);
+  });
+
   it('the bonus never makes a lot host', () => {
     const lot = input.parcels.index.get(MINI_NO_GAIN_ID)!;
     const inp = withBonus(input, takeUp1);
@@ -352,5 +376,60 @@ describe('a start takes the density bonus', () => {
       expect(cb.logit).toEqual(ca.logit);
     }
     expect(viewOf(other).parcels.hostable).toEqual(viewOf(input).parcels.hostable);
+  });
+});
+
+describe('a funded affordable start near transit', () => {
+  it('a funded affordable size above the ordinary envelope starts with the near-transit row', () => {
+    // every lot limited to 5 stories and in the near-transit set: the ordinary envelope reaches
+    // round(5 × 4/3) = 7 stories, the near-transit one max(7, 5 + 3) = 8
+    const LIMIT = 5;
+    const base = fundedMini();
+    const envelopeStories = base.parcels.envelopeStories.map((s) => Math.min(s, LIMIT));
+    const limited = { ...base, parcels: { ...base.parcels, envelopeStories } };
+    const lots = limited.parcels.count;
+    const m = bonusModel({
+      takeUp: 1,
+      localProgramStacks: true,
+      storyRoom: 1 / 3,
+      nearTransit: { addedStories: 3, rows: Array.from({ length: lots }, (_, i) => i), count: lots }
+    });
+    const inp = withBonus(limited, m);
+    const view = viewOf(inp);
+    const parcels = view.parcels;
+    const choice = view.pre.choice;
+    const prices = priceStepOf(choice, view.pre.choiceStep);
+    let near = 0;
+    let taller = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const { world } = runFunded(staticsOf(inp), oneMoneyTimeline(inp, inp.finance!), seed, 120);
+      const p = world.projects;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || p.funded[r] !== 1 || p.bonusBase[r] === 0) continue;
+        if (p.kind[r] !== 1) continue;
+        const lot = p.src[r];
+        const envelopeOf = (added: number | null) =>
+          bonusEnvelope(
+            t,
+            lot,
+            parcels.envelopeStories[lot],
+            capFrom(parcels.fzpCap[lot]),
+            p.existing[r],
+            m.room.affordable,
+            m.storyRoom,
+            prices,
+            added
+          );
+        const env = envelopeOf(3)!;
+        expect(p.optCap[r]).toBe(env.cap);
+        expect(p.env[r]).toBe(env.stories);
+        const ordinary = envelopeOf(null);
+        if (ordinary === null || t.stories[t.offset[lot] + p.level[r]] > ordinary.stories) taller++;
+        near++;
+      }
+    }
+    expect(near).toBeGreaterThan(0);
+    // not vacuous: some funded size is above the ordinary envelope's stories (or has none)
+    expect(taller).toBeGreaterThan(0);
   });
 });

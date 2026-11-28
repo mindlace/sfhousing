@@ -86,7 +86,30 @@ const near = table([
     locationValue: 1e6
   },
   // lot 2: physical maximum 5
-  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 50)], locationValue: 1e6 }
+  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 50)], locationValue: 1e6 },
+  // lot 3: limit 4, base 40; its one option above the limit holds 30, no more than 35 existing
+  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 30)], locationValue: 1e6 },
+  // lot 4: limit 4, base 40; its one option above the limit within 7 stories holds 35
+  { options: [opt('V', 'walkup', 4, 40), opt('III', 'midrise', 6, 35)], locationValue: 1e6 },
+  // lot 5: lot 4 with a 7-story option of 60 homes besides
+  {
+    options: [
+      opt('V', 'walkup', 4, 40),
+      opt('III', 'midrise', 6, 35),
+      opt('III', 'midrise', 7, 60)
+    ],
+    locationValue: 1e6
+  },
+  // lot 6: limit 4, in-limit options of 30 and 40 homes; above it 35 at 5 stories, 50 at 6
+  {
+    options: [
+      opt('V', 'walkup', 3, 30),
+      opt('V', 'walkup', 4, 40),
+      opt('III', 'midrise', 5, 35),
+      opt('III', 'midrise', 6, 50)
+    ],
+    locationValue: 1e6
+  }
 ]);
 const nearCtx = choiceCtxOf(near, choiceModel(0.5), heightTime);
 
@@ -111,18 +134,87 @@ describe('bonusEnvelope: near transit', () => {
     }));
   it('a lot with physical maximum 5 and limit 4 has stories 5', () =>
     expect(bonusEnvelope(near, 2, 4, null, 0, ROOM, FIT, prices, 3)!.stories).toBe(5));
+  it('takes the ordinary cap when the tallest near-transit option holds fewer homes', () => {
+    // base 40 as A: round(40 × 4/3) = 53; the 5-story option holds 50
+    expect(bonusEnvelope(near, 2, 4, null, 0, ROOM, FIT, prices, null)!.cap).toBe(53);
+    expect(bonusEnvelope(near, 2, 4, null, 0, ROOM, FIT, prices, 3)).toEqual({
+      stories: 5,
+      cap: 53,
+      base: 40
+    });
+  });
+  it('is null when no option above the limit within the near-transit stories holds more than the existing homes', () => {
+    expect(bonusEnvelope(near, 3, 4, null, 35, ROOM, FIT, prices, 3)).toBeNull();
+    expect(bonusEnvelope(near, 3, 4, null, 20, ROOM, FIT, prices, 3)).not.toBeNull();
+  });
   it('is null when the base does not exceed the existing homes', () =>
     expect(bonusEnvelope(near, 2, 4, null, 50, ROOM, FIT, prices, 3)).toBeNull());
 });
 
 it('pickBonus with added stories picks within the near-transit envelope', () =>
   expect(
-    pickBonus(nearCtx, 0, 0, 4, null, 0, model(1), 'affordable', 'most-homes', 0.5, 0, 3)
+    pickBonus(nearCtx, 0, 0, 4, null, 0, model(1), 'affordable', 'most-homes', 0.5, 0, 3, 0)
   ).toMatchObject({
     units: 80,
     stories: 7,
     envelope: { stories: 7, cap: 80, base: 40 }
   }));
+
+describe('pickBonus near transit: only for more homes', () => {
+  // A spread wide enough that every gaining option above the limit has weight in the market row
+  // (lot 5's: [0, 0.39, 1]). The in-limit draw's size on lots 4 and 5 is option 0 (40 homes),
+  // their only in-limit option.
+  const wideCtx = choiceCtxOf(near, choiceModel(1e6), heightTime);
+  const nearPick = (lot: number, uSize: number, added: number | null) =>
+    pickBonus(wideCtx, 0, lot, 4, null, 0, model(1), 'affordable', 'market', uSize, 0, added, 0);
+  it('is null when the options above the limit hold fewer homes than the in-limit size', () => {
+    for (const u of [0, 0.2, 0.5, 0.999]) expect(nearPick(4, u, 3)).toBeNull();
+  });
+  it('picks the option holding more homes than the in-limit size', () => {
+    for (const u of [0, 0.2, 0.5, 0.999])
+      expect(nearPick(5, u, 3)).toMatchObject({
+        f: 2,
+        units: 60,
+        stories: 7,
+        envelope: { stories: 7, cap: 60, base: 40 }
+      });
+  });
+  it('holds the ordinary pick to the same floor', () => {
+    // Lot 4's ordinary envelope (6 stories) holds only the 35-home option above the limit, fewer
+    // than the 40 within it; lot 5's likewise.
+    for (const u of [0, 0.2, 0.5, 0.999]) {
+      expect(nearPick(4, u, null)).toBeNull();
+      expect(nearPick(5, u, null)).toBeNull();
+    }
+  });
+});
+
+describe("pickBonus: the pick's floor", () => {
+  const wideCtx = choiceCtxOf(near, choiceModel(1e6), heightTime);
+  const ordinary = (lot: number, uSize: number, within: number) =>
+    pickBonus(wideCtx, 0, lot, 4, null, 0, model(1), 'market', 'market', uSize, 0, null, within);
+  it('never picks an option above the limit holding fewer homes than the in-limit size', () => {
+    // in-limit size 40 (option 1): the 35-home option is left out, the 50-home one is the pick
+    for (const u of [0, 0.01, 0.2, 0.5, 0.999])
+      expect(ordinary(6, u, 1)).toMatchObject({ f: 3, units: 50, stories: 6 });
+  });
+  it('counts from the size the same draw picks within the limit', () => {
+    // in-limit size 30 (option 0): the 35-home option holds more, so some draw picks it
+    const picked = new Set([0, 0.01, 0.2, 0.5, 0.999].map((u) => ordinary(6, u, 0)!.f));
+    expect(picked).toEqual(new Set([2, 3]));
+  });
+  it('is null when no option above the limit holds more homes than the in-limit size', () => {
+    for (const rule of ['market', 'most-homes'] as const)
+      for (const u of [0, 0.5, 0.999])
+        expect(
+          pickBonus(wideCtx, 0, 4, 4, null, 0, model(1), 'market', rule, u, 0, null, 0)
+        ).toBeNull();
+  });
+  it('most-homes takes the option with the most homes above the in-limit size', () =>
+    expect(
+      pickBonus(wideCtx, 0, 6, 4, null, 0, model(1), 'market', 'most-homes', 0.5, 0, null, 1)
+    ).toMatchObject({ f: 3, units: 50 }));
+});
 
 describe('bonusEnvelope', () => {
   it('base 45 as prototype A gives cap 60', () =>
@@ -314,7 +406,7 @@ describe('bonusRow', () => {
 describe('pickBonus', () => {
   const ctx = choiceCtxOf(t, choiceModel(0.5), heightTime);
   const run = (uSize: number, uBonus: number) =>
-    pickBonus(ctx, 0, 0, 5, null, 2, model(0.5), 'market', 'market', uSize, uBonus);
+    pickBonus(ctx, 0, 0, 5, null, 2, model(0.5), 'market', 'market', uSize, uBonus, null, 0);
 
   it('is null when uBonus is at or above the share', () => {
     expect(run(0.5, 0.5)).toBeNull();
@@ -331,14 +423,16 @@ describe('pickBonus', () => {
     const third = model(1, [999999], [1], THIRD);
     for (const rule of ['market', 'most-homes'] as const)
       for (const uSize of [0.01, 0.3, 0.6, 0.9, 0.999]) {
-        const pick = pickBonus(ctx, 0, TALL, 5, null, 2, third, 'market', rule, uSize, 0)!;
+        const pick = pickBonus(ctx, 0, TALL, 5, null, 2, third, 'market', rule, uSize, 0, null, 0)!;
         expect(pick.envelope.stories).toBe(7);
         expect(pick.stories).toBeGreaterThan(5);
         expect(pick.stories).toBeLessThanOrEqual(7);
       }
   });
   it('is null when there is no envelope', () => {
-    expect(pickBonus(ctx, 0, 0, 7, null, 2, model(1), 'market', 'market', 0.5, 0)).toBeNull();
+    expect(
+      pickBonus(ctx, 0, 0, 7, null, 2, model(1), 'market', 'market', 0.5, 0, null, 0)
+    ).toBeNull();
   });
   it('priceStepOf reads the step the ctx resolves', () => {
     expect(priceStepOf(ctx, 0)).toBe(ctx.m.prices[0].value);
