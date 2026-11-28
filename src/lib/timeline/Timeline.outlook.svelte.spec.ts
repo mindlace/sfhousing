@@ -47,6 +47,8 @@ describe('the Outlook row', () => {
     await expect.element(row.getByText('Outlook', { exact: true })).toBeVisible();
     await expect.element(row.getByRole('button')).toHaveTextContent('Controller, high growth');
     expect(row.getByTestId('tl-fixed-mark').elements()).toHaveLength(2);
+    const txt = row.element().querySelector('.txt') as HTMLElement;
+    expect(getComputedStyle(txt).backgroundColor).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
     expect(
       row.element().compareDocumentPosition(page.getByTestId('tl-kind-zoning').element()) &
         Node.DOCUMENT_POSITION_FOLLOWING

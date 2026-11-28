@@ -36,7 +36,7 @@ const FIXTURE = 'e2e/fixtures/data/fixture-0';
 const FILL_HOOK_MS = 600_000;
 const USAGE =
   'reach-check: usage: npx tsx scripts/reach-check.ts <datasetDir> | --version <v> ' +
-  '[--from <origin>] [--amount <homes>] [--cars on|off]';
+  '[--from <origin>] [--amount <homes>] [--cars on|off] [--outlook <id>]';
 
 const temps: string[] = [];
 afterAll(() => {
@@ -102,6 +102,7 @@ function stubHomes(keys: Set<PolicyKey>, amount = AMOUNT): number {
 function stubEngine(opts: { miss?: boolean; fillMs?: number } = {}): Engine & { closed: number } {
   const out = {
     datasetVersion: 'test-1',
+    outlook: 'today-holds',
     asOf,
     cal,
     fillMs: opts.fillMs ?? 1234,
@@ -166,7 +167,7 @@ describe('main on a stub engine', () => {
       return line;
     });
     expect(out).toEqual([
-      'Dataset test-1',
+      'Dataset test-1, outlook today-holds',
       `Goal: ${n(AMOUNT)} homes`,
       `Every policy: reached ${mon(allAt)}`,
       `Current law: reached ${mon(lawAt)}`,
@@ -292,6 +293,14 @@ describe('reportLines', () => {
   });
   const lines = (r: Report) => reportLines('v', 500, months[WINDOW - 1], r);
 
+  it('names the outlook on the first line when given one', () => {
+    const r = rep({});
+    expect(lines(r)[0]).toBe('Dataset v');
+    expect(reportLines('v', 500, months[WINDOW - 1], r, 'today-holds')[0]).toBe(
+      'Dataset v, outlook today-holds'
+    );
+  });
+
   it('words a policy later, the same, earlier and missed', () => {
     const out = lines(
       rep({
@@ -386,6 +395,24 @@ describe('parseCheckArgs --cars', () => {
   });
 });
 
+describe('parseCheckArgs --outlook', () => {
+  it('takes an outlook id', () => {
+    expect(parseCheckArgs([FIXTURE, '--outlook', 'today-holds'])).toEqual({
+      src: { dir: FIXTURE },
+      cars: 'on',
+      outlook: 'today-holds'
+    });
+  });
+
+  it('is absent without the flag', () => {
+    expect(parseCheckArgs([FIXTURE])).not.toHaveProperty('outlook');
+  });
+
+  it('needs a value', () => {
+    expect(parseCheckArgs([FIXTURE, '--outlook'])).toHaveProperty('error');
+  });
+});
+
 describe('main refuses', () => {
   it.each([
     [[FIXTURE, '--cars', 'maybe'], 'maybe'],
@@ -417,7 +444,8 @@ describe('main refuses', () => {
     [['--from', 'http://x']],
     [[FIXTURE, '--amount', '0']],
     [[FIXTURE, '--amount', '1.5']],
-    [[FIXTURE, '--amount']]
+    [[FIXTURE, '--amount']],
+    [[FIXTURE, '--outlook']]
   ])('%j is exit 2 with one line', async (argv) => {
     const { io, out, err } = recorder();
     expect(await main(argv, io)).toBe(2);
@@ -449,11 +477,37 @@ describe('main on the fixture', () => {
     async () => {
       const { io, out, err } = recorder();
       expect(await main([FIXTURE, '--amount', '1'], io)).toBe(0);
-      expect(out[0]).toBe('Dataset fixture-0');
+      expect(out[0]).toBe('Dataset fixture-0, outlook today-holds');
       expect(out[1]).toBe('Goal: 1 homes');
       expect(out[2]).toMatch(/^Every policy: reached [A-Z][a-z]{2} \d{4}$/);
       expect(out.at(-1)).toMatch(/^Filled in \d+\.\d s \(cars on\)$/);
       expect(err).toEqual([]);
+    },
+    FILL_HOOK_MS
+  );
+
+  it(
+    'names an outlook as the default does',
+    async () => {
+      const named = recorder();
+      const plain = recorder();
+      const a = await main([FIXTURE, '--amount', '1', '--outlook', 'today-holds'], named.io);
+      const b = await main([FIXTURE, '--amount', '1'], plain.io);
+      expect(a).toBe(b);
+      expect(named.out.slice(0, -1)).toEqual(plain.out.slice(0, -1));
+      expect(named.out[0]).toBe('Dataset fixture-0, outlook today-holds');
+    },
+    FILL_HOOK_MS * 2
+  );
+
+  it(
+    'refuses an outlook the dataset lacks with one line',
+    async () => {
+      const { io, out, err } = recorder();
+      expect(await main([FIXTURE, '--amount', '1', '--outlook', 'nope'], io)).toBe(2);
+      expect(err).toHaveLength(1);
+      expect(err[0]).toContain('today-holds');
+      expect(out).toEqual([]);
     },
     FILL_HOOK_MS
   );

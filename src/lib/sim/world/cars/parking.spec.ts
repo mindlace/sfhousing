@@ -28,6 +28,14 @@ import { createCarSystem } from './system';
 import { carCity } from './test/city';
 import { optionTableOf } from '$lib/data/option-table';
 import { prototypeFor } from '$lib/sim/finance';
+import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
+import { precomputeOf } from '../input/build';
+import { applyOutlook } from '../input/outlook';
+import { monthFirstDay } from '../months';
+import { compileTimeline } from '../policy/compile';
+import type { ZoningView } from '../policy/frame';
+import { miniCompileCtx } from '../policy/test/compile-fixtures';
+import { miniDoc } from '../policy/test/fixtures';
 
 // The mini city with a market model, so frames without money have a slope.
 const input = {
@@ -430,5 +438,93 @@ describe('parking follows the construction type of the most likely option (build
       checked++;
     }
     expect(checked).toBeGreaterThan(0);
+  });
+});
+
+describe("parking at the frame's cost step (outlook engine Task 4)", () => {
+  const m = (k: number) => monthFirstDay(input.asOf, k);
+  const world = { kind: 'custom' as const, changes: [{ what: 'soft-costs', from: m(13), to: 2 }] };
+  // Every cost doubled from month 13: a second cost step.
+  const doubled = applyOutlook(input, world);
+  const view: ZoningView = { parcels: doubled.parcels, pre: precomputeOf(doubled) };
+  const slope = slopeOf(frameOf(doubled));
+  const placed = (v: ZoningView) =>
+    Array.from({ length: N }, (_, i) => i).filter(
+      (l) => topPrototype(v, l, 0) !== null && topPrototype(v, l, 1) !== null
+    );
+
+  it('parking at a later step differs when its costs differ', () => {
+    expect(view.pre.choice.from).toHaveLength(2);
+    const lot = placed(view)[0];
+    expect(topPrototype(view, lot, 1)!.costPerHome).not.toBe(
+      topPrototype(view, lot, 0)!.costPerHome
+    );
+    expect(lotShift(view, lot, 0.25, COSTS, slope, 1)).not.toBe(
+      lotShift(view, lot, 0.25, COSTS, slope, 0)
+    );
+    expect(lotShift(view, lot, 0.25, COSTS, slope)).toBe(
+      lotShift(view, lot, 0.25, COSTS, slope, 0)
+    );
+    expect(topPrototype(view, lot)).toBe(topPrototype(view, lot, 0));
+  });
+
+  it("a frame in the later step's span prices its shift at that step", () => {
+    const ctx = miniCompileCtx({ windowMonths: 24 });
+    const withMarket = {
+      ...ctx.input,
+      calibration: { ...ctx.input.calibration, market: benchMarket() }
+    };
+    const compiled = applyOutlook(withMarket, world);
+    const doc = reconcilePolicy4(miniDoc(), compiled.calibration, compiled.asOf).doc;
+    const c = compileTimeline(doc, {}, { ...ctx, input: compiled }, 'plan');
+    expect(c.step(Infinity)).toBe(true);
+    const entries: [number, number, number][] = [
+      [0, 14, -3],
+      [1, 14, 2],
+      [2, 14, 4]
+    ];
+    const steps = new Map(entries.map(([z, , n]) => [z, n]));
+    const t = parkingTimeline(c.result(), colsWith(entries), data, model, statics);
+    let priced = 0;
+    let moved = 0;
+    for (const k of [14, 20]) {
+      const f = t.frameAt(k);
+      expect(f.choiceStep).toBe(1);
+      for (let lot = 0; lot < N; lot++) {
+        const z = data.lotZone[lot];
+        const delta = z < 0 ? 0 : steps.get(z)! * SPACES_STEP;
+        const want = z < 0 ? 0 : lotShift(f.view, lot, delta, COSTS, slopeOf(f), f.choiceStep);
+        expect(f.parking!.shift(lot)).toBe(want);
+        if (want !== 0) priced++;
+        if (z >= 0 && want !== lotShift(f.view, lot, delta, COSTS, slopeOf(f), 0)) moved++;
+      }
+    }
+    expect(priced).toBeGreaterThan(0);
+    expect(moved).toBeGreaterThan(0);
+  });
+
+  it('two frames that differ only in cost step key their zones apart', () => {
+    const f0 = frameOf(doubled, { id: frameIdOf('parking.spec|cs0') });
+    const fOne: PolicyFrame = {
+      ...f0,
+      id: frameIdOf('parking.spec|cs1'),
+      choiceStep: 1,
+      oddsStep: 0
+    };
+    const base: PolicyTimeline = {
+      frameAt: (k) => (k >= 20 ? fOne : f0),
+      changes: () => [20],
+      touched: () => null,
+      readyThrough: () => Number.MAX_SAFE_INTEGER
+    };
+    const t = parkingTimeline(base, colsWith([[0, 14, -3]]), data, model, statics);
+    const a = t.frameAt(14).parking!;
+    const b = t.frameAt(20).parking!;
+    expect(a.zoneKey(0)).not.toBe(b.zoneKey(0));
+    const lot = zoneLots(0).find((l) => a.shift(l) !== b.shift(l));
+    expect(lot).toBeDefined();
+    // Same logits (odds step 0) and market: the zone memo must not hand b the rates of a.
+    const ra = rateOf(f0.view, f0.market, a, lot!, 0);
+    expect(rateOf(f0.view, f0.market, b, lot!, 0)).not.toBe(ra);
   });
 });

@@ -242,8 +242,11 @@
     onlotsretry?(): void;
     readonly: boolean;
     onedit(change: (p: SimPolicy4) => SimPolicy4, label: string): void;
-    /** Rule 34: undo to the last document the worker accepted (the store's `undoTo`). */
-    onundoto(p: SimPolicy4): void;
+    /**
+     * Rule 34: undo to the last document the worker accepted and the world it ran with (the
+     * store's `undoTo`).
+     */
+    onundoto(p: SimPolicy4, world: WorldSetting | undefined): void;
     selected: SpanRef | null;
     onselect(ref: SpanRef | null): void;
     /** The timeline's "+" (the menu is the page's). */
@@ -1220,6 +1223,8 @@
   /** The policy and lots the session last took (an edit is a new object). */
   let seenPolicy: SimPolicy4 | null = null;
   let seenLots: Lots | null = null;
+  /** The world setting the session last took. */
+  let seenWorld: WorldSetting | undefined = undefined;
 
   function startSession(): void {
     if (dead || session || !manifest || !calibration) return;
@@ -1227,7 +1232,7 @@
     const s = new TimelineSession({
       manifest,
       calibration: cal,
-      undoTo: (p) => untrack(() => onundoto(p)),
+      undoTo: (p, w) => untrack(() => onundoto(p, w)),
       createWorker: () => createWorker(),
       createClient: (worker, events) => {
         const c = new TimelineClient(worker, {
@@ -1255,12 +1260,12 @@
         };
         const api = clientApi;
         return {
-          open: (m, p, l) => {
-            const rev = c.open(m, p, l);
+          open: (m, p, l, w) => {
+            const rev = c.open(m, p, l, w);
             if (!dead) onclient?.(api);
             return rev;
           },
-          setPolicy: (p, l) => c.setPolicy(p, l),
+          setPolicy: (p, l, w) => c.setPolicy(p, l, w),
           viewMonth: (m) => c.viewMonth(m),
           resyncMap: () => c.resyncMap(),
           retryChunks: () => c.retryChunks(),
@@ -1298,10 +1303,11 @@
       }
     });
     s.oncardrefresh = refreshCard;
-    const [p, l] = untrack(() => [runDoc, lots] as const);
+    const [p, l, wo] = untrack(() => [runDoc, lots, world] as const);
     seenPolicy = p;
     seenLots = l;
-    s.open(p, l);
+    seenWorld = wo;
+    s.open(p, l, wo);
     s.playhead(day);
     session = s;
   }
@@ -1338,6 +1344,35 @@
       const from = before === null ? null : changeStart(before, p, asOf);
       if (from === null) return;
       const at = resetDay(asOf, from);
+      reveal = resetReveal(reveal, at);
+      day = at;
+      handleDay(at);
+      held = null;
+    });
+  });
+
+  // A change of the world setting that runs: an edit as above. It goes out at once with the pair
+  // the session last took, or, with an edit unsent (a policy change in the same step, or lots
+  // unresolved), the edit's send carries it.
+  $effect(() => {
+    const wo = world;
+    untrack(() => {
+      if (!session || wo === seenWorld) return;
+      seenWorld = wo;
+      const seen = shown.view ? { view: shown.view, inForce } : null;
+      const shownDoc = hold(session);
+      const before = session.world;
+      session.setWorld(wo);
+      if (session.world === before) return; // the same setting once reconciled
+      heldDoc = shownDoc;
+      playing = false;
+      if (!g) {
+        reveal = editedReveal(reveal, seen);
+        return;
+      }
+      // In a game the reset (P16), as an edit's: the world changes the forecast from the dataset
+      // date, so the playhead goes there.
+      const at = resetDay(asOf, asOf);
       reveal = resetReveal(reveal, at);
       day = at;
       handleDay(at);
@@ -1943,6 +1978,7 @@
           {manifest}
           {datasetVersion}
           sections={aboutSections}
+          {calibration}
           projectsUrl={manifest?.scenarios?.fzp.projects ?? null}
           onopen={() => (playing = false)}
         />

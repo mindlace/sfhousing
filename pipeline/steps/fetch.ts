@@ -17,6 +17,7 @@ import { run as realRun } from '../lib/exec';
 import { fetchBasemap, fetchFonts } from '../sources/protomaps';
 import { SFBOS_EXEMPTIONS_ID, fetchSfbosExemptions } from '../sources/sfbos';
 import { DGS_CCCI_ID, fetchDgsCcci } from '../sources/dgs';
+import { CTCAC_PROJECTS_ID, fetchCtcacProjects } from '../sources/ctcac';
 import { GTFS_ARCHIVE_IDS, GTFS_IDS, type GtfsLockId } from '../transit-config';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -37,6 +38,7 @@ export const FETCH_IDS = [
   ...CENSUS_IDS,
   DMV_ID,
   DGS_CCCI_ID,
+  CTCAC_PROJECTS_ID,
   LIDAR_ID,
   ...GTFS_ARCHIVE_IDS
 ] as const;
@@ -204,6 +206,8 @@ export async function fetchAll(opts: FetchOpts = {}): Promise<number> {
       entry = await fetchDmv(rawDir, http);
     } else if (id === DGS_CCCI_ID) {
       entry = await fetchDgsCcci(rawDir, http);
+    } else if (id === CTCAC_PROJECTS_ID) {
+      entry = await fetchCtcacProjects(rawDir, http);
     } else entry = await fetchFonts(rawDir, http);
     console.log(
       `  ${id}: ${entry.files.length} file(s), ${entry.rowCount} rows, ${entry.upstreamVersion} (${((Date.now() - t0) / 1000).toFixed(1)}s)`

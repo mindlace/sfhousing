@@ -253,7 +253,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
-      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself. The engine's bundle-price memo keys an affordable application by <code>p.costMultiple</code>, so a price taken at one cost step is never reused at a step whose multiple differs. The funding line's groups of waiting applications likewise group an affordable application by <code>p.costMultiple</code>, so every member of a group is priced alike.</li>
       <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
@@ -790,7 +790,7 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
-      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
+      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>. The lag counts calendar months: the day of month is kept, held to the month's last day. The add menu's earliest month is the calendar month holding that same day, so the span and the line never disagree.</li>
       <li>The game adds a money policy with its span starting in <code>presetStartMonth</code>. The money inside it is dated from that month by the existing rule.</li>
       <li>Adding a preset by hand on the page keeps the month the player chose.</li>
     </ul>

@@ -137,9 +137,10 @@ describe('baselineFunding on the live file', () => {
       id: 'federal-tax-credits',
       kind: 'federal',
       label: '',
-      inflows: [{ kind: 'yearly', from: day('2026-11-10'), to: null, dollarsPerYear: 564_519_592 }],
+      inflows: [{ kind: 'yearly', from: day('2026-11-10'), to: null, dollarsPerYear: 323_025_732 }],
       debt: null,
-      leverage: 1
+      leverage: 1,
+      lapse: 'yearly'
     });
     const trust = poolOf(bf.pools, 'city-housing-trust-fund');
     expect(shape(trust)).toEqual({
@@ -206,7 +207,11 @@ describe('baselineFunding on the live file', () => {
     expect(bf.pools.filter((p) => p.debt !== null).map((p) => p.id)).toEqual(['city-debt']);
     expect(bf.pools.every((p) => p.leverage === 1)).toBe(true);
     for (const p of bf.pools) {
-      expect(Object.keys(p)).toEqual(['id', 'kind', 'label', 'inflows', 'debt', 'leverage']);
+      expect(Object.keys(p)).toEqual(
+        p.id === 'federal-tax-credits'
+          ? ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse']
+          : ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']
+      );
     }
   });
 
@@ -238,13 +243,13 @@ describe('baselineFunding on the live file', () => {
   });
 
   it('reads the check from the first year', () => {
-    expect(bf.check).toMatchObject({ impliedHomesPerYear: 780, observedHomesPerYear: 980 });
-    expect(out.report.check).toEqual({ impliedHomesPerYear: 780, observedHomesPerYear: 980 });
+    expect(bf.check).toMatchObject({ impliedHomesPerYear: 729, observedHomesPerYear: 729 });
+    expect(out.report.check).toEqual({ impliedHomesPerYear: 729, observedHomesPerYear: 729 });
     expect(out.warnings).toEqual([]);
     expect(out.report.warning).toBeNull();
-    expect(out.report.awardRows).toBe(19);
+    expect(out.report.awardRows).toBe(46);
     const federal = out.report.rows[8];
-    expect(federal.impliedHomesPerYear).toBe(1274);
+    expect(federal.impliedHomesPerYear).toBe(729);
     for (const id of ['city-housing-stability-fund', 'city-redevelopment']) {
       const row = out.report.rows.find((r) => r.pool === id)!;
       expect(row.programme).toBeNull();
@@ -252,14 +257,14 @@ describe('baselineFunding on the live file', () => {
     }
     expect(
       bf.check.provenance.method.startsWith(
-        "Implied: over the pools with a programme and a share above 0, the least of their first year's dollars ÷ (share × $861,525), rounded half up: 780."
+        "Implied: over the pools with a programme and a share above 0, the least of their first year's dollars ÷ (share × $861,525), rounded half up: 729."
       )
     ).toBe(true);
   });
 
   it('reports the first year by source', () => {
     expect(out.report.rows.map((r) => r.firstYear)).toEqual([
-      80_500_000, 48_600_000, 21_800_000, 0, 34_800_000, 27_400_000, 0, 150_000_000, 564_519_592
+      80_500_000, 48_600_000, 21_800_000, 0, 34_800_000, 27_400_000, 0, 150_000_000, 323_025_732
     ]);
     expect(out.report.rows.map((r) => r.end)).toEqual([
       '$260.3 million left',
@@ -355,11 +360,11 @@ describe('baselineFunding on the live file', () => {
     const federal = bf.provenance[8];
     expect(federal.tier).toBe(2);
     expect(federal.label).toBe(
-      'Federal: low-income housing tax credits: at most $564.5 million a year (no end)'
+      'Federal: low-income housing tax credits: $323.0 million a year, lapsing yearly (no end)'
     );
     expect(federal.label).not.toContain('uncapped');
     const award =
-      'Of the 15 new-construction awards of 2024–2025, 14 used the 4% credit (1,925 of 1,960 ' +
+      'Of the 46 new-construction awards of 2018–2025, 42 used the 4% credit (5,660 of 5,835 ' +
       'homes).';
     const fedSentence = boundSentence(live.federal.bound, bf.pools[8].inflows, AS_OF, TODAY);
     expect(federal.method.startsWith(`${live.federal.method} ${award} Share: `)).toBe(true);
@@ -376,8 +381,8 @@ describe('baselineFunding on the live file', () => {
         url: live.federal.bound.cite.url
       }
     ]);
-    expect(federal.n).toBe(15);
-    expect(federal.window).toEqual(['2024-01-01', '2025-12-31']);
+    expect(federal.n).toBe(46);
+    expect(federal.window).toEqual(['2018-01-01', '2025-12-31']);
     for (const p of bf.provenance.slice(0, 9)) expect(p.tier).toBe(2);
     expect(bf.provenance.some((p) => p.tier === 1)).toBe(false);
     for (const p of [...bf.provenance, bf.check.provenance]) {
@@ -397,8 +402,8 @@ describe('baselineFunding on the live file', () => {
     expect(bf.check.provenance.label).toBe(
       'Homes a year the baseline funding pays for, against award records'
     );
-    expect(bf.check.provenance.n).toBe(15);
-    expect(bf.check.provenance.window).toEqual(['2024-01-01', '2025-12-31']);
+    expect(bf.check.provenance.n).toBe(46);
+    expect(bf.check.provenance.window).toEqual(['2018-01-01', '2025-12-31']);
   });
 
   it('emits pools and programmes that checkPool and checkProgramme accept', () => {
@@ -512,15 +517,15 @@ describe('inflows from a bound', () => {
 });
 
 describe('the live award rows', () => {
-  it('are 19 rows with the expected sums by year', () => {
+  it('are 46 rows with the expected sums by year', () => {
     const rows = live.awards.rows;
-    expect(rows).toHaveLength(19);
+    expect(rows).toHaveLength(46);
     const sum = (y: number, nc: boolean) =>
       rows
         .filter((r) => r.year === y && (!nc || r.newConstruction))
         .reduce((a, r) => a + r.homes, 0);
-    expect([sum(2024, true), sum(2025, true)]).toEqual([1274, 686]);
-    expect([sum(2024, false), sum(2025, false)]).toEqual([1384, 839]);
+    expect([sum(2024, true), sum(2025, true)]).toEqual([1261, 681]);
+    expect([sum(2024, false), sum(2025, false)]).toEqual([1261, 681]);
   });
 });
 
@@ -649,18 +654,18 @@ describe('baselineFunding in a fixture build', () => {
     ]);
     expect(
       federal.method.startsWith(
-        'The fixture ceiling is 30 homes in 2025 times $443,108; invented (tier 4). Of the 2 '
+        'The fixture level is the mean of 25 homes a year over 2024 and 2025 times $443,108; invented (tier 4). Of the 2 '
       )
     ).toBe(true);
     expect(federal.label).toBe(
-      'Fixture (tier 4): Federal: low-income housing tax credits: at most $13.3 million a year (no end)'
+      'Fixture (tier 4): Federal: low-income housing tax credits: $11.1 million a year, lapsing yearly (no end)'
     );
   });
 
   it('has the funding shape funding-ui needs', () => {
     expect(bf.pools.map((p) => [p.id, p.kind])).toEqual(POOLS);
     expect(poolOf(bf.pools, 'federal-tax-credits').inflows).toEqual([
-      { kind: 'yearly', from: AS_OF, to: null, dollarsPerYear: 13_293_240 }
+      { kind: 'yearly', from: AS_OF, to: null, dollarsPerYear: 11_077_700 }
     ]);
     expect(bf.programmes).toHaveLength(7);
     for (const p of bf.programmes) {

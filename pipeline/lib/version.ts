@@ -49,6 +49,8 @@ export const PATHS: readonly string[] = [
   'src/lib/sim/choice',
   'src/lib/sim/finance',
   'src/lib/sim/cars',
+  'src/lib/sim/world/dates.ts',
+  'src/lib/sim/world/months.ts',
   'src/lib/sim/world/rules/rng.ts',
   'src/lib/transit'
 ];

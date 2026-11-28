@@ -2,7 +2,15 @@
 // taller-caps figures, its lines, and one run that agrees with the timeline engine's view.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
-import { CAPS, OLD_FIGURES, capLines, capTable, type CapRun } from './cap-measure';
+import {
+  CAPS,
+  OLD_DATASET,
+  OLD_FIGURES,
+  capLines,
+  capTable,
+  main,
+  type CapRun
+} from './cap-measure';
 import { openWorlds } from './record-check';
 import { openEngine } from './lib/engine-runner';
 
@@ -61,6 +69,38 @@ describe('capLines', () => {
       true
     );
   });
+});
+
+describe('the outlook', () => {
+  it('goes on the first line beside the old figures', () => {
+    const years = { 168: '2040', 479: '2066' };
+    const rows = capTable([
+      run('current', null, 400),
+      ...CAPS.flatMap((c) => [run('transit', c, 500), run('full', c, 1000)])
+    ]);
+    expect(capLines('v', rows, years, 'today-holds')[0]).toBe(
+      'Dataset v, outlook today-holds; old figures from dataset ' + OLD_DATASET
+    );
+    expect(capLines('v', rows, years)[0]).toBe(
+      'Dataset v; old figures from dataset ' + OLD_DATASET
+    );
+  });
+
+  it(
+    'refuses an outlook the dataset lacks, naming the ids',
+    async () => {
+      const err: string[] = [];
+      const out: string[] = [];
+      const code = await main([FIXTURE, '--outlook', 'nope'], {
+        out: (l) => out.push(l),
+        err: (l) => err.push(l)
+      });
+      expect(code).toBe(2);
+      expect(err.join('\n')).toContain('today-holds');
+      expect(out).toEqual([]);
+    },
+    RUN_MS
+  );
 });
 
 describe('a run', () => {
