@@ -6,7 +6,8 @@
  * §sec-design-state), the federal pool's text and yearly level (the mean of the award rows'
  * homes a year; it lapses), a bound on every
  * source (when its money ends, what is left, or why nothing bounds it), and the CDLAC/CTCAC
- * award rows. Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
+ * award rows, and the City's roster: its pre-construction 100% affordable developments by type
+ * (ruling conductor-17), whose sums the schema computes from the rows. Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
  * Pipeline only (zod).
  */
 import { z } from 'zod';
@@ -148,6 +149,27 @@ export interface FederalSource {
   bound: Bound;
 }
 
+/** One row of the City's pre-construction affordable pipeline, as the source's table gives it. */
+export interface RosterRow {
+  /** the table's label, verbatim */
+  type: string;
+  developments: number;
+  homes: number;
+  /** true for rehabilitation and preservation of existing housing: left out of the sums */
+  rehabilitation: boolean;
+}
+
+/** The City's roster: its 100% affordable developments not yet in construction, by type. */
+export interface RosterTable {
+  /** the day of the count */
+  asOf: IsoDate;
+  tier: 1;
+  method: string;
+  cite: Cite;
+  /** no total is stored: rosterSums computes it */
+  rows: RosterRow[];
+}
+
 export interface FundingFile {
   schema: 2;
   /** Exhibit F: average funding per home, tax-credit projects, 2024 */
@@ -187,6 +209,8 @@ export interface FundingFile {
   };
   /** pool ids of sources that have ended; never reused (empty today) */
   retiredIds: string[];
+  /** the City's roster; absent, the line has no cap */
+  roster?: RosterTable;
 }
 
 /** 31 = F12's 40 less the 9 characters of 'baseline-'. */
@@ -424,6 +448,53 @@ const stateGroup = z.strictObject({
   acquisitions: z.array(stateAwardRow).optional()
 });
 
+const rosterRow = z.strictObject({
+  type: text,
+  developments: z.number().int().positive(),
+  homes: z.number().int().positive(),
+  rehabilitation: z.boolean()
+});
+
+const rosterTable = z.strictObject({
+  asOf: isoDate,
+  tier: z.literal(1),
+  method: text,
+  cite,
+  rows: z.array(rosterRow).min(1, 'the roster lists at least one row')
+});
+
+/** The roster's homes and developments: the rows that are not rehabilitation, and their count. */
+export function rosterSums(t: RosterTable): { homes: number; developments: number; rows: number } {
+  const kept = t.rows.filter((r) => !r.rehabilitation);
+  return {
+    homes: kept.reduce((a, r) => a + r.homes, 0),
+    developments: kept.reduce((a, r) => a + r.developments, 0),
+    rows: kept.length
+  };
+}
+
+/** The roster's rules beyond each row's own shape. */
+function rosterIssues(t: RosterTable, ctx: z.RefinementCtx): void {
+  const seen = new Set<string>();
+  t.rows.forEach((r, i) => {
+    if (seen.has(r.type)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['roster', 'rows', i, 'type'],
+        message: "a roster row's type is unique"
+      });
+    }
+    seen.add(r.type);
+  });
+  if (t.rows.length > 0 && rosterSums(t).rows === 0) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['roster', 'rows'],
+      message: 'the roster has at least one row that is not rehabilitation'
+    });
+  }
+}
+
 /** Half up, as the federal level rounds. */
 const halfUp = (x: number): number => Math.floor(x + 0.5);
 
@@ -619,7 +690,8 @@ export const FundingSchema: z.ZodType<FundingFile> = z
       bound
     }),
     awards: z.strictObject({ years: z.array(year), rows: z.array(award) }),
-    retiredIds: z.array(text)
+    retiredIds: z.array(text),
+    roster: rosterTable.optional()
   })
   .superRefine((f, ctx) => {
     const ids = fundingIdsOf(f);
@@ -649,6 +721,7 @@ export const FundingSchema: z.ZodType<FundingFile> = z
       if (s.schedule !== undefined) scheduleIssues(s, ['city', 'sources', i, 'schedule'], ctx);
     });
     stateGroupIssues(f.state, ctx);
+    if (f.roster !== undefined) rosterIssues(f.roster, ctx);
     const bounded: { dollarsPerYear: number; bound: Bound; path: (string | number)[] }[] = [
       ...f.city.sources.map((s, i) => ({ ...s, path: ['city', 'sources', i, 'bound'] })),
       ...f.state.streams.map((s, i) => ({
