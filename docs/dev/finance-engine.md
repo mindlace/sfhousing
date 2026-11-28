@@ -239,10 +239,24 @@ pre-construction, July 2025, less rehabilitation (12,616 homes in 59 less 3,195 
 developments; SF Planning, _Affordable Housing Sites Analysis and Strategies_, December 2025,
 Figure 2, p. 23; [finance-data.md](finance-data.md)).
 
-**City money comes last** (`serveLine`, `world/funding/serve.ts`). Source: the Budget and
+- The cap: the City holds a site from acquisition until the project is funded. "A project enters
+  the pipeline when the site is acquired" (sites report p. 18); the City "acquires and holds sites
+  until projects secure full financing and permits" (p. 4); it paces "new site acquisitions
+  proportional to available funding" (p. 7); MOHCD issues a funding notice "When funding is
+  available for acquisition" (the Analyst's report of 2026-06-05, p. 45).
+- No retry, no second list: the State keeps no queue. Each bond and credit round closes; of 58
+  decided San Francisco projects in the CTCAC and CDLAC rounds of 2021 to 2026, 43 were awarded
+  within two applications.
+- The size rule: the federal pool lapses at each arrival, so it never holds more than one; an
+  application that asks more can never be awarded.
+
+**City money comes last** (`serveLine`, `world/funding/serve.ts`). Sources: the Budget and
 Legislative Analyst's report of 2026-06-05, p. 46: "Once the project secures all state and federal
-funding, MOHCD provides the final gap financing" (tier 1). Each waiting affordable application is
-read in its place:
+funding, MOHCD provides the final gap financing" (tier 1; pp. 36 and 45 read with it). The State's
+bond committee asks that subsidies in an application be "committed" (CDLAC Regulations of
+2025-12-10, §5105(h)). MOHCD approves a preliminary gap before the State application, and a project
+that loses a round keeps its City commitment and applies again (loan committee memo for 160 Freelon,
+2025-04-04). Each waiting affordable application is read in its place:
 
 - One that could not be awarded whatever the pools held (`payable`: the City ceiling caps it, its
   federal programme is not offered, or it is over the size rule this month) is passed over. It keeps
@@ -254,7 +268,9 @@ read in its place:
   affordable application is offered the City tier at 0, so only one whose gap asks nothing of the
   City can still be awarded. One with no City gap is never what ends them.
 - An application the City commits to is awarded when the award rule passes on the pools as the
-  awards before it left them. Federal and state money moves only at an award.
+  awards before it left them. Federal and state money moves only at an award. Source: an awarded
+  project must start construction within 180, 201 or 222 days or the award is rescinded
+  (§5105(h)), and an unused allocation "shall automatically revert to the Committee" (§5010(d)).
 - One the federal pool cannot pay is not awarded and commits nothing. Its City money is withheld
   from every later application in that serving (`Serving.withheld`), and it is read again next
   month.
@@ -262,7 +278,9 @@ read in its place:
   withheld before it (`Serving.market`); the end of the City's commitments does not bind it.
 
 Keeping City money for the earliest uncovered application is the model's reading of MOHCD's
-allocation plan: tier 4, labelled so. The grouped line gives the same awards as the direct scan.
+allocation plan, tier 4. MOHCD assigns its money to named projects by fiscal year (the Allocations
+Tool, MOHCD quarterly report for Q3 2024), and its pipeline "must balance new opportunities with
+large, long-term commitments" (sites report p. 18). The grouped line gives the same awards as the direct scan.
 Out of scope: rounds of state and federal awards within a year, a City commitment made before the
 federal award with a deadline to start, layering cost, and more than one state award for a project.
 
@@ -313,7 +331,9 @@ A level that stays within 1e-9 or rises keeps its place, even if dollars or prog
 **Waiting** (P4). A waiting application keeps its place, by the month and day it applied, for as
 long as it waits; a re-make keeps it. None expires, none is cancelled, none is paid from outside the
 pools, and none applies a second time. It leaves the line only by an award, a lapse or its lot
-ceasing to be free. Sources: HCD's 24 months (Disencumbrance Policy, Administrative Notice 2022-02)
+ceasing to be free. The records give no rate for cancelling or outside money: one selected project
+is recorded cancelled, 266 4th Street (MOHCD quarterly report for Q4 2023), and six never-awarded
+applicants of 2021 to 2026 were built with the State's Housing Accelerator, which closed in 2022. Sources: HCD's 24 months (Disencumbrance Policy, Administrative Notice 2022-02)
 is the time an awarded project has to secure the rest of its financing; "A project enters the
 pipeline when the site is acquired" (SF Planning, _Affordable Housing Sites Analysis and
 Strategies_, December 2025, p. 18). No money is committed while a row waits, so no ledger identity

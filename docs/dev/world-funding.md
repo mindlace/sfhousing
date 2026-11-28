@@ -116,7 +116,8 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   passes for its kind: an affordable set at full coverage, a market set at a level above 0
   ([finance-engine.md](finance-engine.md), The award rule).
 - **City money last** (`serve.ts`, `Serving`): the City commits in line order and its first
-  application it cannot cover ends its commitments for the serving. One it commits to is awarded
+  application it cannot cover ends its commitments for the serving (the stop: the model's reading
+  of MOHCD's allocation plan, tier 4). One it commits to is awarded
   when the federal pool pays; federal and state money move only at an award. One the federal pool
   cannot pay commits nothing and its City money is withheld from later rows. A row that could never
   be awarded, or is over the size rule, is passed over and keeps its place. Market rows see the

@@ -101,7 +101,8 @@ state award an application takes, if any, each after its own loans; then the `ba
 and the `bank` grants; then the City tier (`dedicatedTax`, `generalRevenue`, `goBond`, `cop`), whose
 grants share-fill the gap left, never above `CITY_GAP_CEILING` ($490,000) a home and never paying
 the federal grant's part when it is absent. City money comes last: the City commits in line order and stops for the
-month at the first application it cannot cover; federal and state money move only at an award
+month at the first application it cannot cover (the model's reading of MOHCD's allocation plan,
+tier 4); federal and state money move only at an award
 ([finance-engine.md](finance-engine.md)). An affordable
 application is awarded only at full coverage, otherwise it waits, in its place, with no expiry.
 Figures (tier 2 arithmetic, not run results): the federal grant pays $443,108 of the $861,525
