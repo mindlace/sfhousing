@@ -1,30 +1,49 @@
-// The record-check lines the owner accepted as known misses (building-choice spec, Acceptance;
-// docs/dev/building-choice.md, "Known misses"). `scripts/record-check.ts` prints a listed line that
-// misses as `accepted` and exits 0 when no other line misses; a miss not listed here still exits 1.
-// Each entry is a check's line key, exactly as the check prints it, with the ruling's date and the
-// dataset it was ruled on. Remove an entry once the line passes again; the follow-up named at the
-// ruling, the density-bonus spec, is in the model from dataset 2026-11-28-31c227cb. Construction
-// to completion at ≤ 4 stories, accepted on 2026-11-27, left the list once its target was taken
-// on the height-time fit's spells and it passed.
+// The record-check lines accepted as known misses (building-choice spec, Acceptance;
+// docs/dev/building-choice.md, "Known misses"; closing spec, the record check). `scripts/record-check.ts`
+// prints a listed line that misses as `accepted` and exits 0 when no other line misses; a miss not
+// listed here still exits 1. Each entry is a check's line key, exactly as the check prints it, with
+// the ruling's date, its id where it has one, the dataset it was ruled on and the reason it rests
+// on. Remove an entry once the line passes again. The height lines rest on ruling closing-21 and
+// stay only while, on the built dataset, the bucket's share over the limit (on lots open to the
+// bonus) passes or is a report line and no bonus start stands above its envelope's stories.
 
 export interface AcceptedMiss {
   /** The check's line key (`CheckLine.check`). */
   check: string;
-  /** The owner's ruling, ISO day. */
+  /** The ruling, ISO day. */
   ruling: string;
+  /** The ruling's id, when it has one. */
+  id?: string;
   /** The dataset version the ruling was made on. */
   dataset: string;
+  /** The reason the miss rests on, as the ruling names it. */
+  reason: string;
 }
 
-const RULING = '2026-11-27';
-const DATASET = '2026-11-27-247eaa0b';
+const BEYOND = 'Beyond the bonus envelope';
+const NO_ROOM = 'No room above the limit';
+const MARKET = "Today's market";
+
+/** Ruling closing-21, on the preview of dataset 2026-11-28-d7046b5c. */
+const closing21 = (check: string, reason: string): AcceptedMiss => ({
+  check,
+  ruling: '2026-11-28',
+  id: 'closing-21',
+  dataset: '2026-11-28-d7046b5c',
+  reason
+});
 
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
-  'height ÷ limit ≤ 4: mean',
-  'height ÷ limit ≤ 4: share ≥ 0.9',
-  'height ÷ limit ≤ 6: mean',
-  'height ÷ limit ≤ 6: share ≥ 0.9',
-  'construction to completion ≤ 12 stories (months)',
-  'homes per project ≤ 7 stories',
-  'homes per project ≤ 12 stories'
-].map((check) => ({ check, ruling: RULING, dataset: DATASET }));
+  closing21('height ÷ limit ≤ 4: mean', `${BEYOND}; ${MARKET}`),
+  closing21('height ÷ limit ≤ 4: share ≥ 0.9', MARKET),
+  closing21('height ÷ limit ≤ 6: mean', BEYOND),
+  closing21('height ÷ limit ≤ 6: share ≥ 0.9', BEYOND),
+  closing21('height ÷ limit ≤ 8: mean', BEYOND),
+  closing21('height ÷ limit above 12: mean', `${BEYOND}; ${NO_ROOM}`),
+  {
+    check: 'homes per project ≤ 7 stories',
+    ruling: '2026-11-27',
+    dataset: '2026-11-27-247eaa0b',
+    reason: MARKET
+  }
+];
