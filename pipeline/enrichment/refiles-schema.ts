@@ -2,7 +2,7 @@
 // might be one project filed twice. Pipeline only (zod).
 import { z } from 'zod';
 
-export type RefileLabel = 'refile' | 'not-a-project' | 'unrelated';
+export type RefileLabel = 'refile' | 'unrelated';
 
 export interface RefileReview {
   earlier: string;
@@ -28,7 +28,7 @@ const review = z
   .strictObject({
     earlier: id,
     later: id,
-    label: z.enum(['refile', 'not-a-project', 'unrelated']),
+    label: z.enum(['refile', 'unrelated']),
     confidence: z.enum(['high', 'low']),
     reason: z.string().trim().min(1),
     inputHash: z.string().regex(/^[0-9a-f]{64}$/, 'must be 64 lower-case hex digits')

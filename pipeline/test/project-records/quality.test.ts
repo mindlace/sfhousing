@@ -208,17 +208,6 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.03,
     failShare: 0.1
   },
-  'pr.projects.not-a-project': {
-    kind: 'shape',
-    action: 'drop',
-    tier: 3,
-    valueTier: null,
-    unitsWeighted: false,
-    label: 'A Planning record reviewed as paperwork on an earlier project is not a project',
-    // Ruling refile-links-9: a tier-4 check bound (owner's assumption), not the kind default.
-    warnShare: 0.4,
-    failShare: 0.75
-  },
   'pr.units.capacity': {
     kind: 'outlier',
     action: 'null',
@@ -398,8 +387,10 @@ describe('pr.* registry (spec §4.11)', () => {
     );
   });
 
-  it('pr.projects.not-a-project carries the tier-4 check bound 0.40 / 0.75', () => {
-    expect(qualityRule(PR.projectsNotAProject)).toMatchObject({ warnShare: 0.4, failShare: 0.75 });
+  it('pr.units.site-part counts the projects the two site tests can compare', () => {
+    expect(qualityRule(PR.unitsSitePart).denominator).toBe(
+      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot, together with the histories of projects with a new-construction permit of their own'
+    );
   });
 
   it('pr.history.refiled warns above 3% and fails above 10% of the histories', () => {

@@ -123,10 +123,13 @@ describe('calibration invariants on fixture-0', () => {
       'sc.exit.purge-censor': [0, 8],
       // Ruling R26: of = 0 because the mini histories have no revised pair to clamp.
       'sc.revision.ratio-clamp': [0, 0],
-      // Partner ruling (2026-10-18): 8 windowed permitFiled pairs, none carried. The mini
-      // split-filed parts (PRJ:2009-000023PRJ:BP:2011020*0023) entered permitFiled in 2011, before
-      // the 2015 window, and the filed-zero PRJ:2016-000029PRJ starts at permitFiled (first stage).
-      'sc.revision.carried-excluded': [0, 8],
+      // Partner ruling (2026-10-18): 8 windowed pairs. The mini split-filed parts
+      // (PRJ:2009-000023PRJ:BP:2011020*0023) entered permitFiled in 2011, before the 2015 window,
+      // and the filed-zero PRJ:2016-000029PRJ starts at permitFiled (first stage). Owner's ruling
+      // 18: three first pairs carry pr.units.site-part (another project's new-construction permit
+      // on their parcel, filed after their first day): PRJ:2019-000001PRJ, PRJ:2019-000031PRJ and
+      // PRJ:2020-000010PRJ.
+      'sc.revision.carried-excluded': [3, 8],
       // finance-data spec 4.6: the mini MOHCD page's two rows used hold 8 affordable homes, 1
       // with no income band.
       'sc.funding.ami-undeclared': [1, 8]
