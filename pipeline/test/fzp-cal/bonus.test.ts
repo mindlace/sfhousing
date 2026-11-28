@@ -275,6 +275,28 @@ describe('take-up from the records', () => {
     expect(f.provenance.tier).toBe(4);
     expect(f.provenance.label).toMatch(/invented/);
   });
+  it('no market record but enough affordable ones: market 0, affordable its own bands', () => {
+    const f = takeUpOf(mixedOver(0, 0, 4, 1), 2, YEARS);
+    expect(f.takeUp.market).toEqual({ upTo: [999999], share: [0] });
+    expect(f.takeUp.affordable).toEqual({ upTo: [999999], share: [0.25] });
+    expect(f.affordableFromMarket).toBe(false);
+    expect(f.provenance.tier).toBe(4);
+    expect(f.provenance.label).toMatch(/invented: no records/);
+    expect(f.provenance.method).toMatch(/affordable: up to 999999 1 of 4/);
+    expect(f.provenance.method).not.toMatch(/takes the same band/);
+  });
+  it('records in all three bands: a thin band merges, the provenance is tier 0', () => {
+    const at = (size: number, n: number, over: number): BonusRecord[] =>
+      [...Array(n)].map((_, i) => rec({ size, over: i < over }));
+    const f = takeUpOf([...at(5, 4, 1), ...at(30, 1, 1), ...at(100, 3, 1)], 2, YEARS);
+    expect(f.bands.market.map((b) => b.upTo)).toEqual([49, 999999]);
+    expect(f.takeUp.market).toEqual({ upTo: [49, 999999], share: [0.4, 0.333333] });
+    expect(f.provenance).toMatchObject({
+      tier: 0,
+      n: 8,
+      window: ['2017-01-01', '2026-12-31']
+    });
+  });
   it('a dataset date near 2015 clips the window at 2015', () => {
     const early = isoToDay('2018-06-30');
     expect(recordYears(early)).toEqual([2015, 2018]);

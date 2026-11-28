@@ -228,27 +228,34 @@ export function takeUpOf(
   const affordable = counted.filter((r) => r.cohort === 'affordable');
   const window: [string, string] = [`${years[0]}-01-01`, `${years[1]}-12-31`];
   const sources = [datasf('planningProjects'), datasf('permits')];
+  const bandText = (label: string, bands: readonly BandCount[]): string =>
+    `${label}: ` + bands.map((b) => `up to ${b.upTo} ${b.over} of ${b.n}`).join(', ');
+  const affordableOwn = affordable.length >= minN;
   if (market.length === 0) {
     const none: BandCount[] = [{ upTo: 999999, n: 0, over: 0, share: 0 }];
+    const affordableBands = affordableOwn ? bandsOf(affordable, minN) : none;
     return {
-      takeUp: { market: takeUpOfBands(none), affordable: takeUpOfBands(none) },
+      takeUp: { market: takeUpOfBands(none), affordable: takeUpOfBands(affordableBands) },
       provenance: {
         tier: 4,
         label: 'Density bonus take-up: 0 in one band (invented: no records)',
         sources,
         method:
-          `no record in ${window[0]} to ${window[1]} has a gaining option within its limit and ` +
-          `one above it, so one band at share 0 (invented)`
+          `no market record in ${window[0]} to ${window[1]} has a gaining option within its ` +
+          `limit and one above it, so the market has one band at share 0 (invented); ` +
+          (affordableOwn
+            ? `the affordable cohort has its own bands from ${affordable.length} counted ` +
+              `records (${bandText('affordable', affordableBands)})`
+            : `the affordable cohort takes the same band (${affordable.length} counted records, ` +
+              `under ${minN})`)
       },
-      bands: { market: none, affordable: none },
-      affordableFromMarket: true
+      bands: { market: none, affordable: affordableBands },
+      affordableFromMarket: !affordableOwn
     };
   }
   const marketBands = bandsOf(market, minN);
-  const affordableFromMarket = affordable.length < minN;
+  const affordableFromMarket = !affordableOwn;
   const affordableBands = affordableFromMarket ? marketBands : bandsOf(affordable, minN);
-  const bandText = (label: string, bands: readonly BandCount[]): string =>
-    `${label}: ` + bands.map((b) => `up to ${b.upTo} ${b.over} of ${b.n}`).join(', ');
   const method =
     `records first recorded in ${years[0]} to ${years[1]} (record years) whose lot has an option ` +
     `within its base limit that gains a home after the cap and an option above the limit that ` +
