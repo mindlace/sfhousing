@@ -3,7 +3,6 @@
  * homes as pools and grant programmes, from the hand-transcribed `funding.json` (spec 4.5) and the
  * MOHCD affordable pipeline's income bands and sizes. A pure function of its inputs.
  */
-import { readFileSync } from 'node:fs';
 import { fiscalYearWindow, type Bound, type FundingFile } from '../../enrichment/funding-schema';
 import { isoOf, num } from '../../project-records/parse';
 import type { RawRow } from '../../project-records/types';
@@ -21,8 +20,7 @@ import {
   type Provenance
 } from '../../../src/lib/timelapse/types';
 import type { SourceDates } from '../../enrichment/funding-dates-schema';
-import { CTCAC_AWARDS_CSV, parseCtcacCsv } from '../../sources/ctcac';
-import { RECORD_YEARS, WAITING_REPORT, federalFigures } from './ctcac';
+import { WAITING_REPORT, isFixtureRecord, recordTotalsOf } from './ctcac';
 import { datasf } from './provenance';
 import { roundShares } from './round';
 import { CalibrationError, type CalProfile, type RuleTally } from './types';
@@ -668,12 +666,6 @@ export function baselineFunding(
   };
 }
 
-/** The live record's award count and low-income homes, from the committed transcription. */
-function awardTotals(): { awards: number; homes: number } {
-  const f = federalFigures(parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8')), RECORD_YEARS);
-  return { awards: f.awards, homes: f.homes };
-}
-
 /** The report's funding lines: the record, the waiting stocks and the federal pool's lapse. */
 export function fundingReportExtra(out: CalOutput): string[] {
   const bf = out.calibration?.baselineFunding;
@@ -681,7 +673,7 @@ export function fundingReportExtra(out: CalOutput): string[] {
   const record = bf.check.record;
   if (record === undefined) return ['Funding record: absent (no transcription).'];
   const lines: string[] = [];
-  const totals = out.profile === 'live' ? awardTotals() : null;
+  const totals = recordTotalsOf(record);
   const counted =
     totals === null
       ? ''
@@ -696,7 +688,7 @@ export function fundingReportExtra(out: CalOutput): string[] {
     );
   }
   const reportDate = WAITING_REPORT?.asOf;
-  if (!record.waitingHomes.some((w) => w.asOf === reportDate)) {
+  if (!isFixtureRecord(record) && !record.waitingHomes.some((w) => w.asOf === reportDate)) {
     lines.push('December 2025 count: left out (it could not be read).');
   }
   for (const p of bf.pools.filter((x) => x.lapse === 'yearly')) {

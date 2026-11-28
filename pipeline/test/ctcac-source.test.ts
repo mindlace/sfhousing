@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
@@ -145,6 +146,24 @@ describe('ctcac source', () => {
     await expect(fetchCtcacProjects(raw, http, now, csv)).rejects.toThrow(
       /transcribed from another workbook.*ctcac-extract/
     );
+  });
+  it('a refused fetch stores the workbook and names a command that transcribes it', async () => {
+    const raw = dir();
+    const csv = join(dir(), 'awards.csv');
+    const h = { sha256: 'a'.repeat(64), url: CTCAC_PROJECTS_URL, retrieved: '2026-11-27' };
+    writeFileSync(csv, ctcacCsv(ctcacAwardsOf(makeXlsx({ 'San Francisco': SF })), h));
+    const changed = SF.map((r, i) => (i === 1 ? [...r.slice(0, 6), 117] : r));
+    const body = makeXlsx({ 'San Francisco': changed });
+    const sha = createHash('sha256').update(body).digest('hex');
+    const stored = join(raw, sha);
+    let message = '';
+    try {
+      await fetchCtcacProjects(raw, httpOf(body), now, csv);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(existsSync(stored)).toBe(true);
+    expect(message).toContain(`scripts/ctcac-extract.ts --workbook ${stored}`);
   });
   it('fetch locks one file when the rows agree', async () => {
     const raw = dir();

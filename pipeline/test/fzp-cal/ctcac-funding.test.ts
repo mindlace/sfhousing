@@ -4,7 +4,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFundingFile, type FundingFile } from '../../enrichment/funding-schema';
 import { baselineFunding, fundingReportExtra } from '../../lib/fzp-cal/funding';
-import { FIXTURE_RECORD, awardRowsOf, fundingRecord } from '../../lib/fzp-cal/ctcac';
+import {
+  FIXTURE_RECORD,
+  awardRowsOf,
+  fundingRecord,
+  recordTotalsOf
+} from '../../lib/fzp-cal/ctcac';
 import type { CalInput } from '../../lib/fzp-cal/calibrate';
 import { LIVE_CAL } from '../../lib/fzp-cal/config';
 import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
@@ -140,10 +145,16 @@ describe('the federal level, the award rows and the lapse', () => {
     expect(lines).toContain('12,600 homes in 59 developments on 2025-12-01');
     expect(lines).not.toContain('?');
   });
+  it('the live line does not read the transcription from disk', () => {
+    const lines = fundingReportExtra(outWith(recordOf2023Only, 'live')).join('\n');
+    expect(lines).toContain('46 awards, 5,835 low-income homes, 729 a year');
+    expect(recordTotalsOf(FIXTURE_RECORD)).toBeNull();
+  });
   it('prints the fixture record without the award clause and with no placeholder', () => {
     const lines = fundingReportExtra(outWith(FIXTURE_RECORD, 'fixture')).join('\n');
     expect(lines).toContain('Funding record: 25 a year');
     expect(lines).not.toContain('awards');
+    expect(lines).not.toContain('December 2025');
     expect(lines).not.toContain('?');
   });
 });
