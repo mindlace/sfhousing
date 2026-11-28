@@ -639,7 +639,7 @@ sizes?: RecordedSize[];
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
       <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when its units at first filing differ from its units at permit filing.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
       <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
@@ -706,9 +706,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal, state and City loan value, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>Only the baseline federal pool lapses.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
@@ -840,6 +841,7 @@ export interface AuditProject {
 id: string;
 first: Day;
 homes: number;
+existing: number;
 stories: number | null;
 type: BuildingType | null;
 kind: ProjectKind;
@@ -873,13 +875,16 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <dt><code>horizon</code></dt><dd>December of 2030, 2035, 2040, 2050 or 2060, or the window's last month; for a money drop its own reading's measure and year; for a kept fall the feature and bin; for an all-off difference the first month that differs.</dd>
       <dt><code>key</code></dt><dd>The subject, the kind and the horizon joined by colons, stable across runs. Keys are compared whole and never split.</dd>
       <dt><code>retimed</code></dt><dd>The same first day and homes, a different completion day.</dd>
-      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
-      <dt><code>AuditRun.series</code></dt><dd>Net completed, funded and affordable homes and homes waiting for money, each one value per model month, index <code>m − 1</code> for month <code>m</code>, over the whole window.</dd>
+      <dt><code>AuditProject</code></dt><dd>One project row of a run: its id (a simulated project's names its lot and attempt), its first day, its net homes, the existing homes it replaces, its stories and building type where known, its cohort, whether it is funded, and the days it entered construction and completed, null when it has not.</dd>
+      <dt><code>homes</code></dt><dd>What the project adds to net completed homes once complete: its homes less <code>existing</code>, or all its homes when it entered construction on or before the dataset date.</dd>
+      <dt><code>existing</code></dt><dd>The homes the project replaces, which the engine's net series takes away on the day it enters construction after the dataset date; 0 when it entered construction on or before the dataset date.</dd>
+      <dt><code>AuditRun.series</code></dt><dd>The engine's own series of net completed, funded and affordable homes and homes waiting for money, as the page reads them: one value per calendar month row, index <code>i</code> for the row whose first day is the score statics' <code>months[i]</code>, from the dataset date's calendar month through <code>lastIndex</code>, as the record check's <code>WorldRun.rows</code> and <code>months</code> give them.</dd>
       <dt><code>AuditRuns</code></dt><dd>Everything <code>auditOf</code> reads, gathered by the command: the dataset version and date, the empty document's run as the comparison, one run per subject (each policy alone, each round over the rounds before, <code>every-policy</code>), one all-off run per round under its subject <code>round-1</code> to <code>round-4</code>, the monotone report's offenders (<code>Offender</code> from <code>scripts/money-monotone.ts</code>), and the dataset's start model's <code>keptFalls</code>. <code>auditOf</code> runs no engine.</dd>
       <dt><code>Verdict</code></dt><dd>The mechanism that makes the effect real, and the evidence that the mechanism exists outside the model.</dd>
     </dl>
     <ul>
       <li>The command is <code>npx tsx scripts/effect-audit.ts &lt;datasetDir&gt; [--json]</code>, with <code>--version</code> for a published dataset. It runs the dataset's default outlook.</li>
+      <li>A project's part of net completed homes at a month is minus <code>existing</code> from its construction day, then <code>homes</code> in all from its completion day. The parts of a run's projects sum to its <code>series.net</code> in every month, and a class's homes are its projects' parts in the plan less the comparison's.</li>
       <li><code>no-effect</code>: a subject whose net effect at the window's end is within 5 homes of 0.</li>
       <li><code>below-comparison</code>: a subject more than 5 homes below the comparison at a horizon.</li>
       <li><code>money-drop</code>: each drop the monotone report finds.</li>
@@ -1005,6 +1010,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>A problems hook returns one sentence per broken rule. <code>invariants.ts</code> fails the build when any hook returns a sentence.</li>
         <li>Every hook returns an empty list here.</li>
         <li><code>CalOutput</code> carries each new fit's result, so a hook reads what its fit wrote.</li>
+        <li>For the funding dates it carries two fields: <code>fundingDates: Record&lt;string, SourceDates&gt;</code>, what <code>fundingDatesOf</code> returned, and <code>fundingBounds: Record&lt;string, Bound&gt;</code>, each live source's bound as the funding data gives it, by source id. <code>fundingDatesReport</code> and <code>fundingDatesProblems</code> read both.</li>
       </ul>
     </section>
 
@@ -1091,7 +1097,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li>The calibration writes what the two return: a lag of 0, no kept fall, and a persistence of 1 with a tier 4 provenance labelled "held: not fitted (invented)".</li>
         <li><code>pipeline/steps/projects.ts</code> reads <code>refiles.json</code> when it exists and passes the reviews to <code>deriveProjects</code>, which ignores them here.</li>
         <li><code>buildSimInput</code> takes its market steps from <code>residualPath</code>.</li>
-        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>.</li>
+        <li>After this unit no other unit edits <code>calibrate.ts</code>, <code>report.ts</code>, <code>invariants.ts</code> or <code>pipeline/steps/calibration.ts</code>, but for two changes: <code>start-response</code> removes the report lines on the margin's correlation with the slope, and the code that serves only them, from <code>calibrate.ts</code> and <code>report.ts</code>; and <code>money-limited-record</code> adds one call in <code>pipeline/steps/calibration.ts</code> that, on a live build, fails the build with the sentence <code>ctcacLockProblem</code> returns when the pinned awards workbook and the committed transcription differ.</li>
       </ul>
     </section>
 
@@ -1101,6 +1107,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
         <li><code>boundInflows</code> is complete here: a yearly inflow's first arrival is the first <code>arrives</code> date on or after the dataset date; a finite total is paid on the same dates; an opening amount above 0 is one inflow on the dataset date and does not reduce a total.</li>
         <li>Its caller takes each source's <code>arrives</code> and opening dollars from <code>fundingDatesOf</code>, and for a source with no entry passes the dataset date's month and day and 0.</li>
         <li>With no funding-dates file every source has no entry, and every inflow is today's.</li>
+        <li>The pools' inflow provenance in <code>pipeline/lib/fzp-cal/funding.ts</code> states this rule: each source's first inflow is on its arrival date on or after the dataset date, then yearly on that date, and an opening amount arrives on the dataset date.</li>
       </ul>
     </section>
 
@@ -1171,7 +1178,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>The hooks: a report hook's lines appear in the report, and a problems hook's sentence fails the build.</li>
       <li><code>openWorlds</code> with no world setting: every <code>run</code> of a document gives the world it gave, on the empty document and on a document with a policy in force.</li>
       <li>The largest funded size from <code>clocks.ts</code> equals what <code>apply.ts</code> computed, for every lot of the mini city.</li>
-      <li>Every existing test passes without a changed expectation, with three kinds of exception, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds, such as <code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, or a <code>FeatureId</code> record in the model golden's inputs, where every key it had keeps its value; and a test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>.</li>
+      <li>Every existing test passes without a changed expectation, with four kinds of exception, none of which moves a value that existed before: a test that prints the calibration; a test whose expected object gains a key this unit adds, such as <code>valueOverCost</code> in <code>choiceFeatures</code>' result, <code>earliest</code> on a funding preset, or a <code>FeatureId</code> record in the model golden's inputs, where every key it had keeps its value; a test of the per-step column that held <code>margin</code>, which now tests that column's <code>valueOverCost</code>; and a <code>parseCalibration</code> case whose rule <a href="#sec-design-parse">What <code>parseCalibration</code> checks</a> states otherwise, such as <code>market.slope.perCostShare</code> of 0, which now parses, its case becoming a non-finite value that fails at that path beside cases where 0 and -1 parse.</li>
       <li>The world's and the funded goldens are regenerated and their event streams compared with the previous ones: identical.</li>
     </ul>
   </section>
@@ -1186,7 +1193,7 @@ export function fundingDatesProblems(out: CalOutput): string[]; // funding-dates
       <li>No cost, value or duration is fitted to the model's own output.</li>
       <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
       <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
-      <li>The package ships one new dataset. Published datasets are immutable, and a unit never uploads one.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
       <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
       <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
       <li>A stored or published document that parsed before this package still parses and runs.</li>
