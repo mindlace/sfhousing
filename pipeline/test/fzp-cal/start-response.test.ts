@@ -72,16 +72,18 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * valueOverCost replaced choiceMargin as the fitted term; when unsupported falls were pooled (the
  * 13-event live input pools 8 falls); when the start model was fitted at price lags of 0, 12 and
  * 24 months (the live input's three fits tie within 0.5, so lag 0 ships); when calibration.market
- * began carrying the fitted persistence; and re-taken on the merged tree.
+ * began carrying the fitted persistence; and re-taken on the merged tree; re-taken on the merged
+ * tree after contracts and outlooks (the report digest only: the outlooks unit's relabelled
+ * today-holds adds 58 bytes to the json, and the report prints its byte count).
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
     json: '2f58551e8379068ad6b843b43c46080b2a8d9a8abd8edb2fa1850701d940c475',
-    report: '4f50fe7f2ea80f693107929adb68ca2849d71945fdc952d0b90d0a2ed9e818e9'
+    report: '6466c29ed8a61c18c382167b571a00d6e8110b719ea8c76e84fdac9f9d2ef022'
   },
   LIVE_DIGEST: {
     json: 'afeb0e08787ed2577eea6949b28496926b028014f86931e47de237cdf2ba8a2c',
-    report: '37cb61137747396aecc61298c50cd3db09bcc9bf57c3ff79be3f6a40ddd299cf'
+    report: '9b6572731c64174fe763067465b9deaa56a719a7e869821567c1ed2b13c7e9d5'
   }
 };
 
