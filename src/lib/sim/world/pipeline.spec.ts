@@ -23,8 +23,15 @@ import { miniCompileCtx } from './policy/test/compile-fixtures';
 import { closedOver, parkedOver } from './policy/test/derived';
 import { miniDoc, span } from './policy/test/fixtures';
 import { staticsOf } from './statics';
-import { ORIGIN_SIM } from './types';
+import { ORIGIN_MASTER, ORIGIN_PHASE, ORIGIN_PIPELINE, ORIGIN_SIM } from './types';
+import type { World } from './types';
 import { benchInput } from './test/cities.node';
+import { miniInput } from './test/mini';
+import { createWorld } from './world';
+import { reviseOnEntry } from './stage';
+import { MINI_PROJECTS } from './fixtures/mini-projects';
+import type { InFlightProject } from '$lib/timelapse/projects';
+import { STAGE_ORDER } from '$lib/timelapse/types';
 import { Recorder, SEEDS, horizonMonth, runWorld } from './test/run';
 import { frameOf, oneFrame, viewOf } from './test/timeline';
 
@@ -268,5 +275,153 @@ describe('bonusOpenOn: no bonus where the Local Program sets the limit', () => {
     expect(shut.bonus).toBe(0);
     // not vacuous: the same world with stacking takes the bonus on some Local Program lot
     expect(lpRows(stacks).bonus).toBeGreaterThan(0);
+  });
+});
+
+describe('createPipelineRow: a recorded project in flight draws the density bonus', () => {
+  const MINI = miniInput();
+  const byId = (id: string): InFlightProject => MINI.projects.find((p) => p.id === id)!;
+  const edited = (id: string, o: Partial<InFlightProject>): InFlightProject => ({
+    ...byId(id),
+    ...o
+  });
+  const inputOf = (ip: InFlightProject, m: BonusModel | undefined): SimInput =>
+    withBonus({ ...MINI, projects: [ip] }, m);
+  const created = (input: SimInput, seed = 1): { w: World; rec: Recorder } => {
+    const rec = new Recorder();
+    const w = createWorld(staticsOf(input), oneFrame(frameOf(input)), seed, rec);
+    return { w, rec };
+  };
+  /** The recorded row's ceilings, units, stories and first revision at take-up `takeUp`. */
+  const rowOf = (
+    ip: InFlightProject,
+    takeUp: number,
+    o: { stacks?: boolean; room?: number } = {}
+  ) => {
+    const m = bonusModel({ takeUp, localProgramStacks: o.stacks ?? true, affordableRoom: o.room });
+    const { w } = created(inputOf(ip, m));
+    const p = w.projects;
+    expect(p.origin[0]).toBe(ORIGIN_PIPELINE);
+    return {
+      yieldCap: p.yieldCap[0],
+      envelope: p.envelope[0],
+      units: p.units[0],
+      stories: p.stories[0],
+      rev: [p.revDay[0], p.revUnits[0], p.revStories[0]]
+    };
+  };
+  // Single-lot rows before construction within their limit and capacity (mini city, view of the
+  // input's own lots): entitled on lot 39 (9 homes, 6 of 14 stories, capacity 155, envelope 207
+  // homes up to 41 stories); permitFiled on lot 34 with null stories (2 homes, capacity 9,
+  // envelope 14 homes up to 6 stories).
+  const ENTITLED = byId(MINI_PROJECTS.entitledStreamlined);
+  const NULL_STORIES = byId(MINI_PROJECTS.permitFiled);
+
+  it('a single-lot row within its limit and capacity resizes up to the bonus envelope', () => {
+    const today = rowOf(ENTITLED, 0);
+    const bonus = rowOf(ENTITLED, 1);
+    expect(today.yieldCap).toBe(155);
+    expect(today.envelope).toBe(14);
+    expect(bonus.yieldCap).toBe(207);
+    expect(bonus.envelope).toBe(41);
+    expect(bonus.units).toBe(today.units);
+    expect(bonus.stories).toBe(today.stories);
+    expect(bonus.rev).toEqual(today.rev);
+  });
+
+  it('null stories within capacity draws', () => {
+    const today = rowOf(NULL_STORIES, 0);
+    const bonus = rowOf(NULL_STORIES, 1);
+    expect(today).toMatchObject({ yieldCap: 9, envelope: 4 });
+    expect(bonus).toMatchObject({ yieldCap: 14, envelope: 6, units: 2 });
+    expect(bonus.rev).toEqual(today.rev);
+  });
+
+  it.each([
+    ['two lots', edited(MINI_PROJECTS.filedPair, { units: 10 })],
+    ['null stories, units above capacity', { ...NULL_STORIES, units: 20 }],
+    ['over its limit', { ...ENTITLED, stories: 20 }],
+    ['in construction', byId(MINI_PROJECTS.construction)]
+  ])('%s: today’s ceilings at take-up 1', (_name, ip) => {
+    const today = rowOf(ip, 0);
+    expect(rowOf(ip, 1)).toEqual(today);
+  });
+
+  it('the in-construction row has a bonus envelope, so keeping its ceilings is the rule', () => {
+    const ip = byId(MINI_PROJECTS.construction);
+    expect(ip.stage).toBe('construction');
+    expect(rowOf(ip, 1).yieldCap).toBe(99);
+  });
+
+  it('a master and its phases keep today’s ceilings', () => {
+    const master = byId(MINI_PROJECTS.singlePhase);
+    const ceilings = (takeUp: number) => {
+      const input = inputOf(master, bonusModel({ takeUp, localProgramStacks: true }));
+      const w = runWorld(staticsOf(input), oneFrame(frameOf(input)), 1, horizonMonth(input.asOf));
+      const p = w.projects;
+      const out: number[][] = [];
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] === ORIGIN_MASTER || p.origin[r] === ORIGIN_PHASE)
+          out.push([p.origin[r], p.yieldCap[r], p.envelope[r]]);
+      }
+      return out;
+    };
+    const today = ceilings(0);
+    expect(today.some(([o]) => o === ORIGIN_PHASE)).toBe(true);
+    expect(ceilings(1)).toEqual(today);
+  });
+
+  it('96 of 100 affordable homes read the affordable room; null the market room', () => {
+    const base = byId(MINI_PROJECTS.linked);
+    const affordable = rowOf({ ...base, units: 100, affordableHomes: 96 }, 1, { room: 1 });
+    const market = rowOf({ ...base, units: 100, affordableHomes: null }, 1, { room: 1 });
+    const below = rowOf({ ...base, units: 100, affordableHomes: 94 }, 1, { room: 1 });
+    expect(rowOf({ ...base, units: 100 }, 0).yieldCap).toBe(589);
+    expect(affordable.yieldCap).toBe(1178);
+    expect(market.yieldCap).toBe(785);
+    expect(below.yieldCap).toBe(785);
+  });
+
+  it('take-up 0 leaves the events equal to no bonus model', () => {
+    const eventsOf = (m: BonusModel | undefined) => {
+      const input = withBonus(MINI, m);
+      const rec = new Recorder();
+      runWorld(staticsOf(input), oneFrame(frameOf(input)), 3, 120, rec);
+      return rec.events;
+    };
+    const none = eventsOf(undefined);
+    expect(none.length).toBeGreaterThan(0);
+    expect(eventsOf(bonusModel({ takeUp: 0, localProgramStacks: true }))).toEqual(none);
+  });
+
+  it('reviseOnEntry at probability 1 and ratio 10: to the bonus cap, or no more than today', () => {
+    const next = STAGE_ORDER.indexOf('permitIssued');
+    const revised = (ip: InFlightProject, takeUp: number, stage: number) => {
+      const input = inputOf(ip, bonusModel({ takeUp, localProgramStacks: true }));
+      const { w } = created(input);
+      const calibration = {
+        ...input.calibration,
+        revision: {
+          ...input.calibration.revision,
+          at: STAGE_ORDER.map((s) => ({
+            stage: s,
+            probability: 1,
+            ratio: { edges: [10, 10], probs: [1] }
+          }))
+        }
+      };
+      const frame: PolicyFrame = { ...frameOf(input), calibration };
+      reviseOnEntry(w, 0, stage, input.asOf + 1, frame);
+      return w.projects.revUnits[w.projects.revLast[0]];
+    };
+    // 2 homes × 10 = 20, held to the bonus cap 14, above the lot's capacity 9
+    expect(revised(NULL_STORIES, 1, next)).toBe(14);
+    expect(revised(NULL_STORIES, 0, next)).toBe(9);
+    // over its limit: 9 × 10 = 90 under today's cap 155, the same at take-up 0 and 1
+    const over = { ...ENTITLED, stories: 20 };
+    const permitFiled = STAGE_ORDER.indexOf('permitFiled');
+    const today = revised(over, 0, permitFiled);
+    expect(today).toBeLessThanOrEqual(155);
+    expect(revised(over, 1, permitFiled)).toBe(today);
   });
 });
