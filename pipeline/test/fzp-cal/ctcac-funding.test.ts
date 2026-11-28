@@ -88,27 +88,25 @@ describe('the federal level, the award rows and the lapse', () => {
         'awarded a year, rounded half up, times perHome.federal'
     );
   });
-  it('the live state level is perHome.state times 729 at tier 2, lapsing yearly', () => {
+  it('the live state group: perHome.state kept, streams at tier 2, lapsing yearly', () => {
     const f = load(LIVE);
     expect(f.perHome.state).toBe(118_390);
-    expect(f.state.dollarsPerYear).toBe(86_306_310);
-    expect(f.state.dollarsPerYear).toBe(118_390 * 729);
-    expect(f.state.tier).toBe(2);
+    expect(f.state.streams[0].dollarsPerYear).toBe(65_964_133);
+    for (const s of f.state.streams) expect(s.tier).toBe(2);
     expect(f.state.lapse).toBe('yearly');
-    expect(f.state.method).toContain('150 million');
+    expect(f.state.method).toContain('more than $1.2 billion');
   });
-  it('the fixture state level is its perHome.state times 25, lapsing yearly', () => {
+  it('the fixture state group: state-ahsc 3,000,000 a year, lapsing yearly', () => {
     const f = load(FIXTURE);
-    expect(f.state.dollarsPerYear).toBe(f.perHome.state * 25);
-    expect(f.state.dollarsPerYear).toBe(2_959_750);
+    expect(f.state.streams[0].dollarsPerYear).toBe(3_000_000);
     expect(f.state.lapse).toBe('yearly');
   });
-  it('the schema refuses a state level that differs', () => {
+  it('the schema refuses a state stream level that differs', () => {
     const f = raw(LIVE);
-    f.state.dollarsPerYear = 150_000_000;
+    f.state.streams[0].dollarsPerYear = 150_000_000;
     expect(() => parseFundingFile(f, 'funding.json')).toThrow(
-      '$.state.dollarsPerYear: state.dollarsPerYear must be perHome.state times the mean ' +
-        'new-construction homes awarded a year'
+      "$.state.streams[0].dollarsPerYear: a yearly stream's dollarsPerYear is its money " +
+        'recomputed from its rows: 65964133'
     );
   });
   it('a lapse on a City source is refused', () => {

@@ -26,8 +26,13 @@ const POOL_IDS = [
 
 /** The Housing Trust Fund's end: the Charter's last fiscal year (spec, the data). */
 const HTF_PIN = ['ends', '2058-06-30', 2];
-/** The state bound: none found in a primary (spec, the data). */
-const STATE_PIN = ['none', null, 2];
+/** The state streams, in the group's order (money-limited §sec-design-state). */
+const STREAM_IDS = [
+  'state-ahsc',
+  'state-prop-1-2026',
+  'state-mhp-general-fund-2026',
+  'state-tax-credits'
+];
 
 function pages(v: unknown, out: unknown[] = []): unknown[] {
   if (Array.isArray(v)) v.forEach((x) => pages(x, out));
@@ -39,11 +44,11 @@ function pages(v: unknown, out: unknown[] = []): unknown[] {
   return out;
 }
 
-/** Every source's id and bound, City sources first, then state and federal. */
+/** Every source's id and bound, City sources first, then the state streams and federal. */
 function boundsOf(f: FundingFile): [string, Bound][] {
   return [
     ...f.city.sources.map((s): [string, Bound] => [s.id, s.bound]),
-    [f.state.id, f.state.bound],
+    ...f.state.streams.map((s): [string, Bound] => [s.id, s.bound]),
     [f.federal.id, f.federal.bound]
   ];
 }
@@ -63,7 +68,11 @@ describe('funding.json', () => {
     expect(f.city.sources.map((s) => s.id)).toEqual(POOL_IDS);
     expect(f.state.id).toBe('state');
     expect(f.federal.id).toBe('federal-tax-credits');
-    expect(boundsOf(f).map(([id]) => id)).toEqual([...POOL_IDS, 'state', 'federal-tax-credits']);
+    expect(boundsOf(f).map(([id]) => id)).toEqual([
+      ...POOL_IDS,
+      ...STREAM_IDS,
+      'federal-tax-credits'
+    ]);
     const all = pages(f);
     expect(all.length).toBeGreaterThan(20);
     for (const p of all) expect(typeof p === 'string' && p.length > 0).toBe(true);
@@ -83,14 +92,19 @@ describe('funding.json', () => {
     expect(pins['city-housing-stability-fund']).toEqual(['remaining', 0, 1]);
     expect(pins['city-housing-trust-fund']).toEqual(HTF_PIN);
     expect(pins['city-redevelopment']).toEqual(['remaining', 0, 1]);
-    expect(pins['state']).toEqual(STATE_PIN);
+    expect(pins['state-ahsc']).toEqual(['none', null, 1]);
+    expect(pins['state-prop-1-2026']).toEqual(['ends', '2032-07-01', 2]);
+    expect(pins['state-mhp-general-fund-2026']).toEqual(['ends', '2028-07-01', 2]);
+    expect(pins['state-tax-credits']).toEqual(['none', null, 1]);
     expect(pins['federal-tax-credits']).toEqual(['none', null, 2]);
     expect(pins['city-impact-fees']).toEqual(['remaining', 45_158_744, 2]);
     expect(f.city.sources.map((s) => s.dollarsPerYear)).toEqual([
       80_500_000, 48_600_000, 21_800_000, 14_900_000, 34_800_000, 27_400_000, 6_000_000, 60_000_000
     ]);
-    expect(f.state.dollarsPerYear).toBe(86_306_310);
-    expect(f.state.tier).toBe(2);
+    expect(f.state.streams.map((s) => s.dollarsPerYear ?? s.schedule![0].dollarsPerYear)).toEqual([
+      65_964_133, 80_773_858, 12_401_263, 8_392_421
+    ]);
+    for (const s of f.state.streams) expect(s.tier).toBe(2);
     for (const s of f.city.sources) expect(s.note.endsWith('Held level (OD-F3).')).toBe(false);
   });
 
@@ -135,16 +149,21 @@ describe('funding.json', () => {
       ['remaining', 0],
       ['ends', '2043-06-30'],
       ['none', null],
+      ['ends', '2029-07-01'],
       ['none', null]
     ]);
-    expect([...fx.city.sources.map((s) => s.dollarsPerYear), fx.state.dollarsPerYear]).toEqual([
-      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 600_000, 2_959_750
+    expect([
+      ...fx.city.sources.map((s) => s.dollarsPerYear),
+      fx.state.streams[0].dollarsPerYear
+    ]).toEqual([
+      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 600_000, 3_000_000
     ]);
     expect(fx.federal.dollarsPerYear).toBe(11_077_700);
     expect(fx.city.sources.map((s) => [s.id, s.kind])).toEqual(
       live.city.sources.map((s) => [s.id, s.kind])
     );
     expect(fx.state.id).toBe(live.state.id);
+    expect(fx.state.streams.map((s) => s.id)).toEqual(STREAM_IDS.slice(0, 2));
     expect(fx.federal.id).toBe(live.federal.id);
     expect({ ...fx.perHome, cite: null }).toEqual({ ...live.perHome, cite: null });
     const citeLabels: string[] = [];
@@ -186,7 +205,7 @@ describe('funding.json', () => {
     ],
     [
       'a duplicate id',
-      (f) => (f.state.id = 'city-debt'),
+      (f) => (f.state.streams[0].id = 'city-debt'),
       'funding ids must be unique, at most 31 characters of a-z, 0-9 and -, and not start u-'
     ],
     [
@@ -252,7 +271,11 @@ describe('funding.json', () => {
       (f) => delete f.city.sources[0].bound,
       '$.city.sources[0].bound'
     ],
-    ['a state with no bound', (f) => delete f.state.bound, '$.state.bound'],
+    [
+      'a state stream with no bound',
+      (f) => delete f.state.streams[0].bound,
+      '$.state.streams[0].bound'
+    ],
     ['a federal with no bound', (f) => delete f.federal.bound, '$.federal.bound'],
     [
       'bound tier 4',
@@ -298,7 +321,7 @@ describe('funding.json', () => {
         'half up, times perHome.federal'
     ],
     ['a federal.uncapped key', (f) => (f.federal.uncapped = {}), '$.federal: '],
-    ['state tier 4', (f) => (f.state.tier = 4), '$.state.tier'],
+    ['state stream tier 4', (f) => (f.state.streams[0].tier = 4), '$.state.streams[0].tier'],
     ['federal tier 0', (f) => (f.federal.tier = 0), '$.federal.tier'],
     [
       'no city sources',
