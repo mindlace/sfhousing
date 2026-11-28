@@ -199,8 +199,16 @@ describe('survivalMedian', () => {
   });
 
   it('removes events before unfinished spells at the same length', () => {
-    // at 20: 2 of 4 at risk finish -> 0.5
+    // at 20: 4 at risk (the open one at 20 included), 2 finish -> 0.5
     expect(survivalMedian([...ev(20, 2), ...open(20, 1), ...ev(30, 1)])).toBe(20);
+  });
+
+  it('keeps unfinished spells at an event length at risk there', () => {
+    // one event and two open spells at 20, one event at 30.
+    // Events first (unfinished still at risk at 20): at 20, 4 at risk, 1 event, survival 3/4;
+    // at 30, 1 at risk, 1 event, survival 0 -> median 30.
+    // Unfinished first (the other ordering): at 20, 2 at risk, 1 event, survival 1/2 -> median 20.
+    expect(survivalMedian([...ev(20, 1), ...open(20, 2), ...ev(30, 1)])).toBe(30);
   });
 
   it('gives null with no spell or no event', () => {

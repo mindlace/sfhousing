@@ -104,7 +104,8 @@ export function spellsByBand(
 /**
  * The first event length at which the Kaplan-Meier estimate of still being in the stage is 0.5 or
  * less; null when it never is. Each distinct event length removes its events from the spells of
- * that length or longer, so unfinished spells of the same length stay at risk.
+ * that length or longer: unfinished spells at an event's length are still at risk at that length
+ * (events leave the risk set before unfinished spells do).
  */
 export function survivalMedian(spells: readonly TimedSpell[]): number | null {
   const sorted = [...spells].sort((a, b) => a.x - b.x);
