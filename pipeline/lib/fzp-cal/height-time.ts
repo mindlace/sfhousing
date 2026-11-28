@@ -70,6 +70,61 @@ export function completedByBand(
   return out;
 }
 
+/** A spell's length in days; `done` when it ended in the next stage, else still unfinished. */
+export interface TimedSpell {
+  x: number;
+  done: boolean;
+}
+
+/**
+ * Every spell of `stage` entered in `[from, to]` by a storied history, per band of `edges`. An
+ * `advance` is done and kept only when the history holds the stage's start and end days (as
+ * `completedByBand`); any other outcome (censored, or an exit) is unfinished at its length and
+ * kept when the history holds the stage's start day.
+ */
+export function spellsByBand(
+  spells: readonly Spell[],
+  histories: ReadonlyMap<string, StoriedHistory>,
+  stage: 'permitIssued' | 'construction',
+  edges: readonly number[],
+  [from, to]: readonly [Day, Day]
+): TimedSpell[][] {
+  const out = edges.map((): TimedSpell[] => []);
+  for (const s of spells) {
+    if (s.stage !== stage || s.e < from || s.e > to) continue;
+    const h = histories.get(s.projectId);
+    if (h === undefined || h.entered[stage] === undefined) continue;
+    const done = s.outcome === 'advance';
+    if (done && h.entered[NEXT[stage]] === undefined) continue;
+    out[bandIndex(edges, h.stories)].push({ x: s.x, done });
+  }
+  return out;
+}
+
+/**
+ * The first event length at which the Kaplan-Meier estimate of still being in the stage is 0.5 or
+ * less; null when it never is. Each distinct event length removes its events from the spells of
+ * that length or longer, so unfinished spells of the same length stay at risk.
+ */
+export function survivalMedian(spells: readonly TimedSpell[]): number | null {
+  const sorted = [...spells].sort((a, b) => a.x - b.x);
+  let survival = 1;
+  let i = 0;
+  while (i < sorted.length) {
+    const x = sorted[i].x;
+    const atRisk = sorted.length - i;
+    let events = 0;
+    while (i < sorted.length && sorted[i].x === x) {
+      if (sorted[i].done) events++;
+      i++;
+    }
+    if (events === 0) continue;
+    survival *= 1 - events / atRisk;
+    if (survival <= 0.5 + 1e-12) return x;
+  }
+  return null;
+}
+
 const SCALE: Record<number, number> = { 2: 1e2, 4: 1e4, 6: 1e6 };
 const round = (x: number, places: 2 | 4 | 6): number =>
   Math.round(x * SCALE[places]) / SCALE[places];

@@ -4,9 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { MONTH_DAYS } from '../../src/lib/timelapse/time';
 import type { Day, Stage } from '../../src/lib/timelapse/types';
 import { LIVE_CAL } from '../lib/fzp-cal/config';
-import { fitHeightTime } from '../lib/fzp-cal/height-time';
+import {
+  fitHeightTime,
+  HEIGHT_BANDS,
+  spellsByBand,
+  storiedById,
+  survivalMedian
+} from '../lib/fzp-cal/height-time';
 import type { CalStage, NormHistory, Spell } from '../lib/fzp-cal/types';
-import { isoToDay } from '../project-records/multiphase';
+import { isoToDay, median } from '../project-records/multiphase';
 
 const d = isoToDay;
 const ASOF = d('2026-09-30');
@@ -167,5 +173,102 @@ describe('fitHeightTime', () => {
     expect(f.model.provenance.tier).toBe(4);
     expect(f.model.provenance.label).toContain('invented');
     expect(f.filedToIssued).toEqual([]);
+  });
+});
+
+describe('survivalMedian', () => {
+  const ev = (x: number, n: number) => Array.from({ length: n }, () => ({ x, done: true }));
+  const open = (x: number, n: number) => Array.from({ length: n }, () => ({ x, done: false }));
+
+  it('six of 20, six of 40 and eight open at 30 give 40', () => {
+    expect(survivalMedian([...ev(20, 6), ...ev(40, 6), ...open(30, 8)])).toBe(40);
+    expect(median([...Array(6).fill(20), ...Array(6).fill(40)])).toBe(30);
+  });
+
+  it('ten of 20 and ten open at 30 give 20: exactly 0.5', () => {
+    expect(survivalMedian([...ev(20, 10), ...open(30, 10)])).toBe(20);
+  });
+
+  it('nine of 20 and eleven open at 30 never reach 0.5', () => {
+    expect(survivalMedian([...ev(20, 9), ...open(30, 11)])).toBeNull();
+  });
+
+  it('with nothing unfinished and an odd count it is the completed median', () => {
+    const xs = [10, 50, 20, 40, 30];
+    expect(survivalMedian(xs.map((x) => ({ x, done: true })))).toBe(median(xs));
+  });
+
+  it('removes events before unfinished spells at the same length', () => {
+    // at 20: 2 of 4 at risk finish -> 0.5
+    expect(survivalMedian([...ev(20, 2), ...open(20, 1), ...ev(30, 1)])).toBe(20);
+  });
+
+  it('gives null with no spell or no event', () => {
+    expect(survivalMedian([])).toBeNull();
+    expect(survivalMedian(open(30, 3))).toBeNull();
+  });
+});
+
+describe('spellsByBand', () => {
+  const hs = [hist('a', 3), hist('b', 3), hist('c', 3), hist('d', 3), hist('e', 3, 'construction')];
+  const storied = storiedById(hs);
+  const win: [Day, Day] = [d('2015-01-01'), ASOF];
+
+  it('keeps an advance as done and an exit or censored spell as unfinished', () => {
+    const out = spellsByBand(
+      [
+        spell('a', 'permitIssued', 90),
+        spell('b', 'permitIssued', 5, { outcome: 'withdrawn' }),
+        spell('c', 'permitIssued', 70, { outcome: 'censored' })
+      ],
+      storied,
+      'permitIssued',
+      HEIGHT_BANDS,
+      win
+    );
+    expect(out[0]).toEqual([
+      { x: 90, done: true },
+      { x: 5, done: false },
+      { x: 70, done: false }
+    ]);
+    expect(out[1]).toEqual([]);
+  });
+
+  it('leaves out a censored spell whose history lacks the stage entry', () => {
+    const hole = storiedById([hist('f', 3, 'permitIssued')]);
+    const out = spellsByBand(
+      [spell('f', 'permitIssued', 70, { outcome: 'censored' })],
+      hole,
+      'permitIssued',
+      HEIGHT_BANDS,
+      win
+    );
+    expect(out[0]).toEqual([]);
+  });
+
+  it('keeps an unfinished spell whose history lacks the next stage entry, not an advance', () => {
+    const out = spellsByBand(
+      [spell('e', 'construction', 400, { outcome: 'censored' }), spell('e', 'construction', 500)],
+      storiedById([hist('e', 3, 'complete')]),
+      'construction',
+      HEIGHT_BANDS,
+      win
+    );
+    expect(out[0]).toEqual([{ x: 400, done: false }]);
+  });
+
+  it('leaves out spells outside the window, of other stages or with no stories', () => {
+    const out = spellsByBand(
+      [
+        spell('a', 'permitIssued', 90, { e: d('2014-01-01') }),
+        spell('a', 'construction', 90),
+        spell('zz', 'permitIssued', 90)
+      ],
+      storied,
+      'permitIssued',
+      HEIGHT_BANDS,
+      win
+    );
+    expect(out.flat()).toEqual([]);
   });
 });
