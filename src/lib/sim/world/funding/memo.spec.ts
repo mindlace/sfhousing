@@ -51,12 +51,14 @@ const CHANGE = 120;
  * options.bin and are re-recorded with it. The synthCity values were re-recorded on 2026-11-27 for
  * pricing by option (building-choice Task 10): a funded application is priced by its option's type
  * and stories instead of the binning, so some awards and their days move (counts within 0.3%).
+ * The synthCity values were re-recorded on 2026-11-27 for prototype E's cost of 959,700 (cost
+ * parts): E's anchor moves, so some starts and awards move (counts within 0.2%).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': 'a718f663/42134',
-  'synthCity baseline 2': 'fed62ec3/42512',
-  'synthCity bench 1': 'd9de43c9/43896',
-  'synthCity bench 2': '827c2441/44428',
+  'synthCity baseline 1': 'd72e9d38/42111',
+  'synthCity baseline 2': 'a3d535ee/42479',
+  'synthCity bench 1': 'fb7e6c89/43842',
+  'synthCity bench 2': '193cc8bd/44389',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'

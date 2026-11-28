@@ -14,4 +14,22 @@ describe('prototype E and cost-parts.json', () => {
     expect(e.hardCosts + e.impactFees + e.otherSoftCosts).toBe(PROTOTYPES[4].costPerHome);
     expect(PROTOTYPES[4].costPerHome).toBe(959_700);
   });
+
+  const calOf = (p: string) =>
+    JSON.parse(readFileSync(resolve(__dirname, '../..', p), 'utf8')) as {
+      choice: {
+        prices: {
+          value: { anchors: Record<string, { costPerHome: number; valuePerHome: number }> };
+        }[];
+      };
+    };
+
+  it.each([
+    ['test/fixtures/mini/golden/scenarios/fzp/calibration.json'],
+    ['../e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json']
+  ])("ships E's anchor at 959,700 and 606,700 in %s", (p) => {
+    const e = calOf(p).choice.prices[0].value.anchors.E;
+    expect(e.costPerHome).toBe(959_700);
+    expect(e.valuePerHome).toBe(606_700);
+  });
 });
