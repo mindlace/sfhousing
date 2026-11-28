@@ -100,8 +100,8 @@ export interface FinanceIndex {
   offSpans: [Day, Day][][];
   /**
    * `fundBundle` of the programmes `set` (ascending indices) for a project of `kind` priced as
-   * `proto`, memoised by kind, prototype (market only) and set. A prototype is one priced object
-   * per (PriceKey, price step) (`optionPrototype`), so the memo keys on both. The result is
+   * `proto`, memoised by kind, prototype (market) or cost multiple (affordable) and set. A prototype is
+   * one priced object per (PriceKey, price step) (`optionPrototype`), so the memo keys on both. The result is
    * shared: never mutate it.
    */
   price(kind: ProjectKind, set: readonly number[], proto: Prototype): BundleFunding;
@@ -147,7 +147,7 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
     price(kind, set, proto) {
       // first by the array itself (the engine passes the same bundle arrays again and again),
       // then by its contents
-      const sub = kind === 'market' ? protoKeyOf(proto) : '~affordable';
+      const sub = kind === 'market' ? protoKeyOf(proto) : `~affordable*${proto.costMultiple ?? 1}`;
       let byArr = byArray.get(set);
       if (byArr === undefined) {
         byArr = new Map();
@@ -155,7 +155,7 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
       }
       const hit = byArr.get(sub);
       if (hit !== undefined) return hit;
-      const key = `${kind}|${kind === 'market' ? sub : ''}|${set.join(',')}`;
+      const key = `${kind}|${sub}|${set.join(',')}`;
       let r = memo.get(key);
       if (!r) {
         r = fundBundle(
