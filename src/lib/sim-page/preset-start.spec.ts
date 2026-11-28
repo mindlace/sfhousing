@@ -8,7 +8,7 @@ import { monthOfDay } from '$lib/sim/world/months';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration, Provenance } from '$lib/timelapse/types';
 import { fundingPresets, presetStartMonth, type FundingPreset } from './funding-presets';
-import type { EarliestStart } from './funding-sources';
+import { EARLIEST, type EarliestStart } from './funding-sources';
 
 vi.mock('./funding-sources', async (orig) => {
   const real = await orig<typeof import('./funding-sources')>();
@@ -61,7 +61,12 @@ describe('presetStartMonth', () => {
 
   it('a start past the window is held to its last month; no entry gives 1', () => {
     expect(presetStartMonth(at('federal-year', 600), dayOf(2026, 11, 27), 480)).toBe(480);
-    for (const p of fundingPresets(cal)) expect(presetStartMonth(p, cal.asOf, 480)).toBe(1);
+    const presets = fundingPresets(cal);
+    const withEntry = presets.filter((p) => p.id in EARLIEST);
+    expect(withEntry.length).toBeGreaterThan(0);
+    for (const p of presets.filter((q) => !(q.id in EARLIEST)))
+      expect(presetStartMonth(p, cal.asOf, 480)).toBe(1);
+    for (const p of withEntry) expect(presetStartMonth(p, cal.asOf, 480)).toBeGreaterThan(1);
   });
 
   it('edges', () => {
