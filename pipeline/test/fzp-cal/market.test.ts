@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { StartCohort } from '../../lib/affordable-cohort';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { logistic } from '../../lib/fzp-cal/irls';
+import type { StartResponseFit } from '../../lib/fzp-cal/initiation';
 import { marketModel, marketToday, type MarketInput } from '../../lib/fzp-cal/market';
 import { LAND_PER_HOME, PROTOTYPES, type Prototype } from '../../../src/lib/sim/finance/prototypes';
 import type { MarketFile } from '../../enrichment/market-schema';
@@ -92,6 +93,8 @@ function input(o: Opts = {}, over: Partial<MarketInput> = {}): MarketInput {
     aboveTopCostRatio: 1.21,
     enrichment: { file: marketFile, path: 'market.json' },
     initiationSources: [datasf('planningProjects'), datasf('permits')],
+    // marketModel reads nothing of the start-response fit yet
+    startResponse: {} as StartResponseFit,
     ...over
   };
 }

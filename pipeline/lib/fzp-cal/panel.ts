@@ -532,24 +532,37 @@ export async function duckPanelSource(db: Duck): Promise<PanelSource> {
 /**
  * `src` with the choice's features filled on every row that has `choice` inputs: the market
  * choice among the row's panel options allowed at its base stories, under its base cap, against
- * its existing homes, at the context's first step (the one shipped step). Rows without inputs
- * pass through.
+ * its existing homes, each roll year `y` at the context's step `stepOfYear(y)` (today step 0, the
+ * one shipped step, for every year). Rows without inputs pass through.
  */
-export function withChoiceFeatures(src: PanelSource, ctx: ChoiceCtx): PanelSource {
-  const fill = (r: PanelYearRow, y: number): PanelYearRow => {
+export function withChoiceFeatures(
+  src: PanelSource,
+  ctx: ChoiceCtx,
+  stepOfYear: (rollYear: number) => number
+): PanelSource {
+  const fill = (r: PanelYearRow, y: number, step: number): PanelYearRow => {
     const c = r.choice;
     if (!c) return r;
     if (!Number.isInteger(c.optionRow) || c.optionRow < 0 || c.optionRow >= ctx.t.count) {
       throw new CalibrationError(`panel option_row ${c.optionRow} invalid: ${r.mapblklot} ${y}`);
     }
     const n = allowedCount(ctx.t, c.optionRow, c.baseStories);
-    const f = choiceFeatures(ctx, 0, c.optionRow, n, c.baseCap, c.existingUnits, c.existingStories);
+    const f = choiceFeatures(
+      ctx,
+      step,
+      c.optionRow,
+      n,
+      c.baseCap,
+      c.existingUnits,
+      c.existingStories
+    );
     return { ...r, features: { ...r.features, ...f } };
   };
   return {
     years: src.years,
     async read(y) {
-      return (await src.read(y)).map((r) => fill(r, y));
+      const step = stepOfYear(y);
+      return (await src.read(y)).map((r) => fill(r, y, step));
     }
   };
 }

@@ -465,7 +465,11 @@ describe('duckPanelSource', () => {
     const options = table([
       { options: [opt('V', 'walkup', 3, 12), opt('III', 'podium', 6, 40)], locationValue: 1 }
     ]);
-    const filled = withChoiceFeatures(src, choiceCtxOf(options, choiceModel(0.5), heightTime));
+    const filled = withChoiceFeatures(
+      src,
+      choiceCtxOf(options, choiceModel(0.5), heightTime),
+      () => 0
+    );
     const ev = initiationEvents([hist('h', ['A'], { filed: d('2016-03-10') })], new Map(), noArea);
     const fromDuck = await aggregatePanel(filled, ev, EDGES);
     expect(fromDuck.exposureMonths).toBe(12 + 12 + 3);
