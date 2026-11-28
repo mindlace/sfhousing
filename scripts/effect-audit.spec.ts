@@ -12,8 +12,11 @@ import {
   auditDocuments,
   gatherRuns,
   limitsOfRound,
+  main,
+  type AuditIo,
   type Gathered
 } from './effect-audit';
+import { auditOf, type Verdict } from './lib/effect-audit';
 import { runMonotone } from './money-monotone';
 import { openWorlds, type Worlds } from './record-check';
 
@@ -132,6 +135,72 @@ describe('gatherRuns on fixture-0', () => {
         engine.close();
       }
       expect(Number.isFinite(gathered.planEffect2045)).toBe(true);
+    },
+    FILL_HOOK_MS
+  );
+});
+
+function recorder(): { io: AuditIo; out: string[]; err: string[] } {
+  const out: string[] = [];
+  const err: string[] = [];
+  return { io: { out: (l) => out.push(l), err: (l) => err.push(l) }, out, err };
+}
+
+describe('main', () => {
+  it('exits 2 with one stderr line and nothing on stdout for a bad source', async () => {
+    const a = recorder();
+    expect(await main(['/no/such/dir'], a.io)).toBe(2);
+    expect(a.err[0]).toMatch(/^effect-audit: no dataset at /);
+    expect(a.out).toEqual([]);
+    const b = recorder();
+    expect(await main([], b.io)).toBe(2);
+    expect(b.err[0]).toBe(
+      'effect-audit: usage: npx tsx scripts/effect-audit.ts <datasetDir> | ' +
+        '--version <v> [--from <origin>] [--json]'
+    );
+    expect(b.out).toEqual([]);
+    const c = recorder();
+    expect(await main(['--version', 'fixture-0', '--from', 'http://127.0.0.1:9'], c.io)).toBe(2);
+    expect(c.err[0]).toMatch(/^effect-audit: no dataset fixture-0 at /);
+    expect(c.out).toEqual([]);
+  });
+
+  it(
+    'prints one JSON object of four keys, then text with verdicts on fixture-0',
+    async () => {
+      const { gathered } = await fixtureGathered();
+      const gather = async () => gathered;
+      const j = recorder();
+      const code = await main([FIXTURE, '--json'], j.io, { verdicts: [], gather });
+      const report = JSON.parse(j.out.join('\n'));
+      expect(Object.keys(report).sort()).toEqual(['flags', 'lines', 'rows', 'verdicts']);
+      expect(report.flags.some((f: { kind: string }) => f.kind === 'off-differs')).toBe(false);
+      expect(code).toBe(report.flags.length > 0 ? 1 : 0);
+      expect(
+        report.lines.filter((l: string) =>
+          /^Plan effect Dec 2045: -?[\d,]+ homes, beside the Controller's 8,504 to 14,646 units by 2045/.test(
+            l
+          )
+        )
+      ).toHaveLength(1);
+
+      const { flags } = auditOf(gathered.runs);
+      const verdicts: Verdict[] = [...flags.map((f) => f.key), 'nothing:no-effect:2030-12'].map(
+        (key) => ({
+          key,
+          mechanism: 'fixture',
+          evidence: 'fixture',
+          tier: 3,
+          ruled: '2026-11-27',
+          dataset: 'fixture-0'
+        })
+      );
+      const t = recorder();
+      expect(await main([FIXTURE], t.io, { verdicts, gather })).toBe(0);
+      expect(t.out[0]).toBe('Dataset fixture-0');
+      expect(t.out).toContain('Verdict matches no flag: nothing:no-effect:2030-12');
+      expect(t.out.some((l) => /^Longest run: .+, \d+\.\d s$/.test(l))).toBe(true);
+      expect(t.out[t.out.length - 1]).toBe(`${flags.length} flags, 0 without a verdict`);
     },
     FILL_HOOK_MS
   );

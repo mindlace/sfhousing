@@ -3,6 +3,7 @@
 // the rounds before it, every policy, and each round's document with every policy off, in the
 // world engine on the dataset's default outlook, and gathers what `auditOf` reads.
 import { performance } from 'node:perf_hooks';
+import { pathToFileURL } from 'node:url';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
 import { CATALOGUE, POLICY_KEYS, ROUNDS, type PolicyKey } from '../src/lib/game/catalogue/rounds';
 import { limitsOf, runnable, type Limits } from '../src/lib/game/limits';
@@ -21,16 +22,25 @@ import {
 import type { Day } from '../src/lib/timelapse/time';
 import { STAGE_ORDER, type Calibration } from '../src/lib/timelapse/types';
 import { DEFAULT_POLICY4, type SimPolicy4 } from '../src/lib/timeline/policy4';
-import { openEngine, type DataSource } from './lib/engine-runner';
+import { openEngine, parseSourceArgs, type DataSource } from './lib/engine-runner';
+import { VERDICTS } from './effect-audit-verdicts';
 import {
   AuditDefect,
+  auditExit,
+  auditOf,
+  flagDetailLines,
   monthName,
+  reportLines,
+  unmatchedVerdicts,
+  verdictMatches,
+  type EffectRow,
+  type Verdict,
   type AuditProject,
   type AuditRun,
   type AuditRuns
 } from './lib/effect-audit';
 import { runMonotone } from './money-monotone';
-import type { WorldRun, Worlds } from './record-check';
+import { openWorlds, type WorldRun, type Worlds } from './record-check';
 
 export interface AuditDoc {
   subject: string;
@@ -218,4 +228,142 @@ export async function gatherRuns(
     secs,
     planEffect2045
   };
+}
+
+export interface AuditIo {
+  out(line: string): void;
+  err(line: string): void;
+}
+
+export interface AuditDeps {
+  verdicts?: readonly Verdict[];
+  gather?: (worlds: Worlds, src: DataSource) => Promise<Gathered>;
+}
+
+const USAGE =
+  'usage: npx tsx scripts/effect-audit.ts <datasetDir> | --version <v> [--from <origin>] [--json]';
+
+const CONSOLE_IO: AuditIo = {
+  out: (line) => console.log(line),
+  err: (line) => console.error(line)
+};
+
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const group = (n: number): string => n.toLocaleString('en-US');
+
+/** The audit's report lines for `gathered` (the detail lines are in `lines`, not here). */
+function reportOf(gathered: Gathered, rows: readonly EffectRow[]): string[] {
+  const { comparison } = gathered.runs;
+  const last = comparison.series.net.length - 1;
+  const at = (subject: string): EffectRow | undefined =>
+    rows.filter((r) => r.subject === subject).at(-1);
+  const subjectsOf = (kind: 'zoning' | 'money') =>
+    CATALOGUE.filter((e) => e.kind === kind).flatMap((e) => {
+      const row = at(e.key);
+      return row ? [row] : [];
+    });
+  const longest = gathered.secs.reduce<{ subject: string; secs: number } | null>(
+    (a, s) => (a === null || s.secs > a.secs ? s : a),
+    null
+  );
+  return reportLines({
+    planEffect2045: gathered.planEffect2045,
+    zoning: subjectsOf('zoning').map((r) => ({
+      subject: r.subject,
+      horizon: r.horizon,
+      effect: r.net,
+      law: comparison.series.net[last]
+    })),
+    money: subjectsOf('money').map((r) => ({
+      subject: r.subject,
+      horizon: r.horizon,
+      funded: r.funded,
+      net: r.net
+    })),
+    longest
+  });
+}
+
+/** Runs the audit. 0: every flag has a verdict; 1: one has none; 2: it could not run. */
+export async function main(
+  argv: string[],
+  io: AuditIo = CONSOLE_IO,
+  deps: AuditDeps = {}
+): Promise<0 | 1 | 2> {
+  try {
+    const parsed = parseSourceArgs(argv, { json: 'bool' });
+    if ('error' in parsed) {
+      const missing = parsed.error.startsWith('give a dataset directory');
+      io.err(`effect-audit: ${missing ? USAGE : `${parsed.error}; ${USAGE}`}`);
+      return 2;
+    }
+    const { src, flags: given } = parsed;
+    const json = given.json === true;
+    const verdicts = deps.verdicts ?? VERDICTS;
+    const gather = deps.gather ?? ((w, s) => gatherRuns(w, s, { warn: io.err }));
+    const worlds = await openWorlds(src, { warn: io.err });
+    const gathered = await gather(worlds, src);
+    const { rows, flags } = auditOf(gathered.runs);
+    const dataset = gathered.runs.dataset;
+    const exit = auditExit(flags, verdicts, dataset);
+    const mine = verdicts.filter((v) => v.dataset === dataset);
+    const unmatched = unmatchedVerdicts(flags, verdicts, dataset);
+
+    const lines: string[] = [];
+    const flagLines: string[] = [];
+    for (const f of flags) {
+      const has = verdicts.some((v) => verdictMatches(v, f.key, dataset));
+      flagLines.push(
+        `Flag ${f.key}: ${group(f.homes)} homes, ${has ? 'verdict' : 'no verdict'}`,
+        ...flagDetailLines(gathered.runs, rows, f)
+      );
+      lines.push(...flagDetailLines(gathered.runs, rows, f));
+    }
+    const unmatchedLines = unmatched.map((v) => `Verdict matches no flag: ${v.key}`);
+    const report = reportOf(gathered, rows);
+    lines.push(...unmatchedLines, ...report);
+
+    if (json) {
+      io.out(
+        JSON.stringify(
+          {
+            rows,
+            flags,
+            verdicts: mine.map((v) => ({
+              ...v,
+              matched: flags.some((f) => verdictMatches(v, f.key, dataset))
+            })),
+            lines
+          },
+          null,
+          2
+        )
+      );
+    } else {
+      io.out(`Dataset ${dataset}`);
+      for (const l of flagLines) io.out(l);
+      for (const l of unmatchedLines) io.out(l);
+      for (const l of report) io.out(l);
+      const without = flags.filter(
+        (f) => !verdicts.some((v) => verdictMatches(v, f.key, dataset))
+      ).length;
+      io.out(`${flags.length} flags, ${without} without a verdict`);
+    }
+    return exit;
+  } catch (e) {
+    io.err(`effect-audit: ${messageOf(e)}`);
+    return 2;
+  }
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (e: unknown) => {
+      console.error(`effect-audit: ${messageOf(e)}`);
+      process.exitCode = 2;
+    }
+  );
 }
