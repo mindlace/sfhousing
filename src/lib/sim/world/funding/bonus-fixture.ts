@@ -21,8 +21,9 @@ function roomOf(share: (id: PrototypeId) => number): Record<PrototypeId, number>
 
 /**
  * A bonus model: room a third for A to D and a half for E in both cohorts (`affordableRoom`
- * replaces the affordable cohort's every prototype); one band with share `takeUp` (default 0), the
- * affordable band's `affordableTakeUp ?? takeUp`.
+ * replaces the affordable cohort's every prototype); story room `storyRoom` for every prototype
+ * (default a third); one band with share `takeUp` (default 0), the affordable band's
+ * `affordableTakeUp ?? takeUp`.
  */
 export function bonusModel(
   o: {
@@ -30,6 +31,7 @@ export function bonusModel(
     affordableTakeUp?: number;
     localProgramStacks?: boolean;
     affordableRoom?: number;
+    storyRoom?: number;
   } = {}
 ): BonusModel {
   const takeUp = o.takeUp ?? 0;
@@ -44,9 +46,15 @@ export function bonusModel(
       market: roomOf(standard),
       affordable: roomOf((id) => o.affordableRoom ?? standard(id))
     },
+    storyRoom: roomOf(() => o.storyRoom ?? 1 / 3),
     takeUp: cohorts,
     localProgramStacks: o.localProgramStacks ?? false,
-    provenance: { room: provenance, takeUp: provenance, localProgramStacks: provenance }
+    provenance: {
+      room: provenance,
+      storyRoom: provenance,
+      takeUp: provenance,
+      localProgramStacks: provenance
+    }
   };
 }
 

@@ -566,18 +566,61 @@ describe('simProjectsOf', () => {
   const t = input.options;
   const m = bonusModel({ takeUp: 1, localProgramStacks: true });
 
-  /** The first mini lot above 5 stories whose envelope at a 5-story limit opens. */
-  function bonusLot(): number {
+  /**
+   * The first mini lot above 5 stories whose envelope at a 5-story limit opens; with `lp`, only a
+   * lot the dataset marks Local Program (1) or not (0).
+   */
+  function bonusLot(lp?: 0 | 1): number {
     const pre = precomputeOf(input);
     const prices = priceStepOf(pre.choice, pre.choiceStep);
     for (const lot of pre.candidates) {
       const cap = capFrom(input.parcels.fzpCap[lot]);
       const existing = input.parcels.existingUnits[lot];
       if (input.parcels.envelopeStories[lot] <= 5) continue;
-      if (bonusEnvelope(t, lot, 5, cap, existing, m.room.market, prices) !== null) return lot;
+      if (lp !== undefined && input.parcels.localProgram[lot] !== lp) continue;
+      const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices);
+      if (env !== null) return lot;
     }
     throw new Error('no mini lot opens a bonus at 5 stories');
   }
+
+  it('counts toward the over-limit share a start on an open lot, not one the Local Program closes', () => {
+    const noStack = bonusModel({ takeUp: 1, localProgramStacks: false });
+    const closed = bonusLot(1);
+    const open = bonusLot(0);
+    const inp = limitedTo(limitedTo(withBonus(input, noStack), closed, 5), open, 5);
+    const statics = staticsOf(inp);
+    // a hand-built frame: the plan owns every limit, so the Local Program lot is closed
+    const timeline = oneFrame(frameOf(inp));
+    const counted = { closed: 0, open: 0 };
+    for (const seed of SEEDS) {
+      const w = runWorld(statics, timeline, seed, horizonMonth(inp.asOf));
+      const sims = simProjectsOf(w, inp.parcels, timeline, statics);
+      const p = w.projects;
+      let k = 0;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM) continue;
+        const s = sims[k++];
+        if (p.src[r] === closed) {
+          expect(s.limit).toBe(5);
+          expect(s.bonusRoom).toBe(false);
+          expect(p.limitStories[r]).toBe(0);
+          counted.closed++;
+        }
+        if (p.src[r] === open && p.existing[r] === inp.parcels.existingUnits[open]) {
+          expect(s.limit).toBe(5);
+          expect(s.bonusRoom).toBe(true);
+          counted.open++;
+        }
+      }
+      // the closed lot's starts leave the over-limit share's n, the open lot's enter it
+      const window: [number, number] = [-Infinity, Infinity];
+      const roomy = sims.filter((s) => s.bonusRoom && s.limit > 4 && s.limit <= 6).length;
+      expect(simStats(sims, window).overLimit[1].n).toBe(roomy);
+    }
+    expect(counted.closed).toBeGreaterThan(0);
+    expect(counted.open).toBeGreaterThan(0);
+  });
 
   it("gives a bonus start its lot's limit and a start without the bonus its env", () => {
     const lot = bonusLot();
@@ -585,8 +628,10 @@ describe('simProjectsOf', () => {
     let bonus = 0;
     let plain = 0;
     for (const seed of SEEDS) {
-      const w = runWorld(staticsOf(inp), oneFrame(frameOf(inp)), seed, horizonMonth(inp.asOf));
-      const sims = simProjectsOf(w, inp.parcels, t);
+      const statics = staticsOf(inp);
+      const timeline = oneFrame(frameOf(inp));
+      const w = runWorld(statics, timeline, seed, horizonMonth(inp.asOf));
+      const sims = simProjectsOf(w, inp.parcels, timeline, statics);
       const p = w.projects;
       let k = 0;
       for (let r = 0; r < p.n; r++) {
@@ -799,7 +844,7 @@ describe('the world builders with no option', () => {
     async () => {
       const w = await openWorlds(FIXTURE);
       const r = w.run(DEFAULT_POLICY4, { series: true });
-      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'world']);
+      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'timeline', 'world']);
       expect(r.rows.length).toBeGreaterThan(0);
       expect(w.run(DEFAULT_POLICY4, { series: true, base: 'plan' }).rows).toEqual(r.rows);
       expect(w.run(DEFAULT_POLICY4, { series: true, money: true }).rows).toEqual(r.rows);

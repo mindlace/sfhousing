@@ -183,7 +183,7 @@ describe("a start chooses among the lot's options", () => {
  * The first candidate lot whose envelope under a 5-story limit opens (an in-limit option gains a
  * home, one above 5 stories gains after the bonus cap), against its homes now.
  */
-function bonusLot(): number {
+function bonusLot(o: { tall?: boolean } = {}): number {
   const m = bonusModel({ takeUp: 1, localProgramStacks: true });
   const pre = precomputeOf(input);
   const prices = priceStepOf(pre.choice, pre.choiceStep);
@@ -191,7 +191,9 @@ function bonusLot(): number {
     const cap = capFrom(input.parcels.fzpCap[lot]);
     const existing = input.parcels.existingUnits[lot];
     if (input.parcels.envelopeStories[lot] <= 5) continue;
-    if (bonusEnvelope(t, lot, 5, cap, existing, m.room.market, prices) !== null) return lot;
+    if (o.tall && t.stories[t.offset[lot + 1] - 1] <= Math.round(5 * (1 + 1 / 3))) continue;
+    const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices);
+    if (env !== null) return lot;
   }
   throw new Error('no mini lot opens a bonus at 5 stories');
 }
@@ -216,7 +218,16 @@ describe('a start takes the density bonus', () => {
       for (let r = 0; r < p.n; r++) {
         if (p.origin[r] !== ORIGIN_SIM || p.funded[r] === 1 || p.src[r] !== lot) continue;
         const existing = p.existing[r];
-        const envelope = bonusEnvelope(t, lot, 5, cap, existing, takeUp1.room.market, prices)!;
+        const envelope = bonusEnvelope(
+          t,
+          lot,
+          5,
+          cap,
+          existing,
+          takeUp1.room.market,
+          takeUp1.storyRoom,
+          prices
+        )!;
         const s = scheduleAt(w, statics, r, Number.MAX_SAFE_INTEGER)!;
         const first = s.revisions[0];
         expect(first.stories!).toBeGreaterThan(5);
@@ -282,6 +293,33 @@ describe('a start takes the density bonus', () => {
       }
     }
     expect(bonusRows).toBeGreaterThan(0);
+  });
+
+  it("every bonus row's revisions stay within its story limit, the bonus's round(limit × 4/3)", () => {
+    const lot = bonusLot({ tall: true });
+    expect(t.stories[t.offset[lot + 1] - 1]).toBeGreaterThan(7);
+    const inp = limitedTo(withBonus(input, takeUp1), lot, 5);
+    let onLot = 0;
+    let rows = 0;
+    for (const seed of SEEDS) {
+      const { w } = runMini({ months: horizonMonth(input.asOf), seed, input: inp });
+      const p = w.projects;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || p.bonusBase[r] === 0) continue;
+        const most = Math.round(p.limitStories[r] * (1 + 1 / 3));
+        expect(p.env[r]).toBeLessThanOrEqual(most);
+        expect(p.stories[r]).toBeLessThanOrEqual(p.env[r]);
+        for (let at = p.revLast[r]; at >= 0; at = p.revPrev[at])
+          expect(p.revStories[at]).toBeLessThanOrEqual(p.env[r]);
+        if (p.src[r] === lot) {
+          expect(p.env[r]).toBe(7);
+          onLot++;
+        }
+        rows++;
+      }
+    }
+    expect(onLot).toBeGreaterThan(0);
+    expect(rows).toBeGreaterThan(0);
   });
 
   it('the bonus never makes a lot host', () => {
