@@ -1032,7 +1032,8 @@ export type ProjectCard = {
         <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
         <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
         <li>An affordable-cohort bonus, on a funded affordable size or on a recorded project in flight whose cohort is affordable, takes the near-transit envelope on a lot whose <code>nearTransit</code> is true: <code>bonusEnvelope</code> is given the rule's <code>addedStories</code>. Every other bonus is given null. A market bonus never takes it: the statute's rule is for a project whose homes are all affordable.</li>
-        <li>A near-transit bonus is taken only for more homes. Its pick is among the options above the limit, within the envelope, that hold more homes than the size the same draw picks within the limit; with no such option the start is that in-limit size and takes no bonus.</li>
+        <li>A bonus, ordinary or near-transit, is taken only for more homes. Its pick is among the options above the limit, within the envelope, that hold more homes than the size the same draw picks within the limit; with no such option the start is that in-limit size and takes no bonus.</li>
+        <li>A revision may later take a bonus project below its in-limit size, as it may take any project down: the resize model is the records', and it is not held to this rule.</li>
         <li>The near-transit set is decoded once per bonus model object and read by lot index.</li>
         <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
         <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
@@ -1614,7 +1615,9 @@ export function outlookViewOf(
       <li>Start dates for zoning and permitting policies. They still start in month 1.</li>
       <li>The player setting a won money policy's start and end in a game's rounds.</li>
       <li>Unpassed bonds in current law.</li>
-      <li>San Francisco's money from state Proposition 1 (2026), a passed state housing bond: no record gives its San Francisco amount or dates, so the <code>state</code> source is unchanged and the funding-dates report names the measure as in force and not modelled.</li>
+      <li>The parts of state Proposition 1 (2026) that build no rental home here: its 950 million for reinvesting in or buying existing homes, and its money for homeownership, infrastructure, farmworker, student and tribal housing. Its money for building rental homes is the stream <code>state-prop-1-2026</code>.</li>
+      <li>More than one state award for a project, which the State has allowed since 2021 and the award lists show once in 23 projects.</li>
+      <li>Separate pools for the 9% and the 4% federal credit: 5,660 of the 5,835 homes of 2018 to 2025 used the 4% credit.</li>
       <li>An estimated opening amount for a source with no record of one.</li>
       <li>SB 330. It sets process and vesting rules, not a size.</li>
       <li>Ferry terminals and planned stops in the set of major transit stops.</li>
@@ -1622,10 +1625,10 @@ export function outlookViewOf(
       <li>A resize that depends on the lot's limit or on the bonus. The resize fit gains the re-filed projects' changes; it has no term for either.</li>
       <li>A change of size made inside one record. The city overwrites the count, and no kept source shows the earlier one.</li>
       <li>The limit in force when a record filed. Records are compared with today's base height map.</li>
-      <li>Rounds of state and federal awards, the two-stage award and layering cost.</li>
+      <li>Rounds of state and federal awards within a year, a City commitment made before the federal award with a deadline to start, and layering cost.</li>
       <li>The unidentified flaky test. A unit that sees a test fail once and pass on a rerun reports its name; nobody hunts for it.</li>
       <li>Outreach to the Controller, Terner Labs and the others the landscape survey names.</li>
-      <li>New record sources beyond the awards workbook the money-limited plan pins.</li>
+      <li>New record sources beyond the awards workbook the money-limited plan pins and the State's award lists the state streams cite.</li>
     </ul>
   </section>
 </article>
