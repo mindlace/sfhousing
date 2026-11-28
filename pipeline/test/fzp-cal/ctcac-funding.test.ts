@@ -88,20 +88,45 @@ describe('the federal level, the award rows and the lapse', () => {
         'awarded a year, rounded half up, times perHome.federal'
     );
   });
-  it('a lapse on the state source is refused', () => {
-    const f = raw(LIVE);
-    f.state.lapse = 'yearly';
-    expect(() => parseFundingFile(f, 'funding.json')).toThrow(/\$\.state/);
+  it('the live state level is perHome.state times 729 at tier 2, lapsing yearly', () => {
+    const f = load(LIVE);
+    expect(f.perHome.state).toBe(118_390);
+    expect(f.state.dollarsPerYear).toBe(86_306_310);
+    expect(f.state.dollarsPerYear).toBe(118_390 * 729);
+    expect(f.state.tier).toBe(2);
+    expect(f.state.lapse).toBe('yearly');
+    expect(f.state.method).toContain('150 million');
   });
-  it('the baseline federal pool lapses yearly, and only it', () => {
+  it('the fixture state level is its perHome.state times 25, lapsing yearly', () => {
+    const f = load(FIXTURE);
+    expect(f.state.dollarsPerYear).toBe(f.perHome.state * 25);
+    expect(f.state.dollarsPerYear).toBe(2_959_750);
+    expect(f.state.lapse).toBe('yearly');
+  });
+  it('the schema refuses a state level that differs', () => {
+    const f = raw(LIVE);
+    f.state.dollarsPerYear = 150_000_000;
+    expect(() => parseFundingFile(f, 'funding.json')).toThrow(
+      '$.state.dollarsPerYear: state.dollarsPerYear must be perHome.state times the mean ' +
+        'new-construction homes awarded a year'
+    );
+  });
+  it('a lapse on a City source is refused', () => {
+    const f = raw(LIVE);
+    f.city.sources[0].lapse = 'yearly';
+    expect(() => parseFundingFile(f, 'funding.json')).toThrow(/\$\.city\.sources\[0\]/);
+  });
+  it('the baseline state and federal pools lapse yearly, and only they', () => {
     const bf = baselineFunding(load(LIVE), PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
     expect(bf.pools.filter((p) => p.lapse === 'yearly').map((p) => p.id)).toEqual([
+      'state',
       'federal-tax-credits'
     ]);
   });
   it('a funding file without lapse gives pools with no lapse key', () => {
     const f = load(LIVE);
     delete f.federal.lapse;
+    delete f.state.lapse;
     const bf = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
     for (const p of bf.pools) expect('lapse' in p).toBe(false);
   });
