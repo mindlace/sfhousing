@@ -208,6 +208,18 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.03,
     failShare: 0.1
   },
+  'pr.units.addition': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    unitsWeighted: false,
+    label:
+      "A record that adds homes to an earlier project's building; in flight beside it, it counts only the homes beyond it",
+    // Ruling refile-links-16: a tier-4 check bound (owner's assumption), not the kind default.
+    warnShare: 0.03,
+    failShare: 0.1
+  },
   'pr.units.capacity': {
     kind: 'outlier',
     action: 'null',

@@ -1295,3 +1295,116 @@ describe("The second site test's direction (ruling refile-links-15)", () => {
     expect(lotless.counts[`${SITE}.of`]).toBe(bare.counts[`${SITE}.of`] + 1);
   });
 });
+
+describe('Additions (ruling refile-links-16)', () => {
+  const FOURTH = '2024-000104PRJ';
+  const F = `PRJ:${FOURTH}`;
+  /** The earlier at `earlier` homes and the later at `later`, each in flight by its pipeline row. */
+  const pairRaw = (earlier: number, later: number, edit?: (x: Raw) => void) =>
+    rawOf({
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = String(earlier);
+        rowOf(x, LATER).number_of_units_prop = String(later);
+        for (const p of x['datasf-dev-pipeline']) {
+          if (p.case_no === EARLIER) p.new_pipeline_units = String(earlier);
+          if (p.case_no === LATER) p.new_pipeline_units = String(later);
+        }
+        edit?.(x);
+      }
+    });
+  const addition = (raw: Raw, later = LATER) => review(raw, EARLIER, later, 'addition');
+  const pairsOf = (r: DeriveResult, id: string) =>
+    revisionPairs(normalise(r.histories, ASOF).norm, ASOF).pairs.filter((p) => p.id === id);
+
+  it('a later of 8 homes added to an in-flight earlier of 7 is in flight with 7 existing homes', () => {
+    const raw = pairRaw(7, 8);
+    const plain = run(raw);
+    // Precondition: both in flight, the later with no existing homes of its own.
+    expect(projectOf(plain, E)!.units).toBe(7);
+    expect(projectOf(plain, L)!.existingUnits).toBe(0);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['refiles.additions']).toBe(1);
+    expect(projectOf(r, L)!.units).toBe(8);
+    expect(projectOf(r, L)!.existingUnits).toBe(7);
+    expect(projectOf(r, L)!.quality).toContain('pr.units.addition');
+    expect(projectOf(r, E)).toEqual(projectOf(plain, E));
+  });
+
+  it('with the earlier out of flight, the later is unchanged at 8 homes', () => {
+    const raw = pairRaw(7, 8, (x) => {
+      rowOf(x, EARLIER).record_status = 'Withdrawn';
+      rowOf(x, EARLIER).close_date = ts('2020-06-01');
+    });
+    const plain = run(raw);
+    // Precondition: the earlier has left flight, and the pair is still a candidate.
+    expect(projectOf(plain, E)).toBeUndefined();
+    expect(plain.counts['refiles.candidates']).toBe(1);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['refiles.additions']).toBe(1);
+    expect(projectOf(r, L)!.units).toBe(8);
+    expect(projectOf(r, L)!.existingUnits).toBe(projectOf(plain, L)!.existingUnits);
+  });
+
+  it('a later of 1 home added to an in-flight earlier of 4 is unchanged', () => {
+    const raw = pairRaw(4, 1);
+    const plain = run(raw);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['refiles.additions']).toBe(1);
+    expect(projectOf(r, L)!.units).toBe(1);
+    expect(projectOf(r, L)!.existingUnits).toBe(projectOf(plain, L)!.existingUnits);
+  });
+
+  it('three additions to one earlier project each keep their own count', () => {
+    const raw = pairRaw(4, 1, (x) => {
+      x['datasf-planning-projects'].push(
+        prjRow(THIRD, '2023-02-01', 1, '104 TEST AVE', 'One added home'),
+        prjRow(FOURTH, '2024-02-01', 1, '106 TEST AVE', 'One added home')
+      );
+      x['datasf-dev-pipeline'].push(pipelineRow(THIRD, 1), pipelineRow(FOURTH, 1));
+    });
+    const plain = run(raw);
+    const r = run(raw, [addition(raw), addition(raw, THIRD), addition(raw, FOURTH)]);
+    expect(r.counts['refiles.additions']).toBe(3);
+    for (const id of [L, T, F]) {
+      expect(projectOf(r, id)!.units, id).toBe(1);
+      expect(projectOf(r, id)!.existingUnits, id).toBe(projectOf(plain, id)!.existingUnits);
+      expect(historyOf(r, id)!.quality, id).toContain('pr.units.addition');
+    }
+  });
+
+  it('an addition filed at 4 with a permit at 5 has no resized entry and no first pair', () => {
+    const raw = pairRaw(13, 4, (x) => withPermit(x, LATER, '202203010011', '2022-03-01', 5));
+    const plain = run(raw);
+    // Precondition: without the review the later has a resized entry and a first pair.
+    expect(projectOf(plain, L)!.sizes?.map((x) => x.change)).toEqual(['resized']);
+    expect(pairsOf(plain, L)).toHaveLength(1);
+    const r = run(raw, [addition(raw)]);
+    expect('sizes' in projectOf(r, L)!).toBe(false);
+    expect(historyOf(r, L)!.quality).toContain('pr.units.addition');
+    expect(pairsOf(r, L)).toEqual([]);
+  });
+
+  it('both histories are as a run with no review writes them, but for the rule on the later', () => {
+    const raw = pairRaw(7, 8);
+    const plain = run(raw);
+    const r = run(raw, [addition(raw)]);
+    expect(historyOf(r, E)).toEqual(historyOf(plain, E));
+    const { quality, ...rest } = historyOf(r, L)!;
+    const { quality: before, ...plainRest } = historyOf(plain, L)!;
+    expect(rest).toEqual(plainRest);
+    expect(quality).toEqual([...(before ?? []), 'pr.units.addition'].sort());
+  });
+
+  it('the rule is tallied over the histories', () => {
+    const raw = pairRaw(7, 8);
+    const r = run(raw, [addition(raw)]);
+    expect(r.counts['quality.pr.units.addition.fired']).toBe(1);
+    expect(r.counts['quality.pr.units.addition.of']).toBe(r.counts['histories.total']);
+  });
+
+  it('an addition review whose later is in a refile review fails the schema', () => {
+    const raw = rawOf({ third: true });
+    const bad = [review(raw, EARLIER, LATER, 'refile'), review(raw, THIRD, LATER, 'addition')];
+    expect(() => run(raw, bad)).toThrow(RefilesFormatError);
+  });
+});

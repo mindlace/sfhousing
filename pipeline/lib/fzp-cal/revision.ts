@@ -33,9 +33,15 @@ type AtStage = 'permitFiled' | 'permitIssued';
  * pr.units.filed-zero or pr.units.split-filed has its `unitsAt.filed` copied from its next
  * recorded count, not observed. Partner ruling ("Exclude from resize estimate"): a pair that reads
  * that count is left out. The refile-links spec (In flight) leaves out the same pair of a history
- * carrying pr.units.site-part, whose Planning count is a larger site's than its permits'.
+ * carrying pr.units.site-part, whose Planning count is a larger site's than its permits', and of
+ * one carrying pr.units.addition, whose counts may each be the added units or the building's.
  */
-const CARRY_RULES: readonly string[] = [PR.unitsFiledZero, PR.unitsSplitFiled, PR.unitsSitePart];
+const CARRY_RULES: readonly string[] = [
+  PR.unitsFiledZero,
+  PR.unitsSplitFiled,
+  PR.unitsSitePart,
+  PR.unitsAddition
+];
 const CARRIED_STAGE: Stage = 'filed';
 
 const carriedPair = (h: NormHistory, t: { previous: Stage; next: Stage }): boolean =>

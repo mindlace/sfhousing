@@ -543,13 +543,13 @@ describe('refileLinks', () => {
   });
 
   it('labels sort into links', () => {
-    const [ab, ef] = [cand('A', 'B'), cand('E', 'F')];
-    const all = [ab, ef];
-    const got = refileLinks(all, [rev(ab, 'refile'), rev(ef, 'unrelated')]);
+    const [ab, cd, ef] = [cand('A', 'B'), cand('C', 'D'), cand('E', 'F')];
+    const all = [ab, cd, ef];
+    const got = refileLinks(all, [rev(ab, 'refile'), rev(cd, 'addition'), rev(ef, 'unrelated')]);
     expect(got.tied).toEqual(new Map([['A', 'B']]));
+    expect(got.additions).toEqual(new Map([['D', 'C']]));
     expect(got.unreviewed).toEqual([]);
-    // Two labels only (owner's ruling 18): the links are the ties and the unreviewed.
-    expect(Object.keys(got).sort()).toEqual(['tied', 'unreviewed']);
+    expect(Object.keys(got).sort()).toEqual(['additions', 'tied', 'unreviewed']);
     const none = refileLinks(all, []);
     expect(none.unreviewed).toEqual(all);
     expect(none.tied.size).toBe(0);

@@ -16,6 +16,7 @@ export const PR = {
   permitsPlaceholderValuation: 'pr.permits.placeholder-valuation',
   projectsSuperseded: 'pr.projects.superseded',
   historyRefiled: 'pr.history.refiled',
+  unitsAddition: 'pr.units.addition',
   unitsCapacity: 'pr.units.capacity',
   unitsCapacityCap: 'pr.units.capacity-cap',
   unitsCapacityUnmapped: 'pr.units.capacity-unmapped',
@@ -302,6 +303,29 @@ export const PR_RULES: readonly QualityRule[] = [
     // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts): reviewed
     // re-files are an expected outcome at about one history in a hundred (live 48 / 4,674), so the
     // bound catches a labelling run that ties far more.
+    warnShare: 0.03,
+    failShare: 0.1,
+    unitsWeighted: false
+  },
+  {
+    // Ruling refile-links-16: a later record reviewed as an addition to an earlier project's
+    // building stays a project; in flight beside its in-flight earlier, with more units, its
+    // existing homes are at least the earlier's units. It gets no `resized` entry and the resize
+    // fit leaves its first pair out.
+    id: PR.unitsAddition,
+    owner: OWNER,
+    source: 'pipeline/enrichment/refiles.json, datasf-planning-projects',
+    field: 'existingUnits',
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    maskBit: null,
+    label:
+      "A record that adds homes to an earlier project's building; in flight beside it, it counts only the homes beyond it",
+    denominator: 'histories',
+    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts, ruling
+    // refile-links-16): the shape of pr.history.refiled's bound.
     warnShare: 0.03,
     failShare: 0.1,
     unitsWeighted: false
