@@ -598,5 +598,8 @@ describe('fixture-0', () => {
     const cal = parseCalibration(JSON.parse(readFileSync(FIXTURE_CALIBRATION_PATH, 'utf8')));
     expect(cal.bonus?.takeUp.market.share).toEqual([0]);
     expect(cal.bonus?.takeUp.affordable.share).toEqual([0]);
+    expect(cal.bonus?.room.affordable).toEqual({ A: 0.8, B: 0.8, C: 0.8, D: 0.8, E: 0.8 });
+    expect(cal.bonus?.provenance.room.tier).toBe(1);
+    expect(cal.bonus?.provenance.localProgramStacks.tier).toBe(1);
   });
 });
