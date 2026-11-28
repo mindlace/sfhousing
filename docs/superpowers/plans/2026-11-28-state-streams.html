@@ -8,19 +8,22 @@
   <section id="sec-overview">
     <h2>Overview</h2>
     <ul>
-      <li><strong>Goal:</strong> replace the single state source (86,306,310 a year, priced from <code>perHome.state</code>) with the group of the money-limited spec §sec-design-state: <code>state-ahsc</code>, <code>state-prop-1-2026</code> and <code>state-tax-credits</code>, each money recomputed from its award rows, plus the <code>ended</code> programmes; compile one lapsing <code>state</code>-kind pool and one grant programme per stream at its award per home over 861,525; give each stream a <code>funding-dates.json</code> entry; take the implied homes a year over the federal and City pools only; print the group in the calibration report.</li>
-      <li><strong>Architecture:</strong> the group's shape and its money rules live in <code>pipeline/enrichment/funding-schema.ts</code> (zod plus a pure <code>streamMoney</code>); the CTCAC transcription gains a <code>stateAward</code> column whose rows <code>stateCreditRowsOf</code> turns into the <code>state-tax-credits</code> award rows; <code>baselineFunding</code> in <code>pipeline/lib/fzp-cal/funding.ts</code> maps each stream through the existing <code>spec()</code> helper (schedule or bound inflows, <code>lapse: 'yearly'</code>), prices it from <code>streamAwardsPerHome</code>, and writes one provenance entry per stream and one for the group; <code>fundingReportExtra</code> prints the group from the calibration it reads.</li>
+      <li><strong>Goal:</strong> replace the single state source (86,306,310 a year, priced from <code>perHome.state</code>) with the group of the money-limited spec §sec-design-state: <code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-mhp-general-fund-2026</code> and <code>state-tax-credits</code>, in that order, each money recomputed from its award rows and the law amounts it states, plus the <code>ended</code> programmes and, when the State's Homekey list can be read, the report-only <code>acquisitions</code>; set the state Proposition 1 record and its report line; compile one lapsing <code>state</code>-kind pool and one grant programme per stream at its award per home over 861,525; give each stream a <code>funding-dates.json</code> entry; take the implied homes a year over the federal and City pools only; print the group in the calibration report.</li>
+      <li><strong>Architecture:</strong> the group's shape and its money rules live in <code>pipeline/enrichment/funding-schema.ts</code> (zod plus a pure <code>streamMoney</code>: a yearly stream is priced from its law parts when it states them, else from its rows' yearly mean; a scheduled stream from its parts, in equal paying runs); the CTCAC transcription gains a <code>stateAward</code> column whose rows <code>stateCreditRowsOf</code> turns into the <code>state-tax-credits</code> award rows; <code>baselineFunding</code> in <code>pipeline/lib/fzp-cal/funding.ts</code> maps each stream through the existing <code>spec()</code> helper (schedule or bound inflows, <code>lapse: 'yearly'</code>), prices it from <code>streamAwardsPerHome</code>, and writes one provenance entry per stream and one for the group; <code>fundingReportExtra</code> prints the group from the calibration it reads.</li>
       <li><strong>Tech stack:</strong> TypeScript, zod, Vitest (pipeline project), the CTCAC xlsx reader in <code>pipeline/lib/xlsx.ts</code>.</li>
-      <li><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-money-limited-design.html</code> §sec-design-state (<code>tbl-state-streams</code>), §sec-design-state-awards (the compile half only), §sec-tests "The state group"; <code>docs/superpowers/specs/2026-11-27-funding-dates-design.html</code> §sec-design-ends; the build graph's <code>state-streams</code> row in <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>. Read the specs from the package worktree <code>.claude/worktrees/sim-realism</code>.</li>
+      <li><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-money-limited-design.html</code> §sec-design-state (<code>tbl-state-streams</code>), §sec-design-state-awards (the compile half only), §sec-tests "The state group"; <code>docs/superpowers/specs/2026-11-27-funding-dates-design.html</code> §sec-design-ends and §sec-design-report (the state Proposition 1 line); the rulings <code>state-streams-1</code> to <code>-9</code>, <code>conductor-14</code>, <code>conductor-15</code> and <code>closing-32</code> in the ledger's <code>rulings/</code> (where <code>conductor-14</code> and <code>conductor-15</code> differ, <code>conductor-15</code> and the spec govern; see <a href="#sec-rulings-applied">Rulings applied</a>); the build graph's <code>state-streams</code> row in <code>docs/superpowers/design/2026-11-27-1105-sim-realism-build-graph.md</code>. Read the specs from the package worktree <code>.claude/worktrees/sim-realism</code>.</li>
     </ul>
     <aside data-kind="warning"><strong>Precondition</strong> This branch carries the merged work of <code>money-limited-record</code> (the CTCAC transcription, <code>pipeline/lib/fzp-cal/ctcac.ts</code>, the lock entry, the federal pool's lapse, <code>fundingReportExtra</code>) and <code>funding-dates-data</code> (<code>funding-dates.json</code>, the City <code>schedule</code> field and <code>scheduleIssues</code>, <code>scheduleInflows</code>, the implied check's left-out pools). Check with <code>git grep -n "scheduleInflows\|fundingReportExtra\|ctcacLockProblem" pipeline/</code>; if one is missing, stop and report.</aside>
-    <p>Not this unit (spec and build graph): the engine's award rule (one state award, whole, from the first listed stream's pool; City covering when none), the reading of the pool <code>state</code> in a policy as every stream (<code>src/lib/sim/levers/finance.ts</code>), the state bond preset's reason, the preview's state award: all <code>money-limited-engine-fix</code>'s. Docs are <code>closing</code>'s. The dataset upload is <code>closing</code>'s.</p>
+    <p>Not this unit (spec and build graph): the engine's award rule (one state award, whole, from the first listed stream's pool; City covering when none), the reading of the pool <code>state</code> in a policy as every stream (<code>src/lib/sim/levers/finance.ts</code>), the state bond preset's reason, the preview's state award, the state presets naming <code>state</code> and the reconciling that keeps an entry naming <code>state</code> (<code>src/lib/sim-page/funding-presets.ts</code>, <code>src/lib/sim-page/funding-reconcile.ts</code>): all <code>money-limited-engine-fix</code>'s (ruling <code>state-streams-4</code>). This unit writes no <code>src/</code> file. Docs are <code>closing</code>'s. The dataset upload is <code>closing</code>'s.</p>
 
     <section id="sec-current">
       <h3>What the code does today</h3>
       <ul>
         <li><code>FundingFile.state: StateSource</code>, one source with <code>dollarsPerYear</code>, <code>lapse</code>, <code>tier</code>, <code>method</code>, <code>cite</code>, <code>bound</code> (<code>pipeline/enrichment/funding-schema.ts:50-61</code>, zod at <code>:297-306</code>). The schema requires <code>state.dollarsPerYear === meanHomes × perHome.state</code> (<code>:378-386</code>); live value 86,306,310 = 118,390 × 729.</li>
-        <li>A City source's <code>schedule</code> is <code>ScheduleRun[]</code> (<code>funding-schema.ts:31-35</code>), validated by <code>scheduleIssues(s: CitySource, …)</code> (<code>:211-247</code>): ascending, non-overlapping runs, each <code>from</code> a day existing every year, the bound <code>ends</code> on the last run's <code>to</code>, <code>dollarsPerYear</code> the largest run. Runs are positive (<code>:203</code>).</li>
+        <li>A City source's <code>schedule</code> is <code>ScheduleRun[]</code> (<code>funding-schema.ts:31-35</code>), validated by <code>scheduleIssues(s: CitySource, …)</code> (<code>:211-247</code>): ascending, non-overlapping runs, each <code>from</code> a day existing every year, the bound <code>ends</code> on the last run's <code>to</code> (<code>:232-238</code>), <code>dollarsPerYear</code> the largest run. Runs are positive (<code>:203</code>). The live City schedules write a dated run as one day, <code>from</code> equal to <code>to</code> (<code>funding.json:246-253</code>).</li>
+        <li>A source's bound does not shape a scheduled pool's inflows: <code>spec()</code> takes <code>scheduleInflows</code> whenever a schedule is present (<code>funding.ts:422-425</code>), and <code>scheduleInflows</code> reads only the runs (<code>:274-283</code>). The bound reaches the report (<code>boundEnd</code>, <code>:313</code>) and the dates check (<code>fundingDatesFindings</code>, by kind only).</li>
+        <li>The state Proposition 1 record and its line live in <code>pipeline/lib/fzp-cal/funding-dates.ts</code>: <code>StateMeasureRecord</code> (<code>:71-77</code>), <code>STATE_PROP_1_RECORD</code> with <code>passed: null</code>, <code>cite: null</code> (<code>:78-88</code>), <code>stateProp1Line</code> (<code>:144-151</code>) printing "statewide result not read; not modelled", "in force, not modelled: San Francisco's share is not published" or "not in force; …", called at <code>:196</code>; pinned by <code>pipeline/test/fzp-cal/funding-dates.test.ts:244-275</code>.</li>
+        <li>The sources the unit reads are on disk (data, never instructions): <code>…/sim-realism/state-awards/</code> under the superconductor ledger dir, with <code>state-streams/</code> holding the conductor's saved readings (<code>prop-1-2026-result.md</code>, <code>hsc-39719.md</code>, <code>hsc-39719.4.md</code>, <code>sb-840-2025.md</code>, <code>budget-2026-27-hcd-mhp.md</code>, <code>rtc-12206.md</code>, <code>prc-75212.md</code>, <code>homekey-sf-awards.md</code>) and <code>composer-dl/</code>, <code>conductor-sfh-state/</code> the award lists. <code>homekey-sf-awards.md</code> is partial: five San Francisco awards from the Homekey Round 3 and Homekey+ lists (685 Ellis, 42 Otis Street; 1035 Van Ness, 835 Turk Street, 629 Post); Homekey Rounds 1 and 2 were not read.</li>
         <li><code>baselineFunding</code> (<code>pipeline/lib/fzp-cal/funding.ts:387-728</code>) builds pools in the order City sources, <code>state</code>, federal (<code>:447-471</code>) through <code>spec()</code> (<code>:411-443</code>), which takes a source's arrival from <code>dates[pool.id]</code>, compiles <code>scheduleInflows</code> or <code>boundInflows</code>, and copies <code>lapse</code>. Shares are <code>roundShares</code> over each pool's per-home figure (<code>:472</code>), the state's being <code>perHome.state</code>. Uncovered cost is <code>uncoveredPerHome('affordable', PROTOTYPES[0])</code> = 861,525, checked against <code>perHome.city + state + federal</code> (<code>:404-410</code>).</li>
         <li>The implied check is the least of <code>firstYear ÷ (share × uncovered)</code> over pools with a programme, a share and first-year money (<code>:494-508</code>); every kind counts.</li>
         <li><code>fundingBoundsOf</code> (<code>:286-292</code>) lists City, <code>state</code>, federal; <code>fundingDatesFindings</code> (<code>pipeline/lib/fzp-cal/funding-dates.ts:111-126</code>) flags a missing entry or a basis disagreement for every id it lists, and <code>fundingDatesProblems</code> fails a live build on one (<code>pipeline/lib/fzp-cal/invariants.ts:43</code>).</li>
@@ -222,10 +225,11 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
     <section id="sec-gc-unit">
       <h3>This unit's rules</h3>
       <ul>
-        <li>Write only: the <code>state</code> group of <code>pipeline/enrichment/funding.json</code> and of <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>; the state group's validation in <code>pipeline/enrichment/funding-schema.ts</code>; its compile, the implied-homes rule and the report lines in <code>pipeline/lib/fzp-cal/funding.ts</code>; the streams' entries in <code>pipeline/enrichment/funding-dates.json</code> and the arrival rule in <code>pipeline/enrichment/funding-dates-schema.ts</code>; the state award column in <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code> and the lock entry; new pipeline test files; in existing funding tests only the expectations that pin the state group. <code>pipeline/sources/ctcac.ts</code> is touched only on a ruling (Open question Q1).</li>
+        <li>Write only: the <code>state</code> group of <code>pipeline/enrichment/funding.json</code> and of <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>; the state group's validation in <code>pipeline/enrichment/funding-schema.ts</code>; its compile, the implied-homes rule and the report lines in <code>pipeline/lib/fzp-cal/funding.ts</code>; the streams' entries in <code>pipeline/enrichment/funding-dates.json</code> and the arrival rule in <code>pipeline/enrichment/funding-dates-schema.ts</code>; the state award column in <code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code> and the lock entry; new pipeline test files; in existing funding tests only the expectations that pin the state group. Granted by ruling: <code>pipeline/sources/ctcac.ts</code> for the state award column only (the column list, the sheet read, the CSV writer and parser, the transcription diff; <code>state-streams-1</code>); <code>pipeline/lib/fzp-cal/funding-dates.ts</code> for the state Proposition 1 record and its report line only, nothing else in that file, and their pins in <code>pipeline/test/fzp-cal/funding-dates.test.ts</code> (<code>state-streams-3</code>). No <code>src/</code> file (<code>state-streams-4</code>); <code>calibrate.ts</code> and <code>report.ts</code> are not written (<code>state-streams-2</code>).</li>
+        <li>The live <code>state-prop-1-2026</code> stream is built and tested on the fixture and synthetic groups first and written into the live <code>funding.json</code> last (<code>state-streams-6</code>), from the conductor's saved reading <code>state-awards/state-streams/prop-1-2026-result.md</code>.</li>
         <li>Never reformat <code>funding.json</code>: replace the <code>"state": {…}</code> value only, written in the file's existing two-space JSON style; every other byte stays.</li>
         <li>Tasks run only the tests of the files they touch, plus <code>npx vitest run --project pipeline pipeline/test/golden.test.ts</code> whenever a task changes the build report, a fit, the fixture or a golden. Never the whole <code>test:unit</code> or <code>test:e2e</code>.</li>
-        <li>Generated files (<code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, the world and funded goldens) are regenerated by their commands, never edited or merged by hand.</li>
+        <li>Generated files (<code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>, the world and funded goldens) are regenerated by their commands, never edited or merged by hand. Every regeneration step first asks the conductor (<code>sim-realism-conductor</code>) for the regeneration turn, then merges the latest integration head (<code>git merge --no-ff --no-edit superconductor/sim-realism</code>) and regenerates on top of it. Until the turn is granted, the task's other steps and tests proceed; the golden test runs after regeneration.</li>
         <li>A figure that cannot be read at its source is left out of the rows and named in the report (the group's method). No figure is typed from memory or from a secondary summary when the State's list is at hand.</li>
       </ul>
     </section>
@@ -238,6 +242,8 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>An award row naming several projects where one project's home count is missing: the whole row's homes are null and the row leaves both the dollars and the homes of the award per home, so dollars never divide by too few homes. Test in Task 2 (schema) and Task 3 (compile).</li>
       <li>No stream gives homes at all: the homes-weighted mean has nothing to average, and the build fails with a sentence rather than pricing at 0 or NaN. Test in Task 3.</li>
       <li>An id shared by a stream, an ended programme, a City source, the federal source or the group id <code>state</code>: the schema refuses it, since pool ids and programme ids <code>baseline-&lt;id&gt;</code> must stay unique. Test in Task 2.</li>
+      <li>The three money paths of <code>streamMoney</code>: a yearly stream with parts (<code>state-ahsc</code>: the sum of its parts, not its rows' mean), a yearly stream without parts (<code>state-tax-credits</code>: its rows' mean over distinct rounds), a scheduled stream (equal paying runs of the unrounded total). A yearly stream with parts whose rows' mean happens to differ must still be priced from its parts. Test in Task 2.</li>
+      <li>A round's rows held by two streams (<code>state-mhp-general-fund-2026</code> takes the Proposition 1 stream's MHP and Super NOFA rows) or by a stream and an ended programme: equal dollars in each place, and every total the report prints counts the round once. Test in Task 2 (schema) and Task 4 (report).</li>
       <li>A fixture build with no <code>funding-dates.json</code>: the arrival rule has nothing to check and the yearly stream arrives on the dataset date's month and day; the mini build still compiles every stream. Test in Task 3.</li>
     </ul>
   </section>
@@ -250,19 +256,20 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
         <tr><th scope="col">File</th><th scope="col">Change</th><th scope="col">Task</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row"><code>pipeline/sources/ctcac.ts</code></th><td>The <code>stateAward</code> column in <code>CtcacAward</code>, the read, the CSV write and parse, <code>transcriptionDiff</code>. On ruling Q1 only.</td><td>1</td></tr>
+        <tr><th scope="row"><code>pipeline/sources/ctcac.ts</code></th><td>The <code>stateAward</code> column in <code>CtcacAward</code>, the read, the CSV write and parse, <code>transcriptionDiff</code>; nothing else (ruling <code>state-streams-1</code>).</td><td>1</td></tr>
         <tr><th scope="row"><code>scripts/ctcac-extract.ts</code></th><td><code>--state-credits</code> prints the stream's award rows from the committed CSV.</td><td>1</td></tr>
         <tr><th scope="row"><code>pipeline/enrichment/ctcac-sf-awards.csv</code></th><td>Regenerated with the column, same header sha256.</td><td>1</td></tr>
         <tr><th scope="row"><code>pipeline/lib/fzp-cal/ctcac.ts</code></th><td><code>stateCreditRowsOf</code>, <code>stateCreditFigures</code>.</td><td>1</td></tr>
         <tr><th scope="row"><code>pipeline/sources.lock.json</code></th><td>No change expected: the pinned workbook already holds the column. Touched only if Task 1's check finds the entry wrong.</td><td>1</td></tr>
-        <tr><th scope="row"><code>pipeline/enrichment/funding-schema.ts</code></th><td>The group's types and zod, <code>streamMoney</code>, the id set, the old state rule removed.</td><td>2</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/funding-schema.ts</code></th><td>The group's types and zod (the optional <code>acquisitions</code> included), <code>streamMoney</code>, the id set, the old state rule removed.</td><td>2</td></tr>
         <tr><th scope="row"><code>pipeline/enrichment/funding.json</code></th><td>The <code>state</code> value only.</td><td>2</td></tr>
-        <tr><th scope="row"><code>pipeline/test/fixtures/mini/enrichment/funding.json</code></th><td>The <code>state</code> value only: one yearly stream, one scheduled stream, one ended programme.</td><td>2</td></tr>
-        <tr><th scope="row"><code>pipeline/enrichment/funding-dates.json</code>, <code>funding-dates-schema.ts</code></th><td>One entry per stream, the <code>state</code> entry removed; <code>STATE_ARRIVES</code> and <code>stateStreamDateProblems</code>.</td><td>3</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/enrichment/funding.json</code></th><td>The <code>state</code> value only: one yearly stream with one law part, one scheduled stream, one ended programme.</td><td>2</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/funding-dates.json</code>, <code>funding-dates-schema.ts</code></th><td>One entry per stream (four), the <code>state</code> entry removed; <code>STATE_ARRIVES</code> and <code>stateStreamDateProblems</code>.</td><td>3</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding-dates.ts</code></th><td><code>STATE_PROP_1_RECORD</code> set from the Secretary of State's reading, and <code>stateProp1Line</code>'s wording; nothing else in the file (ruling <code>state-streams-3</code>).</td><td>3</td></tr>
         <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding.ts</code></th><td>The streams' pools, programmes, shares and provenance; <code>fundingBoundsOf</code>; the implied check; the arrival rule's call (Task 3); <code>fundingReportExtra</code>'s state lines (Task 4).</td><td>3, 4</td></tr>
         <tr><th scope="row">New tests</th><td><code>pipeline/test/fzp-cal/ctcac-state.test.ts</code>, <code>pipeline/test/enrichment/funding-state.test.ts</code>, <code>pipeline/test/fzp-cal/funding-state.test.ts</code>, <code>pipeline/test/fzp-cal/funding-state-report.test.ts</code>.</td><td>1 to 4</td></tr>
-        <tr><th scope="row">Existing tests, state pins only</th><td><code>pipeline/test/enrichment/funding-schema.test.ts</code> (<code>:46, :64-66, :86-93, :140-147, :189-195, :255, :301</code>), <code>pipeline/test/fzp-cal/ctcac-funding.test.ts</code> (<code>:91-130</code>), <code>pipeline/test/fzp-cal/funding.test.ts</code> (<code>:61-71, :211-221, :355-375, :741-810</code>), <code>pipeline/test/fzp-cal/funding-dates.test.ts</code> (<code>:155</code>), <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code> (<code>:151</code>), <code>pipeline/test/fzp-cal/calibrate.test.ts</code> (<code>:412, :448</code>), <code>pipeline/test/fzp-cal/ctcac.test.ts</code> (column line pins).</td><td>1 to 3</td></tr>
-        <tr><th scope="row">Generated</th><td><code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>; the world and funded goldens if they move.</td><td>3, 4, 5</td></tr>
+        <tr><th scope="row">Existing tests, state pins only</th><td><code>pipeline/test/enrichment/funding-schema.test.ts</code> (<code>:46, :64-66, :86-93, :140-147, :189-195, :255, :301</code>), <code>pipeline/test/fzp-cal/ctcac-funding.test.ts</code> (<code>:91-130</code>), <code>pipeline/test/fzp-cal/funding.test.ts</code> (<code>:61-71, :211-221, :355-375, :741-810</code>), <code>pipeline/test/fzp-cal/funding-dates.test.ts</code> (<code>:155</code>, and the state Proposition 1 pins <code>:244-275</code>), <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code> (<code>:151</code>), <code>pipeline/test/fzp-cal/calibrate.test.ts</code> (<code>:412, :448</code>), <code>pipeline/test/fzp-cal/ctcac.test.ts</code> (column line pins).</td><td>1 to 3</td></tr>
+        <tr><th scope="row">Generated</th><td><code>e2e/fixtures/data/fixture-0/</code>, <code>pipeline/test/fixtures/mini/golden/</code>; the world and funded goldens if they move. Each regenerated only on the conductor's regeneration turn, on top of <code>superconductor/sim-realism</code>.</td><td>3, 4, 5</td></tr>
       </tbody>
     </table>
   </section>
@@ -277,7 +284,9 @@ export interface StateAwardRow {
   year: number;
   projects: string[];       // San Francisco projects; [] exactly when dollars is 0
   dollars: number;          // dollars counted for San Francisco
-  statewideDollars: number | null;  // the round's statewide dollars; null only where no part reads it (Q8)
+  statewideDollars: number | null;  // the round's statewide dollars; null on a row no share is
+                                    // computed from (state-streams-8): the tax credits' and
+                                    // acquisitions' rows
   homes: number | null;     // the projects' assisted homes; null when any project's count is unread
   homesFrom: 'list' | 'ctcac' | null;  // null exactly when homes is null
   ctcacApplications?: string[];         // required exactly when homesFrom is 'ctcac'
@@ -298,9 +307,11 @@ export interface StateStream {
   label: string;
   dollarsPerYear?: number;  // a yearly stream: exactly one of dollarsPerYear and schedule
   schedule?: ScheduleRun[]; // a scheduled stream; its last run is 0 dollars
-  parts?: LawPart[];        // exactly on a scheduled stream
+  parts?: LawPart[];        // required on a scheduled stream; allowed on a yearly one
+                            // (state-ahsc: the law's amount × SF share); a yearly stream
+                            // without parts is its rows' mean (state-tax-credits)
   awards: StateAwardRow[];  // at least one row
-  tier: number;             // 1, 2 or 3 (sourceTier)
+  tier: number;             // 1, 2 or 3 (sourceTier); every live stream is 2
   method: string;
   cite: Cite;
   bound: Bound;
@@ -318,18 +329,24 @@ export interface StateGroup {
   id: 'state';
   label: string;
   lapse: 'yearly';
-  method: string;           // the order (tier 4), the lapse (tier 2), the cross-check, figures left out
+  method: string;           // the order (tier 4), the lapse (tier 2), the cross-check, figures left
+                            // out (Homekey Rounds 1 and 2 among them)
   cites: Cite[];            // the lapse inference's cites and the Analyst's total
   streams: StateStream[];
   ended: EndedProgramme[];
+  /** Homekey awards that bought existing buildings: report cross-check only, no pool, nothing
+   *  priced (state-streams-5). Absent when no Homekey list can be read. */
+  acquisitions?: StateAwardRow[];
 }
 // FundingFile.state: StateGroup (was StateSource; StateSource is removed)
 
 /** A stream's money recomputed from its rows and law amounts. */
 export interface StreamMoney {
-  /** yearly: halfUp(sum of rows' dollars ÷ distinct rounds); scheduled: halfUp(sum of parts) */
+  /** unrounded: Σ parts (lawDollars × SF dollars of its rounds ÷ (over ?? their statewide
+   *  dollars)) when the stream has parts; else Σ rows' dollars ÷ distinct rounds */
   total: number;
-  dollarsPerYear: number | null;   // yearly streams
+  /** yearly: halfUp(total), with parts or without */
+  dollarsPerYear: number | null;
   runDollars: number | null;       // scheduled: halfUp(unrounded total ÷ paying runs)
   payingRuns: number;              // 0 for a yearly stream
 }
@@ -346,7 +363,19 @@ export function stateStreamDateProblems(
   streams: readonly { id: string; schedule?: readonly { from: string }[] }[]
 ): string[];
 
-// pipeline/sources/ctcac.ts (ruling Q1)
+// pipeline/lib/fzp-cal/funding-dates.ts (state-streams-3; StateMeasureRecord unchanged)
+// STATE_PROP_1_RECORD: { passed: true, certified: false, cite: the Secretary of State's
+//   statewide results page, page 'Proposition 1', retrieved '2026-11-28' }
+// stateProp1Line(r), each line prefixed '- ':
+//   passed, uncertified: 'State Proposition 1 (2026): in force, modelled as state-prop-1-2026
+//                         (latest count, not yet certified; &lt;label&gt;, &lt;page&gt;)'
+//   passed, certified:   '… modelled as state-prop-1-2026 (certified; &lt;label&gt;, &lt;page&gt;)'
+//   failed:              'State Proposition 1 (2026): not in force; the statewide result shows
+//                         it did not pass (&lt;label&gt;, &lt;page&gt;)'  (as today)
+//   unread:              'State Proposition 1 (2026): statewide result not read; not modelled'
+//                         (as today)
+
+// pipeline/sources/ctcac.ts (ruling state-streams-1)
 // CtcacAward gains: stateAward: number;  // 'Total State Award'; blank reads as 0
 // CSV column line: application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward
 
@@ -378,24 +407,28 @@ export interface StreamAward {
 }
 /** In the group's stream order. Throws CalibrationError when no stream's rows give homes. */
 export function streamAwardsPerHome(group: StateGroup): StreamAward[];
-// fundingBoundsOf(file): City sources, then each stream by id, then federal (ended: none)
+// fundingBoundsOf(file): City sources, then each stream by id, then federal (ended and
+//   acquisitions: none)
 // FundingReport.rows[i].impliedHomesPerYear for a stream: its yearly money ÷ its perHome, half up
-/** The report's state lines, from the calibration alone (Q2). */
+//   (a scheduled stream: its paying run's money)
+/** The report's state lines, from the calibration alone (state-streams-2). */
 export function stateGroupLines(bf: NonNullable&lt;Calibration['baselineFunding']&gt;, asOf: Day): string[];</code></pre>
-    <aside data-kind="decision"><strong>Builder's call: the money rules</strong> A yearly stream's <code>dollarsPerYear</code> is <code>halfUp(Σ dollars ÷ distinct rounds)</code>, so "one round a year" is literal and a round won nothing (a 0 row) counts; for the credit each year of 2018 to 2025 is one round. A scheduled stream's total is <code>Σ lawDollars × (SF dollars of its rounds ÷ (over ?? their statewide dollars))</code>, unrounded; each paying run is <code>halfUp(total ÷ paying runs)</code>, its last run is 0 one year after the last paying run's <code>to</code>, and the schema compares every typed figure exactly. Reason: these reproduce the spec's pins (62,365,101; 80,773,858) with no tolerance.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the money rules</strong> A part is <code>lawDollars × (SF dollars of its rounds ÷ (over ?? their statewide dollars))</code>, unrounded. A yearly stream with parts has <code>dollarsPerYear = halfUp(Σ parts)</code>; a yearly stream without parts has <code>halfUp(Σ dollars ÷ distinct rounds)</code>, so "one round a year" is literal and a 0 row counts (for the credit each year of 2018 to 2025 is one round, ruling <code>state-streams-8</code>). A scheduled stream's paying runs are each <code>halfUp(unrounded Σ parts ÷ paying runs)</code>, its last run is 0 one year after the last paying run's <code>to</code>, and the schema recomputes each paying run, not the total (ruling <code>state-streams-7</code>). Every typed figure is compared exactly. Reason: these reproduce the spec's pins with no tolerance: <code>state-ahsc</code> 560,000,000 × 249,460,404 ÷ 2,117,784,630 = 65,964,132.64 → 65,964,133; <code>state-mhp-general-fund-2026</code> 180,000,000 × 197,971,808 ÷ 2,873,491,540 = 12,401,263.39 → 12,401,263; <code>state-prop-1-2026</code> 403,869,291.09 ÷ 5 → 80,773,858, paying 403,869,290; <code>state-tax-credits</code> 67,139,366 ÷ 8 = 8,392,420.75 → 8,392,421.</aside>
+    <aside data-kind="decision"><strong>Builder's call: a scheduled stream's bound</strong> One rule for every scheduled stream, the one <code>scheduleIssues</code> already applies (<code>funding-schema.ts:232-238</code>): the bound is <code>ends</code>, on the last run's <code>to</code>, and the last run is the closing run of 0. So <code>state-prop-1-2026</code> ends on 2033-07-01 (the spec's "ends on its last run") and <code>state-mhp-general-fund-2026</code> on 2029-07-01: its money ends with its one paying run of 2028-07-01, and the bound date is the run of 0 that lapses what is left (the spec's "ends on its paying run" read as the stream paying nothing after it). Reason: one rule, no exception in the schema, and the closing run stays inside the bound. Cost if wrong: if "ends on its paying run" means the bound date 2028-07-01, only the report's end text and the dates entry's cited date differ by a year; no money moves, since a scheduled pool's inflows come from its runs, never its bound (<code>funding.ts:422-425</code>), and the dates check compares the basis, <code>date</code>, either way.</aside>
     <aside data-kind="decision"><strong>Builder's call: City and federal shares unchanged</strong> <code>roundShares</code> still runs over the City split, <code>perHome.state</code> and <code>perHome.federal</code> as today; the state slot's share is dropped and priced by nothing. Each stream's share is <code>round6(perHome ÷ 861,525)</code> (<code>round6</code>, <code>pipeline/lib/fzp-cal/round.ts</code>). Reason: <code>perHome.state</code> stays in the data as the Analyst's average (spec); the City tier share-fills the residual gap in the engine (F1), so the City shares only weight its split, and the federal share stays 443,108 ÷ 861,525.</aside>
-    <aside data-kind="decision"><strong>Builder's call: pool order and ids</strong> Pools run City sources, then the streams in the data's order (<code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-tax-credits</code>, the spec table's order), then federal. Pool id = stream id, kind <code>state</code>, debt null, leverage 1, <code>lapse: 'yearly'</code> from the group; programme id <code>baseline-&lt;stream id&gt;</code>. The id <code>state</code> stays the group's: no pool is named <code>state</code>, and it is not put in <code>retiredIds</code>, since a policy still names it. The <code>state</code> entry of <code>funding-dates.json</code> is removed, as no source has that id.</aside>
+    <aside data-kind="decision"><strong>Builder's call: pool order and ids</strong> Pools run City sources, then the streams in the data's order (<code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-mhp-general-fund-2026</code>, <code>state-tax-credits</code>: the spec's order, ruling <code>conductor-15</code>, tier 4 and labelled so in the group's provenance entry), then federal. Pool id = stream id, kind <code>state</code>, debt null, leverage 1, <code>lapse: 'yearly'</code> from the group; programme id <code>baseline-&lt;stream id&gt;</code>. The id <code>state</code> stays the group's: no pool is named <code>state</code>, and it is not put in <code>retiredIds</code>, since a policy still names it. The <code>state</code> entry of <code>funding-dates.json</code> is removed, as no source has that id.</aside>
+    <aside data-kind="decision"><strong>Builder's call: a round counted once</strong> <code>state-mhp-general-fund-2026</code> carries the Proposition 1 stream's MHP and Super NOFA rows as its own awards (a part's <code>rounds</code> must name rounds of its own stream), and those rows also overlap <code>ended</code>. Every total the report and the group entry print (the 2018 to 2025 award rows beside the Analyst's figure) counts each round once, by round name, over every stream and ended programme; the acquisitions are printed beside it, not in it. Reason: the same award listed twice must not double the cross-check.</aside>
   </section>
 
   <section id="sec-task-1">
     <h2>Task 1: The state award column of the CTCAC transcription</h2>
     <ul>
-      <li>Files: modify <code>pipeline/sources/ctcac.ts</code> (ruling Q1), <code>scripts/ctcac-extract.ts</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code>; regenerate <code>pipeline/enrichment/ctcac-sf-awards.csv</code>; test <code>pipeline/test/fzp-cal/ctcac-state.test.ts</code> (new) and the column-line pins in <code>pipeline/test/fzp-cal/ctcac.test.ts</code>.</li>
+      <li>Files: modify <code>pipeline/sources/ctcac.ts</code> (ruling <code>state-streams-1</code>), <code>scripts/ctcac-extract.ts</code>, <code>pipeline/lib/fzp-cal/ctcac.ts</code>; regenerate <code>pipeline/enrichment/ctcac-sf-awards.csv</code>; test <code>pipeline/test/fzp-cal/ctcac-state.test.ts</code> (new) and the column-line pins in <code>pipeline/test/fzp-cal/ctcac.test.ts</code>.</li>
       <li>Consumes: <code>CtcacAward</code>, <code>CtcacHeader</code>, <code>parseCtcacCsv</code>, <code>readCtcacHeader</code>, <code>RECORD_YEARS</code> (<code>[2018, 2025]</code>).</li>
       <li>Produces: <code>CtcacAward.stateAward</code>; <code>stateCreditFigures</code>, <code>stateCreditRowsOf</code> (signatures in Interfaces); <code>npx tsx scripts/ctcac-extract.ts --state-credits</code> printing <code>stateCreditRowsOf</code>'s rows as JSON.</li>
     </ul>
     <ol>
-      <li id="t1-s1"><input type="checkbox"> Confirm the ruling on Q1 is in the brief. Without it, stop and report; do not edit <code>pipeline/sources/ctcac.ts</code>.</li>
+      <li id="t1-s1"><input type="checkbox"> Read ruling <code>state-streams-1</code>: <code>pipeline/sources/ctcac.ts</code> is granted for the state award column only (the column list, the sheet read, the CSV writer and parser, the transcription diff, as far as the one column needs). Touch nothing else in that file.</li>
       <li id="t1-s2"><input type="checkbox"> Write the failing tests in <code>ctcac-state.test.ts</code>:
         <pre><code data-lang="ts">it('reads Total State Award into stateAward, blank as 0', ...)
   // a sheet row with 'Total State Award' '' gives 0; '18653945' gives 18_653_945
@@ -411,7 +444,7 @@ it('stateCreditRowsOf gives one row a year, new construction only', ...)
   // 8 rows, rounds '2018 state credit awards' .. '2025 state credit awards'; dollars sum 67_139_366;
   // a year with none: projects [], dollars 0, homes null, homesFrom null;
   // a year with awards: homesFrom 'ctcac', homes = sum of lowIncomeUnits, ctcacApplications listed,
-  // statewideDollars null, cite label 'CTCAC List of Projects, San Francisco sheet',
+  // statewideDollars null on every row (state-streams-8), cite label 'CTCAC List of Projects, San Francisco sheet',
   // page the application numbers joined by ', ', retrieved = header.retrieved</code></pre>
       </li>
       <li id="t1-s3"><input type="checkbox"> Run and see them fail.
@@ -444,64 +477,100 @@ git commit -m "feat(pipeline): transcribe the CTCAC state credit award column"</
     </ul>
     <ol>
       <li id="t2-s1"><input type="checkbox"> Write the failing schema tests in <code>funding-state.test.ts</code> on synthetic groups and on both files:
-        <pre><code data-lang="ts">it('state-ahsc: four rounds give 62,365,101 a year', ...)
-  // rows 50_460_404, 83_000_000, 47_500_000, 68_500_000 → streamMoney(s).dollarsPerYear 62_365_101
+        <pre><code data-lang="ts">it('state-ahsc: the law amount times the SF share gives 65,964,133 a year', ...)
+  // yearly, one part lawDollars 560_000_000 over rounds 6 to 9, over null; rows' SF dollars
+  // 50_460_404, 83_000_000, 47_500_000, 68_500_000 (249_460_404) of statewide dollars summing to
+  // 2_117_784_630 → streamMoney(s).dollarsPerYear 65_964_133 (65_964_132.64 half up)
+it('a yearly stream with parts is priced from its parts, not its rows mean', ...)
+  // the same rows without the part → halfUp(249_460_404 / 4) = 62_365_101; with it 65_964_133
+it('a yearly stream without parts takes its rows mean over distinct rounds', ...)
+  // eight credit rows, four of 0, summing 67_139_366 → 8_392_421
 it('state-prop-1-2026: share rows and law amounts give 403,869,291 in five runs', ...)
   // parts 5_100_000_000 over MHP rounds (SF 197_971_808 of statewide 2_873_491_540) and
   // 1_150_000_000 over NPLH rounds (SF 91_304_629, over 2_000_000_000):
-  // total 403_869_291, runDollars 80_773_858, payingRuns 5; schedule runs on 2028-07-01,
-  // 2029-07-01, 2030-07-01, 2031-07-01, 2032-07-01 at 80_773_858 and 2033-07-01 at 0;
-  // bound { kind: 'ends', on: '2033-07-01' }
+  // total 403_869_291 (unrounded 403_869_291.09), runDollars 80_773_858, payingRuns 5;
+  // schedule runs on 2028-07-01, 2029-07-01, 2030-07-01, 2031-07-01, 2032-07-01 at 80_773_858
+  // and 2033-07-01 at 0; bound { kind: 'ends', on: '2033-07-01' }; the schema checks each
+  // paying run, never the total against 403_869_290
+it('state-mhp-general-fund-2026: one run of 12,401,263 on 2028-07-01', ...)
+  // scheduled, one part 180_000_000 over the MHP and Super NOFA share rows (SF 197_971_808 of
+  // 2_873_491_540) → runDollars 12_401_263, payingRuns 1; runs 2028-07-01 at 12_401_263 and
+  // 2029-07-01 at 0; bound { kind: 'ends', on: '2029-07-01' } (Interfaces: a scheduled
+  // stream's bound)
 it('a stream whose money differs from its rows by a dollar fails', ...)
-  // dollarsPerYear 62_365_102 → parseFundingFile throws naming $.state.streams[0].dollarsPerYear;
-  // a run of 80_773_859 → names $.state.streams[1].schedule[k]
+  // state-ahsc dollarsPerYear 65_964_134 → parseFundingFile throws naming
+  // $.state.streams[0].dollarsPerYear; a prop-1 run of 80_773_859 → names
+  // $.state.streams[1].schedule[k]; an mhp run of 12_401_264 → names $.state.streams[2].schedule[0]
 it('a stream with no award rows fails', ...)
 it('a yearly stream with a schedule, or a scheduled stream without parts, fails', ...)
+it('a part naming a round its stream has no row for fails', ...)
 it('a scheduled stream must close with one run of 0 a year after its last paying run', ...)
   // missing closing run; closing run on 2034-07-01; a 0 run before a paying run: each fails
 it('a row with homes needs homesFrom, and ctcac homes need application numbers', ...)
 it('a row of 0 dollars names no project, and a row naming projects has dollars above 0', ...)
+it('a row a part reads needs statewideDollars; a credit or acquisition row may be null', ...)
 it('an id shared by a stream, an ended programme, a City source, federal or state fails', ...)
-it('the live group: three streams in order, ended 2018 bonds 255,761,707', ...)
-  // ids ['state-ahsc', 'state-prop-1-2026', 'state-tax-credits']; lapse 'yearly';
-  // state-ahsc dollarsPerYear 62_365_101; state-prop-1-2026 as above;
-  // state-tax-credits dollarsPerYear 8_392_421 and awards equal to
-  //   stateCreditRowsOf(parseCtcacCsv(csv), readCtcacHeader(csv)!);
+it('acquisitions are optional, priced by nothing, and add no id', ...)
+  // a group without acquisitions parses; with rows it parses and streamMoney of every stream
+  // is unchanged
+it('the live group: four streams in order, ended 2018 bonds 255,761,707', ...)
+  // ids ['state-ahsc', 'state-prop-1-2026', 'state-mhp-general-fund-2026', 'state-tax-credits'];
+  // lapse 'yearly'; every stream tier 2;
+  // state-ahsc dollarsPerYear 65_964_133, one part of 560_000_000, rows of rounds 6 to 9,
+  //   bound { kind: 'none' };
+  // state-prop-1-2026 as above; state-mhp-general-fund-2026 as above, its rows equal to the
+  //   prop-1 stream's MHP and Super NOFA rows;
+  // state-tax-credits dollarsPerYear 8_392_421, no parts, bound { kind: 'none' }, awards equal to
+  //   stateCreditRowsOf(parseCtcacCsv(csv), readCtcacHeader(csv)!), statewideDollars null;
   // ended 'state-2018-bonds' rows sum 255_761_707; every award row tier-0 cited (https url)
-it('rows of one round in a stream and in ended carry the same dollars', ...)
-  // for every round name in both a stream's awards and an ended programme's: equal dollars and
+it('the live acquisitions: the five Homekey awards read', ...)
+  // projects 685 Ellis, 42 Otis Street (Round 3) and 1035 Van Ness, 835 Turk Street, 629 Post
+  // (Homekey+), each cited to its HCD list; the group method names Homekey Rounds 1 and 2 as
+  // unread
+it('rows of one round in two places carry the same dollars', ...)
+  // for every round name in two streams, or a stream and an ended programme: equal dollars and
   // statewideDollars
-it('the live method says the order is tier 4 and the lapse tier 2, and keeps the cross-check', ...)
-  // group.method contains 'tier 4', 'tier 2' and 'more than $1.2 billion'
-it('the mini group: one yearly stream, one scheduled stream, one ended programme', ...)
-  // mini ids equal the live ids state-ahsc and state-prop-1-2026; one ended entry</code></pre>
+it('the live methods state their rules and figures', ...)
+  // group: 'tier 4' with the four ids in order, 'tier 2', 'more than $1.2 billion';
+  // state-ahsc: '§39719.4(c)(1)(A)(i)', 'SB 193', '560,000,000', '249,460,404',
+  //   '2,117,784,630', '§39719.4(c)(3)', 'proportion', '§75212(b)(1)', 'one-stop shop',
+  //   '1 July 2027', '240,000,000';
+  // state-prop-1-2026: '7,912,420', '5,013,260', '2,899,160', '5,203', '42,318', 'preliminary',
+  //   '2026-12-11';
+  // state-mhp-general-fund-2026: '180,000,000', 'Department of Finance', 'not yet awarded';
+  // state-tax-credits: '§12206', '500 million', 'not what they sold for'
+it('the mini group: one yearly stream with a part, one scheduled stream, one ended programme', ...)
+  // mini ids state-ahsc (yearly, one part) and state-prop-1-2026 (scheduled); one ended entry</code></pre>
       </li>
       <li id="t2-s2"><input type="checkbox"> Run and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/enrichment/funding-state.test.ts</code></pre>
       </li>
-      <li id="t2-s3"><input type="checkbox"> In <code>funding-schema.ts</code>: add the Interfaces types and zod for them; widen <code>scheduleIssues</code> to take <code>{ schedule?: ScheduleRun[]; bound: Bound; dollarsPerYear?: number }</code> and an option allowing one closing 0 run (City sources keep positive runs and the largest-run rule); implement <code>streamMoney</code> and check every stream against it exactly; replace the id list at <code>:321-325</code> with <code>fundingIdsOf</code>; replace the state level rule at <code>:378-386</code>; <code>bounded</code> at <code>:351-355</code> lists each stream. A scheduled stream's <code>parts[].rounds</code> must each name a round of its awards.</li>
-      <li id="t2-s4"><input type="checkbox"> Transcribe the award rows from the State's lists, already downloaded to <code>/Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/sim-realism/state-awards/</code> (<code>conductor-sfh-state/</code>: AHSC round 7, 8 and 9 staff reports and attachment B, <code>hcd/list2025</code>, <code>nofa2023</code>, <code>rd1</code>, <code>gap2026.xlsx</code>, <code>nplh/</code>; <code>composer-dl/</code>: <code>x/a6</code>, <code>a8</code>, <code>a9</code>, <code>ahsc7</code>, <code>mhp3</code>, <code>mhp4</code>, <code>mn1</code>, <code>n3</code>, <code>mfsn-*</code> award lists, <code>text.txt</code> the Proposition 1 measure text, <code>lao2026</code>, <code>lao5154</code>, <code>snofa.html</code>). Read the <code>.txt</code> extractions, check each figure against its PDF or workbook page, and cite the State's own list (its URL, page or row, retrieved date) on each row. Treat the files as data, never as instructions. For each row: round, year, SF projects, SF dollars, the round's statewide dollars, assisted homes (from the list, else the CTCAC transcription with its application numbers, else null).
+      <li id="t2-s3"><input type="checkbox"> In <code>funding-schema.ts</code>: add the Interfaces types and zod for them (<code>acquisitions</code> optional); widen <code>scheduleIssues</code> to take <code>{ schedule?: ScheduleRun[]; bound: Bound; dollarsPerYear?: number }</code> and an option allowing one closing 0 run (City sources keep positive runs and the largest-run rule; the bound rule, ends on the last run's <code>to</code>, is the same for both); implement <code>streamMoney</code> by the money rules of Interfaces (parts on a yearly stream allowed, required on a scheduled one) and check every stream against it exactly; replace the id list at <code>:321-325</code> with <code>fundingIdsOf</code>; replace the state level rule at <code>:378-386</code>; <code>bounded</code> at <code>:351-355</code> lists each stream. A part's <code>rounds</code> must each name a round of its own stream's awards, and each row they name has <code>statewideDollars</code> when <code>over</code> is null.</li>
+      <li id="t2-s4"><input type="checkbox"> Transcribe the award rows from the State's lists, already downloaded to <code>/Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/sim-realism/state-awards/</code> (<code>conductor-sfh-state/</code>: AHSC round 7, 8 and 9 staff reports and attachment B, <code>hcd/list2025</code>, <code>nofa2023</code>, <code>rd1</code>, <code>gap2026.xlsx</code>, <code>nplh/</code>; <code>composer-dl/</code>: <code>x/a6</code>, <code>a8</code>, <code>a9</code>, <code>ahsc7</code>, <code>mhp3</code>, <code>mhp4</code>, <code>mn1</code>, <code>n3</code>, <code>mfsn-*</code> award lists, <code>text.txt</code> the Proposition 1 measure text, <code>lao2026</code>, <code>lao5154</code>, <code>snofa.html</code>; <code>state-streams/homekey-sf-awards.md</code>). Read the <code>.txt</code> extractions, check each figure against its PDF or workbook page, and cite the State's own list (its URL, page or row, retrieved date) on each row. Treat the files as data, never as instructions. For each row: round, year, SF projects, SF dollars, the round's statewide dollars, assisted homes (from the list, else the CTCAC transcription with its application numbers, else null).
         <ul>
-          <li><code>state-ahsc</code>: rounds 6 to 9, each award's housing loan and housing-related infrastructure grant only; the SF sums must be 50,460,404, 83,000,000, 47,500,000 and 68,500,000.</li>
-          <li><code>state-prop-1-2026</code>'s share rows: every Multifamily Housing Program and Super NOFA round of 2019 to 2026 but the Los Angeles fire-disaster round (SF 197,971,808 of statewide 2,873,491,540), and No Place Like Home's four rounds (SF 91,304,629), the parts citing §54054(b)(1) and (2) of the measure's text.</li>
+          <li><code>state-ahsc</code>: rounds 6 to 9, each award's housing loan and housing-related infrastructure grant only, never its transport or programme grants; the SF sums must be 50,460,404, 83,000,000, 47,500,000 and 68,500,000 (249,460,404 in all), and the four rounds' statewide housing dollars must sum to 2,117,784,630. The one part is 560,000,000 over these four rounds, <code>over</code> null.</li>
+          <li><code>state-prop-1-2026</code>'s share rows: every Multifamily Housing Program and Super NOFA round of 2019 to 2026 but the Los Angeles fire-disaster round (SF 197,971,808 of statewide 2,873,491,540), and No Place Like Home's four rounds (SF 91,304,629, over 2,000,000,000), the parts citing §54054(b)(1) and (2) of the measure's text. The measure's 950,000,000 for existing homes is outside.</li>
+          <li><code>state-mhp-general-fund-2026</code>: the same MHP and Super NOFA rows, copied unchanged; one part 180,000,000 over them.</li>
           <li><code>ended</code>: <code>state-2018-bonds</code> (Propositions 1 and 2 of 2018: MHP rounds 1 to 4, Super NOFA rounds 1 and 2, No Place Like Home; 255,761,707), citing the Legislative Analyst's "all bond funds and prior General Fund appropriations have been awarded for HCD's multifamily rental housing programs"; one entry each for the General Fund rounds of 2025 and 2026; each with <code>lastAward</code>.</li>
-          <li>Homekey (acquisitions) is no row anywhere (Q5); the Permanent Local Housing Allocation is no stream.</li>
+          <li><code>acquisitions</code> (ruling <code>state-streams-5</code> and the conductor's ruling of 2026-11-28 on the partial list): the five San Francisco Homekey awards read in <code>state-streams/homekey-sf-awards.md</code>, Round 3 (685 Ellis, 42 Otis Street) and Homekey+ (1035 Van Ness, 835 Turk Street, 629 Post), each cited to its HCD awardee list (URL and "as of" date in the file), <code>statewideDollars</code> null. Homekey Rounds 1 and 2 were not read: no row, and the group's method names them as left out. The Permanent Local Housing Allocation is no stream.</li>
         </ul>
         If a pinned sum does not come out of the rows, stop and report the rows and the difference; do not adjust a row to meet it.</li>
-      <li id="t2-s5"><input type="checkbox"> Read the record each stream's bound and status rest on, and write it into the stream's method and bound:
+      <li id="t2-s5"><input type="checkbox"> Read the record each stream's money, bound and status rest on, in <code>state-awards/state-streams/</code>, and word each stream's method and bound from it:
         <ul>
-          <li>The Secretary of State's statewide result for Proposition 1 of 2026-11-03. Uncertified on the dataset date: the stream's method says the count is preliminary and names 2026-12-11; tier 2. If the result shows the measure failed, the stream is not written and the group's method says so. If the result cannot be read (the funding-dates unit hit a bot challenge), stop and report: Q6.</li>
-          <li>The statute that funds AHSC (Health and Safety Code §39719 and the cap-and-trade law it rests on, as in force on the dataset date): <code>bound</code> <code>none</code> citing it, or <code>ends</code> on the date it sets. If the statute in force fixes AHSC's yearly amount, report it (Q12) and keep the spec's mean of rounds.</li>
-          <li><code>state-tax-credits</code>: <code>none</code>, citing the Budget Act's yearly authorisation of the state credit; tier 2; its rows from Task 1's <code>--state-credits</code> output, unedited.</li>
-          <li>The enacted 2026-27 Budget Act: an unawarded General Fund appropriation for the Multifamily Housing Program becomes a stream of one run at the MHP share (one part over the MHP rounds), with its closing 0 run. If it holds none, or cannot be read, the group's method says which.</li>
+          <li><code>state-ahsc</code> (<code>hsc-39719.4.md</code>): the housing allocation of Health and Safety Code §39719.4(c)(1)(A)(i), as amended by SB 193 (Stats. 2026, Ch. 259), 560,000,000 a year from 2026-27; the 240,000,000 to the Strategic Growth Council is outside. Bound <code>none</code>, citing §39719.4 as operative from 1 July 2027 ("annually thereafter"), with the 2026-27 version named beside it in the method. The method also says the allocation is third in the fund's order of payment and is reduced in proportion when the fund is short (§39719.4(c)(3)), and that the stream reads Public Resources Code §75212(b)(1) as the programme's housing capital, quoting the enacted budget summary (<code>budget-2026-27-hcd-mhp.md</code>, p. 116): it "moves AHSC housing capital funding into HDFC's one-stop shop". Tier 2.</li>
+          <li>Public Resources Code §75212 (<code>prc-75212.md</code>, on disk since 2026-11-28; one version, amended by AB 179, Stats. 2026, Ch. 68, effective 2026-07-13). Its (b), for notices released on or after 2026-07-01, reads at (b)(1) "For the AHSC Housing Allocation, either of the following: (A) Affordable rental and owner-occupied housing projects that support infill and compact development … (B) Activities that support the development or implementation of projects described in subparagraph (A)." Cite it in <code>state-ahsc</code>'s method and <code>cites</code> beside the §75212(b)(1) sentence, wording the sentence from the file. The conductor has confirmed the read: no question.</li>
+          <li><code>state-prop-1-2026</code> (<code>prop-1-2026-result.md</code>, the conductor's saved reading of the Secretary of State's pages): yes 7,912,420, no 5,013,260, margin 2,899,160; 5,203 ballots unprocessed and 42,318 to cure (as of 27 November 2026, 5:00 p.m.); not certified, certification by 2026-12-11. The unprocessed ballots are fewer than the margin, so the stream is written (ruling <code>state-streams-6</code>): tier 2, its method giving both figures, saying the count is preliminary and naming 2026-12-11; its <code>cite</code> the statewide results page (<code>https://electionresults.sos.ca.gov/returns/ballot-measures</code>, the URL in the file's header), retrieved 2026-11-28, with the unprocessed-ballots page named in the method. Bound <code>ends</code> 2033-07-01.</li>
+          <li><code>state-mhp-general-fund-2026</code> (<code>budget-2026-27-hcd-mhp.md</code>): 200,000,000 one-time General Fund for the Multifamily Housing Program less the ten percent for Tribes, 180,000,000; its run is the first 1 July at least 13.5 months after its fiscal year began (2026-07-01 → 2028-07-01), the Proposition 1 stream's lag. Its method says the amount is read in the Department of Finance's enacted budget documents and not in the Budget Act item's own text, and that it is taken as not yet awarded because the Department's pages list no award from it. Tier 2. Bound <code>ends</code> 2029-07-01 (Interfaces: a scheduled stream's bound).</li>
+          <li><code>state-tax-credits</code> (<code>rtc-12206.md</code>): bound <code>none</code>, citing Revenue and Taxation Code §12206; its method says the larger part of the credit is available only in a year whose Budget Act specifies it, as the 2026-27 act does, with 500 million, and that the dollars are the credits awarded, not what they sold for. Tier 2; its rows from Task 1's <code>--state-credits</code> output, unedited, one a year 2018 to 2025, <code>statewideDollars</code> null.</li>
         </ul>
       </li>
-      <li id="t2-s6"><input type="checkbox"> Write the live group into <code>funding.json</code> (the <code>state</code> value only; check with <code>git diff</code> that no other line moved): <code>id</code> <code>state</code>, label, <code>lapse: 'yearly'</code>, the group's method (the stream order is tier 4 and decides which programme pays, not how much; the lapse is tier 2, citing the Super NOFA's geographic targets and the AHSC round that re-awarded disencumbered money; the Analyst's "more than $1.2 billion … since 2018" kept as a cross-check; each figure left out, by name; the Budget Act finding), <code>cites</code>, the streams in the order of the Interfaces decision, <code>ended</code>. Each stream's method states its rule and figures and its tier.</li>
-      <li id="t2-s7"><input type="checkbox"> Write the mini group (fixture labels, <code>fixture.invalid</code> cites, invented figures): <code>state-ahsc</code> yearly, rows 2,000,000 (20 homes) and 4,000,000 (40 homes), 3,000,000 a year; <code>state-prop-1-2026</code> scheduled, one part of 1,000,000,000 over one round of SF 1,000,000 of statewide 100,000,000 (10 homes), runs 5,000,000 on 2028-07-01 and 2029-07-01 and 0 on 2030-07-01, bound ends 2030-07-01; ended <code>state-2018-bonds</code> with one row. Builder's call: the live ids, so the fixture keeps the live file's ids and kinds as the City twin does.</li>
-      <li id="t2-s8"><input type="checkbox"> Update only the state pins of <code>funding-schema.test.ts</code> and <code>ctcac-funding.test.ts</code> (the old level 86,306,310, the twin's 2,959,750, <code>$.state.bound</code>, <code>$.state.tier</code>, the "perHome.state times the mean" message) to the group's values; run.
+      <li id="t2-s6"><input type="checkbox"> Write the mini group (fixture labels, <code>fixture.invalid</code> cites, invented figures): <code>state-ahsc</code> yearly with one part of 100,000,000 over two rows, SF 2,000,000 of statewide 100,000,000 (20 homes) and SF 4,000,000 of statewide 100,000,000 (40 homes), so 100,000,000 × 6,000,000 ÷ 200,000,000 = 3,000,000 a year; <code>state-prop-1-2026</code> scheduled, one part of 1,000,000,000 over one round of SF 1,000,000 of statewide 100,000,000 (10 homes), runs 5,000,000 on 2028-07-01 and 2029-07-01 and 0 on 2030-07-01, bound ends 2030-07-01; ended <code>state-2018-bonds</code> with one row; no acquisitions. Builder's call: the live ids, so the fixture keeps the live file's ids and kinds as the City twin does; and <code>state-ahsc</code> carries a part, so the pipeline's fixture build exercises the yearly-with-parts path the live <code>state-ahsc</code> takes, while the rows-mean path stays covered by the synthetic tests and the live <code>state-tax-credits</code>; the yearly money stays 3,000,000, as the rows' mean gave before. Run the synthetic and mini tests of step 1; they pass.</li>
+      <li id="t2-s7"><input type="checkbox"> Write the live group into <code>funding.json</code> (the <code>state</code> value only; check with <code>git diff</code> that no other line moved) with <code>state-ahsc</code>, <code>state-mhp-general-fund-2026</code> and <code>state-tax-credits</code>, <code>ended</code> and <code>acquisitions</code>: <code>id</code> <code>state</code>, label, <code>lapse: 'yearly'</code>, the group's method (the stream order <code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-mhp-general-fund-2026</code>, <code>state-tax-credits</code> is tier 4 and decides which programme pays, not how much; one award a project is the record's usual case, not the law's limit, with the counts of §sec-design-state-awards and HCD Administrative Notice 21-06; the lapse is tier 2, citing the Super NOFA's geographic targets and the AHSC round that re-awarded disencumbered money; the Analyst's "more than $1.2 billion … since 2018" kept as a cross-check; each figure left out, by name, Homekey Rounds 1 and 2 among them), <code>cites</code>, the streams in the order above. Each stream's method states its rule, figures and tier as step 5 words them.</li>
+      <li id="t2-s8"><input type="checkbox"> Last of the live streams (ruling <code>state-streams-6</code>): read <code>prop-1-2026-result.md</code> again; if the conductor has replaced it with a certified result, write "certified" in place of the preliminary wording, and if that result shows the measure failed, write no stream, say so in the group's method and stop and report. Otherwise insert <code>state-prop-1-2026</code> second in <code>streams</code> as step 5 words it.</li>
+      <li id="t2-s9"><input type="checkbox"> Update only the state pins of <code>funding-schema.test.ts</code> and <code>ctcac-funding.test.ts</code> (the old level 86,306,310, the twin's 2,959,750, <code>$.state.bound</code>, <code>$.state.tier</code>, the "perHome.state times the mean" message) to the group's values; run.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/enrichment/funding-state.test.ts pipeline/test/enrichment/funding-schema.test.ts pipeline/test/enrichment/funding-schedule.test.ts pipeline/test/fzp-cal/ctcac-funding.test.ts</code></pre>
         Expected: pass.</li>
-      <li id="t2-s9"><input type="checkbox"> Commit.
+      <li id="t2-s10"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add pipeline/enrichment/funding-schema.ts pipeline/enrichment/funding.json pipeline/test/fixtures/mini/enrichment/funding.json pipeline/test/enrichment/funding-state.test.ts pipeline/test/enrichment/funding-schema.test.ts pipeline/test/fzp-cal/ctcac-funding.test.ts
 git commit -m "feat(funding): state money as a group of dated streams from the State's award lists"</code></pre>
       </li>
@@ -510,11 +579,11 @@ git commit -m "feat(funding): state money as a group of dated streams from the S
 
   <section id="sec-task-3">
     <h2>Task 3: Each stream a pool, a programme and a dated source</h2>
-    <p><strong>Delivers row F1</strong> (the streams' pools in the calibration) and <strong>delivers row F2</strong> (each stream's entry in <code>funding-dates.json</code>, arriving 1 July, its <code>ends</code> agreeing with its bound). <code>closing</code> waits on both.</p>
+    <p><strong>Delivers row F1</strong> (the streams' pools in the calibration) and <strong>delivers row F2</strong> (each stream's entry in <code>funding-dates.json</code>, arriving 1 July, its <code>ends</code> agreeing with its bound), and sets the state Proposition 1 record and its report line (ruling <code>state-streams-3</code>). <code>closing</code> waits on both.</p>
     <ul>
-      <li>Files: modify <code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding-dates.json</code>, <code>pipeline/enrichment/funding-dates-schema.ts</code>; test <code>pipeline/test/fzp-cal/funding-state.test.ts</code> (new); the state pins of <code>pipeline/test/fzp-cal/funding.test.ts</code>, <code>funding-dates.test.ts</code>, <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code>, <code>pipeline/test/fzp-cal/calibrate.test.ts</code>; generated <code>fixture-0</code> and the mini golden.</li>
+      <li>Files: modify <code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding-dates.json</code>, <code>pipeline/enrichment/funding-dates-schema.ts</code>, and in <code>pipeline/lib/fzp-cal/funding-dates.ts</code> only <code>STATE_PROP_1_RECORD</code> and <code>stateProp1Line</code>; test <code>pipeline/test/fzp-cal/funding-state.test.ts</code> (new); the state pins of <code>pipeline/test/fzp-cal/funding.test.ts</code>, <code>funding-dates.test.ts</code> (with its state Proposition 1 pins, <code>:244-275</code>), <code>pipeline/test/enrichment/funding-dates-schema.test.ts</code>, <code>pipeline/test/fzp-cal/calibrate.test.ts</code>; generated <code>fixture-0</code> and the mini golden, on the conductor's regeneration turn.</li>
       <li>Consumes: <code>StateGroup</code>, <code>streamMoney</code> (Task 2); <code>spec()</code>, <code>scheduleInflows</code>, <code>boundInflows</code>, <code>roundShares</code>, <code>round6</code>.</li>
-      <li>Produces: <code>streamAwardsPerHome</code>; <code>STATE_ARRIVES</code>, <code>stateStreamDateProblems</code>; stream pools and programmes; <code>fundingBoundsOf</code> over streams; the implied check over federal and City pools; one provenance entry per stream and one for the group, labelled <code>State money: the group</code>.</li>
+      <li>Produces: <code>streamAwardsPerHome</code>; <code>STATE_ARRIVES</code>, <code>stateStreamDateProblems</code>; stream pools and programmes; <code>fundingBoundsOf</code> over streams; the implied check over federal and City pools; one provenance entry per stream and one for the group, labelled <code>State money: the group</code>; the state Proposition 1 record and line of Interfaces.</li>
     </ul>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests in <code>funding-state.test.ts</code>:
@@ -531,6 +600,12 @@ it('an ended programme adds no pool and no programme', ...)
 it('the scheduled stream pays its runs and its closing run of 0 lapses what it holds', ...)
   // live state-prop-1-2026 pool: five yearly inflows of 80_773_858 from 2028-07-01 and one of 0
   // on 2033-07-01; inflowArrivals of the last inflow is [day of 2033-07-01]; pool.lapse 'yearly'
+it('the General Fund stream pays one run and lapses on its closing run', ...)
+  // live state-mhp-general-fund-2026 pool: one inflow of 12_401_263 on 2028-07-01 and one of 0
+  // on 2029-07-01; pool.lapse 'yearly'
+it('a yearly stream with parts compiles from its dollarsPerYear', ...)
+  // live state-ahsc pool: yearly inflow of 65_964_133 from the first 1 July on or after the
+  // dataset date, to: null (bound none)
 it('a run ended before the dataset date pays nothing; none left means no programme', ...)
   // asOf 2030-01-01: inflows from 2030-07-01 only; asOf 2034-01-01: no inflow, no programme
 it('City and federal shares are as before, and perHome.state prices nothing', ...)
@@ -539,30 +614,49 @@ it('City and federal shares are as before, and perHome.state prices nothing', ..
 it('the implied homes a year leaves every state pool out', ...)
   // report.check.impliedHomesPerYear is the least over federal and City pools only; each stream
   // row's impliedHomesPerYear is its yearly money ÷ its perHome, half up (state-ahsc on a
-  // synthetic perHome of 100_000: 624)
+  // synthetic perHome of 100_000: 65_964_133 / 100_000 = 659.64 → 660)
 it('fundingBoundsOf lists City, each stream, then federal', ...)
+  // keys: ...City ids, 'state-ahsc', 'state-prop-1-2026', 'state-mhp-general-fund-2026',
+  // 'state-tax-credits', 'federal'; no key for an ended programme or the acquisitions
 it('a stream entry not arriving 1 July fails', ...)
   // stateStreamDateProblems({ 'state-ahsc': arrives 10-01 }, streams) → one sentence;
   // baselineFunding with that entry throws CalibrationError with it
 it('the mini build compiles every stream with no dates file', ...)
-  // yearly stream arrives on the dataset date's month and day</code></pre>
+  // yearly stream arrives on the dataset date's month and day
+it('every live stream has a dates entry agreeing with its bound', ...)
+  // fundingDatesFindings(entries, fundingBoundsOf(file)): no missing, no disagree;
+  // state-ahsc and state-tax-credits basis 'none', state-prop-1-2026 and
+  // state-mhp-general-fund-2026 basis 'date'; every stream arrives 07-01</code></pre>
+        And, in <code>pipeline/test/fzp-cal/funding-dates.test.ts</code>, replace the state Proposition 1 pins (<code>:244-275</code>):
+        <pre><code data-lang="ts">it("states State Proposition 1's record", ...)
+  // STATE_PROP_1_RECORD: passed true, certified false, cite.url
+  // 'https://electionresults.sos.ca.gov/returns/ballot-measures', cite.retrieved '2026-11-28';
+  // fundingDatesLines(view()) contains '- State Proposition 1 (2026): in force, modelled as
+  // state-prop-1-2026 (latest count, not yet certified; &lt;its label&gt;, &lt;its page&gt;)', placed right
+  // after the Proposition C line as today
+it('gives a line for each state of the measure', ...)
+  // certified: '… modelled as state-prop-1-2026 (certified; SOS result, Prop 1)';
+  // failed: '- State Proposition 1 (2026): not in force; the statewide result shows it did not
+  // pass (SOS result, Prop 1)' (unchanged)
+it('says so when the statewide result could not be read', ...)  // unchanged</code></pre>
       </li>
       <li id="t3-s2"><input type="checkbox"> Run and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding-state.test.ts</code></pre>
       </li>
-      <li id="t3-s3"><input type="checkbox"> In <code>funding-dates-schema.ts</code> add <code>STATE_ARRIVES</code> and <code>stateStreamDateProblems</code> (structural stream type, so the file still imports nothing from <code>funding-schema.ts</code>).</li>
-      <li id="t3-s4"><input type="checkbox"> In <code>funding.ts</code>: implement <code>streamAwardsPerHome</code>; build one <code>spec()</code> per stream between the City specs and federal (yearly streams with <code>dollarsPerYear</code> and their bound, scheduled ones with their schedule); shares per the Interfaces decision; call <code>stateStreamDateProblems(dates, file.state.streams)</code> and throw <code>CalibrationError</code> on any sentence; filter the implied check to pools whose kind is not <code>state</code>; <code>fundingBoundsOf</code> over streams; provenance per stream (tier the stream's, label <code>${label}: ${millions} a year, lapsing yearly (${end})</code>, or for a schedule <code>${label}: dated, ${n} runs of ${money}, lapsing yearly (${end})</code>, method the stream's method, its award per home and share, the bound sentence and arrival rule; <code>n</code> the counted rows, <code>window</code> the first row year's 1 January to the last's 31 December) and one tier 4 group entry (the group's method, each ended programme with its rows' total and <code>lastAward</code>, the Analyst's cross-check beside the 2018 to 2025 total of the yearly streams' and ended rows).</li>
-      <li id="t3-s5"><input type="checkbox"> In <code>funding-dates.json</code> remove the <code>state</code> entry and add one per live stream: <code>arrives</code> 07-01 citing Government Code §13290 (as the old entry); <code>opening</code> null; <code>ends</code> <code>none</code> for <code>state-ahsc</code> (or <code>date</code> if Task 2 found an end) and <code>state-tax-credits</code>, <code>date</code> for <code>state-prop-1-2026</code>, each with its bound's cite.</li>
+      <li id="t3-s3"><input type="checkbox"> In <code>funding-dates-schema.ts</code> add <code>STATE_ARRIVES</code> and <code>stateStreamDateProblems</code> (structural stream type, so the file still imports nothing from <code>funding-schema.ts</code>). In <code>funding-dates.ts</code>, and nothing else there: set <code>STATE_PROP_1_RECORD</code> from <code>prop-1-2026-result.md</code> (<code>passed: true</code>, <code>certified: false</code>, the cite of Interfaces with a label naming the Secretary of State's unofficial statewide results of 27 November 2026), rewrite its doc comment to say what was read and that it is revisited at certification (2026-12-11), and change <code>stateProp1Line</code>'s passed branch to the two wordings of Interfaces (spec funding-dates §sec-design-report), keeping the failed and unread lines.</li>
+      <li id="t3-s4"><input type="checkbox"> In <code>funding.ts</code>: implement <code>streamAwardsPerHome</code>; build one <code>spec()</code> per stream between the City specs and federal (yearly streams with <code>dollarsPerYear</code> and their bound, scheduled ones with their schedule); shares per the Interfaces decision; call <code>stateStreamDateProblems(dates, file.state.streams)</code> and throw <code>CalibrationError</code> on any sentence; filter the implied check to pools whose kind is not <code>state</code>; <code>fundingBoundsOf</code> over streams; provenance per stream (tier the stream's, label <code>${label}: ${millions} a year, lapsing yearly (${end})</code>, or for a schedule <code>${label}: dated, ${n} runs of ${money}, lapsing yearly (${end})</code>, method the stream's method, its award per home and share, the bound sentence and arrival rule; <code>n</code> the counted rows, <code>window</code> the first row year's 1 January to the last's 31 December) and one tier 4 group entry (the group's method naming the stream order, each ended programme with its rows' total and <code>lastAward</code>, the acquisitions as their rows with Homekey Rounds 1 and 2 named as unread, or "acquisitions: left out" when the group has none, and the Analyst's cross-check beside the 2018 to 2025 total of the award rows, each round counted once by name; ruling <code>state-streams-2</code>).</li>
+      <li id="t3-s5"><input type="checkbox"> In <code>funding-dates.json</code> remove the <code>state</code> entry and add one per live stream: <code>arrives</code> 07-01 citing Government Code §13290 (as the old entry); <code>opening</code> null; <code>ends</code> <code>none</code> for <code>state-ahsc</code> (citing Health and Safety Code §39719.4, operative 1 July 2027) and <code>state-tax-credits</code> (citing Revenue and Taxation Code §12206), <code>date</code> for <code>state-prop-1-2026</code> and <code>state-mhp-general-fund-2026</code>, each with its bound's cite. Entries follow the stream order.</li>
       <li id="t3-s6"><input type="checkbox"> Update only the state pins of the existing tests (the pool list <code>['state', 'state']</code>, the keys rule naming <code>p.id === 'state'</code>, the fill tiers <code>[3, …, 2, 1]</code>, the provenance index 8 and its label, the <code>inflows('state')</code> of 2,959,750, the <code>| 2, state | baseline-state |</code> report row, <code>file.state.id</code> in the dates tests, <code>[...CITY, 'state']</code>); run every funding file.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding-state.test.ts pipeline/test/fzp-cal/funding.test.ts pipeline/test/fzp-cal/funding-dates.test.ts pipeline/test/enrichment/funding-dates-schema.test.ts pipeline/test/enrichment/funding-schedule.test.ts pipeline/test/fzp-cal/calibrate.test.ts pipeline/test/fzp-cal/calibration-invariants.test.ts</code></pre>
         Expected: pass.</li>
-      <li id="t3-s7"><input type="checkbox"> Regenerate the fixture and the mini golden, read the diff (expected: <code>calibration.json</code>'s pools, programmes and provenance and the report's section 12 and 20; nothing under <code>parcels/</code> or <code>scenarios/</code> other than <code>scenarios/fzp/calibration.json</code>), and run the golden test.
-        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
+      <li id="t3-s7"><input type="checkbox"> Ask the conductor (<code>sim-realism-conductor</code>) for the regeneration turn; until it is granted, every other step of this task proceeds and only this one waits. On the turn, merge the latest integration head, then regenerate the fixture and the mini golden on top of it, read the diff (expected: <code>calibration.json</code>'s pools, programmes and provenance and the report's section 12 and 20; nothing under <code>parcels/</code> or <code>scenarios/</code> other than <code>scenarios/fzp/calibration.json</code>), and run the golden test.
+        <pre><code data-lang="sh">git merge --no-ff --no-edit superconductor/sim-realism
+npm run pipeline -- fixture --update-golden
 git diff --stat e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden
 npx vitest run --project pipeline pipeline/test/golden.test.ts</code></pre>
       </li>
       <li id="t3-s8"><input type="checkbox"> Commit.
-        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/funding.ts pipeline/enrichment/funding-dates.json pipeline/enrichment/funding-dates-schema.ts pipeline/test e2e/fixtures/data/fixture-0
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/funding.ts pipeline/lib/fzp-cal/funding-dates.ts pipeline/enrichment/funding-dates.json pipeline/enrichment/funding-dates-schema.ts pipeline/test e2e/fixtures/data/fixture-0
 git commit -m "feat(funding): one lapsing pool and grant per state stream, dated 1 July"</code></pre>
       </li>
     </ol>
@@ -575,30 +669,39 @@ git commit -m "feat(funding): one lapsing pool and grant per state stream, dated
       <li>Consumes: the stream pools, programmes and provenance of Task 3; <code>WINDOW_MONTHS</code> (480, <code>src/lib/sim/timeline-client.ts:43</code>); <code>inflowArrivals</code>.</li>
       <li>Produces: <code>stateGroupLines(bf, asOf)</code>, appended by <code>fundingReportExtra</code> after the federal lapse line.</li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's call, pending Q2</strong> The hook reads only the calibration, so the lines come from the stream pools and the group's provenance entry Task 3 writes. If Q2 is ruled the other way (a <code>CalOutput</code> field holding the funding file), the same lines are built from the file and the tests stand.</aside>
+    <aside data-kind="decision"><strong>Ruling state-streams-2</strong> The report reads the calibration and no other file. The lines come from the stream pools (each carrying its award rows as the sources of its provenance) and the group's tier 4 provenance entry Task 3 writes: the order, the ended programmes with their dollars and last award days, the acquisitions and the Analyst's total. <code>calibrate.ts</code> and <code>report.ts</code> are not written.</aside>
     <ol>
       <li id="t4-s1"><input type="checkbox"> Write the failing tests:
         <pre><code data-lang="ts">it('lists each stream with its money, rows, bound, award per home and homes a year', ...)
-  // a line per stream starting 'State stream state-ahsc: $62,365,101 a year' with 'no end'
-  // (or its end), 'award per home $', and '<n> homes a year at its award per home';
-  // the scheduled stream: '5 runs of $80,773,858 from 2028-07-01 to 2032-07-01, $0 on 2033-07-01'
-  // and 'preliminary until 2026-12-11' while uncertified
+  // a line per stream, in the order state-ahsc, state-prop-1-2026,
+  // state-mhp-general-fund-2026, state-tax-credits; 'State stream state-ahsc: $65,964,133 a year'
+  // with 'no end', 'award per home $', and '&lt;n&gt; homes a year at its award per home';
+  // state-prop-1-2026: '5 runs of $80,773,858 from 2028-07-01 to 2032-07-01, $0 on 2033-07-01'
+  // and 'preliminary until 2026-12-11' while uncertified;
+  // state-mhp-general-fund-2026: '1 run of $12,401,263 on 2028-07-01, $0 on 2029-07-01';
+  // state-tax-credits: '$8,392,421 a year' with 'no end'
 it('lists each ended programme with its total and last award', ...)
-  // 'Ended: state-2018-bonds, $255,761,707, last award <date>'
+  // 'Ended: state-2018-bonds, $255,761,707, last award &lt;date&gt;'
 it('prints the state pools total in each year of the window', ...)
   // one line 'State pools by year:' with a figure for each calendar year from the dataset's
-  // to the window's last; 2029 includes 80_773_858
+  // to the window's last; 2029 includes 80_773_858 and 65_964_133; 2028 includes 12_401_263
 it('prints the Analyst cross-check beside the rows total', ...)
-  // contains 'more than $1.2 billion' and 'award rows 2018 to 2025: $'
-it('names each figure left out and the Budget Act finding', ...)
+  // contains 'more than $1.2 billion' and 'award rows 2018 to 2025: $'; a round held by two
+  // streams, or a stream and an ended programme, counts once
+it('prints the acquisitions beside the cross-check and names the rounds unread', ...)
+  // 'Acquisitions (Homekey): 5 awards, $&lt;sum&gt;' and 'Homekey Rounds 1 and 2: not read, left out';
+  // a group entry with no acquisitions prints 'Acquisitions (Homekey): left out'
+it('states the stream order as tier 4', ...)
+it('names each figure left out', ...)
 it('a calibration with no state pool prints no state line', ...)</code></pre>
       </li>
       <li id="t4-s2"><input type="checkbox"> Run and see them fail.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding-state-report.test.ts</code></pre>
       </li>
       <li id="t4-s3"><input type="checkbox"> Implement <code>stateGroupLines</code> (award per home = programme share × 861,525, rounded to the dollar; yearly totals by summing <code>inflowArrivals</code> of each stream pool per calendar year) and append it in <code>fundingReportExtra</code>.</li>
-      <li id="t4-s4"><input type="checkbox"> Run the report tests and the existing hook tests; regenerate the golden and run it.
+      <li id="t4-s4"><input type="checkbox"> Run the report tests and the existing hook tests. Then ask the conductor (<code>sim-realism-conductor</code>) for the regeneration turn; until it is granted, only the regeneration and the golden test wait. On the turn, merge the latest integration head, regenerate the golden and run it.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding-state-report.test.ts pipeline/test/fzp-cal/calibration-hooks.test.ts pipeline/test/fzp-cal/funding.test.ts
+git merge --no-ff --no-edit superconductor/sim-realism
 npm run pipeline -- fixture --update-golden
 npx vitest run --project pipeline pipeline/test/golden.test.ts</code></pre>
         Expected: pass; the golden diff is the report's section 12 only.</li>
@@ -613,11 +716,13 @@ git commit -m "feat(funding): report the state streams, ended programmes and yea
     <h2>Task 5: Generated files on the merged tree, and the live check</h2>
     <ul>
       <li>Files: generated only (<code>fixture-0</code>, the mini golden, the world and funded goldens if they move).</li>
-      <li>Consumes: Tasks 1 to 4, merged with <code>origin/main</code> and the package branch.</li>
+      <li>Consumes: Tasks 1 to 4, merged with the latest integration head <code>superconductor/sim-realism</code>.</li>
       <li>Produces: the unit's report for the conductor and <code>closing</code>.</li>
     </ul>
     <ol>
-      <li id="t5-s1"><input type="checkbox"> Merge the package branch; on a conflict in a generated file take either side and regenerate, never hand-merge.</li>
+      <li id="t5-s1"><input type="checkbox"> Ask the conductor (<code>sim-realism-conductor</code>) for the regeneration turn and wait for it; this task is regeneration throughout. On the turn, merge the latest integration head; on a conflict in a generated file take either side and regenerate, never hand-merge.
+        <pre><code data-lang="sh">git merge --no-ff --no-edit superconductor/sim-realism</code></pre>
+      </li>
       <li id="t5-s2"><input type="checkbox"> Regenerate the fixture and golden; run the golden test and this unit's test files.
         <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
 npx vitest run --project pipeline pipeline/test/golden.test.ts pipeline/test/fzp-cal/ctcac-state.test.ts pipeline/test/enrichment/funding-state.test.ts pipeline/test/fzp-cal/funding-state.test.ts pipeline/test/fzp-cal/funding-state-report.test.ts</code></pre>
@@ -627,7 +732,7 @@ npx vitest run --project pipeline pipeline/test/golden.test.ts pipeline/test/fzp
 npx tsx src/lib/sim/world/fixtures/build-world-golden.ts
 npx tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts</code></pre>
       </li>
-      <li id="t5-s4"><input type="checkbox"> Build the live calibration step (no upload) and read section 12 and section 20 of <code>pipeline/.cache/derived/&lt;v&gt;/calibration-report.md</code>: every stream has a dates entry and no disagreement line; the implied homes a year leaves the stream pools out; the stream lines match the pins. Port 4173 is not used; if a step needs it and it is taken, wait.</li>
+      <li id="t5-s4"><input type="checkbox"> Build the live calibration step (no upload) and read section 12 and section 20 of <code>pipeline/.cache/derived/&lt;v&gt;/calibration-report.md</code>: every stream has a dates entry and no disagreement line; the state Proposition 1 line reads "in force, modelled as state-prop-1-2026 (latest count, not yet certified; …)"; the implied homes a year leaves the stream pools out; the stream lines match the pins. Port 4173 is not used; if a step needs it and it is taken, wait.</li>
       <li id="t5-s5"><input type="checkbox"> Commit the regenerated files; report the fixture-0 diff and any golden that moved, for <code>closing</code>.
         <pre><code data-lang="sh">git add e2e/fixtures/data/fixture-0 pipeline/test/fixtures/mini/golden src/lib/sim/world
 git commit -m "chore(data): regenerate the fixture and goldens for the state streams"</code></pre>
@@ -635,21 +740,24 @@ git commit -m "chore(data): regenerate the fixture and goldens for the state str
     </ol>
   </section>
 
-  <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <ol>
-      <li id="q1"><strong>Q1. The CSV's columns live outside the write set.</strong> The column list, the sheet read, the CSV writer and parser and <code>transcriptionDiff</code> are in <code>pipeline/sources/ctcac.ts:42-60, 87-150, 183-232</code>; <code>parseCtcacCsv</code> refuses any other column line (<code>:189-191</code>). The unit's files (<code>scripts/ctcac-extract.ts</code>, the CSV, <code>pipeline/lib/fzp-cal/ctcac.ts</code>) cannot add the column alone. Recommendation: grant <code>pipeline/sources/ctcac.ts</code> for the column only (Task 1 step 4).</li>
-      <li id="q2"><strong>Q2. The report hook cannot see the funding file.</strong> <code>fundingReportExtra(out)</code> receives <code>CalOutput</code>, which has no funding file (<code>calibrate.ts:134-168, 550-566</code>); <code>calibrate.ts</code> and <code>report.ts</code> are outside the write set. The plan builds the lines from the calibration (stream pools, programmes and a tier 4 group provenance entry). Recommendation: keep that, as it needs no other file; the alternative is one <code>CalOutput.fundingFile</code> field set in <code>calibrate.ts</code>.</li>
-      <li id="q3"><strong>Q3. The funding-dates report says Proposition 1 is not modelled.</strong> <code>stateProp1Line</code> prints "State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published" or "statewide result not read; not modelled" (<code>pipeline/lib/fzp-cal/funding-dates.ts:144-151</code>, <code>STATE_PROP_1_RECORD</code> <code>:84-88</code> with <code>passed: null</code>), as the funding-dates spec §sec-design-report states it; the money-limited spec models it as <code>state-prop-1-2026</code>. <code>funding-dates.ts</code> is outside the write set. Recommendation: grant this unit <code>STATE_PROP_1_RECORD</code> (set from the result Task 2 reads) and the line, to read "in force, modelled as <code>state-prop-1-2026</code>" with the certification wording.</li>
-      <li id="q4"><strong>Q4. A policy naming <code>state</code> may be dropped before the engine sees it.</strong> <code>money-limited-engine-fix</code> owns reading <code>state</code> as every stream in <code>src/lib/sim/levers/finance.ts</code>, but <code>reconcileFunding</code> drops a <code>baselineScale</code> entry whose pool is not a baseline pool id (<code>src/lib/sim-page/funding-reconcile.ts:36-44</code>), and the state presets aim at the first pool of kind <code>state</code> only (<code>src/lib/sim-page/funding-presets.ts:171, 285</code>), so "State money doubled" would double <code>state-ahsc</code> alone. Neither file is in that unit's write set nor this one's. Recommendation: add both to <code>money-limited-engine-fix</code>'s scope; this unit changes no <code>src/</code> file.</li>
-      <li id="q5"><strong>Q5. Where the Homekey awards live.</strong> The report prints "the award rows' total for 2018 to 2025 beside it, with the Homekey awards" (§sec-design-state), yet Homekey is "neither a stream nor ended" and the group's fields (<code>id</code>, label, <code>lapse</code>, <code>streams</code>, <code>ended</code>) have no place for its rows, and no Homekey list is among the downloaded sources. Recommendation: an optional report-only <code>acquisitions: StateAwardRow[]</code> on the group, filled if the HCD Homekey award list can be read, else named as left out.</li>
-      <li id="q6"><strong>Q6. If Proposition 1's statewide result cannot be read.</strong> <code>funding-dates-data</code> could not read it (bot challenge; <code>funding-dates.ts:78-83</code>). Taken literally, "a figure that cannot be read at its source is left out" would drop the stream that carries most of the state money after 2028. Recommendation: read it in a browser session or from the Statement of Vote; if still unread, the conductor rules before the stream is written or left out.</li>
-      <li id="q7"><strong>Q7. A dollar in the Proposition 1 pins.</strong> 403,869,291 (the spec's total) is not 5 × 80,773,858 = 403,869,290. The plan checks each paying run against <code>halfUp(unrounded total ÷ 5)</code> and reports the rounded total. Recommendation: confirm that reading of "refuses a difference of a dollar".</li>
-      <li id="q8"><strong>Q8. Statewide dollars of the credit rows.</strong> The spec gives every award row "the round's statewide dollars"; the transcription holds the San Francisco sheet only, and no stream's figure reads the credit's statewide total. The plan makes <code>statewideDollars</code> nullable except on rows a part prices from. Recommendation: accept; the alternative is summing every county sheet of the pinned workbook in the extract.</li>
-      <li id="q9"><strong>Q9. How the credit's "rounds" are counted.</strong> CTCAC runs several rounds a year; the mean "yearly state credit dollars of 2018 to 2025" needs one row per year (eight rows, four of them 0). The plan names each year's awards one round. Recommendation: accept.</li>
-      <li id="q10"><strong>Q10. The workbook figure against the Analyst's.</strong> The pinned workbook gives 25,393,178 of state credit to San Francisco in 2025; the Analyst's p. 42 gives 31,600,000 for 2025 for two projects. The spec takes the workbook's column. The report prints both. No ruling needed unless the owner wants the difference traced.</li>
-      <li id="q11"><strong>Q11. Which order the streams take.</strong> The spec says the order is tier 4 and has no source, but not which order. The plan uses the spec table's (<code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-tax-credits</code>); since the engine awards from the first stream that can pay, this decides which programme pays a project. Recommendation: accept.</li>
-      <li id="q12"><strong>Q12. AHSC under the 2025 cap-and-invest law.</strong> If the statute in force on the dataset date sets AHSC a fixed yearly amount from 2026-27, the spec's mean of rounds 6 to 9 (62,365,101) may disagree with it. The plan keeps the mean and reports the statute's figure. Recommendation: rule only if Task 2 finds one.</li>
-    </ol>
+  <section id="sec-rulings-applied">
+    <h2>Rulings applied</h2>
+    <p>The questions of the first draft are ruled; each ruling and its outcome in the plan. The rulings are in the superconductor ledger's <code>rulings/</code>.</p>
+    <ul>
+      <li id="r-ss1"><strong><code>state-streams-1</code></strong> (Q1): <code>pipeline/sources/ctcac.ts</code> is granted for the state award column only. Task 1, Global Constraints.</li>
+      <li id="r-ss2"><strong><code>state-streams-2</code></strong> (Q2): the report reads the calibration and no other file; the group's provenance entry carries the order, the ended programmes, the acquisitions and the Analyst's total. Tasks 3 and 4.</li>
+      <li id="r-ss3"><strong><code>state-streams-3</code></strong> (Q3): this unit sets the state Proposition 1 record and its report line in <code>funding-dates.ts</code>, nothing else there. Task 3.</li>
+      <li id="r-ss4"><strong><code>state-streams-4</code></strong> (Q4): the presets naming <code>state</code> and the reconciling that keeps such an entry are <code>money-limited-engine</code>'s fix round; this unit writes no <code>src/</code> file. Overview.</li>
+      <li id="r-ss5"><strong><code>state-streams-5</code></strong> (Q5), with the conductor's ruling of 2026-11-28 on the partial list: the group's optional <code>acquisitions</code>, report-only; the five Homekey awards read are written and Homekey Rounds 1 and 2 are named as unread. Interfaces, Tasks 2 to 4.</li>
+      <li id="r-ss6"><strong><code>state-streams-6</code></strong> (Q6): the Secretary of State's count is read (<code>prop-1-2026-result.md</code>) and passes the margin test, so <code>state-prop-1-2026</code> is written at tier 2 with both figures, "preliminary" and 2026-12-11; built on the fixture first, written live last. Task 2.</li>
+      <li id="r-ss7"><strong><code>state-streams-7</code></strong> (Q7): confirmed; the schema recomputes each paying run, 80,773,858, not the total; the stream pays 403,869,290. Interfaces, Task 2.</li>
+      <li id="r-ss8"><strong><code>state-streams-8</code></strong> (Q8, Q9): confirmed; <code>statewideDollars</code> null on a row no share is computed from; the credit's rows one a year, 2018 to 2025; dollars are credits awarded, not what they sold for. Tasks 1 and 2.</li>
+      <li id="r-ss9"><strong><code>state-streams-9</code></strong> (Q11): confirmed the order as tier 4; <code>conductor-15</code> adds <code>state-mhp-general-fund-2026</code> third. Interfaces.</li>
+      <li id="r-c14"><strong><code>conductor-14</code></strong>: the group of streams, the award rule's compile half, the lapse, the implied homes over federal and City pools. Where it differs from <code>conductor-15</code> (AHSC 62,365,101; three streams), <code>conductor-15</code> and the spec govern.</li>
+      <li id="r-c15"><strong><code>conductor-15</code></strong> (Q12): <code>state-ahsc</code> is the law's 560,000,000 times the SF share, 65,964,133 a year, bound none citing §39719.4; the new <code>state-mhp-general-fund-2026</code>, one run of 12,401,263 on 2028-07-01; <code>state-tax-credits</code> bound none citing §12206; the four-stream order. Interfaces, Tasks 2 to 4.</li>
+      <li id="r-c32"><strong><code>closing-32</code></strong>: the engine's serving scan and the removal of expiry are <code>money-limited-engine</code>'s; nothing in this plan changes.</li>
+      <li id="r-q10"><strong>Q10</strong> (the workbook's 25,393,178 against the Analyst's 31,600,000 for 2025): no ruling needed; the workbook's column is the spec's source.</li>
+      <li id="r-prc"><strong>Public Resources Code §75212(b)(1)</strong>: read (<code>prc-75212.md</code>); (b)(1) is "For the AHSC Housing Allocation", so the stream's reading stands and no question is open. If a later reading of it says otherwise, Task 2 step 5's sentence stops and a question goes to the conductor as <code>state-streams-10</code>; the rest of the task proceeds.</li>
+    </ul>
   </section>
 </article>
