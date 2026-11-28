@@ -477,9 +477,14 @@ describe('bonus diagnostics and the report', () => {
     expect(localProgramGain(threeLots, table, room)).toBe(1);
   });
   it('localProgramGain skips a Local Program lot with no option gaining a home at its base', () => {
-    const none = lots([{ ...LOT_ROWS[0], base: 3 }]);
-    const t = optionTableOf('bonus-fit', [{ options: LOT_ROWS[0].options, locationValue: 1 }]);
-    expect(localProgramGain(none, t, room)).toBe(0);
+    // lot 0: not Local Program; its last option (6 stories 18 homes, E -> 28) would beat lot 1's
+    // envelope (18) if lot 1, with nothing at 3 stories, read it without the -1 guard
+    const rows = [LOT_ROWS[2], { ...LOT_ROWS[0], base: 3 }];
+    const t = optionTableOf(
+      'bonus-fit',
+      rows.map((r) => ({ options: r.options, locationValue: 1 }))
+    );
+    expect(localProgramGain(lots(rows), t, room)).toBe(0);
   });
   it('fiveYearShares bands by the first record year', () => {
     const recordsIn2016And2021 = [
@@ -518,6 +523,17 @@ describe('bonus diagnostics and the report', () => {
     expect(bonusDiagnostics(m)).toBeUndefined();
     expect(lines.join('\n')).toContain('0.333333');
     expect(lines.filter((l) => l.includes('counts are not available'))).toHaveLength(1);
+  });
+  it('the report hook prints the ordinance quote when the Local Program finding was read', () => {
+    const raw: unknown = JSON.parse(JSON.stringify(law({ localProgram: lp('both') })));
+    const m = fitBonus(raw, liveInput, LIVE_CAL, choiceRecsWithSomeOver)!;
+    const text = bonusReport(outWith(m)).join('\n');
+    expect(bonusDiagnostics(m)!.localProgram).toEqual({
+      section: 'Sec. 206.10',
+      quote: 'A quoted sentence.'
+    });
+    expect(text).toContain('"A quoted sentence."');
+    expect(text).toContain('Sec. 206.10');
   });
   it('the report hook with no model says none was written', () => {
     expect(bonusReport(outWith(undefined)).join('\n')).toContain('No bonus model was written');

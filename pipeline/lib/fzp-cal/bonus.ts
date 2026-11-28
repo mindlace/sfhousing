@@ -392,7 +392,8 @@ const C_STORIES = PROTOTYPES.find((p) => p.id === 'C')!.stories;
 
 /**
  * E for Type V under 25 homes, A other V, B III, C Type I to the C prototype's stories, D above.
- * Repeats pricing.ts's private fixedAnchor rule by design: this is a report-only count.
+ * Repeats pricing.ts's private fixedAnchor type rule by design (a report-only count), but takes
+ * C's stories from PROTOTYPES rather than the price step's anchors.C.stories.
  */
 export function basePrototypeId(type: BuildingType, homes: number, stories: number): PrototypeId {
   if (type === 'V') return homes < 25 ? 'E' : 'A';
