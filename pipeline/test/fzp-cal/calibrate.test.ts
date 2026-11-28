@@ -780,8 +780,8 @@ function liveMarket(holdOut: MarketInput['holdOut']) {
     aboveTopCostRatio: 1.21,
     enrichment: { file: marketFile, path: 'market.json' },
     initiationSources: [datasf('planningProjects')],
-    // marketModel reads nothing of the start-response fit yet
-    startResponse: {} as StartResponseFit
+    // the slope reads the start model's valueOverCost term; this one has none
+    startResponse: { model: { terms: [] } } as unknown as StartResponseFit
   });
 }
 
