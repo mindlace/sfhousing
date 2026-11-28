@@ -185,7 +185,7 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.01,
     failShare: 0.1,
     label:
-      "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size"
+      "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size"
   },
   'pr.projects.superseded': {
     kind: 'shape',
@@ -205,6 +205,18 @@ const TABLE: Record<string, Spec> = {
     unitsWeighted: false,
     label: 'A project filed again as a new Planning record is one history from its first filing',
     // Ruling closing-17: a tier-4 check bound (owner's assumption), not the kind default.
+    warnShare: 0.03,
+    failShare: 0.1
+  },
+  'pr.units.addition': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    unitsWeighted: false,
+    label:
+      "A record that adds homes to an earlier project's building; in flight beside it, it counts only the homes beyond it",
+    // Ruling refile-links-16: a tier-4 check bound (owner's assumption), not the kind default.
     warnShare: 0.03,
     failShare: 0.1
   },

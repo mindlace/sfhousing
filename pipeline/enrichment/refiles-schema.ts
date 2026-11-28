@@ -2,7 +2,7 @@
 // might be one project filed twice. Pipeline only (zod).
 import { z } from 'zod';
 
-export type RefileLabel = 'refile' | 'unrelated';
+export type RefileLabel = 'refile' | 'addition' | 'unrelated';
 
 export interface RefileReview {
   earlier: string;
@@ -28,7 +28,7 @@ const review = z
   .strictObject({
     earlier: id,
     later: id,
-    label: z.enum(['refile', 'unrelated']),
+    label: z.enum(['refile', 'addition', 'unrelated']),
     confidence: z.enum(['high', 'low']),
     reason: z.string().trim().min(1),
     inputHash: z.string().regex(/^[0-9a-f]{64}$/, 'must be 64 lower-case hex digits')
@@ -59,10 +59,25 @@ export function parseRefiles(json: unknown): RefileReview[] {
   const reviews = r.data as RefileReview[];
   const earlier = new Set<string>();
   const later = new Set<string>();
+  const additionLater = new Set<string>();
   reviews.forEach((v, i) => {
+    if (v.label === 'addition') {
+      if (additionLater.has(v.later)) {
+        fail(i, `later ${v.later} is already the later of an addition`);
+      }
+      // An addition sits in no re-file chain (ruling refile-links-16).
+      if (earlier.has(v.later) || later.has(v.later)) {
+        fail(i, `later ${v.later} of an addition is in a refile review`);
+      }
+      additionLater.add(v.later);
+      return;
+    }
     if (v.label !== 'refile') return;
     if (earlier.has(v.earlier)) fail(i, `earlier ${v.earlier} is already the earlier of a refile`);
     if (later.has(v.later)) fail(i, `later ${v.later} is already the later of a refile`);
+    for (const id of [v.earlier, v.later]) {
+      if (additionLater.has(id)) fail(i, `${id} of a refile is the later of an addition`);
+    }
     earlier.add(v.earlier);
     later.add(v.later);
   });

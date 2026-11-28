@@ -460,13 +460,15 @@ const newConstructionPermits = (proj: LinkedProject) =>
 
 /**
  * Refile-links spec, In flight, the second site test of `pr.units.site-part` (owner's ruling 18):
- * a project with a primary Planning record (the count the test reads as a site's) and a
- * new-construction permit of its own, on one of whose parcels (`parcelIds`)
+ * a project with a primary Planning record (the count the test reads as a site's), a
+ * new-construction permit of its own and fewer homes at permit filing than its present filing
+ * proposed (ruling refile-links-15), on one of whose parcels (`parcelIds`)
  * another project holds a new-construction permit filed (`filedDay`) on or after the project's
  * first recorded day (`firstRecordedDay`), counts a site whose other buildings are permitted as
  * projects of their own; its permit count is one building's. A permit stands on the parcels its
  * address rows' block-lots resolve to, as linking reads them; its status is not read. A project in
- * the same reviewed refile chain (`chainOf`) is the same project, not another. A permit with no
+ * the same reviewed refile chain (`chainOf`) is the same project, not another; any other project
+ * is, in flight or not, a split part of the same Planning record included. A permit with no
  * filed day, or a project with no first recorded day, gives no comparison.
  */
 function markSiteParts(
@@ -490,6 +492,11 @@ function markSiteParts(
   for (const a of assessed) {
     if (a.quality.has(PR.unitsSitePart) || a.proj.primary === null) continue;
     if (newConstructionPermits(a.proj).length === 0) continue;
+    // Ruling refile-links-15: only a project with fewer homes at permit filing than its present
+    // filing proposed; one that grew keeps its entry, as one building cannot outgrow its site.
+    const permitUnits = unitsAt(a.proj).permitFiled;
+    const present = presentFiledUnits(a);
+    if (permitUnits === undefined || present === undefined || permitUnits >= present) continue;
     const first = firstRecordedDay(a.proj);
     if (first === null) continue;
     const same = new Set(chainOf.get(a.proj.id) ?? [a.proj.id]);
@@ -841,7 +848,11 @@ function sizesOf(a: Assessed): RecordedSize[] | undefined {
   const permitUnits = unitsAt(a.proj).permitFiled;
   const permitDay = a.entered.permitFiled;
   const noResize =
-    a.multiPhase || carried(a) || (a.ownFiled?.carried ?? false) || a.quality.has(PR.unitsSitePart);
+    a.multiPhase ||
+    carried(a) ||
+    (a.ownFiled?.carried ?? false) ||
+    a.quality.has(PR.unitsSitePart) ||
+    a.quality.has(PR.unitsAddition);
   const resized =
     !noResize &&
     present !== undefined &&
@@ -1054,6 +1065,12 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
   }),
   // Refile-links spec, Tying: of the histories; the ones tied from an earlier filing (they carry
   // the id); their ids.
+  // Ruling refile-links-16: of the histories; the ones whose record a review labels an addition to
+  // an earlier project's building (they carry the id); their ids.
+  [PR.unitsAddition]: ({ withHistory }) => {
+    const sample = withHistory.filter((a) => a.quality.has(PR.unitsAddition)).map((a) => a.proj.id);
+    return { fired: sample.length, of: withHistory.length, sample };
+  },
   [PR.historyRefiled]: ({ withHistory }) => {
     const sample = withHistory
       .filter((a) => a.quality.has(PR.historyRefiled))
@@ -1234,6 +1251,7 @@ function zeroCounts(): Record<string, number> {
     'histories.unitsFiledOmitted': 0,
     'refiles.candidates': 0,
     'refiles.tied': 0,
+    'refiles.additions': 0,
     'refiles.unrelated': 0,
     'refiles.unreviewed': 0,
     'refiles.lowConfidence': 0,
@@ -1316,6 +1334,7 @@ function applyRefiles(
 ): {
   tiedAway: Map<string, string>;
   chainOf: Map<string, readonly string[]>;
+  additions: Map<string, string>;
   candidates: number;
   warnings: string[];
 } {
@@ -1369,6 +1388,10 @@ function applyRefiles(
     tied += earlier.length;
   }
 
+  // Ruling refile-links-16: an addition stays a project as the records give it; its history and
+  // in-flight project carry pr.units.addition, which takes its resized entry and its first pair.
+  for (const later of links.additions.keys()) byId.get(later)?.quality.add(PR.unitsAddition);
+
   const primaryOf = (id: string) => byId.get(id)?.proj.primary ?? null;
   for (const c of links.unreviewed) {
     const e = primaryOf(c.earlier);
@@ -1398,10 +1421,17 @@ function applyRefiles(
 
   counts['refiles.candidates'] = candidates.length;
   counts['refiles.tied'] = tied;
+  counts['refiles.additions'] = links.additions.size;
   counts['refiles.unrelated'] = current.filter((r) => r.label === 'unrelated').length;
   counts['refiles.unreviewed'] = links.unreviewed.length;
   counts['refiles.lowConfidence'] = low.length;
-  return { tiedAway, chainOf, candidates: candidates.length, warnings: lines.sort(cmp) };
+  return {
+    tiedAway,
+    chainOf,
+    additions: links.additions,
+    candidates: candidates.length,
+    warnings: lines.sort(cmp)
+  };
 }
 
 /**
@@ -1892,6 +1922,20 @@ export function deriveProjects(
   for (let i = 0; i < projects.length; i++) {
     projects[i] = shared[i];
     t3[i] = { a: t3[i].a, p: shared[i] };
+  }
+  // Ruling refile-links-16, after re-files are tied and the existing homes shared: an addition in
+  // flight beside its in-flight earlier, with more units than it, has at least the earlier's units
+  // in flight as existing homes, so the two add the building's homes once. Otherwise it stands as
+  // the records give it. Its history is unchanged.
+  const inFlightById = new Map(projects.map((p) => [p.id, p]));
+  for (let i = 0; i < projects.length; i++) {
+    const p = projects[i];
+    const earlierId = refile.additions.get(p.id);
+    const earlier = earlierId === undefined ? undefined : inFlightById.get(earlierId);
+    if (earlier === undefined || p.units <= earlier.units) continue;
+    if (p.existingUnits >= earlier.units) continue;
+    projects[i] = { ...p, existingUnits: earlier.units };
+    t3[i] = { a: t3[i].a, p: projects[i] };
   }
 
   // V21 coverage: pipeline rows of population projects, rows of projects that ended excluded. A
