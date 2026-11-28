@@ -47,18 +47,6 @@ const closing24 = (check: string): AcceptedMiss => ({
 });
 
 /**
- * Ruling closing-16, added on dataset 2026-11-28-8c36a64c and confirmed by closing-29: stays while
- * the line misses at the starts' first sizes with no bonus start below the line's median.
- */
-const closing16 = (check: string): AcceptedMiss => ({
-  check,
-  ruling: '2026-11-28',
-  ids: ['closing-16'],
-  dataset: '2026-11-28-8c36a64c',
-  reason: MARKET
-});
-
-/**
  * Ruling closing-29, on dataset 2026-11-28-8c36a64c: stays only while every non-Type-I start at 8
  * to 12 stories is a Type III start at exactly 8 stories (prototype B is a modified Type III).
  */
@@ -68,21 +56,6 @@ const closing29 = (check: string, reason: string): AcceptedMiss => ({
   ids: ['closing-29'],
   dataset: '2026-11-28-8c36a64c',
   reason
-});
-
-/**
- * Rulings closing-29 and conductor-11, on dataset 2026-11-28-8c36a64c: a homes-per-project line
- * stays accepted on today's market only while the within-limit line misses short, the line passes
- * with the bucket's within-limit starts at the records' within-limit median and every other start
- * as simulated, the share-over-limit and envelope conditions hold, and the line still misses with
- * the funded starts restored. Room used is a report, not a condition.
- */
-const conductor11 = (check: string): AcceptedMiss => ({
-  check,
-  ruling: '2026-11-28',
-  ids: ['closing-29', 'conductor-11'],
-  dataset: '2026-11-28-8c36a64c',
-  reason: MARKET
 });
 
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
@@ -95,12 +68,15 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('over limit ≤ 4: median stories ÷ limit', BEYOND),
   closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
   closing29('Type I share 8 to 12 stories', 'Type III at 8 stories'),
-  closing16('homes per project ≤ 4 stories'),
+  // The owner's ruling of 2026-11-27; under conductor-12 it stays only while its within-limit
+  // line misses short, the line passes with the within-limit starts at the records' within-limit
+  // median, the share-over-limit and envelope conditions hold and, with the funded starts
+  // restored, the line still misses, each against the two-standard-error median tolerance.
   {
     check: 'homes per project ≤ 7 stories',
     ruling: '2026-11-27',
+    ids: ['conductor-12'],
     dataset: '2026-11-27-247eaa0b',
     reason: MARKET
-  },
-  conductor11('homes per project ≤ 12 stories')
+  }
 ];
