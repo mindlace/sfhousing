@@ -54,6 +54,12 @@ export interface MarketInput {
   fixture: boolean;
   /** `InitiationReport.impliedPerYear` */
   impliedPerYear: Record<number, number>;
+  /**
+   * `InitiationReport.backcast.byYear`: the shipped fit's prediction for each year's cells at
+   * each cell's own basis. The yearly residuals the persistence is fitted from are read against
+   * its sum per year, over the years of `impliedPerYear`; absent, against `impliedPerYear`.
+   */
+  backcastByYear?: InitiationReport['backcast']['byYear'];
   observedPerYear: Record<number, number>;
   recentCells: { exposure: number; z: number }[];
   holdOut: InitiationReport['holdOut'];
@@ -326,7 +332,7 @@ function priceStart(
   if (s.type !== null) {
     if (s.type === 'I' && s.stories === null) return 'stories';
     const o = { type: s.type, stories: s.stories ?? 0, homes: s.homes };
-    return { typed: true, p: optionPrototype(o, step) };
+    return { typed: true, p: optionPrototype(o, step, step) };
   }
   const b = binStart(s);
   return b === 'homes' || b === 'stories' ? b : { typed: false, id: b };
@@ -437,6 +443,44 @@ function pearson(xs: readonly number[], ys: readonly number[]): { r: number; n: 
   return { r: sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : NaN, n };
 }
 
+/** The figures behind a market's slope, for the report (spec §sec-design-slope). */
+export interface MarketDiagnostics {
+  /**
+   * Pearson's r of the priced private starts' valueOverCost against the slope's cost share of the
+   * row each is priced as; NaN under 2 starts or with no spread
+   */
+  correlation: number;
+  /** the mean log-odds gain of the priced private starts */
+  meanGain: number;
+  typicalUncoveredShare: number;
+  /** the priced private starts of the weight years the slope averages */
+  pricedStarts: number;
+}
+
+/** The figures recorded for each model `marketModel` returned. */
+const DIAGNOSTICS = new WeakMap<MarketModel, MarketDiagnostics>();
+
+/** The figures the fit recorded for this model object (a WeakMap lookup), else undefined. */
+export function marketDiagnostics(model: MarketModel): MarketDiagnostics | undefined {
+  return DIAGNOSTICS.get(model);
+}
+
+/**
+ * The implied starts per year, each of the year's cells at its own basis: the back-cast rows'
+ * predictions summed per year over the years of `impliedPerYear` (spec §sec-design-residual).
+ */
+export function ownBasisPerYear(
+  impliedPerYear: Record<number, number>,
+  backcastByYear: InitiationReport['backcast']['byYear']
+): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const y of Object.keys(impliedPerYear)) out[Number(y)] = 0;
+  for (const row of backcastByYear) {
+    if (row.year in out) out[row.year] += row.predicted;
+  }
+  return out;
+}
+
 /** The fewest year pairs a persistence is fitted from. */
 export const PERSISTENCE_MIN_PAIRS = 5;
 
@@ -492,7 +536,7 @@ export function persistenceOf(
       tier: 2,
       label: `Yearly persistence of the market's residual: ${n} year pairs (tier 2)`,
       sources,
-      method: `Each year's residual is log(observed starts ÷ starts the shipped start model implies). yearly is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1 (fitted slope ${sig6(slope)}), over ${n} consecutive-year pairs; standardError is that slope's, √((Σ(r − slope × r_before)² ÷ (n − 1)) ÷ Σ r_before²).`,
+      method: `Each year's residual is log(observed starts ÷ starts the shipped start model implies, each of the year's cells at its own basis, as the back-cast by year sums them), so a year counted from permits carries its fitted basis offset in its implied starts. yearly is the least-squares slope through the origin of each year's residual on the year before's, held to 0 to 1 (fitted slope ${sig6(slope)}), over ${n} consecutive-year pairs; standardError is that slope's, √((Σ(r − slope × r_before)² ÷ (n − 1)) ÷ Σ r_before²).`,
       n
     }
   };
@@ -685,7 +729,13 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
           method: "The fixture's invented market: today's residual is held for the whole window."
         }
       }
-    : persistenceOf(yearlyResiduals(x.observedPerYear, x.impliedPerYear), x.initiationSources);
+    : persistenceOf(
+        yearlyResiduals(
+          x.observedPerYear,
+          x.backcastByYear ? ownBasisPerYear(x.impliedPerYear, x.backcastByYear) : x.impliedPerYear
+        ),
+        x.initiationSources
+      );
   const slope: MarketModel['slope'] = {
     perCostShare,
     provenance: fixture
@@ -750,8 +800,15 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     'calibration.market.unbinnedStories': unbinned.stories
   };
 
+  const market: MarketModel = { today, crossCheck, persistence, slope };
+  DIAGNOSTICS.set(market, {
+    correlation: valueOverCostVsShare.r,
+    meanGain,
+    typicalUncoveredShare,
+    pricedStarts: valueOverCostVsShare.n
+  });
   return {
-    market: { today, crossCheck, persistence, slope },
+    market,
     report: {
       ...rest,
       warnings,
@@ -776,27 +833,35 @@ const finiteOr = (v: number | null | undefined): string =>
 
 /**
  * The market's lines for the report: the slope read from the valueOverCost term and that term's
- * correlation with the slope's cost share, the persistence, and one line when the slope is 0 or
- * less. Nothing without the market and its report.
+ * correlation with the slope's cost share (the figures `marketModel` recorded for this model), the
+ * persistence, and one line when the slope is 0 or less. A model with no recorded figures (one
+ * parsed from JSON) gives its slope, cross-checks and persistence, and says the correlation is not
+ * available. Nothing without the market.
  */
 export function marketReportExtra(out: CalOutput): string[] {
-  // CalOutput carries the market report and the start-response fit once contracts lands (Q3).
-  const o = out as CalOutput & { marketReport?: MarketReport; startResponse?: StartResponseFit };
-  const market = o.calibration?.market;
-  const report = o.marketReport;
-  if (!market || !report) return [];
+  const market = out.calibration?.market;
+  if (!market) return [];
   const { slope, persistence } = market;
-  const c = report.valueOverCostVsShare;
-  const lines = [
-    `The slope ${slope.perCostShare}, ${report.mode === 'fixture' ? "the fixture's" : 'read from the valueOverCost term'} (mean gain ${sig6(report.meanGain)} over typical uncovered share ${sig6(report.typicalUncoveredShare)}); correlation of valueOverCost with the slope's cost share over ${c.n} priced private starts: r = ${Number.isFinite(c.r) ? sig6(c.r) : 'not finite'}.`,
-    `Persistence ${persistence.yearly}, standard error ${persistence.standardError}, ${persistence.years} year pairs: ${persistence.provenance.label}`
-  ];
+  const d = marketDiagnostics(market);
+  const fixture = slope.provenance.label.startsWith('fixture');
+  const persistenceLine = `Persistence ${persistence.yearly}, standard error ${persistence.standardError}, ${persistence.years} year pairs: ${persistence.provenance.label}`;
+  const x = slope.crossChecks;
+  const lines = d
+    ? [
+        `The slope ${slope.perCostShare}, ${fixture ? "the fixture's" : 'read from the valueOverCost term'} (mean gain ${sig6(d.meanGain)} over typical uncovered share ${sig6(d.typicalUncoveredShare)}); correlation of valueOverCost with the slope's cost share over ${d.pricedStarts} priced private starts: r = ${Number.isFinite(d.correlation) ? sig6(d.correlation) : 'not finite'}.`,
+        persistenceLine
+      ]
+    : [
+        `The slope ${slope.perCostShare}: ${slope.provenance.label}. Cross-checks: costCoefficient ${x.costCoefficient}, priceCoefficient ${x.priceCoefficient}, fromResidual ${x.fromResidual}.`,
+        "The correlation of valueOverCost with the slope's cost share is not available: no figures were recorded for this model.",
+        persistenceLine
+      ];
   if (slope.perCostShare <= 0) {
-    const term = o.calibration.initiation?.terms.find((t) => t.feature === 'valueOverCost');
-    const bins = o.startResponse?.report.terms.find((t) => t.feature === 'valueOverCost')?.bins;
+    const term = out.calibration.initiation?.terms.find((t) => t.feature === 'valueOverCost');
+    const bins = out.startResponse?.report.terms.find((t) => t.feature === 'valueOverCost')?.bins;
     const errors = (bins ?? []).map((b) => finiteOr(b.standardError));
     lines.push(
-      `Slope perCostShare ${slope.perCostShare} (0 or less), shipped as fitted: valueOverCost bins [${(term?.bins ?? []).join(', ')}], coefficients [${(term?.coef ?? []).join(', ')}], standard errors [${errors.join(', ')}]; the Controller's cost coefficient ${slope.crossChecks.costCoefficient}.`
+      `Slope perCostShare ${slope.perCostShare} (0 or less), shipped as fitted: valueOverCost bins [${(term?.bins ?? []).join(', ')}], coefficients [${(term?.coef ?? []).join(', ')}], standard errors [${errors.join(', ')}]; the Controller's cost coefficient ${x.costCoefficient}.`
     );
   }
   return lines;

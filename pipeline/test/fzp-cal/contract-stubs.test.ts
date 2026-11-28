@@ -12,7 +12,7 @@ import { fitBonus, bonusProblems, bonusReport } from '../../lib/fzp-cal/bonus';
 import type { CalInput, CalOutput } from '../../lib/fzp-cal/calibrate';
 import { fundingRecord } from '../../lib/fzp-cal/ctcac';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
-import { costPartsProblems, costPartsReport, fitCostParts } from '../../lib/fzp-cal/cost-parts';
+import { fitCostParts } from '../../lib/fzp-cal/cost-parts';
 import {
   fundingDatesOf,
   fundingDatesProblems,
@@ -22,7 +22,7 @@ import { fundingReportExtra } from '../../lib/fzp-cal/funding';
 import { heightTimeReportExtra } from '../../lib/fzp-cal/height-time';
 import { initiationProblems, initiationReportExtra } from '../../lib/fzp-cal/initiation';
 import { marketReportExtra } from '../../lib/fzp-cal/market';
-import { buildOutlooks, outlooksProblems, outlooksReport } from '../../lib/fzp-cal/outlooks';
+import { buildOutlooks } from '../../lib/fzp-cal/outlooks';
 import { revisionReportExtra } from '../../lib/fzp-cal/revision';
 import { isoToDay } from '../../project-records/multiphase';
 
@@ -33,17 +33,12 @@ const OUT = { profile: 'fixture' } as CalOutput;
 const NO_PARCELS = { get: () => undefined } as unknown as ParcelsForRecords;
 
 const HOOKS: [string, (out: CalOutput) => string[]][] = [
-  ['costPartsReport', costPartsReport],
-  ['outlooksReport', outlooksReport],
   ['initiationReportExtra', initiationReportExtra],
   ['marketReportExtra', marketReportExtra],
-  ['heightTimeReportExtra', heightTimeReportExtra],
   ['revisionReportExtra', revisionReportExtra],
   ['fundingReportExtra', fundingReportExtra],
   ['fundingDatesReport', fundingDatesReport],
   ['initiationProblems', (out) => initiationProblems({ ...out, calibration: cal })],
-  ['costPartsProblems', costPartsProblems],
-  ['outlooksProblems', outlooksProblems],
   ['bonusProblems', bonusProblems],
   ['fundingDatesProblems', fundingDatesProblems]
 ];
@@ -72,6 +67,12 @@ describe('contract stubs', () => {
   it.each(HOOKS)('%s returns no line', (_, hook) => expect(hook(OUT)).toEqual([]));
   it('bonusReport says no bonus model was written', () =>
     expect(bonusReport(OUT)).toEqual(['No bonus model was written.']));
+  it('heightTimeReportExtra on an output with no model prints only the unavailable and outside lines', () => {
+    const lines = heightTimeReportExtra(OUT);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/not available/);
+    expect(lines[1]).toContain('Terner Labs');
+  });
   it('record targets carry an empty overLimit list', () =>
     expect(recordTargets([], [], NO_PARCELS, isoToDay('2026-09-30')).overLimit).toEqual([]));
 });

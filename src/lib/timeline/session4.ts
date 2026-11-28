@@ -25,12 +25,17 @@ import {
   type OpenDataset,
   type SimDoc4
 } from './sim-doc4';
+import { reconcileWorldSetting } from './world-setting';
 
 export type SimNotice4 = Omit<SimNotice, 'id' | 'tone'> & {
-  id: SimNotice['id'] | 'upgraded' | 'dates-moved' | 'unparsable';
+  id: SimNotice['id'] | 'upgraded' | 'dates-moved' | 'unparsable' | 'outlook-reset';
   /** 'alert': the page has nothing to show (a shared text that won't open). */
   tone?: SimNotice['tone'] | 'alert';
 };
+
+/** The one notice for a world setting the dataset could not keep, naming what was dropped. */
+export const OUTLOOK_RESET_TEXT = (dropped: readonly string[]): string =>
+  `Outlook reset: ${dropped.join(', ')}`;
 
 /** `from` is the month and year of model month 1. */
 export const UPGRADED_TEXT = (from: string): string =>
@@ -69,7 +74,8 @@ function reportNotices(
   report: Policy4Report | null,
   upgradedFrom: number | undefined,
   doc: SimPolicy4,
-  ds: OpenDataset
+  ds: OpenDataset,
+  dropped: readonly string[] = []
 ): SimNotice4[] {
   const out: SimNotice4[] = [];
   if (report) {
@@ -91,6 +97,8 @@ function reportNotices(
         tone: 'info'
       });
   }
+  if (dropped.length > 0)
+    out.push({ id: 'outlook-reset', text: OUTLOOK_RESET_TEXT(dropped), tone: 'info' });
   if (upgradedFrom === 2 || upgradedFrom === 3)
     out.push({
       id: 'upgraded',
@@ -98,6 +106,18 @@ function reportNotices(
       tone: 'info'
     });
   return out;
+}
+
+/**
+ * `doc` with its world fitted to the dataset (the key left out when absent), and what was
+ * dropped.
+ */
+function withReconciledWorld(doc: SimDoc4, ds: OpenDataset): { doc: SimDoc4; dropped: string[] } {
+  const { world, dropped } = reconcileWorldSetting(doc.world, ds.calibration, ds.asOf);
+  if (world === doc.world) return { doc, dropped };
+  const { world: _old, ...rest } = doc;
+  void _old;
+  return { doc: world === undefined ? rest : { ...rest, world }, dropped };
 }
 
 /** The raw item under `key`, or null (missing, or storage throws). */
@@ -162,8 +182,9 @@ export function restoreSim4(
   const notices: SimNotice4[] = [];
   const first = autosaveNotice(r.notice ?? (lost ? { kind: 'corrupt' } : null));
   if (first) notices.push(first);
-  notices.push(...reportNotices(report, upgradedFrom, r.plan.policy, ds));
-  return { doc: r.plan, notices };
+  const { doc, dropped } = withReconciledWorld(r.plan, ds);
+  notices.push(...reportNotices(report, upgradedFrom, doc.policy, ds, dropped));
+  return { doc, notices };
 }
 
 /** A shared document's text, opened (view mode and the /s Retry path). */
@@ -174,7 +195,8 @@ export function openShared(
 ): { ok: true; doc: SimDoc4; notices: SimNotice4[] } | { ok: false } {
   const r = openSimDoc4(text, ds);
   if (!r.ok) return { ok: false };
-  const { doc, report } = r.value;
+  const { report } = r.value;
   const from = r.value.upgradedFrom ?? upgradedFrom;
-  return { ok: true, doc, notices: reportNotices(report, from, doc.policy, ds) };
+  const { doc, dropped } = withReconciledWorld(r.value.doc, ds);
+  return { ok: true, doc, notices: reportNotices(report, from, doc.policy, ds, dropped) };
 }

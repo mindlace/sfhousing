@@ -250,7 +250,7 @@ describe('shadow starts under a second cost step', () => {
     const { input: two, t, from } = withCostStep();
     const st = staticsOf(two);
     expect(two.options).toBe(input.options);
-    expect(t.frameAt(COST_MONTH).view.pre.byStep).toHaveLength(2);
+    expect(t.frameAt(COST_MONTH).view.pre.choice.from).toHaveLength(2);
     let matched = 0;
     // starts on or after the step's day in a month whose frame still reads step 0
     let between = 0;

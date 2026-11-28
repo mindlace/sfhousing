@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../generator/seed';
 import {
   PROTOTYPES,
+  costPerHome,
   fundBundle,
   oddsShift,
   projectDollars,
@@ -155,6 +156,32 @@ describe('isOff and isOffered', () => {
     const g = financeIndexOf(tinyStack({ asOf: A, cityTo: A + 5 }));
     expect(isOffered(g, 2, A + 5)).toBe(true);
     expect(isOffered(g, 2, A + 6)).toBe(false);
+  });
+});
+
+describe('price memo for affordable homes', () => {
+  const base = PROTOTYPES[0];
+  const f = financeIndexOf(tinyStack({ asOf: A }));
+  const set = f.finance.programmes.map((_, i) => i);
+  it('keys an affordable bundle by the prototype cost multiple', () => {
+    const one = f.price('affordable', set, { ...base, costMultiple: 1 });
+    const two = f.price('affordable', set, { ...base, costMultiple: 2 });
+    expect(two).not.toBe(one);
+    expect(costPerHome('affordable', { ...base, costMultiple: 2 })).toBe(
+      2 * costPerHome('affordable', { ...base, costMultiple: 1 })
+    );
+    const own = costPerHome('affordable', base) - uncoveredPerHome('affordable', base);
+    expect(uncoveredPerHome('affordable', { ...base, costMultiple: 2 })).toBeCloseTo(
+      2 * costPerHome('affordable', base) - own,
+      6
+    );
+    const funded = (r: typeof one) =>
+      r.items.reduce((t, it) => t + it.granted + it.lent + it.reserve, 0);
+    expect(funded(two)).toBeGreaterThan(funded(one));
+    expect(f.price('affordable', set, { ...base, costMultiple: 2 })).toBe(two);
+    expect(f.price('affordable', set, { ...base })).toBe(
+      f.price('affordable', set, { ...base, costMultiple: 1 })
+    );
   });
 });
 

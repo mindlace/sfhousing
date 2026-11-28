@@ -25,7 +25,9 @@ import {
   benchRoutes
 } from '$lib/sim/world/fixtures/bench-finance';
 import { synthCity, synthPolicy, type SynthCity } from '$lib/sim/world/fixtures/synth-city';
-import { buildSimInput } from '$lib/sim/world/input/build';
+import { buildSimInput, precomputeOf } from '$lib/sim/world/input/build';
+import { applyOutlook } from '$lib/sim/world/input/outlook';
+import { monthFirstDay } from '$lib/sim/world/months';
 import { loadSimInput, simInputUrls } from '$lib/sim/world/input/load';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { decodeTransit } from '$lib/data/transit-codec';
@@ -187,6 +189,65 @@ describe('compile slice on the bench city', () => {
       // zoning states beyond the default
       expect(distinctViews(r.compile)).toBeGreaterThan(1);
       expect(max).toBeLessThanOrEqual(BAR_MS);
+    }
+  );
+
+  it(
+    'a five-step input slices no longer than the one-step input plus one step build',
+    { timeout: TIMEOUT },
+    () => {
+      const asOf = ctx.input.asOf;
+      const p = city.parcels;
+      const hostable: ParcelId[] = [];
+      for (let i = 0; i < p.count; i++) if (p.hostable[i] === 1) hostable.push(p.id[i] as ParcelId);
+      hostable.sort();
+      const transit = hostable.slice(0, 2000);
+      const doc = reconcilePolicy4(
+        docOf([
+          policyOf(asOf, 'transit', { tag: 'transit', stopTypes: ['metro'] }, 1, {
+            tag: 'bands',
+            bands: [{ maxM: 402, stories: 6 }]
+          })
+        ]),
+        ctx.input.calibration,
+        asOf
+      ).doc;
+      const lots: Record<string, ParcelId[]> = {};
+      for (const { key } of queriesOf4(doc)) lots[key] = transit;
+      const five = applyOutlook(ctx.input, {
+        kind: 'custom',
+        changes: [13, 25, 37, 49].map((k, i) => ({
+          what: 'soft-costs',
+          from: monthFirstDay(asOf, k),
+          to: 1 + 0.1 * (i + 1)
+        }))
+      });
+      expect(five.calibration.choice!.prices).toHaveLength(5);
+      // one measured step build, on a fresh five-step input
+      const probe = applyOutlook(ctx.input, {
+        kind: 'custom',
+        changes: [13, 25, 37, 49].map((k, i) => ({
+          what: 'soft-costs',
+          from: monthFirstDay(asOf, k),
+          to: 1.05 + 0.1 * (i + 1)
+        }))
+      });
+      const probePre = precomputeOf(probe);
+      const b0 = now();
+      probePre.columns(4);
+      const columnsMs = now() - b0;
+
+      const one = drive(doc, lots, ctx);
+      const many = drive(doc, lots, { ...ctx, input: five });
+      const maxOne = Math.max(...one.calls);
+      const maxFive = Math.max(...many.calls);
+      console.log(
+        `[perf] bench city slices: one step max ${f1(maxOne)} ms, five steps max ${f1(maxFive)} ms, ` +
+          `columns build ${f1(columnsMs)} ms, slack ${f1(columnsMs + SLICE_MS / 4)} ms`
+      );
+      expect(one.done).toBe(true);
+      expect(many.done).toBe(true);
+      expect(maxFive).toBeLessThanOrEqual(maxOne + columnsMs + SLICE_MS / 4);
     }
   );
 });

@@ -43,12 +43,21 @@ export const BLA = {
   url: 'https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf'
 };
 
+const E_COST_NOTE =
+  "costPerHome for E is the sum of p. 11's three rows, hard costs 754,600, impact fees 28,600 " +
+  'and other soft costs 176,500, which is 959,700; the cost per square foot on the same page ' +
+  "gives the same. The printed total, 929,700, is 30,000 lower. This is the composer's " +
+  "correction, approved by the owner on 2026-11-27. Cross-check: the report's net operating " +
+  'income for E over its 6% return gives about 618,700 a home, against 576,700 with the ' +
+  'printed cost.';
+
 function prototype(
   id: PrototypeId,
   stories: number,
   homes: number,
   costPerHome: Dollars,
-  shortfallPerHome: Dollars
+  shortfallPerHome: Dollars,
+  costNote?: string
 ): Prototype {
   return Object.freeze<Prototype>({
     id,
@@ -68,6 +77,7 @@ function prototype(
         `"Residual Land Value per Unit", apartments, row 1 "Base - Current Projects", with ` +
         `"current" the requirements that will apply, absent legislative action, on November 1, ` +
         `2026 (p. 3, footnote 2). ` +
+        (costNote ? `${costNote} ` : '') +
         `Assigning a project to this prototype by its stories and homes is a tier 4 binning ` +
         `(PROTOTYPE_BINNING).`
     }
@@ -79,7 +89,7 @@ export const PROTOTYPES: readonly Prototype[] = Object.freeze([
   prototype('B', 8, 130, 736_700, 152_000),
   prototype('C', 13, 227, 857_700, 206_000),
   prototype('D', 24, 341, 918_700, 292_000),
-  prototype('E', 4, 13, 929_700, 353_000)
+  prototype('E', 4, 13, 959_700, 353_000, E_COST_NOTE)
 ]);
 
 export const PROTOTYPE_BINNING: Sourced<null> = deepFreeze({

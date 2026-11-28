@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
   import { REPO_URL } from '$lib/config';
-  import { SOFTWARE, isoDate } from '$lib/attribution';
+  import { CITED_REPORTS, SOFTWARE, isoDate, withReports } from '$lib/attribution';
   import type { ManifestSources } from '$lib/data/manifest';
   import { ABOUT_ID, PART_HEADING } from './copy';
   import { LICENCE_LINK, carsNotice, listJoin, overtureNotice, sourceRows } from './credits';
@@ -26,6 +26,13 @@
   const cars = $derived(manifest?.scenarios?.fzp?.cars ? carsNotice(manifest.sources) : null);
   /** One row per source, or per family of them (the Census, the DMV, a GTFS operator's years). */
   const rows = $derived(sourceRows(manifest?.sources ?? []));
+  /** The cited reports whose URL the sources table does not already show. */
+  const reports = $derived(
+    withReports(
+      rows.map((r) => ({ label: r.label, url: r.url })),
+      CITED_REPORTS
+    ).slice(rows.length)
+  );
   const hasTransit = $derived(manifest?.sources.some((s) => s.id.startsWith('gtfs-')) ?? false);
   // "from A and B under the ODbL, C under X and D under CC BY 4.0": each clause's words before
   // its licence, joined as a list; none gives "under the ODbL" alone.
@@ -83,6 +90,21 @@
   {:else}
     <p class="mt-3">Dataset version <code>{datasetVersion}</code>.</p>
     <p class="mt-3">Source list unavailable for this dataset version.</p>
+  {/if}
+
+  {#if reports.length > 0}
+    <svelte:element this={sub} class="mt-4 font-semibold">Reports</svelte:element>
+    <ul class="mt-2 list-disc space-y-1 pl-5">
+      {#each reports as r (r.url)}
+        <li>
+          <a
+            class="inline-flex min-h-6 items-center underline"
+            href={r.url}
+            rel="noopener noreferrer">{r.label}</a
+          >
+        </li>
+      {/each}
+    </ul>
   {/if}
 
   <svelte:element this={sub} class="mt-4 font-semibold">Licences and notices</svelte:element>
