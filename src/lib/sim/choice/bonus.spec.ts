@@ -86,7 +86,9 @@ const near = table([
     locationValue: 1e6
   },
   // lot 2: physical maximum 5
-  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 50)], locationValue: 1e6 }
+  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 50)], locationValue: 1e6 },
+  // lot 3: limit 4, base 40; its one option above the limit holds 30, no more than 35 existing
+  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 30)], locationValue: 1e6 }
 ]);
 const nearCtx = choiceCtxOf(near, choiceModel(0.5), heightTime);
 
@@ -111,6 +113,19 @@ describe('bonusEnvelope: near transit', () => {
     }));
   it('a lot with physical maximum 5 and limit 4 has stories 5', () =>
     expect(bonusEnvelope(near, 2, 4, null, 0, ROOM, FIT, prices, 3)!.stories).toBe(5));
+  it('takes the ordinary cap when the tallest near-transit option holds fewer homes', () => {
+    // base 40 as A: round(40 × 4/3) = 53; the 5-story option holds 50
+    expect(bonusEnvelope(near, 2, 4, null, 0, ROOM, FIT, prices, null)!.cap).toBe(53);
+    expect(bonusEnvelope(near, 2, 4, null, 0, ROOM, FIT, prices, 3)).toEqual({
+      stories: 5,
+      cap: 53,
+      base: 40
+    });
+  });
+  it('is null when no option above the limit within the near-transit stories holds more than the existing homes', () => {
+    expect(bonusEnvelope(near, 3, 4, null, 35, ROOM, FIT, prices, 3)).toBeNull();
+    expect(bonusEnvelope(near, 3, 4, null, 20, ROOM, FIT, prices, 3)).not.toBeNull();
+  });
   it('is null when the base does not exceed the existing homes', () =>
     expect(bonusEnvelope(near, 2, 4, null, 50, ROOM, FIT, prices, 3)).toBeNull());
 });

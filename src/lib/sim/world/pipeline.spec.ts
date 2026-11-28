@@ -371,6 +371,16 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
     );
   };
 
+  it('an affordable recorded row on a lot whose tallest near option holds fewer homes than the ordinary cap keeps the ordinary cap', () => {
+    // lot 39: base 155 as D, ordinary cap round(155 × 4/3) = 207; its tallest option within the
+    // near stories (17) holds 183
+    const near = { addedStories: 3, rows: [39], count: MINI.parcels.count };
+    const env = nearOracle(39);
+    expect(env!.cap).toBe(207);
+    expect(rowOf(AFFORDABLE, 1, { storyRoom: 0, nearTransit: near }).yieldCap).toBe(207);
+    expect(rowOf(ENTITLED, 1).yieldCap).toBe(207);
+  });
+
   it('an affordable recorded row on a near-transit lot resizes up to the near-transit envelope', () => {
     const near = { addedStories: 3, rows: [39], count: MINI.parcels.count };
     const row = rowOf(AFFORDABLE, 1, { storyRoom: 0, nearTransit: near });

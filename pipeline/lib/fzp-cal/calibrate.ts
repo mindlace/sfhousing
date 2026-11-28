@@ -126,7 +126,10 @@ export interface CalInput {
   outlooks?: unknown;
   /** B1: the parsed `pipeline/enrichment/bonus-law.json`; absent, no bonus. */
   bonusLaw?: unknown;
-  /** B1: the dataset's transit network (`transit.json`); null or absent, an empty near-transit set. */
+  /**
+   * B1: the dataset's transit network (`transit.json`); null or absent, an empty near-transit
+   * set.
+   */
   transit?: TransitNetwork | null;
   /** F2: the parsed `pipeline/enrichment/funding-dates.json`; absent, no dated source. */
   fundingDates?: unknown;
