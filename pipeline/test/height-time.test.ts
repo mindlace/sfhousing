@@ -343,6 +343,14 @@ describe('fitHeightTime', () => {
     expect(heightTimeDiagnostics(f.model)).toBeDefined();
   });
 
+  it('records no merges when thin bands merge and the fit falls back to one band', () => {
+    const lo = band('t', 1, 3, [300, 90, 300]);
+    const hi = band('u', 1, 30, [500, 270, 600]);
+    const f = fitHeightTime([...lo.ss, ...hi.ss], [...lo.hs, ...hi.hs], CAL, WINDOW, ASOF);
+    expect(f.model.upTo).toEqual([999]);
+    expect(heightTimeDiagnostics(f.model)!.merges).toEqual([]);
+  });
+
   it('gives 0 months at tier 4 when construction never reaches 0.5', () => {
     const hs2 = Array.from({ length: 20 }, (_, i) => hist(`k${i}`, i < 10 ? 3 : 30));
     const ss2 = hs2.flatMap((h, i) => [

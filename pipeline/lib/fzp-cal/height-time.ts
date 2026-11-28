@@ -1,9 +1,11 @@
 /**
  * Stage time by height band (building-choice spec, "Construction time by height band"; ruling F8):
- * per band of proposed stories, the median completed spell of the model's own permit-side stages,
- * `permitIssued` (issued to first construction document) and `construction` (first construction
- * document to completion), over the pooled median of the same stage. A pure function over the
- * spells the transition tables are fitted on, joined to their histories on the project id.
+ * per band of proposed stories, the Kaplan-Meier median of each model stage, `permitIssued` (issued
+ * to first construction document) and `construction` (first construction document to completion),
+ * counting open, exited and purge-censored spells as unfinished, over the pooled median of the same
+ * stage. Thin or median-less bands merge, re-merging until every group has a median. A pure
+ * function over the spells the transition tables are fitted on, joined to their histories on the
+ * project id.
  */
 import type { HeightTimeModel } from '../../../src/lib/sim/choice/types';
 import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
@@ -315,7 +317,8 @@ export function fitHeightTime(
       ],
       provenance: fallback
     };
-    diagnostics.set(model, { bands: rawBands, merged: shipped(one), merges: [...merged] });
+    // The fallback ships one band: no merge of shipped bands happened (the provenance lists none).
+    diagnostics.set(model, { bands: rawBands, merged: shipped(one), merges: [] });
     return { model, filedToIssued: filedRow(999, allBands) };
   }
 
