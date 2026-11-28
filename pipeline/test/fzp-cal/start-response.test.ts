@@ -85,8 +85,8 @@ const WAS: Record<string, { json: string; report: string }> = {
     report: '7d99095847bc8ec239f669fa3abd3f7fbe882c289959c86b422c0b520c7d87ee'
   },
   LIVE_DIGEST: {
-    json: 'f1f0d193623c1b9a78c9390ecd991e2e08a2ae302226205aa32b7f136290f7cc',
-    report: '930c0a5946946aaf4e52d12ff30ae1be87f1ddec4ba2dc84ae5d47a54972a3ab'
+    json: 'a3dfde3c39d613be9925abf78cd088335ce3f708caa57a10fd99e29c4665a763',
+    report: '5ba9698cde5ee96c4694b5a2766f600faa6edc166ff2be9183cfa27fe9d5a901'
   }
 };
 
