@@ -20,8 +20,15 @@ import { upgradePolicy } from '$lib/timeline/upgrade';
 import type { Day } from '$lib/timelapse/time';
 import { compileTimeline } from './compile';
 import type { PolicyFrame, PolicyTimeline } from './frame';
-import { limitsAt, limitsOf, type FrameLimits, type PolicyLimitOwner } from './limits';
+import {
+  copyAttribution,
+  limitsAt,
+  limitsOf,
+  type FrameLimits,
+  type PolicyLimitOwner
+} from './limits';
 import { miniCompileCtx } from './test/compile-fixtures';
+import { closedOver, parkedOver } from './test/derived';
 import { miniDoc, span } from './test/fixtures';
 
 const W = 12;
@@ -322,5 +329,41 @@ describe('limitsOf and errors', () => {
     const copy: PolicyFrame = { ...f };
     expect(() => limitsAt(copy, 0)).toThrow(RangeError);
     expect(() => limitsOf(copy, '2999A001' as ParcelId)).toThrow(RangeError);
+  });
+});
+
+describe('copyAttribution: a derived frame answers as its base', () => {
+  const doc = upgraded(PARITY[PARITY.length - 1].p);
+  const owners = (f: PolicyFrame) => rows.map((r) => limitsAt(f, r));
+
+  it('a frame given copyAttribution(base, frame) answers limitsAt as base on every row', () => {
+    const base = compileDoc(doc).frameAt(1);
+    const frame: PolicyFrame = { ...base };
+    copyAttribution(base, frame);
+    expect(owners(frame)).toEqual(owners(base));
+    for (const [id, r] of CTX.layers.parcels.index)
+      expect(limitsOf(frame, id)).toEqual(limitsAt(base, r));
+  });
+
+  it('a frame derived from an unattributed base throws on limitsAt, like its base', () => {
+    const base = compileDoc(doc).frameAt(1);
+    const bare: PolicyFrame = { ...base };
+    const frame: PolicyFrame = { ...bare };
+    copyAttribution(bare, frame);
+    expect(() => limitsAt(bare, 0)).toThrow(RangeError);
+    expect(() => limitsAt(frame, 0)).toThrow(RangeError);
+  });
+
+  it('a frame of closedTimeline and of a parking view over a compile answer as their bases', () => {
+    const ctx = miniCompileCtx({ windowMonths: W, finance: true, market: true });
+    const c = compileTimeline(doc, LOTS, ctx, 'plan');
+    expect(c.step(Infinity)).toBe(true);
+    const t = c.result();
+    const k = 3;
+    for (const v of [closedOver(t, ctx.input, k), parkedOver(t, ctx.input, k)]) {
+      const f = v.frameAt(k);
+      expect(f).not.toBe(t.frameAt(k));
+      expect(owners(f)).toEqual(owners(t.frameAt(k)));
+    }
   });
 });

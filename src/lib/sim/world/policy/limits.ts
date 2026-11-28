@@ -88,6 +88,16 @@ export function attachAttribution(frame: PolicyFrame, a: Attribution): void {
 }
 
 /**
+ * Makes `to`, a frame built from `from` (a closed pool's view, a parking view), answer `limitsAt`
+ * exactly as `from` does: `to` shares `from`'s attribution when it has one, and is left without
+ * one when `from` has none, so `limitsAt` throws on `to` as it would on `from`.
+ */
+export function copyAttribution(from: PolicyFrame, to: PolicyFrame): void {
+  const a = ATTRIBUTION.get(from);
+  if (a !== undefined) ATTRIBUTION.set(to, a);
+}
+
+/**
  * Today's levers for the zoning state of `a`: the rules with their policy id as the edit source
  * (list order, so the first maximum wins), the paint union and the protections exactly as the
  * view's levers (rules 11, 12).

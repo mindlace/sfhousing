@@ -49,7 +49,7 @@ const { createHolds } = holdsModule;
 const { DueList, eachFreeLot, planDueWith, plannedMonth } = dueModule;
 const { enterStage, reanchor, rowSpeed } = stageModule;
 const { monthFirstDay, monthLastDay } = monthsModule;
-const { createProjects, dueMonthOf, followProject, rowStaticsOf } = pipelineModule;
+const { bonusOpenOn, createProjects, dueMonthOf, followProject, rowStaticsOf } = pipelineModule;
 const { initDraw, lotEntity, oddsStepOf, ordinaryStart, skipBound } = ratesModule;
 const { END_ALIVE, LOT_DONE, LOT_FREE, LOT_LIVE, NO_DAY, ORIGIN_SIM, RULE_NONE, RULE_SIM } =
   typesModule;
@@ -366,7 +366,8 @@ function stepCtx(
     const cap = capFrom(parcels.fzpCap[lot]);
     let f: number;
     // The density bonus an ordinary start takes (B2): null when the frame's calibration has no
-    // bonus model, the lot's envelope does not open, or the start's BONUS draw does not take it.
+    // bonus model, the lot takes no bonus (`bonusOpenOn`: a Local Program limit that does not
+    // stack), the lot's envelope does not open, or the start's BONUS draw does not take it.
     let bonus: BonusPick | null = null;
     if (funded !== null) f = funded.f;
     else {
@@ -380,7 +381,7 @@ function stepCtx(
         return -1;
       }
       const m = from.calibration.bonus;
-      if (m !== undefined) {
+      if (m !== undefined && bonusOpenOn(from, lot, m, statics.localProgram)) {
         const uBonus = drawOn(stream, P.BONUS, 0);
         bonus = pickBonus(
           choice,

@@ -3,6 +3,7 @@
 // followed through their stages month by month, and phases filed as their days come.
 import type { ParcelId } from '$lib/data/parcel';
 import type { OptionTable } from '$lib/data/option-table';
+import type { BonusModel } from '$lib/sim/choice/types';
 import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import * as chooseModule from '$lib/sim/choice/choose';
 import * as stagesModule from '$lib/sim/world/rules/stages';
@@ -15,6 +16,7 @@ import * as columnsModule from './columns';
 import * as holdsModule from './holds';
 import * as monthsModule from './months';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
+import * as limitsModule from './policy/limits';
 import * as stageModule from './stage';
 import type { Statics } from './statics';
 import * as typesModule from './types';
@@ -30,6 +32,7 @@ const { addProject, pushRev } = columnsModule;
 const { demolish, heldLots, holdEnd, passToPhases, startEnd } = holdsModule;
 const { monthOfDay } = monthsModule;
 const { enterStage, reviseOnEntry } = stageModule;
+const { limitsAt } = limitsModule;
 const {
   END_ALIVE,
   END_COMPLETE,
@@ -43,6 +46,22 @@ const {
   RULE_NONE,
   RULE_PIPELINE
 } = typesModule;
+
+/**
+ * Whether a start on `lot` under `frame` may take the density bonus: false only when the Local
+ * Program does not stack with it (`!m.localProgramStacks`), the dataset marks the lot Local
+ * Program (`localProgram`, `Statics.localProgram`, never a view's) and the frame's limits name
+ * the plan as the owner of the lot's limit. `limitsAt` is read only when the first two hold.
+ */
+export function bonusOpenOn(
+  frame: PolicyFrame,
+  lot: number,
+  m: BonusModel,
+  localProgram: Uint8Array
+): boolean {
+  if (m.localProgramStacks || localProgram[lot] !== 1) return true;
+  return limitsAt(frame, lot).owner.kind !== 'fzp';
+}
 
 const S = STAGE_ORDER.length;
 const SI = Object.fromEntries(STAGE_ORDER.map((s, i) => [s, i])) as Record<Stage, number>;
