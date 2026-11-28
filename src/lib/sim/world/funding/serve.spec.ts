@@ -920,9 +920,13 @@ describe('an affordable row is grouped by its cost multiple', () => {
   const t2 = oneMoneyTimeline(two, fin);
   const I = BUILDING_TYPES.indexOf('I');
   const ctx2 = t2.frameAt(1).view.pre.choice;
-  /** Affordable rows on LOTS[0] (cost step 0) then LOTS[1] (cost step 1), one bundle. */
+  /**
+   * Affordable rows on LOTS[0] (cost step 0) then LOTS[1] (cost step 1), one bundle. The federal
+   * pool holds month 1's arrival: its grant is required, so with it empty every affordable row
+   * waits; with it paid, the City's residual differs between the rows.
+   */
   function twoRows(): World {
-    const w = freshWorld(t2, false);
+    const w = freshWorld(t2);
     const row = (lot: number, cstep: number) => ({
       ...app(lot, 'affordable', day(1, 3), AFF),
       btype: I,
