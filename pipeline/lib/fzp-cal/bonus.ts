@@ -1,7 +1,19 @@
-import { optionTableOf } from '../../../src/lib/data/option-table';
-import { allowedCount, topHomes } from '../../../src/lib/sim/choice/choose';
-import type { BonusCohort, BonusModel } from '../../../src/lib/sim/choice/types';
-import type { PrototypeId } from '../../../src/lib/sim/finance/prototypes';
+import { optionTableOf, type OptionTable } from '../../../src/lib/data/option-table';
+import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
+import {
+  allowedCount,
+  capFrom,
+  mostHomes,
+  optionHomes,
+  topHomes
+} from '../../../src/lib/sim/choice/choose';
+import {
+  BUILDING_TYPES,
+  type BonusCohort,
+  type BonusModel,
+  type BuildingType
+} from '../../../src/lib/sim/choice/types';
+import { PROTOTYPES, type PrototypeId } from '../../../src/lib/sim/finance/prototypes';
 import type { Day, Provenance } from '../../../src/lib/timelapse/types';
 import { isoOf } from '../../project-records/parse';
 import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
@@ -348,11 +360,156 @@ export function fitBonus(
   if (raw === undefined) return undefined;
   const law = parseBonusLaw(raw);
   if (cal.name === 'fixture') return fixtureBonus(law);
-  return bonusModelOf(law, records, input.asOf, cal).model;
+  const { model, fit, counted } = bonusModelOf(law, records, input.asOf, cal);
+  const lp = law.localProgram;
+  diagnostics.set(model, {
+    bands: fit.bands,
+    affordableFromMarket: fit.affordableFromMarket,
+    localProgram: lp ? { section: lp.section, quote: lp.quote } : null,
+    fiveYears: fiveYearShares(counted),
+    localProgramGain: localProgramGain(input.parcels, input.options, model.room.market)
+  });
+  return model;
 }
 
-export function bonusReport(_out: CalOutput): string[] {
-  return [];
+export interface BonusDiagnostics {
+  bands: Record<BonusCohort, BandCount[]>;
+  affordableFromMarket: boolean;
+  /** null when the ordinance was not read */
+  localProgram: { section: string; quote: string } | null;
+  fiveYears: { from: number; to: number; n: number; over: number; share: number }[];
+  localProgramGain: number;
+}
+
+const diagnostics = new WeakMap<BonusModel, BonusDiagnostics>();
+
+/** The figures fitBonus recorded for the model it returned; undefined for any other object. */
+export function bonusDiagnostics(model: BonusModel): BonusDiagnostics | undefined {
+  return diagnostics.get(model);
+}
+
+const C_STORIES = PROTOTYPES.find((p) => p.id === 'C')!.stories;
+
+/**
+ * E for Type V under 25 homes, A other V, B III, C Type I to the C prototype's stories, D above.
+ * Repeats pricing.ts's private fixedAnchor rule by design: this is a report-only count.
+ */
+export function basePrototypeId(type: BuildingType, homes: number, stories: number): PrototypeId {
+  if (type === 'V') return homes < 25 ? 'E' : 'A';
+  if (type === 'III') return 'B';
+  return stories <= C_STORIES ? 'C' : 'D';
+}
+
+/**
+ * Local Program lots where the bonus would allow more homes than the envelope: the base is the
+ * option with the most homes at the base stories after the base cap; its bonus cap,
+ * round(base × (1 + room)), is counted when above the most homes at the envelope's stories with
+ * no cap (Local Program lots have none). A lot with no gaining base option is skipped.
+ */
+export function localProgramGain(
+  parcels: Pick<
+    ScenarioParcels,
+    'count' | 'localProgram' | 'baseStories' | 'envelopeStories' | 'baseCap' | 'existingUnits'
+  >,
+  options: OptionTable,
+  room: Record<PrototypeId, number>
+): number {
+  let gain = 0;
+  for (let i = 0; i < parcels.count; i++) {
+    if (parcels.localProgram[i] !== 1) continue;
+    const existing = parcels.existingUnits[i];
+    const cap = capFrom(parcels.baseCap[i]);
+    const k = mostHomes(
+      options,
+      i,
+      allowedCount(options, i, parcels.baseStories[i]),
+      cap,
+      existing
+    );
+    if (k < 0) continue;
+    const j = options.offset[i] + k;
+    const base = optionHomes(options, j, cap, existing);
+    const id = basePrototypeId(
+      BUILDING_TYPES[options.type[j]],
+      options.homes[j],
+      options.stories[j]
+    );
+    const bonusCap = Math.round(base * (1 + room[id]));
+    const envelopeN = allowedCount(options, i, parcels.envelopeStories[i]);
+    if (bonusCap > topHomes(options, i, envelopeN, null, existing)) gain++;
+  }
+  return gain;
+}
+
+/** The share over the limit by five-year band of first record year (2015–2019, …), bands with records. */
+export function fiveYearShares(counted: readonly BonusRecord[]): BonusDiagnostics['fiveYears'] {
+  const byFrom = new Map<number, { n: number; over: number }>();
+  for (const r of counted) {
+    const from = 2015 + 5 * Math.floor((r.year - 2015) / 5);
+    const b = byFrom.get(from) ?? { n: 0, over: 0 };
+    b.n++;
+    if (r.over) b.over++;
+    byFrom.set(from, b);
+  }
+  return [...byFrom.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([from, { n, over }]) => ({ from, to: from + 4, n, over, share: round6(over / n) }));
+}
+
+/**
+ * The calibration report's lines on building over the limit (report.ts writes the heading): the
+ * model's room, Local Program finding and take-up, then the counts fitBonus recorded, or one line
+ * saying they are not available.
+ */
+export function bonusReport(out: CalOutput): string[] {
+  const model = out.calibration?.bonus;
+  if (!model) return ['No bonus model was written.'];
+  const { room, takeUp, localProgramStacks, provenance } = model;
+  const lines = [
+    `Room by prototype (tier ${provenance.room.tier}: ${provenance.room.label}):`,
+    '',
+    '| Prototype | Market | Affordable |',
+    '| --- | --- | --- |',
+    ...PROTOTYPE_IDS.map((id) => `| ${id} | ${room.market[id]} | ${room.affordable[id]} |`),
+    '',
+    `Local Program and the State Density Bonus stack: ${localProgramStacks} ` +
+      `(tier ${provenance.localProgramStacks.tier}): ${provenance.localProgramStacks.method}`,
+    '',
+    `Take-up by size band (tier ${provenance.takeUp.tier}: ${provenance.takeUp.label}):`,
+    '',
+    '| Cohort | Up to | Share |',
+    '| --- | --- | --- |',
+    ...(['market', 'affordable'] as const).flatMap((cohort) =>
+      takeUp[cohort].upTo.map((u, b) => `| ${cohort} | ${u} | ${takeUp[cohort].share[b]} |`)
+    )
+  ];
+  const d = bonusDiagnostics(model);
+  if (!d) return [...lines, '', 'The record counts are not available for this model.'];
+  for (const cohort of ['market', 'affordable'] as const) {
+    lines.push(
+      '',
+      `Counted ${cohort} records by size band:`,
+      '',
+      '| Up to | Records | Over | Share |',
+      '| --- | --- | --- | --- |',
+      ...d.bands[cohort].map((b) => `| ${b.upTo} | ${b.n} | ${b.over} | ${b.share} |`)
+    );
+  }
+  lines.push(
+    '',
+    d.affordableFromMarket
+      ? "The affordable cohort takes the market's bands (too few records)."
+      : 'The affordable cohort has its own bands.',
+    '',
+    'Share over the limit by five-year band of first record year:',
+    '',
+    '| Years | Records | Over | Share |',
+    '| --- | --- | --- | --- |',
+    ...d.fiveYears.map((b) => `| ${b.from}–${b.to} | ${b.n} | ${b.over} | ${b.share} |`),
+    '',
+    `Local Program lots where the bonus allows more: ${d.localProgramGain}`
+  );
+  return lines;
 }
 
 /** B1's ranges, and that a live build's take-up has a band above 0. */

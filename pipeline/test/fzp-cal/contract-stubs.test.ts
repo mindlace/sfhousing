@@ -39,7 +39,6 @@ const HOOKS: [string, (out: CalOutput) => string[]][] = [
   ['marketReportExtra', marketReportExtra],
   ['heightTimeReportExtra', heightTimeReportExtra],
   ['revisionReportExtra', revisionReportExtra],
-  ['bonusReport', bonusReport],
   ['fundingReportExtra', fundingReportExtra],
   ['fundingDatesReport', fundingDatesReport],
   ['initiationProblems', initiationProblems],
@@ -71,6 +70,8 @@ describe('contract stubs', () => {
     expect(fundingDatesOf(undefined)).toEqual({});
   });
   it.each(HOOKS)('%s returns no line', (_, hook) => expect(hook(OUT)).toEqual([]));
+  it('bonusReport says no bonus model was written', () =>
+    expect(bonusReport(OUT)).toEqual(['No bonus model was written.']));
   it('record targets carry an empty overLimit list', () =>
     expect(recordTargets([], [], NO_PARCELS, isoToDay('2026-09-30')).overLimit).toEqual([]));
 });

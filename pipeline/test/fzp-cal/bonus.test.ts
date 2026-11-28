@@ -8,9 +8,14 @@ import {
   BONUS_SIZE_EDGES,
   FIXTURE_TAKE_UP_LABEL,
   RESEARCH_NOTE,
+  basePrototypeId,
+  bonusDiagnostics,
   bonusProblems,
   bonusRecords,
+  bonusReport,
   fitBonus,
+  fiveYearShares,
+  localProgramGain,
   mergeBands,
   recordYears,
   roomOf,
@@ -18,7 +23,9 @@ import {
   takeUpOf,
   type BonusRecord
 } from '../../lib/fzp-cal/bonus';
-import type { BonusModel } from '../../../src/lib/sim/choice/types';
+import { optionTableOf } from '../../../src/lib/data/option-table';
+import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
+import type { BonusModel, Option } from '../../../src/lib/sim/choice/types';
 import type { CalInput, CalOutput } from '../../lib/fzp-cal/calibrate';
 import { FIXTURE_CAL, LIVE_CAL } from '../../lib/fzp-cal/config';
 import type { ChoiceRecord } from '../../lib/fzp-cal/choice-fit';
@@ -390,5 +397,146 @@ describe('fitBonus and bonusProblems', () => {
   it('bonusProblems: no bonus, no problem', () => {
     expect(bonusProblems(outWith(undefined))).toEqual([]);
     expect(bonusProblems({} as CalOutput)).toEqual([]);
+  });
+});
+
+const NO_CAP = 0xffff;
+
+function lots(
+  rows: { lp: 0 | 1; base: number; envelope: number; options: Option[] }[]
+): Pick<
+  ScenarioParcels,
+  'count' | 'localProgram' | 'baseStories' | 'envelopeStories' | 'baseCap' | 'existingUnits'
+> {
+  return {
+    count: rows.length,
+    localProgram: Uint8Array.from(rows.map((r) => r.lp)),
+    baseStories: Uint8Array.from(rows.map((r) => r.base)),
+    envelopeStories: Uint8Array.from(rows.map((r) => r.envelope)),
+    baseCap: Uint16Array.from(rows.map(() => NO_CAP)),
+    existingUnits: Uint16Array.from(rows.map(() => 0))
+  };
+}
+
+// lot 0: base 4 stories 13 homes (E, room 0.538462 -> cap 20), envelope 6 stories 18 homes
+// lot 1: same base, envelope 8 stories 40 homes; lot 2: not Local Program
+const LOT_ROWS: { lp: 0 | 1; base: number; envelope: number; options: Option[] }[] = [
+  {
+    lp: 1,
+    base: 4,
+    envelope: 6,
+    options: [
+      { type: 'V', form: 'walkup', stories: 4, homes: 13, plates: 1 },
+      { type: 'V', form: 'podium', stories: 6, homes: 18, plates: 1 }
+    ]
+  },
+  {
+    lp: 1,
+    base: 4,
+    envelope: 8,
+    options: [
+      { type: 'V', form: 'walkup', stories: 4, homes: 13, plates: 1 },
+      { type: 'III', form: 'midrise', stories: 8, homes: 40, plates: 1 }
+    ]
+  },
+  {
+    lp: 0,
+    base: 4,
+    envelope: 6,
+    options: [
+      { type: 'V', form: 'walkup', stories: 4, homes: 13, plates: 1 },
+      { type: 'V', form: 'podium', stories: 6, homes: 18, plates: 1 }
+    ]
+  }
+];
+const threeLots = lots(LOT_ROWS);
+const table = optionTableOf(
+  'bonus-fit',
+  LOT_ROWS.map((r) => ({ options: r.options, locationValue: 1 }))
+);
+const room = roomOf(committedLaw).room.market;
+const liveInputWithParcels = {
+  asOf: ASOF,
+  parcels: threeLots,
+  options: table
+} as unknown as CalInput;
+const choiceRecsWithSomeOver: ChoiceRecord[] = [
+  ...[...Array(3)].map(() => choiceRec({ stories: 7, year: 2016 })),
+  ...[...Array(3)].map(() => choiceRec({ stories: 4, year: 2021 }))
+];
+
+describe('bonus diagnostics and the report', () => {
+  it('basePrototypeId: E, A, B, C to the C anchor, D above', () => {
+    expect(basePrototypeId('V', 24, 4)).toBe('E');
+    expect(basePrototypeId('V', 25, 5)).toBe('A');
+    expect(basePrototypeId('III', 100, 8)).toBe('B');
+    expect(basePrototypeId('I', 200, 13)).toBe('C');
+    expect(basePrototypeId('I', 300, 14)).toBe('D');
+  });
+  it('localProgramGain counts a Local Program lot whose bonus cap beats its envelope', () => {
+    expect(localProgramGain(threeLots, table, room)).toBe(1);
+  });
+  it('localProgramGain skips a Local Program lot with no option gaining a home at its base', () => {
+    const none = lots([{ ...LOT_ROWS[0], base: 3 }]);
+    const t = optionTableOf('bonus-fit', [{ options: LOT_ROWS[0].options, locationValue: 1 }]);
+    expect(localProgramGain(none, t, room)).toBe(0);
+  });
+  it('fiveYearShares bands by the first record year', () => {
+    const recordsIn2016And2021 = [
+      rec({ year: 2016, over: true }),
+      rec({ year: 2021 }),
+      rec({ year: 2021, over: true })
+    ];
+    const bands = fiveYearShares(recordsIn2016And2021);
+    expect(bands.map((b) => [b.from, b.to])).toEqual([
+      [2015, 2019],
+      [2020, 2024]
+    ]);
+    expect(bands[1]).toEqual({ from: 2020, to: 2024, n: 2, over: 1, share: 0.5 });
+  });
+  it('the report hook on the model fitBonus returned: counts, quote, five-year shares, lots', () => {
+    const m = fitBonus(committedLawJson, liveInputWithParcels, LIVE_CAL, choiceRecsWithSomeOver)!;
+    const d = bonusDiagnostics(m)!;
+    const lines = bonusReport(outWith(m));
+    const text = lines.join('\n');
+    expect(lines.some((l) => l.startsWith('#'))).toBe(false);
+    expect(text).toContain(`| ${d.bands.market[0].upTo} | ${d.bands.market[0].n} |`);
+    expect(text).toContain(committedLaw.localProgram?.quote ?? RESEARCH_NOTE);
+    expect(text).toContain(`${d.fiveYears[0].from}–${d.fiveYears[0].to}`);
+    expect(text).toContain(`Local Program lots where the bonus allows more: ${d.localProgramGain}`);
+    expect(text).not.toContain('counts are not available');
+    expect(d.localProgramGain).toBe(1);
+    expect(d.localProgram).toEqual(
+      committedLaw.localProgram
+        ? { section: committedLaw.localProgram.section, quote: committedLaw.localProgram.quote }
+        : null
+    );
+  });
+  it('the report hook on a model built by hand: its figures and one line on the counts', () => {
+    const m = structuredClone(fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!);
+    const lines = bonusReport(outWith(m));
+    expect(bonusDiagnostics(m)).toBeUndefined();
+    expect(lines.join('\n')).toContain('0.333333');
+    expect(lines.filter((l) => l.includes('counts are not available'))).toHaveLength(1);
+  });
+  it('the report hook with no model says none was written', () => {
+    expect(bonusReport(outWith(undefined)).join('\n')).toContain('No bonus model was written');
+    expect(bonusReport({} as CalOutput)).toEqual(['No bonus model was written.']);
+  });
+  it('a live fit with records in two size bands records the same bands it writes', () => {
+    const big: Option[] = [
+      { type: 'V', form: 'walkup', stories: 4, homes: 30, plates: 1 },
+      { type: 'V', form: 'podium', stories: 7, homes: 60, plates: 1 }
+    ];
+    const recs = [
+      choiceRec({ stories: 7 }),
+      choiceRec({ stories: 4 }),
+      choiceRec({ options: big, stories: 7 }),
+      choiceRec({ options: big, stories: 4 })
+    ];
+    const m = fitBonus(committedLawJson, liveInput, { ...LIVE_CAL, sizeMinN: 1 }, recs)!;
+    expect(m.takeUp.market.upTo).toHaveLength(2);
+    expect(bonusDiagnostics(m)!.bands.market.map((b) => b.upTo)).toEqual(m.takeUp.market.upTo);
+    expect(bonusDiagnostics(m)!.bands.market.map((b) => b.share)).toEqual(m.takeUp.market.share);
   });
 });
