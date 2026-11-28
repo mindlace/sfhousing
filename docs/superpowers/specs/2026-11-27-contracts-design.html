@@ -739,7 +739,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>An application takes federal and state money from later ones only when it would be awarded if every other pool it asks held all it asks. One the City ceiling caps, and one whose federal programme is not offered, take none.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
       <li>State money is a group of dated streams. Each is a pool of its own with its own award per home, both computed from the State's own award lists.</li>
-      <li>In a policy, the pool <code>state</code> means every state stream's pool: a <code>baselineScale</code> or <code>off</code> entry that names it applies to each.</li>
+      <li>In a policy, an entry in <code>baselineScale</code> or <code>off</code> that names the pool <code>state</code> applies to every state stream's pool. Nothing on the page writes one; it is read for a policy published, or a game saved, with one.</li>
+      <li>Every grant programme on a pool of kind <code>state</code>, the dataset's or one a policy adds, is a state award, and an application takes at most one: the dataset's streams are tried in their order, then a policy's added pools in the policy's order.</li>
       <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), and the longest wait, the mean wait, the waiting stock and the pools in awards (reports).</li>
       <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
       <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>

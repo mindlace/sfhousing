@@ -739,7 +739,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>An application takes federal and state money from later ones only when it would be awarded if every other pool it asks held all it asks. One the City ceiling caps, and one whose federal programme is not offered, take none.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
       <li>State money is a group of dated streams. Each is a pool of its own with its own award per home, both computed from the State's own award lists.</li>
-      <li>In a policy, the pool <code>state</code> means every state stream's pool: a <code>baselineScale</code> or <code>off</code> entry that names it applies to each.</li>
+      <li>In a policy, an entry in <code>baselineScale</code> or <code>off</code> that names the pool <code>state</code> applies to every state stream's pool. Nothing on the page writes one; it is read for a policy published, or a game saved, with one.</li>
+      <li>Every grant programme on a pool of kind <code>state</code>, the dataset's or one a policy adds, is a state award, and an application takes at most one: the dataset's streams are tried in their order, then a policy's added pools in the policy's order.</li>
       <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), and the longest wait, the mean wait, the waiting stock and the pools in awards (reports).</li>
       <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
       <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
@@ -1055,6 +1056,9 @@ editable: boolean
         <li>The reach check's gate is unchanged: every policy on reaches the goal inside the window. Current law's own answer is a report line.</li>
         <li>If every policy on does not reach the goal, nothing in the model is tuned. The unit reports the shortfall, each round's effect and the default outlook's part in it, as a question for a ruling.</li>
         <li>The catalogue's fixed values, the goal and the window are changed only by such a ruling, and then by this unit, in <code>src/lib/game/catalogue/</code> and the game's constants.</li>
+        <li>One such ruling is the owner's of 2026-11-28: round 4 offers No discretionary review, Public bank and the second state housing bond, <code>state-bond-next</code>, a money policy on the preset of that id, labelled "Second state housing bond", with the line "A second state bond the size of Proposition 1 (2026)." and the measure's text as its source.</li>
+        <li><code>state-double</code> stays a key the game knows, with its entry, so a saved game that opened round 4 with it loads, shows and runs as it did, and the upgrade of a version 2 game still reads it. It is in no round's offer: <code>roundEntries</code>, <code>POLICY_KEYS</code>, the reach check, the effect audit and the monotone report read the twelve offered policies.</li>
+        <li>The game journeys that take round 4's third policy are re-run on the new one, and a journey whose months moved is reported with its figures.</li>
         <li>The end-to-end game journeys run on the fixture at their fixture amount. Where a journey's months, target or outcome moved, its amount, expected months and route (which policies it switches on to win each round) are measured again by the method the game doc gives, and all are updated together. The merged units' reports name the journeys that moved.</li>
         <li>The game doc's reach-check results, each policy's effect and each round's effect are replaced by the new dataset's, naming the dataset.</li>
       </ul>
