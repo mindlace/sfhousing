@@ -4,6 +4,8 @@
 // (they start). `withFunding(f)` adds the calls into `f` in the months whose frame has `finance`;
 // `withFunding(f, cars)` also runs the car system every month (it only observes housing).
 import * as policyCodecModule from '$lib/data/policy-codec';
+import * as bonusModule from '$lib/sim/choice/bonus';
+import type { BonusEnvelope } from '$lib/sim/choice/bonus';
 import * as chooseModule from '$lib/sim/choice/choose';
 import * as stagesModule from '$lib/sim/world/rules/stages';
 import * as rngModule from '$lib/sim/world/rules/rng';
@@ -13,6 +15,7 @@ import type { Pathway, Stage } from '$lib/timelapse/types';
 import * as columnsModule from './columns';
 import * as holdsModule from './holds';
 import * as dueModule from './due';
+import * as clocksModule from './funding/clocks';
 import type { planDue } from './due';
 import * as stageModule from './stage';
 import * as monthsModule from './months';
@@ -37,16 +40,19 @@ import type {
 // Imports are bound once, here: under Vite's module runner (the tests and the cost bench) every
 // use of an imported name is a getter call (docs/dev/world-core.md, Cost).
 const { NULL_CAP } = policyCodecModule;
-const { allowedCount, capFrom, choiceRow, optionHomes, pickOption, topHomes } = chooseModule;
+const { allowedCount, capFrom, capHomes, choiceRow, optionHomes, pickOption, topHomes } =
+  chooseModule;
+const { bonusEnvelope, pickBonus, priceStepOf } = bonusModule;
 const { pathwayFrom } = stagesModule;
 const { P, drawOn, seedHash, streamOf } = rngModule;
 const { PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
 const { addProject, emptyWorld, ensureLot, lotRow, pushDisplacement, pushRev } = columnsModule;
 const { createHolds } = holdsModule;
+const { ruleOf } = clocksModule;
 const { DueList, eachFreeLot, planDueWith, plannedMonth } = dueModule;
 const { enterStage, reanchor, rowSpeed } = stageModule;
 const { monthFirstDay, monthLastDay } = monthsModule;
-const { createProjects, dueMonthOf, followProject, rowStaticsOf } = pipelineModule;
+const { bonusOpenOn, createProjects, dueMonthOf, followProject, rowStaticsOf } = pipelineModule;
 const { initDraw, lotEntity, oddsStepOf, ordinaryStart, skipBound } = ratesModule;
 const { END_ALIVE, LOT_DONE, LOT_FREE, LOT_LIVE, NO_DAY, ORIGIN_SIM, RULE_NONE, RULE_SIM } =
   typesModule;
@@ -362,15 +368,68 @@ function stepCtx(
     const allowed = allowedCount(t, lot, env);
     const cap = capFrom(parcels.fzpCap[lot]);
     let f: number;
-    if (funded !== null) f = funded.f;
-    else {
+    // The density bonus a start takes (B2). An ordinary start: none when the frame's calibration has
+    // no bonus model, the lot takes no bonus (`bonusOpenOn`: a Local Program limit that does not
+    // stack), the lot's envelope does not open, or the start's BONUS draw does not take it. A funded
+    // start: its size (`sizeIn`) drew the bonus when its option is above the limit; its envelope is
+    // recomputed here. `within` is the option the same SIZE draw picks among the in-limit ones.
+    let envelope: BonusEnvelope | null = null;
+    let within = -1;
+    const step = from.choiceStep ?? view.pre.choiceStep;
+    if (funded !== null) {
+      f = funded.f;
+      if (f >= allowed) {
+        const m = from.calibration.bonus;
+        if (m !== undefined)
+          envelope = bonusEnvelope(
+            t,
+            lot,
+            env,
+            cap,
+            existing,
+            m.room[funded.kind],
+            priceStepOf(choice, step)
+          );
+        if (envelope === null)
+          throw new Error(
+            `startProject: lot ${lot}'s funded option ${f} is above its limit with no bonus envelope`
+          );
+        if (cum.length < allowed) cum = new Float32Array(allowed);
+        choiceRow(choice, step, lot, allowed, cap, existing, ruleOf(view, funded.kind), cum);
+        const w = pickOption(cum, allowed, drawOn(stream, P.SIZE, 0));
+        if (w < 0) throw new Error(`startProject: lot ${lot}'s funded bonus has no in-limit size`);
+        within = t.offset[lot] + w;
+      }
+    } else {
       if (cum.length < allowed) cum = new Float32Array(allowed);
-      const step = from.choiceStep ?? view.pre.choiceStep;
       choiceRow(choice, step, lot, allowed, cap, existing, 'market', cum);
-      f = pickOption(cum, allowed, drawOn(stream, P.SIZE, 0));
+      const uSize = drawOn(stream, P.SIZE, 0);
+      f = pickOption(cum, allowed, uSize);
       if (f < 0) {
         l.state[li] = LOT_DONE;
         return -1;
+      }
+      const m = from.calibration.bonus;
+      if (m !== undefined && bonusOpenOn(from, lot, m, statics.localProgram)) {
+        const uBonus = drawOn(stream, P.BONUS, 0);
+        const bonus = pickBonus(
+          choice,
+          step,
+          lot,
+          env,
+          cap,
+          existing,
+          m,
+          'market',
+          'market',
+          uSize,
+          uBonus
+        );
+        if (bonus !== null) {
+          envelope = bonus.envelope;
+          within = t.offset[lot] + f;
+          f = bonus.f;
+        }
       }
     }
     const j = t.offset[lot] + f;
@@ -396,16 +455,33 @@ function stepCtx(
     p.filed[row] = first === 'preApplication' ? NO_DAY : day;
     p.certain[row] = certain ? 1 : 0;
     p.rule[row] = certain ? RULE_NONE : RULE_SIM;
-    const units = funded !== null ? funded.units : optionHomes(t, j, cap, existing);
+    const units =
+      funded !== null
+        ? funded.units
+        : capHomes(t.homes[j], envelope !== null ? envelope.cap : cap, existing);
     const stories = funded !== null ? funded.stories : t.stories[j];
     p.level[row] = f;
     p.btype[row] = t.type[j];
-    p.optCap[row] = cap ?? NULL_CAP;
     p.units[row] = units;
     p.stories[row] = stories;
     p.existing[row] = existing;
-    p.env[row] = env;
     p.top[row] = topHomes(t, lot, allowed, cap, existing);
+    if (envelope !== null) {
+      // A bonus row resizes within the envelope: its cap and its physical stories.
+      p.optCap[row] = envelope.cap;
+      p.env[row] = envelope.stories;
+      p.bonusBase[row] = envelope.base;
+      p.withinUnits[row] = optionHomes(t, within, cap, existing);
+      p.withinStories[row] = t.stories[within];
+      p.limitStories[row] = env;
+    } else {
+      p.optCap[row] = cap ?? NULL_CAP;
+      p.env[row] = env;
+      p.bonusBase[row] = 0;
+      p.withinUnits[row] = 0;
+      p.withinStories[row] = 0;
+      p.limitStories[row] = 0;
+    }
     p.entered[row * S + SI[first]] = day;
     pushRev(p, row, day, units, stories, f);
     if (funded !== null) {

@@ -1,8 +1,23 @@
-// The density bonus in a start's choice (B2): the envelope a bonus gives a lot and whether a start
-// takes it. The bodies belong to the bonus unit; until then nothing calls them and they throw.
+// The density bonus in a start's choice (B2): the envelope a bonus gives a lot, whether a start
+// takes it, and the choice among the options above the story limit the bonus opens.
 import type { OptionTable } from '../../data/option-table';
 import type { PrototypeId } from '../finance/prototypes';
-import type { BonusCohort, BonusModel, PriceStep } from './types';
+import {
+  allowedCount,
+  capHomes,
+  pickOption,
+  topHomes,
+  type ChoiceCtx,
+  type ChoiceRule
+} from './choose';
+import {
+  BUILDING_TYPES,
+  stepAt,
+  type BonusCohort,
+  type BonusModel,
+  type Option,
+  type PriceStep
+} from './types';
 
 /** The options a bonus opens on a lot: up to its physical stories, homes capped at `cap`. */
 export interface BonusEnvelope {
@@ -14,29 +29,183 @@ export interface BonusEnvelope {
   base: number;
 }
 
+/** Type V buildings under this many homes price as prototype E (pricing.ts's rule). */
+const SMALL = 25;
+
+/** E for Type V under 25 homes, A other Type V, B Type III, C Type I up to the C anchor's stories, D above. */
+export function roomPrototype(
+  o: Pick<Option, 'type' | 'stories' | 'homes'>,
+  prices: PriceStep
+): PrototypeId {
+  if (o.type === 'V') return o.homes < SMALL ? 'E' : 'A';
+  if (o.type === 'III') return 'B';
+  return o.stories <= prices.anchors.C.stories ? 'C' : 'D';
+}
+
+/** The price step cost step `step` of `ctx` resolves: stepAt(ctx.m.prices, ctx.from[step]).value. */
+export function priceStepOf(ctx: ChoiceCtx, step: number): PriceStep {
+  return stepAt(ctx.m.prices, ctx.from[step]).value;
+}
+
 /**
  * The bonus envelope of `lot` under story limit `limitStories` and cap `cap` against `existing`
  * homes. Null when no in-limit option gains a home over the existing ones, and when no option
  * above the limit holds more homes than the existing ones.
  */
 export function bonusEnvelope(
-  _t: OptionTable,
-  _lot: number,
-  _limitStories: number,
-  _cap: number | null,
-  _existing: number,
-  _room: Record<PrototypeId, number>,
-  _prices: PriceStep
+  t: OptionTable,
+  lot: number,
+  limitStories: number,
+  cap: number | null,
+  existing: number,
+  room: Record<PrototypeId, number>,
+  prices: PriceStep
 ): BonusEnvelope | null {
-  throw new Error('not implemented: bonusEnvelope');
+  const from = t.offset[lot];
+  const end = t.offset[lot + 1];
+  const allowed = allowedCount(t, lot, limitStories);
+  const base = topHomes(t, lot, allowed, cap, existing);
+  if (base <= existing) return null;
+  let j = from;
+  while (capHomes(t.homes[j], cap, existing) !== base) j++;
+  const own: Pick<Option, 'type' | 'stories' | 'homes'> = {
+    type: BUILDING_TYPES[t.type[j]],
+    stories: t.stories[j],
+    homes: t.homes[j]
+  };
+  const envelopeCap = Math.round(base * (1 + room[roomPrototype(own, prices)]));
+  let opens = false;
+  for (let k = from + allowed; k < end; k++) {
+    if (capHomes(t.homes[k], envelopeCap, existing) > existing) {
+      opens = true;
+      break;
+    }
+  }
+  if (!opens) return null;
+  return { stories: t.stories[end - 1], cap: envelopeCap, base };
 }
 
 /** Whether a start of `cohort` whose in-limit base is `base` homes takes the bonus on draw `u`. */
-export function takesBonus(
-  _m: BonusModel,
-  _cohort: BonusCohort,
-  _base: number,
-  _u: number
+export function takesBonus(m: BonusModel, cohort: BonusCohort, base: number, u: number): boolean {
+  const { upTo, share } = m.takeUp[cohort];
+  let band = upTo.findIndex((edge) => base <= edge);
+  if (band < 0) band = upTo.length - 1;
+  return u < share[band];
+}
+
+// Scratch for one row: each option's residual land value (NaN when it gains nothing).
+let rlv = new Float64Array(64);
+
+/**
+ * Cumulative probabilities of all the lot's options into out[0..n), n its option count: the options
+ * at or below limitStories 0; the others by `rule` with homes after env.cap. False, row 0, when none
+ * above the limit gains a home over `existing`.
+ */
+export function bonusRow(
+  ctx: ChoiceCtx,
+  step: number,
+  lot: number,
+  limitStories: number,
+  env: BonusEnvelope,
+  existing: number,
+  rule: ChoiceRule,
+  out: Float32Array
 ): boolean {
-  throw new Error('not implemented: takesBonus');
+  const t = ctx.t;
+  const from = t.offset[lot];
+  const n = t.offset[lot + 1] - from;
+  const allowed = allowedCount(t, lot, limitStories);
+  out.fill(0, 0, n);
+  if (rule === 'most-homes') {
+    let best = -1;
+    let most = existing;
+    for (let k = allowed; k < n; k++) {
+      const h = capHomes(t.homes[from + k], env.cap, existing);
+      if (h > most) {
+        best = k;
+        most = h;
+      }
+    }
+    if (best < 0) return false;
+    for (let k = best; k < n; k++) out[k] = 1;
+    return true;
+  }
+  if (rlv.length < n) rlv = new Float64Array(n);
+  const s = ctx.step(step);
+  const value = Math.max(t.locationValue[lot], s.breakEvenValue[lot]);
+  let last = -1;
+  for (let k = allowed; k < n; k++) {
+    const j = from + k;
+    const h = capHomes(t.homes[j], env.cap, existing);
+    if (h <= existing) {
+      rlv[k] = NaN;
+      continue;
+    }
+    rlv[k] = h * (value * s.price[3 * j + 1] - s.price[3 * j] - s.price[3 * j + 2]);
+    last = k;
+  }
+  if (last < 0) return false;
+  const scale = ctx.m.choiceSpread * s.meanOptionHomes[lot] * s.meanOptionCost[lot];
+  let top = -Infinity;
+  for (let k = allowed; k < n; k++) if (rlv[k] > top) top = rlv[k];
+  let sum = 0;
+  for (let k = allowed; k < n; k++) {
+    rlv[k] = Number.isNaN(rlv[k]) ? 0 : Math.exp((rlv[k] - top) / scale);
+    sum += rlv[k];
+  }
+  let acc = 0;
+  for (let k = allowed; k < n; k++) {
+    acc += rlv[k];
+    out[k] = k >= last ? 1 : acc / sum;
+  }
+  return true;
+}
+
+export interface BonusPick {
+  /** The option's index in the lot's row. */
+  f: number;
+  units: number;
+  stories: number;
+  envelope: BonusEnvelope;
+}
+
+let row = new Float32Array(64);
+
+/** The envelope, the take-up test on uBonus, then bonusRow picked by uSize; null at any no. */
+export function pickBonus(
+  ctx: ChoiceCtx,
+  step: number,
+  lot: number,
+  limitStories: number,
+  cap: number | null,
+  existing: number,
+  m: BonusModel,
+  cohort: BonusCohort,
+  rule: ChoiceRule,
+  uSize: number,
+  uBonus: number
+): BonusPick | null {
+  const t = ctx.t;
+  const envelope = bonusEnvelope(
+    t,
+    lot,
+    limitStories,
+    cap,
+    existing,
+    m.room[cohort],
+    priceStepOf(ctx, step)
+  );
+  if (!envelope || !takesBonus(m, cohort, envelope.base, uBonus)) return null;
+  const n = t.offset[lot + 1] - t.offset[lot];
+  if (row.length < n) row = new Float32Array(n);
+  if (!bonusRow(ctx, step, lot, limitStories, envelope, existing, rule, row)) return null;
+  const f = pickOption(row, n, uSize);
+  if (f < 0) return null;
+  const j = t.offset[lot] + f;
+  return {
+    f,
+    units: capHomes(t.homes[j], envelope.cap, existing),
+    stories: t.stories[j],
+    envelope
+  };
 }
