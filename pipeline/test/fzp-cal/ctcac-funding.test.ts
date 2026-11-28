@@ -4,10 +4,11 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFundingFile, type FundingFile } from '../../enrichment/funding-schema';
 import { baselineFunding, fundingReportExtra } from '../../lib/fzp-cal/funding';
-import { awardRowsOf } from '../../lib/fzp-cal/ctcac';
+import { FIXTURE_RECORD, awardRowsOf, fundingRecord } from '../../lib/fzp-cal/ctcac';
+import type { CalInput } from '../../lib/fzp-cal/calibrate';
 import { LIVE_CAL } from '../../lib/fzp-cal/config';
 import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
-import { AMI_BANDS } from '../../lib/fzp-cal/funding';
+import { AMI_BANDS, MOHCD_PROGRAM } from '../../lib/fzp-cal/funding';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import type { CalOutput } from '../../lib/fzp-cal/calibrate';
 import type { FundingRecord } from '../../../src/lib/timelapse/types';
@@ -48,8 +49,9 @@ const recordOf2023Only: FundingRecord = {
   ]
 };
 
-const outWith = (record: FundingRecord | undefined): CalOutput =>
+const outWith = (record: FundingRecord | undefined, profile = 'live'): CalOutput =>
   ({
+    profile,
     calibration: {
       baselineFunding: {
         pools: [{ id: 'federal-tax-credits', label: 'Federal tax credits', lapse: 'yearly' }],
@@ -119,5 +121,29 @@ describe('the federal level, the award rows and the lapse', () => {
     const lines = fundingReportExtra(outWith(rec)).join('\n');
     expect(lines).toContain('12,600 homes in 59 developments on 2025-12-01');
     expect(lines).not.toMatch(/left out/);
+  });
+  it('prints the live record built by fundingRecord with its figures and no placeholder', () => {
+    const input = {
+      datasetVersion: 'live-1',
+      ctcacAwards: readFileSync(CTCAC_AWARDS_CSV, 'utf8'),
+      mohcd: [
+        {
+          project_status: 'Pre-Construction',
+          project_type: 'New Construction',
+          general_housing_program: MOHCD_PROGRAM,
+          total_project_units: '100'
+        }
+      ]
+    } as unknown as CalInput;
+    const lines = fundingReportExtra(outWith(fundingRecord(input))).join('\n');
+    expect(lines).toContain('46 awards, 5,835 low-income homes, 729 a year');
+    expect(lines).toContain('12,600 homes in 59 developments on 2025-12-01');
+    expect(lines).not.toContain('?');
+  });
+  it('prints the fixture record without the award clause and with no placeholder', () => {
+    const lines = fundingReportExtra(outWith(FIXTURE_RECORD, 'fixture')).join('\n');
+    expect(lines).toContain('Funding record: 25 a year');
+    expect(lines).not.toContain('awards');
+    expect(lines).not.toContain('?');
   });
 });

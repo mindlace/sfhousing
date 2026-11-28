@@ -2,9 +2,10 @@
  * Schema 2 of the hand-transcribed baseline funding `pipeline/enrichment/funding.json`
  * (finance-data spec 4.5; finite-funding spec, the funding file): the Budget and Legislative
  * Analyst's per-home and City-source figures, the state and federal pool texts, the federal
- * pool's yearly level (the mean of the award rows' homes a year; it lapses), a bound on every source (when its money ends, what is left, or why
- * nothing bounds it), and the CDLAC/CTCAC award rows. Fixture builds read
- * `pipeline/test/fixtures/mini/enrichment/funding.json`. Pipeline only (zod).
+ * pool's yearly level (the mean of the award rows' homes a year; it lapses), a bound on every
+ * source (when its money ends, what is left, or why nothing bounds it), and the CDLAC/CTCAC
+ * award rows. Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
+ * Pipeline only (zod).
  */
 import { z } from 'zod';
 import { BuildError } from '../lib/build-error';

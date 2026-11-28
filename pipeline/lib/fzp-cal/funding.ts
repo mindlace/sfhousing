@@ -3,6 +3,7 @@
  * homes as pools and grant programmes, from the hand-transcribed `funding.json` (spec 4.5) and the
  * MOHCD affordable pipeline's income bands and sizes. A pure function of its inputs.
  */
+import { readFileSync } from 'node:fs';
 import { fiscalYearWindow, type Bound, type FundingFile } from '../../enrichment/funding-schema';
 import { isoOf, num } from '../../project-records/parse';
 import type { RawRow } from '../../project-records/types';
@@ -20,6 +21,8 @@ import {
   type Provenance
 } from '../../../src/lib/timelapse/types';
 import type { SourceDates } from '../../enrichment/funding-dates-schema';
+import { CTCAC_AWARDS_CSV, parseCtcacCsv } from '../../sources/ctcac';
+import { RECORD_YEARS, WAITING_REPORT, federalFigures } from './ctcac';
 import { datasf } from './provenance';
 import { roundShares } from './round';
 import { CalibrationError, type CalProfile, type RuleTally } from './types';
@@ -665,7 +668,11 @@ export function baselineFunding(
   };
 }
 
-const WAITING_REPORT_DATE = '2025-12-01';
+/** The live record's award count and low-income homes, from the committed transcription. */
+function awardTotals(): { awards: number; homes: number } {
+  const f = federalFigures(parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8')), RECORD_YEARS);
+  return { awards: f.awards, homes: f.homes };
+}
 
 /** The report's funding lines: the record, the waiting stocks and the federal pool's lapse. */
 export function fundingReportExtra(out: CalOutput): string[] {
@@ -674,21 +681,22 @@ export function fundingReportExtra(out: CalOutput): string[] {
   const record = bf.check.record;
   if (record === undefined) return ['Funding record: absent (no transcription).'];
   const lines: string[] = [];
-  const federal = record.provenance[0];
-  const homes = /\((\d+)\) over/.exec(federal?.method ?? '')?.[1];
+  const totals = out.profile === 'live' ? awardTotals() : null;
+  const counted =
+    totals === null
+      ? ''
+      : `${count(totals.awards)} awards, ${count(totals.homes)} low-income homes, `;
   lines.push(
-    `Funding record: ${federal?.n ?? '?'} awards, ` +
-      `${homes === undefined ? '?' : count(Number(homes))} low-income homes, ` +
-      `${count(record.federalHomesPerYear)} a year (least and greatest three-year mean: ` +
-      `${record.federalHomesThreeYearRange.map((x) => count(x)).join(' to ')}).`
+    `Funding record: ${counted}${count(record.federalHomesPerYear)} a year (least and ` +
+      `greatest three-year mean: ${record.federalHomesThreeYearRange.map((x) => count(x)).join(' to ')}).`
   );
   for (const w of record.waitingHomes) {
     lines.push(
-      `Homes waiting for funds: ${count(w.homes)} homes in ${count(w.projects)} developments ` +
-        `on ${w.asOf}.`
+      `Waiting for funds: ${count(w.homes)} homes in ${count(w.projects)} developments on ${w.asOf}.`
     );
   }
-  if (!record.waitingHomes.some((w) => w.asOf === WAITING_REPORT_DATE)) {
+  const reportDate = WAITING_REPORT?.asOf;
+  if (!record.waitingHomes.some((w) => w.asOf === reportDate)) {
     lines.push('December 2025 count: left out (it could not be read).');
   }
   for (const p of bf.pools.filter((x) => x.lapse === 'yearly')) {
