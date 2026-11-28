@@ -31,7 +31,7 @@
       </thead>
       <tbody>
         <tr><th scope="row">F2</th><td><code>funding-dates</code></td><td>Model commitment</td><td>Arrival dates, opening amounts and each preset's earliest start.</td><td><a href="#sec-if-f2">F2</a></td></tr>
-        <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, the lapsing federal ceiling, expiry and the City ceiling.</td><td><a href="#sec-if-f1">F1</a></td></tr>
+        <tr><th scope="row">F1</th><td><code>money-limited</code></td><td>Model commitment</td><td>Share-fill, required grants, City money last, the lapsing federal ceiling and the City ceiling.</td><td><a href="#sec-if-f1">F1</a></td></tr>
       </tbody>
     </table>
   <section id="sec-if-f2">
@@ -136,7 +136,6 @@ provenance: Provenance;
 
 // src/lib/sim/finance/instruments.ts
 export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
-export const WAIT_EXPIRY_MONTHS: Sourced&lt;number&gt;;
 
 // src/lib/sim/world/score/types.ts
 export interface MoneyLapse {
@@ -145,11 +144,6 @@ lapsed: number[];
 
 // src/lib/sim/world/types.ts
 export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
-
-export interface WorldOptions {
-// every field it has today, then:
-expiry?: boolean;
-}
 
 // pipeline/lib/fzp-cal/ctcac.ts
 export function fundingRecord(input: CalInput): FundingRecord | undefined;
@@ -162,22 +156,28 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
       <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
       <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
-      <dt><code>expiry</code></dt><dd>False switches the waiting expiry off. Absent means on. Only the expiry measurement sets it.</dd>
       <dt><code>WorldRun</code>, <code>CheckLine</code></dt><dd>The record check's own types, from <code>scripts/record-check.ts</code>.</dd>
     </dl>
     <ul>
-      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, state grants, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
+      <li>In a bundle's second pass the City tier's grants are scaled by one factor so that together they pay the residual gap: the uncovered cost less federal grants, the state award if the application has one, grants on a bank pool and the value of City and bank loans, capped at <code>CITY_GAP_CEILING</code>.</li>
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
-      <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
+      <li>Baseline federal credits are required whether or not their pool is short. The federal-support preset's pool takes the City grant test.</li>
+      <li>A state award is not required. An affordable application takes at most one, whole: from the first state stream's pool, in the order the funding data lists the streams, that can pay that stream's award for all its homes.</li>
+      <li>With no state award the City tier's gap is larger by it, and the application is awarded if the City tier covers that gap within its ceiling.</li>
       <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
-      <li>The baseline federal pool and the baseline state pool lapse. No other pool does.</li>
+      <li>The baseline federal pool and each state stream's pool lapse. No other pool does.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
       <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> expires at the end of the month it reaches that wait, after the month's arrivals and awards, and applies again on the next month's first day behind every earlier application, with the same lot, kind and size and a fresh clock.</li>
+      <li>A waiting application keeps its place in the line for as long as it waits. None expires.</li>
+      <li>City money comes last. In a month's serving the line is read in order, and a waiting affordable application whose federal money is there takes it, and the state award it can have, out of what later applications are offered, whether or not the City tier can pay its gap that month.</li>
+      <li>The City tier then pays, in line order, each of those applications whose whole gap it covers, and that application is awarded.</li>
+      <li>An application that has its federal money but not its City gap is not awarded. Nothing is committed or spent for it, and at the next serving it is read in its place again.</li>
+      <li>An application takes federal and state money from later ones only when it would be awarded if every other pool it asks held all it asks. One the City ceiling caps, and one whose federal programme is not offered, take none.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
-      <li>The state level is derived beside it: the funding data's state part of an affordable home times the federal level's new-construction homes a year, tier 2.</li>
-      <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
+      <li>State money is a group of dated streams. Each is a pool of its own with its own award per home, both computed from the State's own award lists.</li>
+      <li>In a policy, the pool <code>state</code> means every state stream's pool: a <code>baselineScale</code> or <code>off</code> entry that names it applies to each.</li>
+      <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), and the longest wait, the mean wait, the waiting stock and the pools in awards (reports).</li>
       <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
       <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
       <li>A dataset without the new fields loads and runs as it does today; on it <code>fundingCheckLines</code> returns one report line saying the record is absent.</li>
@@ -218,7 +218,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
         <li>Where the law gives a different basis, date or remaining total from the bound in <code>pipeline/enrichment/funding.json</code>, the unit rewrites that source's <code>bound</code> to what the law says: its kind, its date or dollars, its method, its tier and the law's cite. The entry's <code>ends</code> carries the same cite.</li>
         <li>The law of a source is the law in force on the dataset date, which includes every measure the voters approved at an election held before that date, by the Department of Elections' latest published result on that date. A certified result is tier 1. A result not yet certified counts once every precinct has reported, at tier 2, and the method of each bound that cites it says the count is preliminary and names the day certification is due. So the Housing Trust Fund's bound is its end as extended by Proposition C of November 2026, from the measure's text.</li>
-        <li>State measures approved before the dataset date are law in force by the same rule, read at the Secretary of State's statewide result. The state housing bond on the November 2026 ballot, Proposition 1, is one. It adds no source and changes neither the <code>state</code> source's yearly amount nor its bound: no record gives San Francisco's share of it or the dates that share would arrive, and an amount for San Francisco would be an estimate, which no source of the funding data opens on. The <code>state</code> entry's <code>ends</code> keeps the programme's statute as its cite.</li>
+        <li>State measures approved before the dataset date are law in force by the same rule, read at the Secretary of State's statewide result. The state housing bond on the November 2026 ballot, Proposition 1, is one: it is the state stream <code>state-prop-1-2026</code>, whose money, dates and bound are stated in the money-limited spec, §sec-design-state, and written by the <code>state-streams</code> unit.</li>
+        <li>Each state stream is a source for <code>funding-dates.json</code>: it has an entry, its <code>arrives</code> is 1 July, and its <code>ends</code> agrees with its bound. The <code>state-streams</code> unit writes those entries with the streams.</li>
         <li>Where a corrected source's <code>note</code> states the end its law contradicts, the clause that states it is rewritten to the law's end, naming the measure, so the pool's provenance, which carries the note, agrees with its bound: the Housing Trust Fund's "running to 2043" reads "extended to 2058 by Proposition C (2026)". The rest of the note stands.</li>
         <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects, that clause of its <code>note</code>, and the Proposition C source of <a href="#sec-design-prop-c">the section below</a>. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
         <li>The report lists each corrected bound, before and after, with its cite.</li>
@@ -357,7 +358,6 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>Start dates for zoning and permitting policies.</li>
       <li>The player setting a fixed money policy's start or end in a game's rounds.</li>
       <li>Unpassed bonds in current law.</li>
-      <li>San Francisco's money from state Proposition 1 (2026), until a record gives its amount and dates.</li>
       <li>Funding amounts that change with prices.</li>
       <li>Award rounds within a year.</li>
     </ul>
