@@ -189,10 +189,18 @@ describe('the near-transit rule in the bonus model', () => {
       'planned',
       'ferry',
       'bus rapid transit',
+      'an intersection whose two routes stop at separate stops',
       '§65915(o)(3)',
       'very low vehicle travel'
     ])
       expect(method).toContain(words);
+    // the bonus-fit spec's list, word for word
+    expect(method).toContain(
+      'planned stops, ferry terminals, a bus rapid transit station apart from the bus test, an ' +
+        "intersection whose two routes stop at separate stops, the statute's measure from any " +
+        "point of the development to any point of the stop's property (§65915(o)(3)), and the " +
+        "statute's other way in, a very low vehicle travel area"
+    );
   });
   it('a file with none of the four near-transit fields gives nearTransit null with the entry at tier 4', () => {
     const r = nearTransitOf(withoutNearTransit(shipped()), place(metroNet));
