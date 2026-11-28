@@ -1,8 +1,10 @@
 // Ridge IRLS for the initiation logit (spec §4.6 "Fit", §6 irls.test.ts).
 import { describe, expect, it } from 'vitest';
 import {
+  binColumn,
   checkLogitFit,
   compareCells,
+  fallStandardError,
   fitLogit,
   linearPredictor,
   logistic
@@ -209,7 +211,9 @@ describe('fitLogit step control and degenerate-fit guard (fix-v28)', () => {
       intercept: -1.98743e14,
       coef: binEvents,
       basis: -61090.7,
-      iterations: 6
+      iterations: 6,
+      covariance: [],
+      logLik: 0
     };
     const check = () => checkLogitFit(cells, nBins, 1, degenerate);
     expect(check).toThrow(CalibrationError);
@@ -244,5 +248,56 @@ describe('fitLogit step control and degenerate-fit guard (fix-v28)', () => {
     expect(() => checkLogitFit(cells, nBins, 1, good)).not.toThrow();
     const shifted = { ...good, intercept: good.intercept - 3 };
     expect(() => checkLogitFit(cells, nBins, 1, shifted)).toThrow('IRLS: degenerate fit');
+  });
+});
+
+describe('fitLogit: covariance and log-likelihood', () => {
+  const nBins = [3, 2];
+  const coef = [
+    [0, 0.5, -0.4],
+    [0, 0.8]
+  ];
+  const cells = simulate(nBins, -3, coef, 0.3, 50_000, 0xc0ffee);
+
+  it('logLik equals the unpenalised sum recomputed from the fit', () => {
+    const fit = fitLogit(cells, nBins, 1);
+    let ll = 0;
+    for (const c of cells) {
+      const z = linearPredictor(fit, c.bins, c.basis);
+      ll += c.events * z - c.exposure * Math.log1p(Math.exp(z));
+    }
+    expect(Math.abs(fit.logLik - ll)).toBeLessThan(1e-9 * Math.abs(ll));
+  });
+
+  it('covariance is symmetric with a positive diagonal', () => {
+    const fit = fitLogit(cells, nBins, 1);
+    const p = 1 + 3 + 2 + 1;
+    expect(fit.covariance.length).toBe(p);
+    for (let i = 0; i < p; i++) {
+      expect(fit.covariance[i].length).toBe(p);
+      expect(fit.covariance[i][i]).toBeGreaterThan(0);
+      for (let j = 0; j < p; j++) expect(fit.covariance[i][j]).toBe(fit.covariance[j][i]);
+    }
+  });
+
+  it('the standard error of a two-bin fall matches the binomial approximation within 2%', () => {
+    const cells2 = [cell([0], 20_000, 200), cell([1], 20_000, 180)];
+    const fit = fitLogit(cells2, [2], 1);
+    const approx = Math.sqrt(1 / (20_000 * 0.01 * 0.99) + 1 / (20_000 * 0.009 * 0.991));
+    expect(Math.abs(fallStandardError(fit, [2], 0, 0) / approx - 1)).toBeLessThan(0.02);
+  });
+
+  it('a dropped column has NaN row and column and a NaN fall error', () => {
+    // bin 2 of the term has no cells and lambda 0: aliased with nothing to fit
+    const fit = fitLogit([cell([0], 5000, 400), cell([1], 3000, 75)], [3], 0);
+    const col = binColumn([3], 0, 2);
+    expect(Number.isNaN(fit.covariance[col][col])).toBe(true);
+    expect(Number.isNaN(fit.covariance[0][col])).toBe(true);
+    expect(Number.isNaN(fallStandardError(fit, [3], 0, 1))).toBe(true);
+  });
+
+  it('binColumn counts the intercept first', () => {
+    expect(binColumn([3, 2], 0, 0)).toBe(1);
+    expect(binColumn([3, 2], 1, 1)).toBe(5);
   });
 });

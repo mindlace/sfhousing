@@ -23,6 +23,7 @@ import { cellsIntersecting, createChunkLoader, type FetchLike } from '$lib/sim/c
 import type { LayerCtx } from '$lib/sim/levers/layers';
 import type { Lru } from '$lib/sim/lru';
 import type { ChunksResponse } from '$lib/sim/protocol';
+import type { SimInput } from '$lib/sim/world/input/types';
 import {
   loadSimInput,
   type FetchBytesLike,
@@ -106,8 +107,11 @@ export interface Dataset {
   memo: Lru<string, GeneratedBuilding | null>;
   /** On `loaded.fzp`, the chunk records and the memo: `MapStreamDeps.massing`. */
   massing: MassingCtx;
-  /** The compile context of a `windowMonths` window. */
-  ctx(windowMonths: number): CompileCtx;
+  /**
+   * The compile context of a `windowMonths` window on `input` (default `loaded.fzp`; K3: the
+   * input with a world setting applied, `applyOutlook`).
+   */
+  ctx(windowMonths: number, input?: SimInput): CompileCtx;
 }
 
 export function createChunkSet(manifest: Manifest, deps: DatasetDeps): ChunkSet {
@@ -201,8 +205,8 @@ export async function loadDataset(
     chunks,
     memo,
     massing,
-    ctx: (windowMonths) => ({
-      input: loaded.fzp,
+    ctx: (windowMonths, input = loaded.fzp) => ({
+      input,
       layers,
       windowMonths,
       now: deps.now

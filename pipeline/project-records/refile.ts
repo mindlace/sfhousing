@@ -225,6 +225,41 @@ export function parseUnreviewedLine(line: string): ReportedCandidate | null {
   return { earlier: c.earlier, later: c.later, inputHash: c.inputHash };
 }
 
+/**
+ * One block per unreviewed candidate in `warnings` whose hash no review now carries (a review
+ * with the same earlier, later and inputHash), in report order, then a count line.
+ */
+export function refilesListing(o: {
+  warnings: readonly string[];
+  reviews: readonly RefileReview[];
+}): string[] {
+  const reviewed = new Set(o.reviews.map((r) => `${r.earlier}\n${r.later}\n${r.inputHash}`));
+  const show = (v: string | number | null) => (v === null ? '-' : String(v));
+  const out: string[] = [];
+  let count = 0;
+  for (const warning of o.warnings) {
+    const c = parseUnreviewedLine(warning);
+    if (c === null || reviewed.has(`${c.earlier.project}\n${c.later.project}\n${c.inputHash}`)) {
+      continue;
+    }
+    count++;
+    out.push(`${c.earlier.project} -> ${c.later.project}`);
+    for (const [name, r] of [
+      ['earlier', c.earlier],
+      ['later', c.later]
+    ] as const) {
+      out.push(
+        `  ${name} ${r.record} | ${show(r.address)} | opened ${show(r.openDay)} | ` +
+          `${show(r.status)} | ${show(r.units)} units`
+      );
+      out.push(`    ${show(r.description)}`);
+    }
+    out.push(`  hash ${c.inputHash}`, '');
+  }
+  out.push(`${count} unreviewed re-file candidate${count === 1 ? '' : 's'}`);
+  return out;
+}
+
 /** The build report's line for a low-confidence review: its label, both ids and addresses. */
 export function lowConfidenceLine(
   r: RefileReview,

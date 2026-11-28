@@ -14,6 +14,7 @@ import { FINANCE_LIMITS, LAST_DAY } from '$lib/sim/levers/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import { dayOf } from '$lib/sim/world/dates';
+import { monthOfDay } from '$lib/sim/world/months';
 import type {
   Calibration,
   Day,
@@ -27,6 +28,9 @@ import { isGiven } from '$lib/game/limits';
 import type { Effect, Policy } from '$lib/timeline/policy4';
 import { canonicalJson } from './policy';
 import {
+  ELECTION_DAYS,
+  EARLIEST,
+  type EarliestStart,
   type Evidence,
   BOND_PRINCIPAL,
   CITY_GRANT_SHARE_PROVENANCE,
@@ -48,6 +52,9 @@ import {
   STATE_DOUBLE_TERM_YEARS
 } from './funding-sources';
 
+/** A preset before its earliest start is placed. */
+type Unplaced = Omit<FundingPreset, 'earliest'>;
+
 export interface FundingPreset {
   id: string;
   label: string;
@@ -61,6 +68,63 @@ export interface FundingPreset {
   provenance: Provenance[];
   available: boolean;
   reason?: string;
+  /** What must happen before its first money. */
+  earliest: EarliestStart;
+}
+
+const STARTS_AT_ONCE: EarliestStart = {
+  after: 'now',
+  lagMonths: 0,
+  provenance: {
+    tier: 4,
+    label: 'starts at once (invented)',
+    sources: [],
+    method: 'No earliest start is known for this preset.'
+  }
+};
+
+/** The same day of the month six calendar months later, held to that month's last day. */
+function sixMonthsOn(d: Day): Day {
+  const at = new Date(d * 86_400_000);
+  const y = at.getUTCFullYear();
+  const m = at.getUTCMonth() + 6;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Math.round(Date.UTC(y, m, Math.min(at.getUTCDate(), last)) / 86_400_000);
+}
+
+/** The first `month`/`day` on or after `d`. */
+function firstOnOrAfter(d: Day, month: number, day: number): Day {
+  const y = utcYear(d);
+  const c = dayOf(y, month, day);
+  return c >= d ? c : dayOf(y + 1, month, day);
+}
+
+/**
+ * The model month a preset's first money can start: its earliest event at least six months out
+ * from `asOf`, plus its lag, held to 1..`windowMonths`. A preset with no listed day far enough
+ * out starts in the window's last month.
+ */
+export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths: number): number {
+  const e = preset.earliest;
+  const six = sixMonthsOn(asOf);
+  let day: Day | null;
+  switch (e.after) {
+    case 'now':
+      day = asOf;
+      break;
+    case 'city-budget':
+    case 'state-budget':
+      day = firstOnOrAfter(six, 7, 1);
+      break;
+    case 'federal-year':
+      day = firstOnOrAfter(six, 10, 1);
+      break;
+    case 'election':
+      day = ELECTION_DAYS.value.find((d) => d >= six) ?? null;
+      break;
+  }
+  if (day === null) return windowMonths;
+  return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day) + e.lagMonths));
 }
 
 const round6 = (x: number): number => Math.round(x * 1e6) / 1e6;
@@ -107,7 +171,7 @@ const unavailable = (
   description: string,
   group: FundingPreset['group'],
   reason: string
-): FundingPreset => ({
+): Unplaced => ({
   id,
   label,
   description,
@@ -153,7 +217,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     build: () => Pick<FundingPreset, 'baselineScale' | 'pools' | 'programmes' | 'provenance'>,
     /** Build the content even though the preset is held back, so certifying it is one flag. */
     keepContent = false
-  ): FundingPreset => {
+  ): Unplaced => {
     const reason = reasonOf();
     if (reason !== null) {
       const held = unavailable(id, label, description, group, reason);
@@ -208,7 +272,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     provenance: Provenance[],
     reasonOf: () => string | null,
     keepContent = false
-  ): FundingPreset =>
+  ): Unplaced =>
     mk(
       id,
       label,
@@ -249,7 +313,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     scale: number,
     /** A later entry: the scale `years` after `from`. */
     then?: { years: number; scale: number }
-  ): FundingPreset => {
+  ): Unplaced => {
     const target = kind === 'state' ? statePool : federalPool;
     return mk(
       id,
@@ -284,7 +348,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     .sort((a, b) => a.day - b.day)[0];
   const goBondDebt = POOL_KIND_DEFAULTS.goBond.debt;
 
-  const list: FundingPreset[] = [
+  const list: Unplaced[] = [
     grantPreset(
       'housing-bond',
       'A housing bond',
@@ -492,7 +556,11 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     )
   ];
   // Proposition C's dates are set in law: they ignore `start`.
-  return list.map((p) => (p.id === 'htf-2026' ? { ...p, dates: 'fixed' } : p));
+  return list.map((p) => ({
+    ...p,
+    ...(p.id === 'htf-2026' ? { dates: 'fixed' as const } : {}),
+    earliest: EARLIEST[p.id] ?? STARTS_AT_ONCE
+  }));
 }
 
 /** The least positive n with neither `u-<presetId>-<n>` a pool id nor a programme id in `f`. */
