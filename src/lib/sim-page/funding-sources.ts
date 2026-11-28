@@ -348,6 +348,20 @@ const USC_31_1102 = {
   label: '31 U.S.C. section 1102, Fiscal year',
   url: 'https://www.law.cornell.edu/uscode/text/31/1102'
 };
+const SOS_SOV_2018 = {
+  label: 'California Secretary of State, General Election - Statement of Vote, November 6, 2018',
+  url: 'https://www.sos.ca.gov/elections/prior-elections/statewide-election-results/general-election-november-6-2018/statement-vote'
+};
+const HCD_MHP_AWARDS_2019 = {
+  label:
+    'California Department of Housing and Community Development, "Announces $262 Million in ' +
+    'Awards for Affordable Multifamily Housing Developments", 20 December 2019',
+  url: 'https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments'
+};
+const HCD_MHP_NOFA_2019 = {
+  label: 'California Department of Housing and Community Development, 2019 Amended MHP NOFA',
+  url: 'https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/2019-AMENDED-MHP-NOFA.pdf'
+};
 const SF_BUDGET_TIMELINE = {
   label: 'City and County of San Francisco, Budget process timeline',
   url: 'https://www.sf.gov/step-by-step--budget-process-timeline'
@@ -423,6 +437,27 @@ export const EARLIEST: Record<string, EarliestStart> = {
     `31 U.S.C. section 1102 (${READ}): "The fiscal year of the Treasury begins on October 1 of ` +
       'each year and ends on September 30 of the following year." The appropriation is the ' +
       "fiscal year's, so the lag is 0 (tier 0, law)."
+  ),
+  'state-bond-next': earliest(
+    'election',
+    13,
+    'Thirteen months from election day to the first Multifamily Housing Program awards, the ' +
+      "2018 state housing bond's, in the Secretary of State's Statement of Vote and the " +
+      "Department of Housing and Community Development's award announcement",
+    [SOS_SOV_2018, HCD_MHP_AWARDS_2019, HCD_MHP_NOFA_2019],
+    `Secretary of State, Statement of Vote (${READ}): "General Election - Statement of Vote, ` +
+      'November 6, 2018"; its State Ballot Measures table gives Proposition 1, "Bonds to Fund ' +
+      'Veteran & Affordable Housing", State Totals Yes 6,751,018 (56.2%), No 5,258,157 ' +
+      `(43.8%). HCD announcement (${READ}), dated "December 20, 2019", "Second Awards from ` +
+      'Voter-Approved, Proposition 1": HCD "awarded more than $262 million from the Multifamily ' +
+      'Housing Program"; "The Multifamily Housing Program awards are funded from Proposition 1 ' +
+      '- the Veterans and Affordable Housing Bond Act of 2018 - which California voters ' +
+      'approved on November 6, 2018". The 2019 Amended MHP NOFA (HCD, August 1, 2019) calls ' +
+      'that round "the first funding round (Round 1) under the Guidelines", funded by ' +
+      'Proposition 1, with "Award Announcements December 2019". The first awards from the ' +
+      'bond, on July 17, 2019, were from the separate Supportive Housing Multifamily Housing ' +
+      'Program, which the NOFA lists apart from MHP. From 2018-11-06 to 2019-12-20 is 13 whole ' +
+      'calendar months (tier 1 records, one past bond read as the lag of a future one).'
   ),
   'state-double': earliest(
     'state-budget',
