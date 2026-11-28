@@ -162,16 +162,6 @@ function runHeldBack(f: FinanceLevers, es: Entry[]) {
 }
 
 describe('a pool switched off', () => {
-  it('state-off leaves the bundle without the state item', () => {
-    const f = withPreset('state-off');
-    expect(f.baselineScale[0].scale).toBe(0);
-    const out = runHeldBack(f, entries(f, { dropPool: f.baselineScale[0].pool }));
-    // sec-design-state-awards: no home requires the state grant, so nothing is held back and the
-    // City tier pays its part; the bundle is fully covered.
-    expect(out.coverage).toBeCloseTo(1, 6);
-    expect(out.certain).toBe(true);
-  });
-
   it('federal-credits-off leaves the bundle without the federal item', () => {
     const f = withPreset('federal-credits-off');
     expect(f.baselineScale[0].scale).toBe(0);

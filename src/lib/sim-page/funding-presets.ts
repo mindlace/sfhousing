@@ -10,7 +10,7 @@ import {
   resolveTerms,
   uncoveredPerHome
 } from '$lib/sim/finance';
-import { FINANCE_LIMITS, LAST_DAY } from '$lib/sim/levers/finance';
+import { FINANCE_LIMITS, FIRST_DAY, LAST_DAY } from '$lib/sim/levers/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import { dayOf } from '$lib/sim/world/dates';
@@ -69,9 +69,25 @@ export interface FundingPreset {
   provenance: Provenance[];
   available: boolean;
   reason?: string;
+  /**
+   * Retired: offered by no menu (`offeredPresets`), yet it still resolves by id, so a policy or a
+   * game that holds it shows what it is and runs as it reads.
+   */
+  retired?: true;
   /** What must happen before its first money. */
   earliest: EarliestStart;
 }
+
+/** The presets a menu offers: available and not retired. */
+export function offeredPresets(list: readonly FundingPreset[]): FundingPreset[] {
+  return list.filter((p) => p.available && p.retired !== true);
+}
+
+/** The dataset stream the second state housing bond copies (sec-design-state-bond). */
+export const STATE_BOND_STREAM = 'state-prop-1-2026';
+const STATE_BOND_PREMISE =
+  'A second measure of the same size, passed by the voters as Proposition 1 was in 2026, is ' +
+  "the policy's premise; its runs start from the policy's first month, one a year.";
 
 const STARTS_AT_ONCE: EarliestStart = {
   after: 'now',
@@ -154,6 +170,41 @@ const unavailable = (
 });
 
 const NO_MODEL = 'This data has no funding model.';
+const NO_STATE_BOND = 'This dataset has no state bond to copy';
+
+/**
+ * The paying runs of `pool`, in day order: each arrival of its inflows above 0 over its whole
+ * life, as dollars.
+ */
+function payingRuns(pool: Pool): number[] {
+  return pool.inflows
+    .flatMap((f) => {
+      const dollars = f.kind === 'once' ? f.dollars : f.dollarsPerYear;
+      return dollars > 0
+        ? inflowArrivals(f, FIRST_DAY, LAST_DAY).map((day) => ({ day, dollars }))
+        : [];
+    })
+    .sort((a, b) => a.day - b.day)
+    .map((r) => r.dollars);
+}
+
+/** `runs` one a year from `from`, consecutive equal runs as one yearly inflow. */
+function yearlyRuns(runs: readonly number[], from: Day): Inflow[] {
+  const out: Inflow[] = [];
+  let k = 0;
+  while (k < runs.length) {
+    let j = k;
+    while (j + 1 < runs.length && runs[j + 1] === runs[k]) j++;
+    out.push({
+      kind: 'yearly',
+      from: yearsAfter(from, k),
+      to: yearsAfter(from, j),
+      dollarsPerYear: runs[k]
+    });
+    k = j + 1;
+  }
+  return out;
+}
 
 /**
  * The presets, in display order, against the page's calibration. With `start` given, every
@@ -318,6 +369,26 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     .sort((a, b) => a.day - b.day)[0];
   const goBondDebt = POOL_KIND_DEFAULTS.goBond.debt;
 
+  /**
+   * What the second state housing bond copies (sec-design-state-bond): the dataset's
+   * STATE_BOND_STREAM pool, its affordable grant, its paying runs and its provenance with the
+   * policy's premise; undefined when the dataset has none of them.
+   */
+  const stateBond = (() => {
+    const at = bf?.pools.findIndex((p) => p.id === STATE_BOND_STREAM && p.kind === 'state') ?? -1;
+    if (at < 0) return undefined;
+    const stream = bf!.pools[at];
+    const grant = bf!.programmes.find(
+      (g) => g.pool === stream.id && g.reach === 'affordable' && g.instrument.kind === 'grant'
+    );
+    const runs = payingRuns(stream);
+    if (grant === undefined || runs.length === 0) return undefined;
+    const own = bf!.provenance[at];
+    const provenance: Provenance | undefined =
+      own === undefined ? undefined : { ...own, method: `${own.method} ${STATE_BOND_PREMISE}` };
+    return { stream, grant, runs, provenance };
+  })();
+
   const list: Unplaced[] = [
     grantPreset(
       'housing-bond',
@@ -447,25 +518,58 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       'state',
       'In current law (Proposition 1, 2026)'
     ),
-    scalePreset(
-      'state-off',
-      'No state money from a date',
-      'No state money from a date you choose.',
+    mk(
+      'state-bond-next',
+      'Second state housing bond',
+      'A second state bond the size of Proposition 1 (2026).',
       'state',
-      'state',
-      fiscal,
-      0
+      () => needsModel() ?? (stateBond === undefined ? NO_STATE_BOND : null),
+      () => {
+        const { stream, grant, runs, provenance } = stateBond!;
+        const p = pool(
+          'state-bond-next',
+          'state',
+          'Second state housing bond',
+          yearlyRuns(runs, fiscal),
+          {
+            leverage: stream.leverage
+          }
+        );
+        return {
+          baselineScale: [],
+          pools: [p],
+          programmes: [
+            programme(
+              'state-bond-next',
+              'Second state housing bond: grant toward an affordable home',
+              p.id,
+              {
+                reach: 'affordable',
+                instrument: { ...grant.instrument },
+                from: fiscal,
+                to: null,
+                minHomes: grant.minHomes,
+                tiers: grant.tiers === null ? null : { ...grant.tiers }
+              }
+            )
+          ],
+          provenance: provenance === undefined ? [] : [provenance]
+        };
+      }
     ),
-    scalePreset(
-      'state-double',
-      'State money doubled from a date',
-      "Twice today's state money for ten years.",
-      'state',
-      'state',
-      fiscal,
-      2,
-      { years: STATE_DOUBLE_TERM_YEARS.value, scale: 1 }
-    ),
+    {
+      ...scalePreset(
+        'state-double',
+        'State money doubled from a date',
+        "Twice today's state money for ten years.",
+        'state',
+        'state',
+        fiscal,
+        2,
+        { years: STATE_DOUBLE_TERM_YEARS.value, scale: 1 }
+      ),
+      retired: true
+    },
     mk(
       'federal-support',
       'Federal support from a year',

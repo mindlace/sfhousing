@@ -612,11 +612,11 @@ describe('Inspector under limits', () => {
 
 describe('Inspector with given measures', () => {
   const givenLimits = limitsWith({ offered: new Set(['housing-bond']), money: true });
-  // The free measure `state-off` as `addPolicy` makes it, then a neighbour below it on the money row.
+  // The free measure `federal-credits-off` as `addPolicy` makes it, then a neighbour below it on the money row.
   const EMPTY: SimPolicy4 = { schema: 4, kinds: { zoning: [], permitting: [], money: [] } };
   const made = addPolicy(
     EMPTY,
-    { kind: 'money', what: 'preset', preset: 'state-off' },
+    { kind: 'money', what: 'preset', preset: 'federal-credits-off' },
     { w, month: 13, cal }
   );
   const GIVEN_DOC: SimPolicy4 = {
@@ -630,7 +630,7 @@ describe('Inspector with given measures', () => {
     [...document.querySelectorAll('[data-add-menu] button')].map((b) => b.textContent?.trim());
 
   it('a given measure under closed limits', async () => {
-    expect(GIVEN_DOC.kinds.money[0].preset).toBe('state-off');
+    expect(GIVEN_DOC.kinds.money[0].preset).toBe('federal-credits-off');
     const { store } = setup({ doc: GIVEN_DOC, initial: givenRef, limits: givenLimits });
     await expect.element(page.getByRole('switch', { name: 'On' })).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Move up' })).toBeVisible();
@@ -661,13 +661,13 @@ describe('Inspector with given measures', () => {
     const at = ids().indexOf(givenRef.id);
     await page.getByRole('button', { name: 'Move down' }).click();
     expect(ids().indexOf(givenRef.id)).toBe(at + 1);
-    expect(measure(store)!.preset).toBe('state-off');
+    expect(measure(store)!.preset).toBe('federal-credits-off');
 
     await page.getByRole('switch', { name: 'On' }).click();
     expect(measure(store)!.on).toBe(false);
     await page.getByRole('switch', { name: 'On' }).click();
     expect(measure(store)!.on).toBe(true);
-    expect(measure(store)!.preset).toBe('state-off');
+    expect(measure(store)!.preset).toBe('federal-credits-off');
 
     const before = measure(store)!.spans[0].from;
     const y = new Date(first(40) * 86_400_000).getUTCFullYear();
@@ -676,7 +676,7 @@ describe('Inspector with given measures', () => {
       String(y)
     );
     expect(measure(store)!.spans[0].from).not.toBe(before);
-    expect(measure(store)!.preset).toBe('state-off');
+    expect(measure(store)!.preset).toBe('federal-credits-off');
   });
 
   it("'+' on Public money lists the free measures only before the end", async () => {
@@ -707,7 +707,7 @@ describe('Inspector with given measures', () => {
       return what ? what.querySelectorAll('input, select, button').length : -1;
     };
 
-    for (const preset of ['state-off', 'federal-credits-off']) {
+    for (const preset of ['federal-credits-off']) {
       it(`${preset}: summary only in a game before the end; switch and When still edit`, async () => {
         const made = freeMade(preset);
         const { store } = setup({ doc: made.doc, initial: made.ref, limits: round1 });

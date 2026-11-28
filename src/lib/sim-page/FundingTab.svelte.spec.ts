@@ -35,7 +35,6 @@ import {
   YOUR_VALUE_LINE,
   addProgrammeName,
   clearTermName,
-  coverageSummaryText,
   limitAlert,
   removeChangeName,
   scaleLimitDesc,
@@ -43,7 +42,7 @@ import {
 } from './funding-copy';
 import type { FundingDrafts } from './funding-drafts.svelte';
 import { addPresetEdit, isRefused, newProgramme } from './funding-edit';
-import { fundingPresets, nextFiscal, type FundingPreset } from './funding-presets';
+import { fundingPresets, nextFiscal, offeredPresets, type FundingPreset } from './funding-presets';
 import { NO_LOAN_RATE } from './funding-sources';
 import {
   baselineGroups,
@@ -164,44 +163,6 @@ describe('FundingTab', () => {
     (add.element() as HTMLElement).click();
     await tick();
     expect(page.getByRole('button', { name: 'Apply change' }).elements()).toHaveLength(0);
-  });
-
-  it('state switch-off: coverage text and announcement', async () => {
-    const { store, calibration } = setup();
-    await row(/^State ·/).click();
-    await page.getByRole('button', { name: 'Change from a date', exact: true }).click();
-    // The entry opens on its "From" month, July of the next year, at 0%.
-    await expect.element(page.getByRole('combobox', { name: /^Month/ })).toHaveFocus();
-    await expect.element(page.getByRole('combobox', { name: /^Month/ })).toHaveValue('7');
-    await expect.element(page.getByRole('spinbutton', { name: /^Year/ })).toHaveValue(YEAR);
-    await expect
-      .element(page.getByRole('spinbutton', { name: /^Amount, % of today's/ }))
-      .toHaveValue(0);
-    await page.getByRole('button', { name: 'Apply change' }).click();
-
-    expect(store.undoLabel).toBe(`Today's funding: state switched off from July ${YEAR}`);
-    const steps = coverageSteps(
-      store.policy.funding,
-      calibration.baselineFunding!,
-      FUND_ASOF,
-      windowEnd(FUND_ASOF)
-    );
-    const summary = coverageSummaryText(steps);
-    expect(summary).toBe(`Affordable homes: fully funded today; from July ${YEAR}, 86%.`);
-    const said = announced();
-    expect(said).toHaveLength(1);
-    expect(said[0]!.startsWith(`Today's funding: state switched off from July ${YEAR}.`)).toBe(
-      true
-    );
-    expect(said[0]).toContain(summary);
-
-    const disclosure = page.getByRole('button', { name: 'Coverage over time' });
-    await disclosure.click();
-    await expect.element(disclosure).toHaveAttribute('aria-expanded', 'true');
-    await expect
-      .element(page.getByText(new RegExp(`^From July ${YEAR}: 86%, not fully funded`)))
-      .toBeVisible();
-    await expect.element(row(/^State ·/)).toHaveTextContent(`Changes from July ${YEAR}`);
   });
 
   it('the coverage disclosure carries the R22 and R24 caveats', async () => {
@@ -450,7 +411,9 @@ const ownPoolOf = (id: string, kind: 'generalRevenue' | 'goBond' = 'generalReven
 describe('FundingTab: adding money (4.6, 4.7)', () => {
   it('presets grouped under their group heading with their description', async () => {
     const { calibration } = setup();
-    const presets = fundingPresets(calibration).filter((p) => p.available);
+    // Offered presets only: a retired one (state-double) is in no menu.
+    const presets = offeredPresets(fundingPresets(calibration));
+    expect(presets.map((p) => p.id)).not.toContain('state-double');
     const add = addMoney();
     await expect.element(add).toHaveAttribute('aria-expanded', 'false');
     await add.click();
@@ -691,7 +654,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
     const { store, calibration } = setup();
     const presets = fundingPresets(calibration);
     const sourced = presets.find((p) => p.available && p.provenance.length > 0)!;
-    const scaleOnly = presetById('state-off');
+    const scaleOnly = presetById('federal-credits-off');
     applyPreset(store, sourced);
     applyPreset(store, scaleOnly);
     await page.getByText('Sources and tiers').click();
@@ -705,12 +668,12 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
 
   it('a dated-change preset selects its group and focuses the new change', async () => {
     const { store } = setup();
-    const preset = presetById('state-off');
+    const preset = presetById('federal-credits-off');
     expect(preset.pools).toHaveLength(0);
     await addMoney().click();
     await page.getByRole('button', { name: preset.label, exact: true }).click();
     expect(store.undoLabel).toBe(`Added: ${preset.label}`);
-    await expect.element(row(/^State ·/)).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(row(/^Federal tax credits ·/)).toHaveAttribute('aria-pressed', 'true');
     const from = preset.baselineScale[0].from;
     await expect
       .poll(() => (document.activeElement as HTMLElement | null)?.dataset.scaleFrom)
@@ -726,7 +689,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
       baselineScale.push({ pool: 'city-tax', from: dayOf(YEAR + i, 7, 1), scale: 0.5 });
     const { store } = setup(policyWith({ baselineScale }));
     const before = store.policy;
-    const preset = presetById('state-off');
+    const preset = presetById('federal-credits-off');
     await addMoney().click();
     await page.getByRole('button', { name: preset.label, exact: true }).click();
     expect(store.policy).toBe(before);

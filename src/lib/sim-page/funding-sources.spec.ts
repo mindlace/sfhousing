@@ -134,13 +134,13 @@ describe('shipped start months from 2026-11-27', () => {
     expect(startOf('public-bank')).toBe(monthOfDay(ASOF, dayOf(2027, 9, 1)));
   });
   it('a preset with no entry starts at once', () => {
-    expect(startOf('state-off')).toBe(1);
+    expect(startOf('federal-credits-off')).toBe(1);
   });
 });
 
 describe('earliestDay', () => {
   it('is null for a preset that starts at once', () => {
-    expect(earliestDay(preset('state-off').earliest, ASOF)).toBeNull();
+    expect(earliestDay(preset('federal-credits-off').earliest, ASOF)).toBeNull();
   });
   it('reads 1 July 2027 for a City budget preset from 2026-11-27', () => {
     expect(isoOf(earliestDay(EARLIEST['general-revenue'], ASOF)!)).toBe('2027-07-01');

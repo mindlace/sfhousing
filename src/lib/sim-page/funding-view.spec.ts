@@ -900,7 +900,7 @@ describe('customValues (4.10)', () => {
 
 describe('addedPresets (4.10, final M3)', () => {
   const presets = fundingPresets(fundingCalibration());
-  const scaleOnly = presets.find((p) => p.id === 'state-off')!;
+  const scaleOnly = presets.find((p) => p.id === 'federal-credits-off')!;
   const withPool = presets.find((p) => p.available && p.pools.length > 0)!;
 
   it('finds a preset by its pool or programme id', () => {
@@ -937,9 +937,6 @@ describe('addedPresets (4.10, final M3)', () => {
     };
     const ids = addedPresets(moved, presets).map((p) => p.id);
     expect(ids).toContain('state-double');
-    expect(ids).not.toContain('state-off');
-    const off: FinanceLevers = { ...base, baselineScale: [{ pool, from: D1, scale: 0 }] };
-    expect(addedPresets(off, presets).map((p) => p.id)).toEqual(['state-off']);
   });
 });
 
@@ -982,7 +979,6 @@ describe('summaryRows: a given measure', () => {
       'Public bank (housing share): $8.67 million in October 2026, $11.3 million in October 2027, $10 million in October 2028, $26.7 million in October 2029, $13.3 million in October 2030',
       `  Loan to affordable homes of ${min} homes or more: 10% (custom, not sourced) of the building cost at 6.13%`
     ]);
-    expect(rowsOf('state-off')).toEqual(['State money: switched off from October 2026']);
     expect(rowsOf('state-double')).toEqual([
       "State money: 200% of today's from October 2026",
       'State money: as today from October 2036'
@@ -1004,7 +1000,6 @@ describe('summaryRows: a given measure', () => {
       'general-revenue',
       'revolving-fund',
       'public-bank',
-      'state-off',
       'state-double',
       'federal-support',
       'federal-credits-off'

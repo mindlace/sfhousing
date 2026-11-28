@@ -186,6 +186,16 @@ describe('addChoices', () => {
     expect(money.some((c) => c.kind === 'money' && c.what === 'preset')).toBe(true);
   });
 
+  it('offers no retired preset: state-double is in no add menu, though it resolves by id', () => {
+    const presets = addChoices('money', cal, DEFAULT_POLICY4).flatMap((c) =>
+      c.choice.kind === 'money' && c.choice.what === 'preset' ? [c.choice.preset] : []
+    );
+    expect(presets.length).toBeGreaterThan(0);
+    expect(presets).not.toContain('state-double');
+    expect(presets).not.toContain('state-off');
+    expect(fundingPresets(cal).find((p) => p.id === 'state-double')!.available).toBe(true);
+  });
+
   it('zoning offers transit, paint and the protections not already in the document', () => {
     const all = addChoices('zoning', cal, DEFAULT_POLICY4).map((c) => c.choice);
     expect(all).toEqual([
