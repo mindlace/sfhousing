@@ -9,6 +9,7 @@ import {
   PART_IDS,
   costPartsProblems,
   costPartsReport,
+  prototypeEProblems,
   fitCostParts
 } from '../../lib/fzp-cal/cost-parts';
 import { CalibrationError } from '../../lib/fzp-cal/types';
@@ -129,15 +130,15 @@ describe('costPartsProblems', () => {
     rows(extra).F = [0.25, 0.25, 0.25, 0.25];
     const short = good();
     short.shares.B = [0.6, 0.4];
-    const neutral = fitCostParts(undefined);
+    const two = good();
+    two.parts = two.parts.slice(0, 2);
     const cases: [unknown, RegExp][] = [
-      [undefined, /parts/],
       [order, /materials.*labour|order/],
       [badId, /Materials/],
       [noE, /shares\.E/],
       [extra, /shares\.F/],
       [short, /shares\.B/],
-      [neutral, /materials|four parts/]
+      [two, /four parts/]
     ];
     for (const [p, re] of cases) {
       const got = costPartsProblems(outOf(p));
@@ -152,6 +153,19 @@ describe('costPartsProblems', () => {
   });
 });
 
+describe('costPartsProblems on the neutral reading', () => {
+  it('accepts the neutral reading and an absent one', () => {
+    expect(costPartsProblems(outOf(fitCostParts(undefined)))).toEqual([]);
+    expect(costPartsProblems(outOf(NEUTRAL_COST_PARTS))).toEqual([]);
+    expect(costPartsProblems(outOf(undefined))).toEqual([]);
+  });
+  it('still checks the share rows of the neutral reading', () => {
+    const n = structuredClone(NEUTRAL_COST_PARTS);
+    delete (n.shares as Record<string, number[]>).B;
+    expect(costPartsProblems(outOf(n)).join(' ')).toMatch(/shares\.B/);
+  });
+});
+
 describe('costPartsProblems on prototype E', () => {
   it("names an E anchor that is not prototype E's cost and value", () => {
     const anchors = anchorsOf();
@@ -161,18 +175,15 @@ describe('costPartsProblems on prototype E', () => {
   it('names an E provenance that does not say the printed total differs', () => {
     const [A, B, C, D, E] = PROTOTYPES;
     const bare = { ...E, provenance: { ...E.provenance, method: 'Read from p. 11.' } };
-    const got = costPartsProblems(outOf(good()), [A, B, C, D, bare]);
-    expect(got.join(' ')).toContain('929,700');
-    expect(costPartsProblems(outOf(good()), PROTOTYPES)).toEqual([]);
+    expect(prototypeEProblems([A, B, C, D, bare]).join(' ')).toContain('929,700');
+    expect(prototypeEProblems(PROTOTYPES)).toEqual([]);
   });
 });
 
 describe('costPartsReport', () => {
   it("prints prototype E's correction from the anchor and the printed total", () => {
     const md = costPartsReport(outOf(good())).join('\n');
-    expect(md).toContain(
-      'E: cost per home 959,700, the sum of its three rows; printed total 929,700'
-    );
+    expect(md).toContain('E: anchor cost per home 959,700; printed total 929,700, 30,000 lower');
   });
   it("prints the shares per prototype, A's to four places, and what has no source", () => {
     const md = costPartsReport(outOf(good())).join('\n');
@@ -187,6 +198,7 @@ describe('costPartsReport', () => {
   });
   it('prints the neutral one part without throwing', () => {
     expect(costPartsReport(outOf(fitCostParts(undefined))).join('\n')).toContain('| A | 1.0000 |');
+    expect(costPartsReport(outOf(NEUTRAL_COST_PARTS)).join('\n')).toContain('- soft-costs:');
     expect(costPartsReport(outOf(undefined)).join('\n')).toContain('| A | 1.0000 |');
   });
 });

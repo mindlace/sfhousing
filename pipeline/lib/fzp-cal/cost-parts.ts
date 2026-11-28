@@ -165,8 +165,8 @@ export function costPartsReport(out: CalOutput): string[] {
   if (e) {
     lines.push(
       '',
-      `E: cost per home ${dollars(e.costPerHome)}, the sum of its three rows; printed total ` +
-        `${dollars(PRINTED_E_TOTAL)}.`
+      `E: anchor cost per home ${dollars(e.costPerHome)}; printed total ` +
+        `${dollars(PRINTED_E_TOTAL)}, ${dollars(e.costPerHome - PRINTED_E_TOTAL)} lower.`
     );
   }
   lines.push('', 'What has no source:');
@@ -175,15 +175,22 @@ export function costPartsReport(out: CalOutput): string[] {
   return lines;
 }
 
+/** Prototype E's provenance must say the report's printed total differs from its rows. */
+export function prototypeEProblems(prototypes: readonly Prototype[]): string[] {
+  const e = prototypes.find((p) => p.id === 'E');
+  if (e && !e.provenance.method.includes(dollars(PRINTED_E_TOTAL))) {
+    return [
+      `prototype E provenance does not say the printed total ${dollars(PRINTED_E_TOTAL)} differs`
+    ];
+  }
+  return [];
+}
+
 /** One sentence per broken rule of the cost parts, each starting with its path. */
-export function costPartsProblems(
-  out: CalOutput,
-  prototypes: readonly Prototype[] = SHIPPED_PROTOTYPES
-): string[] {
+export function costPartsProblems(out: CalOutput): string[] {
   const problems: string[] = [];
-  const raw = out.calibration.choice?.parts as CostParts | undefined;
-  if (!raw) return ['choice.parts is missing'];
-  const { parts, shares } = raw;
+  const { parts, shares } = partsOf(out);
+  const split = parts.length > 1;
   for (const p of parts) {
     if (!/^[a-z-]{1,24}$/.test(p.id)) {
       problems.push(`choice.parts id ${p.id} is not lower-case letters and hyphens, 1 to 24 long`);
@@ -191,7 +198,7 @@ export function costPartsProblems(
   }
   if (parts.length > 8) problems.push(`choice.parts has ${parts.length} parts, more than eight`);
   const ids = parts.slice(0, 4).map((p) => p.id);
-  if (ids.length !== 4 || ids.some((id, i) => id !== PART_IDS[i])) {
+  if (split && (ids.length !== 4 || ids.some((id, i) => id !== PART_IDS[i]))) {
     problems.push(
       `choice.parts begins ${ids.join(', ') || 'with no part'}, not the four parts ` +
         `${PART_IDS.join(', ')} in that order`
@@ -216,7 +223,7 @@ export function costPartsProblems(
     if (!(Math.abs(sum - 1) <= 1e-9)) {
       problems.push(`choice.parts.shares.${id} sums to ${Number(sum.toPrecision(6))}, not 1`);
     }
-    if (row.length >= 4 && !(Math.abs(row[0] / row[1] - 1.5) <= 1e-9)) {
+    if (split && row.length >= 4 && !(Math.abs(row[0] / row[1] - 1.5) <= 1e-9)) {
       problems.push(
         `choice.parts.shares.${id} materials to labour is ${row[0] / row[1]} to 1, not 1.5 to 1`
       );
@@ -225,8 +232,8 @@ export function costPartsProblems(
   for (const id of Object.keys(rows)) {
     if (!anchors.includes(id)) problems.push(`choice.parts.shares.${id} is not an anchor`);
   }
-  const protoE = prototypes.find((p) => p.id === 'E');
   const anchorE = firstAnchors(out)?.E;
+  const protoE = SHIPPED_PROTOTYPES.find((p) => p.id === 'E');
   if (protoE && anchorE) {
     const value = protoE.costPerHome - protoE.shortfallPerHome;
     if (anchorE.costPerHome !== protoE.costPerHome || anchorE.valuePerHome !== value) {
@@ -236,11 +243,8 @@ export function costPartsProblems(
       );
     }
   }
-  if (protoE && !protoE.provenance.method.includes(dollars(PRINTED_E_TOTAL))) {
-    problems.push(
-      `prototype E provenance does not say the printed total ${dollars(PRINTED_E_TOTAL)} differs`
-    );
-  }
+  problems.push(...prototypeEProblems(SHIPPED_PROTOTYPES));
+  if (!split) return problems;
   const part = (id: string) => parts.find((p) => p.id === id);
   for (const id of ['materials', 'labour']) {
     const p = part(id);
