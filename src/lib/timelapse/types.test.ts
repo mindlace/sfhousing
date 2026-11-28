@@ -11,7 +11,7 @@ import {
   typicalMonths
 } from './model';
 import type { CarModel } from '../sim/cars/types';
-import type { ChoiceModel, HeightTimeModel } from '../sim/choice/types';
+import type { BonusModel, ChoiceModel, HeightTimeModel, OutlookSet } from '../sim/choice/types';
 import type { Day } from './time';
 import {
   EXIT_ORDER,
@@ -20,6 +20,8 @@ import {
   pathwayStages,
   type Calibration,
   type ExitReason,
+  type FundingCheck,
+  type KeptFall,
   type MarketModel,
   type Pool,
   type Programme,
@@ -86,15 +88,13 @@ interface RowCalibration {
     pools: Pool[];
     programmes: Programme[];
     provenance: RowProvenance[];
-    check: {
-      impliedHomesPerYear: number;
-      observedHomesPerYear: number;
-      provenance: RowProvenance;
-    };
+    check: FundingCheck;
   };
   cars?: CarModel;
   choice?: ChoiceModel;
   heightTime?: HeightTimeModel;
+  outlooks?: OutlookSet;
+  bonus?: BonusModel;
 }
 
 // T4a
@@ -107,11 +107,14 @@ type RowFeatureId =
   | 'improvementShare'
   | 'rentControlLikely'
   | 'landUseClass'
-  | 'choiceMargin';
+  | 'choiceMargin'
+  | 'valueOverCost';
 interface RowInitiationModel {
   kind: 'logit-monthly';
   intercept: number;
   terms: { feature: RowFeatureId; bins: number[]; coef: number[] }[];
+  valueLagMonths: 0 | 12 | 24;
+  keptFalls: KeptFall[];
   provenance: RowProvenance;
 }
 

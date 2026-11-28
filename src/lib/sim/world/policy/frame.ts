@@ -26,10 +26,17 @@ export interface PolicyFrame {
   /** The shift in the log-odds of starting. */
   market: number;
   /**
-   * The cost step in force on the month's first day (`choiceStepAt` of the view's choice): start
-   * odds read `view.pre.byStep[choiceStep].logit`. Absent: the step in force at the dataset date.
+   * The cost step in force on the month's first day (`choiceStepAt` of the view's choice): sizes
+   * and prices read it, and start odds too unless `oddsStep` is set. Absent: the step in force at
+   * the dataset date.
    */
   choiceStep?: number;
+  /**
+   * The cost step start odds read (`view.pre.columns(oddsStep).logit`): the one in force
+   * `initiation.valueLagMonths` before the month's first day. Set only where it differs from
+   * `choiceStep`; read through `oddsStepOf` (`rates.ts`).
+   */
+  oddsStep?: number;
   finance: FinanceFrame | null;
   /**
    * A log-odds shift per lot added to `z + market` for market starts (the parking a start no longer

@@ -13,7 +13,7 @@ import {
   choiceFeatures,
   type ChoiceCtx
 } from '../../../src/lib/sim/choice/choose';
-import type { ChoiceModel } from '../../../src/lib/sim/choice/types';
+import { NEUTRAL_COST_PARTS, type ChoiceModel } from '../../../src/lib/sim/choice/types';
 import type { CarModel } from '../../../src/lib/sim/cars';
 import { featureValue } from '../../../src/lib/data/scenario-codec';
 import { CalibrationFormatError, parseCalibration } from '../../../src/lib/timelapse/model';
@@ -46,21 +46,13 @@ import {
 import { baselineFunding } from './funding';
 import {
   FZP_BAND,
-  INITIAL_EDGES,
   TERM_ORDER,
   backcastGate,
-  fitInitiation,
+  fitStartResponse,
   type FzpApplication
 } from './initiation';
 import { marketModel } from './market';
-import {
-  aggregatePanel,
-  firstFiledDays,
-  initiationEvents,
-  projectTypes,
-  withChoiceFeatures,
-  type PanelSource
-} from './panel';
+import { firstFiledDays, initiationEvents, projectTypes, type PanelSource } from './panel';
 import {
   localProgramDiagnostic,
   pathwayForNew,
@@ -295,6 +287,7 @@ export function choiceModelOf(
       };
   return {
     prices: [{ from: asOf, value: step.prices }],
+    parts: NEUTRAL_COST_PARTS,
     choiceSpread: fitted ? spread.choiceSpread : FALLBACK_CHOICE_SPREAD,
     affordableRule: aff.rule,
     provenance: {
@@ -353,16 +346,25 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     affordableLeftOut: market.affordable
   });
   const heightTime = step.heightTime;
-  const panelCtx = choiceCtxOf(input.panelOptions, choice, heightTime);
-  const filled = withChoiceFeatures(input.panel, panelCtx);
 
-  // §4.6 initiation.
+  // §4.6 initiation: the panel's choice features through the shipped start model, in one call.
+  // The FZP application reads options.bin's rows, so its context is rebuilt over `input.options`
+  // with the same models.
   const ev = initiationEvents(p.norm, firstFiled, lotArea, projectTypes(permits));
-  const panel = await aggregatePanel(filled, ev, INITIAL_EDGES);
-  const fzpCtx = choiceCtxOf(input.options, choice, heightTime);
-  const init = fitInitiation(panel, cal, fzpApplication(parcels, input.inFlight, fzpCtx), {
-    permitOnlyPre2015: n.method.permitOnlyPre2015
+  const start = await fitStartResponse({
+    panel: input.panel,
+    panelOptions: input.panelOptions,
+    choice,
+    heightTime,
+    events: ev,
+    fzp: (c) => fzpApplication(parcels, input.inFlight, choiceCtxOf(input.options, c.m, c.ht)),
+    pricesOfYear: (y) => eraPrices(step.prices, eraRatios(y, shipYear, input.costIndex)),
+    shipYear,
+    cal,
+    context: { permitOnlyPre2015: n.method.permitOnlyPre2015 }
   });
+  const { panel, filled, ctx: panelCtx } = start;
+  const init = { model: start.model, report: start.report };
   const marginVsSlope = await measureOverlap(filled, panelCtx);
   // Today's market (market-baseline spec §4.6), from the initiation report and the panel starts.
   const r = init.report;
@@ -375,7 +377,8 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     starts: panel.starts,
     aboveTopCostRatio: step.prices.aboveTopCostRatio,
     enrichment: input.market,
-    initiationSources: init.model.provenance.sources
+    initiationSources: init.model.provenance.sources,
+    startResponse: start
   });
 
   // §4.7, §4.7a, §4.8, §4.9.

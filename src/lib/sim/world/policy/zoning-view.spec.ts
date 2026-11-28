@@ -44,7 +44,7 @@ function expectSameColumns(a: ScenarioParcels, b: ScenarioParcels) {
 
 /** A precompute's data, its closures applied to fixed arguments. */
 function preData(pre: Precompute) {
-  const { parcelIndexOf, skipAbove, stepRates, choice, ...data } = pre;
+  const { parcelIndexOf, skipAbove, stepRates, choice, columns: _columns, ...data } = pre;
   return {
     ...data,
     index: parcelIndexOf('2999A001'),

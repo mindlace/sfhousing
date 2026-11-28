@@ -2,14 +2,15 @@
 // and models and tables built from them.
 import { optionTableOf, type OptionTable } from '../../../data/option-table';
 import { PROTOTYPES } from '../../finance/prototypes';
-import type {
-  BuildingForm,
-  BuildingType,
-  ChoiceModel,
-  HeightTimeModel,
-  HeightTimeStep,
-  Option,
-  PriceStep
+import {
+  NEUTRAL_COST_PARTS,
+  type BuildingForm,
+  type BuildingType,
+  type ChoiceModel,
+  type HeightTimeModel,
+  type HeightTimeStep,
+  type Option,
+  type PriceStep
 } from '../types';
 
 export const opt = (
@@ -46,6 +47,7 @@ const prov = { tier: 4 as const, label: 'test fixture, invented', sources: [], m
 export function choiceModel(choiceSpread: number, prices = [{ from: 0, value: shippedPrices() }]) {
   const m: ChoiceModel = {
     prices,
+    parts: NEUTRAL_COST_PARTS,
     choiceSpread,
     affordableRule: 'most-homes',
     provenance: {

@@ -9,6 +9,7 @@
  * tally once through `recordQuality` into the caller's counts.
  */
 import type { ParcelId } from '../../src/lib/data/parcel';
+import type { RefileReview } from '../enrichment/refiles-schema';
 import { DISTRICT_DEFAULT_MIN_UNITS } from '../../src/lib/generator/constants';
 import { recordQuality } from '../lib/quality';
 import { PR, PR_RULES, type PrRuleId } from '../lib/quality-rules/pr';
@@ -940,11 +941,12 @@ function zeroCounts(): Record<string, number> {
 /**
  * `opts.counts` is the build's single report counts (T14): every count of this run, the `pr.*`
  * rules' `recordQuality` rows included, is written into it. Each rule is recorded once per counts
- * object, so a rerun needs a fresh one.
+ * object, so a rerun needs a fresh one. `opts.refileReviews` is the parsed `refiles.json`; read by
+ * nothing yet.
  */
 export function deriveProjects(
   input: ProjectRecordsInput,
-  opts: { counts?: Record<string, number> } = {}
+  opts: { counts?: Record<string, number>; refileReviews?: readonly RefileReview[] } = {}
 ): DeriveResult {
   const { asOf } = input;
   const warnings: string[] = [];
