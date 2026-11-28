@@ -77,16 +77,17 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * today-holds adds 58 bytes to the json, and the report prints its byte count); re-taken for
  * the market diagnostics and own-basis residuals; re-taken when the report gained section 19,
  * Building over the limit (the report digest only: this input has no bonus law, so the section
- * says no bonus model was written).
+ * says no bonus model was written); re-taken when state money became a group of streams, each
+ * its own pool, programme and provenance entry, with the group's entry last.
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: '1386507df3f094015cd5dfc519c41b3ea89436f63b554f88285260659df114b5',
-    report: '7d99095847bc8ec239f669fa3abd3f7fbe882c289959c86b422c0b520c7d87ee'
+    json: 'e04a3120755f7c4b951142fe36f7d32f44683d20de6180da30b6ece58e7aa130',
+    report: '27062df3889d727a8627fe4488fd0144ef18fed43539936781e869ac73c11abb'
   },
   LIVE_DIGEST: {
-    json: 'a3dfde3c39d613be9925abf78cd088335ce3f708caa57a10fd99e29c4665a763',
-    report: '5ba9698cde5ee96c4694b5a2766f600faa6edc166ff2be9183cfa27fe9d5a901'
+    json: '71996c92ebe793face0d0042c52db9b606032d3f94bc33bef348218e2f06bf04',
+    report: 'b08e3a4224b100d84e795cb27cd80fea9d354fccb0246d71768903fc84ace74f'
   }
 };
 
