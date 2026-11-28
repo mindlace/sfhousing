@@ -16,6 +16,7 @@ import {
   CARS_ABOUT,
   CARS_DETAILS,
   CARS_HEADING,
+  OUTLOOK_HEADING,
   PART_HEADING
 } from './copy';
 import { CARS_SECTION_ID } from '$lib/fzp/provenance';
@@ -70,10 +71,11 @@ const summary = () => page.getByText(ASSUMPTIONS_SHOW, { exact: true });
 const shownFailure = () => page.getByText(ASSUMPTIONS_FAILED, { exact: true }).last();
 const sectionHeadings = () =>
   [...part().querySelectorAll('h3')].map((h) => h.textContent?.trim() ?? '');
-const expected = () => [
-  ...modelSections(fixtureCalibration()).map((s) => s.heading),
-  QUALITY_HEADING
-];
+const modelHeadings = () => modelSections(fixtureCalibration()).map((s) => s.heading);
+/** The page shows the outlooks section first, and only when the fixture calibration has outlooks. */
+const outlookHeadings = () =>
+  fixtureCalibration().outlooks !== undefined ? [OUTLOOK_HEADING] : [];
+const expected = () => [...outlookHeadings(), ...modelHeadings(), QUALITY_HEADING];
 
 afterEach(() => {
   history.replaceState(null, '', location.pathname + location.search);
@@ -313,7 +315,8 @@ describe('AboutAssumptions live (the dialog)', () => {
     // The Cars section first: the fixture calibration carries the car model.
     expect([...part().querySelectorAll('h4')].map((h) => h.textContent?.trim())).toEqual([
       CARS_HEADING,
-      ...expected()
+      ...modelHeadings(),
+      QUALITY_HEADING
     ]);
     expect(fetchFn).not.toHaveBeenCalled();
     view.component.loadChecks();

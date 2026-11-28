@@ -3,6 +3,8 @@
 // followed through their stages month by month, and phases filed as their days come.
 import type { ParcelId } from '$lib/data/parcel';
 import type { OptionTable } from '$lib/data/option-table';
+import * as bonusModule from '$lib/sim/choice/bonus';
+import type { BonusCohort, BonusModel } from '$lib/sim/choice/types';
 import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import * as chooseModule from '$lib/sim/choice/choose';
 import * as stagesModule from '$lib/sim/world/rules/stages';
@@ -15,6 +17,7 @@ import * as columnsModule from './columns';
 import * as holdsModule from './holds';
 import * as monthsModule from './months';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
+import * as limitsModule from './policy/limits';
 import * as stageModule from './stage';
 import type { Statics } from './statics';
 import * as typesModule from './types';
@@ -23,6 +26,7 @@ import type { StepSink, World } from './types';
 // Imports are bound once, here: under Vite's module runner (the tests and the cost bench) every
 // use of an imported name is a getter call (docs/dev/world-core.md, Cost).
 const { allowedCount, capFrom, topHomes } = chooseModule;
+const { bonusEnvelope, priceStepOf, takesBonus } = bonusModule;
 const { isSkipped, nextStage } = stagesModule;
 const { P, drawOn, jobEntity, streamOf } = rngModule;
 const { PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
@@ -30,6 +34,7 @@ const { addProject, pushRev } = columnsModule;
 const { demolish, heldLots, holdEnd, passToPhases, startEnd } = holdsModule;
 const { monthOfDay } = monthsModule;
 const { enterStage, reviseOnEntry } = stageModule;
+const { hasAttribution, limitsAt } = limitsModule;
 const {
   END_ALIVE,
   END_COMPLETE,
@@ -43,6 +48,25 @@ const {
   RULE_NONE,
   RULE_PIPELINE
 } = typesModule;
+
+/**
+ * Whether a start on `lot` under `frame` may take the density bonus: false only when the Local
+ * Program does not stack with it (`!m.localProgramStacks`), the dataset marks the lot Local
+ * Program (`localProgram`, `Statics.localProgram`, never a view's) and the plan owns the lot's
+ * limit. The owner is `limitsAt`'s, read only when the first two hold and the frame has an
+ * attribution (`hasAttribution`). A frame with no compile behind it (a test's hand-built frame, a
+ * measurement script's) carries no policy, so its limits are the dataset's own: the plan owns
+ * every lot's limit there, and `limitsAt` is not called.
+ */
+export function bonusOpenOn(
+  frame: PolicyFrame,
+  lot: number,
+  m: BonusModel,
+  localProgram: Uint8Array
+): boolean {
+  if (m.localProgramStacks || localProgram[lot] !== 1) return true;
+  return hasAttribution(frame) && limitsAt(frame, lot).owner.kind !== 'fzp';
+}
 
 const S = STAGE_ORDER.length;
 const SI = Object.fromEntries(STAGE_ORDER.map((s, i) => [s, i])) as Record<Stage, number>;
@@ -232,6 +256,47 @@ function baseRow(x: Sys3, origin: number, k: number, sub: number, stream: number
   return row;
 }
 
+/** A recorded project is affordable when at least this share of its homes are. */
+const AFFORDABLE_SHARE = 0.95;
+
+/**
+ * The resize ceilings of a recorded row that takes the density bonus (B2): the bonus envelope's
+ * cap and stories (its bonus story limit) on its lot. Null, the row keeping today's ceilings,
+ * with no bonus model in month 1's frame; on a project on other than one lot (the envelope and
+ * the room are a lot's); at or after construction at the dataset date; over its lot's capacity or
+ * its story limit (null stories within its limit when its units are within capacity); on a lot
+ * `bonusOpenOn` closes; with no envelope; and when the row's BONUS draw on its job's stream does
+ * not take it. Cohort `'affordable'` when its recorded affordable homes are at least 95% of its
+ * homes.
+ */
+function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
+  const m = x.frame.calibration.bonus;
+  if (m === undefined || rs.rows.length !== 1 || SI[ip.stage] >= CONSTRUCTION) return null;
+  if (ip.units > rs.yieldCap || (ip.stories !== null && ip.stories > rs.envelope)) return null;
+  const lot = rs.rows[0];
+  if (!bonusOpenOn(x.frame, lot, m, x.statics.localProgram)) return null;
+  const view = x.frame.view;
+  const parcels = view.parcels;
+  const choice = view.pre.choice;
+  const affordable = ip.affordableHomes ?? null;
+  const cohort: BonusCohort =
+    affordable !== null && affordable >= AFFORDABLE_SHARE * ip.units ? 'affordable' : 'market';
+  const env = bonusEnvelope(
+    choice.t,
+    lot,
+    parcels.envelopeStories[lot],
+    capFrom(parcels.fzpCap[lot]),
+    parcels.existingUnits[lot],
+    m.room[cohort],
+    m.storyRoom,
+    priceStepOf(choice, x.frame.choiceStep ?? view.pre.choiceStep)
+  );
+  if (env === null) return null;
+  const u = drawOn(streamOf(x.sh, rs.entity, 0), P.BONUS, 0);
+  if (!takesBonus(m, cohort, env.base, u)) return null;
+  return { yieldCap: env.cap, envelope: env.stories };
+}
+
 function createPipelineRow(x: Sys3, k: number, ip: InFlightProject): void {
   const asOf = x.statics.asOf;
   const rs = x.rs[k];
@@ -254,8 +319,9 @@ function createPipelineRow(x: Sys3, k: number, ip: InFlightProject): void {
   p.units[row] = ip.units;
   p.stories[row] = ip.stories === null ? NaN : ip.stories;
   p.existing[row] = ip.existingUnits;
-  p.yieldCap[row] = rs.yieldCap;
-  p.envelope[row] = rs.envelope;
+  const caps = bonusCapsOf(x, rs, ip) ?? rs;
+  p.yieldCap[row] = caps.yieldCap;
+  p.envelope[row] = caps.envelope;
   const first = firstEntered(x, row, e);
   pushRev(p, row, first, ip.units, ip.stories);
   x.out.event({ kind: 'start', row, day: first });

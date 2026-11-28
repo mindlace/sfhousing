@@ -8,7 +8,7 @@ import { monthOfDay } from '$lib/sim/world/months';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration, Provenance } from '$lib/timelapse/types';
 import { fundingPresets, presetStartMonth, type FundingPreset } from './funding-presets';
-import type { EarliestStart } from './funding-sources';
+import { EARLIEST, type EarliestStart } from './funding-sources';
 
 vi.mock('./funding-sources', async (orig) => {
   const real = await orig<typeof import('./funding-sources')>();
@@ -52,7 +52,7 @@ describe('presetStartMonth', () => {
   it('an election takes the first listed day at least six months out, plus its lag', () => {
     const asOf = dayOf(2026, 11, 27);
     expect(presetStartMonth(at('election', 3), asOf, 480)).toBe(
-      monthOfDay(asOf, dayOf(2027, 6, 8)) + 3
+      monthOfDay(asOf, dayOf(2027, 9, 8))
     );
     expect(presetStartMonth(at('election'), dayOf(2027, 1, 1), 480)).toBe(
       monthOfDay(dayOf(2027, 1, 1), dayOf(2028, 3, 5))
@@ -61,7 +61,8 @@ describe('presetStartMonth', () => {
 
   it('a start past the window is held to its last month; no entry gives 1', () => {
     expect(presetStartMonth(at('federal-year', 600), dayOf(2026, 11, 27), 480)).toBe(480);
-    for (const p of fundingPresets(cal)) expect(presetStartMonth(p, cal.asOf, 480)).toBe(1);
+    for (const p of fundingPresets(cal).filter((q) => !(q.id in EARLIEST)))
+      expect(presetStartMonth(p, cal.asOf, 480)).toBe(1);
   });
 
   it('edges', () => {

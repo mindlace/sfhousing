@@ -67,12 +67,32 @@ export function heldOf(pools: FundPools, q: number): number {
   return scan !== null && scan.pools === pools ? (scan.held.get(q) ?? 0) : 0;
 }
 
-/** System 2 (rule 12): every entry of frame.finance.arrivals, in list order; 0 dollars skipped. */
+/**
+ * System 2 (rule 12): every entry of frame.finance.arrivals, in list order; 0 dollars skipped. On
+ * each of the frame's lapse days (`finance.lapses`, in day order) the pool's available money, if
+ * above 0, is booked as lapsed with a 'lapse' event, before any arrival of that day; a lapse does
+ * not set the pool's money day.
+ */
 export function moneyIn(ctx: StepCtx): void {
   const fin = ctx.frame.finance!;
   const { pools } = fundOf(ctx.world);
   const ledger = ctx.out.ledger;
+  const lapses = fin.lapses ?? [];
+  let next = 0;
+  const lapseThrough = (day: Day): void => {
+    for (; next < lapses.length && lapses[next].day <= day; next++) {
+      const l = lapses[next];
+      const def = fin.pools[l.pool];
+      const q = poolRowOf(pools, def.id);
+      const dollars = Math.max(0, availableOf(pools, q, def));
+      if (dollars > 0) {
+        pools.lapsed[q] += dollars;
+        if (ledger) ledger({ day: l.day, pool: def.id, programme: null, kind: 'lapse', dollars });
+      }
+    }
+  };
   for (const a of fin.arrivals) {
+    lapseThrough(a.day);
     if (a.dollars === 0) continue;
     const id = fin.pools[a.pool].id;
     const q = poolRowOf(pools, id);
@@ -80,6 +100,7 @@ export function moneyIn(ctx: StepCtx): void {
     noteMoney(pools, q, ctx.month, a.day);
     if (ledger) ledger({ day: a.day, pool: id, programme: null, kind: 'in', dollars: a.dollars });
   }
+  lapseThrough(Number.MAX_SAFE_INTEGER);
 }
 
 /** Available money of world pool row `q` under the frame's definition of that pool. */
@@ -90,7 +111,8 @@ export function availableOf(pools: FundPools, q: number, def: Pool): number {
     pools.spentGrant[q] -
     pools.outLoan[q] -
     pools.lostLoan[q] -
-    pools.lostGuarantee[q]
+    pools.lostGuarantee[q] -
+    pools.lapsed[q]
   );
 }
 

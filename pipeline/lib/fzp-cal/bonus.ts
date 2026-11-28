@@ -1,7 +1,19 @@
-import { optionTableOf } from '../../../src/lib/data/option-table';
-import { allowedCount, topHomes } from '../../../src/lib/sim/choice/choose';
-import type { BonusCohort, BonusModel } from '../../../src/lib/sim/choice/types';
-import type { PrototypeId } from '../../../src/lib/sim/finance/prototypes';
+import { optionTableOf, type OptionTable } from '../../../src/lib/data/option-table';
+import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
+import {
+  allowedCount,
+  capFrom,
+  mostHomes,
+  optionHomes,
+  topHomes
+} from '../../../src/lib/sim/choice/choose';
+import {
+  BUILDING_TYPES,
+  type BonusCohort,
+  type BonusModel,
+  type BuildingType
+} from '../../../src/lib/sim/choice/types';
+import { PROTOTYPES, type PrototypeId } from '../../../src/lib/sim/finance/prototypes';
 import type { Day, Provenance } from '../../../src/lib/timelapse/types';
 import { isoOf } from '../../project-records/parse';
 import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
@@ -43,15 +55,12 @@ export function roomOf(law: BonusLawFile): {
     ? {
         tier: 1,
         label: "Density bonus room: the Controller's prototypes and the state statute",
-        sources: [
-          controllerSource,
-          { label: `California Government Code §${statute.section}`, url: statute.url }
-        ],
+        sources: [controllerSource, { label: statute.section, url: statute.url }],
         method:
           `${marketMethod}; affordable room: the larger of the market room and the share ` +
-          `${statute.allAffordableShare} for an all-affordable project, Government Code ` +
-          `§${statute.section} (effective ${statute.effective}, read ${statute.retrieved}): ` +
-          `"${statute.quote}"`
+          `${statute.allAffordableShare} for an all-affordable project, ${statute.section} ` +
+          `(effective ${statute.effective}, read ${statute.retrieved}; the statute's text was ` +
+          `transcribed by hand from the rendered page): "${statute.quote}"`
       }
     : {
         tier: 4,
@@ -65,6 +74,36 @@ export function roomOf(law: BonusLawFile): {
 }
 
 /**
+ * The share a bonus adds to a prototype's story limit: the Controller's bonus stories over its
+ * base stories, less 1, tier 1. One story room for both cohorts: the statute's general rule gives
+ * no story count, so the affordable cohort takes the Controller's.
+ */
+export function storyRoomOf(law: BonusLawFile): {
+  storyRoom: BonusModel['storyRoom'];
+  provenance: Provenance;
+} {
+  const { controller } = law;
+  const storyRoom = {} as Record<PrototypeId, number>;
+  for (const id of PROTOTYPE_IDS) {
+    const { base, bonus } = controller.prototypes[id];
+    storyRoom[id] = round6(bonus.stories / base.stories - 1);
+  }
+  return {
+    storyRoom,
+    provenance: {
+      tier: 1,
+      label: "Density bonus story room: the Controller's prototypes",
+      sources: [{ label: controller.label, url: controller.url }],
+      method:
+        `bonus stories over base stories, less 1, to six decimals, from the base and State ` +
+        `Density Bonus prototypes on page ${controller.page} (read ${controller.retrieved}); ` +
+        `used for both cohorts: the affordable cohort takes the Controller's, since the ` +
+        `statute's general rule gives no story count`
+    }
+  };
+}
+
+/**
  * Whether a Local Program project may also use the State Density Bonus: true only when the
  * ordinance allows both. With no finding read, false from the research note.
  */
@@ -75,13 +114,9 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
       stacks: lp.finding === 'both',
       provenance: {
         tier: 1,
-        label:
-          `Local Program and the State Density Bonus: ${lp.finding} ` +
-          `(Planning Code ${lp.section})`,
-        sources: [{ label: `SF Planning Code ${lp.section}`, url: lp.url }],
-        method:
-          `finding '${lp.finding}' from Planning Code ${lp.section} ` +
-          `(read ${lp.retrieved}): "${lp.quote}"`
+        label: `Local Program and the State Density Bonus: ${lp.finding} (${lp.section})`,
+        sources: [{ label: lp.section, url: lp.url }],
+        method: `finding '${lp.finding}' from ${lp.section} (read ${lp.retrieved}): "${lp.quote}"`
       }
     };
   return {
@@ -96,6 +131,30 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
     }
   };
 }
+
+/**
+ * The two rules for an all-affordable project near transit that the model leaves out, read at
+ * Government Code §65915 (retrieved 2026-11-27). The report states them as limits of the model.
+ */
+export const UNMODELLED_TRANSIT_RULES = [
+  {
+    section: 'Government Code §65915(f)(3)(D)(ii)',
+    quote:
+      '(ii) If the housing development is located within one-half mile of a major transit stop, ' +
+      'the city, county, or city and county shall not impose any maximum controls on density.',
+    why: 'the room has no place for a location, and the statute gives no number for it'
+  },
+  {
+    section: 'Government Code §65915(d)(2)(D)',
+    quote:
+      'If the project is located within one-half mile of a major transit stop or is located in a ' +
+      'very low vehicle travel area in a designated county, the applicant shall also receive a ' +
+      'height increase of up to three additional stories, or 33 feet.',
+    why:
+      'the rule applies only near a major transit stop, which the room has no place for, ' +
+      "and a bonus envelope's stories follow the Controller's story room"
+  }
+] as const;
 
 /** Starting band edges on the base: the most homes an in-limit building holds (tier 4, invented). */
 export const BONUS_SIZE_EDGES = [9, 49, 999999] as const;
@@ -289,7 +348,10 @@ export function takeUpOf(
 export const FIXTURE_TAKE_UP_LABEL =
   "The fixture's take-up: 0 in one band (fixture-0 only; invented)";
 
-/** The model from the records: room and stacks from the law, take-up from the counted records. */
+/**
+ * The model from the records: room, story room and stacks from the law, take-up from the counted
+ * records.
+ */
 export function bonusModelOf(
   law: BonusLawFile,
   records: readonly ChoiceRecord[],
@@ -297,16 +359,19 @@ export function bonusModelOf(
   cal: CalProfile
 ): { model: BonusModel; fit: TakeUpFit; counted: BonusRecord[] } {
   const room = roomOf(law);
+  const storyRoom = storyRoomOf(law);
   const stacks = stacksOf(law);
   const counted = bonusRecords(records, asOf).filter((r) => r.counted);
   const fit = takeUpOf(counted, cal.sizeMinN, recordYears(asOf));
   return {
     model: {
       room: room.room,
+      storyRoom: storyRoom.storyRoom,
       takeUp: fit.takeUp,
       localProgramStacks: stacks.stacks,
       provenance: {
         room: room.provenance,
+        storyRoom: storyRoom.provenance,
         takeUp: fit.provenance,
         localProgramStacks: stacks.provenance
       }
@@ -316,17 +381,23 @@ export function bonusModelOf(
   };
 }
 
-/** The fixture's model: the law's room and stacks, a take-up of 0 so fixture-0's forecasts hold. */
+/**
+ * The fixture's model: the law's room, story room and stacks, a take-up of 0 so fixture-0's
+ * forecasts hold.
+ */
 export function fixtureBonus(law: BonusLawFile): BonusModel {
   const room = roomOf(law);
+  const storyRoom = storyRoomOf(law);
   const stacks = stacksOf(law);
   const zero = { upTo: [999999], share: [0] };
   return {
     room: room.room,
+    storyRoom: storyRoom.storyRoom,
     takeUp: { market: structuredClone(zero), affordable: structuredClone(zero) },
     localProgramStacks: stacks.stacks,
     provenance: {
       room: room.provenance,
+      storyRoom: storyRoom.provenance,
       takeUp: {
         tier: 4,
         label: FIXTURE_TAKE_UP_LABEL,
@@ -348,11 +419,167 @@ export function fitBonus(
   if (raw === undefined) return undefined;
   const law = parseBonusLaw(raw);
   if (cal.name === 'fixture') return fixtureBonus(law);
-  return bonusModelOf(law, records, input.asOf, cal).model;
+  const { model, fit, counted } = bonusModelOf(law, records, input.asOf, cal);
+  const lp = law.localProgram;
+  diagnostics.set(model, {
+    bands: fit.bands,
+    affordableFromMarket: fit.affordableFromMarket,
+    localProgram: lp ? { section: lp.section, quote: lp.quote } : null,
+    fiveYears: fiveYearShares(counted),
+    localProgramGain: localProgramGain(input.parcels, input.options, model.room.market)
+  });
+  return model;
 }
 
-export function bonusReport(_out: CalOutput): string[] {
-  return [];
+export interface BonusDiagnostics {
+  bands: Record<BonusCohort, BandCount[]>;
+  affordableFromMarket: boolean;
+  /** null when the ordinance was not read */
+  localProgram: { section: string; quote: string } | null;
+  fiveYears: { from: number; to: number; n: number; over: number; share: number }[];
+  localProgramGain: number;
+}
+
+const diagnostics = new WeakMap<BonusModel, BonusDiagnostics>();
+
+/** The figures fitBonus recorded for the model it returned; undefined for any other object. */
+export function bonusDiagnostics(model: BonusModel): BonusDiagnostics | undefined {
+  return diagnostics.get(model);
+}
+
+const C_STORIES = PROTOTYPES.find((p) => p.id === 'C')!.stories;
+
+/**
+ * E for Type V under 25 homes, A other V, B III, C Type I to the C prototype's stories, D above.
+ * Repeats pricing.ts's private fixedAnchor type rule by design (a report-only count), but takes
+ * C's stories from PROTOTYPES rather than the price step's anchors.C.stories.
+ */
+export function basePrototypeId(type: BuildingType, homes: number, stories: number): PrototypeId {
+  if (type === 'V') return homes < 25 ? 'E' : 'A';
+  if (type === 'III') return 'B';
+  return stories <= C_STORIES ? 'C' : 'D';
+}
+
+/**
+ * Local Program lots where the bonus would allow more homes than the envelope: the base is the
+ * option with the most homes at the base stories after the base cap; its bonus cap,
+ * round(base × (1 + room)), is counted when above the most homes at the envelope's stories with
+ * no cap (Local Program lots have none). A lot with no gaining base option is skipped.
+ */
+export function localProgramGain(
+  parcels: Pick<
+    ScenarioParcels,
+    'count' | 'localProgram' | 'baseStories' | 'envelopeStories' | 'baseCap' | 'existingUnits'
+  >,
+  options: OptionTable,
+  room: Record<PrototypeId, number>
+): number {
+  let gain = 0;
+  for (let i = 0; i < parcels.count; i++) {
+    if (parcels.localProgram[i] !== 1) continue;
+    const existing = parcels.existingUnits[i];
+    const cap = capFrom(parcels.baseCap[i]);
+    const k = mostHomes(
+      options,
+      i,
+      allowedCount(options, i, parcels.baseStories[i]),
+      cap,
+      existing
+    );
+    if (k < 0) continue;
+    const j = options.offset[i] + k;
+    const base = optionHomes(options, j, cap, existing);
+    const id = basePrototypeId(
+      BUILDING_TYPES[options.type[j]],
+      options.homes[j],
+      options.stories[j]
+    );
+    const bonusCap = Math.round(base * (1 + room[id]));
+    const envelopeN = allowedCount(options, i, parcels.envelopeStories[i]);
+    if (bonusCap > topHomes(options, i, envelopeN, null, existing)) gain++;
+  }
+  return gain;
+}
+
+/** The share over the limit by five-year band of first record year (2015–2019, …), bands with records. */
+export function fiveYearShares(counted: readonly BonusRecord[]): BonusDiagnostics['fiveYears'] {
+  const byFrom = new Map<number, { n: number; over: number }>();
+  for (const r of counted) {
+    const from = 2015 + 5 * Math.floor((r.year - 2015) / 5);
+    const b = byFrom.get(from) ?? { n: 0, over: 0 };
+    b.n++;
+    if (r.over) b.over++;
+    byFrom.set(from, b);
+  }
+  return [...byFrom.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([from, { n, over }]) => ({ from, to: from + 4, n, over, share: round6(over / n) }));
+}
+
+/**
+ * The calibration report's lines on building over the limit (report.ts writes the heading): the
+ * model's room, Local Program finding and take-up, then the counts fitBonus recorded, or one line
+ * saying they are not available.
+ */
+export function bonusReport(out: CalOutput): string[] {
+  const model = out.calibration?.bonus;
+  if (!model) return ['No bonus model was written.'];
+  const { room, storyRoom, takeUp, localProgramStacks, provenance } = model;
+  const lines = [
+    `Room by prototype (tier ${provenance.room.tier}: ${provenance.room.label}):`,
+    `Story room (tier ${provenance.storyRoom.tier}: ${provenance.storyRoom.label}), ` +
+      'both cohorts.',
+    '',
+    '| Prototype | Market | Affordable | Story room |',
+    '| --- | --- | --- | --- |',
+    ...PROTOTYPE_IDS.map(
+      (id) => `| ${id} | ${room.market[id]} | ${room.affordable[id]} | ${storyRoom[id]} |`
+    ),
+    '',
+    `Local Program and the State Density Bonus stack: ${localProgramStacks} ` +
+      `(tier ${provenance.localProgramStacks.tier}): ${provenance.localProgramStacks.method}`,
+    '',
+    'Not modelled, for an all-affordable project near transit:',
+    '',
+    ...UNMODELLED_TRANSIT_RULES.map(
+      (r) => `- ${r.section}: "${r.quote}" Left out because ${r.why}.`
+    ),
+    '',
+    `Take-up by size band (tier ${provenance.takeUp.tier}: ${provenance.takeUp.label}):`,
+    '',
+    '| Cohort | Up to | Share |',
+    '| --- | --- | --- |',
+    ...(['market', 'affordable'] as const).flatMap((cohort) =>
+      takeUp[cohort].upTo.map((u, b) => `| ${cohort} | ${u} | ${takeUp[cohort].share[b]} |`)
+    )
+  ];
+  const d = bonusDiagnostics(model);
+  if (!d) return [...lines, '', 'The record counts are not available for this model.'];
+  for (const cohort of ['market', 'affordable'] as const) {
+    lines.push(
+      '',
+      `Counted ${cohort} records by size band:`,
+      '',
+      '| Up to | Records | Over | Share |',
+      '| --- | --- | --- | --- |',
+      ...d.bands[cohort].map((b) => `| ${b.upTo} | ${b.n} | ${b.over} | ${b.share} |`)
+    );
+  }
+  lines.push(
+    '',
+    d.affordableFromMarket
+      ? "The affordable cohort takes the market's bands (too few records)."
+      : 'The affordable cohort has its own bands.',
+    '',
+    'Share over the limit by five-year band of first record year:',
+    '',
+    '| Years | Records | Over | Share |',
+    '| --- | --- | --- | --- |',
+    ...d.fiveYears.map((b) => `| ${b.from}–${b.to} | ${b.n} | ${b.over} | ${b.share} |`),
+    '',
+    `Local Program lots where the bonus allows more: ${d.localProgramGain}`
+  );
+  return lines;
 }
 
 /** B1's ranges, and that a live build's take-up has a band above 0. */
@@ -360,6 +587,11 @@ export function bonusProblems(out: CalOutput): string[] {
   const bonus = out.calibration?.bonus;
   if (!bonus) return [];
   const problems: string[] = [];
+  for (const id of PROTOTYPE_IDS) {
+    const v = bonus.storyRoom[id];
+    if (!(v >= 0 && v <= 4))
+      problems.push(`bonus: the story room for prototype ${id} is ${v}, outside 0 to 4`);
+  }
   for (const cohort of ['market', 'affordable'] as const) {
     for (const id of PROTOTYPE_IDS) {
       const v = bonus.room[cohort][id];

@@ -423,12 +423,13 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
   const ROOM = { A: 0.5, B: 0.5, C: 0.5, D: 0.5, E: 0.5 };
   const MODEL: BonusModel = {
     room: { market: ROOM, affordable: ROOM },
+    storyRoom: { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 },
     takeUp: {
       market: { upTo: [999999], share: [1] },
       affordable: { upTo: [999999], share: [1] }
     },
     localProgramStacks: false,
-    provenance: { room: PROV, takeUp: PROV, localProgramStacks: PROV }
+    provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
   };
 
   it('largestFundedSize equals what apply.ts computed, for every lot of the mini city', () => {
@@ -441,7 +442,7 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
     }
   });
 
-  it('bonusArgOf gives no model and a closed lot here', () => {
+  it('bonusArgOf gives no model and a closed lot on a calibration with no bonus', () => {
     for (const lot of [0, 6, 14]) {
       expect(bonusArgOf(frame, statics, lot, 0.4, 'affordable')).toEqual({
         u: 0.4,
@@ -452,16 +453,16 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
     }
   });
 
-  it('sizeIn ignores the bonus argument', () => {
-    const open: SizeBonus = { u: 0.99, cohort: 'affordable', model: MODEL, open: true };
+  it('sizeIn with a closed lot or no model is the size with no bonus', () => {
+    const shut: SizeBonus = { u: 0.01, cohort: 'affordable', model: MODEL, open: false };
     let sized = 0;
     for (let lot = 0; lot < view.parcels.count; lot++) {
       const existing = view.parcels.existingUnits[lot];
       for (const uS of [0.05, 0.3, 0.6, 0.95]) {
         for (const rule of ['market', 'most-homes'] as const) {
-          const closed = bonusArgOf(frame, statics, lot, 0.01, 'market');
-          const a = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, closed);
-          const b = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, open);
+          const none = bonusArgOf(frame, statics, lot, 0.01, 'market');
+          const a = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, none);
+          const b = sizeIn(view, frame.choiceStep, lot, existing, uS, rule, shut);
           expect(b).toEqual(a);
           if (a !== null) sized++;
         }

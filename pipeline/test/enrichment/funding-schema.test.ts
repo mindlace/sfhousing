@@ -20,11 +20,12 @@ const POOL_IDS = [
   'city-housing-stability-fund',
   'city-impact-fees',
   'city-housing-trust-fund',
-  'city-redevelopment'
+  'city-redevelopment',
+  'city-housing-trust-fund-2026'
 ];
 
 /** The Housing Trust Fund's end: the Charter's last fiscal year (spec, the data). */
-const HTF_PIN = ['ends', '2043-06-30', 2];
+const HTF_PIN = ['ends', '2058-06-30', 2];
 /** The state bound: none found in a primary (spec, the data). */
 const STATE_PIN = ['none', null, 2];
 
@@ -55,7 +56,7 @@ const pinOf = (b: Bound): [string, string | number | null, number] => [
 ];
 
 describe('funding.json', () => {
-  it('parses at schema 2 with the nine pinned ids, in order, and a page on every cite, bound cites included', () => {
+  it('parses at schema 2 with the ten pinned ids, in order, and a page on every cite, bound cites included', () => {
     const f = parseFundingFile(load(LIVE), 'funding.json');
     expect(f.schema).toBe(2);
     expect(f.retiredIds).toEqual([]);
@@ -86,17 +87,17 @@ describe('funding.json', () => {
     expect(pins['federal-tax-credits']).toEqual(['none', null, 2]);
     expect(pins['city-impact-fees']).toEqual(['remaining', 45_158_744, 2]);
     expect(f.city.sources.map((s) => s.dollarsPerYear)).toEqual([
-      80_500_000, 48_600_000, 21_800_000, 14_900_000, 34_800_000, 27_400_000, 6_000_000
+      80_500_000, 48_600_000, 21_800_000, 14_900_000, 34_800_000, 27_400_000, 6_000_000, 60_000_000
     ]);
     expect(f.state.dollarsPerYear).toBe(150_000_000);
     expect(f.state.tier).toBe(2);
     for (const s of f.city.sources) expect(s.note.endsWith('Held level (OD-F3).')).toBe(false);
   });
 
-  it('sets the federal ceiling to 1,274 homes times 443,108', () => {
+  it('sets the federal level to the mean 729 homes a year times 443,108', () => {
     const f = parseFundingFile(load(LIVE), 'funding.json');
-    expect(f.federal.dollarsPerYear).toBe(1274 * 443_108);
-    expect(f.federal.dollarsPerYear).toBe(564_519_592);
+    expect(f.federal.dollarsPerYear).toBe(729 * 443_108);
+    expect(f.federal.dollarsPerYear).toBe(323_025_732);
   });
 
   it('has the expected award sums', () => {
@@ -105,10 +106,13 @@ describe('funding.json', () => {
       f.awards.rows
         .filter((r) => r.year === year && (!newOnly || r.newConstruction))
         .reduce((a, r) => a + r.homes, 0);
-    expect(f.awards.rows).toHaveLength(19);
-    expect([sum(2024, true), sum(2025, true), sum(2024, false), sum(2025, false)]).toEqual([
-      1274, 686, 1384, 839
+    expect(f.awards.rows).toHaveLength(46);
+    expect(f.awards.years.map((y) => sum(y, true))).toEqual([
+      820, 677, 976, 283, 571, 566, 1261, 681
     ]);
+    expect(f.awards.years.map((y) => sum(y, false))).toEqual(
+      f.awards.years.map((y) => sum(y, true))
+    );
   });
 
   it('fixture twin parses at schema 2 with the live ids and kinds, every kind of bound and Fixture: labels', () => {
@@ -129,13 +133,14 @@ describe('funding.json', () => {
       ['remaining', 2_000_000],
       ['ends', '2043-06-30'],
       ['remaining', 0],
+      ['ends', '2043-06-30'],
       ['none', null],
       ['none', null]
     ]);
     expect([...fx.city.sources.map((s) => s.dollarsPerYear), fx.state.dollarsPerYear]).toEqual([
-      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 3_000_000
+      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 600_000, 3_000_000
     ]);
-    expect(fx.federal.dollarsPerYear).toBe(13_293_240);
+    expect(fx.federal.dollarsPerYear).toBe(11_077_700);
     expect(fx.city.sources.map((s) => [s.id, s.kind])).toEqual(
       live.city.sources.map((s) => [s.id, s.kind])
     );
@@ -200,8 +205,8 @@ describe('funding.json', () => {
       'debt must be set exactly for goBond and cop'
     ],
     [
-      'award year 2023',
-      (f) => (f.awards.rows[0].year = 2023),
+      'award year 2026',
+      (f) => (f.awards.rows[0].year = 2026),
       "every award row's year must be in awards.years"
     ],
     [
@@ -289,8 +294,8 @@ describe('funding.json', () => {
     [
       'federal.dollarsPerYear + 1',
       (f) => (f.federal.dollarsPerYear += 1),
-      'federal.dollarsPerYear must be the most new-construction homes awarded in one year times ' +
-        'perHome.federal'
+      'federal.dollarsPerYear must be the mean new-construction homes awarded a year, rounded ' +
+        'half up, times perHome.federal'
     ],
     ['a federal.uncapped key', (f) => (f.federal.uncapped = {}), '$.federal: '],
     ['state tier 4', (f) => (f.state.tier = 4), '$.state.tier'],

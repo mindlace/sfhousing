@@ -1,5 +1,5 @@
 // The round catalogue's policies as documents: what is offered, and the reach check's documents.
-import { fundingPresets } from '$lib/sim-page/funding-presets';
+import { fundingPresets, presetStartMonth } from '$lib/sim-page/funding-presets';
 import { PRESETS } from '$lib/sim-page/timing';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { monthFirstDay } from '$lib/sim/world/months';
@@ -31,7 +31,8 @@ function offered(entry: RoundEntry, cal: Calibration): boolean {
 
 /**
  * `doc` with `entry`'s policies added at the end of its kind, `on` as given, in force from
- * monthFirstDay(cal.asOf, 1) with no end, each labelled `entry.label`. Transit: one policy with id
+ * monthFirstDay(cal.asOf, 1) with no end (a money entry from its preset's earliest month,
+ * presetStartMonth), each labelled `entry.label`. Transit: one policy with id
  * `entry.key`, preset null, where { tag: 'transit', stopTypes }, one bands span. Presets:
  * addPolicy's policies with keyIds' ids (`housing-bond`, `housing-bond-2`, ...), so the key
  * survives an edit that clears the preset. `doc` itself when a policy with that key is already there, the dataset does
@@ -71,7 +72,12 @@ export function addEntry(
       : { kind: 'money', what: 'preset', preset: entry.preset };
   try {
     const w = { asOf: cal.asOf, months: WINDOW_MONTHS };
-    const added = addPolicy(doc, choice, { w, month: 1, cal }).doc;
+    let month = 1;
+    if (entry.kind === 'money') {
+      const preset = fundingPresets(cal).find((p) => p.id === entry.preset && p.available)!;
+      month = presetStartMonth(preset, cal.asOf, WINDOW_MONTHS);
+    }
+    const added = addPolicy(doc, choice, { w, month, cal }).doc;
     const had = doc.kinds[entry.kind].length;
     // The key's ids (keyOfId): the key outlives an edit that clears the preset.
     const ids = keyIds(entry.key, added.kinds[entry.kind].length - had, idsOf(doc));

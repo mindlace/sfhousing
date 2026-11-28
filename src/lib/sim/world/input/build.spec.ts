@@ -52,11 +52,14 @@ import {
 import {
   SimInputError,
   buildSimInput,
+  builtOf,
   lastInitiationMonth,
   parcelRankOf,
   precomputeOf
 } from './build';
 import { P, draw, simEntity } from '../rules/rng';
+import { monthFirstDay } from '../months';
+import { applyOutlook } from './outlook';
 
 const NO_CAP = 0xffff;
 const miniCalibration = (): Calibration =>
@@ -407,12 +410,14 @@ describe('precomputeOf', () => {
   it('gives hazard 0 to non-hostable parcels and to parcels no allowed option gains on', () => {
     const input = buildSimInput(miniFiles());
     const { parcels: p, calibration: cal } = input;
-    const { hazard, log1mh, byStep } = precomputeOf(input);
+    const pre = precomputeOf(input);
+    const { hazard, log1mh } = pre;
+    const s0 = pre.columns(0);
     expect(hazard).toHaveLength(p.count);
     expect(log1mh).toHaveLength(p.count);
     let positive = 0;
     for (let i = 0; i < p.count; i++) {
-      const gains = byStep[0].gains[i] === 1;
+      const gains = s0.gains[i] === 1;
       if (p.hostable[i] === 0 || !gains) {
         expect(hazard[i]).toBe(0);
       } else {
@@ -422,7 +427,7 @@ describe('precomputeOf', () => {
       expect(Object.is(log1mh[i], log(1 - hazard[i]))).toBe(true);
     }
     expect(hazard[row(p, MINI_NO_GAIN_ID)]).toBe(0);
-    expect(byStep[0].gains[row(p, MINI_NO_GAIN_ID)]).toBe(0);
+    expect(s0.gains[row(p, MINI_NO_GAIN_ID)]).toBe(0);
     expect(positive).toBeGreaterThan(30);
   });
 
@@ -430,13 +435,14 @@ describe('precomputeOf', () => {
     const input = buildSimInput(miniFiles());
     const p = input.parcels;
     const pre = precomputeOf(input);
-    expect(pre.byStep).toHaveLength(pre.choice.from.length);
+    expect(pre.choice.from).toHaveLength(1);
     expect(pre.choiceStep).toBe(choiceStepAt(pre.choice, input.asOf));
-    expect(pre.logit).toBe(pre.byStep[pre.choiceStep].logit);
-    for (let c = 0; c < pre.choice.from.length; c++) expect(pre.columns(c)).toBe(pre.byStep[c]);
+    expect(pre.logit).toBe(pre.columns(pre.choiceStep).logit);
+    for (let c = 0; c < pre.choice.from.length; c++) expect(pre.columns(c)).toBe(pre.columns(c));
     expect(() => pre.columns(-1)).toThrow(RangeError);
-    expect(() => pre.columns(pre.byStep.length)).toThrow(RangeError);
-    const s = pre.byStep[0];
+    expect(() => pre.columns(pre.choice.from.length)).toThrow(RangeError);
+    expect(() => pre.columns(0.5)).toThrow(RangeError);
+    const s = pre.columns(0);
     let gaining = 0;
     for (let i = 0; i < p.count; i++) {
       if (p.hostable[i] === 0) {
@@ -475,17 +481,17 @@ describe('precomputeOf', () => {
     };
     const pre = precomputeOf(input);
     expect(pre.choice.from).toEqual([MINI_AS_OF, D]);
-    expect(pre.byStep).toHaveLength(2);
+    expect(pre.choice.from).toHaveLength(2);
     expect(pre.logit).toEqual(precomputeOf(base).logit);
-    const i = pre.byStep[1].logit.findIndex((z, k) => z !== pre.byStep[0].logit[k]);
+    const i = pre.columns(1).logit.findIndex((z, k) => z !== pre.columns(0).logit[k]);
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(pre.byStep[1].logit[i]).toBe(
+    expect(pre.columns(1).logit[i]).toBe(
       initiationLogit(input.calibration.initiation, featuresAt(input, i, 1))
     );
     expect(pre.segments.days).toEqual([D]);
     expect(pre.segments.log1mh[0]).toBe(pre.log1mh);
     expect(pre.segments.log1mh[1]).toBe(pre.stepRates(1, 0));
-    expect(pre.stepRates(1, 0)[i]).toBe(log(1 - 1 / (1 + exp(-pre.byStep[1].logit[i]))));
+    expect(pre.stepRates(1, 0)[i]).toBe(log(1 - 1 / (1 + exp(-pre.columns(1).logit[i]))));
   });
 
   it('finds parcels by id', () => {
@@ -514,6 +520,133 @@ describe('precomputeOf', () => {
     // memoised: no second warning
     precomputeOf(input, (m) => warnings.push(m));
     expect(warnings).toHaveLength(1);
+  });
+});
+
+describe('precomputeOf: cost step columns on demand', () => {
+  /** A fresh mini input with soft costs rising on months 13, 25, 37 and 49: five cost steps. */
+  const fiveOf = () => {
+    const base = buildSimInput(miniFiles());
+    const m = (k: number) => monthFirstDay(base.asOf, k);
+    return applyOutlook(base, {
+      kind: 'custom',
+      changes: [13, 25, 37, 49].map((k, i) => ({
+        what: 'soft-costs',
+        from: m(k),
+        to: 1 + 0.1 * (i + 1)
+      }))
+    });
+  };
+
+  it('builds one step before any frame is read', () => {
+    const pre = precomputeOf(fiveOf());
+    expect(builtOf(pre)).toEqual({ steps: [0], marketRates: false });
+    expect(pre.choice.from).toHaveLength(5);
+    expect(pre.candidates.length).toBeGreaterThan(30);
+    expect(builtOf(pre)).toEqual({ steps: [0], marketRates: false });
+  });
+
+  it("a later step's columns are the expectations and logits at that step", () => {
+    const five = fiveOf();
+    const p = five.parcels;
+    const pre = precomputeOf(five);
+    const s = pre.columns(4);
+    expect(pre.columns(4)).toBe(s);
+    expect(s.from).toBe(pre.choice.from[4]);
+    let finite = 0;
+    let differs = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (p.hostable[i] === 0) {
+        expect(s.gains[i]).toBe(0);
+        expect(s.logit[i]).toBe(-Infinity);
+        continue;
+      }
+      const allowed = allowedCount(five.options, i, p.envelopeStories[i]);
+      const cap = capFrom(p.fzpCap[i]);
+      const e = expectations(pre.choice, 4, i, allowed, cap, p.existingUnits[i]);
+      expect(s.gains[i]).toBe(e.gains ? 1 : 0);
+      if (!e.gains) {
+        expect(s.best[i]).toBe(-1);
+        expect(s.logit[i]).toBe(-Infinity);
+        continue;
+      }
+      expect(s.best[i]).toBe(e.best);
+      expect(s.expHomes[i]).toBe(Math.fround(e.homes));
+      expect(s.expStories[i]).toBe(Math.fround(e.stories));
+      expect(s.valueOverCost[i]).toBe(
+        Math.fround(valueOverCostOf(pre.choice, 4, i, allowed, cap, p.existingUnits[i]))
+      );
+      if (s.valueOverCost[i] !== pre.columns(0).valueOverCost[i]) differs++;
+      if (s.logit[i] === -Infinity) continue;
+      finite++;
+      expect(s.logit[i]).toBe(initiationLogit(five.calibration.initiation, featuresAt(five, i, 4)));
+    }
+    expect(finite).toBeGreaterThan(30);
+    expect(differs).toBeGreaterThan(0);
+    expect(builtOf(pre).steps).toEqual([0, 4]);
+  });
+
+  it("a later step builds silently: the warning stays the dataset-date step's", () => {
+    const warnings: string[] = [];
+    const pre = precomputeOf(fiveOf(), (msg) => warnings.push(msg));
+    for (let c = 1; c < 5; c++) pre.columns(c);
+    expect(builtOf(pre).steps).toEqual([0, 1, 2, 3, 4]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('stepLog1mh is built on its first read, with the values it had', () => {
+    const base = buildSimInput(miniFiles());
+    const steps = [
+      { from: MINI_AS_OF, logOdds: -0.5 },
+      { from: MINI_AS_OF + 400, logOdds: 0 },
+      { from: MINI_AS_OF + 800, logOdds: 0.4 }
+    ];
+    const input = { ...base, market: steps };
+    const pre = precomputeOf(input);
+    expect(pre.candidates.length).toBeGreaterThan(30);
+    expect(builtOf(pre).marketRates).toBe(false);
+    const rates = pre.stepLog1mh;
+    expect(builtOf(pre).marketRates).toBe(true);
+    expect(pre.stepLog1mh).toBe(rates);
+    expect(rates).toHaveLength(2);
+    let positive = 0;
+    for (let m = 0; m < 2; m++) {
+      for (let i = 0; i < input.parcels.count; i++) {
+        const z = pre.logit[i];
+        if (input.parcels.hostable[i] === 0 || z === -Infinity) {
+          expect(rates[m][i]).toBe(0);
+          continue;
+        }
+        positive++;
+        expect(rates[m][i]).toBe(log(1 - 1 / (1 + exp(-(z + steps[m + 1].logOdds)))));
+      }
+    }
+    expect(positive).toBeGreaterThan(60);
+    expect(pre.stepRates(0, 2)).toBe(rates[1]);
+    expect(builtOf(pre).steps).toEqual([0]);
+  });
+
+  it('candidates with one cost step are what they were; with five, every gaining hostable row', () => {
+    const one = buildSimInput(miniFiles());
+    const p = one.parcels;
+    const pre1 = precomputeOf(one);
+    const today: number[] = [];
+    for (let i = 0; i < p.count; i++)
+      if (p.hostable[i] === 1 && pre1.hazard[i] > 0 && pre1.log1mh[i] < 0) today.push(i);
+    expect(Array.from(pre1.candidates)).toEqual(today);
+
+    const pre5 = precomputeOf(fiveOf());
+    const gaining: number[] = [];
+    for (let i = 0; i < p.count; i++)
+      if (p.hostable[i] === 1 && pre5.columns(0).gains[i] === 1) gaining.push(i);
+    expect(Array.from(pre5.candidates)).toEqual(gaining);
+    expect(builtOf(pre5).steps).toEqual([0]);
+    // a superset of every row with a logit at any step
+    const set = new Set(gaining);
+    for (let c = 0; c < 5; c++) {
+      const z = pre5.columns(c).logit;
+      for (let i = 0; i < p.count; i++) if (z[i] !== -Infinity) expect(set.has(i)).toBe(true);
+    }
   });
 });
 

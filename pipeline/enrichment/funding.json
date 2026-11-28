@@ -170,7 +170,7 @@
         "kind": "generalRevenue",
         "dollarsPerYear": 27400000,
         "debt": null,
-        "note": "Housing Trust Fund, a charter baseline approved in 2012 (Proposition C) and running to 2043, about $52 million a year in all, of which $27.4 million went to multifamily housing in FY2024-25 (p. 44).",
+        "note": "Housing Trust Fund, a charter baseline approved in 2012 (Proposition C) and extended to 2058 by Proposition C (2026), about $52 million a year in all, of which $27.4 million went to multifamily housing in FY2024-25 (p. 44).",
         "cite": {
           "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
           "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
@@ -179,15 +179,14 @@
         },
         "bound": {
           "kind": "ends",
-          "on": "2043-06-30",
-          "method": "The Charter's Housing Trust Fund runs to 2043; the Controller's statement on the 2026 measure extends it 'from 2043 to 2058'. Read as the end of fiscal year 2042-43, 30 June 2043. The 2026 extension (Proposition C) was not certified when this was read and is a measure a player adds.",
+          "on": "2058-06-30",
+          "method": "Charter section 16.110(h), as Proposition C (November 2026) amends it: 'This Section shall become inoperative on July 1, 2058'. Proposition C was approved by the Department of Elections' latest published result, Summary Report 13 of 23 November 2026, p. 16 (Measure C 81.80% yes, all precincts). The count is preliminary; certification is due by 3 December 2026. Inoperative on 1 July 2058 is read as the end of fiscal year 2057-58, 30 June 2058.",
           "tier": 2,
           "cite": {
-            "label": "Controller, Proposition C: Contributions to the Housing Fund, statement of 2026-08-10",
-            "url": "https://media.api.sf.gov/documents/Proposition_C__Contributions_to_the_Housing_Fund_-_Signed.pdf",
-            "page": "p. 1",
-            "retrieved": "2026-11-22",
-            "quote": "from 2043 to 2058"
+            "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+            "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+            "page": "p. 10 of the amendment (PDF p. 13)",
+            "retrieved": "2026-11-27"
           }
         }
       },
@@ -217,6 +216,42 @@
             "quote": "that source has now been spent down"
           }
         }
+      },
+      {
+        "id": "city-housing-trust-fund-2026",
+        "label": "City: Housing Trust Fund increase (Proposition C, 2026)",
+        "kind": "generalRevenue",
+        "dollarsPerYear": 60000000,
+        "debt": null,
+        "note": "The increase in the City's Housing Trust Fund contributions under Proposition C (November 2026), which amends Charter section 16.110 and extends the fund from 2043 to 2058. The amounts are the Controller's projections: about $6 million in FY2028-29 and $13 million in FY2029-30, then $9 million more each year, reaching about $60 million from FY2034-35. FY2030-31 to FY2033-34 ($22, $31, $40 and $49 million) follow from the statement's 'additional $9 million annually'. The measure's legal text gives a formula; the dollars are the Controller's. The full increase is counted, an upper bound on what goes to building: the Fund also pays for down-payment loans and infrastructure (the statement, p. 2). Each run is paid on 1 July, the start of the City's fiscal year; the largest run, $60 million, weighs the City split.",
+        "cite": {
+          "label": "Controller, Proposition C: Contributions to the Housing Fund, statement of 2026-08-10",
+          "url": "https://media.api.sf.gov/documents/Proposition_C__Contributions_to_the_Housing_Fund_-_Signed.pdf",
+          "page": "p. 1",
+          "retrieved": "2026-11-27",
+          "quote": "increase contributions to the fund by approximately $6 million in FY2028-29 and $13 million in FY2029-30. In subsequent years, the General Fund cost of the proposal is projected to grow by an additional $9 million annually, reaching approximately $60 million in additional growth by FY2034-35"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2058-06-30",
+          "method": "Charter section 16.110(h), as Proposition C amends it: 'This Section shall become inoperative on July 1, 2058'; the last fiscal year is FY2057-58, ending 30 June 2058, so the last payment is on 1 July 2057. Proposition C was approved by the Department of Elections' latest published result, Summary Report 13 of 23 November 2026, p. 16 (Measure C 81.80% yes, all 514 precincts). The count is preliminary; certification is due by 3 December 2026.",
+          "tier": 2,
+          "cite": {
+            "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+            "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+            "page": "p. 10 of the amendment (PDF p. 13)",
+            "retrieved": "2026-11-27"
+          }
+        },
+        "schedule": [
+          { "from": "2028-07-01", "to": "2028-07-01", "dollarsPerYear": 6000000 },
+          { "from": "2029-07-01", "to": "2029-07-01", "dollarsPerYear": 13000000 },
+          { "from": "2030-07-01", "to": "2030-07-01", "dollarsPerYear": 22000000 },
+          { "from": "2031-07-01", "to": "2031-07-01", "dollarsPerYear": 31000000 },
+          { "from": "2032-07-01", "to": "2032-07-01", "dollarsPerYear": 40000000 },
+          { "from": "2033-07-01", "to": "2033-07-01", "dollarsPerYear": 49000000 },
+          { "from": "2034-07-01", "to": "2058-06-30", "dollarsPerYear": 60000000 }
+        ]
       }
     ]
   },
@@ -249,9 +284,10 @@
   "federal": {
     "id": "federal-tax-credits",
     "label": "Federal: low-income housing tax credits",
-    "dollarsPerYear": 564519592,
+    "dollarsPerYear": 323025732,
+    "lapse": "yearly",
     "tier": 2,
-    "method": "Federal funding pays $443,108 of an affordable home (Exhibit F, p. 7). The Analyst says it 'includes the Low-Income Housing Tax Credit' (p. 6) and gives no split; this pool treats all of it as tax credits, which follow the project. The yearly ceiling is the most San Francisco won in one year of the award rows: 1,274 new-construction homes in 2024, times $443,108, $564,519,592 (an inference from the award records, tier 2). California sets both credits' ceilings each year: in 2026, $4.83 billion of bond ceiling for rental housing, divided among state-wide pools and six regions with no San Francisco share, and a San Francisco share of $2,861,626 a year of the 9% credit.",
+    "method": "Federal funding pays $443,108 of an affordable home (Exhibit F, p. 7). The Analyst says it 'includes the Low-Income Housing Tax Credit' (p. 6) and gives no split; this pool treats all of it as tax credits, which follow the project. The yearly level is the mean of San Francisco's new-construction tax-credit awards of 2018 to 2025 in the CTCAC List of Projects: 46 awards, 5,835 low-income homes, 729 a year, times $443,108, $323,025,732 (the awards tier 0; all federal money taken as credits, tier 2). Money unspent at a yearly arrival lapses. California sets both credits' ceilings each year: in 2026, $4.83 billion of bond ceiling for rental housing, divided among state-wide pools and six regions with no San Francisco share, and a San Francisco share of $2,861,626 a year of the 9% credit.",
     "cite": {
       "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
       "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
@@ -271,146 +307,440 @@
     }
   },
   "awards": {
-    "years": [2024, 2025],
+    "years": [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
     "rows": [
       {
-        "year": 2024,
-        "application": "CA-24-535",
-        "project": "Casa Adelante",
+        "year": 2018,
+        "application": "CA-2018-602",
+        "project": "1950 Mission Street",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 168,
+        "homes": 155,
         "cite": {
-          "label": "CDLAC 2024 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/05_Qualified_Residential_Rental_Projects_Round_1_Final_List_Of_Awards.pdf",
-          "page": "CA-24-535",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-602",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "CA-24-494",
-        "project": "Sutter Street",
+        "year": 2018,
+        "application": "CA-2018-604",
+        "project": "2060 Folsom Family Housing",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 102,
+        "homes": 126,
         "cite": {
-          "label": "CDLAC 2024 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/05_Qualified_Residential_Rental_Projects_Round_1_Final_List_Of_Awards.pdf",
-          "page": "CA-24-494",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-604",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "CA-24-490",
-        "project": "Golden Gate Avenue Phase 1 LIHTC",
+        "year": 2018,
+        "application": "CA-2018-655",
+        "project": "88 Broadway",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 55,
+        "homes": 114,
         "cite": {
-          "label": "CDLAC 2024 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/05_Qualified_Residential_Rental_Projects_Round_1_Final_List_Of_Awards.pdf",
-          "page": "CA-24-490",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-655",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-737",
-        "project": "Larkin Pine Senior Housing",
+        "year": 2018,
+        "application": "CA-2018-658",
+        "project": "735 Davis",
         "credit": "4%",
-        "newConstruction": false,
+        "newConstruction": true,
+        "homes": 52,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-658",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2018,
+        "application": "CA-2018-662",
+        "project": "Mission Bay South Block 6 West",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 151,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-662",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2018,
+        "application": "CA-2018-773",
+        "project": "490 South Van Ness Ave",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 80,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-773",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2018,
+        "application": "CA-2018-778",
+        "project": "1990 Folsom",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 142,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-778",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-057",
+        "project": "Casa de la Mision",
+        "credit": "9%",
+        "newConstruction": true,
+        "homes": 44,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-057",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-509",
+        "project": "Sunnydale HOPE SF Block 6",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 166,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-509",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-545",
+        "project": "1064 Mission Permanent Supportive Housing",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 256,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-545",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-552",
+        "project": "Maceo May Apartments",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 104,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-552",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-555",
+        "project": "555 Larkin/500-520 Turk",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 107,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-555",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-432",
+        "project": "Mission Bay South Block 9",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 140,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-432",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-530",
+        "project": "53 Colton",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 96,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-530",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-545",
+        "project": "833 Bryant Apartments",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 145,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-545",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-552",
+        "project": "681 Florida Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 129,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-552",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-640",
+        "project": "921 Howard Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 201,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-640",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-709",
+        "project": "4840 Mission Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 135,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-709",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-737",
+        "project": "Balboa Park Upper Yard",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 130,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-737",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2021,
+        "application": "CA-2021-095",
+        "project": "78 Haight Street",
+        "credit": "9%",
+        "newConstruction": true,
         "homes": 63,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-737",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2021-095",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-670",
-        "project": "Balboa Reservoir - Building E",
+        "year": 2021,
+        "application": "CA-2021-760",
+        "project": "600 7th Street",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 128,
+        "homes": 220,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-670",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2021-760",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-653",
-        "project": "850 Turk Street",
+        "year": 2022,
+        "application": "CA-2022-014",
+        "project": "Shirley Chisholm Village",
+        "credit": "9%",
+        "newConstruction": true,
+        "homes": 34,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-014",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2022,
+        "application": "CA-2022-540",
+        "project": "Hunters Point Shipyard Block 52 and 54",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 92,
+        "homes": 110,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-653",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-540",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-686",
-        "project": "Sunnydale HOPE SF Block 9",
+        "year": 2022,
+        "application": "CA-2022-574",
+        "project": "730 Stanyan",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 95,
+        "homes": 159,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-686",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-574",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-719",
-        "project": "Sunnydale HOPE SF Block 7",
+        "year": 2022,
+        "application": "CA-2022-590",
+        "project": "Hunters Point Shipyard Block 56",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 72,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-590",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2022,
+        "application": "CA-2022-624",
+        "project": "Sunnydale HOPE SF Block 3A",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 79,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-624",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2022,
+        "application": "CA-2022-627",
+        "project": "Hunters View Phase 3",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 117,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-627",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2023,
+        "application": "CA-2023-567",
+        "project": "Transbay Block 2 West",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 150,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-567",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2023,
+        "application": "CA-2023-624",
+        "project": "2550 Irving",
         "credit": "4%",
         "newConstruction": true,
         "homes": 89,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-719",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-624",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-767",
-        "project": "160 Freelon",
+        "year": 2023,
+        "application": "CA-2023-630",
+        "project": "1633 Valencia",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 85,
+        "homes": 145,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-767",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-630",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-745",
-        "project": "300 De Haro",
+        "year": 2023,
+        "application": "CA-2023-638",
+        "project": "Transbay Block 2 Family",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 425,
+        "homes": 182,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-745",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-638",
+          "retrieved": "2026-11-28"
         }
       },
       {
@@ -419,124 +749,208 @@
         "project": "3300 Mission Street",
         "credit": "9%",
         "newConstruction": true,
-        "homes": 35,
+        "homes": 34,
         "cite": {
-          "label": "CTCAC List of Projects, sheet \"San Francisco\"",
+          "label": "CTCAC List of Projects, San Francisco sheet",
           "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
           "page": "CA-2024-003",
-          "retrieved": "2026-11-09"
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2024,
-        "application": "CA-2024-087",
-        "project": "Sierra Madre Apartments",
-        "credit": "9%",
-        "newConstruction": false,
-        "homes": 47,
+        "application": "CA-2024-490",
+        "project": "Golden Gate Avenue Phase 1 LIHTC",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 54,
         "cite": {
-          "label": "CTCAC List of Projects, sheet \"San Francisco\"",
+          "label": "CTCAC List of Projects, San Francisco sheet",
           "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
-          "page": "CA-2024-087",
-          "retrieved": "2026-11-09"
+          "page": "CA-2024-490",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-494",
+        "project": "Sutter Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 101,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-494",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-535",
+        "project": "Casa Adelante 1515 South Van Ness",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 167,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-535",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-653",
+        "project": "850 Turk Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 91,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-653",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-670",
+        "project": "Balboa Reservoir - Building E",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 127,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-670",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-686",
+        "project": "Sunnydale HOPE SF Block 9",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 94,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-686",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-719",
+        "project": "Sunnydale HOPE SF Block 7",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 88,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-719",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-745",
+        "project": "300 De Haro",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 421,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-745",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-767",
+        "project": "160 Freelon",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 84,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-767",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-446",
+        "application": "CA-2025-446",
         "project": "967 Mission",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 95,
+        "homes": 94,
         "cite": {
-          "label": "CDLAC 2025 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2026-03/04_Qualified_Residential_Rental_Projects_Round%20_1_Final_List_of_Awards.pdf",
-          "page": "25-446",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-446",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-634",
+        "application": "CA-2025-600",
+        "project": "Balboa Reservoir - Building A",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 158,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-600",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2025,
+        "application": "CA-2025-634",
         "project": "2970 16th Street",
         "credit": "4%",
         "newConstruction": true,
         "homes": 136,
         "cite": {
-          "label": "CDLAC 2025 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "25-634",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-634",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-600",
-        "project": "Balboa Reservoir - Building A",
-        "credit": "4%",
-        "newConstruction": true,
-        "homes": 159,
-        "cite": {
-          "label": "CDLAC 2025 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "25-600",
-          "retrieved": "2026-11-09"
-        }
-      },
-      {
-        "year": 2025,
-        "application": "25-646",
+        "application": "CA-2025-646",
         "project": "960 Howard Street",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 202,
+        "homes": 200,
         "cite": {
-          "label": "CDLAC 2025 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "25-646",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-646",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-809",
+        "application": "CA-2025-809",
         "project": "1687 Market Residences",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 94,
+        "homes": 93,
         "cite": {
-          "label": "CDLAC 2025 round 3 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/06_QRRP_Round_3_Final_List_of_Awards.pdf",
-          "page": "25-809",
-          "retrieved": "2026-11-09"
-        }
-      },
-      {
-        "year": 2025,
-        "application": "25-796",
-        "project": "Golden Gate Apartments",
-        "credit": "4%",
-        "newConstruction": false,
-        "homes": 72,
-        "cite": {
-          "label": "CDLAC 2025 round 3 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/06_QRRP_Round_3_Final_List_of_Awards.pdf",
-          "page": "25-796",
-          "retrieved": "2026-11-09"
-        }
-      },
-      {
-        "year": 2025,
-        "application": "CA-2025-097",
-        "project": "125 Mason Street Apartments",
-        "credit": "9%",
-        "newConstruction": false,
-        "homes": 81,
-        "cite": {
-          "label": "CTCAC List of Projects, sheet \"San Francisco\"",
+          "label": "CTCAC List of Projects, San Francisco sheet",
           "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
-          "page": "CA-2025-097",
-          "retrieved": "2026-11-09"
+          "page": "CA-2025-809",
+          "retrieved": "2026-11-28"
         }
       }
     ]

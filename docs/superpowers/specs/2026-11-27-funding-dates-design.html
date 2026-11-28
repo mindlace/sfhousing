@@ -102,7 +102,7 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
-      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
+      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>. The lag counts calendar months: the day of month is kept, held to the month's last day. The add menu's earliest month is the calendar month holding that same day, so the span and the line never disagree.</li>
       <li>The game adds a money policy with its span starting in <code>presetStartMonth</code>. The money inside it is dated from that month by the existing rule.</li>
       <li>Adding a preset by hand on the page keeps the month the player chose.</li>
     </ul>
@@ -170,12 +170,13 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
       <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
-      <li>Only the baseline federal pool lapses.</li>
+      <li>The baseline federal pool and the baseline state pool lapse. No other pool does.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
       <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> expires at the end of the month it reaches that wait, after the month's arrivals and awards, and applies again on the next month's first day behind every earlier application, with the same lot, kind and size and a fresh clock.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
+      <li>The state level is derived beside it: the funding data's state part of an affordable home times the federal level's new-construction homes a year, tier 2.</li>
       <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
       <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
       <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>
@@ -216,8 +217,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>For a source that ends, the unit checks the cite its bound carries in the funding data against the law and uses it when the law agrees.</li>
         <li>For a source with no end, the unit reads the source's law and cites where it would say so: the measure's text for a dedicated tax, the programme's statute for state and federal money, the budget for the General Fund.</li>
         <li>Where the law gives a different basis, date or remaining total from the bound in <code>pipeline/enrichment/funding.json</code>, the unit rewrites that source's <code>bound</code> to what the law says: its kind, its date or dollars, its method, its tier and the law's cite. The entry's <code>ends</code> carries the same cite.</li>
-        <li>The law of a source is the law in force on the dataset date, which includes every measure the voters approved at an election held before that date, by the Department of Elections' result (certified, or the final count with its tier saying it was not yet certified). So the Housing Trust Fund's bound is its end as extended by Proposition C of November 2026, from the measure's text.</li>
-        <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects, and the Proposition C source of <a href="#sec-design-prop-c">the section below</a>. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
+        <li>The law of a source is the law in force on the dataset date, which includes every measure the voters approved at an election held before that date, by the Department of Elections' latest published result on that date. A certified result is tier 1. A result not yet certified counts once every precinct has reported, at tier 2, and the method of each bound that cites it says the count is preliminary and names the day certification is due. So the Housing Trust Fund's bound is its end as extended by Proposition C of November 2026, from the measure's text.</li>
+        <li>State measures approved before the dataset date are law in force by the same rule, read at the Secretary of State's statewide result. The state housing bond on the November 2026 ballot, Proposition 1, is one. It adds no source and changes neither the <code>state</code> source's yearly amount nor its bound: no record gives San Francisco's share of it or the dates that share would arrive, and an amount for San Francisco would be an estimate, which no source of the funding data opens on. The <code>state</code> entry's <code>ends</code> keeps the programme's statute as its cite.</li>
+        <li>Where a corrected source's <code>note</code> states the end its law contradicts, the clause that states it is rewritten to the law's end, naming the measure, so the pool's provenance, which carries the note, agrees with its bound: the Housing Trust Fund's "running to 2043" reads "extended to 2058 by Proposition C (2026)". The rest of the note stands.</li>
+        <li>In <code>funding.json</code> the unit writes only the <code>bound</code> of a source it corrects, that clause of its <code>note</code>, and the Proposition C source of <a href="#sec-design-prop-c">the section below</a>. The federal level, the award rows and the lapse are <code>money-limited</code>'s, and nothing else in the file is reformatted.</li>
         <li>The report lists each corrected bound, before and after, with its cite.</li>
         <li><code>fundingDatesProblems</code> returns a sentence for a source of the live funding data with no entry, and for an entry whose <code>ends.basis</code> disagrees with the kind of bound the funding data gives that source.</li>
         <li>While the unit is building, a disagreement is a warning line of <code>fundingDatesReport</code>. The disagreement sentence of <code>fundingDatesProblems</code> lands with the corrections, so on the merged tree every entry agrees with its bound and a later disagreement fails the pipeline.</li>
@@ -255,7 +258,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
           <tr><th scope="row">Revolving fund</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
           <tr><th scope="row">Federal support</th><td>federal-year</td><td>0</td><td>The appropriation is the fiscal year's.</td></tr>
           <tr><th scope="row">State money doubled</th><td>state-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
-          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's own public bank plan if it gives one; else 36, tier 4, labelled invented.</td></tr>
+          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's public bank plan the preset's pool comes from, the Municipal Finance Corporation plan: its organizational phase after the City's approval, before the corporation lends, at that plan's tier. If that plan gives no such phase, 36, tier 4, labelled invented.</td></tr>
         </tbody>
       </table>
       <ul>
@@ -264,7 +267,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li><code>ELECTION_DAYS</code> holds the scheduled statewide election days from the dataset year through 2040, read from the Elections Code sections that set them and cited. The unit reads the code; it does not compute a day from a rule of its own.</li>
         <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it. Each <code>EARLIEST</code> entry whose <code>after</code> is not <code>now</code> folds this rule into its one <code>provenance</code>: the label names both the lag's source and the six-month rule's, and the tier is the worse of the two.</li>
         <li>Every preset with no entry, the free measures included, starts at once.</li>
-        <li><code>presetStartMonth</code> is in place from <code>contracts</code> and reads these two values.</li>
+        <li><code>presetStartMonth</code> reads these two values. It and the add menu's line take the event's day plus the lag in calendar months from one shared helper, so they name the same month on every dataset date.</li>
       </ul>
     </section>
 
@@ -283,7 +286,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
 
     <section id="sec-design-report">
       <h3>The report</h3>
-      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, each bound it corrected with the bound before and after and the cite, each disagreement still open as a warning line, and the first two years of inflows by month.</p>
+      <p><code>fundingDatesReport</code> lists each source's arrival date, opening amount and tier, the basis of its end, each bound it corrected with the bound before and after and the cite, each disagreement still open as a warning line, and the first two years of inflows by month. It has one line on Proposition C: "Proposition C (2026): in current law (certified; &lt;cite label&gt;, &lt;page&gt;)", or, for a result not yet certified, "(latest count, not yet certified; &lt;cite label&gt;, &lt;page&gt;)". It has one line on the state housing bond: "State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published (&lt;cite label&gt;, &lt;page&gt;)", citing the statewide result; when that result shows the measure failed, or cannot be read, the line says so instead.</p>
     </section>
   </section>
 
@@ -291,11 +294,15 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <h2>Files</h2>
     <ul>
       <li>New: <code>pipeline/enrichment/funding-dates.json</code>. Its schema file exists from <code>contracts</code> with the types; this unit adds the validation.</li>
-      <li>The <code>bound</code> of each source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it, and the <code>city-housing-trust-fund-2026</code> source; nothing else in that file.</li>
+      <li>The <code>bound</code> of each source in <code>pipeline/enrichment/funding.json</code> whose law contradicts it, the clause of that source's <code>note</code> stating the contradicted end, and the <code>city-housing-trust-fund-2026</code> source; nothing else in that file.</li>
       <li>The <code>schedule</code> field of a City source: its validation and the City total's sum over the sources without a schedule in <code>pipeline/enrichment/funding-schema.ts</code>, and its compile into inflows beside <code>boundInflows</code>' caller, the City weights over every City source and the implied check's pools in <code>pipeline/lib/fzp-cal/funding.ts</code>; the <code>htf-2026</code> preset's unavailable reason and description in <code>src/lib/sim-page/funding-presets.ts</code>; the twin of <code>city-housing-trust-fund-2026</code> in <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>. Both files are written first by <code>money-limited</code>, and this unit's lines go on top.</li>
       <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
+      <li>In <code>pipeline/lib/version.ts</code>, the <code>PATHS</code> entries for <code>src/lib/sim/world/rules/funding.ts</code>, which <code>funding-dates.ts</code> imports for <code>inflowArrivals</code>, and for every module it imports in turn, so the dataset version hashes them; nothing else in that file.</li>
+      <li><code>docs/dev/funding-dates.md</code> (the file's entries, the <code>schedule</code> field, the report section, the warning that becomes a failure, the corrected bounds) and its line in <code>CLAUDE.md</code>'s scoped-docs list; the passages on funding dates, Proposition C and the City total in <code>docs/dev/finance-data.md</code>, <code>docs/dev/sim-funding.md</code> and <code>docs/dev/pipeline.md</code>. <code>closing</code> writes the rest of those docs and corrects these on the merged tree.</li>
       <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>) and its spec, where this unit's tests of start months go.</li>
+      <li>In <code>src/lib/sim-page/preset-start.spec.ts</code>, the one expectation that every preset starts in month 1: it holds for the presets with no <code>EARLIEST</code> entry, and its loop runs over those; nothing else in that file changes. The dated presets' months are asserted in <code>funding-sources</code>' spec.</li>
       <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>
+      <li><code>presetStartMonth</code> in <code>src/lib/sim-page/funding-presets.ts</code>, that function only, and the expectations of its spec that pin its months.</li>
       <li>Generated: <code>fixture-0</code> and the goldens.</li>
     </ul>
   </section>
@@ -305,9 +312,10 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <ul>
       <li>The file: every source of the live funding data has an entry; a month of 13, a negative opening and an opening without a cite each fail the schema.</li>
       <li><code>fundingDatesProblems</code>: a source with no entry, and an entry saying <code>none</code> for a source whose bound is a total, each give a sentence; with the disagreement sentence not yet in force the same entry gives a warning line in the report instead.</li>
-      <li>A corrected bound: the live funding data's bound for each corrected source matches its entry's <code>ends</code> and carries the law's cite; every other field of <code>funding.json</code> is byte-identical to before.</li>
+      <li>A corrected bound: the live funding data's bound for each corrected source matches its entry's <code>ends</code> and carries the law's cite; the Housing Trust Fund's note states the end Proposition C sets and no other end; every other byte of <code>funding.json</code>, outside the corrected bounds, that note clause and the new source, is identical to before.</li>
       <li>With the file, a City source of the fixture first arrives on 2027-07-01 for a dataset date of 2026-11-27 and has no inflow before it; the City debt source has its opening inflow on the dataset date.</li>
       <li>With the shipped <code>EARLIEST</code> and election list and a dataset date of 2026-11-27: general revenue starts in the month holding 2027-07-01, federal support in the month holding 2027-10-01, and the housing bond in the month holding its election day plus its lag.</li>
+      <li>For every dataset date of a whole year, each preset's span starts in the model month holding the day whose calendar month the add menu's line names.</li>
       <li>Proposition C: the Housing Trust Fund's bound ends on the measure's extended date; the new source pays the schedule's amounts on its dates and nothing outside them; a schedule out of order or overlapping fails the schema; the new source's grant share is <code>perHome.city</code> times its largest run over the sum of every City source's amount, the City shares sum to <code>perHome.city</code>, and the implied homes a year leaves its pool out; the <code>htf-2026</code> preset is unavailable with its reason.</li>
       <li>The game: a round's money policy has its span starting in that month and its money dated from it; a saved policy keeps its span; zoning and permitting start in month 1.</li>
       <li>The fixture: the game's fixture journeys still pass at their fixture amount, or the unit reports which need <code>closing</code>'s attention.</li>
@@ -349,6 +357,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>Start dates for zoning and permitting policies.</li>
       <li>The player setting a fixed money policy's start or end in a game's rounds.</li>
       <li>Unpassed bonds in current law.</li>
+      <li>San Francisco's money from state Proposition 1 (2026), until a record gives its amount and dates.</li>
       <li>Funding amounts that change with prices.</li>
       <li>Award rounds within a year.</li>
     </ul>

@@ -1,6 +1,17 @@
 import { expect, it } from 'vitest';
-import { addProject, emptyWorld, ensureLot, lotRow, pushRev, revisionsOf } from './columns';
-import { END_ALIVE, LOT_FREE, NO_DAY, NO_STOP } from './types';
+import {
+  addProject,
+  bonusOf,
+  emptyWorld,
+  ensureLot,
+  lotRow,
+  pushRev,
+  revisionsOf
+} from './columns';
+import { scheduleAt } from './read';
+import { staticsOf } from './statics';
+import { miniInput } from './test/mini';
+import { END_ALIVE, LOT_FREE, NO_DAY, NO_STOP, ORIGIN_SIM } from './types';
 
 function shuffled(n: number): number[] {
   const a = Array.from({ length: n }, (_, i) => i);
@@ -105,4 +116,63 @@ it('is a full copy under structuredClone', () => {
   expect(c).toEqual(w);
   c.projects.units[0] = 99;
   expect(w.projects.units[0]).toBe(0);
+});
+
+it('keeps no bonus on a row that took none and reads one that did', () => {
+  const w = emptyWorld(0);
+  const p = w.projects;
+  const a = addProject(p);
+  expect([p.bonusBase[a], p.withinUnits[a], p.withinStories[a], p.limitStories[a]]).toEqual([
+    0, 0, 0, 0
+  ]);
+  expect(bonusOf(p, a)).toBeUndefined();
+  p.bonusBase[a] = 45;
+  p.withinUnits[a] = 45;
+  p.withinStories[a] = 5;
+  expect(bonusOf(p, a)).toEqual({ base: 45, within: { units: 45, stories: 5 } });
+});
+
+it('grows the bonus columns with the others and keeps them under structuredClone', () => {
+  const w = emptyWorld(0);
+  for (let i = 0; i < 200; i++) {
+    const r = addProject(w.projects);
+    w.projects.bonusBase[r] = i + 1;
+    w.projects.withinUnits[r] = 2 * i + 1;
+    w.projects.withinStories[r] = i % 200;
+    w.projects.limitStories[r] = 3 * i;
+  }
+  const p = w.projects;
+  expect(p.bonusBase.length).toBe(p.origin.length);
+  expect(p.withinStories.length).toBe(p.origin.length);
+  expect(p.limitStories.length).toBe(p.origin.length);
+  const c = structuredClone(w);
+  expect(c.projects.limitStories[150]).toBe(450);
+  for (const row of [0, 64, 65, 199]) {
+    expect(bonusOf(c.projects, row)).toEqual(bonusOf(p, row));
+  }
+  expect(bonusOf(c.projects, 150)).toEqual({ base: 151, within: { units: 301, stories: 150 } });
+});
+
+it("puts the bonus on a simulated row's schedule only when it has one", () => {
+  const statics = staticsOf(miniInput());
+  const w = emptyWorld(0);
+  const p = w.projects;
+  const rows = [addProject(p), addProject(p)];
+  for (const r of rows) {
+    p.origin[r] = ORIGIN_SIM;
+    p.src[r] = 0;
+    p.sub[r] = r + 1;
+    p.entered[r * (p.entered.length / p.origin.length)] = 100;
+  }
+  p.bonusBase[rows[0]] = 45;
+  p.withinUnits[rows[0]] = 40;
+  p.withinStories[rows[0]] = 4;
+  const day = 100000;
+  expect(scheduleAt(w, statics, rows[0], day)?.bonus).toEqual({
+    base: 45,
+    within: { units: 40, stories: 4 }
+  });
+  const plain = scheduleAt(w, statics, rows[1], day);
+  expect(plain).not.toBeNull();
+  expect('bonus' in plain!).toBe(false);
 });
