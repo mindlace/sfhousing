@@ -2,7 +2,8 @@
 // federal record. The lines are appended to the check's own, before its exit code.
 import { FIXTURE_LABEL } from '../../pipeline/lib/fzp-cal/ctcac';
 import { WAIT_EXPIRY_MONTHS } from '../../src/lib/sim/finance/instruments';
-import { dayOf } from '../../src/lib/sim/world/dates';
+import { dayOf, isoOf } from '../../src/lib/sim/world/dates';
+import { KIND_AFFORDABLE, waitingAt } from '../../src/lib/sim/world/funding/columns';
 import { monthOfDay } from '../../src/lib/sim/world/months';
 import { NO_DAY, ORIGIN_SIM, type World } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
@@ -28,7 +29,7 @@ export interface FundingWindow {
 
 /** The first three calendar years that start after asOf. */
 export function fundingWindow(asOf: Day): FundingWindow {
-  const first = new Date(asOf * 86_400_000).getUTCFullYear() + 1;
+  const first = Number(isoOf(asOf).slice(0, 4)) + 1;
   return {
     years: [first, first + 1, first + 2],
     from: dayOf(first, 1, 1),
@@ -49,7 +50,8 @@ export function fundedAwards(world: World): FundedAward[] {
   const p = world.projects;
   const out: FundedAward[] = [];
   for (let row = 0; row < p.n; row++) {
-    if (p.origin[row] !== ORIGIN_SIM || p.kind[row] !== 1 || p.funded[row] !== 1) continue;
+    if (p.origin[row] !== ORIGIN_SIM || p.kind[row] !== KIND_AFFORDABLE || p.funded[row] !== 1)
+      continue;
     let awarded = NO_DAY;
     for (let s = 0; s < STAGES; s++) {
       const d = p.entered[row * STAGES + s];
@@ -149,7 +151,6 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
 
   // Homes waiting at the third December: the line's waiting homes plus awarded homes not yet
   // started or ended.
-  const line = world.line as unknown as { waitHomes: Int32Array; waitThrough: number };
   const p = world.projects;
   const pending = all.filter((a) => {
     if (a.awarded > win.to) return false;
@@ -158,7 +159,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
     const end = p.endDay[a.row];
     return end === NO_DAY || end > win.to;
   });
-  const waiting = line.waitHomes[Math.min(thirdDecember, line.waitThrough)] + sum(pending);
+  const waiting = waitingAt(world, thirdDecember) + sum(pending);
   const [first, second] = record.waitingHomes;
   if (first) {
     const out = waiting < first.homes / 2 || waiting > first.homes * 2;

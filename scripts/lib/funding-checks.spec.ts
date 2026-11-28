@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { FIXTURE_RECORD } from '../../pipeline/lib/fzp-cal/ctcac';
 import { isoToDay as day } from '../../pipeline/project-records/multiphase';
 import { NO_DAY, ORIGIN_SIM, type World } from '../../src/lib/sim/world/types';
+import { isoOf as iso } from '../../src/lib/sim/world/dates';
 import { MONTH_DAYS } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord } from '../../src/lib/timelapse/types';
 import type { CheckLine, WorldRun } from '../record-check';
 import { fundingCheckLines, fundingWindow } from './funding-checks';
-
-const iso = (d: number): string => new Date(d * 86_400_000).toISOString().slice(0, 10);
 
 const LIVE_PROVENANCE = {
   tier: 2,
@@ -64,6 +63,10 @@ function runWith(awards: Award[], waiting: number, months = 48): WorldRun {
     entered[i * 7 + 4] = day(a.awarded);
     if (a.construction) entered[i * 7 + 5] = day(a.construction);
   });
+  const endDay = new Int32Array(n).fill(NO_DAY);
+  awards.forEach((a, i) => {
+    if (a.end) endDay[i] = day(a.end);
+  });
   const waitHomes = new Int32Array(months + 1).fill(waiting);
   const world = {
     month: months,
@@ -75,10 +78,10 @@ function runWith(awards: Award[], waiting: number, months = 48): WorldRun {
       applied: Int32Array.from(awards, (a) => day(a.applied)),
       programmes: awards.map((a) => a.programmes.join(',')),
       entered,
-      endDay: new Int32Array(n).fill(NO_DAY),
+      endDay,
       units: Int32Array.from(awards, (a) => a.homes)
     },
-    line: { waitHomes, waitThrough: months }
+    line: { gone: new Uint8Array(0), waitHomes, waitThrough: months }
   } as unknown as World;
   return { world, rows: [], months: [] };
 }
@@ -186,6 +189,30 @@ describe('fundingCheckLines', () => {
     });
   });
 
+  it('homes waiting leaves out later awards and ended rows, keeps earlier pending ones', () => {
+    const ls = fundingCheckLines(
+      runWith(
+        [
+          { applied: '2030-01-01', awarded: '2030-02-01', homes: 7, programmes: FED },
+          {
+            applied: '2028-01-01',
+            awarded: '2028-06-01',
+            homes: 11,
+            programmes: FED,
+            end: '2029-12-31'
+          },
+          { applied: '2025-01-01', awarded: '2025-06-01', homes: 13, programmes: FED }
+        ],
+        3770
+      ),
+      CAL
+    );
+    expect(line(ls, 'funding: homes waiting, third December')).toMatchObject({
+      sim: 3783,
+      simN: 1
+    });
+  });
+
   it('homes waiting outside half to double says so in its check', () => {
     const ls = fundingCheckLines(runWith([], 1000), CAL);
     expect(
@@ -240,6 +267,8 @@ describe('fundingCheckLines', () => {
       status: 'report',
       sim: null
     });
+    expect(line(ls, 'funding: awarded homes with state').sim).toBeNull();
+    expect(line(ls, 'funding: awarded homes with federal-tax-credits').sim).toBeNull();
   });
 
   it("on the fixture's record every line is a report", () => {
