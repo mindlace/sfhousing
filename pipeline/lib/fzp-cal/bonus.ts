@@ -4,7 +4,7 @@ import type { BonusCohort, BonusModel } from '../../../src/lib/sim/choice/types'
 import type { PrototypeId } from '../../../src/lib/sim/finance/prototypes';
 import type { Day, Provenance } from '../../../src/lib/timelapse/types';
 import { isoOf } from '../../project-records/parse';
-import type { BonusLawFile } from '../../enrichment/bonus-law-schema';
+import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
 import type { CalInput, CalOutput } from './calibrate';
 import type { ChoiceRecord } from './choice-fit';
 import { bandIndex } from './height-time';
@@ -286,20 +286,100 @@ export function takeUpOf(
   };
 }
 
-/** B1: the density bonus. Absent means no start uses a bonus. This stub reads nothing. */
+export const FIXTURE_TAKE_UP_LABEL =
+  "The fixture's take-up: 0 in one band (fixture-0 only; invented)";
+
+/** The model from the records: room and stacks from the law, take-up from the counted records. */
+export function bonusModelOf(
+  law: BonusLawFile,
+  records: readonly ChoiceRecord[],
+  asOf: Day,
+  cal: CalProfile
+): { model: BonusModel; fit: TakeUpFit; counted: BonusRecord[] } {
+  const room = roomOf(law);
+  const stacks = stacksOf(law);
+  const counted = bonusRecords(records, asOf).filter((r) => r.counted);
+  const fit = takeUpOf(counted, cal.sizeMinN, recordYears(asOf));
+  return {
+    model: {
+      room: room.room,
+      takeUp: fit.takeUp,
+      localProgramStacks: stacks.stacks,
+      provenance: {
+        room: room.provenance,
+        takeUp: fit.provenance,
+        localProgramStacks: stacks.provenance
+      }
+    },
+    fit,
+    counted
+  };
+}
+
+/** The fixture's model: the law's room and stacks, a take-up of 0 so fixture-0's forecasts hold. */
+export function fixtureBonus(law: BonusLawFile): BonusModel {
+  const room = roomOf(law);
+  const stacks = stacksOf(law);
+  const zero = { upTo: [999999], share: [0] };
+  return {
+    room: room.room,
+    takeUp: { market: structuredClone(zero), affordable: structuredClone(zero) },
+    localProgramStacks: stacks.stacks,
+    provenance: {
+      room: room.provenance,
+      takeUp: {
+        tier: 4,
+        label: FIXTURE_TAKE_UP_LABEL,
+        sources: [],
+        method: 'fixed for fixture-0 so its forecasts are unchanged'
+      },
+      localProgramStacks: stacks.provenance
+    }
+  };
+}
+
+/** B1: the density bonus. Absent means no start uses a bonus. */
 export function fitBonus(
-  _raw: unknown,
-  _input: CalInput,
-  _cal: CalProfile,
-  _records: readonly ChoiceRecord[]
+  raw: unknown,
+  input: CalInput,
+  cal: CalProfile,
+  records: readonly ChoiceRecord[]
 ): BonusModel | undefined {
-  return undefined;
+  if (raw === undefined) return undefined;
+  const law = parseBonusLaw(raw);
+  if (cal.name === 'fixture') return fixtureBonus(law);
+  return bonusModelOf(law, records, input.asOf, cal).model;
 }
 
 export function bonusReport(_out: CalOutput): string[] {
   return [];
 }
 
-export function bonusProblems(_out: CalOutput): string[] {
-  return [];
+/** B1's ranges, and that a live build's take-up has a band above 0. */
+export function bonusProblems(out: CalOutput): string[] {
+  const bonus = out.calibration?.bonus;
+  if (!bonus) return [];
+  const problems: string[] = [];
+  for (const cohort of ['market', 'affordable'] as const) {
+    for (const id of PROTOTYPE_IDS) {
+      const v = bonus.room[cohort][id];
+      if (!(v >= 0 && v <= 4))
+        problems.push(`bonus: the ${cohort} room for prototype ${id} is ${v}, outside 0 to 4`);
+    }
+    const { upTo, share } = bonus.takeUp[cohort];
+    if (upTo.length !== share.length)
+      problems.push(
+        `bonus: the ${cohort} take-up has ${upTo.length} edges and ${share.length} shares`
+      );
+    if (share.some((v) => !(v >= 0 && v <= 1)))
+      problems.push(`bonus: a ${cohort} take-up share is outside 0 to 1`);
+    if (upTo.some((v, i) => i > 0 && v <= upTo[i - 1]) || upTo[upTo.length - 1] !== 999999)
+      problems.push(`bonus: the ${cohort} take-up edges must rise and end at 999999`);
+  }
+  if (
+    bonus.provenance.takeUp.label !== FIXTURE_TAKE_UP_LABEL &&
+    bonus.takeUp.market.share.every((v) => v === 0)
+  )
+    problems.push('bonus: the live take-up has no band above 0');
+  return problems;
 }

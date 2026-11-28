@@ -6,8 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
 import {
   BONUS_SIZE_EDGES,
+  FIXTURE_TAKE_UP_LABEL,
   RESEARCH_NOTE,
+  bonusProblems,
   bonusRecords,
+  fitBonus,
   mergeBands,
   recordYears,
   roomOf,
@@ -15,6 +18,9 @@ import {
   takeUpOf,
   type BonusRecord
 } from '../../lib/fzp-cal/bonus';
+import type { BonusModel } from '../../../src/lib/sim/choice/types';
+import type { CalInput, CalOutput } from '../../lib/fzp-cal/calibrate';
+import { FIXTURE_CAL, LIVE_CAL } from '../../lib/fzp-cal/config';
 import type { ChoiceRecord } from '../../lib/fzp-cal/choice-fit';
 import { isoToDay } from '../../project-records/multiphase';
 import { CalibrationError } from '../../lib/fzp-cal/types';
@@ -302,5 +308,87 @@ describe('take-up from the records', () => {
     expect(recordYears(early)).toEqual([2015, 2018]);
     expect(bonusRecords([choiceRec({ year: 2014 })], early)).toHaveLength(0);
     expect(bonusRecords([choiceRec({ year: 2015 })], early)).toHaveLength(1);
+  });
+});
+
+const committedLawJson: unknown = JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+const committedLaw = parseBonusLaw(committedLawJson);
+const liveInput = {
+  asOf: ASOF,
+  parcels: { rows: 0 },
+  options: { rows: 0 }
+} as unknown as CalInput;
+const outWith = (bonus: BonusModel | undefined): CalOutput =>
+  ({ calibration: { bonus } }) as unknown as CalOutput;
+
+function liveModel(): BonusModel {
+  const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;
+  return {
+    ...structuredClone(m),
+    takeUp: {
+      market: { upTo: [9, 999999], share: [0.2, 0.4] },
+      affordable: { upTo: [999999], share: [0.5] }
+    },
+    provenance: {
+      ...m.provenance,
+      takeUp: { ...m.provenance.takeUp, tier: 0, label: 'SF permits: take-up' }
+    }
+  };
+}
+
+describe('fitBonus and bonusProblems', () => {
+  it('fitBonus(undefined, …) returns undefined', () => {
+    expect(fitBonus(undefined, liveInput, LIVE_CAL, [])).toBeUndefined();
+  });
+  it("the fixture's model has take-up 0 in one band for both cohorts", () => {
+    const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;
+    expect(m.takeUp).toEqual({
+      market: { upTo: [999999], share: [0] },
+      affordable: { upTo: [999999], share: [0] }
+    });
+    expect(m.provenance.takeUp.label).toBe(FIXTURE_TAKE_UP_LABEL);
+    expect(m.provenance.takeUp.tier).toBe(4);
+    expect(m.room).toEqual(roomOf(committedLaw).room);
+    expect(m.localProgramStacks).toBe(stacksOf(committedLaw).stacks);
+    expect(bonusProblems(outWith(m))).toEqual([]);
+  });
+  it('a live model from records is inside B1 and passes bonusProblems', () => {
+    const recs = [
+      ...[...Array(3)].map(() => choiceRec({ stories: 7 })),
+      ...[...Array(3)].map(() => choiceRec({ stories: 4 }))
+    ];
+    const m = fitBonus(committedLawJson, liveInput, LIVE_CAL, recs)!;
+    expect(m.provenance.takeUp.tier).toBe(0);
+    expect(m.takeUp.market.share).toEqual([0.5]);
+    expect(bonusProblems(outWith(m))).toEqual([]);
+  });
+  it('bonusProblems: a room above 4, a share above 1, edges not ending 999999', () => {
+    const m = liveModel();
+    const room = structuredClone(m);
+    room.room.market.A = 4.5;
+    expect(bonusProblems(outWith(room))).toHaveLength(1);
+    const share = structuredClone(m);
+    share.takeUp.market.share = [0.2, 1.2];
+    expect(bonusProblems(outWith(share))).toHaveLength(1);
+    const edges = structuredClone(m);
+    edges.takeUp.market.upTo = [9, 49];
+    expect(bonusProblems(outWith(edges))).toHaveLength(1);
+  });
+  it('bonusProblems: unequal lengths and edges not rising', () => {
+    const m = liveModel();
+    m.takeUp.market.share = [0.2];
+    expect(bonusProblems(outWith(m))).toHaveLength(1);
+    const n = liveModel();
+    n.takeUp.market.upTo = [999999, 999999];
+    expect(bonusProblems(outWith(n))).toHaveLength(1);
+  });
+  it('bonusProblems: a live take-up with no band above 0', () => {
+    const m = liveModel();
+    m.takeUp.market.share = [0, 0];
+    expect(bonusProblems(outWith(m))).toEqual([expect.stringMatching(/no band above 0/)]);
+  });
+  it('bonusProblems: no bonus, no problem', () => {
+    expect(bonusProblems(outWith(undefined))).toEqual([]);
+    expect(bonusProblems({} as CalOutput)).toEqual([]);
   });
 });
