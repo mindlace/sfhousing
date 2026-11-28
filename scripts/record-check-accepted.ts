@@ -47,8 +47,8 @@ const closing24 = (check: string): AcceptedMiss => ({
 });
 
 /**
- * Ruling closing-16, added on dataset 2026-11-28-8c36a64c, where the line misses again: ordinary
- * starts choose small buildings at today's prices; no bonus or funding start lowers the median.
+ * Ruling closing-16, added on dataset 2026-11-28-8c36a64c and confirmed by closing-29: stays while
+ * the line misses at the starts' first sizes with no bonus start below the line's median.
  */
 const closing16 = (check: string): AcceptedMiss => ({
   check,
@@ -56,6 +56,18 @@ const closing16 = (check: string): AcceptedMiss => ({
   ids: ['closing-16'],
   dataset: '2026-11-28-8c36a64c',
   reason: MARKET
+});
+
+/**
+ * Ruling closing-29, on dataset 2026-11-28-8c36a64c: stays only while every non-Type-I start at 8
+ * to 12 stories is a Type III start at exactly 8 stories (prototype B is a modified Type III).
+ */
+const closing29 = (check: string, reason: string): AcceptedMiss => ({
+  check,
+  ruling: '2026-11-28',
+  ids: ['closing-29'],
+  dataset: '2026-11-28-8c36a64c',
+  reason
 });
 
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
@@ -67,6 +79,7 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('height ÷ limit above 12: mean', `${BEYOND}; ${NO_ROOM}`),
   closing21('over limit ≤ 4: median stories ÷ limit', BEYOND),
   closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
+  closing29('Type I share 8 to 12 stories', 'Type III at 8 stories'),
   closing16('homes per project ≤ 4 stories'),
   {
     check: 'homes per project ≤ 7 stories',
