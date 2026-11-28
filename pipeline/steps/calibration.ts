@@ -1,12 +1,12 @@
 // The stage-calibration build step (stage-calibration spec §4.3, §4.10): reads projects.json,
-// parcels.bin, transit.json (when the build wrote one), the histories, permits.parquet, the scenario_panel table, the market enrichment
-// (pipeline/enrichment/market.json), the funding enrichment (pipeline/enrichment/funding.json or
-// the mini fixture's), the locked MOHCD pipeline rows and the new fits' enrichment (cost parts,
-// outlooks, bonus law, funding dates and the CTCAC awards, each when present), runs the pure core
-// twice (V29), runs the problems hooks over the first (V42), records
-// the eight sc.* T14 tallies and the calibration.* counts into the build's single counts object,
-// and writes scenarios/fzp/calibration.json and calibration-report.md (the latter to the derived
-// cache, not shipped). No network.
+// parcels.bin, transit.json (when the build wrote one), the histories, permits.parquet, the
+// scenario_panel table, the market enrichment (pipeline/enrichment/market.json), the funding
+// enrichment (pipeline/enrichment/funding.json or the mini fixture's), the locked MOHCD pipeline
+// rows and the new fits' enrichment (cost parts, outlooks, bonus law, funding dates and the CTCAC
+// awards, each when present), runs the pure core twice (V29), runs the problems hooks over the
+// first (V42), records the eight sc.* T14 tallies and the calibration.* counts into the build's
+// single counts object, and writes scenarios/fzp/calibration.json and calibration-report.md (the
+// latter to the derived cache, not shipped). No network.
 import { readCostIndex } from '../sources/dgs';
 import { ctcacLockProblem } from '../sources/ctcac';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
