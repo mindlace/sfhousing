@@ -298,7 +298,12 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
     takeUp: number,
     o: { stacks?: boolean; room?: number } = {}
   ) => {
-    const m = bonusModel({ takeUp, localProgramStacks: o.stacks ?? true, affordableRoom: o.room });
+    const m = bonusModel({
+      takeUp,
+      localProgramStacks: o.stacks ?? true,
+      affordableRoom: o.room,
+      storyRoom: 1 / 3
+    });
     const { w } = created(inputOf(ip, m));
     const p = w.projects;
     expect(p.origin[0]).toBe(ORIGIN_PIPELINE);
@@ -334,7 +339,10 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
     let revisions = 0;
     for (const ip of [ENTITLED, NULL_STORIES]) {
       const today = rowOf(ip, 0).envelope;
-      const input = inputOf(ip, bonusModel({ takeUp: 1, localProgramStacks: true }));
+      const input = inputOf(
+        ip,
+        bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 })
+      );
       for (const seed of SEEDS.slice(0, 8)) {
         const w = runWorld(
           staticsOf(input),

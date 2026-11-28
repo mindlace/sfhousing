@@ -184,7 +184,7 @@ describe("a start chooses among the lot's options", () => {
  * home, one above 5 stories gains after the bonus cap), against its homes now.
  */
 function bonusLot(o: { tall?: boolean } = {}): number {
-  const m = bonusModel({ takeUp: 1, localProgramStacks: true });
+  const m = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 });
   const pre = precomputeOf(input);
   const prices = priceStepOf(pre.choice, pre.choiceStep);
   for (const lot of pre.candidates) {
@@ -199,7 +199,7 @@ function bonusLot(o: { tall?: boolean } = {}): number {
 }
 
 describe('a start takes the density bonus', () => {
-  const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true });
+  const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 });
 
   it('a start with take-up 1 on a lot limited to 5 stories builds above 5 stories within the bonus cap', () => {
     const lot = bonusLot();

@@ -66,7 +66,7 @@ const input = limitedAll(fundedMini(), LIMIT);
 const view = viewOf(input);
 const t = view.pre.choice.t;
 const lots = view.parcels.count;
-const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true });
+const takeUp1 = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 });
 /** Lots whose bonus envelope opens under the limit, for the market room. */
 const openLots: number[] = [];
 for (let lot = 0; lot < lots; lot++)
@@ -117,7 +117,7 @@ describe('sizeIn with the bonus', () => {
   });
 
   it('a funded affordable start with take-up 1 takes the most homes above the limit under the envelope', () => {
-    const m = bonusModel({ takeUp: 1, localProgramStacks: true });
+    const m = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 });
     let tall = 0;
     for (const lot of openLots) {
       const existing = view.parcels.existingUnits[lot];
@@ -157,7 +157,7 @@ describe('sizeIn with the bonus', () => {
   });
 
   it('a market size with take-up 1 is the ordinary start’s pickBonus; at the share it is today’s', () => {
-    const at = bonusModel({ takeUp: 0.45, localProgramStacks: true });
+    const at = bonusModel({ takeUp: 0.45, localProgramStacks: true, storyRoom: 1 / 3 });
     const step = view.pre.choiceStep;
     let picked = 0;
     for (const lot of openLots) {
