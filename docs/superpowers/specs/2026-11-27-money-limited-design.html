@@ -203,6 +203,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li>The window is the first three whole calendar years after the dataset date, while current law still holds today's mix of money.</li>
         <li>The December 2025 count's source and page are read and cited by this unit. If they cannot be read at the source, that entry is left out and the report says so.</li>
         <li>On a dataset without the record fields <code>fundingCheckLines</code> returns one report line saying the record is absent, and the check's exit code is its other lines'.</li>
+        <li>Each entry of the record's <code>provenance</code> at tier 0 to 2 carries <code>n</code> and <code>window</code>, as <code>parseCalibration</code> requires of those tiers. <code>n</code> is the count of records the figure rests on: the awards for the federal level, the developments for the 2023 snapshot, the projects for the December 2025 report (59). <code>window</code> is the span of days the figure covers: the record years' first and last days for the federal level, and the figure's own date at both ends for each count of the stock waiting (2023-09-30, and 2025-12-01 for the report, whose cover gives only its month). A live build's record parses.</li>
         <li>The fixture build writes a fixed record labelled the fixture's, and on it every funding line is a report line.</li>
       </ul>
     </section>
@@ -269,7 +270,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>The expiry measurement prints both runs, and with expiry off no row expires.</li>
       <li>A world cloned or resumed in mid-run keeps its lapsed column, and a pool id it has not seen starts at 0.</li>
       <li>Expiry: a row waiting 24 months lapses at the next month start and re-applies behind the line; a re-make does not reset the clock; with credits withdrawn the line stays bounded.</li>
-      <li>The federal record: 46 rows, 5,835 homes, 729 a year, and the three-year range, from the transcription; a changed workbook fails the build.</li>
+      <li>The federal record: 46 rows, 5,835 homes, 729 a year, and the three-year range, from the transcription; a changed workbook fails the build; a live record, with the December 2025 report, passes <code>parseCalibration</code>, each entry at tier 0 to 2 with its <code>n</code> and <code>window</code>.</li>
       <li>The check lines on a synthetic run: inside and outside each gate.</li>
       <li>A dataset without the new fields loads and runs as before.</li>
       <li>The fixture: the game's fixture journeys still pass at their fixture amount, or the unit's report names each journey whose months, target or route moved, with the figures, for <code>closing</code>. The unit does not edit <code>e2e/</code>. A goal month that moves because share-fill covers a row it did not cover before is this spec's effect, not a defect.</li>
