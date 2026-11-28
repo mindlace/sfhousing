@@ -68,6 +68,26 @@ export const PROP_C_RECORD: PropCRecord | null = {
   }
 };
 
+export interface StateMeasureRecord {
+  /** null: the statewide result could not be read */
+  passed: boolean | null;
+  certified: boolean;
+  /** null only when passed is null */
+  cite: SourceCite | null;
+}
+/**
+ * The Secretary of State's statewide result for Proposition 1 (3 November 2026), "Authorizes Bonds
+ * For Housing Affordability Programs". The results page read on 2026-11-27 showed YES 7,912,420
+ * (61.2%) to NO 5,013,260 with all precincts in, marked partial, unofficial, ballots still being
+ * counted, certification due 11 December 2026. No county reporting-status page could be read, so
+ * that every county has reported in full is not confirmed: the result counts as not read.
+ */
+export const STATE_PROP_1_RECORD: StateMeasureRecord = {
+  passed: null,
+  certified: false,
+  cite: null
+};
+
 /** City sources in file order, then state, then federal. */
 export function boundsOf(file: FundingFile): Record<string, Bound> {
   return fundingBoundsOf(file);
@@ -118,6 +138,17 @@ export interface FundingDatesView {
   entries: Record<string, SourceDates>;
   bounds: Record<string, Bound>;
   pools: readonly Pool[];
+  /** Defaults to STATE_PROP_1_RECORD. */
+  stateProp1?: StateMeasureRecord;
+}
+
+function stateProp1Line(r: StateMeasureRecord): string {
+  if (r.passed === null || !r.cite) {
+    return '- State Proposition 1 (2026): statewide result not read; not modelled';
+  }
+  return r.passed
+    ? `- State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published (${cited(r.cite)})`
+    : `- State Proposition 1 (2026): not in force; the statewide result shows it did not pass (${cited(r.cite)})`;
 }
 
 function sourceLine(id: string, e: SourceDates | undefined): string {
@@ -163,6 +194,7 @@ export function fundingDatesLines(view: FundingDatesView): string[] {
         : `- Proposition C (2026): not in current law; the record shows it did not pass (${cited(prop.cite)})`
     );
   }
+  lines.push(stateProp1Line(view.stateProp1 ?? STATE_PROP_1_RECORD));
   for (const c of CORRECTED_BOUNDS) {
     const bound = view.bounds[c.id];
     if (bound) {

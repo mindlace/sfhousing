@@ -15,6 +15,7 @@ import {
   DISAGREEMENT_FAILS,
   FUNDING_DATES_PATH,
   PROP_C_RECORD,
+  STATE_PROP_1_RECORD,
   fundingDatesOf,
   basisOf,
   boundSummary,
@@ -224,6 +225,32 @@ describe('the live entries on the mini fixture', () => {
       '- Proposition C (2026): in current law (latest count, not yet certified; ' +
         'Department of Elections, November 3, 2026 Consolidated General Election, ' +
         'Summary Report 13 (23 November 2026), Measure C, p. 16)'
+    );
+  });
+
+  it("states State Proposition 1's record", () => {
+    expect(STATE_PROP_1_RECORD.certified).toBe(false);
+    expect(STATE_PROP_1_RECORD.passed).toBeNull();
+    expect(STATE_PROP_1_RECORD.cite).toBeNull();
+    const lines = fundingDatesLines(view());
+    expect(lines).toContain(
+      '- State Proposition 1 (2026): statewide result not read; not modelled'
+    );
+    const at = (s: string) => lines.findIndex((l) => l.startsWith(s));
+    expect(at('- State Proposition 1')).toBe(at('- Proposition C') + 1);
+  });
+
+  it('gives a line for each state of the measure', () => {
+    const cite = { ...CITE, label: 'SOS result', page: 'Prop 1' };
+    expect(
+      fundingDatesLines(view({ stateProp1: { passed: true, certified: true, cite } }))
+    ).toContain(
+      "- State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published (SOS result, Prop 1)"
+    );
+    expect(
+      fundingDatesLines(view({ stateProp1: { passed: false, certified: true, cite } }))
+    ).toContain(
+      '- State Proposition 1 (2026): not in force; the statewide result shows it did not pass (SOS result, Prop 1)'
     );
   });
 });

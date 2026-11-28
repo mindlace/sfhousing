@@ -145,9 +145,9 @@ One example per kind, live, `asOf` 2026-11-10:
 ```ts
 // none: city-ocoh
 inflows: [{ kind: 'yearly', from: day('2026-11-10'), to: null, dollarsPerYear: 48_600_000 }];
-// ends: city-housing-trust-fund, on 2043-06-30 (17 arrivals, 2026-11-10 to 2042-11-10)
+// ends: city-housing-trust-fund, on 2058-06-30 (32 arrivals, 2026-11-10 to 2057-11-10)
 inflows: [
-  { kind: 'yearly', from: day('2026-11-10'), to: day('2043-06-30'), dollarsPerYear: 27_400_000 }
+  { kind: 'yearly', from: day('2026-11-10'), to: day('2058-06-30'), dollarsPerYear: 27_400_000 }
 ];
 // remaining 260,310,000 at 80,500,000 a year: city-debt
 inflows: [
@@ -169,7 +169,7 @@ inflows: []; // no programme
 | `city-general-fund`           | `baseline-city-general-fund`       | `generalRevenue` | 3, City    | 21,800,000            | no end              | 0.032444   |
 | `city-housing-stability-fund` | none                               | `generalRevenue` | 3, City    | 14,900,000            | spent               | 0.022175   |
 | `city-impact-fees`            | `baseline-city-impact-fees`        | `dedicatedTax`   | 3, City    | 34,800,000            | $45.2 million left  | 0.051791   |
-| `city-housing-trust-fund`     | `baseline-city-housing-trust-fund` | `generalRevenue` | 3, City    | 27,400,000            | ends 2043-06-30     | 0.040778   |
+| `city-housing-trust-fund`     | `baseline-city-housing-trust-fund` | `generalRevenue` | 3, City    | 27,400,000            | ends 2058-06-30     | 0.040778   |
 | `city-redevelopment`          | none                               | `dedicatedTax`   | 3, City    | 6,000,000             | spent               | 0.00893    |
 
 The pools in `calibration.json` run in the City sources' Exhibit E order, then `state`, then
