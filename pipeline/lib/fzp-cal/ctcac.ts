@@ -127,7 +127,12 @@ export const WAITING_REPORT: {
 const FIXTURE_PROVENANCE = (what: string): Provenance => ({
   tier: 4,
   label: `${FIXTURE_LABEL}${what}`,
-  sources: [{ label: 'Fixture dataset (invented)', url: 'https://example.org/fixture' }],
+  sources: [
+    {
+      label: 'Mini fixture funding file (pipeline/test/fixtures/mini/enrichment/funding.json)',
+      url: 'https://github.com/mindlace/sfhousing/blob/main/pipeline/test/fixtures/mini/enrichment/funding.json'
+    }
+  ],
   method: 'invented for the fixture dataset'
 });
 

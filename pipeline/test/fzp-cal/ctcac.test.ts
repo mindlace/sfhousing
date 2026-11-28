@@ -1,10 +1,11 @@
 // The federal award record (F1): figures from the committed CTCAC transcription, the 2023 waiting
 // stock, the fixture's record and funding.json's awards block.
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { sharedCache } from '../../lib/cache-root';
-import { readLock } from '../../lib/lock';
+import { cacheRoot, sharedCache } from '../../lib/cache-root';
+import { rawPath, readLock } from '../../lib/lock';
 import {
   FIXTURE_LABEL,
   FIXTURE_RECORD,
@@ -25,16 +26,17 @@ const text = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
 const awards = parseCtcacCsv(text);
 
 const LOCK = join(import.meta.dirname, '../../sources.lock.json');
+const MOHCD_ID = 'datasf-mohcd-pipeline';
+/** The locked MOHCD rows; [] only when the raw cache lacks the locked file. */
 const mohcdRows = (): RawRow[] => {
-  try {
-    const lock = readLock(LOCK);
-    const entry = lock.sources.find((s) => s.id === 'datasf-mohcd-pipeline');
-    const raw = sharedCache().raw;
-    if (!entry || !entry.files.every((f) => existsSync(join(raw, f.sha256)))) return [];
-    return readRows(lock, raw, false, 'datasf-mohcd-pipeline');
-  } catch {
-    return [];
-  }
+  const lock = readLock(LOCK);
+  const entry = lock.sources.find((s) => s.id === MOHCD_ID);
+  if (!entry) throw new Error(`the lock has no ${MOHCD_ID} entry`);
+  // The suite's setup points SFH_CACHE_DIR at an empty temp dir; this read-only lookup goes to
+  // the developer's own cache, and skips only when the locked file is not there.
+  const raw = sharedCache(cacheRoot({}, homedir())).raw;
+  if (!entry.files.every((f) => existsSync(rawPath(raw, f)))) return [];
+  return readRows(lock, raw, false, MOHCD_ID);
 };
 const MOHCD_ROWS = mohcdRows();
 
