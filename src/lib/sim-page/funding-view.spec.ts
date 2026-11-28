@@ -280,7 +280,8 @@ describe('baseline groups', () => {
       expect(city.pools.some((p) => p.inflows.some((x) => x.kind === 'once'))).toBe(true);
       expect(city.perYear).toBe(expected);
       const debt = city.pools.find((p) => p.id === 'city-debt')!;
-      expect(poolYearAmount(DEFAULT, debt, F0.asOf)).toBe(1_500_000);
+      // The opening on asOf, then the first 1 July arrival.
+      expect(poolYearAmount(DEFAULT, debt, F0.asOf)).toBe(95_623_147 + 1_500_000);
     });
   });
 

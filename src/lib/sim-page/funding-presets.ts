@@ -383,14 +383,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     grantPreset(
       'htf-2026',
       'Housing Trust Fund increase (Proposition C, 2026)',
-      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.',
+      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35.',
       'Housing Trust Fund increase (Proposition C)',
       'Housing Trust Fund increase: grant toward an affordable home',
       'generalRevenue',
       PROP_C_SCHEDULE.value.map((f) => ({ ...f })),
       {},
       [PROP_C_SCHEDULE.provenance],
-      () => 'Not yet certified (passed November 2026).',
+      () => 'In current law (Proposition C, 2026)',
       true
     ),
     mk(
