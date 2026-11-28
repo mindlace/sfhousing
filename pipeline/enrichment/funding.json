@@ -523,7 +523,7 @@
             "cite": {
               "label": "HCD, \"California Department of Housing and Community Development Announces $262 Million in Awards for Affordable Multifamily Housing Developments\", 2019-12-20, Multifamily Housing Program Awardee List",
               "url": "https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments",
-              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424; the list gives no unit counts",
+              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424 (24 awards); the list gives no unit counts. The other record of this round, sheet \"Sheet1\" of the Round 2 workbook (cited on MHP Round 2), lists 31 rows whose amounts sum to 346,899,804, with a TOTAL cell of 318,681,159 that equals neither that sum nor this list. The release is used: it is HCD's dated announcement of the awards made, and three of the workbook's seven rows beyond it (Bell Street Gardens, Ventana al Sur, Ramona Metro Point) are awarded in Round 2's Awardee List, so counting them here would count them twice. The other four (The New Clark Residence, Foon Lok West, Madison Place/The Haven, Legacy Square; 39,485,380) are explained by neither source, and Sun King Apartments is 3,317,727 here and 3,642,727 there",
               "retrieved": "2026-11-28"
             }
           },
@@ -538,7 +538,7 @@
             "cite": {
               "label": "HCD, Multifamily Housing Program, January 2020 (Round 2) Final Point Score and Awardee List",
               "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
-              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0",
+              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0. Read from a local copy of an HCD MHP workbook; that it is this file at this URL is inferred from its contents (Round 1's below-the-line projects funded in its Awardee List)",
               "retrieved": "2026-11-28"
             }
           },
@@ -582,8 +582,8 @@
             "homesFrom": "list",
             "cite": {
               "label": "HCD, Multifamily Finance Super NOFA Round 1, Final Point Score and Awardee List, as of February 1, 2023",
-              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing.xlsx",
-              "page": "Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing-ada.pdf",
+              "page": "the PDF read (pp. 1 and 5): Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
               "retrieved": "2026-11-28"
             }
           },
@@ -775,7 +775,7 @@
             "cite": {
               "label": "HCD, \"California Department of Housing and Community Development Announces $262 Million in Awards for Affordable Multifamily Housing Developments\", 2019-12-20, Multifamily Housing Program Awardee List",
               "url": "https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments",
-              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424; the list gives no unit counts",
+              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424 (24 awards); the list gives no unit counts. The other record of this round, sheet \"Sheet1\" of the Round 2 workbook (cited on MHP Round 2), lists 31 rows whose amounts sum to 346,899,804, with a TOTAL cell of 318,681,159 that equals neither that sum nor this list. The release is used: it is HCD's dated announcement of the awards made, and three of the workbook's seven rows beyond it (Bell Street Gardens, Ventana al Sur, Ramona Metro Point) are awarded in Round 2's Awardee List, so counting them here would count them twice. The other four (The New Clark Residence, Foon Lok West, Madison Place/The Haven, Legacy Square; 39,485,380) are explained by neither source, and Sun King Apartments is 3,317,727 here and 3,642,727 there",
               "retrieved": "2026-11-28"
             }
           },
@@ -790,7 +790,7 @@
             "cite": {
               "label": "HCD, Multifamily Housing Program, January 2020 (Round 2) Final Point Score and Awardee List",
               "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
-              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0",
+              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0. Read from a local copy of an HCD MHP workbook; that it is this file at this URL is inferred from its contents (Round 1's below-the-line projects funded in its Awardee List)",
               "retrieved": "2026-11-28"
             }
           },
@@ -834,8 +834,8 @@
             "homesFrom": "list",
             "cite": {
               "label": "HCD, Multifamily Finance Super NOFA Round 1, Final Point Score and Awardee List, as of February 1, 2023",
-              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing.xlsx",
-              "page": "Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing-ada.pdf",
+              "page": "the PDF read (pp. 1 and 5): Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
               "retrieved": "2026-11-28"
             }
           },
@@ -1077,7 +1077,7 @@
             "cite": {
               "label": "HCD, \"California Department of Housing and Community Development Announces $262 Million in Awards for Affordable Multifamily Housing Developments\", 2019-12-20, Multifamily Housing Program Awardee List",
               "url": "https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments",
-              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424; the list gives no unit counts",
+              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424 (24 awards); the list gives no unit counts. The other record of this round, sheet \"Sheet1\" of the Round 2 workbook (cited on MHP Round 2), lists 31 rows whose amounts sum to 346,899,804, with a TOTAL cell of 318,681,159 that equals neither that sum nor this list. The release is used: it is HCD's dated announcement of the awards made, and three of the workbook's seven rows beyond it (Bell Street Gardens, Ventana al Sur, Ramona Metro Point) are awarded in Round 2's Awardee List, so counting them here would count them twice. The other four (The New Clark Residence, Foon Lok West, Madison Place/The Haven, Legacy Square; 39,485,380) are explained by neither source, and Sun King Apartments is 3,317,727 here and 3,642,727 there",
               "retrieved": "2026-11-28"
             }
           },
@@ -1092,7 +1092,7 @@
             "cite": {
               "label": "HCD, Multifamily Housing Program, January 2020 (Round 2) Final Point Score and Awardee List",
               "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
-              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0",
+              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0. Read from a local copy of an HCD MHP workbook; that it is this file at this URL is inferred from its contents (Round 1's below-the-line projects funded in its Awardee List)",
               "retrieved": "2026-11-28"
             }
           },
@@ -1136,8 +1136,8 @@
             "homesFrom": "list",
             "cite": {
               "label": "HCD, Multifamily Finance Super NOFA Round 1, Final Point Score and Awardee List, as of February 1, 2023",
-              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing.xlsx",
-              "page": "Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing-ada.pdf",
+              "page": "the PDF read (pp. 1 and 5): Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
               "retrieved": "2026-11-28"
             }
           },
