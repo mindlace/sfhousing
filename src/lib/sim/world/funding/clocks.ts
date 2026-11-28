@@ -8,8 +8,11 @@ import {
   choiceRow,
   optionHomes,
   pickOption,
+  topHomes,
+  type ChoiceCtx,
   type ChoiceRule
 } from '$lib/sim/choice/choose';
+import type { BonusCohort, BonusModel } from '$lib/sim/choice/types';
 import { costPerHome, uncoveredPerHome } from '$lib/sim/finance';
 import { NEVER_KEY_DAY, cappedShift, coverageLevel } from '$lib/sim/world/rules/funding';
 import { lastInitiationMonth, piecewiseMonth } from '$lib/sim/world/input/build';
@@ -98,10 +101,48 @@ interface Size {
 }
 
 /**
- * Sizes per (parcels view, cost step, global option) against the view's own existing homes,
- * shared.
+ * Sizes per (choice context, parcels view, cost step, global option) against the view's own
+ * existing homes, shared. The choice context comes first: two contexts over one parcels object
+ * price one option on their own steps.
  */
-const sizeMemo = new WeakMap<ScenarioParcels, Map<number, Size>>();
+const sizeMemo = new WeakMap<ChoiceCtx, WeakMap<ScenarioParcels, Map<number, Size>>>();
+
+/**
+ * The bonus argument of a size draw (B2): the attempt's `P.BONUS` draw `u`, the start's cohort, the
+ * bonus model in force and whether the lot may take the bonus. Read by no size yet.
+ */
+export interface SizeBonus {
+  u: number;
+  cohort: BonusCohort;
+  model: BonusModel | undefined;
+  open: boolean;
+}
+
+/**
+ * The bonus argument of a size drawn in `frame` on `lot`, on draw `u` for a start of `cohort`.
+ * Here no model and the lot closed; the bonus unit makes `model` the frame's calibration's bonus
+ * and `open` false only on a lot the Local Program rule bars in that frame.
+ */
+export function bonusArgOf(
+  _frame: PolicyFrame,
+  _statics: Statics,
+  _lot: number,
+  u: number,
+  cohort: BonusCohort
+): SizeBonus {
+  return { u, cohort, model: undefined, open: false };
+}
+
+/**
+ * The most homes an option the view's envelope and cap allow gives `lot` (the largest size a SIZE
+ * draw can give). `bonus` is unread here.
+ */
+export function largestFundedSize(view: ZoningView, lot: number, _bonus: SizeBonus): number {
+  const p = view.parcels;
+  const t = view.pre.choice.t;
+  const allowed = allowedCount(t, lot, p.envelopeStories[lot]);
+  return topHomes(t, lot, allowed, capFrom(p.fzpCap[lot]), p.existingUnits[lot]);
+}
 
 /** The choice row of one size draw (one at a time). */
 let cum = new Float32Array(64);
@@ -112,7 +153,7 @@ let cum = new Float32Array(64);
  * the option the choice row of `rule` picks among those the view's envelope and cap allow
  * ('market' the draw, 'most-homes' the first option with the most homes, `uS` unread). Null when
  * no option gains a home. Priced by its option's type, stories and homes on that cost step's price
- * step (`optionPrototype`).
+ * step (`optionPrototype`). `bonus` (`bonusArgOf`) is unread here.
  */
 export function sizeIn(
   view: ZoningView,
@@ -120,7 +161,8 @@ export function sizeIn(
   lot: number,
   existing: number,
   uS: number,
-  rule: ChoiceRule = 'market'
+  rule: ChoiceRule,
+  _bonus: SizeBonus
 ): Size | null {
   const parcels = view.parcels;
   const choice = view.pre.choice;
@@ -135,8 +177,13 @@ export function sizeIn(
   const j = t.offset[lot] + f;
   const key = cstep * t.offset[t.count] + j;
   const own = existing === parcels.existingUnits[lot];
-  let memo = own ? sizeMemo.get(parcels) : undefined;
-  if (own && memo === undefined) sizeMemo.set(parcels, (memo = new Map()));
+  let memo: Map<number, Size> | undefined;
+  if (own) {
+    let byParcels = sizeMemo.get(choice);
+    if (byParcels === undefined) sizeMemo.set(choice, (byParcels = new WeakMap()));
+    memo = byParcels.get(parcels);
+    if (memo === undefined) byParcels.set(parcels, (memo = new Map()));
+  }
   let sz = memo?.get(key);
   if (sz === undefined) {
     const units = optionHomes(t, j, cap, existing);
@@ -202,13 +249,15 @@ function segOn(
   statics: Statics,
   spell: Spell,
   kind: ProjectKind,
-  uS: number
+  uS: number,
+  uB: number
 ): Seg {
   const market = kind === 'market';
   const lot = spell.lot;
   const ord = market ? rateOf(g.view, g.market, g.parking, lot, oddsStepOf(g)) : 0;
   const z = logitsAt(g.view, oddsStepOf(g))[lot];
-  const size = sizeIn(g.view, g.choiceStep, lot, spell.existing, uS, ruleOf(g.view, kind));
+  const bonus = bonusArgOf(g, statics, lot, uB, kind);
+  const size = sizeIn(g.view, g.choiceStep, lot, spell.existing, uS, ruleOf(g.view, kind), bonus);
   // A frame with no money is a frame where nothing is offered and nothing shifts.
   if (size === null || z === -Infinity || g.finance === null)
     return { ord, rate: ord, ref: ord, bundle: EMPTY, level: 0, size };
@@ -281,9 +330,10 @@ export function kindClock(
   }
   const K = bounds.length;
   const uS = drawOn(stream, P.SIZE, 0);
+  const uB = drawOn(stream, P.BONUS, 0);
   const segs: Seg[] = new Array(months.length);
   for (let j = 0; j < months.length; j++)
-    segs[j] = segOn(timeline, timeline.frameAt(months[j]), statics, spell, kind, uS);
+    segs[j] = segOn(timeline, timeline.frameAt(months[j]), statics, spell, kind, uS, uB);
 
   const uO = drawOn(stream, P.INIT, 0);
   const LO = log(1 - uO);

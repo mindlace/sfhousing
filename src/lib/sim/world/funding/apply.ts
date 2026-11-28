@@ -3,14 +3,22 @@
 // its leaving the line.
 import { NEVER_KEY_DAY, below, coverageLevel, lineKey } from '$lib/sim/world/rules/funding';
 import { P, drawOn, seedHash, streamOf } from '$lib/sim/world/rules/rng';
-import { allowedCount, capFrom, topHomes } from '$lib/sim/choice/choose';
 import type { ProjectKind } from '$lib/timelapse/types';
 import { lotRow } from '../columns';
 import { logitsAt, lotEntity, oddsStepOf } from '../rates';
 import { monthOfDay } from '../months';
-import type { PolicyTimeline, ZoningView } from '../policy/frame';
+import type { PolicyTimeline } from '../policy/frame';
+import type { Statics } from '../statics';
 import { NO_DAY, type StepCtx, type World } from '../types';
-import { kindClock, ruleOf, sizeIn, type KindClock, type Spell } from './clocks';
+import {
+  bonusArgOf,
+  kindClock,
+  largestFundedSize,
+  ruleOf,
+  sizeIn,
+  type KindClock,
+  type Spell
+} from './clocks';
 import { frameMoney, sameMoney, type FrameMoney } from './frame-money';
 import {
   KIND_AFFORDABLE,
@@ -94,17 +102,6 @@ export function spellsOf(ctx: StepCtx, lot: number): { market: Spell; affordable
 export const ELIGIBILITY = { skip: true, early: true, memo: true };
 
 /**
- * The most homes an option the view's envelope and cap allow gives `lot` (the largest size a SIZE
- * draw can give).
- */
-function topYield(view: ZoningView, lot: number): number {
-  const p = view.parcels;
-  const t = view.pre.choice.t;
-  const allowed = allowedCount(t, lot, p.envelopeStories[lot]);
-  return topHomes(t, lot, allowed, capFrom(p.fzpCap[lot]), p.existingUnits[lot]);
-}
-
-/**
  * Whether any frame `kindClock` reads for `lot`'s spell free since `r`, through `ctx.month`, could
  * give it a non-empty bundle of `kind`: the frame of the spell's first month and each change after
  * it through the month (the segments `kindClock` walks). A frame can when it has money offering a
@@ -118,11 +115,11 @@ function topYield(view: ZoningView, lot: number): number {
 export function fundableAny(ctx: StepCtx, r: number, kind: ProjectKind, lot: number): boolean {
   const { timeline, month } = ctx;
   const first = Math.min(monthOfDay(ctx.statics.asOf, r + 1), month);
-  if (canFund(timeline, first, kind, lot)) return true;
+  if (canFund(timeline, ctx.statics, first, kind, lot)) return true;
   for (const c of fundingChanges(timeline)) {
     if (c <= first) continue;
     if (c > month) break;
-    if (canFund(timeline, c, kind, lot)) return true;
+    if (canFund(timeline, ctx.statics, c, kind, lot)) return true;
   }
   return false;
 }
@@ -164,15 +161,25 @@ function fundingChanges(timeline: PolicyTimeline): number[] {
   return out;
 }
 
-/** `fundableAny`'s test on the frame of model month `m`. */
-function canFund(timeline: PolicyTimeline, m: number, kind: ProjectKind, lot: number): boolean {
+/**
+ * `fundableAny`'s test on the frame of model month `m`. It has no attempt and no stream: the bonus
+ * argument is the frame's with draw 0, which takes the bonus wherever a band's share is above 0,
+ * so `largestFundedSize` is the largest size any draw could give and reads no draw.
+ */
+function canFund(
+  timeline: PolicyTimeline,
+  statics: Statics,
+  m: number,
+  kind: ProjectKind,
+  lot: number
+): boolean {
   const g = timeline.frameAt(m);
   if (g.finance === null) return false;
   const fm = frameMoney(timeline, g);
   if (fm.offered[kind].length === 0) return false;
   if (!ELIGIBILITY.skip) return true;
   if (logitsAt(g.view, oddsStepOf(g))[lot] === -Infinity) return false;
-  return topYield(g.view, lot) >= fm.least[kind];
+  return largestFundedSize(g.view, lot, bonusArgOf(g, statics, lot, 0, kind)) >= fm.least[kind];
 }
 
 // ---- The eligibility memo for lots with no row ----
@@ -486,7 +493,9 @@ function remade(
 ): Remade | null {
   const view = ctx.frame.view;
   const uS = drawOn(spell.stream, P.SIZE, 0);
-  const size = sizeIn(view, ctx.frame.choiceStep, lot, spell.existing, uS, ruleOf(view, kind));
+  const bonus = bonusArgOf(ctx.frame, ctx.statics, lot, drawOn(spell.stream, P.BONUS, 0), kind);
+  const rule = ruleOf(view, kind);
+  const size = sizeIn(view, ctx.frame.choiceStep, lot, spell.existing, uS, rule, bonus);
   if (size === null || logitsAt(view, oddsStepOf(ctx.frame))[lot] === -Infinity) return null;
   const bundle = fm.bundleOf(kind, size.units);
   if (bundle.length === 0) return null;

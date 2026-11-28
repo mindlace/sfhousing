@@ -67,6 +67,7 @@ interface RowSchedule {
     displaced: number;
     certain: boolean;
   };
+  bonus?: { base: number; within: { units: number; stories: number } };
 }
 type RowSimInput = {
   parcels: ScenarioParcels;
@@ -104,6 +105,7 @@ type RowProjectCard = {
   phase: RowSchedule['phase'];
   kind?: 'affordable';
   funding?: { programmes: string[]; certain: boolean };
+  bonus?: { within: { units: number; stories: number } };
   localProgram: boolean;
   lookups: 'inFlight' | 'fresh';
   chanceShift: { stage: Stage; months: number } | null;
