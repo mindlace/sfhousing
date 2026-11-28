@@ -428,9 +428,10 @@ export const PR_RULES: readonly QualityRule[] = [
   {
     // Refile-links spec, In flight: T4d only. A project one of whose new-construction permits
     // stands on another site than its primary Planning record (another address by derive.ts's site
-    // key, and a block-lot other than the record's), or on one of whose parcels another project
-    // holds a new-construction permit filed on or after its first recorded day (owner's ruling
-    // 18), is one building of a site the Planning record counts whole: it gets no `resized` entry
+    // key, and a block-lot other than the record's), or with fewer homes at permit filing than its
+    // present filing proposed and on one of whose parcels another project holds a
+    // new-construction permit filed on or after its first recorded day (owner's ruling 18, ruling
+    // refile-links-15), is one building of a site the Planning record counts whole: it gets no `resized` entry
     // and the resize fit leaves its first pair out.
     id: PR.unitsSitePart,
     owner: OWNER,
@@ -442,7 +443,7 @@ export const PR_RULES: readonly QualityRule[] = [
     valueTier: null,
     maskBit: null,
     label:
-      "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size",
+      "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size",
     denominator:
       'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot, together with the histories of projects with a new-construction permit of their own',
     warnShare: 0.01,

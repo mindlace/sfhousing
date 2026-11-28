@@ -460,13 +460,15 @@ const newConstructionPermits = (proj: LinkedProject) =>
 
 /**
  * Refile-links spec, In flight, the second site test of `pr.units.site-part` (owner's ruling 18):
- * a project with a primary Planning record (the count the test reads as a site's) and a
- * new-construction permit of its own, on one of whose parcels (`parcelIds`)
+ * a project with a primary Planning record (the count the test reads as a site's), a
+ * new-construction permit of its own and fewer homes at permit filing than its present filing
+ * proposed (ruling refile-links-15), on one of whose parcels (`parcelIds`)
  * another project holds a new-construction permit filed (`filedDay`) on or after the project's
  * first recorded day (`firstRecordedDay`), counts a site whose other buildings are permitted as
  * projects of their own; its permit count is one building's. A permit stands on the parcels its
  * address rows' block-lots resolve to, as linking reads them; its status is not read. A project in
- * the same reviewed refile chain (`chainOf`) is the same project, not another. A permit with no
+ * the same reviewed refile chain (`chainOf`) is the same project, not another; any other project
+ * is, in flight or not, a split part of the same Planning record included. A permit with no
  * filed day, or a project with no first recorded day, gives no comparison.
  */
 function markSiteParts(
@@ -490,6 +492,11 @@ function markSiteParts(
   for (const a of assessed) {
     if (a.quality.has(PR.unitsSitePart) || a.proj.primary === null) continue;
     if (newConstructionPermits(a.proj).length === 0) continue;
+    // Ruling refile-links-15: only a project with fewer homes at permit filing than its present
+    // filing proposed; one that grew keeps its entry, as one building cannot outgrow its site.
+    const permitUnits = unitsAt(a.proj).permitFiled;
+    const present = presentFiledUnits(a);
+    if (permitUnits === undefined || present === undefined || permitUnits >= present) continue;
     const first = firstRecordedDay(a.proj);
     if (first === null) continue;
     const same = new Set(chainOf.get(a.proj.id) ?? [a.proj.id]);

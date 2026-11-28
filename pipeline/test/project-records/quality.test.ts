@@ -185,7 +185,7 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.01,
     failShare: 0.1,
     label:
-      "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size"
+      "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size"
   },
   'pr.projects.superseded': {
     kind: 'shape',
