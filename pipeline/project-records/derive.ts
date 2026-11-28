@@ -346,12 +346,11 @@ const STREET_TYPES: Readonly<Record<string, string>> = Object.fromEntries(
       ['PL', 'PLACE'],
       ['LN', 'LANE'],
       ['RD', 'ROAD'],
-      ['CR', 'CIR', 'CIRCLE'],
-      ['HY', 'HWY', 'HIGHWAY'],
-      ['PZ', 'PLZ', 'PLAZA'],
-      ['AL', 'ALY', 'ALLEY'],
-      ['EX', 'EXPY', 'EXPRESSWAY'],
-      ['PK', 'PKWY', 'PARKWAY']
+      ['CIR', 'CIRCLE'],
+      ['HWY', 'HIGHWAY'],
+      ['PLZ', 'PLAZA'],
+      ['ALY', 'ALLEY'],
+      ['PKWY', 'PARKWAY']
     ] as const
   ).flatMap((spellings) => spellings.map((s) => [s, spellings[0]]))
 );
@@ -396,14 +395,17 @@ const sameSite = (x: SiteKey, y: SiteKey) =>
   x.street === y.street && x.from <= y.to && y.from <= x.to;
 
 /**
- * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits
- * stand against its primary Planning record's address, compared by `siteKey`. `other` when a
- * permit with an address has none of its address rows at the Planning address; `same` when every
- * permit with an address has one there; `none` when either side has no address.
+ * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits,
+ * whatever their status, stand against its primary Planning record. A permit stands on another
+ * site when none of its address rows is at the record's address by `siteKey` and one of its rows
+ * is on a block-lot other than the record's (block-lots compared as recorded, no lineage).
+ * `other` when some permit stands on another site; `same` when a permit was compared and none
+ * does; `none` when the record has no address or no block-lot, or no permit has an address.
  */
 function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
   const planning = siteKey(proj.primary?.address ?? null);
-  if (planning === null) return 'none';
+  const lot = proj.primary?.blklot ?? null;
+  if (planning === null || lot === null) return 'none';
   let compared = false;
   for (const permit of proj.permits) {
     if (!isNewConstructionPermit(permit)) continue;
@@ -411,8 +413,10 @@ function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
       .map((r) => siteKey([r.streetNumber, r.streetName, r.streetSuffix].join(' ')))
       .filter((k): k is SiteKey => k !== null);
     if (keys.length === 0) continue;
-    if (!keys.some((k) => sameSite(k, planning))) return 'other';
     compared = true;
+    const otherAddress = !keys.some((k) => sameSite(k, planning));
+    const otherLot = permit.rows.some((r) => r.blklot !== null && r.blklot !== lot);
+    if (otherAddress && otherLot) return 'other';
   }
   return compared ? 'same' : 'none';
 }
