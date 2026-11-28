@@ -61,8 +61,101 @@ export interface PriceStep {
   carrying: { rate: number; drawn: number };
 }
 
+/** One element of cost per home. `id` is lower-case letters and hyphens, at most 24 characters. */
+export interface CostPart {
+  id: string;
+  label: string;
+  provenance: Provenance;
+}
+
+/** Cost per home as sourced parts; `shares` are per prototype, in `parts` order, summing to 1. */
+export interface CostParts {
+  parts: CostPart[];
+  shares: Record<PrototypeId, number[]>;
+}
+
+function deepFreeze<T>(v: T): T {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v);
+    for (const k of Object.keys(v)) deepFreeze((v as Record<string, unknown>)[k]);
+  }
+  return v;
+}
+
+/** Every element of cost per home in one part: what a calibration without `parts` reads as. */
+export const NEUTRAL_COST_PARTS: CostParts = deepFreeze({
+  parts: [
+    {
+      id: 'soft-costs',
+      label: 'Cost per home',
+      provenance: {
+        tier: 4,
+        label: 'Cost per home, one part (invented: not split)',
+        sources: [],
+        method: 'Every element of cost per home in one part until the cost parts are fitted.'
+      }
+    }
+  ],
+  shares: { A: [1], B: [1], C: [1], D: [1], E: [1] }
+});
+
+/** A stated change to one cost part, the value or the residual, from a date. */
+export interface OutlookChange {
+  /** A part id, `value` or `residual`. */
+  what: string;
+  from: Day;
+  to: number;
+  size: Provenance;
+  date: Provenance;
+}
+
+export interface Outlook {
+  id: string;
+  label: string;
+  line: string;
+  changes: OutlookChange[];
+}
+
+export interface OutlookSet {
+  default: string;
+  outlooks: Outlook[];
+}
+
+const HOLD: Provenance = deepFreeze({
+  tier: 4,
+  label: "Today holds (owner's assumption)",
+  sources: [],
+  method: "Today's residual held for the whole window."
+});
+
+/**
+ * K2: the one definition of the `today-holds` outlook: no part or value change, and one residual
+ * change to 1 on model month 1's first day (`asOf + 1`), which holds today's residual for the
+ * whole window.
+ */
+export function todayHolds(asOf: Day): Outlook {
+  return {
+    id: 'today-holds',
+    label: 'Today holds',
+    line: "Costs, values and today's market stay as they are.",
+    changes: [{ what: 'residual', from: asOf + 1, to: 1, size: HOLD, date: HOLD }]
+  };
+}
+
+export type BonusCohort = 'market' | 'affordable';
+
+export interface BonusModel {
+  /** The share a bonus adds to the most homes an in-limit building holds, by prototype. */
+  room: Record<BonusCohort, Record<PrototypeId, number>>;
+  /** Band edges on the most homes an in-limit building holds (999999 is any) and the share over. */
+  takeUp: Record<BonusCohort, { upTo: number[]; share: number[] }>;
+  localProgramStacks: boolean;
+  provenance: Record<'room' | 'takeUp' | 'localProgramStacks', Provenance>;
+}
+
 export interface ChoiceModel {
   prices: DatedStep<PriceStep>[];
+  parts: CostParts;
   choiceSpread: number;
   affordableRule: 'most-homes' | 'market';
   provenance: Record<

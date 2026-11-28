@@ -371,6 +371,8 @@ export function poolSeries(
         case 'loss':
           k = ins === 'grant' ? LOSS_GRANT : ins === 'loan' ? LOSS_LOAN : LOSS_GUARANTEE;
           break;
+        case 'lapse':
+          throw new Error('not implemented: moneyOf lapse');
       }
     }
     if (e.day > horizon) continue;

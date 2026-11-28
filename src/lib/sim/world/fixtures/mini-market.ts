@@ -1,5 +1,10 @@
 // A tier-4 market model for tests that need `calibration.market` (the mini calibration has none).
-import type { Calibration, MarketModel, Provenance } from '$lib/timelapse/types';
+import {
+  PERSISTENCE_HELD,
+  type Calibration,
+  type MarketModel,
+  type Provenance
+} from '$lib/timelapse/types';
 
 const provenance: Provenance = {
   tier: 4,
@@ -18,10 +23,11 @@ export const miniMarket = (): MarketModel => ({
     provenance
   },
   crossCheck: { logOdds: -0.5, provenance },
+  persistence: { yearly: 1, standardError: 0, years: 0, provenance: PERSISTENCE_HELD },
   slope: {
     perCostShare: 1.2,
     provenance,
-    crossChecks: { costCoefficient: -1, priceCoefficient: 1, provenance }
+    crossChecks: { costCoefficient: -1, priceCoefficient: 1, fromResidual: 1.2, provenance }
   }
 });
 
