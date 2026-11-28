@@ -1,10 +1,25 @@
 // Major transit stops and the lots within half a mile of one (bonus-fit spec, lots near a major
 // transit stop).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { encodeLotSet, majorStopPoints, nearTransitBits } from '../../lib/fzp-cal/bonus';
+import {
+  encodeLotSet,
+  fitBonus,
+  majorStopPoints,
+  nearTransitBits,
+  nearTransitOf,
+  type NearTransitPlace
+} from '../../lib/fzp-cal/bonus';
+import type { CalInput } from '../../lib/fzp-cal/calibrate';
+import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
+import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
+import { isoToDay } from '../../project-records/multiphase';
 import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
 import type { ModeId, Pattern, TransitNetwork } from '../../../src/lib/data/transit';
 import { LAT0, LNG0, M_PER_DEG_LNG } from '../../../src/lib/plan/geometry';
+
+const BONUS_LAW_PATH = resolve(import.meta.dirname, '../../enrichment/bonus-law.json');
 
 /** Row i east of the origin by metres[i]. */
 function lotsAt(metres: number[]): ScenarioParcels {
@@ -131,5 +146,93 @@ describe('near-transit lots', () => {
     const s = encodeLotSet(new Uint8Array(20000));
     expect(s).toHaveLength(26668);
     expect(s).toMatch(/^[A-Za-z0-9+/]+=*$/);
+  });
+});
+
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- the raw file, edited per test */
+const rawShipped = (): any => JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8'));
+const shipped = (): BonusLawFile => parseBonusLaw(rawShipped());
+
+/** The law with none of the statute block's four near-transit fields. */
+function withoutNearTransit(law: BonusLawFile): BonusLawFile {
+  const out = structuredClone(law);
+  delete out.statute!.nearTransitRules;
+  delete out.statute!.nearTransitStories;
+  delete out.statute!.majorTransitStop;
+  delete out.statute!.majorStopBusIntervalMinutes;
+  return out;
+}
+
+const metroNet = network([pattern('light-rail', 'metro', 'K', [[0, 4]])]);
+const twoSlowRoutes = network([bus('muni', '1', 2), bus('muni', '2', 2)]);
+const place = (net: TransitNetwork | null): NearTransitPlace => ({
+  transit: net,
+  parcels: lotsAt([100, 5000])
+});
+const input = {
+  asOf: isoToDay('2026-06-30'),
+  parcels: lotsAt([]),
+  options: { rows: 0 }
+} as unknown as CalInput;
+
+describe('the near-transit rule in the bonus model', () => {
+  it('the shipped file gives addedStories 3 with the entry at tier 2', () => {
+    const r = nearTransitOf(shipped(), place(metroNet));
+    expect(r.nearTransit!.addedStories).toBe(3);
+    expect(r.provenance.tier).toBe(2);
+    expect(rowsOf(r.nearTransit!.lots)).toEqual([0]);
+  });
+  it("the entry's method says the added stories are the statute's own number and names what the network does not give", () => {
+    const { method } = nearTransitOf(shipped(), place(metroNet)).provenance;
+    for (const words of [
+      "statute's own number",
+      'planned',
+      'ferry',
+      'bus rapid transit',
+      '§65915(o)(3)',
+      'very low vehicle travel'
+    ])
+      expect(method).toContain(words);
+  });
+  it('a file with none of the four near-transit fields gives nearTransit null with the entry at tier 4', () => {
+    const r = nearTransitOf(withoutNearTransit(shipped()), place(metroNet));
+    expect(r.nearTransit).toBeNull();
+    expect(r.provenance.tier).toBe(4);
+    expect(r.provenance.label).toBe('not read: the law file has no near-transit rule');
+  });
+  it('a file without a statute block gives nearTransit null with the entry at tier 4', () => {
+    const r = nearTransitOf({ ...shipped(), statute: undefined }, place(metroNet));
+    expect(r.nearTransit).toBeNull();
+    expect(r.provenance.tier).toBe(4);
+  });
+  it('a dataset with no network gives the rule with an empty set', () => {
+    const r = nearTransitOf(shipped(), place(null));
+    expect(r.nearTransit!.addedStories).toBe(3);
+    expect(rowsOf(r.nearTransit!.lots)).toEqual([]);
+  });
+  it('the fixture profile writes the rule from the place it is given', () =>
+    expect(
+      fitBonus(
+        rawShipped(),
+        { ...input, transit: metroNet, parcels: lotsAt([100, 5000]) },
+        FIXTURE_CAL,
+        []
+      )!.nearTransit
+    ).toEqual({ addedStories: 3, lots: encodeLotSet(Uint8Array.of(1)) }));
+  it('fitBonus reads the interval from the law file', () => {
+    // two bus routes at two trips an hour: a major stop at 30 minutes, not at 20
+    const law = rawShipped();
+    law.statute.majorStopBusIntervalMinutes = 30;
+    const at = (raw: unknown) =>
+      rowsOf(
+        fitBonus(
+          raw,
+          { ...input, transit: twoSlowRoutes, parcels: lotsAt([100]) },
+          FIXTURE_CAL,
+          []
+        )!.nearTransit!.lots
+      );
+    expect(at(rawShipped())).toEqual([]);
+    expect(at(law)).toEqual([0]);
   });
 });

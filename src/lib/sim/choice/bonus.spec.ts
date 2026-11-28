@@ -35,7 +35,14 @@ function model(
     storyRoom,
     takeUp: { market: { upTo, share: shares }, affordable: { upTo, share: shares } },
     localProgramStacks: false,
-    provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
+    nearTransit: null,
+    provenance: {
+      room: PROV,
+      storyRoom: PROV,
+      takeUp: PROV,
+      localProgramStacks: PROV,
+      nearTransit: PROV
+    }
   };
 }
 

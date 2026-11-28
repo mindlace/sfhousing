@@ -195,6 +195,79 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
   };
 }
 
+/** Where the near-transit set is read: the dataset's transit network and its parcels.bin rows. */
+export interface NearTransitPlace {
+  transit: TransitNetwork | null;
+  parcels: ScenarioParcels;
+}
+
+/** What the transit network does not give, word for word the bonus-fit spec's list. */
+const NEAR_TRANSIT_NOT_READ =
+  'planned stops, ferry terminals, a bus rapid transit station apart from the bus test, the ' +
+  "statute's measure from any point of the development to any point of the stop's property " +
+  "(§65915(o)(3)), and the statute's other way in, a very low vehicle travel area";
+
+/**
+ * The statute's near-transit rule (B1): the law file's added stories and the lots of `place`
+ * within half a mile of a major transit stop. One provenance entry at tier 2, the weaker of its
+ * parts' (the stories read at the statute, the set an inference on the network); null at tier 4
+ * when the law file has no near-transit rule.
+ */
+export function nearTransitOf(
+  law: BonusLawFile,
+  place: NearTransitPlace
+): { nearTransit: BonusModel['nearTransit']; provenance: Provenance } {
+  const statute = law.statute;
+  if (
+    !statute ||
+    statute.nearTransitStories === undefined ||
+    !statute.nearTransitRules ||
+    !statute.majorTransitStop ||
+    statute.majorStopBusIntervalMinutes === undefined
+  )
+    return {
+      nearTransit: null,
+      provenance: {
+        tier: 4,
+        label: 'not read: the law file has no near-transit rule',
+        sources: [],
+        method: 'the law file has no near-transit rule, so no start takes one'
+      }
+    };
+  const stories = statute.nearTransitStories;
+  const interval = statute.majorStopBusIntervalMinutes;
+  const rules = statute.nearTransitRules;
+  const definitions = statute.majorTransitStop;
+  const lots = encodeLotSet(nearTransitBits(place.transit, place.parcels, interval));
+  const network = place.transit
+    ? "the dataset's transit network (transit.json)"
+    : 'the dataset has no transit network, so the set is empty';
+  return {
+    nearTransit: { addedStories: stories, lots },
+    provenance: {
+      tier: 2,
+      label:
+        "Near-transit rule: the statute's added stories and the lots within half a mile of a " +
+        'major transit stop',
+      sources: [
+        { label: statute.section, url: statute.url },
+        ...definitions.map((d) => ({ label: d.section, url: d.url }))
+      ],
+      method:
+        `added stories: ${stories}, the statute's own number, with no maximum control on ` +
+        `density, read at the statute (read ${statute.retrieved}): ` +
+        rules.map((r) => `${r.section}, "${r.quote}"`).join('; ') +
+        `; lots (tier 2, an inference from the statute's definition on the transit network): ` +
+        `the lots within ${NEAR_TRANSIT_METRES} metres of a major transit stop, as the transit ` +
+        `brushes measure from a lot to a stop, a stop being one on a rail pattern of any kind ` +
+        `the network holds or a bus stop served in the peak by two or more bus routes each ` +
+        `running at least 60 ÷ ${interval} trips an hour, by the definition at ` +
+        definitions.map((d) => `${d.section} (read ${d.retrieved})`).join(', ') +
+        `; read from ${network}; the network does not give: ${NEAR_TRANSIT_NOT_READ}`
+    }
+  };
+}
+
 /**
  * The two rules for an all-affordable project near transit that the model leaves out, read at
  * Government Code §65915 (retrieved 2026-11-27). The report states them as limits of the model.
@@ -419,11 +492,13 @@ export function bonusModelOf(
   law: BonusLawFile,
   records: readonly ChoiceRecord[],
   asOf: Day,
-  cal: CalProfile
+  cal: CalProfile,
+  place: NearTransitPlace
 ): { model: BonusModel; fit: TakeUpFit; counted: BonusRecord[] } {
   const room = roomOf(law);
   const storyRoom = storyRoomOf(law);
   const stacks = stacksOf(law);
+  const near = nearTransitOf(law, place);
   const counted = bonusRecords(records, asOf).filter((r) => r.counted);
   const fit = takeUpOf(counted, cal.sizeMinN, recordYears(asOf));
   return {
@@ -432,11 +507,13 @@ export function bonusModelOf(
       storyRoom: storyRoom.storyRoom,
       takeUp: fit.takeUp,
       localProgramStacks: stacks.stacks,
+      nearTransit: near.nearTransit,
       provenance: {
         room: room.provenance,
         storyRoom: storyRoom.provenance,
         takeUp: fit.provenance,
-        localProgramStacks: stacks.provenance
+        localProgramStacks: stacks.provenance,
+        nearTransit: near.provenance
       }
     },
     fit,
@@ -445,19 +522,21 @@ export function bonusModelOf(
 }
 
 /**
- * The fixture's model: the law's room, story room and stacks, a take-up of 0 so fixture-0's
- * forecasts hold.
+ * The fixture's model: the law's room, story room, stacks and near-transit rule (from the place
+ * it is given), a take-up of 0 so fixture-0's forecasts hold.
  */
-export function fixtureBonus(law: BonusLawFile): BonusModel {
+export function fixtureBonus(law: BonusLawFile, place: NearTransitPlace): BonusModel {
   const room = roomOf(law);
   const storyRoom = storyRoomOf(law);
   const stacks = stacksOf(law);
+  const near = nearTransitOf(law, place);
   const zero = { upTo: [999999], share: [0] };
   return {
     room: room.room,
     storyRoom: storyRoom.storyRoom,
     takeUp: { market: structuredClone(zero), affordable: structuredClone(zero) },
     localProgramStacks: stacks.stacks,
+    nearTransit: near.nearTransit,
     provenance: {
       room: room.provenance,
       storyRoom: storyRoom.provenance,
@@ -467,7 +546,8 @@ export function fixtureBonus(law: BonusLawFile): BonusModel {
         sources: [],
         method: 'fixed for fixture-0 so its forecasts are unchanged'
       },
-      localProgramStacks: stacks.provenance
+      localProgramStacks: stacks.provenance,
+      nearTransit: near.provenance
     }
   };
 }
@@ -481,8 +561,9 @@ export function fitBonus(
 ): BonusModel | undefined {
   if (raw === undefined) return undefined;
   const law = parseBonusLaw(raw);
-  if (cal.name === 'fixture') return fixtureBonus(law);
-  const { model, fit, counted } = bonusModelOf(law, records, input.asOf, cal);
+  const place: NearTransitPlace = { transit: input.transit ?? null, parcels: input.parcels };
+  if (cal.name === 'fixture') return fixtureBonus(law, place);
+  const { model, fit, counted } = bonusModelOf(law, records, input.asOf, cal, place);
   const lp = law.localProgram;
   diagnostics.set(model, {
     bands: fit.bands,

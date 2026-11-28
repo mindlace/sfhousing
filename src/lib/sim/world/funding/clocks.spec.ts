@@ -429,7 +429,14 @@ describe('the bonus seam on a funded size (contracts Task 6)', () => {
       affordable: { upTo: [999999], share: [1] }
     },
     localProgramStacks: false,
-    provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
+    nearTransit: null,
+    provenance: {
+      room: PROV,
+      storyRoom: PROV,
+      takeUp: PROV,
+      localProgramStacks: PROV,
+      nearTransit: PROV
+    }
   };
 
   it('largestFundedSize equals what apply.ts computed, for every lot of the mini city', () => {
