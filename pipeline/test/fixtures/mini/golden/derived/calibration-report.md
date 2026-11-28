@@ -558,6 +558,13 @@ Waiting for funds: 40 homes in 2 developments on 2023-09-30.
 Fixture: AHSC housing allocation lapses: money unspent at a yearly arrival is lost.
 Fixture: state housing bond lapses: money unspent at a yearly arrival is lost.
 Federal: low-income housing tax credits lapses: money unspent at a yearly arrival is lost.
+State order (tier 4): state-ahsc, state-prop-1-2026
+State stream state-ahsc: $3,000,000 a year, 2 rows, no end, award per home $100,000, 30 homes a year at its award per home
+State stream state-prop-1-2026: 2 runs of $5,000,000 from 2028-07-01 to 2029-07-01, $0 on 2030-07-01, 1 row, ends 2029-07-01, award per home $100,000, 50 homes a year at its award per home
+Ended: state-2018-bonds, $3,000,000, last award 2022-08-31
+State pools by year: 2026: $0; 2027: $3,000,000; 2028: $8,000,000; 2029: $8,000,000; 2030: $3,000,000; 2031: $3,000,000; 2032: $3,000,000; 2033: $3,000,000; 2034: $3,000,000; 2035: $3,000,000; 2036: $3,000,000; 2037: $3,000,000; 2038: $3,000,000; 2039: $3,000,000; 2040: $3,000,000; 2041: $3,000,000; 2042: $3,000,000; 2043: $3,000,000; 2044: $3,000,000; 2045: $3,000,000; 2046: $3,000,000; 2047: $3,000,000; 2048: $3,000,000; 2049: $3,000,000; 2050: $3,000,000; 2051: $3,000,000; 2052: $3,000,000; 2053: $3,000,000; 2054: $3,000,000; 2055: $3,000,000; 2056: $3,000,000; 2057: $3,000,000; 2058: $3,000,000; 2059: $3,000,000; 2060: $3,000,000; 2061: $3,000,000; 2062: $3,000,000; 2063: $3,000,000; 2064: $3,000,000; 2065: $3,000,000; 2066: $3,000,000
+Analyst cross-check: Analyst total: left out; award rows 2018 to 2025: $10,000,000 (each round counted once)
+Acquisitions (Homekey): left out
 
 ## 13. Where publicly funded housing starts
 
