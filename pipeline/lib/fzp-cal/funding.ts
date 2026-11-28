@@ -1028,7 +1028,7 @@ export function stateGroupLines(
         : `${count(halfUp(yearly / perHome))} homes a year at its award per home`;
     const prelim =
       prov !== undefined && /preliminary/.test(prov.method)
-        ? /certification is due by (\d{4}-\d{2}-\d{2})/.exec(prov.method)?.[1]
+        ? (/certification is due by (\d{4}-\d{2}-\d{2})/.exec(prov.method)?.[1] ?? null)
         : undefined;
     lines.push(
       [
@@ -1037,13 +1037,16 @@ export function stateGroupLines(
         bound,
         perHome === null ? 'award per home left out' : `award per home ${money(perHome)}`,
         homes,
-        ...(prelim === undefined ? [] : [`preliminary until ${prelim}`])
+        ...(prelim === undefined
+          ? []
+          : [prelim === null ? 'preliminary (date left out)' : `preliminary until ${prelim}`])
       ].join(', ')
     );
   }
-  for (const m of gm.matchAll(/Ended: ([^,]+), (\$[\d,]+), last award (\d{4}-\d{2}-\d{2})\./g)) {
-    lines.push(`Ended: ${m[1]}, ${m[2]}, last award ${m[3]}`);
-  }
+  const ended = [...gm.matchAll(/Ended: ([^,]+), (\$[\d,]+), last award (\d{4}-\d{2}-\d{2})\./g)];
+  for (const m of ended) lines.push(`Ended: ${m[1]}, ${m[2]}, last award ${m[3]}`);
+  // an "Ended:" the pattern did not read is named, never dropped
+  if ((gm.match(/Ended:/g) ?? []).length > ended.length) lines.push('Ended: left out (not read)');
   const horizon = monthsAfter(asOf, WINDOW_MONTHS);
   const first = new Date(asOf * DAY_MS).getUTCFullYear();
   const last = new Date(horizon * DAY_MS).getUTCFullYear();

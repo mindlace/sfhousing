@@ -114,4 +114,34 @@ describe('the state group in the calibration report', () => {
     const lines = fundingReportExtra(out);
     expect(lines.filter((l) => /^(State|Ended|Acquisitions|Analyst)/.test(l))).toEqual([]);
   });
+  it('names an ended programme it cannot read', () => {
+    const out = outOf(load(LIVE));
+    const bf = out.calibration!.baselineFunding!;
+    const group = bf.provenance[bf.provenance.length - 1];
+    group.method = group.method.replace(', last award 2024-04-15', ', last award unknown');
+    expect(fundingReportExtra(out)).toContain('Ended: left out (not read)');
+  });
+  it('names a preliminary stream whose certification date cannot be read', () => {
+    const out = outOf(load(LIVE));
+    const bf = out.calibration!.baselineFunding!;
+    const i = bf.pools.findIndex((p) => p.id === 'state-prop-1-2026');
+    bf.provenance[i].method = bf.provenance[i].method.replace(/certification is due by/, 'due');
+    const line = lineOf(fundingReportExtra(out), 'State stream state-prop-1-2026');
+    expect(line).toContain('preliminary (date left out)');
+  });
+  it('round trip: what baselineFunding writes is what the lines read', () => {
+    for (const lines of [live(), mini()]) {
+      expect(lines.filter((l) => l.startsWith('Ended: ') && !l.includes('left out'))).not.toEqual(
+        []
+      );
+      expect(lines.some((l) => l.includes('left out (not read)'))).toBe(false);
+      expect(lineOf(lines, 'State order (tier 4): ')).not.toBe('');
+      expect(lineOf(lines, 'Analyst cross-check:')).toMatch(/award rows 2018 to 2025: \$[\d,]+/);
+      expect(lineOf(lines, 'Acquisitions (Homekey):')).not.toBe('');
+    }
+    expect(lineOf(live(), 'Acquisitions (Homekey):')).toMatch(/5 awards, \$[\d,]+/);
+    expect(lineOf(live(), 'State stream state-prop-1-2026')).toContain(
+      'preliminary until 2026-12-11'
+    );
+  });
 });
