@@ -46,6 +46,18 @@ const closing24 = (check: string): AcceptedMiss => ({
   reason: `${BEYOND}; ${MARKET}`
 });
 
+/**
+ * Ruling closing-16, added on dataset 2026-11-28-8c36a64c, where the line misses again: ordinary
+ * starts choose small buildings at today's prices; no bonus or funding start lowers the median.
+ */
+const closing16 = (check: string): AcceptedMiss => ({
+  check,
+  ruling: '2026-11-28',
+  ids: ['closing-16'],
+  dataset: '2026-11-28-8c36a64c',
+  reason: MARKET
+});
+
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('height ÷ limit ≤ 4: mean', `${BEYOND}; ${MARKET}`),
   closing21('height ÷ limit ≤ 4: share ≥ 0.9', MARKET),
@@ -55,6 +67,7 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('height ÷ limit above 12: mean', `${BEYOND}; ${NO_ROOM}`),
   closing21('over limit ≤ 4: median stories ÷ limit', BEYOND),
   closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
+  closing16('homes per project ≤ 4 stories'),
   {
     check: 'homes per project ≤ 7 stories',
     ruling: '2026-11-27',
