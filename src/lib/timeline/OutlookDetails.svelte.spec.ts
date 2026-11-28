@@ -46,7 +46,8 @@ describe('OutlookDetails', () => {
     await expect.element(link).toBeVisible();
     expect(link.element().getAttribute('href')).toBe('https://example.org/1');
     await expect.element(page.getByText('Research or literature, not SF records')).toBeVisible();
-    await expect.element(page.getByText("Owner's assumption")).toBeVisible();
+    await expect.element(page.getByText(/^Owner's assumption/).first()).toBeVisible();
+    expect(page.getByText(/^owner's assumption/).elements()).toHaveLength(0);
     await expect.element(page.getByText('Assumption, not data')).toBeVisible();
     expect(page.getByRole('combobox').elements()).toHaveLength(0);
     expect(page.getByRole('spinbutton').elements()).toHaveLength(0);

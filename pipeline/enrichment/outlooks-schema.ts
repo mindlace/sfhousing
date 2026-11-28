@@ -22,7 +22,15 @@ export interface Cite {
 
 export type ValuePath =
   | { kind: 'rate'; yearly: number; cite: Cite }
-  | { kind: 'chart'; years: Record<string, number>; method: string; cite: Cite }
+  | {
+      kind: 'chart';
+      /** exactly the keys 2025 to `lastYear`, each to one decimal; each stands on 1 July */
+      years: Record<string, number>;
+      /** the line's last point, from 2030 to 2045 */
+      lastYear: number;
+      method: string;
+      cite: Cite;
+    }
   | { kind: 'as'; outlook: string };
 
 export interface DatedPart {
@@ -53,13 +61,16 @@ export interface OutlooksFile {
   sources: Record<string, OutlookSource>;
   /** the label of a value change dated after 2045 */
   pastReportLabel: string;
+  /** the label of a chart path's value change read after 1 July of its last year */
+  pastChartLabel: string;
   outlooks: OutlookDef[];
 }
 
 /** The parts an outlook may change: no source gives a labour size. */
 const CHANGEABLE_PARTS = ['materials', 'city-fees', 'soft-costs'];
 
-const CHART_YEARS = Array.from({ length: 2045 - 2025 + 1 }, (_, i) => String(2025 + i));
+/** A chart path's first year. */
+const CHART_FIRST_YEAR = 2025;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const text = z.string().min(1);
@@ -75,7 +86,8 @@ const valuePath = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('rate'), yearly: z.number(), cite }),
   z.strictObject({
     kind: z.literal('chart'),
-    years: z.strictObject(Object.fromEntries(CHART_YEARS.map((y) => [y, oneDecimal]))),
+    years: z.record(z.string(), oneDecimal),
+    lastYear: z.int().min(2030).max(2045),
     method: text,
     cite
   }),
@@ -107,6 +119,7 @@ const outlooksFile = z
       z.strictObject({ label: text, url: z.url(), retrieved: isoDate })
     ),
     pastReportLabel: text,
+    pastChartLabel: text,
     outlooks: z.array(outlookDef)
   })
   .superRefine((f, ctx) => {
@@ -122,6 +135,15 @@ const outlooksFile = z
     };
     for (const o of f.outlooks) {
       if (o.value && o.value.kind !== 'as') checkCite(o.value.cite, `${o.id} value`);
+      if (o.value?.kind === 'chart') {
+        const want = Array.from({ length: o.value.lastYear - CHART_FIRST_YEAR + 1 }, (_, i) =>
+          String(CHART_FIRST_YEAR + i)
+        );
+        const have = Object.keys(o.value.years).sort();
+        if (have.join() !== want.join()) {
+          add(`${o.id}: chart years must be exactly ${CHART_FIRST_YEAR} to ${o.value.lastYear}`);
+        }
+      }
       if (o.value?.kind === 'as') {
         if (o.value.outlook === o.id) add(`${o.id}: value names itself`);
         else if (!ids.has(o.value.outlook)) add(`${o.id}: value names absent ${o.value.outlook}`);

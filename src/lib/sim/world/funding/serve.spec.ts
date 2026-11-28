@@ -31,7 +31,8 @@ import { withFunding } from '../world';
 import { joinLine, type Application } from './apply';
 import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
-import { linePrototype, priceTag, sizedPrototype } from './line-price';
+import { lineIndex } from './line-index';
+import { linePrototype, priceTag, rowPriceTag, sizedPrototype } from './line-price';
 import { availableOf, heldOf, moneyOnEvent } from './pools';
 import { awardDay, fundedStartOf, serveLine } from './serve';
 import { createFundingSystem } from './system';
@@ -893,5 +894,81 @@ describe('a line row is priced by its option (building-choice Task 10)', () => {
     const h = harness(w, 1);
     serveLine(h.ctx);
     expect(h.starts().map((s) => [s.lot, s.funded?.f])).toEqual([[lot, 300]]);
+  });
+});
+
+describe('an affordable row is grouped by its cost multiple', () => {
+  // A second price step from month 60: Type I at 18 stories costs 0.8 of the first's, so a row
+  // drawn on cost step 1 carries costMultiple 0.8 and one on cost step 0 none (1).
+  const choice = input.calibration.choice!;
+  const step0 = choice.prices[0];
+  const anchors = structuredClone(step0.value.anchors);
+  for (const id of ['C', 'D'] as const) anchors[id].costPerHome *= 0.8;
+  const two: SimInput = {
+    ...input,
+    calibration: {
+      ...input.calibration,
+      choice: {
+        ...choice,
+        prices: [
+          step0,
+          { from: monthFirstDay(statics.asOf, 60), value: { ...step0.value, anchors } }
+        ]
+      }
+    }
+  };
+  const t2 = oneMoneyTimeline(two, fin);
+  const I = BUILDING_TYPES.indexOf('I');
+  const ctx2 = t2.frameAt(1).view.pre.choice;
+  /** Affordable rows on LOTS[0] (cost step 0) then LOTS[1] (cost step 1), one bundle. */
+  function twoRows(): World {
+    const w = freshWorld(t2, false);
+    const row = (lot: number, cstep: number) => ({
+      ...app(lot, 'affordable', day(1, 3), AFF),
+      btype: I,
+      stories: 18,
+      units: 200,
+      cstep,
+      price: rowPriceTag(
+        'affordable',
+        sizedPrototype(ctx2, I, 18, 200, cstep),
+        tagOf(I, 18, 200, cstep, t2)
+      )
+    });
+    joinLine(fundOf(w).line, 1, [row(LOTS[0], 0), row(LOTS[1], 1)]);
+    return w;
+  }
+
+  it('two waiting affordable rows at cost multiples 1 and 0.8 fall in two groups', () => {
+    const { line } = fundOf(twoRows());
+    expect(linePrototype(t2, line, 0).costMultiple ?? 1).toBe(1);
+    expect(linePrototype(t2, line, 1).costMultiple).toBeCloseTo(0.8, 12);
+    expect(line.price.slice(0, 2)).toEqual(['1', `${linePrototype(t2, line, 1).costMultiple}`]);
+    const groups = lineIndex(line).groups.filter((g) => g.alive > 0);
+    expect(groups.map((g) => [g.price, g.alive])).toEqual([
+      [line.price[0], 1],
+      [line.price[1], 1]
+    ]);
+  });
+
+  it('the grouped and direct scans award the same rows: the cheaper one, not the dearer', () => {
+    const w0 = twoRows();
+    const { line } = fundOf(w0);
+    const city = (i: number) => {
+      const fm = frameMoney(t2, t2.frameAt(1));
+      return awardOf(line, i, 1, t2).asks.get(fm.pool.get('m-city')!) ?? 0;
+    };
+    const dear = city(0);
+    const cheap = city(1);
+    expect(cheap).toBeLessThan(dear);
+    const served = (grouped: boolean) => {
+      const w = twoRows();
+      fundOf(w).pools.received[poolRowOf(fundOf(w).pools, 'm-city')] = (dear + cheap) / 2;
+      const h = harness(w, 1, { t: t2 });
+      serveLine(h.ctx, { grouped });
+      return h.starts().map((s) => s.lot);
+    };
+    expect(served(false)).toEqual([LOTS[1]]);
+    expect(served(true)).toEqual(served(false));
   });
 });
