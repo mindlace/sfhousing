@@ -228,26 +228,31 @@ function partChange(
   };
 }
 
-/** K2's limits on one outlook's changes. */
-function checkLimits(o: Outlook): void {
-  const fail = (why: string) => {
-    throw new CalibrationError(`outlooks: ${o.id}: ${why}`);
-  };
+/** What breaks K2's limits on one outlook's changes, one sentence tail each. */
+function limitFailures(o: Outlook): string[] {
+  const fails: string[] = [];
   if (o.changes.length > MAX_CHANGES) {
-    fail(`${o.changes.length} changes, at most ${MAX_CHANGES}`);
+    fails.push(`${o.changes.length} changes, at most ${MAX_CHANGES}`);
   }
   const days = new Set(o.changes.map((c) => c.from));
-  if (days.size > MAX_DAYS) fail(`${days.size} distinct days, at most ${MAX_DAYS}`);
+  if (days.size > MAX_DAYS) fails.push(`${days.size} distinct days, at most ${MAX_DAYS}`);
   const keys = new Set<string>();
   for (const c of o.changes) {
     const [lo, hi] = c.what === 'residual' ? [0, 2] : [0.25, 4];
     if (!(c.to >= lo && c.to <= hi)) {
-      fail(`${c.what} on ${isoOf(c.from)} to ${c.to}, outside ${lo} to ${hi}`);
+      fails.push(`${c.what} on ${isoOf(c.from)} to ${c.to}, outside ${lo} to ${hi}`);
     }
     const key = `${c.what}@${c.from}`;
-    if (keys.has(key)) fail(`two ${c.what} changes on ${isoOf(c.from)}`);
+    if (keys.has(key)) fails.push(`two ${c.what} changes on ${isoOf(c.from)}`);
     keys.add(key);
   }
+  return fails;
+}
+
+/** K2's limits on one outlook's changes. */
+function checkLimits(o: Outlook): void {
+  const [first] = limitFailures(o);
+  if (first) throw new CalibrationError(`outlooks: ${o.id}: ${first}`);
 }
 
 function buildOne(
@@ -310,10 +315,105 @@ export function buildOutlooks(
   return { default: wanted, outlooks };
 }
 
-export function outlooksReport(_out: CalOutput): string[] {
-  return [];
+const MAX_LINE = 120;
+const LABOUR_ID = 'labour';
+const NO_SOURCE =
+  'No source for: a labour size, a tariff end date, a split by building type, ' +
+  'financing as a line.';
+
+/** The set a calibration holds; one without outlooks reads as the neutral set. */
+function setOf(out: CalOutput): { set: OutlookSet; given: boolean } {
+  const given = out.calibration.outlooks;
+  if (given) return { set: given, given: true };
+  const parts = out.costParts;
+  return {
+    set: buildOutlooks(undefined, { asOf: out.calibration.asOf, parts, fixture: true }),
+    given: false
+  };
 }
 
-export function outlooksProblems(_out: CalOutput): string[] {
-  return [];
+const isNeutral = (set: OutlookSet) =>
+  set.outlooks.length === 1 && set.outlooks[0].id === TODAY_HOLDS_ID;
+
+export function outlooksReport(out: CalOutput): string[] {
+  const { set } = setOf(out);
+  if (isNeutral(set)) return [];
+  const lines: string[] = [];
+  const sources = new Map<string, string>();
+  for (const o of set.outlooks) {
+    lines.push(`${o.id}: ${o.label}${o.id === set.default ? ' (default)' : ''}. ${o.line}`);
+    for (const c of o.changes) {
+      for (const s of [...c.size.sources, ...c.date.sources]) sources.set(s.url, s.label);
+      lines.push(
+        `${o.id}: ${c.what} from ${isoOf(c.from)} to ${c.to.toFixed(4)}; ` +
+          `size: ${c.size.label} (tier ${c.size.tier}); date: ${c.date.label} (tier ${c.date.tier})`
+      );
+    }
+  }
+  for (const [url, label] of sources) lines.push(`source: ${label}, ${url}`);
+  lines.push(NO_SOURCE);
+  if (!set.outlooks.some((o) => o.id === 'controller-high')) {
+    lines.push(
+      'controller-high left out: its chart did not show growth above 10% a year from 2025 to 2030.'
+    );
+  }
+  return lines;
+}
+
+export function outlooksProblems(out: CalOutput): string[] {
+  const { set, given } = setOf(out);
+  const asOf = out.calibration.asOf;
+  const live = out.profile === 'live';
+  const problems: string[] = [];
+  const bad = (id: string, why: string) => problems.push(`outlooks: ${id}: ${why}`);
+  const partIds = new Set(out.costParts.parts.map((p) => p.id));
+  if (live) {
+    if (!given) bad('set', 'the calibration holds no outlooks');
+    else if (isNeutral(set)) bad('set', 'the neutral set on a live build');
+    if (set.default !== 'controller-low')
+      bad('set', `default is ${set.default}, not controller-low`);
+    for (const id of ['controller-low', 'tariffs-end']) {
+      if (!set.outlooks.some((o) => o.id === id)) bad('set', `no ${id} outlook on a live build`);
+    }
+  }
+  if (!set.outlooks.some((o) => o.id === set.default)) {
+    bad(set.default, 'the default is not in the set');
+  }
+  const hold = set.outlooks.find((o) => o.id === TODAY_HOLDS_ID);
+  const first = monthFirstDay(asOf, 1);
+  if (
+    !hold ||
+    hold.changes.length !== 1 ||
+    hold.changes[0].what !== 'residual' ||
+    hold.changes[0].to !== 1 ||
+    hold.changes[0].from !== first
+  ) {
+    bad(TODAY_HOLDS_ID, "absent or not one residual change to 1 on month 1's first day");
+  }
+  for (const o of set.outlooks) {
+    if (o.id === 'custom') bad(o.id, 'the id custom is reserved');
+    if (o.line.length > MAX_LINE)
+      bad(o.id, `line is ${o.line.length} characters, at most ${MAX_LINE}`);
+    for (const why of limitFailures(o)) bad(o.id, why);
+    let last = -Infinity;
+    for (const c of o.changes) {
+      const day = isoOf(c.from);
+      if (c.what === LABOUR_ID) bad(o.id, `a labour change on ${day}`);
+      else if (c.what !== 'value' && c.what !== 'residual' && !partIds.has(c.what)) {
+        bad(o.id, `${c.what} on ${day} is not a cost part, value or residual`);
+      }
+      if (c.what === 'residual' && o.id !== TODAY_HOLDS_ID) {
+        bad(o.id, `a residual change on ${day}`);
+      }
+      if (c.what !== 'residual' && c.size.tier > 3) {
+        bad(o.id, `${c.what} on ${day} has a size of tier ${c.size.tier}, tier 3 or better needed`);
+      }
+      const m = Math.max(1, monthOfDay(asOf, c.from));
+      if (monthFirstDay(asOf, m) !== c.from) bad(o.id, `${day} is not a model month's first day`);
+      if (c.from <= asOf) bad(o.id, `${day} is not after the dataset date ${isoOf(asOf)}`);
+      if (c.from < last) bad(o.id, `${day} is out of order`);
+      last = c.from;
+    }
+  }
+  return problems;
 }
