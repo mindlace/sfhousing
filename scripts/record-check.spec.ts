@@ -460,7 +460,11 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
     const entry = heightTimeDiagnostics(fit)!.merged.find((b) => b.stage === 'construction')!;
     expect(entry.completed).toBe(80);
     expect(entry.unfinished).toBe(0);
-    expect(c4.stat).toBeCloseTo(entry.completedMedianMonths!, 2);
+    // 40 at 500 days and 40 at 900: the Kaplan-Meier estimate is 0.5 at 500 days, 16.4274 months,
+    // the fit's own construction months for that band (the same median on the same spells)
+    expect(c4.stat).toBeCloseTo(500 / 30.436875, 9);
+    expect(c4.stat).toBeCloseTo(16.4274, 4);
+    expect(c4.stat).toBeCloseTo(fit.steps[0].value.constructionMonths[0], 4);
     // the latest-ten-years selection the calibration writes differs: only the later 40
     const none = {
       index: new Map(),
@@ -469,6 +473,36 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
     };
     const old = recordTargets(hs, [], none, asOf).stageMonths.construction[0];
     expect(old.n).toBe(40);
+  });
+
+  it('gives the same records-side stat and tolerance as the shipped targets on one selection', () => {
+    // every spell entered in 2019, inside both windows, with no exit for the purge censor: 40
+    // completed (300 to 690 days) and 30 still under construction on the dataset date
+    const open = (id: string): ProjectHistory => {
+      const h = built(id, '2019-06-01', 0);
+      const { permitFiled, permitIssued, construction } = h.entered;
+      return {
+        ...h,
+        entered: { permitFiled, permitIssued, construction },
+        end: { kind: 'open', lastObserved: asOf }
+      } as ProjectHistory;
+    };
+    const one = [
+      ...Array.from({ length: 40 }, (_, i) => built(`D${i}`, '2019-06-01', 300 + 10 * i)),
+      ...Array.from({ length: 30 }, (_, i) => open(`O${i}`))
+    ];
+    const none = {
+      index: new Map(),
+      lotAreaM2: new Uint32Array(0),
+      baseStories: new Uint8Array(0)
+    };
+    const shipped = recordTargets(one, [], none, asOf).stageMonths;
+    const checked = stageMonthTargets(one, asOf, LIVE_CAL);
+    expect(checked).toEqual(shipped);
+    const c4 = checked.construction.find((b) => b.upTo === 4)!;
+    // n and the tolerance from the 40 completed alone; the median counts the open 30
+    expect(c4.n).toBe(40);
+    expect(c4.stat).not.toBeNull();
   });
 });
 
@@ -518,14 +552,136 @@ describe('simStats', () => {
     expect(s.over).toEqual({ V: 1, III: 0 });
   });
 
-  it('times each stage on its own interval and sums them, completed spells only', () => {
+  it('times each stage on its own interval; a spell not finished by the window end is unfinished', () => {
     const s = simStats([p({}), p({ complete: null }), p({ complete: 3500 })], [from, 3000]);
-    const band = (xs: { upTo: number; n: number; median: number }[]) => xs[1];
-    expect(band(s.stageMonths.permitIssued).n).toBe(3);
+    const band = (xs: SimStats['stageMonths']['permitIssued']) => xs[1];
+    expect(band(s.stageMonths.permitIssued)).toMatchObject({ n: 3, unfinished: 0 });
     expect(band(s.stageMonths.permitIssued).median).toBeCloseTo(6, 9);
-    expect(band(s.stageMonths.construction).n).toBe(1);
-    expect(band(s.stageMonths.construction).median).toBeCloseTo(24, 9);
-    expect(band(s.stageMonths.issuedToComplete).median).toBeCloseTo(30, 9);
+    // one completed at 24 months and two still under way at 3000 (53 months): no median
+    expect(band(s.stageMonths.construction)).toMatchObject({ n: 1, unfinished: 2, median: null });
+    expect(band(s.stageMonths.issuedToComplete)).toMatchObject({
+      n: 1,
+      unfinished: 2,
+      median: null
+    });
+    // with the one completion only, the median is its length
+    const one = simStats([p({})], [from, 3000]);
+    expect(band(one.stageMonths.construction).median).toBeCloseTo(24, 9);
+    expect(band(one.stageMonths.issuedToComplete).median).toBeCloseTo(30, 9);
+  });
+
+  describe('Kaplan-Meier stage months (height-time spec, stage targets)', () => {
+    const end = 3000;
+    const monthDays = 30.436875;
+    /** Spells of `stage` entered so that an open one is 30 months old at `end`. */
+    const entered = end - 30 * monthDays;
+    const constructionSpell = (months: number | null) =>
+      p({
+        issued: 1100,
+        construction: entered,
+        complete: months === null ? null : entered + months * monthDays
+      });
+    const issuedSpell = (months: number | null) =>
+      p({
+        issued: entered,
+        construction: months === null ? null : entered + months * monthDays,
+        complete: null
+      });
+    const completeSpell = (months: number | null) =>
+      p({
+        issued: entered,
+        construction: entered + 5 * monthDays,
+        complete: months === null ? null : entered + months * monthDays
+      });
+    const many = <T>(count: number, make: () => T): T[] => Array.from({ length: count }, make);
+
+    it('ten completed at 20 months and ten open at 30 at the window end give 20', () => {
+      const s = simStats(
+        [...many(10, () => constructionSpell(20)), ...many(10, () => constructionSpell(null))],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1].median).toBeCloseTo(20, 9);
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 10, unfinished: 10 });
+      const issued = simStats(
+        [...many(10, () => issuedSpell(20)), ...many(10, () => issuedSpell(null))],
+        [from, end]
+      );
+      expect(issued.stageMonths.permitIssued[1].median).toBeCloseTo(20, 9);
+      expect(issued.stageMonths.permitIssued[1].n).toBe(10);
+      const complete = simStats(
+        [...many(10, () => completeSpell(20)), ...many(10, () => completeSpell(null))],
+        [from, end]
+      );
+      expect(complete.stageMonths.issuedToComplete[1].median).toBeCloseTo(20, 9);
+      expect(complete.stageMonths.issuedToComplete[1].n).toBe(10);
+    });
+
+    it('six at 20, six at 40 and eight open at 30 give 40, not the completed-only 30', () => {
+      // the completed twelve entered 50 months before the window end, the open eight 30 months
+      const early = end - 50 * monthDays;
+      const doneAt = (months: number) =>
+        p({ issued: 1100, construction: early, complete: early + months * monthDays });
+      const s = simStats(
+        [
+          ...many(6, () => doneAt(20)),
+          ...many(6, () => doneAt(40)),
+          ...many(8, () => constructionSpell(null))
+        ],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 12, unfinished: 8 });
+      expect(s.stageMonths.construction[1].median).toBeCloseTo(40, 9);
+    });
+
+    it('nine completed at 20 and eleven open at 30 have no median', () => {
+      const s = simStats(
+        [...many(9, () => constructionSpell(20)), ...many(11, () => constructionSpell(null))],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 9, unfinished: 11, median: null });
+    });
+
+    it('a side that never reaches 0.5 prints "no median" and its line is a report', () => {
+      const sim = meeting();
+      sim.stageMonths.construction[0] = { upTo: 4, n: 9, unfinished: 11, median: null };
+      const lines = checkLines(targets(), sim);
+      const l = line(lines, 'construction to completion ≤ 4 stories (months)');
+      expect(l).toMatchObject({ status: 'report', sim: null, simN: 9, target: 25 });
+      expect(formatLine(l)).toMatch(/sim no median \(n 9\), records 25/);
+      expect(recordExit(lines)).toBe(0);
+    });
+
+    it('a records band with no median prints "no median" and its line is a report', () => {
+      const t = targets();
+      t.stageMonths.permitIssued[2] = {
+        ...t.stageMonths.permitIssued[2],
+        stat: null,
+        checked: false
+      };
+      const sim = meeting();
+      sim.stageMonths.permitIssued[2].median = 40;
+      const lines = checkLines(t, sim);
+      const l = line(lines, 'permit issued to construction ≤ 12 stories (months)');
+      expect(l).toMatchObject({ status: 'report', sim: 40, target: null, n: 100 });
+      expect(formatLine(l)).toMatch(/records no median/);
+      expect(recordExit(lines)).toBe(0);
+    });
+
+    it('issued to completion with no median prints "no median"', () => {
+      const sim = meeting();
+      sim.stageMonths.issuedToComplete[0] = { upTo: 4, n: 2, unfinished: 5, median: null };
+      const l = line(checkLines(targets(), sim), 'issued to completion ≤ 4 stories (months)');
+      expect(l).toMatchObject({ status: 'report', sim: null, simN: 2 });
+      expect(formatLine(l)).toMatch(/sim no median/);
+    });
+
+    it('still misses a checked stage target the simulation has no spell for', () => {
+      const sim = meeting();
+      sim.stageMonths.construction[1] = { upTo: 7, n: 0, unfinished: 0, median: null };
+      const l = line(checkLines(targets(), sim), 'construction to completion ≤ 7 stories (months)');
+      expect(l.status).toBe('miss');
+      expect(formatLine(l)).toMatch(/sim none/);
+    });
   });
 
   it('takes large lots with a limit of 13 or more, and homes of projects of 10 or more', () => {

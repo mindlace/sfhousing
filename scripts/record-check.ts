@@ -19,8 +19,10 @@ import { FIXTURE_CAL, LIVE_CAL } from '../pipeline/lib/fzp-cal/config';
 import {
   HEIGHT_BANDS,
   bandIndex,
-  completedByBand,
-  storiedById
+  spellsByBand,
+  storiedById,
+  survivalMedian,
+  type TimedSpell
 } from '../pipeline/lib/fzp-cal/height-time';
 import { purgeCensor } from '../pipeline/lib/fzp-cal/purge';
 import { buildSpells, normalise, qualifies } from '../pipeline/lib/fzp-cal/spells';
@@ -35,11 +37,11 @@ import {
   PROJECT_MIN_HOMES,
   RECORD_TARGETS_JSON,
   TYPE_MAX_STORIES,
-  medianTarget,
   quantile,
   recordTargets,
-  type BandTarget,
+  stageBandTarget,
   type RecordTargets,
+  type StageBandTarget,
   type Target
 } from '../pipeline/lib/building-records';
 import { parseManifest, type Manifest } from '../src/lib/data/manifest';
@@ -493,6 +495,17 @@ export interface SimMedian {
   median: number;
 }
 
+/**
+ * A simulated stage band: the Kaplan-Meier median months of its spells (null when the estimate
+ * never reaches 0.5, or with no spell), `n` its completed spells and `unfinished` the others.
+ */
+export interface SimStageMedian {
+  upTo: number;
+  n: number;
+  unfinished: number;
+  median: number | null;
+}
+
 /** The simulated side of every record check, over one window of days. */
 export interface SimStats {
   /** Starts in the window: stories ÷ limit, by limit bucket (`LIMIT_BUCKETS`), uncapped. */
@@ -504,14 +517,15 @@ export interface SimStats {
   /** Permits issued in the window at 8 to 12 stories, and how many are Type I. */
   typeI8to12: { n: number; k: number };
   /**
-   * Median months of spells entered in the window and completed by its end, by height band:
-   * `permitIssued` (issued to construction), `construction` (construction to completion), and
-   * `issuedToComplete`, the two summed per project (ruling F8).
+   * Kaplan-Meier median months of spells entered in the window, by height band, a spell not
+   * finished by the window's end unfinished at its length then: `permitIssued` (issued to
+   * construction), `construction` (construction to completion), and `issuedToComplete`, the
+   * project's from issue to completion (ruling F8; height-time spec, stage targets).
    */
   stageMonths: {
-    permitIssued: SimMedian[];
-    construction: SimMedian[];
-    issuedToComplete: SimMedian[];
+    permitIssued: SimStageMedian[];
+    construction: SimStageMedian[];
+    issuedToComplete: SimStageMedian[];
   };
   /** Median homes of permits issued in the window for `PROJECT_MIN_HOMES` or more, by band. */
   homesPerProject: SimMedian[];
@@ -528,6 +542,8 @@ export interface SimStats {
 }
 
 const medians = (): SimMedian[] => HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, median: 0 }));
+const stageMedians = (): SimStageMedian[] =>
+  HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, unfinished: 0, median: null }));
 
 /** Statistics of no project. */
 export function emptySimStats(): SimStats {
@@ -536,7 +552,11 @@ export function emptySimStats(): SimStats {
     typeByBand: HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, V: 0, III: 0, I: 0 })),
     over: { V: 0, III: 0 },
     typeI8to12: { n: 0, k: 0 },
-    stageMonths: { permitIssued: medians(), construction: medians(), issuedToComplete: medians() },
+    stageMonths: {
+      permitIssued: stageMedians(),
+      construction: stageMedians(),
+      issuedToComplete: stageMedians()
+    },
     homesPerProject: medians(),
     largeLotTypeI: { n: 0, k: 0 },
     cohort: { affordable: { n: 0, mean: 0 }, private: { n: 0, mean: 0 } },
@@ -561,6 +581,16 @@ function fillMedians(out: SimMedian[], byBand: number[][]): void {
   });
 }
 
+/** Fills `out` (by band) with the Kaplan-Meier median and the counts of each band's spells. */
+function fillStageMedians(out: SimStageMedian[], byBand: TimedSpell[][]): void {
+  byBand.forEach((xs, i) => {
+    const n = xs.filter((x) => x.done).length;
+    out[i].n = n;
+    out[i].unfinished = xs.length - n;
+    out[i].median = survivalMedian(xs);
+  });
+}
+
 /**
  * The simulated statistics over `[from, to]`, computed as the record targets are
  * (`recordTargets`, pipeline/lib/building-records.ts): built height ÷ limit uncapped (Task 5),
@@ -574,10 +604,15 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   const overRatios = LIMIT_BUCKETS.map((): number[] => []);
   const cohorts = { affordable: [] as number[], private: [] as number[] };
   const months = {
-    permitIssued: HEIGHT_BANDS.map((): number[] => []),
-    construction: HEIGHT_BANDS.map((): number[] => []),
-    issuedToComplete: HEIGHT_BANDS.map((): number[] => [])
+    permitIssued: HEIGHT_BANDS.map((): TimedSpell[] => []),
+    construction: HEIGHT_BANDS.map((): TimedSpell[] => []),
+    issuedToComplete: HEIGHT_BANDS.map((): TimedSpell[] => [])
   };
+  // A spell from `entry`, done at `end` when that falls by `to`, else unfinished at `to`; months.
+  const spell = (entry: Day, end: Day | null): TimedSpell =>
+    end !== null && end <= to
+      ? { x: (end - entry) / MONTH_DAYS, done: true }
+      : { x: (to - entry) / MONTH_DAYS, done: false };
   const homes = HEIGHT_BANDS.map((): number[] => []);
   for (const p of projects) {
     const band = bandIndex(HEIGHT_BANDS, p.stories);
@@ -610,15 +645,11 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
         }
       }
       if (p.units >= PROJECT_MIN_HOMES) homes[band].push(p.units);
-      if (p.construction !== null && p.construction <= to) {
-        months.permitIssued[band].push((p.construction - p.issued) / MONTH_DAYS);
-      }
-      if (p.complete !== null && p.complete <= to) {
-        months.issuedToComplete[band].push((p.complete - p.issued) / MONTH_DAYS);
-      }
+      months.permitIssued[band].push(spell(p.issued, p.construction));
+      months.issuedToComplete[band].push(spell(p.issued, p.complete));
     }
-    if (inWindow(p.construction) && p.complete !== null && p.complete <= to) {
-      months.construction[band].push((p.complete - p.construction) / MONTH_DAYS);
+    if (inWindow(p.construction)) {
+      months.construction[band].push(spell(p.construction, p.complete));
     }
   }
   ratios.forEach((rs, i) => {
@@ -640,9 +671,9 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
             0.5
           );
   });
-  fillMedians(s.stageMonths.permitIssued, months.permitIssued);
-  fillMedians(s.stageMonths.construction, months.construction);
-  fillMedians(s.stageMonths.issuedToComplete, months.issuedToComplete);
+  fillStageMedians(s.stageMonths.permitIssued, months.permitIssued);
+  fillStageMedians(s.stageMonths.construction, months.construction);
+  fillStageMedians(s.stageMonths.issuedToComplete, months.issuedToComplete);
   fillMedians(s.homesPerProject, homes);
   s.cohort = {
     affordable: { n: cohorts.affordable.length, mean: mean(cohorts.affordable) },
@@ -665,6 +696,8 @@ export interface CheckLine {
   tol: number | null;
   /** The records' n; null where it is not known. */
   n: number | null;
+  /** The sides of a stage line whose Kaplan-Meier estimate never reaches 0.5 ("no median"). */
+  noMedian?: ('sim' | 'records')[];
 }
 
 /**
@@ -695,6 +728,33 @@ const report = (
   target: number | null,
   n: number | null
 ): CheckLine => ({ check, status: 'report', sim, simN, target, tol: null, n });
+
+/** The sides of a stage line with spells but no median; undefined when both have one. */
+function noMedianSides(
+  sim: SimStageMedian | undefined,
+  recordsStat?: number | null
+): CheckLine['noMedian'] {
+  const sides: ('sim' | 'records')[] = [];
+  if (sim !== undefined && sim.median === null && sim.n + sim.unfinished > 0) sides.push('sim');
+  if (recordsStat === null) sides.push('records');
+  return sides.length === 0 ? undefined : sides;
+}
+
+/**
+ * A stage line: judged as `judged` when both sides have a median; a report when either side has
+ * spells but no median. A simulation with no spell misses a checked target, as `judged`.
+ */
+function judgedStage(check: string, s: SimStageMedian | undefined, t: StageBandTarget): CheckLine {
+  const noMedian = noMedianSides(s, t.stat);
+  const simN = s?.n ?? 0;
+  if (noMedian === undefined && t.stat !== null) {
+    return judged(check, s?.median ?? 0, simN, { ...t, stat: t.stat });
+  }
+  return {
+    ...report(check, s?.median ?? null, simN, t.stat, t.n),
+    ...(noMedian === undefined ? {} : { noMedian })
+  };
+}
 
 const bandName = (upTo: number, prev: number | undefined): string =>
   upTo === 999 ? `above ${prev}` : `≤ ${upTo}`;
@@ -807,14 +867,16 @@ export function checkLines(
     targets.stageMonths[key].forEach((t, i) => {
       const s = sim.stageMonths[key].find((b) => b.upTo === t.upTo);
       const name = `${label} ${bandName(t.upTo, targets.stageMonths[key][i - 1]?.upTo)} stories (months)`;
-      lines.push(judged(name, s?.median ?? 0, s?.n ?? 0, t));
+      lines.push(judgedStage(name, s, t));
     });
   }
   sim.stageMonths.issuedToComplete.forEach((s, i) => {
     const name = `issued to completion ${bandName(s.upTo, HEIGHT_BANDS[i - 1])} stories (months)`;
-    lines.push(
-      report(name, s.n === 0 ? null : s.median, s.n, RAW_PULL_ISSUED_TO_COMPLETE[i], null)
-    );
+    const noMedian = noMedianSides(s);
+    lines.push({
+      ...report(name, s.median, s.n, RAW_PULL_ISSUED_TO_COMPLETE[i], null),
+      ...(noMedian === undefined ? {} : { noMedian })
+    });
   });
 
   targets.homesPerProject.forEach((t, i) => {
@@ -872,9 +934,11 @@ const byId = (a: { id: string }, b: { id: string }): number =>
 /**
  * Stage-month targets on the intervals the height-time fit uses (spec, Call: the fits and the
  * checks use the same intervals): the spells `shippedStep` builds (qualifying histories,
- * normalised, purge-censored) entered from PLANNING_START to `asOf`, completed, with both ends
- * recorded (`completedByBand`), by height band. The calibration's `recordTargets` takes the latest
- * ten years without the purge censor, which timed `≤ 4` construction differently from its fit.
+ * normalised, purge-censored) entered from PLANNING_START to `asOf`, as the fit selects them
+ * (`spellsByBand`: open, exited and purge-censored spells unfinished at their observed length), by
+ * height band, each band's target the Kaplan-Meier median of `stageBandTarget`. The calibration's
+ * `recordTargets` takes the latest ten years without the purge censor, which timed `≤ 4`
+ * construction differently from its fit.
  */
 export function stageMonthTargets(
   histories: readonly ProjectHistory[],
@@ -886,9 +950,9 @@ export function stageMonthTargets(
   const { spells } = buildSpells(norm, asOf);
   const storied = storiedById(norm);
   const window: [Day, Day] = [isoToDay(PLANNING_START), asOf];
-  const bands = (stage: 'permitIssued' | 'construction'): BandTarget[] =>
-    completedByBand(spells, storied, stage, HEIGHT_BANDS, window).flatMap((xs, i) =>
-      xs.length === 0 ? [] : [{ upTo: HEIGHT_BANDS[i], ...medianTarget(xs, MONTH_DAYS) }]
+  const bands = (stage: 'permitIssued' | 'construction'): StageBandTarget[] =>
+    spellsByBand(spells, storied, stage, HEIGHT_BANDS, window).flatMap((xs, i) =>
+      xs.length === 0 ? [] : [stageBandTarget(HEIGHT_BANDS[i], xs)]
     );
   return { permitIssued: bands('permitIssued'), construction: bands('construction') };
 }
@@ -913,8 +977,9 @@ const num = (x: number): string =>
 
 /** One printed line: status, check, the simulated figure and the records'. */
 export function formatLine(l: CheckLine): string {
-  const sim = l.sim === null ? 'none' : num(l.sim);
-  const target = l.target === null ? '—' : num(l.target);
+  const sim = l.sim !== null ? num(l.sim) : l.noMedian?.includes('sim') ? 'no median' : 'none';
+  const target =
+    l.target !== null ? num(l.target) : l.noMedian?.includes('records') ? 'no median' : '—';
   const tol = l.tol === null ? '' : ` ± ${num(l.tol)}`;
   const n = l.n === null ? '' : ` (n ${num(l.n)})`;
   return `${l.status.padEnd(8)} ${l.check}: sim ${sim} (n ${num(l.simN)}), records ${target}${tol}${n}`;
