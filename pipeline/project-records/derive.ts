@@ -77,7 +77,7 @@ import {
   reportedRecord,
   unreviewedLine
 } from './refile';
-import { normalisedAddress, supersessions } from './supersede';
+import { supersessions } from './supersede';
 import { fillPlaceholderValuations } from './valuation';
 import {
   activityIndex,
@@ -333,24 +333,99 @@ function statusOf(
 }
 
 /**
- * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits
- * stand against its primary Planning record's address, compared by supersede.ts's key
- * (`normalisedAddress`). `other` when a permit with an address has none of its address rows at
- * the Planning address; `same` when every permit with an address has one there; `none` when either
- * side has no usable address.
+ * Street-type spellings (refile-links spec, In flight; ruling refile-links-13): DBI's form and the
+ * Planning record's form of one type are one type, so each row's spellings map to its first.
+ */
+const STREET_TYPES: Readonly<Record<string, string>> = Object.fromEntries(
+  (
+    [
+      ['AV', 'AVE', 'AVENUE'],
+      ['BL', 'BLVD', 'BOULEVARD'],
+      ['TR', 'TER', 'TERRACE'],
+      ['WY', 'WAY'],
+      ['ST', 'STREET'],
+      ['DR', 'DRIVE'],
+      ['CT', 'COURT'],
+      ['PL', 'PLACE'],
+      ['LN', 'LANE'],
+      ['RD', 'ROAD'],
+      ['CIR', 'CIRCLE', 'CR'],
+      ['HWY', 'HIGHWAY', 'HY'],
+      ['PLZ', 'PLAZA', 'PZ'],
+      ['ALY', 'ALLEY', 'AL'],
+      ['PKWY', 'PARKWAY', 'PK']
+    ] as const
+  ).flatMap((spellings) => spellings.map((s) => [s, spellings[0]]))
+);
+
+/** A site key: the street (name and type) and the street numbers it covers, inclusive. */
+interface SiteKey {
+  street: string;
+  from: number;
+  to: number;
+}
+
+/**
+ * Refile-links spec, In flight: the site key of an address. Upper-cased, with a trailing ZIP and
+ * ', SAN FRANCISCO[, CA]' stripped; the street number, or a recorded range such as '2146 - 2148';
+ * the street name up to its first street type (never the name's first word), the type mapped to
+ * one spelling and any text after it, such as a unit number, dropped. Null for no address: blank,
+ * no leading number, or street number 0.
+ *
+ * A type spelling counts only in the type position: after at least one word of the street's name,
+ * and the first such word, so the name's own first word ("AL SCOMA WAY", "PLAZA ST", "DR MAYA
+ * ANGELOU LN") is never read as a type and later words (a unit, "EAST", "OFF RAMP") are dropped.
+ * In datasf-streets the only names with another type spelling after their first word are freeway
+ * ramps and "TOLL PLAZA TUNNEL", which hold no homes.
+ */
+function siteKey(address: string | null): SiteKey | null {
+  if (address === null) return null;
+  const s = address
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase()
+    .replace(/ \d{5}(-\d{4})?$/, '')
+    .replace(/,? SAN FRANCISCO(,? CA)?$/, '')
+    .replace(/,/g, ' ')
+    .trim();
+  const m = /^(\d+)[A-Z]?(?:\s*-\s*(\d+)[A-Z]?)?\s+(.+)$/.exec(s);
+  if (m === null) return null;
+  const a = Number(m[1]);
+  const b = m[2] === undefined ? a : Number(m[2]);
+  if (a === 0 && b === 0) return null;
+  const words = m[3].split(' ').filter((w) => w !== '');
+  if (words.length === 0) return null;
+  const typeAt = words.findIndex((w, i) => i > 0 && STREET_TYPES[w] !== undefined);
+  const street = typeAt === -1 ? words : [...words.slice(0, typeAt), STREET_TYPES[words[typeAt]]];
+  return { street: street.join(' '), from: Math.min(a, b), to: Math.max(a, b) };
+}
+
+const sameSite = (x: SiteKey, y: SiteKey) =>
+  x.street === y.street && x.from <= y.to && y.from <= x.to;
+
+/**
+ * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits,
+ * whatever their status, stand against its primary Planning record. A permit stands on another
+ * site when none of its address rows is at the record's address by `siteKey` and one of its rows
+ * is on a block-lot other than the record's (block-lots compared as recorded, no lineage).
+ * `other` when some permit stands on another site; `same` when a permit was compared and none
+ * does; `none` when the record has no address or no block-lot, or no permit has an address.
  */
 function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
-  const planning = normalisedAddress(proj.primary?.address ?? null);
-  if (planning === null) return 'none';
+  const planning = siteKey(proj.primary?.address ?? null);
+  const lot = proj.primary?.blklot ?? null;
+  if (planning === null || lot === null) return 'none';
   let compared = false;
   for (const permit of proj.permits) {
     if (!isNewConstructionPermit(permit)) continue;
     const keys = permit.rows
-      .map((r) => normalisedAddress([r.streetNumber, r.streetName, r.streetSuffix].join(' ')))
-      .filter((k): k is string => k !== null);
+      .map((r) => siteKey([r.streetNumber, r.streetName, r.streetSuffix].join(' ')))
+      .filter((k): k is SiteKey => k !== null);
     if (keys.length === 0) continue;
-    if (!keys.includes(planning)) return 'other';
     compared = true;
+    const otherAddress = !keys.some((k) => sameSite(k, planning));
+    const otherLot = permit.rows.some((r) => r.blklot !== null && r.blklot !== lot);
+    if (otherAddress && otherLot) return 'other';
   }
   return compared ? 'same' : 'none';
 }
@@ -969,9 +1044,10 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
       .map((a) => a.proj.id);
     return { fired: sample.length, of: sourced.length, sample };
   },
-  // Refile-links spec, In flight: of the histories whose Planning record and new-construction
-  // permits both give an address; the ones with a permit at another address (they carry the id);
-  // their ids.
+  // Refile-links spec, In flight: of the histories whose Planning record gives an address and a
+  // block-lot and one of whose new-construction permits gives an address; the ones with a permit
+  // on another site, at another address by the site key and on another block-lot (they carry the
+  // id); their ids.
   [PR.unitsSitePart]: ({ withHistory }) => {
     const compared = withHistory.filter((a) => permitSite(a.proj) !== 'none');
     const sample = compared.filter((a) => a.quality.has(PR.unitsSitePart)).map((a) => a.proj.id);
