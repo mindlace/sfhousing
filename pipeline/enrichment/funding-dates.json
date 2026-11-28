@@ -47,9 +47,9 @@
       "ends": {
         "basis": "none",
         "cite": {
-          "label": "Treasurer and Tax Collector, Homelessness Gross Receipts Tax (HGR): \"In November 2018, San Francisco voters approved Proposition C, imposing an additional tax beginning in 2019 on businesses with over $50 million in taxable gross receipts, to fund homeless services.\" Basis none is an inference from this record, which states no end; the law's own text (Article 28) was not read",
-          "url": "https://sftreasurer.org/business/taxes-fees/homelessness-gross-receipts-tax-hgr",
-          "page": "Homelessness Gross Receipts Tax page",
+          "label": "Proposition C (November 2018), legal text as printed in the Voter Information Pamphlet, adding Business and Tax Regulations Code Article 28: Section 2804(a) \"the City imposes an annual Homelessness Gross Receipts Tax\"; Section 5 \"This ordinance shall become operative on January 1, 2019.\" The measure sets no end for the tax; its one term with an end, Section 4, raises the City's appropriations limit \"for four years from November 6, 2018\"",
+          "url": "https://web.archive.org/web/20251226004642/https://sfelections.sfgov.org/sites/default/files/Documents/Voting/2018/N18_VIP_EN.pdf",
+          "page": "pp. 108 and 112 (Sections 2804(a), 4 and 5)",
           "retrieved": "2026-11-27"
         }
       }
@@ -201,9 +201,9 @@
       "ends": {
         "basis": "none",
         "cite": {
-          "label": "Legislative Analyst, \"The 2026-27 California Spending Plan: Housing, Homelessness, and Local Government\", 2026-09-18: \"MHP has been funded by a combination of one-time General Fund appropriations and general obligation bonds\"; \"2026-27 is the eighth consecutive year the Legislature has authorized a discretionary, $500 million tax credit.\" Basis none is an inference from this yearly funding; no statute setting an end was read",
-          "url": "https://lao.ca.gov/Publications/Report/5199",
-          "page": "Housing-Related Budget Actions: Funding for Affordable Housing; Another Round of State Low-Income Housing Tax Credits",
+          "label": "California Health and Safety Code sections 50675 to 50675.16, the Multifamily Housing Program, as reproduced by California Public Law: section 50675(d) \"the Multifamily Housing Program created by this chapter constitute this omnibus multifamily housing program\". The chapter sets no end for the programme; its one end, section 50675.16(d) \"This section shall become inoperative on July 31, 2025\", covers a Los Angeles income-verification waiver",
+          "url": "https://california.public.law/codes/health_and_safety_code_section_50675",
+          "page": "sections 50675 to 50675.16",
           "retrieved": "2026-11-27"
         }
       }
