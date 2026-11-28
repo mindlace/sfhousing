@@ -251,7 +251,8 @@ export function sizeIn(
           rule,
           uS,
           bonus.u,
-          addedStoriesOf(bonus)
+          addedStoriesOf(bonus),
+          f
         )
       : null;
   if (pick !== null) f = pick.f;

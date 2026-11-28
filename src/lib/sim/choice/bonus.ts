@@ -126,8 +126,9 @@ let rlv = new Float64Array(64);
 /**
  * Cumulative probabilities of all the lot's options into out[0..n), n its option count: the options
  * at or below limitStories 0; those above it and at or below env.stories by `rule` with homes after
- * env.cap; those above env.stories add nothing (1, as the tail). False, row 0, when none above the
- * limit and within env.stories gains a home over `existing`.
+ * env.cap; those above env.stories add nothing (1, as the tail). Only options holding more homes
+ * than `over` (default `existing`) count. False, row 0, when none above the limit and within
+ * env.stories holds more than `over`.
  */
 export function bonusRow(
   ctx: ChoiceCtx,
@@ -137,7 +138,8 @@ export function bonusRow(
   env: BonusEnvelope,
   existing: number,
   rule: ChoiceRule,
-  out: Float32Array
+  out: Float32Array,
+  over = existing
 ): boolean {
   const t = ctx.t;
   const from = t.offset[lot];
@@ -147,7 +149,7 @@ export function bonusRow(
   out.fill(0, 0, n);
   if (rule === 'most-homes') {
     let best = -1;
-    let most = existing;
+    let most = over;
     for (let k = allowed; k < upTo; k++) {
       const h = capHomes(t.homes[from + k], env.cap, existing);
       if (h > most) {
@@ -166,7 +168,7 @@ export function bonusRow(
   for (let k = allowed; k < upTo; k++) {
     const j = from + k;
     const h = capHomes(t.homes[j], env.cap, existing);
-    if (h <= existing) {
+    if (h <= over) {
       rlv[k] = NaN;
       continue;
     }
@@ -203,7 +205,9 @@ let row = new Float32Array(64);
 
 /**
  * The envelope (given `addedStories`, the near-transit one), the take-up test on uBonus, then
- * bonusRow picked by uSize; null at any no.
+ * bonusRow picked by uSize; null at any no. A near-transit pick is taken only for more homes: its
+ * candidates hold more than `within`, the in-limit option the same uSize draw picks (its index in
+ * the lot's row, homes after `cap`), so with none it is null and the start is that in-limit size.
  */
 export function pickBonus(
   ctx: ChoiceCtx,
@@ -217,7 +221,8 @@ export function pickBonus(
   rule: ChoiceRule,
   uSize: number,
   uBonus: number,
-  addedStories: number | null = null
+  addedStories: number | null = null,
+  within = -1
 ): BonusPick | null {
   const t = ctx.t;
   const envelope = bonusEnvelope(
@@ -234,7 +239,13 @@ export function pickBonus(
   if (!envelope || !takesBonus(m, cohort, envelope.base, uBonus)) return null;
   const n = t.offset[lot + 1] - t.offset[lot];
   if (row.length < n) row = new Float32Array(n);
-  if (!bonusRow(ctx, step, lot, limitStories, envelope, existing, rule, row)) return null;
+  let over = existing;
+  if (addedStories !== null) {
+    if (within < 0)
+      throw new Error(`pickBonus: lot ${lot}'s near-transit pick has no in-limit size`);
+    over = Math.max(existing, capHomes(t.homes[t.offset[lot] + within], cap, existing));
+  }
+  if (!bonusRow(ctx, step, lot, limitStories, envelope, existing, rule, row, over)) return null;
   const f = pickOption(row, n, uSize);
   if (f < 0) return null;
   const j = t.offset[lot] + f;

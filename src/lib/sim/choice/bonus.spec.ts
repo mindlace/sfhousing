@@ -88,7 +88,18 @@ const near = table([
   // lot 2: physical maximum 5
   { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 50)], locationValue: 1e6 },
   // lot 3: limit 4, base 40; its one option above the limit holds 30, no more than 35 existing
-  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 30)], locationValue: 1e6 }
+  { options: [opt('V', 'walkup', 4, 40), opt('V', 'walkup', 5, 30)], locationValue: 1e6 },
+  // lot 4: limit 4, base 40; its one option above the limit within 7 stories holds 35
+  { options: [opt('V', 'walkup', 4, 40), opt('III', 'midrise', 6, 35)], locationValue: 1e6 },
+  // lot 5: lot 4 with a 7-story option of 60 homes besides
+  {
+    options: [
+      opt('V', 'walkup', 4, 40),
+      opt('III', 'midrise', 6, 35),
+      opt('III', 'midrise', 7, 60)
+    ],
+    locationValue: 1e6
+  }
 ]);
 const nearCtx = choiceCtxOf(near, choiceModel(0.5), heightTime);
 
@@ -132,12 +143,43 @@ describe('bonusEnvelope: near transit', () => {
 
 it('pickBonus with added stories picks within the near-transit envelope', () =>
   expect(
-    pickBonus(nearCtx, 0, 0, 4, null, 0, model(1), 'affordable', 'most-homes', 0.5, 0, 3)
+    pickBonus(nearCtx, 0, 0, 4, null, 0, model(1), 'affordable', 'most-homes', 0.5, 0, 3, 0)
   ).toMatchObject({
     units: 80,
     stories: 7,
     envelope: { stories: 7, cap: 80, base: 40 }
   }));
+
+describe('pickBonus near transit: only for more homes', () => {
+  // A spread wide enough that every gaining option above the limit has weight in the market row
+  // (lot 5's: [0, 0.39, 1]). The in-limit draw's size on lots 4 and 5 is option 0 (40 homes),
+  // their only in-limit option.
+  const wideCtx = choiceCtxOf(near, choiceModel(1e6), heightTime);
+  const nearPick = (lot: number, uSize: number, added: number | null) =>
+    pickBonus(wideCtx, 0, lot, 4, null, 0, model(1), 'affordable', 'market', uSize, 0, added, 0);
+  it('is null when the options above the limit hold fewer homes than the in-limit size', () => {
+    for (const u of [0, 0.2, 0.5, 0.999]) expect(nearPick(4, u, 3)).toBeNull();
+  });
+  it('picks the option holding more homes than the in-limit size', () => {
+    for (const u of [0, 0.2, 0.5, 0.999])
+      expect(nearPick(5, u, 3)).toMatchObject({
+        f: 2,
+        units: 60,
+        stories: 7,
+        envelope: { stories: 7, cap: 60, base: 40 }
+      });
+  });
+  it('leaves the ordinary pick as it was', () => {
+    expect(nearPick(4, 0.5, null)).toEqual({
+      f: 1,
+      units: 35,
+      stories: 6,
+      envelope: { stories: 6, cap: 53, base: 40 }
+    });
+    // Lot 5's ordinary envelope (6 stories) holds only the 35-home option above the limit.
+    expect(nearPick(5, 0.2, null)).toMatchObject({ f: 1, units: 35, stories: 6 });
+  });
+});
 
 describe('bonusEnvelope', () => {
   it('base 45 as prototype A gives cap 60', () =>
