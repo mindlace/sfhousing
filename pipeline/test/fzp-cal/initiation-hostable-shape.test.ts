@@ -47,7 +47,7 @@ const OTHER_BIN: Partial<Record<FeatureId, number>> = {
   storiesGap: 4,
   rentControlLikely: 0,
   landUseClass: 1,
-  choiceMargin: 2
+  valueOverCost: 2
 };
 
 /**

@@ -22,6 +22,7 @@ export const PR = {
   unitsCapacityUnmapped: 'pr.units.capacity-unmapped',
   unitsSplitFiled: 'pr.units.split-filed',
   unitsFiledZero: 'pr.units.filed-zero',
+  unitsFiledEarliest: 'pr.units.filed-earliest',
   pipelineStatusDateLinked: 'pr.pipeline.status-date-linked',
   pipelineNoStatusDate: 'pr.pipeline.no-status-date',
   pipelineRecordsWin: 'pr.pipeline.records-win',
@@ -314,8 +315,11 @@ export const PR_RULES: readonly QualityRule[] = [
     maskBit: null,
     label: 'A Planning record reviewed as paperwork on an earlier project is not a project',
     denominator: 're-file candidates',
-    warnShare: 0.01,
-    failShare: 0.1,
+    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts): a reviewed label
+    // of paperwork is an expected outcome for a large part of the candidates, as the sampled pairs
+    // show, so the bound catches only a labelling run gone wrong.
+    warnShare: 0.4,
+    failShare: 0.75,
     unitsWeighted: false
   },
   {
@@ -415,6 +419,26 @@ export const PR_RULES: readonly QualityRule[] = [
     // backwards. Live 48 / 2,569 = 1.9%.
     warnShare: 0.4,
     failShare: 0.5,
+    unitsWeighted: false
+  },
+  {
+    // Refile-links spec, Several Planning records: T4d only. A project linked to several Planning
+    // records takes its unitsAt.filed from the earliest opened one stating a count above 0,
+    // whatever the primary states (a smaller count, a larger one or none). A split part or a
+    // primary count of 0 keeps pr.units.split-filed / pr.units.filed-zero.
+    id: PR.unitsFiledEarliest,
+    owner: OWNER,
+    source: 'datasf-planning-projects',
+    field: 'unitsAt.filed',
+    kind: 'shape',
+    action: 'replace',
+    tier: 2,
+    valueTier: 2,
+    maskBit: null,
+    label: "A project's home count at first filing is its earliest Planning record's",
+    denominator: 'histories of projects with a Planning record that states a home count above 0',
+    warnShare: 0.01,
+    failShare: 0.1,
     unitsWeighted: false
   },
   {

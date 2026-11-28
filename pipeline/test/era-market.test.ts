@@ -22,6 +22,20 @@ describe('eraRatios', () => {
     expect(eraRatios(2030, 2020, COST).cost).toBe(100 / 80);
   });
 
+  it('the value index covers 2005 to 2025 and keeps the committed years', () => {
+    const years = Array.from({ length: 21 }, (_, i) => 2005 + i);
+    expect(Object.keys(ERA_VALUE_INDEX.value).map(Number)).toEqual(years);
+    expect(ERA_VALUE_INDEX.value[2007]).toBe(1734.37);
+    expect(ERA_VALUE_INDEX.value[2025]).toBe(2739.65);
+    expect(ERA_VALUE_INDEX.provenance.window).toEqual(['2005-01-01', '2025-12-31']);
+  });
+
+  it('a year before the index holds the first year, after it the last', () => {
+    const cost = { 2005: 100, 2015: 150, 2025: 200 };
+    expect(eraRatios(2003, 2025, cost)).toEqual(eraRatios(2005, 2025, cost));
+    expect(eraRatios(2030, 2025, cost)).toEqual(eraRatios(2025, 2025, cost));
+  });
+
   it('covers every record year from 2015 with the value index', () => {
     for (let y = 2015; y <= 2025; y++) expect(ERA_VALUE_INDEX.value[y]).toBeGreaterThan(0);
   });

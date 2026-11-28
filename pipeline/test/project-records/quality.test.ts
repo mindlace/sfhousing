@@ -166,6 +166,16 @@ const TABLE: Record<string, Spec> = {
     label:
       "A Planning record's home count of zero was replaced by the next recorded count (building permit, else completion)"
   },
+  'pr.units.filed-earliest': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 2,
+    valueTier: 2,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label: "A project's home count at first filing is its earliest Planning record's"
+  },
   'pr.projects.superseded': {
     kind: 'shape',
     action: 'drop',
@@ -192,9 +202,10 @@ const TABLE: Record<string, Spec> = {
     tier: 3,
     valueTier: null,
     unitsWeighted: false,
-    warnShare: 0.01,
-    failShare: 0.1,
-    label: 'A Planning record reviewed as paperwork on an earlier project is not a project'
+    label: 'A Planning record reviewed as paperwork on an earlier project is not a project',
+    // Ruling refile-links-9: a tier-4 check bound (owner's assumption), not the kind default.
+    warnShare: 0.4,
+    failShare: 0.75
   },
   'pr.units.capacity': {
     kind: 'outlier',
@@ -373,6 +384,10 @@ describe('pr.* registry (spec §4.11)', () => {
     expect(QUALITY_RULES.filter((r) => r.owner === 'project-records').map((r) => r.id)).toEqual(
       IDS
     );
+  });
+
+  it('pr.projects.not-a-project carries the tier-4 check bound 0.40 / 0.75', () => {
+    expect(qualityRule(PR.projectsNotAProject)).toMatchObject({ warnShare: 0.4, failShare: 0.75 });
   });
 
   it('labels are generic: no permit number, PRJ, PRX or block-lot', () => {

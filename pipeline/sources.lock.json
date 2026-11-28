@@ -539,6 +539,24 @@
     {
       "files": [
         {
+          "archiveKey": "sources/fe1999ab0a96d6c9962aaf0f491f31a4ebb0c9bb8d659866a93f80879c8ab1ae.xlsx",
+          "bytes": 4904168,
+          "name": "ctcac-list-of-projects.xlsx",
+          "sha256": "fe1999ab0a96d6c9962aaf0f491f31a4ebb0c9bb8d659866a93f80879c8ab1ae",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx"
+        }
+      ],
+      "homepage": "https://www.treasurer.ca.gov/ctcac/projects.asp",
+      "id": "ctcac-list-of-projects",
+      "label": "CTCAC List of Projects (tax-credit awards)",
+      "license": "Public record (California Tax Credit Allocation Committee)",
+      "retrievedAt": "2026-11-28T03:18:37.279Z",
+      "rowCount": 277,
+      "upstreamVersion": "fe1999ab0a96"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/b75d184012d4b2634b13c9f7ec89575a917b080e291005466b9d4eb9a3144299.csv",
           "bytes": 4133318,
           "name": "datasf-assessor-roll.page-000.csv",

@@ -24,6 +24,7 @@ import {
   parseUnreviewedLine,
   recordedSizes,
   refileLinks,
+  refilesListing,
   unreviewedLine,
   type RefileCandidate,
   type ReportedCandidate
@@ -456,5 +457,79 @@ describe('recordedSizes', () => {
       [26, day('2022-03-01'), 'resized', null],
       [20, day('2023-02-01'), 'refiled', 5]
     ]);
+  });
+});
+
+describe('refilesListing', () => {
+  const rec = (project: string, record: string, address: string | null, units: number | null) => ({
+    project,
+    record,
+    address,
+    openDay: '2020-01-02',
+    status: 'Filed',
+    units,
+    description: `Build ${record}`
+  });
+  const candidate: ReportedCandidate = {
+    earlier: rec('101', '2020-000101PRJ', '1 Main St', 12),
+    later: rec('102', '2021-000102PRJ', '1 Main St', 20),
+    inputHash: 'a'.repeat(64)
+  };
+  const review = (inputHash: string): RefileReview => ({
+    earlier: '101',
+    later: '102',
+    label: 'refile',
+    confidence: 'high',
+    reason: 'same project',
+    inputHash
+  });
+
+  it('lists an unreviewed candidate with both records and the hash', () => {
+    const text = refilesListing({ warnings: [unreviewedLine(candidate)], reviews: [] }).join('\n');
+    for (const part of [
+      '101',
+      '102',
+      '2020-000101PRJ',
+      '2021-000102PRJ',
+      '1 Main St',
+      '2020-01-02',
+      'Filed',
+      '12',
+      '20',
+      'Build 2020-000101PRJ',
+      'Build 2021-000102PRJ',
+      `hash ${'a'.repeat(64)}`
+    ]) {
+      expect(text).toContain(part);
+    }
+  });
+
+  it('leaves out a candidate whose hash a review now carries', () => {
+    const out = refilesListing({
+      warnings: [unreviewedLine(candidate)],
+      reviews: [review('a'.repeat(64))]
+    });
+    expect(out.join('\n')).not.toContain('2020-000101PRJ');
+    expect(out[out.length - 1]).toContain('0');
+  });
+
+  it("lists it when the review's hash differs", () => {
+    const out = refilesListing({
+      warnings: [unreviewedLine(candidate)],
+      reviews: [review('b'.repeat(64))]
+    });
+    expect(out.join('\n')).toContain('2020-000101PRJ');
+  });
+
+  it('ignores other warnings', () => {
+    const out = refilesListing({
+      warnings: [
+        'pipeline has no valid current_status_date; cutoff = asOf',
+        lowConfidenceLine(review('a'.repeat(64)), '1 Main St', null)
+      ],
+      reviews: []
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toContain('0');
   });
 });

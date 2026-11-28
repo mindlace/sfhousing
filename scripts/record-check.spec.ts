@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecordTargets, Target } from '../pipeline/lib/building-records';
 import type { ProjectHistory } from '../src/lib/timelapse/types';
 import { isoToDay } from '../pipeline/project-records/multiphase';
@@ -17,6 +17,7 @@ import {
   formatLine,
   inLimitHeightRatio,
   main,
+  openWorlds,
   recordExit,
   simStats,
   stageMonthTargets,
@@ -24,7 +25,34 @@ import {
   type SimProject,
   type SimStats
 } from './record-check';
+import { applyOutlook } from '../src/lib/sim/world/input/outlook';
+import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
+import { fundingPresets } from '../src/lib/sim-page/funding-presets';
+import { docFor } from './money-monotone';
 import { ACCEPTED_MISSES } from './record-check-accepted';
+
+const compiled = vi.hoisted(() => ({ inputs: [] as unknown[] }));
+vi.mock('../src/lib/sim/world/policy/compile', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/lib/sim/world/policy/compile')>();
+  return {
+    ...real,
+    compileTimeline: (...a: Parameters<typeof real.compileTimeline>) => {
+      compiled.inputs.push(a[2].input);
+      return real.compileTimeline(...a);
+    }
+  };
+});
+const funding = vi.hoisted(() => ({ lines: [] as unknown[], runs: [] as unknown[] }));
+vi.mock('./lib/funding-checks', () => ({
+  fundingCheckLines: (run: unknown) => {
+    funding.runs.push(run);
+    return funding.lines;
+  }
+}));
+afterEach(() => {
+  funding.lines = [];
+  funding.runs = [];
+});
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
 /** Enough for one 120-month run of the fixture; a test argument, not a wait. */
@@ -457,4 +485,86 @@ describe('main', () => {
       `record-check: asOf differs: targets ${t} 20000, histories ${h} 20001 (not one build)`
     );
   });
+});
+
+describe('openWorlds', () => {
+  it(
+    "with no world setting runs every document on the dataset's own input",
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      const ids = fundingPresets(w.cal)
+        .filter((p) => p.available)
+        .map((p) => p.id);
+      expect(ids.length).toBeGreaterThan(0);
+      const doc = docFor(ids.slice(0, 1), w.cal, w.asOf);
+      expect(doc.kinds.money.length).toBeGreaterThan(0);
+      const created = vi.spyOn(w.ds.core, 'createWorld');
+      for (const d of [DEFAULT_POLICY4, doc]) {
+        w.run(d, { months: 24 });
+        expect(compiled.inputs.at(-1)).toBe(w.ds.loaded.fzp);
+        expect(created.mock.calls.at(-1)?.[0]).toBe(w.ds.statics);
+      }
+      expect(applyOutlook(w.ds.loaded.fzp, undefined)).toBe(w.ds.loaded.fzp);
+    },
+    RUN_MS
+  );
+});
+
+describe('main funding lines', () => {
+  it(
+    'appends the funding lines before the exit code',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-'));
+      temps.push(dir);
+      const file = join(dir, 'record-targets.json');
+      writeFileSync(file, JSON.stringify(targets()));
+      const histories = join(dir, 'project-histories.json');
+      writeFileSync(
+        histories,
+        JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] })
+      );
+      const miss: CheckLine = {
+        check: 'funding stub miss',
+        status: 'miss',
+        sim: 1,
+        simN: 1,
+        target: 2,
+        tol: 0.1,
+        n: 1
+      };
+      funding.lines = [miss];
+      const out: string[] = [];
+      const code = await main([FIXTURE, '--targets', file, '--histories', histories, '--json'], {
+        out: (l) => out.push(l),
+        err: () => {}
+      });
+      const json = JSON.parse(out.join('\n'));
+      expect(json.lines.at(-1)).toMatchObject({ check: 'funding stub miss', status: 'miss' });
+      expect(code).toBe(1);
+    },
+    RUN_MS
+  );
+
+  it(
+    'hands the funding lines the run with its month rows',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-'));
+      temps.push(dir);
+      const file = join(dir, 'record-targets.json');
+      writeFileSync(file, JSON.stringify(targets()));
+      const histories = join(dir, 'project-histories.json');
+      writeFileSync(
+        histories,
+        JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] })
+      );
+      await main([FIXTURE, '--targets', file, '--histories', histories, '--json'], {
+        out: () => {},
+        err: () => {}
+      });
+      const run = funding.runs[0] as { rows: unknown[]; months: unknown[] };
+      expect(run.rows.length).toBeGreaterThan(0);
+      expect(run.months.length).toBeGreaterThan(0);
+    },
+    RUN_MS
+  );
 });

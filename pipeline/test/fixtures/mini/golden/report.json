@@ -53,7 +53,7 @@
     "buildings.underground_dropped": 1,
     "calibration.affordable.fallback": 1,
     "calibration.affordable.histories": 0,
-    "calibration.bytes": 81735,
+    "calibration.bytes": 112780,
     "calibration.choice.affordableLeftOut": 0,
     "calibration.choice.excludedOver": 0,
     "calibration.choice.mostHomes": 0,
@@ -432,6 +432,8 @@
     "quality.pr.units.capacity.of": 2,
     "quality.pr.units.capacity.units": 5540,
     "quality.pr.units.capacity.unitsOf": 5564,
+    "quality.pr.units.filed-earliest.fired": 0,
+    "quality.pr.units.filed-earliest.of": 25,
     "quality.pr.units.filed-zero.fired": 1,
     "quality.pr.units.filed-zero.of": 26,
     "quality.pr.units.split-filed.fired": 2,
@@ -677,6 +679,7 @@
     "scenario.units.total": 74,
     "scenario.v18.basecap_mismatch": 0,
     "scenario.v18.cap_period_differs": 0,
+    "sizes.resized": 0,
     "tiles.buildings.drops_z14plus": 0,
     "tiles.buildings.z12_parcels": 11,
     "tiles.buildings.z13_parcels": 11,
@@ -813,7 +816,7 @@
       "ok": true
     },
     {
-      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 81735 B; baselineFunding 9 pools, 7 programmes; shares 947762 millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4",
+      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 112780 B; baselineFunding 9 pools, 7 programmes; shares 947762 millionths; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4",
       "id": "V25",
       "ok": true
     },
@@ -835,6 +838,11 @@
     {
       "detail": "two in-run computations are byte-identical",
       "id": "V29",
+      "ok": true
+    },
+    {
+      "detail": "calibration hooks find no problem",
+      "id": "V42",
       "ok": true
     },
     {

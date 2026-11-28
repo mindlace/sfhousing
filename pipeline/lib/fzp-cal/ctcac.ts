@@ -1,7 +1,227 @@
-import type { FundingRecord } from '../../../src/lib/timelapse/types';
+// F1: the federal-backed homes record. The level and range come from the committed CTCAC
+// transcription (pipeline/enrichment/ctcac-sf-awards.csv); the waiting stock is the MOHCD
+// pipeline's 2023 snapshot and the Planning Department's December 2025 count.
+import type { FundingFile } from '../../enrichment/funding-schema';
+import type { FundingRecord, Provenance } from '../../../src/lib/timelapse/types';
+import type { RawRow } from '../../project-records/types';
+import {
+  CTCAC_PROJECTS_URL,
+  parseCtcacCsv,
+  readCtcacHeader,
+  type CtcacAward,
+  type CtcacHeader
+} from '../../sources/ctcac';
 import type { CalInput } from './calibrate';
+import { MOHCD_PROGRAM } from './funding';
+import { CalibrationError } from './types';
 
-/** F1: the federal-backed homes record. This stub finds none. */
-export function fundingRecord(_input: CalInput): FundingRecord | undefined {
-  return undefined;
+export { ctcacLockProblem } from '../../sources/ctcac';
+
+/** The award years the record spans, inclusive. */
+export const RECORD_YEARS: [number, number] = [2018, 2025];
+export const FIXTURE_LABEL = 'Fixture (tier 4): ';
+
+const NEW_CONSTRUCTION = 'New Construction';
+const WORKBOOK_LABEL = 'CTCAC List of Projects, San Francisco sheet';
+const MOHCD_SNAPSHOT = '2023-09-30';
+
+export interface FederalFigures {
+  awards: number;
+  homes: number;
+  byYear: Record<number, number>;
+  /** half up */
+  homesPerYear: number;
+  /** least and greatest mean of three consecutive years, unrounded */
+  threeYearRange: [number, number];
+}
+
+const inRecord = (a: CtcacAward, years: [number, number]): boolean =>
+  a.construction === NEW_CONSTRUCTION && a.year >= years[0] && a.year <= years[1];
+
+/** New construction only ('Construction Type' 'New Construction'), low-income units. */
+export function federalFigures(
+  awards: readonly CtcacAward[],
+  years: [number, number]
+): FederalFigures {
+  const span: number[] = [];
+  for (let y = years[0]; y <= years[1]; y++) span.push(y);
+  const byYear: Record<number, number> = {};
+  for (const y of span) byYear[y] = 0;
+  let count = 0;
+  for (const a of awards) {
+    if (!inRecord(a, years)) continue;
+    byYear[a.year] += a.lowIncomeUnits;
+    count++;
+  }
+  const homes = span.reduce((s, y) => s + byYear[y], 0);
+  if (span.length < 3) throw new CalibrationError('ctcac: the record needs at least three years');
+  const means: number[] = [];
+  for (let i = 0; i + 2 < span.length; i++) {
+    means.push((byYear[span[i]] + byYear[span[i + 1]] + byYear[span[i + 2]]) / 3);
+  }
+  return {
+    awards: count,
+    homes,
+    byYear,
+    homesPerYear: Math.floor(homes / span.length + 0.5),
+    threeYearRange: [Math.min(...means), Math.max(...means)]
+  };
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** The MOHCD pipeline's 100% affordable new developments in pre-construction, on 2023-09-30. */
+export function waitingSnapshot(mohcd: RawRow[]): {
+  homes: number;
+  projects: number;
+  asOf: string;
+} {
+  let homes = 0;
+  let projects = 0;
+  for (const r of mohcd) {
+    if (
+      str(r.project_status) !== 'Pre-Construction' ||
+      str(r.project_type) !== NEW_CONSTRUCTION ||
+      str(r.general_housing_program) !== MOHCD_PROGRAM
+    ) {
+      continue;
+    }
+    const n = Number(r.total_project_units);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    homes += n;
+    projects++;
+  }
+  if (projects === 0) {
+    throw new CalibrationError(
+      'ctcac: no MOHCD row is a pre-construction 100% affordable new development with units'
+    );
+  }
+  return { homes, projects, asOf: MOHCD_SNAPSHOT };
+}
+
+const REPORT_TITLE = 'Affordable Housing Sites Analysis and Strategies, Final Report';
+const REPORT_URL =
+  'https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf';
+
+/** The December 2025 count as read and cited, or null when it could not be read. */
+export const WAITING_REPORT: {
+  homes: number;
+  projects: number;
+  asOf: string;
+  provenance: Provenance;
+} | null = {
+  homes: 12600,
+  projects: 59,
+  asOf: '2025-12-01',
+  provenance: {
+    tier: 1,
+    label: 'Affordable homes awaiting funding in pre-construction, December 2025',
+    sources: [{ label: `${REPORT_TITLE}, p. 4`, url: REPORT_URL }],
+    method:
+      '"Currently, over 12,600 affordable units across 59 projects are awaiting funding in ' +
+      'pre-construction stages of the pipeline." The report\'s cover prints "December 2025" with ' +
+      'no day; the first of that month is used as its date.'
+  }
+};
+
+const FIXTURE_PROVENANCE = (what: string): Provenance => ({
+  tier: 4,
+  label: `${FIXTURE_LABEL}${what}`,
+  sources: [
+    {
+      label: 'Mini fixture funding file (pipeline/test/fixtures/mini/enrichment/funding.json)',
+      url: 'https://github.com/mindlace/sfhousing/blob/main/pipeline/test/fixtures/mini/enrichment/funding.json'
+    }
+  ],
+  method: 'invented for the fixture dataset'
+});
+
+export const FIXTURE_RECORD: FundingRecord = {
+  federalHomesPerYear: 25,
+  federalHomesThreeYearRange: [20, 30],
+  waitingHomes: [{ homes: 40, projects: 2, asOf: MOHCD_SNAPSHOT }],
+  provenance: [
+    FIXTURE_PROVENANCE('federal homes per year, invented'),
+    FIXTURE_PROVENANCE('homes waiting for funds, invented')
+  ]
+};
+
+/** funding.json's `awards` block: RECORD_YEARS, and the new-construction rows in them. */
+export function awardRowsOf(
+  awards: readonly CtcacAward[],
+  header: CtcacHeader
+): FundingFile['awards'] {
+  const years: number[] = [];
+  for (let y = RECORD_YEARS[0]; y <= RECORD_YEARS[1]; y++) years.push(y);
+  return {
+    years,
+    rows: awards
+      .filter((a) => inRecord(a, RECORD_YEARS))
+      .map((a) => ({
+        year: a.year,
+        application: a.application,
+        project: a.project,
+        credit: a.credit,
+        newConstruction: true,
+        homes: a.lowIncomeUnits,
+        cite: {
+          label: WORKBOOK_LABEL,
+          url: CTCAC_PROJECTS_URL,
+          page: a.application,
+          retrieved: header.retrieved
+        }
+      }))
+  };
+}
+
+export function fundingRecord(input: CalInput): FundingRecord | undefined {
+  if (/^fixture-\d+$/.test(input.datasetVersion)) return FIXTURE_RECORD;
+  if (input.ctcacAwards === undefined) return undefined;
+  const header = readCtcacHeader(input.ctcacAwards);
+  if (header === null) {
+    throw new CalibrationError('ctcac-sf-awards.csv has no "# original sha256=..." header line');
+  }
+  const f = federalFigures(parseCtcacCsv(input.ctcacAwards), RECORD_YEARS);
+  const snap = waitingSnapshot(input.mohcd);
+  const waitingHomes: FundingRecord['waitingHomes'] = [snap];
+  const provenance: Provenance[] = [
+    {
+      tier: 0,
+      label: 'Federal tax-credit homes per year, San Francisco, 2018 to 2025',
+      sources: [{ label: WORKBOOK_LABEL, url: header.url }],
+      method:
+        `Sheet "San Francisco": rows with Construction Type "New Construction" and an ` +
+        `application year in 2018 to 2025 (${f.awards} awards); the sum of Low Income Units ` +
+        `(${f.homes}) over 8 years, rounded half up, gives ${f.homesPerYear} a year. The range ` +
+        'is the least and greatest mean of three consecutive years.',
+      n: f.awards,
+      window: ['2018-01-01', '2025-12-31']
+    },
+    {
+      tier: 0,
+      label: 'Affordable homes waiting for funds, 2023-09-30',
+      sources: [
+        {
+          label: 'DataSF MOHCD Affordable Housing Pipeline',
+          url: 'https://data.sf.gov/d/aaxw-2cb8'
+        }
+      ],
+      method:
+        `Rows with project_status "Pre-Construction", project_type "${NEW_CONSTRUCTION}" and ` +
+        `general_housing_program "${MOHCD_PROGRAM}": ${snap.projects} developments, ` +
+        'total_project_units summed.',
+      n: snap.projects
+    }
+  ];
+  if (WAITING_REPORT !== null) {
+    const { provenance: p, ...count } = WAITING_REPORT;
+    waitingHomes.push(count);
+    provenance.push(p);
+  }
+  return {
+    federalHomesPerYear: f.homesPerYear,
+    federalHomesThreeYearRange: f.threeYearRange,
+    waitingHomes,
+    provenance
+  };
 }

@@ -214,7 +214,7 @@ function featuresOf(bins: number[]): Record<FeatureId, number> {
 }
 
 /** A simulated panel: 2007..2025, permit basis (+0.7) before 2015, `perCell` months per cell. */
-function simPanel(perCell: number, seed = 0x5eed): PanelResult {
+function simPanel(perCell: number, seed = 0x5eed, trueSg = TRUE_SG): PanelResult {
   const rnd = mulberry32(seed);
   const cells = new Map<string, FitCell>();
   const events = { record: 0, permit: 0 };
@@ -229,7 +229,7 @@ function simPanel(perCell: number, seed = 0x5eed): PanelResult {
           f === 'potentialRatio' ? pr : f === 'storiesGap' ? sg : FEATURE_RAW[f][0]
         );
         const z =
-          TRUE_INTERCEPT + (pr === 3 ? TRUE_PR : 0) + (sg === 3 ? TRUE_SG : 0) + basis * TRUE_BASIS;
+          TRUE_INTERCEPT + (pr === 3 ? TRUE_PR : 0) + (sg === 3 ? trueSg : 0) + basis * TRUE_BASIS;
         const q = 1 / (1 + exp(-z));
         let e = 0;
         for (let k = 0; k < perCell; k++) if (rnd() < q) e++;
@@ -458,6 +458,66 @@ describe('fitInitiation', () => {
     expect(fr.fzpPerYear).toBeCloseTo(3 * 12 * initiationHazard(fm, FZP_BASE), 9);
     expect(fr.recentCells.length).toBeGreaterThan(0);
     for (const c of fr.recentCells) expect(c.z).toBe(fm.intercept);
+  });
+
+  it('fit mode: the report has the log-likelihood, no poolings and a standard error per bin', () => {
+    expect(Number.isFinite(report.logLik)).toBe(true);
+    expect(report.logLik as number).toBeLessThan(0);
+    expect(report.poolings).toEqual([]);
+    for (const t of report.terms) {
+      for (const b of t.bins) expect(b.standardError as number).toBeGreaterThan(0);
+    }
+    expect(model.provenance.method).toContain('POOL_STANDARD_ERRORS = 2 (tier 4)');
+    expect(model.provenance.method).toContain('0 falls pooled, 0 kept');
+  });
+
+  it('fixture: nothing pooled or kept, no log-likelihood, no standard errors', () => {
+    const { model: fm, report: fr } = fitInitiation(simPanel(50), FIXTURE_CAL, fzpApp, NO_CTX);
+    expect(fm.keptFalls).toEqual([]);
+    expect(fm.valueLagMonths).toBe(0);
+    expect(fr.poolings).toEqual([]);
+    expect(fr.logLik).toBeNull();
+    for (const t of fr.terms) for (const b of t.bins) expect(b.standardError).toBeNull();
+  });
+
+  it('pools a small storiesGap fall: the shipped bins, map, cells and hold-out are pooled', () => {
+    const p = simPanel(30_000, 0x5eed, -0.01);
+    const { model: pm, report: pr } = fitInitiation(p, LIVE_CAL, fzpApp, NO_CTX);
+    expect(pr.poolings).toHaveLength(1);
+    expect(pr.poolings[0]).toMatchObject({ feature: 'storiesGap', lo: -100, hi: 2 });
+    const sg = pm.terms.find((t) => t.feature === 'storiesGap');
+    expect(sg?.bins).toEqual([-100]);
+    expect(sg?.coef).toHaveLength(1);
+    const sgReport = pr.terms.find((t) => t.feature === 'storiesGap');
+    expect(sgReport?.edges).toEqual([-100]);
+    expect(sgReport?.map).toEqual(INITIAL_EDGES.storiesGap.map(() => 0));
+    expect(sgReport?.bins).toHaveLength(1);
+    const total = p.events.record + p.events.permit;
+    expect(sgReport?.bins[0].events).toBe(total);
+    expect(pm.keptFalls).toEqual([]);
+    expect(backcastGate(pr).ok).toBe(true);
+    const ho = pr.holdOut;
+    if (!ho || !('rows' in ho)) throw new Error('no hold-out rows');
+    expect(Math.abs(ho.predicted / ho.observed - 1)).toBeLessThan(0.1);
+    expect(pm.provenance.method).toContain('1 falls pooled, 0 kept');
+  });
+
+  it('keeps a large storiesGap fall in the model, to 6 significant digits', () => {
+    const { model: km, report: kr } = fitInitiation(
+      simPanel(30_000, 0x5eed, -0.4),
+      LIVE_CAL,
+      fzpApp,
+      NO_CTX
+    );
+    expect(kr.poolings).toEqual([]);
+    expect(km.keptFalls).toHaveLength(1);
+    const k = km.keptFalls[0];
+    expect(k).toMatchObject({ feature: 'storiesGap', atBin: 0 });
+    expect(Math.abs(k.fall - 0.4)).toBeLessThan(0.05);
+    expect(k.fall / k.standardError).toBeGreaterThan(2);
+    expect(Number(k.fall.toPrecision(6))).toBe(k.fall);
+    expect(Number(k.standardError.toPrecision(6))).toBe(k.standardError);
+    expect(km.provenance.method).toContain('0 falls pooled, 1 kept');
   });
 
   it('recentCells: the 2023-2025 merged cells reproduce the implied starts of those years', () => {
