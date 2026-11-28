@@ -370,12 +370,24 @@ interface SiteKey {
 }
 
 /**
+ * A "... TO BE ASSIGNED" placeholder street name (ruling refile-links-14): the words TO BE ASSIGNED
+ * in a row, after at least one name word. Planning writes it "SITUS TO BE ASSIGNED", followed by a
+ * type or unit text that the key cannot always tell apart ("NITB", "HW"), so the run of words is
+ * matched, not the end of the text; a name that only contains ASSIGNED is not one.
+ */
+function isPlaceholder(words: readonly string[]): boolean {
+  return words.some(
+    (w, i) => i > 0 && w === 'TO' && words[i + 1] === 'BE' && words[i + 2] === 'ASSIGNED'
+  );
+}
+
+/**
  * Refile-links spec, In flight: the site key of an address. Upper-cased, with a trailing ZIP and
  * ', SAN FRANCISCO[, CA]' stripped; the street number, or a recorded range such as '2146 - 2148';
  * the street name up to its first street type (never the name's first word), the type mapped to
  * one spelling and any text after it, such as a unit number, dropped; the name's spaces removed
- * (BAY SHORE is BAYSHORE). Null for no address: blank, no leading street number (a placeholder
- * such as 'SITUS TO BE ASSIGNED'), or street number 0.
+ * (BAY SHORE is BAYSHORE). Null for no address: blank, no leading street number, street number
+ * 0, or a '... TO BE ASSIGNED' placeholder name whatever its number (ruling refile-links-14).
  *
  * A type spelling counts only in the type position: after at least one word of the street's name,
  * and the first such word, so the name's own first word ("AL SCOMA WAY", "PLAZA ST", "DR MAYA
@@ -399,7 +411,7 @@ function siteKey(address: string | null): SiteKey | null {
   const b = m[2] === undefined ? a : Number(m[2]);
   if (a === 0 && b === 0) return null;
   const words = m[3].split(' ').filter((w) => w !== '');
-  if (words.length === 0) return null;
+  if (words.length === 0 || isPlaceholder(words)) return null;
   const typeAt = words.findIndex((w, i) => i > 0 && STREET_TYPES[w] !== undefined);
   const name = typeAt === -1 ? words : words.slice(0, typeAt);
   const type = typeAt === -1 ? null : STREET_TYPES[words[typeAt]];
@@ -416,10 +428,11 @@ const sameSite = (x: SiteKey, y: SiteKey) =>
 /**
  * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits,
  * whatever their status and whatever block they stand on, stand against its primary Planning
- * record. A permit stands on another site when none of its address rows is at the record's
- * address by `siteKey` and none of its rows is on the record's block-lot (compared as recorded, no
- * lineage). `other` when some permit stands on another site; `same` when a permit was compared
- * and none does; `none` when the record has no address or no block-lot, or no permit has one.
+ * record. A permit stands on another site when every one of its address rows has an address
+ * (`siteKey`) other than the record's, a row with no address never differing, and none of its
+ * rows is on the record's block-lot (compared as recorded, no lineage). `other` when some permit
+ * stands on another site; `same` when a permit was compared and none does; `none` when the record
+ * has no address or no block-lot, or no permit has an address and a block-lot.
  */
 function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
   const planning = siteKey(proj.primary?.address ?? null);
@@ -428,12 +441,15 @@ function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
   let compared = false;
   for (const permit of proj.permits) {
     if (!isNewConstructionPermit(permit)) continue;
-    const keys = permit.rows
-      .map((r) => siteKey([r.streetNumber, r.streetName, r.streetSuffix].join(' ')))
-      .filter((k): k is SiteKey => k !== null);
-    if (keys.length === 0) continue;
+    const keys = permit.rows.map((r) =>
+      siteKey([r.streetNumber, r.streetName, r.streetSuffix].join(' '))
+    );
+    // A permit with no address on any row, or (ruling refile-links-14) no block-lot on any row,
+    // gives no comparison.
+    if (keys.every((k) => k === null) || permit.rows.every((r) => r.blklot === null)) continue;
     compared = true;
-    const otherAddress = !keys.some((k) => sameSite(k, planning));
+    // A row with no address never differs, so the permit differs only when every row does.
+    const otherAddress = keys.every((k) => k !== null && !sameSite(k, planning));
     const onRecordLot = permit.rows.some((r) => r.blklot === lot);
     if (otherAddress && !onRecordLot) return 'other';
   }
@@ -1055,9 +1071,9 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
     return { fired: sample.length, of: sourced.length, sample };
   },
   // Refile-links spec, In flight: of the histories whose Planning record gives an address and a
-  // block-lot and one of whose new-construction permits gives an address; the ones with a permit
-  // on another site, at another address by the site key and on another block-lot (they carry the
-  // id); their ids.
+  // block-lot and one of whose new-construction permits gives an address and a block-lot; the
+  // ones with a permit on another site, at another address on every row by the site key and on
+  // no row on the record's block-lot (they carry the id); their ids.
   [PR.unitsSitePart]: ({ withHistory }) => {
     const compared = withHistory.filter((a) => permitSite(a.proj) !== 'none');
     const sample = compared.filter((a) => a.quality.has(PR.unitsSitePart)).map((a) => a.proj.id);

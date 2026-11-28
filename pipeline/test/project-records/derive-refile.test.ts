@@ -1100,6 +1100,53 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
   });
 
+  it('a "TO BE ASSIGNED" placeholder is no address whatever its number', () => {
+    // The record's address is the placeholder: no comparison, no rule.
+    const r = run(
+      siteRaw(['720', 'TEST', 'AVE'], '149 SITUS TO BE ASSIGNED ST', { permitLot: '009' })
+    );
+    expect(historyOf(r, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(projectOf(r, E)!.sizes?.map((x) => x.change)).toEqual(['resized']);
+    expect(r.counts[`${SITE}.of`]).toBe(run(siteRaw(null)).counts[`${SITE}.of`]);
+    // A name that merely contains ASSIGNED is a street name.
+    const named = run(siteRaw(['720', 'ASSIGNED', 'AV'], '700 ASSIGNED AVE', { permitLot: '009' }));
+    expect(historyOf(named, E)!.quality).toContain('pr.units.site-part');
+  });
+
+  it('a permit with a placeholder row and a row at another address on another lot does not fire', () => {
+    // A placeholder row beside a real row: a row with no address never differs, so the permit
+    // does not differ on every row and stands on the record's site, wherever its real row is.
+    const beside = (real: [string, string, string]) => {
+      const raw = siteRaw(['355-375', 'SITUS TO BE ASSIGNED', ''], '700 TEST AVE', {
+        permitLot: '009'
+      });
+      raw['datasf-permits-newcon'].push(
+        permitRow({
+          number: '202403010019',
+          lot: '009',
+          status: 'filed',
+          filed: '2024-03-01',
+          units: 241,
+          site: true,
+          primary: false,
+          street: real
+        })
+      );
+      return historyOf(run(raw), E)!.quality ?? [];
+    };
+    expect(beside(['720', 'TEST', 'AVE'])).not.toContain('pr.units.site-part');
+    expect(beside(['700', 'TEST', 'AV'])).not.toContain('pr.units.site-part');
+  });
+
+  it('a permit with no block-lot on any row is not compared', () => {
+    const lotless = run(siteRaw(['720', 'TEST', 'AVE'], undefined, { permitLot: '' }));
+    expect(historyOf(lotless, E)!.quality ?? []).not.toContain('pr.units.site-part');
+    expect(projectOf(lotless, E)!.sizes?.map((x) => x.change)).toEqual(['resized']);
+    // It leaves the denominator: one fewer than the same permit on another lot.
+    const onOtherLot = run(siteRaw(['720', 'TEST', 'AVE'], undefined, { permitLot: '009' }));
+    expect(lotless.counts[`${SITE}.of`]).toBe(onOtherLot.counts[`${SITE}.of`] - 1);
+  });
+
   it('a project with no permit is unchanged', () => {
     const r = run(siteRaw(null));
     expect(projectOf(r, E)!.history.permitFiled).toBeUndefined();
