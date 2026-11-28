@@ -1114,11 +1114,12 @@ function checkBaselineFunding(v: unknown): void {
     }
   });
   const prov = array(b.provenance, `${path}.provenance`);
-  if (prov.length !== pools.length + 1) {
+  // one per pool, then the programmes' tiers and minHomes, then optionally the state group's
+  if (prov.length !== pools.length + 1 && prov.length !== pools.length + 2) {
     fail(
       `${path}.provenance`,
-      `expected ${pools.length + 1} entries (one per pool, then the programmes' tiers and ` +
-        `minHomes), got ${prov.length}`
+      `expected ${pools.length + 1} or ${pools.length + 2} entries (one per pool, then the ` +
+        `programmes' tiers and minHomes, then optionally the state group's), got ${prov.length}`
     );
   }
   prov.forEach((p, i) => checkProvenance(p, `${path}.provenance[${i}]`));
