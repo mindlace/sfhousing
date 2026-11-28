@@ -109,68 +109,84 @@ true)`.
 
 ## `calibration.baselineFunding`
 
-Nine pools: seven City pools, one `state` pool and one `federal` pool, built by `baselineFunding`
+Ten pools: eight City pools, one `state` pool and one `federal` pool, built by `baselineFunding`
 (`pipeline/lib/fzp-cal/funding.ts`) one per source of `funding.json`. Each pool's inflows follow its
-source's `bound` (below). Every pool with at least one inflow has one grant programme
+source's `bound`, or its `schedule` (below), on the arrival dates of `funding-dates.json`
+([funding-dates.md](funding-dates.md)). Every pool with at least one inflow has one grant programme
 `baseline-<pool id>`, in pool order; a pool with no inflow has none. Every programme is
 `reach: 'affordable'`, `from` the build's `asOf` and `to` null, under every bound: ending a programme
 on its pool's last inflow would strand the last year's money. Dollars are FY2024-25 dollars, not
 adjusted. The federal pool is built like the state pool (`kind: 'federal'`, `debt: null`,
 `leverage: 1`) with one yearly inflow of its ceiling.
 
-Shares are in millionths, computed with `roundShares` over all nine sources (those with no programme
-included), so they sum to exactly 1,000,000 over the nine. A programme's share is
+Shares are in millionths, computed with `roundShares` over all ten sources (those with no programme
+included), so they sum to exactly 1,000,000 over the ten. A programme's share is
 `perHome.<source> ÷ 861,525`, the uncovered cost of an affordable home,
-`uncoveredPerHome('affordable')`. A pool with no programme takes its share out of every bundle, so
+`uncoveredPerHome('affordable')`. A City source's `perHome` is `perHome.city` × its `dollarsPerYear`
+÷ the sum of every City source's `dollarsPerYear` (live $294,000,000: `city.total` $234,000,000 plus
+the Proposition C increase's largest run, $60,000,000), so the City shares still sum to
+`perHome.city`'s. A pool with no programme takes its share out of every bundle, so
 projects go ahead on what is left at lower odds, as when a source is switched off.
 
-**Inflows from a bound.** Anniversary k is the k-th arrival of a yearly inflow from `asOf` (k from
-0), `inflowArrivals`' rule: the same UTC month and day k years later, 29 February becoming 28
-February in a common year (`anniversary(asOf, k)`; a pipeline test checks it against
-`inflowArrivals`). The first year is the days from `asOf` to the day before anniversary 1.
-`boundInflows(bound, dollarsPerYear, asOf)` gives:
+**Inflows from a bound.** A source's money arrives on its `arrives` month and day each year, from
+its first arrival a0, the first such day on or after `asOf` (`firstArrival`). Anniversary k of a0
+follows `inflowArrivals`' rule: the same UTC month and day k years later, 29 February becoming 28
+February in a common year (`anniversary(a0, k)`; a pipeline test checks it against
+`inflowArrivals`). The first year is the days from `asOf` to the day before `asOf`'s anniversary 1.
+`boundInflows(bound, dollarsPerYear, asOf, arrives, opening)` gives an `opening` above 0 as one
+`once` inflow on `asOf` (it leaves a remaining total whole), then:
 
-- `none`: `[{ kind: 'yearly', from: asOf, to: null, dollarsPerYear }]`.
-- `ends` with `on` on or after `asOf`: `[{ kind: 'yearly', from: asOf, to: day(on), dollarsPerYear }]`
-  (an `on` equal to `asOf` gives one arrival).
-- `ends` with `on` before `asOf`: `[]`.
-- `remaining` with `dollars` above 0: one `once` inflow on each anniversary of
+- `none`: `{ kind: 'yearly', from: a0, to: null, dollarsPerYear }`.
+- `ends` with `on` on or after a0: `{ kind: 'yearly', from: a0, to: day(on), dollarsPerYear }`.
+- `ends` with `on` before a0: nothing.
+- `remaining` with `dollars` above 0: one `once` inflow on each anniversary of a0 of
   `min(dollarsPerYear, left)` until nothing is left (an exact multiple gives no trailing 0-dollar
   inflow; less than a year's amount gives one inflow of what is left).
-- `remaining` with `dollars` 0: `[]`.
+- `remaining` with `dollars` 0: nothing.
 
-A yearly inflow of 0 dollars (a `none` or `ends` source of 0 a year) stays; it makes no arrival.
-One example per kind, live, `asOf` 2026-11-10:
+A source with a `schedule` takes `scheduleInflows(schedule, asOf)` instead: one yearly inflow per
+run whose `to` is on or after `asOf`, no opening. A source with no `funding-dates.json` entry, as on
+a build without the file, arrives on `asOf`'s month and day with no opening. A yearly inflow of 0
+dollars (a `none` or `ends` source of 0 a year) stays; it makes no arrival. One example per kind,
+live, `asOf` 2026-11-27:
 
 ```ts
 // none: city-ocoh
-inflows: [{ kind: 'yearly', from: day('2026-11-10'), to: null, dollarsPerYear: 48_600_000 }];
-// ends: city-housing-trust-fund, on 2058-06-30 (32 arrivals, 2026-11-10 to 2057-11-10)
+inflows: [{ kind: 'yearly', from: day('2027-07-01'), to: null, dollarsPerYear: 48_600_000 }];
+// ends: city-housing-trust-fund, on 2058-06-30 (31 arrivals, 2027-07-01 to 2057-07-01)
 inflows: [
-  { kind: 'yearly', from: day('2026-11-10'), to: day('2058-06-30'), dollarsPerYear: 27_400_000 }
+  { kind: 'yearly', from: day('2027-07-01'), to: day('2058-06-30'), dollarsPerYear: 27_400_000 }
 ];
-// remaining 260,310,000 at 80,500,000 a year: city-debt
+// remaining 260,310,000 at 80,500,000 a year, opening 95,623,147: city-debt
 inflows: [
-  { kind: 'once', day: day('2026-11-10'), dollars: 80_500_000 },
-  { kind: 'once', day: day('2027-11-10'), dollars: 80_500_000 },
-  { kind: 'once', day: day('2028-11-10'), dollars: 80_500_000 },
-  { kind: 'once', day: day('2029-11-10'), dollars: 18_810_000 }
+  { kind: 'once', day: day('2026-11-27'), dollars: 95_623_147 },
+  { kind: 'once', day: day('2027-07-01'), dollars: 80_500_000 },
+  { kind: 'once', day: day('2028-07-01'), dollars: 80_500_000 },
+  { kind: 'once', day: day('2029-07-01'), dollars: 80_500_000 },
+  { kind: 'once', day: day('2030-07-01'), dollars: 18_810_000 }
+];
+// schedule: city-housing-trust-fund-2026, six one-day runs then $60 million a year
+inflows: [
+  { kind: 'yearly', from: day('2028-07-01'), to: day('2028-07-01'), dollarsPerYear: 6_000_000 },
+  // … 13, 22, 31, 40 and 49 million on 1 July 2029 to 2033
+  { kind: 'yearly', from: day('2034-07-01'), to: day('2058-06-30'), dollarsPerYear: 60_000_000 }
 ];
 // remaining 0: city-housing-stability-fund, city-redevelopment
 inflows: []; // no programme
 ```
 
-| Pool id                       | Programme id                       | Pool kind        | Fill tier  | Dollars a year        | End                 | Live share |
-| ----------------------------- | ---------------------------------- | ---------------- | ---------- | --------------------- | ------------------- | ---------- |
-| `federal-tax-credits`         | `baseline-federal-tax-credits`     | `federal`        | 1, federal | 564,519,592 (ceiling) | no end              | 0.51433    |
-| `state`                       | `baseline-state`                   | `state`          | 2, state   | 150,000,000           | no end              | 0.137419   |
-| `city-debt`                   | `baseline-city-debt`               | `goBond`         | 3, City    | 80,500,000            | $260.3 million left | 0.119804   |
-| `city-ocoh`                   | `baseline-city-ocoh`               | `dedicatedTax`   | 3, City    | 48,600,000            | no end              | 0.072329   |
-| `city-general-fund`           | `baseline-city-general-fund`       | `generalRevenue` | 3, City    | 21,800,000            | no end              | 0.032444   |
-| `city-housing-stability-fund` | none                               | `generalRevenue` | 3, City    | 14,900,000            | spent               | 0.022175   |
-| `city-impact-fees`            | `baseline-city-impact-fees`        | `dedicatedTax`   | 3, City    | 34,800,000            | $45.2 million left  | 0.051791   |
-| `city-housing-trust-fund`     | `baseline-city-housing-trust-fund` | `generalRevenue` | 3, City    | 27,400,000            | ends 2058-06-30     | 0.040778   |
-| `city-redevelopment`          | none                               | `dedicatedTax`   | 3, City    | 6,000,000             | spent               | 0.00893    |
+| Pool id                        | Programme id                            | Pool kind        | Fill tier  | Dollars a year        | End                 | Live share |
+| ------------------------------ | --------------------------------------- | ---------------- | ---------- | --------------------- | ------------------- | ---------- |
+| `federal-tax-credits`          | `baseline-federal-tax-credits`          | `federal`        | 1, federal | 323,025,732 (lapses)  | no end              | 0.51433    |
+| `state`                        | `baseline-state`                        | `state`          | 2, state   | 150,000,000           | no end              | 0.137419   |
+| `city-debt`                    | `baseline-city-debt`                    | `goBond`         | 3, City    | 80,500,000            | $260.3 million left | 0.095354   |
+| `city-ocoh`                    | `baseline-city-ocoh`                    | `dedicatedTax`   | 3, City    | 48,600,000            | no end              | 0.057568   |
+| `city-general-fund`            | `baseline-city-general-fund`            | `generalRevenue` | 3, City    | 21,800,000            | no end              | 0.025823   |
+| `city-housing-stability-fund`  | none                                    | `generalRevenue` | 3, City    | 14,900,000            | spent               | 0.017649   |
+| `city-impact-fees`             | `baseline-city-impact-fees`             | `dedicatedTax`   | 3, City    | 34,800,000            | $45.2 million left  | 0.041222   |
+| `city-housing-trust-fund`      | `baseline-city-housing-trust-fund`      | `generalRevenue` | 3, City    | 27,400,000            | ends 2058-06-30     | 0.032456   |
+| `city-redevelopment`           | none                                    | `dedicatedTax`   | 3, City    | 6,000,000             | spent               | 0.007107   |
+| `city-housing-trust-fund-2026` | `baseline-city-housing-trust-fund-2026` | `generalRevenue` | 3, City    | 60,000,000 (schedule) | ends 2058-06-30     | 0.071072   |
 
 The pools in `calibration.json` run in the City sources' Exhibit E order, then `state`, then
 `federal-tax-credits`; the table lists them by fill tier. Impact fees are classed `dedicatedTax`
@@ -190,7 +206,8 @@ one tier, the tier of the weakest number it states. The dollars behind a share a
 Budget Analyst's Exhibits E and F), but the share itself is an inference: it applies Exhibit F's
 average over the tax-credit projects of 2024 to each funded home of the run, and a City share also
 rests on a split the report does not give (Exhibit F has one figure for the City, $300,027 a home,
-and the share takes each source to pay in proportion to its FY2024-25 spending in Exhibit E). So a
+and the share takes each source to pay in proportion to its FY2024-25 spending in Exhibit E, the
+Proposition C increase at its largest run). So a
 City entry's method has two marked parts, in this order: `Recorded (tier 1): ` (this source's
 dollars and the City's total, Exhibit E; the City's dollars a home, Exhibit F), then
 `Inferred (tier 2): ` (the slice and share arithmetic), followed by the bound's sentence, the inflow
@@ -310,8 +327,9 @@ can reach them.
 - `impliedHomesPerYear`: over the pools with a programme and a share above 0, the least of their
   first year's dollars `÷ (share × 861,525)`, rounded half up (`firstYearDollars`: the dollars
   arriving from `asOf` to the day before anniversary 1). The federal pool counts like any other. The
-  City pools all give about the same quotient by construction, and they bind (the state and the
-  federal ceiling give more). A `remaining` under one year's amount makes its pool's first year, and
+  City pools whose first year is one yearly amount all give about the same quotient by
+  construction, raised by the City weight's ratio to `city.total` (live 980); the federal pool binds
+  live (729), the state gives 1,267 and City debt, with its opening, 2,144. A `remaining` under one year's amount makes its pool's first year, and
   so possibly the least, smaller. A pool whose first money arrives after the first year (a dated
   `schedule` that starts later) is left out, and the method then names it: "a pool whose first
   money arrives after the first year is left out (<ids>)".
@@ -328,8 +346,9 @@ programme really changed. Re-read the primary sources before trusting a rebuilt 
 
 |                                           | implied | observed | warning           |
 | ----------------------------------------- | ------- | -------- | ----------------- |
-| Fixture                                   | 20      | 25       | none              |
+| Fixture                                   | 22      | 25       | none              |
 | Live (`2026-11-10-3532a348`; as expected) | 780     | 980      | none (ratio 0.80) |
+| Live files, `asOf` 2026-11-27 (unbuilt)   | 729     | 729      | none              |
 
 ### What current law builds against the check
 
@@ -378,19 +397,22 @@ the live ids, kinds and order, two invented award rows (`FIXTURE-1`, 20 homes in
 30 homes in 2025), every bound tier 2 with a method or reason beginning "Fixture: invented", and
 every `cite.label` beginning "Fixture:". Its values and bounds:
 
-| Source                        | Dollars a year | Bound               | Inflows (`asOf` A)                 |
-| ----------------------------- | -------------- | ------------------- | ---------------------------------- |
-| `city-debt`                   | 1,500,000      | remaining 3,500,000 | once 1,500,000, 1,500,000, 500,000 |
-| `city-ocoh`                   | 1,200,000      | none                | yearly, no end                     |
-| `city-general-fund`           | 600,000        | none                | yearly, no end                     |
-| `city-housing-stability-fund` | 400,000        | remaining 0         | none (no programme)                |
-| `city-impact-fees`            | 1,000,000      | remaining 2,000,000 | once 1,000,000, 1,000,000          |
-| `city-housing-trust-fund`     | 800,000        | ends 2043-06-30     | yearly to 2043-06-30               |
-| `city-redevelopment`          | 500,000        | remaining 0         | none (no programme)                |
-| `state`                       | 3,000,000      | none                | yearly, no end                     |
-| `federal-tax-credits`         | 13,293,240     | none (30 × 443,108) | yearly, no end                     |
+| Source                         | Dollars a year | Bound               | Inflows                                                |
+| ------------------------------ | -------------- | ------------------- | ------------------------------------------------------ |
+| `city-debt`                    | 1,500,000      | remaining 3,500,000 | opening 95,623,147; once 1,500,000, 1,500,000, 500,000 |
+| `city-ocoh`                    | 1,200,000      | none                | yearly, no end                                         |
+| `city-general-fund`            | 600,000        | none                | yearly, no end                                         |
+| `city-housing-stability-fund`  | 400,000        | remaining 0         | none (no programme)                                    |
+| `city-impact-fees`             | 1,000,000      | remaining 2,000,000 | once 1,000,000, 1,000,000                              |
+| `city-housing-trust-fund`      | 800,000        | ends 2043-06-30     | yearly to 2043-06-30                                   |
+| `city-redevelopment`           | 500,000        | remaining 0         | none (no programme)                                    |
+| `city-housing-trust-fund-2026` | 600,000        | ends 2043-06-30     | schedule: 300,000 on 2028-07-01, then 600,000 a year   |
+| `state`                        | 3,000,000      | none                | yearly, no end                                         |
+| `federal-tax-credits`          | 11,077,700     | none (25 × 443,108) | yearly, no end                                         |
 
-The City sources total 6,000,000. The `once` inflows fall on A and its anniversaries. The MOHCD rows
+The City sources without a schedule total 6,000,000. The fixture build reads the live
+`funding-dates.json`, so every inflow falls on 1 July (federal 1 January) from its first arrival on
+or after `asOf`, and City debt carries the live opening on `asOf`. The MOHCD rows
 come from the mini raw page. Every provenance entry of `baselineFunding`, and `check.provenance`, is tier
 4, labelled with the prefix `Fixture (tier 4): `. Stored fixture policies therefore name the same
 pool ids as the live site.
@@ -402,8 +424,9 @@ dataset-version hash because it sits under `pipeline/`. The pipeline's other enr
 style is `multiphase.json` ([pipeline.md](pipeline.md#funding-enrichment)).
 
 Schema 2 (`pipeline/enrichment/funding-schema.ts`). Contents: `perHome` (Exhibit F, average funding
-per home), `city` (Exhibit E, seven sources with `kind`, `dollarsPerYear`, `debt`, `note`, `cite`,
-`bound`), `state` and `federal` (each with `dollarsPerYear`, `tier`, `method`, `cite`, `bound`;
+per home), `city` (Exhibit E's seven sources, then the Proposition C increase, each with `kind`,
+`dollarsPerYear`, `debt`, `note`, `cite`, `bound`, and an optional `schedule`; see
+[funding-dates.md](funding-dates.md#the-schedule-field)), `state` and `federal` (each with `dollarsPerYear`, `tier`, `method`, `cite`, `bound`;
 federal's `dollarsPerYear` is its ceiling), `awards` (`years` and `rows`) and `retiredIds`. Every
 number carries a citation with a page. A schema-1 file is refused: "funding.json is schema 1: every
 source needs a bound (schema 2)".
@@ -439,8 +462,8 @@ stable across dataset versions:
 - Ids match `^[a-z0-9][a-z0-9-]{0,30}$` and do not start `u-` (the 31-character bound plus
   `baseline-` stays within F12's 40; `u-` is the prefix of ids the user adds).
 
-A pipeline test pins the live file's ids to the nine above (`city-housing-stability-fund`, after
-`city-general-fund`, is the ninth), so a rename fails a test and is reviewed. A stored policy that
+A pipeline test pins the live file's ids to the ten above (`city-housing-trust-fund-2026`, after
+`city-redevelopment`, is the last City source), so a rename fails a test and is reviewed. A stored policy that
 names a retired id loads with that entry dropped and a notice (`finance-levers`' job).
 
 **A `baselineScale` of 0 switches a pool off in the levers** (F7), the federal pool included, from
