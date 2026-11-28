@@ -76,23 +76,15 @@ export interface StateMeasureRecord {
   cite: SourceCite | null;
 }
 /**
- * The Secretary of State's statewide result for Proposition 1 (3 November 2026), "Authorizes Bonds
- * For Housing Affordability Programs". The results page read on 2026-11-27 showed YES 7,912,420
- * (61.2%) to NO 5,013,260 with all precincts in, marked partial, unofficial, ballots still being
- * counted, certification due 11 December 2026. A result not yet certified counts once every
- * precinct has reported, as Proposition C's does.
+ * The Secretary of State's statewide result for Proposition 1 (3 November 2026) could not be read:
+ * the results site serves a bot challenge to a non-browser client, and the figures a page summary
+ * gave are unverified and not used. Revisit when the Statement of Vote is published (certification
+ * is expected by mid-December 2026): set passed and a cite then.
  */
 export const STATE_PROP_1_RECORD: StateMeasureRecord = {
-  passed: true,
+  passed: null,
   certified: false,
-  cite: {
-    label: 'Secretary of State, November 3, 2026 General Election, statewide results (unofficial)',
-    url: 'https://electionresults.sos.ca.gov/returns/ballot-measures/prop',
-    page:
-      'Proposition 1: YES 7,912,420 (61.2%), NO 5,013,260 (38.8%), all precincts reporting; ' +
-      'certification due 2026-12-11',
-    retrieved: '2026-11-27'
-  }
+  cite: null
 };
 
 /** City sources in file order, then state, then federal. */

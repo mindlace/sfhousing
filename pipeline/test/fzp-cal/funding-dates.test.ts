@@ -230,14 +230,11 @@ describe('the live entries on the mini fixture', () => {
 
   it("states State Proposition 1's record", () => {
     expect(STATE_PROP_1_RECORD.certified).toBe(false);
-    expect(STATE_PROP_1_RECORD.passed).toBe(true);
-    expect(STATE_PROP_1_RECORD.cite?.retrieved).toBe('2026-11-27');
+    expect(STATE_PROP_1_RECORD.passed).toBeNull();
+    expect(STATE_PROP_1_RECORD.cite).toBeNull();
     const lines = fundingDatesLines(view());
     expect(lines).toContain(
-      "- State Proposition 1 (2026): in force, not modelled: San Francisco's share is not published " +
-        '(Secretary of State, November 3, 2026 General Election, statewide results (unofficial), ' +
-        'Proposition 1: YES 7,912,420 (61.2%), NO 5,013,260 (38.8%), all precincts reporting; ' +
-        'certification due 2026-12-11)'
+      '- State Proposition 1 (2026): statewide result not read; not modelled'
     );
     const at = (s: string) => lines.findIndex((l) => l.startsWith(s));
     expect(at('- State Proposition 1')).toBe(at('- Proposition C') + 1);
