@@ -573,7 +573,8 @@ bonus?: { within: { units: number; stories: number } };
       <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
       <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
       <li>An affordable-cohort bonus, on a funded affordable size or on a recorded project in flight whose cohort is affordable, takes the near-transit envelope on a lot whose <code>nearTransit</code> is true: <code>bonusEnvelope</code> is given the rule's <code>addedStories</code>. Every other bonus is given null. A market bonus never takes it: the statute's rule is for a project whose homes are all affordable.</li>
-      <li>A near-transit bonus is taken only for more homes. Its pick is among the options above the limit, within the envelope, that hold more homes than the size the same draw picks within the limit; with no such option the start is that in-limit size and takes no bonus.</li>
+      <li>A bonus, ordinary or near-transit, is taken only for more homes. Its pick is among the options above the limit, within the envelope, that hold more homes than the size the same draw picks within the limit; with no such option the start is that in-limit size and takes no bonus.</li>
+      <li>A revision may later take a bonus project below its in-limit size, as it may take any project down: the resize model is the records', and it is not held to this rule.</li>
       <li>The near-transit set is decoded once per bonus model object and read by lot index.</li>
       <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
       <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
@@ -698,6 +699,13 @@ record?: FundingRecord;
 provenance: Provenance;
 }
 
+export interface FundingRoster {
+homes: number;
+developments: number;
+asOf: string;
+provenance: Provenance;
+}
+
 // src/lib/sim/finance/instruments.ts
 export const CITY_GAP_CEILING: Sourced&lt;Dollars&gt;;
 
@@ -717,6 +725,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
     <dl>
       <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
       <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
+      <dt><code>FundingRoster</code></dt><dd>The type of <code>baselineFunding.roster</code>, which is optional: the City's new 100% affordable homes not yet in construction, the developments they are in, and the day of the count. Its <code>homes</code> reach the engine as <code>rosterHomes</code>, an optional number in <code>SimInput</code>'s <code>finance</code>. Absent, the line has no cap.</dd>
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
       <dt><code>MoneyLapse</code></dt><dd>Joined into each pool's money series: dollars lapsed in each month.</dd>
       <dt><code>LedgerEventKind</code></dt><dd>The kinds a ledger event's <code>kind</code> takes; <code>lapse</code> is the new one.</dd>
@@ -733,11 +742,12 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
       <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-      <li>A waiting application keeps its place in the line for as long as it waits. None expires.</li>
-      <li>City money comes last. In a month's serving the line is read in order, and a waiting affordable application whose federal money is there takes it, and the state award it can have, out of what later applications are offered, whether or not the City tier can pay its gap that month.</li>
-      <li>The City tier then pays, in line order, each of those applications whose whole gap it covers, and that application is awarded.</li>
-      <li>An application that has its federal money but not its City gap is not awarded. Nothing is committed or spent for it, and at the next serving it is read in its place again.</li>
-      <li>An application takes federal and state money from later ones only when it would be awarded if every other pool it asks held all it asks. One the City ceiling caps, and one whose federal programme is not offered, take none.</li>
+      <li>The line is the City's roster. An affordable application joins it only while the homes of the affordable applications already waiting are fewer than <code>rosterHomes</code>, and never when it asks more of the lapsing federal pool than the pool's largest arrival. One turned away has spent its chance, as one whose month has no bundle has.</li>
+        <li>A waiting application keeps its place in the line for as long as it waits. None expires, and none is cancelled.</li>
+      <li>The City commits in line order, and its gap is the last money sized. In a month's serving the waiting affordable applications are read in order, and the City commits to each whose gap the City tier covers on what its earlier commitments in that serving left. The first it cannot cover ends its commitments for that serving: no later affordable application takes City-tier money in it. A market application in its place sees every pool less what the awards before it in that serving took and less the City money committed before it, and the end of the City's commitments does not bind it.</li>
+      <li>An application with the City's commitment is awarded when the federal pool, on what the awards before it in that serving left, pays what it asks. It takes federal money, and a state award, only then.</li>
+      <li>An application with the City's commitment that the federal pool cannot pay is not awarded. Nothing is committed or spent for it, the City money it would take is not offered to later applications in that serving, and at the next serving it is read in its place again.</li>
+      <li>An application that could not be awarded whatever the pools held, because the City ceiling caps it or its federal programme is not offered, is passed over and does not end the City's commitments. Nor does one whose gap asks nothing of the City tier.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
       <li>State money is a group of dated streams. Each is a pool of its own with its own award per home, both computed from the State's own award lists.</li>
       <li>In a policy, an entry in <code>baselineScale</code> or <code>off</code> that names the pool <code>state</code> applies to every state stream's pool. Nothing on the page writes one; it is read for a policy published, or a game saved, with one.</li>

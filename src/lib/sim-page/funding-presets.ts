@@ -222,8 +222,11 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
   const statePool = bf?.pools.find((p) => p.kind === 'state');
   const federalPool = bf?.pools.find((p) => p.kind === 'federal');
   const terms = resolveTerms(MARKET_TERMS);
-  /** The baseline programmes' `minHomes` and `tiers` provenance: the last entry (finance-data F12). */
-  const baseProv = bf?.provenance.at(-1);
+  /**
+   * The baseline programmes' `minHomes` and `tiers` provenance: the entry after the pools' own
+   * (finance-data F12); the state group's entry, when present, follows it.
+   */
+  const baseProv = bf?.provenance[bf.pools.length];
   const withBase = (list: Provenance[]): Provenance[] =>
     baseProv === undefined ? list : [...list, baseProv];
 
@@ -357,16 +360,11 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
   };
 
   /** The state pool's first arrival on or after `asOf`: its day and dollars. */
-  const stateFirst = statePool?.inflows
-    .flatMap((f) =>
-      inflowArrivals(f, asOf, LAST_DAY)
-        .slice(0, 1)
-        .map((day) => ({
-          day,
-          dollars: f.kind === 'once' ? f.dollars : f.dollarsPerYear
-        }))
-    )
-    .sort((a, b) => a.day - b.day)[0];
+  const stateContinuing = (
+    statePool === undefined ? [] : bf!.pools.filter((p) => p.kind === 'state')
+  )
+    .flatMap((p) => p.inflows)
+    .reduce((sum, f) => (f.kind === 'yearly' && f.to === null ? sum + f.dollarsPerYear : sum), 0);
   const goBondDebt = POOL_KIND_DEFAULTS.goBond.debt;
 
   /**
@@ -591,8 +589,8 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
         needsGrantBase() ??
         (statePool === undefined
           ? 'This data has no state pool.'
-          : stateFirst === undefined
-            ? "This data's state pool has no money to start from."
+          : stateContinuing === 0
+            ? 'This data has no state money without an end.'
             : null),
       () => {
         const from = start ?? dayOf(Math.max(2028, utcYear(asOf) + 1), 1, 1);
@@ -601,7 +599,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
             kind: 'yearly',
             from,
             to: yearsAfter(from, FEDERAL_SUPPORT_TERM_YEARS.value - 1),
-            dollarsPerYear: stateFirst!.dollars
+            dollarsPerYear: stateContinuing
           }
         ]);
         return {

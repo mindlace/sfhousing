@@ -55,6 +55,7 @@ import {
   coverageSteps,
   fieldSource,
   groupOf,
+  groupProvenance,
   isOff,
   moneyOnly,
   poolMoneySentence,
@@ -864,7 +865,13 @@ describe('tiersSource (4.8 income mix)', () => {
   it("is the baseline's source while the mix equals its tiers, else custom", () => {
     expect(tiersSource(g, baseline, [])).toEqual({
       kind: 'sourced',
-      provenance: baseline.provenance.at(-1)
+      provenance: baseline.provenance[baseline.pools.length]
+    });
+    const group = { ...baseline.provenance[0], label: 'State money: the group' };
+    const withGroup = { ...baseline, provenance: [...baseline.provenance, group] };
+    expect(tiersSource(g, withGroup, [])).toEqual({
+      kind: 'sourced',
+      provenance: baseline.provenance[baseline.pools.length]
     });
     const mixed = { ...g, tiers: { veryLow: 0.6, low: 0.26, moderate: 0.14, aboveModerate: 0 } };
     expect(tiersSource(mixed, baseline, [])).toEqual({ kind: 'custom' });
@@ -1064,5 +1071,38 @@ describe('moneyOnly', () => {
       localProgramStreamlined: !timed.timing.current.localProgramStreamlined
     };
     expect(moneyOnly(timed)).toBe(false);
+  });
+});
+
+describe('groupProvenance and the state group entry', () => {
+  const base = F0.baselineFunding!;
+  const groupEntry = base.provenance[base.pools.length + 1];
+  const labels = (b: typeof base, g: 'city' | 'state' | 'federal') =>
+    groupProvenance(b, g).map((p) => p.label);
+  /** The rule before the state group entry: own pools' entries, then every entry naming none. */
+  const before = (b: typeof base, g: 'city' | 'state' | 'federal') => {
+    const names = (ps: Pool[]) => ps.map((p) => `${p.label}:`);
+    const own = names(b.pools.filter((p) => groupOf(p.kind) === g));
+    const all = names(b.pools);
+    const has = (l: string, ns: string[]) => ns.some((n) => l.includes(n));
+    const ls = b.provenance.map((p) => p.label);
+    return [...ls.filter((l) => has(l, own)), ...ls.filter((l) => !has(l, all))];
+  };
+
+  it('fixture-0 has the group entry last; only State lists it, last', () => {
+    expect(base.provenance).toHaveLength(base.pools.length + 2);
+    expect(labels(base, 'state').at(-1)).toBe(groupEntry.label);
+    expect(labels(base, 'city')).not.toContain(groupEntry.label);
+    expect(labels(base, 'federal')).not.toContain(groupEntry.label);
+    expect(labels(base, 'city')).toEqual(
+      before(base, 'city').filter((l) => l !== groupEntry.label)
+    );
+  });
+
+  it('a calibration without the group entry groups exactly as before', () => {
+    const without = { ...base, provenance: base.provenance.slice(0, base.pools.length + 1) };
+    for (const g of ['city', 'state', 'federal'] as const) {
+      expect(labels(without, g), g).toEqual(before(without, g));
+    }
   });
 });

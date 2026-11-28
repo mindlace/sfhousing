@@ -354,7 +354,11 @@ test('4. a dated change: the state switched off from next July', async ({ page }
   await expect(editor(page).locator('[data-explain-open]')).toHaveCount(0);
   await row.click();
   await expect(row).toHaveAttribute('aria-pressed', 'true');
-  await editor(page).getByRole('button', { name: 'Change from a date', exact: true }).click();
+  // The State group lists its streams under Sources, each with its own control: press the first.
+  const first = state.pools[0];
+  await editor(page)
+    .getByRole('button', { name: new RegExp(`^Change from a date\\s*, ${esc(first.label)}$`) })
+    .click();
   // The entry opens on July of the next year at 0%.
   await expect(editor(page).getByRole('combobox', { name: /^Month/ })).toHaveValue('7');
   await expect(editor(page).getByRole('spinbutton', { name: /^Year/ })).toHaveValue(String(YEAR));
@@ -366,18 +370,17 @@ test('4. a dated change: the state switched off from next July', async ({ page }
   await waitRefilled(page, before);
 
   const line = editor(page).locator(`[data-scale-line][data-scale-from="${JULY}"]`);
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText(first.label);
   await expect(line).toContainText(SWITCHED_OFF);
   await expect(row).toContainText(`Changes from July ${YEAR}`);
-  await fundingWhen(page, (x) => x.baselineScale.length === 1);
-
-  // The coverage line's disclosure: below 100% from that month.
-  const disclosure = editor(page).getByRole('button', { name: 'Coverage over time' });
-  await disclosure.click();
-  const region = editor(page).locator(`[id="${await disclosure.getAttribute('aria-controls')}"]`);
-  const item = region.getByRole('listitem').filter({ hasText: `From July ${YEAR}` });
-  await expect(item).toHaveCount(1);
-  const pct = Number(/^From July \d{4}: (\d+)%/.exec((await item.textContent())!.trim())?.[1]);
-  expect(pct).toBeLessThan(100);
+  await fundingWhen(
+    page,
+    (x) => x.baselineScale.length === 1 && x.baselineScale[0].pool === first.id
+  );
+  // One stream off leaves the others paying, so coverage has no step of its own: the dated change
+  // is listed under the stream, and the coverage line stays fully funded.
+  await expect(editor(page).getByText('Affordable homes: fully funded')).toBeVisible();
 });
 
 test('5. market terms: a typed rate cut lets a guarantee run', async ({ page }) => {
@@ -554,14 +557,14 @@ test('8. a published policy lists its public money', async ({ page }) => {
     (x) => x.pools.length === 1 && x.programmes.length === 1 && x.terms.guaranteeRateCut === 0.005
   );
   await editor(page).getByRole('button', { name: 'Close editor' }).click();
-  // Two more measures: a yearly City fund and a dated change to the state's money.
-  for (const label of ['General revenue, yearly', 'State money doubled from a date']) {
+  // Two more measures: a yearly City fund and a dated change to the federal money.
+  for (const label of ['General revenue, yearly', 'Federal tax credits withdrawn from a date']) {
     const before = await refillCount(page);
     await addPolicy(page, 'Public money', label);
     await waitRefilled(page, before);
     await editor(page).getByRole('button', { name: 'Close editor' }).click();
   }
-  await fundingWhen(page, (x) => x.pools.length === 2 && x.baselineScale.length === 2);
+  await fundingWhen(page, (x) => x.pools.length === 2 && x.baselineScale.length === 1);
 
   const opener = await openPublish(page);
   await expect(opener).toBeEnabled();
@@ -603,7 +606,7 @@ test('8. a published policy lists its public money', async ({ page }) => {
   const doc = await docOf(page);
   const measures: [label: string, words: string[]][] = [
     ['General revenue, yearly', ['until']],
-    ['State money doubled from a date', []]
+    ['Federal tax credits withdrawn from a date', []]
   ];
   for (const [label, words] of measures) {
     const policy = doc.kinds.money.find((p) => p.label === label)!;

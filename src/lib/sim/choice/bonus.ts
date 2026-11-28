@@ -205,9 +205,10 @@ let row = new Float32Array(64);
 
 /**
  * The envelope (given `addedStories`, the near-transit one), the take-up test on uBonus, then
- * bonusRow picked by uSize; null at any no. A near-transit pick is taken only for more homes: its
- * candidates hold more than `within`, the in-limit option the same uSize draw picks (its index in
- * the lot's row, homes after `cap`), so with none it is null and the start is that in-limit size.
+ * bonusRow picked by uSize; null at any no. A bonus, ordinary or near-transit, is taken only for
+ * more homes: its candidates hold more than `within`, the in-limit option the same uSize draw picks
+ * (its index in the lot's row, homes after `cap`), so with none it is null and the start is that
+ * in-limit size.
  */
 export function pickBonus(
   ctx: ChoiceCtx,
@@ -221,8 +222,8 @@ export function pickBonus(
   rule: ChoiceRule,
   uSize: number,
   uBonus: number,
-  addedStories: number | null = null,
-  within = -1
+  addedStories: number | null,
+  within: number
 ): BonusPick | null {
   const t = ctx.t;
   const envelope = bonusEnvelope(
@@ -239,12 +240,9 @@ export function pickBonus(
   if (!envelope || !takesBonus(m, cohort, envelope.base, uBonus)) return null;
   const n = t.offset[lot + 1] - t.offset[lot];
   if (row.length < n) row = new Float32Array(n);
-  let over = existing;
-  if (addedStories !== null) {
-    if (within < 0)
-      throw new Error(`pickBonus: lot ${lot}'s near-transit pick has no in-limit size`);
-    over = Math.max(existing, capHomes(t.homes[t.offset[lot] + within], cap, existing));
-  }
+  if (within < 0 || within >= n)
+    throw new Error(`pickBonus: lot ${lot}'s pick has no in-limit size`);
+  const over = Math.max(existing, capHomes(t.homes[t.offset[lot] + within], cap, existing));
   if (!bonusRow(ctx, step, lot, limitStories, envelope, existing, rule, row, over)) return null;
   const f = pickOption(row, n, uSize);
   if (f < 0) return null;

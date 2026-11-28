@@ -148,6 +148,82 @@ describe('FundingTab', () => {
     expect(lines[0].textContent).toContain(`From July ${YEAR}: switched off`);
   });
 
+  describe('the State group with two streams', () => {
+    const twoStreams = (): Calibration => {
+      const cal = fundingCalibration();
+      const b = cal.baselineFunding!;
+      const first = b.pools.find((p) => p.id === 'state')!;
+      first.label = 'State housing capital';
+      b.pools.splice(b.pools.indexOf(first) + 1, 0, {
+        ...structuredClone(first),
+        id: 'state-two',
+        label: 'State bond money'
+      });
+      return cal;
+    };
+
+    it('lists both streams under Sources, each with its own control and no group-wide one', async () => {
+      setup(policyWith({}), { calibration: twoStreams() });
+      await row(/^State ·/).click();
+      await expect
+        .element(page.getByRole('heading', { name: 'Sources', exact: true }))
+        .toBeVisible();
+      const items = document.querySelectorAll('[data-funding-editor] section:first-child li');
+      expect(items).toHaveLength(2);
+      expect(items[0].textContent).toContain('State housing capital: $100 million a year');
+      expect(items[1].textContent).toContain('State bond money: $100 million a year');
+      expect(page.getByRole('button', { name: /^Change from a date/ }).elements()).toHaveLength(2);
+      expect(
+        page.getByRole('button', { name: 'Change from a date', exact: true }).elements()
+      ).toHaveLength(0);
+    });
+
+    it('one click writes one entry for that stream and shows one line naming it', async () => {
+      const { store } = setup(policyWith({}), { calibration: twoStreams() });
+      await row(/^State ·/).click();
+      await page
+        .getByRole('button', { name: /^Change from a date\s*, State housing capital/ })
+        .click();
+      await page.getByRole('button', { name: 'Apply change' }).click();
+      await tick();
+      expect(store.policy.funding.baselineScale).toEqual([{ pool: 'state', from: JULY, scale: 0 }]);
+      const lines = document.querySelectorAll('[data-scale-line]');
+      expect(lines).toHaveLength(1);
+      expect(lines[0].textContent).toContain('State housing capital');
+      expect(lines[0].textContent).toContain('switched off');
+    });
+
+    it('an entry naming state shows as one State money line with Remove', async () => {
+      setup(policyWith({ baselineScale: [{ pool: 'state', from: JULY, scale: 0 }] }), {
+        calibration: (() => {
+          const cal = twoStreams();
+          const b = cal.baselineFunding!;
+          b.pools.find((p) => p.id === 'state')!.id = 'state-one';
+          b.programmes.find((g) => g.pool === 'state')!.pool = 'state-one';
+          return cal;
+        })()
+      });
+      await row(/^State ·/).click();
+      const lines = document.querySelectorAll('[data-scale-line]');
+      expect(lines).toHaveLength(1);
+      expect(lines[0].textContent).toContain('State money');
+      expect(
+        page
+          .getByRole('button', { name: removeChangeName(JULY, 'State money'), exact: true })
+          .elements()
+      ).toHaveLength(1);
+    });
+  });
+
+  it('the State group with one pool keeps its one group control and no Sources', async () => {
+    setup();
+    await row(/^State ·/).click();
+    expect(page.getByRole('heading', { name: 'Sources', exact: true }).elements()).toHaveLength(0);
+    expect(
+      page.getByRole('button', { name: 'Change from a date', exact: true }).elements()
+    ).toHaveLength(1);
+  });
+
   it('+ Change from a date is aria-disabled near 24', async () => {
     const baselineScale: FinanceLevers['baselineScale'] = [];
     for (let i = 0; i < 11; i++)

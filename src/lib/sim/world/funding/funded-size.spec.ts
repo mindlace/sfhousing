@@ -264,19 +264,25 @@ describe('sizeIn with the bonus', () => {
       for (const uS of DRAWS) {
         const today = sizeIn(view, step, lot, existing, uS, 'market', arg(undefined, 'market', 0));
         for (const u of DRAWS) {
-          const pick = pickBonus(
-            view.pre.choice,
-            step,
-            lot,
-            p.envelopeStories[lot],
-            cap,
-            existing,
-            takeUp1,
-            'market',
-            'market',
-            uS,
-            u
-          );
+          // the ordinary start's pick, floored at the in-limit size the same draw picks
+          const pick =
+            today === null
+              ? null
+              : pickBonus(
+                  view.pre.choice,
+                  step,
+                  lot,
+                  p.envelopeStories[lot],
+                  cap,
+                  existing,
+                  takeUp1,
+                  'market',
+                  'market',
+                  uS,
+                  u,
+                  null,
+                  today.f
+                );
           const s = sizeIn(view, step, lot, existing, uS, 'market', arg(takeUp1, 'market', u));
           if (pick === null) expect(s).toEqual(today);
           else {
@@ -540,6 +546,9 @@ describe('the funded mini world with the bonus', () => {
         const allowed = allowedCount(t, lot, limit);
         const uS = drawOn(p.stream[e.row], P.SIZE, 0);
         const uB = drawOn(p.stream[e.row], P.BONUS, 0);
+        const cum = new Float32Array(allowed);
+        choiceRow(choice, step, lot, allowed, cap, existing, 'market', cum);
+        const within = pickOption(cum, allowed, uS);
         const pick = pickBonus(
           choice,
           step,
@@ -551,17 +560,15 @@ describe('the funded mini world with the bonus', () => {
           'market',
           'market',
           uS,
-          uB
+          uB,
+          null,
+          within
         );
         let units: number;
         if (pick !== null) {
           units = pick.units;
           bonusShadows++;
-        } else {
-          const cum = new Float32Array(allowed);
-          choiceRow(choice, step, lot, allowed, cap, existing, 'market', cum);
-          units = optionHomes(t, t.offset[lot] + pickOption(cum, allowed, uS), cap, existing);
-        }
+        } else units = optionHomes(t, t.offset[lot] + within, cap, existing);
         expect(e.units).toBe(units - existing);
         displaced++;
       }
@@ -600,6 +607,10 @@ describe('the funded mini world with the bonus', () => {
           base: env.base,
           within: { units: optionHomes(t, w, cap, existing), stories: t.stories[w] }
         });
+        // the pick's floor: the start holds more homes than its in-limit size
+        let first = p.revLast[r];
+        while (p.revPrev[first] >= 0) first = p.revPrev[first];
+        expect(p.revUnits[first]).toBeGreaterThan(p.withinUnits[r]);
         fundedBonus++;
       }
     }
