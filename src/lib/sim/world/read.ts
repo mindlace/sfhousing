@@ -10,7 +10,7 @@ import {
   type Pathway,
   type Stage
 } from '$lib/timelapse/types';
-import { displacedOf, revisionsOf } from './columns';
+import { bonusOf, displacedOf, revisionsOf } from './columns';
 import type { Statics } from './statics';
 import {
   END_ALIVE,
@@ -90,6 +90,8 @@ function simulatedAt(w: World, statics: Statics, row: number, day: Day): Schedul
     multiPhase: false,
     phase: null
   };
+  const bonus = bonusOf(p, row);
+  if (bonus) s.bonus = bonus;
   if (p.funded[row] === 1) {
     if (p.kind[row] === 1) s.kind = 'affordable';
     s.funding = {

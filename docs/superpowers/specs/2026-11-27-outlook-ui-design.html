@@ -248,7 +248,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
       <li>A cost step's per-lot columns are built when a frame first reads that step, never all at once. The rates and parking code read them through <code>columns</code>.</li>
       <li>Parking prices at the frame's cost step.</li>
       <li>The funded-size cache is keyed by the choice context, so two outlooks never share an entry.</li>
-      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself.</li>
+      <li>The cost of an affordable home priced as prototype <code>p</code> is its dataset-date cost times <code>p.costMultiple</code>. Its uncovered cost is that less the unchanged amount it carries itself. The engine's bundle-price memo keys an affordable application by <code>p.costMultiple</code>, so a price taken at one cost step is never reused at a step whose multiple differs. The funding line's groups of waiting applications likewise group an affordable application by <code>p.costMultiple</code>, so every member of a group is priced alike.</li>
       <li>Every script that runs the engine runs the dataset's default outlook unless it is given another: the engine runner, the record check and the effect audit build their input through <code>applyOutlook</code>.</li>
       <li>The reach check and the cap report take <code>--outlook &lt;id&gt;</code> and run the dataset's default without it.</li>
     </ul>
@@ -265,7 +265,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
         <li>A custom setting has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
         <li>Each <code>what</code> is 1 to 24 lower-case letters and hyphens, each <code>to</code> is in K2's range for its kind, and each <code>from</code> is a whole day from 2000-01-01 to 2100-01-01.</li>
         <li>The strict parse, the lenient load and the open of a document read <code>world</code> through it. A bad one fails as a bad field under <code>/world</code>.</li>
-        <li>The server loads a stored policy through the same lenient load, so no server file changes.</li>
+        <li>The server loads a stored policy through the same lenient load. Its codec in <code>src/lib/timeline/server-codec.ts</code> keeps <code>world</code>: a <code>SharedSim</code> of schema 4 carries the document's <code>world</code> when it has one, and every schema 4 document the codec builds, on publish, on a rebase to another dataset version and on a change of title, holds that <code>world</code> in its object and in its canonical text, and leaves the key out when absent.</li>
         <li>Serialising writes <code>world</code> in the envelope's canonical order, the sorted key order <code>canonicalJson</code> gives, so equal documents give equal text; it leaves <code>world</code> out when absent.</li>
         <li>A document made before this unit has no <code>world</code> and stays valid, on the page and on the server.</li>
         <li>Publishing sends the document's <code>world</code> as it is. A published policy opens on the outlook it was published with.</li>
@@ -354,7 +354,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/timeline/world-setting.ts</code>, <code>outlook-view.ts</code> and their specs.</li>
-      <li><code>src/lib/timeline/sim-doc4.ts</code>.</li>
+      <li><code>src/lib/timeline/sim-doc4.ts</code>; <code>src/lib/timeline/server-codec.ts</code> (<code>world</code> kept on the server's schema 4 documents) and its spec.</li>
       <li><code>src/lib/timeline/session4.ts</code>: the open reconciles <code>world</code>, and <code>reportNotices</code> builds the "Outlook reset: …" notice under the id <code>'outlook-reset'</code>, among the open's other notices.</li>
       <li><code>src/lib/timeline/session.svelte.ts</code>, <code>src/lib/sim-page/policy-store.svelte.ts</code>, <code>SimPage.svelte</code> (the store and the two messages).</li>
       <li><code>src/lib/timeline/Timeline.svelte</code>, <code>TimelineMode.svelte</code> (its client adapter passes <code>world</code>), <code>FixedRow.svelte</code> (the optional <code>marks</code>), <code>rows.ts</code>, <code>Inspector.svelte</code>, and a new <code>OutlookDetails.svelte</code> with its spec.</li>
@@ -367,6 +367,7 @@ lots: Record&lt;string, ParcelId[]&gt;;
     <ul>
       <li>Parsing: both shapes; an unknown key, an unknown <code>kind</code>, a thirteenth day, two changes of one <code>what</code> on one day, changes out of order, a multiple of 5 and a slowdown of 3 each fail at their path.</li>
       <li>A document with <code>world</code> round-trips through serialise and parse; one without it parses and serialises to the same bytes as before this unit.</li>
+      <li>The server codec: a schema 4 document with <code>world</code> published through <code>SIM_SERVER_CODEC4.parse</code> keeps it in the stored text, and loading that text, rebasing it and retitling it each keep it; one without <code>world</code> gives the same text as without this unit.</li>
       <li>Reconciling: an unknown id becomes absent with one <code>dropped</code> entry; a custom change on an unknown part is dropped; a mid-month day snaps; a clean setting is the same object.</li>
       <li><code>outlookViewOf</code>, dataset date 2026-11-27: the default's lines; "Materials 6% lower from Jan 2028" for a materials change on 2028-01-28; "Today's slowdown halves about every 2 years" from a persistence of 0.7, "every year" from 0.5, "is held" from 1 and "ends after a year" from 0; a custom change reads "custom, not sourced".</li>
       <li>On a published policy's page the details are read-only and show the document's outlook.</li>

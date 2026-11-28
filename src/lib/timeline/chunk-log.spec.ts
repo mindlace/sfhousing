@@ -24,7 +24,8 @@ const zeroPool = (id: string): MoneyRow['pools'][number] => ({
   spent: 0,
   repaid: 0,
   lost: 0,
-  lostCredit: 0
+  lostCredit: 0,
+  lapsed: 0
 });
 
 describe('chunk log', () => {
@@ -114,6 +115,7 @@ describe('chunk log', () => {
     const v = viewOfLog(log)!;
     expect(v.money!.pools.map((p) => p.id)).toEqual(['b1', 'u-new']);
     expect(v.money!.pools[1].received.slice(0, 6)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(v.money!.pools[1].lapsed.slice(0, 6)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(v.money!.pools[1].label).toBe(poolRow('u-new', 0).label);
     expect(v.money!.pools[0].received.slice(0, 6)).toEqual(
       early.money!.map((r) => r.pools[0].received).concat(mid.money![0].pools[0].received)

@@ -17,7 +17,9 @@ import {
   RATE_STEP_MONTHS,
   REPORT_LAST_YEAR,
   buildOutlooks,
-  calendarChangeDay
+  calendarChangeDay,
+  chartGrowthTo2030,
+  chartPathAt
 } from '../../lib/fzp-cal/outlooks';
 import { CalibrationError } from '../../lib/fzp-cal/types';
 
@@ -50,8 +52,13 @@ describe('buildOutlooks', () => {
     ]);
   });
 
-  it('orders the outlooks today-holds, controller-low, tariffs-end', () => {
-    expect(set.outlooks.map((o) => o.id)).toEqual(['today-holds', 'controller-low', 'tariffs-end']);
+  it('orders the outlooks today-holds, controller-low, controller-high, tariffs-end', () => {
+    expect(set.outlooks.map((o) => o.id)).toEqual([
+      'today-holds',
+      'controller-low',
+      'controller-high',
+      'tariffs-end'
+    ]);
   });
 
   it('controller-low: ten value changes from month 25 to 457', () => {
@@ -214,7 +221,7 @@ describe('buildOutlooks', () => {
   it('refuses a calendar date at or before the dataset date', () => {
     for (const on of ['2026-11-01', '2026-11-27']) {
       const f = file();
-      f.outlooks[2].parts[0].on = on;
+      f.outlooks[3].parts[0].on = on;
       expect(() => live(f)).toThrow(CalibrationError);
       expect(() => live(f)).toThrow(/tariffs-end/);
     }
@@ -222,42 +229,164 @@ describe('buildOutlooks', () => {
 
   it('refuses a multiple outside 0.25 to 4', () => {
     const f = file();
-    f.outlooks[2].parts[0].rise = 3.5;
+    f.outlooks[3].parts[0].rise = 3.5;
     expect(() => live(f)).toThrow(CalibrationError);
     expect(() => live(f)).toThrow(/tariffs-end/);
   });
 
   it('refuses more than 12 distinct days', () => {
     const f = file();
-    const p = f.outlooks[2].parts[0];
-    f.outlooks[2].parts.push({ ...p, what: 'city-fees', on: '2029-03-01' });
-    f.outlooks[2].parts.push({ ...p, what: 'soft-costs', on: '2030-03-01' });
+    const p = f.outlooks[3].parts[0];
+    f.outlooks[3].parts.push({ ...p, what: 'city-fees', on: '2029-03-01' });
+    f.outlooks[3].parts.push({ ...p, what: 'soft-costs', on: '2030-03-01' });
     expect(() => live(f)).toThrow(CalibrationError);
     expect(() => live(f)).toThrow(/tariffs-end.*12/);
   });
 
   it('refuses more than 24 changes', () => {
     const f = file();
-    const p = f.outlooks[2].parts[0];
+    const p = f.outlooks[3].parts[0];
     // 10 value changes plus 15 parts on one day: 25 changes on 11 days.
-    f.outlooks[2].parts = Array.from({ length: 15 }, () => ({ ...p }));
+    f.outlooks[3].parts = Array.from({ length: 15 }, () => ({ ...p }));
     expect(() => live(f)).toThrow(CalibrationError);
     expect(() => live(f)).toThrow(/tariffs-end.*24/);
   });
 
-  it('chart value paths are task 3', () => {
-    const f = file();
-    f.outlooks.push({
-      id: 'controller-high',
-      label: 'Controller, high growth',
-      line: 'Values follow the chart.',
-      value: {
-        kind: 'chart',
-        years: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [2025 + i, 100])),
-        method: 'read from the chart',
-        cite: { source: 'controller', locator: 'slide 16' }
-      }
+  it('the Controller source equals market.json source', () => {
+    const market = JSON.parse(
+      readFileSync(new URL('../../enrichment/market.json', import.meta.url), 'utf8')
+    );
+    const src = file().sources.controller;
+    expect({ label: src.label, url: src.url, retrieved: src.retrieved }).toEqual({
+      label: market.source.label,
+      url: market.source.url,
+      retrieved: market.source.retrieved
     });
-    expect(() => live(f)).toThrow('not implemented: controller-high');
+  });
+});
+
+const chartEntry = () => file().outlooks.find((o: Loose) => o.id === 'controller-high');
+const years = (): Record<string, number> => chartEntry().value.years;
+
+describe('chartPathAt', () => {
+  const v = years();
+  const july = (y: number) => dayOf(y, 7, 1);
+
+  it("returns a charted year's value on its 1 July", () => {
+    for (const y of [2025, 2030, 2037, 2043]) {
+      expect(chartPathAt(v, 2043, july(y))).toBeCloseTo(v[y], 10);
+    }
+  });
+
+  it('returns the geometric mean halfway in days between two 1 Julys', () => {
+    const mid = (july(2031) + july(2032)) / 2;
+    expect(Number.isInteger(mid)).toBe(true);
+    expect(chartPathAt(v, 2043, mid)).toBeCloseTo(Math.sqrt(v[2031] * v[2032]), 10);
+  });
+
+  it("continues at the last five years' rate after 1 July of lastYear", () => {
+    const rate = Math.pow(v[2043] / v[2038], 1 / 5);
+    for (const days of [1, 400, 8000]) {
+      expect(chartPathAt(v, 2043, july(2043) + days)).toBeCloseTo(
+        v[2043] * Math.pow(rate, days / 365.25),
+        9
+      );
+    }
+  });
+
+  it('uses the 2025 to 2026 rate before 1 July 2025', () => {
+    const d = dayOf(2025, 1, 1);
+    const share = (d - july(2025)) / (july(2026) - july(2025));
+    expect(chartPathAt(v, 2043, d)).toBeCloseTo(v[2025] * Math.pow(v[2026] / v[2025], share), 10);
+  });
+
+  it('chartGrowthTo2030 is the yearly rate from 2025 to 2030', () => {
+    expect(chartGrowthTo2030(v)).toBeCloseTo(Math.pow(v[2030] / v[2025], 1 / 5) - 1, 12);
+    expect(chartGrowthTo2030(v)).toBeGreaterThan(0.1);
+  });
+});
+
+describe('controller-high', () => {
+  const v = years();
+  const high = byId(set, 'controller-high');
+
+  it('the committed chart: 2025 to 2043, lastYear 2043, cited on slides 12, 15 and 16', () => {
+    const e = chartEntry();
+    expect(Object.keys(e.value.years)).toEqual(
+      Array.from({ length: 19 }, (_, i) => String(2025 + i))
+    );
+    expect(e.value.lastYear).toBe(2043);
+    expect(e.value.cite).toMatchObject({ source: 'controller', locator: 'slides 12, 15 and 16' });
+    expect(e.label).toBe('Controller, high growth');
+  });
+
+  it('ten value changes on months 25 to 457, each the path at its read day over the dataset date', () => {
+    expect(high.changes.map((c) => c.what)).toEqual(Array(10).fill('value'));
+    expect(high.changes.map((c) => monthOfDay(asOf, c.from))).toEqual([
+      25, 73, 121, 169, 217, 265, 313, 361, 409, 457
+    ]);
+    high.changes.forEach((c, i) => {
+      const m = 25 + 48 * i;
+      expect(c.from).toBe(monthFirstDay(asOf, m));
+      const read = monthFirstDay(asOf, m + 24);
+      expect(c.to).toBeCloseTo(
+        Math.min(4, chartPathAt(v, 2043, read) / chartPathAt(v, 2043, asOf)),
+        12
+      );
+    });
+  });
+
+  it("labels by read day: the Controller's to 1 July 2043, pastChartLabel after, tier 3", () => {
+    const f = file();
+    const labels = high.changes.map((c) => {
+      const read = monthFirstDay(asOf, monthOfDay(asOf, c.from) + 24);
+      expect(c.size.tier).toBe(3);
+      const base = read <= dayOf(2043, 7, 1) ? f.sources.controller.label : f.pastChartLabel;
+      expect(c.size.label).toBe(c.to === 4 ? `${base}; path held at 4, K2's limit` : base);
+      return base;
+    });
+    expect(labels).toContain(f.sources.controller.label);
+    expect(labels).toContain(f.pastChartLabel);
+  });
+
+  it("shares controller-low's date provenance", () => {
+    const low = byId(set, 'controller-low');
+    high.changes.forEach((c, i) => expect(c.date).toEqual(low.changes[i].date));
+  });
+
+  it('writes a change past 4 at 4, its size label ending "; path held at 4, K2\'s limit"', () => {
+    const f = file();
+    const e = f.outlooks.find((o: Loose) => o.id === 'controller-high');
+    e.value.years = Object.fromEntries(
+      Array.from({ length: 19 }, (_, i) => [
+        2025 + i,
+        Math.round(77.2 * Math.pow(1.12, i) * 10) / 10
+      ])
+    );
+    const o = byId(live(f), 'controller-high');
+    const held = o.changes.filter((c) => c.to === 4);
+    expect(held.length).toBeGreaterThan(0);
+    for (const c of held) expect(c.size.label.endsWith("; path held at 4, K2's limit")).toBe(true);
+    for (const c of o.changes.filter((x) => x.to < 4)) {
+      expect(c.size.label).not.toContain('held at 4');
+    }
+  });
+
+  it('is left out, without a throw, when 2025 to 2030 growth is 10% a year or less', () => {
+    const f = file();
+    const e = f.outlooks.find((o: Loose) => o.id === 'controller-high');
+    e.value.years = Object.fromEntries(
+      Array.from({ length: 19 }, (_, i) => [
+        2025 + i,
+        Math.round(77.2 * Math.pow(1.09, i) * 10) / 10
+      ])
+    );
+    expect(chartGrowthTo2030(e.value.years)).toBeLessThanOrEqual(0.1);
+    const s = live(f);
+    expect(s.outlooks.map((o) => o.id)).toEqual(['today-holds', 'controller-low', 'tariffs-end']);
+  });
+
+  it('has no part and no residual change', () => {
+    expect(high.changes.every((c) => c.what === 'value')).toBe(true);
   });
 });

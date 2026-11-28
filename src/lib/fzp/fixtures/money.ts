@@ -49,7 +49,8 @@ function makeMoney(): Money {
       spent: idx.map((i) => 100_000 * i + (i === L ? 500_000 : 0)),
       repaid: zeros(),
       lost: idx.map((i) => (i === L ? 500_000 : 0)),
-      lostCredit: zeros()
+      lostCredit: zeros(),
+      lapsed: zeros()
     },
     {
       id: 'state',
@@ -61,7 +62,8 @@ function makeMoney(): Money {
       spent: idx.map((i) => 50_000 * i),
       repaid: zeros(),
       lost: zeros(),
-      lostCredit: zeros()
+      lostCredit: zeros(),
+      lapsed: zeros()
     },
     {
       id: 'federal',
@@ -73,7 +75,8 @@ function makeMoney(): Money {
       spent: idx.map((i) => 80_000 * i),
       repaid: zeros(),
       lost: zeros(),
-      lostCredit: zeros()
+      lostCredit: zeros(),
+      lapsed: zeros()
     },
     {
       id: 'u-bond',
@@ -85,7 +88,8 @@ function makeMoney(): Money {
       spent: zeros(),
       repaid: idx.map((i) => (i === L ? 1_000_000 : 0)),
       lost: idx.map((i) => (i === L ? 250_000 : 0)),
-      lostCredit: idx.map((i) => (i === L ? 250_000 : 0))
+      lostCredit: idx.map((i) => (i === L ? 250_000 : 0)),
+      lapsed: zeros()
     }
   ];
   const statements = limitStatements([

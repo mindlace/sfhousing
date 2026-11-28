@@ -166,7 +166,8 @@
   .txt {
     position: relative;
   }
-  .leveled .txt {
+  .leveled .txt,
+  .marked .txt {
     margin: 0 -3px;
     padding: 0 3px;
     border-radius: 3px;

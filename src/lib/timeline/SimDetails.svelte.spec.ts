@@ -756,7 +756,8 @@ describe('public money and income tiers (funding-ui 4.11)', () => {
         spent: zero,
         repaid: zero,
         lost: zero,
-        lostCredit: zero
+        lostCredit: zero,
+        lapsed: zero
       }
     ]);
     await renderAtRest(at(MONEY_LAST, { score }));
