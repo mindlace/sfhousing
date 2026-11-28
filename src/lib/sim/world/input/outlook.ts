@@ -33,10 +33,11 @@ function changesOf(
 }
 
 /**
- * K3: the multiples a setting puts in force on each change day. Absent means the set's default,
- * or no change without a set; a named id the set lacks throws. Only a setting whose every change
- * is neutral resolves for now (a part or the value to 1, or the residual to 1 while today's
- * residual persists, `persistence.yearly` 1); anything else throws not implemented.
+ * K3: the multiples a setting puts in force on the dataset date and each distinct change day.
+ * Absent means the set's default, or no change without a set; a named id the set lacks throws.
+ * The latest change of a `what` at or before a day is in force; before its first change a part and
+ * the value are at 1 and the residual is null (the fitted fade). A change whose `what` is no part,
+ * `value` or `residual` has no effect (reconciling drops it).
  */
 export function resolveOutlook(
   cal: Calibration,
@@ -45,21 +46,40 @@ export function resolveOutlook(
 ): ResolvedOutlook {
   const { id, changes } = changesOf(cal, world);
   const parts = (cal.choice?.parts ?? NEUTRAL_COST_PARTS).parts;
-  const partIds = new Set(parts.map((p) => p.id));
-  const held = (cal.market?.persistence.yearly ?? 1) === 1;
-  const neutral = changes.every(
-    (c) =>
-      c.to === 1 && (partIds.has(c.what) || c.what === 'value' || (c.what === 'residual' && held))
-  );
-  if (!neutral) throw new Error('not implemented: resolveOutlook');
-  return { id, days: [asOf], cost: [parts.map(() => 1)], value: [1], residual: [null] };
+  const days = [asOf, ...[...new Set(changes.map((c) => c.from))].sort((a, b) => a - b)];
+  const inForce = (what: string, day: Day): number | null => {
+    let to: number | null = null;
+    let from = -Infinity;
+    for (const c of changes) {
+      if (c.what === what && c.from <= day && c.from >= from) {
+        to = c.to;
+        from = c.from;
+      }
+    }
+    return to;
+  };
+  return {
+    id,
+    days,
+    cost: days.map((d) => parts.map((p) => inForce(p.id, d) ?? 1)),
+    value: days.map((d) => inForce('value', d) ?? 1),
+    residual: days.map((d) => inForce('residual', d))
+  };
 }
 
 /**
- * K3: the input with the setting's prices and residual path. A setting that changes nothing
- * returns `base` itself; any other throws (through `resolveOutlook`) until the outlook unit lands.
+ * K3: the input with the setting's prices and residual path. A setting under which no part, value
+ * or residual differs from the dataset's own on any day returns `base` itself (a residual held at
+ * 1 is the dataset's own while `persistence.yearly` is 1); any other throws until the outlook
+ * unit lands.
  */
 export function applyOutlook(base: SimInput, world: WorldSetting | undefined): SimInput {
-  resolveOutlook(base.calibration, base.asOf, world);
+  const r = resolveOutlook(base.calibration, base.asOf, world);
+  const held = (base.calibration.market?.persistence.yearly ?? 1) === 1;
+  const same =
+    r.cost.every((row) => row.every((x) => x === 1)) &&
+    r.value.every((x) => x === 1) &&
+    r.residual.every((x) => x === null || (x === 1 && held));
+  if (!same) throw new Error('not implemented: applyOutlook');
   return base;
 }

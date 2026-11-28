@@ -59,53 +59,85 @@ describe('applyOutlook', () => {
         kind: 'custom',
         changes: [{ what: 'soft-costs', from: base.asOf + 1, to: 1.1 }]
       })
-    ).toThrow('not implemented: resolveOutlook');
+    ).toThrow('not implemented: applyOutlook');
   });
 
   it('throws for an unknown named outlook', () => {
-    expect(() => applyOutlook(base, { kind: 'named', outlook: 'nope' })).toThrow();
+    expect(() => applyOutlook(base, { kind: 'named', outlook: 'nope' })).toThrow(
+      'unknown outlook: nope'
+    );
+  });
+
+  it('throws not implemented for today-holds while persistence is not 1', () => {
+    const faded: SimInput = {
+      ...base,
+      calibration: {
+        ...base.calibration,
+        market: { ...miniMarket(), persistence: { ...miniMarket().persistence, yearly: 0.5 } }
+      }
+    };
+    expect(() => applyOutlook(faded, undefined)).toThrow('not implemented: applyOutlook');
   });
 });
 
 describe('resolveOutlook', () => {
   const base = withOutlooks(miniFzpInput());
   const parts = base.calibration.choice!.parts.parts;
+  const ones = parts.map(() => 1);
+  const month1 = monthFirstDay(base.asOf, 1);
 
-  it('a neutral setting resolves to the dataset date at 1, named by its id', () => {
-    const neutral = {
-      days: [base.asOf],
-      cost: [parts.map(() => 1)],
-      value: [1],
-      residual: [null]
-    };
-    expect(resolveOutlook(base.calibration, base.asOf, undefined)).toEqual({
-      id: 'today-holds',
-      ...neutral
-    });
+  it('no change resolves to the dataset date alone, residual on the fitted fade', () => {
+    const none = { days: [base.asOf], cost: [ones], value: [1], residual: [null] };
     expect(resolveOutlook(miniFzpInput().calibration, base.asOf, undefined)).toEqual({
       id: 'today-holds',
-      ...neutral
+      ...none
     });
     expect(resolveOutlook(base.calibration, base.asOf, { kind: 'custom', changes: [] })).toEqual({
       id: 'custom',
-      ...neutral
+      ...none
     });
+  });
+
+  it('today-holds resolves to the dataset date, then 1 times the residual from month 1', () => {
+    const held = {
+      days: [base.asOf, month1],
+      cost: [ones, ones],
+      value: [1, 1],
+      residual: [null, 1]
+    };
+    expect(resolveOutlook(base.calibration, base.asOf, undefined)).toEqual({
+      id: 'today-holds',
+      ...held
+    });
+    expect(
+      resolveOutlook(base.calibration, base.asOf, { kind: 'named', outlook: 'today-holds' })
+    ).toEqual({ id: 'today-holds', ...held });
+  });
+
+  it('each day holds the latest change of each what at or before it', () => {
+    const d2 = monthFirstDay(base.asOf, 13);
     expect(
       resolveOutlook(base.calibration, base.asOf, {
         kind: 'custom',
-        changes: [{ what: 'value', from: base.asOf + 1, to: 1 }]
+        changes: [
+          { what: 'soft-costs', from: month1, to: 1.1 },
+          { what: 'value', from: d2, to: 0.9 },
+          { what: 'soft-costs', from: d2, to: 1.2 }
+        ]
       })
-    ).toEqual({ id: 'custom', ...neutral });
+    ).toEqual({
+      id: 'custom',
+      days: [base.asOf, month1, d2],
+      cost: [ones, parts.map(() => 1.1), parts.map(() => 1.2)],
+      value: [1, 1, 0.9],
+      residual: [null, null, null]
+    });
   });
 
-  it('a residual to 1 changes something while persistence is not 1', () => {
-    const cal: Calibration = {
-      ...base.calibration,
-      market: { ...miniMarket(), persistence: { ...miniMarket().persistence, yearly: 0.5 } }
-    };
-    expect(() => resolveOutlook(cal, base.asOf, undefined)).toThrow(
-      'not implemented: resolveOutlook'
-    );
+  it('throws for an unknown named outlook', () => {
+    expect(() =>
+      resolveOutlook(base.calibration, base.asOf, { kind: 'named', outlook: 'nope' })
+    ).toThrow('unknown outlook: nope');
   });
 });
 
