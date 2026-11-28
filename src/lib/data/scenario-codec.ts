@@ -535,6 +535,7 @@ export interface ChoiceFeatures {
   potentialRatio: number;
   storiesGap: number;
   choiceMargin: number;
+  valueOverCost: number;
 }
 
 /**
@@ -551,6 +552,7 @@ export function featureValue(
     case 'potentialRatio':
     case 'storiesGap':
     case 'choiceMargin':
+    case 'valueOverCost':
       return choice[f];
     case 'existingUnits':
     case 'lotAreaM2':
