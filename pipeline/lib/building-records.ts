@@ -13,7 +13,14 @@ import { isoToDay, median } from '../project-records/multiphase';
 import { startCohort } from './affordable-cohort';
 import { bonusRecords } from './fzp-cal/bonus';
 import type { ChoiceRecord } from './fzp-cal/choice-fit';
-import { HEIGHT_BANDS, bandIndex, completedByBand, storiedById } from './fzp-cal/height-time';
+import {
+  HEIGHT_BANDS,
+  bandIndex,
+  spellsByBand,
+  storiedById,
+  survivalMedian,
+  type TimedSpell
+} from './fzp-cal/height-time';
 import { datasf } from './fzp-cal/provenance';
 import { buildSpells, normalise, qualifies } from './fzp-cal/spells';
 import type { NormHistory, PermitRow } from './fzp-cal/types';
@@ -50,6 +57,11 @@ export interface Target {
   checked: boolean;
 }
 export type BandTarget = Target & { upTo: number };
+/**
+ * A stage band's target (height-time spec, "The record check's stage targets"): `stat` is null
+ * (and `checked` false) when the band's Kaplan-Meier estimate never reaches 0.5.
+ */
+export type StageBandTarget = Omit<Target, 'stat'> & { stat: number | null; upTo: number };
 export interface CohortMean {
   mean: number;
   n: number;
@@ -87,8 +99,11 @@ export interface RecordTargets {
     recordsOver: { V: number; III: number };
     typeIShare8to12: Target;
   };
-  /** Median months of completed spells by height band (ruling F8: the model's own stages). */
-  stageMonths: { permitIssued: BandTarget[]; construction: BandTarget[] };
+  /**
+   * Kaplan-Meier median months of the spells by height band (ruling F8: the model's own stages;
+   * `stageBandTarget`), n the completed spells.
+   */
+  stageMonths: { permitIssued: StageBandTarget[]; construction: StageBandTarget[] };
   /** Median homes of permits for PROJECT_MIN_HOMES or more, by height band. */
   homesPerProject: BandTarget[];
   /** Large lots with a high limit: the share built as Type I at 13 or more stories. */
@@ -152,6 +167,23 @@ export function medianTarget(xs: readonly number[], scale = 1): Target {
     tol: 2 * se,
     checked: checked(s.length)
   };
+}
+
+/**
+ * The target of one stage band of `spells` (lengths in days), in months: the Kaplan-Meier median
+ * (`survivalMedian`: unfinished spells count at their observed length), with the tolerance of
+ * `medianTarget` over the completed lengths alone, whose count is n. A band whose estimate never
+ * reaches 0.5 has a null stat and is unchecked.
+ */
+export function stageBandTarget(upTo: number, spells: readonly TimedSpell[]): StageBandTarget {
+  const t = medianTarget(
+    spells.filter((s) => s.done).map((s) => s.x),
+    MONTH_DAYS
+  );
+  const m = survivalMedian(spells);
+  return m === null
+    ? { upTo, ...t, stat: null, checked: false }
+    : { upTo, ...t, stat: m / MONTH_DAYS };
 }
 
 function cohortMean(xs: readonly number[]): CohortMean {
@@ -261,9 +293,9 @@ export function recordTargets(
   // Stage intervals on the model's own stages, by height band.
   const { spells } = buildSpells(norm, asOf);
   const storied = storiedById(norm);
-  const stageBands = (stage: 'permitIssued' | 'construction'): BandTarget[] =>
-    completedByBand(spells, storied, stage, HEIGHT_BANDS, window).flatMap((xs, i) =>
-      xs.length === 0 ? [] : [{ upTo: HEIGHT_BANDS[i], ...medianTarget(xs, MONTH_DAYS) }]
+  const stageBands = (stage: 'permitIssued' | 'construction'): StageBandTarget[] =>
+    spellsByBand(spells, storied, stage, HEIGHT_BANDS, window).flatMap((xs, i) =>
+      xs.length === 0 ? [] : [stageBandTarget(HEIGHT_BANDS[i], xs)]
     );
 
   // Homes per project of 10 or more, by height band.
