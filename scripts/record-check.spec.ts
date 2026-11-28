@@ -9,6 +9,7 @@ import type { ProjectHistory } from '../src/lib/timelapse/types';
 import { isoToDay } from '../pipeline/project-records/multiphase';
 import { recordTargets } from '../pipeline/lib/building-records';
 import { LIVE_CAL } from '../pipeline/lib/fzp-cal/config';
+import { heightTimeDiagnostics } from '../pipeline/lib/fzp-cal/height-time';
 import { shippedStep } from '../pipeline/lib/fzp-cal/shipped-step';
 import {
   acceptMisses,
@@ -341,12 +342,17 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
   const t = stageMonthTargets(hs, asOf, LIVE_CAL);
   const fit = shippedStep({ histories: hs, permits: [], asOf, cal: LIVE_CAL }).heightTime;
 
-  it('gives the ≤ 4 construction median the fit gives the same band', () => {
-    // every spell is ≤ 4 stories, so the fit's one band holds exactly the ≤ 4 spells
+  it("gives the ≤ 4 construction target on the fit's own completed spells", () => {
+    // every spell is ≤ 4 stories, so the fit's one band holds exactly the ≤ 4 spells; the fit's
+    // headline median is Kaplan-Meier (first length at 0.5 or less), so the target is held to
+    // the fit's completed-only median over the same spells
     expect(fit.upTo).toEqual([999]);
     const c4 = t.construction.find((b) => b.upTo === 4)!;
     expect(c4.n).toBe(80);
-    expect(c4.stat).toBeCloseTo(fit.steps[0].value.constructionMonths[0], 3);
+    const entry = heightTimeDiagnostics(fit)!.merged.find((b) => b.stage === 'construction')!;
+    expect(entry.completed).toBe(80);
+    expect(entry.unfinished).toBe(0);
+    expect(c4.stat).toBeCloseTo(entry.completedMedianMonths!, 2);
     // the latest-ten-years selection the calibration writes differs: only the later 40
     const none = {
       index: new Map(),
