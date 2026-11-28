@@ -484,9 +484,18 @@ const P = `PRJ:${NEW_RECORD}`;
 
 /**
  * One project of two Planning records naming permit 202005010010 (22 homes, filed 2020-05-01):
- * the permit goes to the later record, which becomes the primary.
+ * the permit goes to the later record, which becomes the primary. `current: null` blanks the
+ * primary's count; `extra` adds Planning records naming the same permit.
  */
-function severalRaw(o: { old?: number | null; current?: number; inFlight?: boolean } = {}): Raw {
+function severalRaw(
+  o: {
+    old?: number | null;
+    current?: number | null;
+    permit?: number;
+    inFlight?: boolean;
+    extra?: { id: string; open: string | null; units: number }[];
+  } = {}
+): Raw {
   const raw = baseRaw();
   const planning = raw['datasf-planning-projects'];
   if (o.old !== null) {
@@ -494,7 +503,14 @@ function severalRaw(o: { old?: number | null; current?: number; inFlight?: boole
     old.building_permits = SHARED_PERMIT;
     planning.push(old);
   }
+  for (const e of o.extra ?? []) {
+    const row = prjRow(e.id, e.open ?? '2018-01-01', e.units, '108 TEST AVE', 'Homes');
+    if (e.open === null) delete row.open_date;
+    row.building_permits = SHARED_PERMIT;
+    planning.push(row);
+  }
   const current = prjRow(NEW_RECORD, '2020-04-01', o.current ?? 22, '108 TEST AVE', 'Homes');
+  if (o.current === null) delete current.number_of_units_prop;
   current.building_permits = SHARED_PERMIT;
   planning.push(current);
   raw['datasf-permits-newcon'].push(
@@ -503,11 +519,11 @@ function severalRaw(o: { old?: number | null; current?: number; inFlight?: boole
       lot: '008',
       status: 'filed',
       filed: '2020-05-01',
-      units: 22,
+      units: o.permit ?? 22,
       site: true
     })
   );
-  if (o.inFlight) raw['datasf-dev-pipeline'].push(pipelineRow(NEW_RECORD, 22));
+  if (o.inFlight) raw['datasf-dev-pipeline'].push(pipelineRow(NEW_RECORD, o.permit ?? 22));
   return raw;
 }
 
@@ -592,6 +608,44 @@ describe('several Planning records in one project', () => {
   });
 });
 
+describe('several Planning records: the primary and the opening order', () => {
+  it('a primary with no count takes the earliest record that states one', () => {
+    const r = run(severalRaw({ current: null }));
+    const h = historyOf(r, P)!;
+    expect(h.unitsAt.filed).toBe(18);
+    expect(h.quality).toContain('pr.units.filed-earliest');
+    expect(r.counts['quality.pr.units.filed-earliest.fired']).toBe(1);
+    // Its history counts in `of`: a Planning record in the project states a count above 0.
+    expect(r.counts['quality.pr.units.filed-earliest.of']).toBeGreaterThanOrEqual(1);
+  });
+
+  it("an earliest count equal to the primary's is no change", () => {
+    const r = run(severalRaw({ old: 22, permit: 30, inFlight: true }));
+    const h = historyOf(r, P)!;
+    expect(h.unitsAt.filed).toBe(22);
+    expect(h.quality ?? []).not.toContain('pr.units.filed-earliest');
+    expect(projectOf(r, P)!.sizes).toEqual([
+      {
+        units: 22,
+        stories: null,
+        until: day('2020-05-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: NEW_RECORD }
+      }
+    ]);
+  });
+
+  it('records opened the same day go to the lower record id', () => {
+    const r = run(severalRaw({ extra: [{ id: '2018-000199PRJ', open: '2018-02-01', units: 15 }] }));
+    expect(historyOf(r, P)!.unitsAt.filed).toBe(15);
+  });
+
+  it('a record with no opening day comes last', () => {
+    const r = run(severalRaw({ extra: [{ id: '2017-000198PRJ', open: null, units: 12 }] }));
+    expect(historyOf(r, P)!.unitsAt.filed).toBe(18);
+  });
+});
+
 describe('several Planning records in a tied history', () => {
   /** The later of a refile pair also holds a satellite opened 2020-06-01 stating 17 homes. */
   function tiedSeveralRaw(): Raw {
@@ -627,5 +681,87 @@ describe('several Planning records in a tied history', () => {
         source: { dataset: 'qvu5-m3a2', id: '2020-000105PRJ' }
       }
     ]);
+  });
+});
+
+describe('resized entries: exclusions, count and report line', () => {
+  it('the 24 to 30 case is counted and listed with both counts', () => {
+    const raw = rawOf({
+      later: false,
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = '24';
+        withPermit(x, EARLIER, '202403010009', '2024-03-01', 30);
+      }
+    });
+    const r = run(raw);
+    expect(r.counts['sizes.resized']).toBe(1);
+    const lines = r.warnings.filter((w) => w.startsWith('sizes: '));
+    expect(lines).toEqual([`sizes: ${E} resized: 24 homes at filing, 30 at permit filing`]);
+  });
+
+  it('a project with no resized entry is not counted', () => {
+    const raw = rawOf();
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(projectOf(r, L)!.sizes).toEqual([refiled(13, '2021-05-01', EARLIER)]);
+    expect(r.counts['sizes.resized']).toBe(0);
+  });
+
+  it('a split part whose Planning count differs from its permit has no resized entry', () => {
+    const raw = baseRaw();
+    const split = prjRow('2020-000301PRJ', '2020-03-01', 40, '110 TEST AVE', 'Two buildings');
+    split.building_permits = '202005010011,202005010012';
+    split.project_decision = 'Approved';
+    split.project_decision_date = ts('2020-04-30');
+    raw['datasf-planning-projects'].push(split);
+    for (const [number, lot, units] of [
+      ['202005010011', '008', 22],
+      ['202005010012', '009', 18]
+    ] as const) {
+      raw['datasf-permits-newcon'].push(
+        permitRow({ number, lot, status: 'filed', filed: '2020-05-01', units, site: true })
+      );
+      raw['datasf-dev-pipeline'].push({
+        ...pipelineRow('2020-000301PRJ', units),
+        blklot: `3512${lot}`,
+        bpa_no: number
+      });
+    }
+    const r = run(raw);
+    const id = 'PRJ:2020-000301PRJ:BP:202005010011';
+    expect(historyOf(r, id)!.quality).toContain('pr.units.split-filed');
+    const p = projectOf(r, id)!;
+    expect(p.history.permitFiled).toBe(day('2020-05-01'));
+    expect('sizes' in p).toBe(false);
+  });
+
+  it('a multi-phase project has no sizes', () => {
+    const p = projectOf(run(baseRaw()), 'CASE:2010.0002PRX')!;
+    expect(p.multiPhase).toBe(true);
+    expect('sizes' in p).toBe(false);
+  });
+
+  it('a tied history carrying pr.units.filed-zero keeps its refiled entry and has no resized one', () => {
+    const raw = rawOf({
+      edit: (x) => {
+        rowOf(x, EARLIER).number_of_units_prop = '0';
+        rowOf(x, EARLIER).building_permits = '202006010001';
+        x['datasf-permits-newcon'].push(
+          permitRow({
+            number: '202006010001',
+            lot: '008',
+            status: 'filed',
+            filed: '2020-06-01',
+            units: 13,
+            site: true
+          })
+        );
+        withPermit(x, LATER, '202203010011', '2022-03-01', 30);
+      }
+    });
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(r.counts['refiles.tied']).toBe(1);
+    expect(historyOf(r, L)!.quality).toContain('pr.units.filed-zero');
+    expect(projectOf(r, L)!.sizes).toEqual([refiled(13, '2021-05-01', EARLIER)]);
+    expect(r.counts['sizes.resized']).toBe(0);
   });
 });

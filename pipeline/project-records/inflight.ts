@@ -444,12 +444,19 @@ function byOpening(a: Prj, b: Prj): number {
   return a.recordId < b.recordId ? -1 : a.recordId > b.recordId ? 1 : 0;
 }
 
+/** A project's Planning records, anchors and satellites both, that state a count above 0. */
+export function countedRecords(proj: LinkedProject): Prj[] {
+  const records = new Map<string, Prj>();
+  for (const r of [...proj.anchors, ...proj.satellites]) records.set(r.recordId, r);
+  return [...records.values()].filter((r) => r.unitsProp !== null && r.unitsProp > 0);
+}
+
 /**
  * A project's units at first filing (refile-links spec, Several Planning records): of its Planning
- * records, anchors and satellites both, the earliest opened that states a count above 0. A split
- * part, or a primary with no count or a count of 0, keeps the primary's value (its carry rules,
- * `pr.units.split-filed` and `pr.units.filed-zero`, handle it). `recordId` is the record the value
- * came from: the primary's unless `earliest`.
+ * records, anchors and satellites both, the earliest opened that states a count above 0, whether
+ * the primary states a smaller count, a larger one or none. A split part, or a primary count of
+ * 0, keeps the primary's value (its carry rules, `pr.units.split-filed` and `pr.units.filed-zero`,
+ * handle it). `recordId` is the record the value came from: the primary's unless `earliest`.
  */
 export function firstFiledUnits(proj: LinkedProject): {
   units: number | null;
@@ -460,12 +467,8 @@ export function firstFiledUnits(proj: LinkedProject): {
   const primary = proj.primary;
   if (primary === null) return { units: null, recordId: null, earliest: false };
   const own = { units: primary.unitsProp, recordId: primary.recordId, earliest: false };
-  if (primary.unitsProp === null || primary.unitsProp === 0 || isSplitPart(proj.id)) return own;
-  const records = new Map<string, Prj>();
-  for (const r of [...proj.anchors, ...proj.satellites]) records.set(r.recordId, r);
-  const first = [...records.values()]
-    .filter((r) => r.unitsProp !== null && r.unitsProp > 0)
-    .sort(byOpening)[0];
+  if (primary.unitsProp === 0 || isSplitPart(proj.id)) return own;
+  const first = countedRecords(proj).sort(byOpening)[0];
   if (first === undefined || first.unitsProp === primary.unitsProp) return own;
   return { units: first.unitsProp, recordId: first.recordId, earliest: true };
 }
