@@ -130,12 +130,59 @@ const SCALE: Record<number, number> = { 2: 1e2, 4: 1e4, 6: 1e6 };
 const round = (x: number, places: 2 | 4 | 6): number =>
   Math.round(x * SCALE[places]) / SCALE[places];
 
+/** One band's figures in one stage: spell counts and medians in months (2 places). */
+export interface HeightBandFit {
+  upTo: number;
+  stage: 'permitIssued' | 'construction';
+  completed: number;
+  unfinished: number;
+  completedMedianMonths: number | null;
+  fittedMedianMonths: number | null;
+}
+
+/** The fit's figures: `bands` per edge of `HEIGHT_BANDS` before merging, `merged` as shipped. */
+export interface HeightTimeDiagnostics {
+  bands: HeightBandFit[];
+  merged: HeightBandFit[];
+}
+
+const diagnostics = new WeakMap<HeightTimeModel, HeightTimeDiagnostics>();
+
+/** The figures `fitHeightTime` recorded for the model it returned; undefined for any other. */
+export function heightTimeDiagnostics(model: HeightTimeModel): HeightTimeDiagnostics | undefined {
+  return diagnostics.get(model);
+}
+
+const STAGES = ['permitIssued', 'construction'] as const;
+
+function bandFit(
+  upTo: number,
+  stage: 'permitIssued' | 'construction',
+  spells: readonly TimedSpell[]
+): HeightBandFit {
+  const done = spells.filter((s) => s.done).map((s) => s.x);
+  const completedMedian = median(done);
+  const fittedMedian = survivalMedian(spells);
+  return {
+    upTo,
+    stage,
+    completed: done.length,
+    unfinished: spells.length - done.length,
+    completedMedianMonths: completedMedian === null ? null : round(completedMedian / MONTH_DAYS, 2),
+    fittedMedianMonths: fittedMedian === null ? null : round(fittedMedian / MONTH_DAYS, 2)
+  };
+}
+
 /**
- * The height-band model with one step from `asOf`. A band with fewer than `cal.sizeMinN`
- * completed spells in either stage merges into the band below; the first band, while no band
- * below exists, merges into the one above (the size model's rule). With no completed spell at
- * all, one band at multiplier 1 and 0 months (tier 4, invented). `filedToIssued` reports the
- * median months of `permitFiled` spells (filing to issue) on the same bands; it is not modelled.
+ * The height-band model with one step from `asOf`. Each stage's medians count unfinished spells
+ * (open, exited and purge-censored) by Kaplan-Meier (`survivalMedian`). A band with fewer than
+ * `cal.sizeMinN` completed spells in either stage, or with no fitted median in either stage,
+ * merges into the band below; the first band, while no band below exists, merges into the one
+ * above (the size model's rule). When either stage's pooled fitted median does not exist, or
+ * every band is thin, one band at multiplier 1 whose months are the pooled fitted construction
+ * median, or 0 (tier 4, invented) when that does not exist. `filedToIssued` reports the median
+ * months of completed `permitFiled` spells (filing to issue) on the same bands; it is not
+ * modelled. The fit's figures are recorded for `heightTimeDiagnostics`.
  */
 export function fitHeightTime(
   spells: readonly Spell[],
@@ -148,23 +195,31 @@ export function fitHeightTime(
   filedToIssued: { upTo: number; median: number; n: number }[];
 } {
   const storied = storiedById(histories);
-  const by = (stage: keyof typeof NEXT) =>
-    completedByBand(spells, storied, stage, HEIGHT_BANDS, window);
-  const issued = by('permitIssued');
-  const built = by('construction');
-  const filed = by('permitFiled');
+  const issued = spellsByBand(spells, storied, 'permitIssued', HEIGHT_BANDS, window);
+  const built = spellsByBand(spells, storied, 'construction', HEIGHT_BANDS, window);
+  const byStage = { permitIssued: issued, construction: built };
+  const filed = completedByBand(spells, storied, 'permitFiled', HEIGHT_BANDS, window);
   const isoWindow: [string, string] = [isoOf(window[0]), isoOf(window[1])];
   const sources = [datasf('permits'), datasf('planningProjects')];
+  const of = <T>(xs: T[][], bands: readonly number[]) => bands.flatMap((i) => xs[i]);
+  const completed = (xs: readonly TimedSpell[]) => xs.filter((s) => s.done).length;
+  const rawBands = STAGES.flatMap((stage) =>
+    HEIGHT_BANDS.map((upTo, i) => bandFit(upTo, stage, byStage[stage][i]))
+  );
 
-  // Merge thin bands (size.ts's rule) on the thinner of the two modelled stages.
+  // A member set ships as a band when both stages hold sizeMinN completed spells and a median.
+  const hasMedian = (bands: readonly number[]) =>
+    STAGES.every((stage) => survivalMedian(of(byStage[stage], bands)) !== null);
+  const fits = (bands: readonly number[]) =>
+    STAGES.every((stage) => completed(of(byStage[stage], bands)) >= cal.sizeMinN) &&
+    hasMedian(bands);
   const groups: { upTo: number; bands: number[] }[] = [];
   let carry: number[] = [];
   const merged: string[] = [];
   for (let b = 0; b < HEIGHT_BANDS.length; b++) {
     const members = [...carry, b];
-    const count = (xs: number[][]) => members.reduce((a, i) => a + xs[i].length, 0);
     const own = issued[b].length + built[b].length > 0;
-    if (Math.min(count(issued), count(built)) >= cal.sizeMinN) {
+    if (fits(members)) {
       groups.push({ upTo: HEIGHT_BANDS[b], bands: members });
       carry = [];
     } else if (groups.length > 0) {
@@ -172,85 +227,115 @@ export function fitHeightTime(
       last.upTo = HEIGHT_BANDS[b];
       last.bands.push(...members);
       if (own) merged.push(`${HEIGHT_BANDS[b]} into the band below`);
+      // A group that loses its median by the merge joins the group below in turn; all bands
+      // together are the pooled spells, whose medians exist whenever a group does.
+      while (groups.length > 1 && !hasMedian(groups[groups.length - 1].bands)) {
+        const top = groups.pop()!;
+        const below = groups[groups.length - 1];
+        merged.push(
+          `${HEIGHT_BANDS[top.bands[0] - 1] + 1} to ${top.upTo} into the band below (no median after merging)`
+        );
+        below.upTo = top.upTo;
+        below.bands.push(...top.bands);
+      }
     } else {
       carry = members;
       if (own) merged.push(`${HEIGHT_BANDS[b]} into the band above`);
     }
   }
 
+  const allBands = HEIGHT_BANDS.map((_, i) => i);
   const n = [...issued, ...built].reduce((a, xs) => a + xs.length, 0);
-  if (groups.length === 0) {
-    // Too few records for even one band: everything in one band, its multiplier 1 by definition.
-    const pooledBuilt = median(built.flat());
+  const pooledIssued = survivalMedian(issued.flat());
+  const pooledBuilt = survivalMedian(built.flat());
+  const filedRow = (upTo: number, bands: readonly number[]) => {
+    const xs = of(filed, bands);
+    const m = median(xs);
+    return m === null ? [] : [{ upTo, median: round(m / MONTH_DAYS, 2), n: xs.length }];
+  };
+  const shipped = (gs: readonly { upTo: number; bands: number[] }[]) =>
+    STAGES.flatMap((stage) => gs.map((g) => bandFit(g.upTo, stage, of(byStage[stage], g.bands))));
+  const countsText = (gs: readonly { upTo: number; bands: number[] }[]) =>
+    gs
+      .map(
+        (g) =>
+          `up to ${g.upTo}: ` +
+          STAGES.map((stage) => {
+            const xs = of(byStage[stage], g.bands);
+            const done = completed(xs);
+            return `${stage} ${done} completed and ${xs.length - done} unfinished`;
+          }).join(', ')
+      )
+      .join('; ');
+  const medianText =
+    'the medians count unfinished spells (open, exited and purge-censored) at their observed length by Kaplan-Meier, the first length at which the estimate of still being in the stage is 0.5 or less';
+
+  if (pooledIssued === null || pooledBuilt === null || groups.length === 0) {
+    // One band, its multiplier 1 by definition; its months the pooled fitted construction median.
+    const one = [{ upTo: 999, bands: allBands }];
     const months = pooledBuilt === null ? 0 : round(pooledBuilt / MONTH_DAYS, 4);
+    const reason =
+      pooledIssued === null || pooledBuilt === null
+        ? `the pooled estimate never reaches 0.5 in ${STAGES.filter((s) => survivalMedian(byStage[s].flat()) === null).join(' and ')}`
+        : `fewer than SIZE_MIN_N = ${cal.sizeMinN} completed spells or no median in every band`;
     const fallback: Provenance =
       pooledBuilt === null
         ? {
             tier: 4,
-            label: 'Stage time by height: one band, multiplier 1 (invented: no records)',
+            label:
+              'Stage time by height: one band, multiplier 1 (invented: no construction median)',
             sources,
-            method: `no completed permitIssued or construction spell with recorded stories entered in ${isoWindow[0]} to ${isoWindow[1]}, so one band at multiplier 1 and 0 construction months (invented)`
+            method: `${reason} for spells with recorded stories entered in ${isoWindow[0]} to ${isoWindow[1]}, so one band at multiplier 1 and 0 construction months (invented); ${medianText}; ${countsText(one)}`,
+            ...(n > 0 ? { n, window: isoWindow } : {})
           }
         : {
             tier: 0,
             label: `SF building permits ${isoWindow[0].slice(0, 4)}–${isoWindow[1].slice(0, 4)}: stage time, one band (tier 0)`,
             sources,
-            method: `fewer than SIZE_MIN_N = ${cal.sizeMinN} completed spells in every band, so one band: multiplier 1 by definition, construction months the pooled median of ${built.flat().length} completed construction spells`,
+            method: `${reason}, so one band: multiplier 1 by definition, construction months the pooled fitted median of ${built.flat().length} construction spells; ${medianText}; ${countsText(one)}`,
             n,
             window: isoWindow
           };
-    const filedAll = filed.flat();
-    const fm = median(filedAll);
-    return {
-      model: {
-        upTo: [999],
-        steps: [
-          {
-            from: asOf,
-            value: { permitIssued: [1], construction: [1], constructionMonths: [months] }
-          }
-        ],
-        provenance: fallback
-      },
-      filedToIssued:
-        fm === null ? [] : [{ upTo: 999, median: round(fm / MONTH_DAYS, 2), n: filedAll.length }]
+    const model: HeightTimeModel = {
+      upTo: [999],
+      steps: [
+        {
+          from: asOf,
+          value: { permitIssued: [1], construction: [1], constructionMonths: [months] }
+        }
+      ],
+      provenance: fallback
     };
+    diagnostics.set(model, { bands: rawBands, merged: shipped(one) });
+    return { model, filedToIssued: filedRow(999, allBands) };
   }
 
-  const of = (xs: number[][], g: { bands: number[] }) => g.bands.flatMap((i) => xs[i]);
-  const pooledIssued = median(issued.flat()) as number;
-  const pooledBuilt = median(built.flat()) as number;
   // A pooled median of 0 days (every interval recorded on one day) scales nothing: multiplier 1.
-  const ratio = (xs: number[], pooled: number) =>
-    pooled > 0 ? round((median(xs) as number) / pooled, 6) : 1;
-  const permitIssued = groups.map((g) => ratio(of(issued, g), pooledIssued));
-  const construction = groups.map((g) => ratio(of(built, g), pooledBuilt));
+  const ratio = (xs: TimedSpell[], pooled: number) =>
+    pooled > 0 ? round((survivalMedian(xs) as number) / pooled, 6) : 1;
+  const permitIssued = groups.map((g) => ratio(of(issued, g.bands), pooledIssued));
+  const construction = groups.map((g) => ratio(of(built, g.bands), pooledBuilt));
   const constructionMonths = groups.map((g) =>
-    round((median(of(built, g)) as number) / MONTH_DAYS, 4)
+    round((survivalMedian(of(built, g.bands)) as number) / MONTH_DAYS, 4)
   );
-  const filedToIssued = groups.flatMap((g) => {
-    const xs = of(filed, g);
-    const m = median(xs);
-    return m === null ? [] : [{ upTo: g.upTo, median: round(m / MONTH_DAYS, 2), n: xs.length }];
-  });
+  const filedToIssued = groups.flatMap((g) => filedRow(g.upTo, g.bands));
   const mergedText =
     merged.length > 0 ? `thin bands merged (${merged.join('; ')})` : 'no thin bands';
 
-  return {
-    model: {
-      upTo: groups.map((g) => g.upTo),
-      steps: [{ from: asOf, value: { permitIssued, construction, constructionMonths } }],
-      provenance: {
-        tier: 0,
-        label: `SF building permits ${isoWindow[0].slice(0, 4)}–${isoWindow[1].slice(0, 4)}: stage time by height band (tier 0)`,
-        sources,
-        method: `per band of proposed stories (edges ${HEIGHT_BANDS.join(', ')}, the raw pull's bands, builder's call; 999 = any), the median completed spell of each stage over that stage's pooled median: permitIssued (issued to first construction document) on ${issued.flat().length} spells, construction (first construction document to completion) on ${built.flat().length}; spells entered in ${isoWindow[0]} to ${isoWindow[1]}, censored spells, exits and histories without proposed stories left out, no-FCD completions have no spell (ruling P1); a band with fewer than SIZE_MIN_N = ${cal.sizeMinN} completed spells in either stage merges into its lower neighbour, the first into its upper one; ${mergedText}; constructionMonths is the band's construction median in months`,
-        n,
-        window: isoWindow
-      }
-    },
-    filedToIssued
+  const model: HeightTimeModel = {
+    upTo: groups.map((g) => g.upTo),
+    steps: [{ from: asOf, value: { permitIssued, construction, constructionMonths } }],
+    provenance: {
+      tier: 0,
+      label: `SF building permits ${isoWindow[0].slice(0, 4)}–${isoWindow[1].slice(0, 4)}: stage time by height band (tier 0)`,
+      sources,
+      method: `per band of proposed stories (edges ${HEIGHT_BANDS.join(', ')}, the raw pull's bands, builder's call; 999 = any), the median spell of each stage over that stage's pooled median: permitIssued (issued to first construction document) on ${issued.flat().length} spells, construction (first construction document to completion) on ${built.flat().length}; spells entered in ${isoWindow[0]} to ${isoWindow[1]}; ${medianText}; histories without proposed stories and spells whose start or end the records do not hold left out, no-FCD completions have no spell (ruling P1); a band with fewer than SIZE_MIN_N = ${cal.sizeMinN} completed spells or no median in either stage merges into its lower neighbour, the first into its upper one; ${mergedText}; constructionMonths is the band's construction median in months; ${countsText(groups)}`,
+      n,
+      window: isoWindow
+    }
   };
+  diagnostics.set(model, { bands: rawBands, merged: shipped(groups) });
+  return { model, filedToIssued };
 }
 
 export function heightTimeReportExtra(_out: CalOutput): string[] {

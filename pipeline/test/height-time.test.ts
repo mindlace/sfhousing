@@ -5,8 +5,10 @@ import { MONTH_DAYS } from '../../src/lib/timelapse/time';
 import type { Day, Stage } from '../../src/lib/timelapse/types';
 import { LIVE_CAL } from '../lib/fzp-cal/config';
 import {
+  completedByBand,
   fitHeightTime,
   HEIGHT_BANDS,
+  heightTimeDiagnostics,
   spellsByBand,
   storiedById,
   survivalMedian
@@ -112,8 +114,8 @@ describe('fitHeightTime', () => {
     expect(fit.model.steps[0].from).toBe(ASOF);
     const p = fit.model.provenance;
     expect(p.tier).toBe(0);
-    // 13 histories, one permitIssued and one construction spell each
-    expect(p.n).toBe(26);
+    // 13 histories, one permitIssued and one construction spell each, and the unfinished a1 and a2
+    expect(p.n).toBe(28);
     expect(p.window).toEqual(['2015-01-01', '2026-09-30']);
     expect(p.sources.every((s) => s.url.startsWith('https:'))).toBe(true);
   });
@@ -162,6 +164,169 @@ describe('fitHeightTime', () => {
     expect(all.model.upTo).toEqual([4, 20, 999]);
   });
 
+  it('merges a band whose estimate never reaches 0.5', () => {
+    // 5 to 7: nine construction spells done at 600 days, eleven censored at 900
+    const low = band('l', 4, 3, [300, 90, 300]);
+    const mid = band('m', 20, 6, [400, 180, 600]);
+    const midSpells = mid.ss.map((s) =>
+      s.stage === 'construction' && Number(s.projectId.slice(1)) >= 9
+        ? { ...s, x: 900, outcome: 'censored' as const }
+        : s
+    );
+    const high = band('h', 4, 30, [500, 270, 1200]);
+    const f = fitHeightTime(
+      [...low.ss, ...midSpells, ...high.ss],
+      [...low.hs, ...mid.hs, ...high.hs],
+      CAL,
+      WINDOW,
+      ASOF
+    );
+    // 5 to 7 joins ≤ 4, and the empty 8 to 12 and 13 to 20 follow it
+    expect(f.model.upTo).toEqual([20, 999]);
+    expect(f.model.provenance.method).toContain('7 into the band below');
+    const raw = heightTimeDiagnostics(f.model)!.bands.find(
+      (x) => x.upTo === 7 && x.stage === 'construction'
+    );
+    expect(raw).toMatchObject({ completed: 9, unfinished: 11, fittedMedianMonths: null });
+  });
+
+  it('merges a group that loses its median by a merge into the group below', () => {
+    // ≤ 4: twenty done at 300; 8 to 12: four done at 600; 21+: three done at 900 and twenty
+    // censored at 1000. 21+ joins 8 to 12, which then never reaches 0.5 and joins ≤ 4.
+    const low = band('l', 20, 3, [300, 90, 300]);
+    const mid = band('m', 4, 10, [400, 180, 600]);
+    const high = band('h', 23, 30, [500, 270, 900]);
+    const highSpells = high.ss.map((s) =>
+      s.stage === 'construction' && Number(s.projectId.slice(1)) >= 3
+        ? { ...s, x: 1000, outcome: 'censored' as const }
+        : s
+    );
+    const f = fitHeightTime(
+      [...low.ss, ...mid.ss, ...highSpells],
+      [...low.hs, ...mid.hs, ...high.hs],
+      CAL,
+      WINDOW,
+      ASOF
+    );
+    expect(f.model.upTo).toEqual([999]);
+    expect(f.model.steps[0].value.construction).toEqual([1]);
+    expect(f.model.provenance.tier).toBe(0);
+    expect(f.model.provenance.method).toContain('999 into the band below');
+    expect(f.model.provenance.method).toContain(
+      '8 to 999 into the band below (no median after merging)'
+    );
+  });
+
+  const twentyForty = () => {
+    // one band: six construction spells done at 20 months, six at 40, eight censored at 30
+    const m = (months: number) => months * MONTH_DAYS;
+    const hs = Array.from({ length: 20 }, (_, i) => hist(`u${i}`, 3));
+    const ss = hs.flatMap((h, i) => [
+      spell(h.id, 'permitIssued', 90),
+      i < 6
+        ? spell(h.id, 'construction', m(20))
+        : i < 12
+          ? spell(h.id, 'construction', m(40))
+          : spell(h.id, 'construction', m(30), { outcome: 'censored' })
+    ]);
+    return { hs, ss };
+  };
+
+  it('counts unfinished spells in the band median', () => {
+    const { hs, ss } = twentyForty();
+    const f = fitHeightTime(ss, hs, CAL, WINDOW, ASOF);
+    expect(f.model.upTo).toEqual([999]);
+    expect(f.model.steps[0].value.constructionMonths).toEqual([40]);
+    const merged = heightTimeDiagnostics(f.model)!.merged.find((x) => x.stage === 'construction');
+    expect(merged).toEqual({
+      upTo: 999,
+      stage: 'construction',
+      completed: 12,
+      unfinished: 8,
+      completedMedianMonths: 30,
+      fittedMedianMonths: 40
+    });
+  });
+
+  it('counts an exit as unfinished, not a completion', () => {
+    const exit = spell('a0', 'construction', 5 * MONTH_DAYS, { outcome: 'withdrawn' });
+    const f = fitHeightTime([...ss, exit], hs, CAL, WINDOW, ASOF);
+    const at = (fitted: typeof fit) =>
+      heightTimeDiagnostics(fitted.model)!.bands.find(
+        (x) => x.upTo === 4 && x.stage === 'construction'
+      )!;
+    expect(at(f).unfinished).toBe(at(fit).unfinished + 1);
+    expect(at(f).completed).toBe(at(fit).completed);
+  });
+
+  it('records diagnostics only for the model it returned', () => {
+    expect(heightTimeDiagnostics(fit.model)).toBeDefined();
+    expect(heightTimeDiagnostics(structuredClone(fit.model))).toBeUndefined();
+  });
+
+  it('keeps the record targets selection on completed spells', () => {
+    const { hs: uhs, ss: uss } = twentyForty();
+    const out = completedByBand(uss, storiedById(uhs), 'construction', HEIGHT_BANDS, WINDOW);
+    expect(out[0].map((x) => Math.round(x / MONTH_DAYS)).sort((p, q) => p - q)).toEqual([
+      ...Array(6).fill(20),
+      ...Array(6).fill(40)
+    ]);
+    expect(out.slice(1).flat()).toEqual([]);
+  });
+
+  it('says the medians count unfinished spells, with counts per band', () => {
+    const method = fit.model.provenance.method;
+    expect(method).toContain('count unfinished spells');
+    expect(method).toContain(
+      'up to 4: permitIssued 4 completed and 0 unfinished, construction 4 completed and 2 unfinished'
+    );
+    expect(method).toContain(
+      'up to 20: permitIssued 5 completed and 0 unfinished, construction 5 completed and 0 unfinished'
+    );
+    expect(method).toContain(
+      'up to 999: permitIssued 4 completed and 0 unfinished, construction 4 completed and 0 unfinished'
+    );
+  });
+
+  it('gives one band at multiplier 1 when the permit stage never reaches 0.5', () => {
+    const hs2 = Array.from({ length: 20 }, (_, i) => hist(`p${i}`, i < 10 ? 3 : 30));
+    const ss2 = hs2.flatMap((h, i) => [
+      i < 9
+        ? spell(h.id, 'permitIssued', 90)
+        : spell(h.id, 'permitIssued', 120, { outcome: 'censored' }),
+      spell(h.id, 'construction', i < 10 ? 300 : 600)
+    ]);
+    const f = fitHeightTime(ss2, hs2, CAL, WINDOW, ASOF);
+    expect(f.model.upTo).toEqual([999]);
+    const value = f.model.steps[0].value;
+    expect(value.permitIssued).toEqual([1]);
+    expect(value.construction).toEqual([1]);
+    // pooled construction: ten at 300, ten at 600 -> 300 (estimate exactly 0.5)
+    expect(value.constructionMonths).toEqual([Math.round((300 / MONTH_DAYS) * 1e4) / 1e4]);
+    expect(f.model.provenance.tier).toBe(0);
+    expect(heightTimeDiagnostics(f.model)).toBeDefined();
+  });
+
+  it('gives 0 months at tier 4 when construction never reaches 0.5', () => {
+    const hs2 = Array.from({ length: 20 }, (_, i) => hist(`k${i}`, i < 10 ? 3 : 30));
+    const ss2 = hs2.flatMap((h, i) => [
+      spell(h.id, 'permitIssued', i < 10 ? 90 : 180),
+      i < 9
+        ? spell(h.id, 'construction', 300)
+        : spell(h.id, 'construction', 900, { outcome: 'censored' })
+    ]);
+    const f = fitHeightTime(ss2, hs2, CAL, WINDOW, ASOF);
+    expect(f.model.upTo).toEqual([999]);
+    expect(f.model.steps[0].value).toEqual({
+      permitIssued: [1],
+      construction: [1],
+      constructionMonths: [0]
+    });
+    expect(f.model.provenance.tier).toBe(4);
+    expect(f.model.provenance.label).toContain('invented');
+    expect(heightTimeDiagnostics(f.model)).toBeDefined();
+  });
+
   it('falls back to one band at multiplier 1 with no records, flagged invented', () => {
     const f = fitHeightTime([], [], CAL, WINDOW, ASOF);
     expect(f.model.upTo).toEqual([999]);
@@ -173,6 +338,16 @@ describe('fitHeightTime', () => {
     expect(f.model.provenance.tier).toBe(4);
     expect(f.model.provenance.label).toContain('invented');
     expect(f.filedToIssued).toEqual([]);
+    expect(heightTimeDiagnostics(f.model)!.merged).toEqual(
+      (['permitIssued', 'construction'] as const).map((stage) => ({
+        upTo: 999,
+        stage,
+        completed: 0,
+        unfinished: 0,
+        completedMedianMonths: null,
+        fittedMedianMonths: null
+      }))
+    );
   });
 });
 
