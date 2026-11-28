@@ -97,6 +97,10 @@ function emptyProjects(): ProjectColumns {
     optCap: new Uint16Array(0),
     env: new Int32Array(0),
     top: new Int32Array(0),
+    bonusBase: new Int32Array(0),
+    withinUnits: new Int32Array(0),
+    withinStories: new Uint8Array(0),
+    limitStories: new Int32Array(0),
     phaseNext: new Int32Array(0),
     phaseDay: new Int32Array(0),
     kind: new Uint8Array(0),
@@ -252,6 +256,15 @@ export function revisionsOf(
     out.push(r);
   }
   return out.reverse();
+}
+
+/** The row's bonus base and the option within its limit, or undefined on a row that took none. */
+export function bonusOf(p: ProjectColumns, row: number): Schedule['bonus'] | undefined {
+  if (p.bonusBase[row] === 0) return undefined;
+  return {
+    base: p.bonusBase[row],
+    within: { units: p.withinUnits[row], stories: p.withinStories[row] }
+  };
 }
 
 /** The row of `lot`, or -1 when the lot has not left its starting state. */

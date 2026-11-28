@@ -102,7 +102,7 @@ const TABLE: Record<string, [label: string, group: string, description: string]>
   'htf-2026': [
     'Housing Trust Fund increase (Proposition C, 2026)',
     'city',
-    'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.'
+    'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35.'
   ],
   'revolving-fund': [
     'A revolving construction-loan fund',
@@ -160,7 +160,7 @@ describe('the list', () => {
     expect(avail).toEqual({
       'housing-bond': [true, undefined],
       'general-revenue': [true, undefined],
-      'htf-2026': [false, 'Not yet certified (passed November 2026).'],
+      'htf-2026': [false, 'In current law (Proposition C, 2026)'],
       'revolving-fund': [true, undefined],
       'public-bank': [true, undefined],
       'state-bond-2026': [false, "Not yet certified, and San Francisco's share is not published."],
@@ -500,8 +500,10 @@ describe('every preset ends', () => {
       "A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own."
     );
     expect(list.find((x) => x.id === 'htf-2026')!.reason).toBe(
-      'Not yet certified (passed November 2026).'
+      'In current law (Proposition C, 2026)'
     );
+    expect(list.find((x) => x.id === 'htf-2026')!.available).toBe(false);
+    expect(text('htf-2026')).not.toMatch(/certif/i);
   });
 
   it('a measure started on 29 February: general revenue still pays 30 times', () => {

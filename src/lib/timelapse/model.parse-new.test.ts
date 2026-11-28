@@ -90,7 +90,9 @@ const setDescending = (asOf: number) =>
 const setTwinned = (asOf: number) =>
   withOutlook(asOf, outlook('twin', [change(asOf), change(asOf, { to: 2 })]));
 
-const bonusWith = (o: { room?: number; share?: number; upTo?: number[] }) => {
+const STORY_ROOM = { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 };
+
+const bonusWith = (o: { room?: number; storyRoom?: number; share?: number; upTo?: number[] }) => {
   const room = (x: number) => ({ A: x, B: x, C: x, D: x, E: x });
   const takeUp = () => ({
     upTo: o.upTo ?? [5, 20, 999999],
@@ -98,9 +100,10 @@ const bonusWith = (o: { room?: number; share?: number; upTo?: number[] }) => {
   });
   return {
     room: { market: room(o.room ?? 0.5), affordable: room(0.8) },
+    storyRoom: o.storyRoom === undefined ? { ...STORY_ROOM } : room(o.storyRoom),
     takeUp: { market: takeUp(), affordable: takeUp() },
     localProgramStacks: false,
-    provenance: { room: PROV, takeUp: PROV, localProgramStacks: PROV }
+    provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
   };
 };
 
@@ -263,6 +266,32 @@ const CASES: [string, (c: any) => void, string][] = [
     'outlooks.default'
   ],
   ['room 5', (c) => (c.bonus = bonusWith({ room: 5 })), 'bonus.room.market.A'],
+  ['story room -0.1', (c) => (c.bonus = bonusWith({ storyRoom: -0.1 })), 'bonus.storyRoom.A'],
+  ['story room 4.1', (c) => (c.bonus = bonusWith({ storyRoom: 4.1 })), 'bonus.storyRoom.A'],
+  [
+    'story room missing',
+    (c) => {
+      c.bonus = bonusWith({});
+      delete c.bonus.storyRoom;
+    },
+    'bonus.storyRoom'
+  ],
+  [
+    'story room missing a prototype',
+    (c) => {
+      c.bonus = bonusWith({});
+      delete c.bonus.storyRoom.E;
+    },
+    'bonus.storyRoom.E'
+  ],
+  [
+    'story room provenance missing',
+    (c) => {
+      c.bonus = bonusWith({});
+      delete c.bonus.provenance.storyRoom;
+    },
+    'bonus.provenance.storyRoom'
+  ],
   [
     'take-up share 1.2',
     (c) => (c.bonus = bonusWith({ share: 1.2 })),
@@ -343,6 +372,7 @@ describe('parseCalibration: the new keys', () => {
     expect(cal.baselineFunding!.pools[0].lapse).toBe('yearly');
     expect(cal.choice!.parts.parts).toHaveLength(8);
     expect(cal.bonus!.room.market.A).toBe(0.5);
+    expect(cal.bonus!.storyRoom).toEqual(STORY_ROOM);
   });
 
   it('parse of an old calibration is a copy with neutral reads and leaves the input as it was', () => {

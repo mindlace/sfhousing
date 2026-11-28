@@ -3,7 +3,12 @@
  * homes as pools and grant programmes, from the hand-transcribed `funding.json` (spec 4.5) and the
  * MOHCD affordable pipeline's income bands and sizes. A pure function of its inputs.
  */
-import { fiscalYearWindow, type Bound, type FundingFile } from '../../enrichment/funding-schema';
+import {
+  fiscalYearWindow,
+  type Bound,
+  type FundingFile,
+  type ScheduleRun
+} from '../../enrichment/funding-schema';
 import { isoOf, num } from '../../project-records/parse';
 import type { RawRow } from '../../project-records/types';
 import { tierOf } from '../../../src/lib/sim/finance/instruments';
@@ -265,6 +270,18 @@ export function boundInflows(
   return out;
 }
 
+/** A dated schedule's inflows: one yearly inflow per run that has not ended by asOf, in order. */
+export function scheduleInflows(schedule: readonly ScheduleRun[], asOf: Day): Inflow[] {
+  return schedule
+    .filter((r) => dayOfIso(r.to) >= asOf)
+    .map((r) => ({
+      kind: 'yearly' as const,
+      from: dayOfIso(r.from),
+      to: dayOfIso(r.to),
+      dollarsPerYear: r.dollarsPerYear
+    }));
+}
+
 /** Each source's bound as the funding data gives it, by source id. */
 export function fundingBoundsOf(file: FundingFile): Record<string, Bound> {
   const out: Record<string, Bound> = {};
@@ -393,12 +410,20 @@ export function baselineFunding(
   }
   const spec = (
     pool: Omit<Pool, 'inflows'>,
-    source: { dollarsPerYear: number; bound: Bound; lapse?: 'yearly' },
+    source: {
+      dollarsPerYear: number;
+      bound: Bound;
+      lapse?: 'yearly';
+      schedule?: readonly ScheduleRun[];
+    },
     perHomeOf: number
   ): PoolSpec => {
     const arrives = dates[pool.id]?.arrives ?? { month: utcMonth(asOf), day: utcDate(asOf) };
-    const opening = dates[pool.id]?.opening?.dollars ?? 0;
-    const inflows = boundInflows(source.bound, source.dollarsPerYear, asOf, arrives, opening);
+    const opening = source.schedule === undefined ? (dates[pool.id]?.opening?.dollars ?? 0) : 0;
+    const inflows =
+      source.schedule === undefined
+        ? boundInflows(source.bound, source.dollarsPerYear, asOf, arrives, opening)
+        : scheduleInflows(source.schedule, asOf);
     return {
       pool: {
         id: pool.id,
@@ -417,6 +442,8 @@ export function baselineFunding(
     };
   };
 
+  /** The City split's weight: every City source's dollarsPerYear, city.total with no schedule. */
+  const cityWeight = city.sources.reduce((a, s) => a + s.dollarsPerYear, 0);
   const specs: PoolSpec[] = [
     ...city.sources.map((s) =>
       spec(
@@ -428,7 +455,7 @@ export function baselineFunding(
           leverage: 1
         },
         s,
-        (perHome.city * s.dollarsPerYear) / city.total
+        (perHome.city * s.dollarsPerYear) / cityWeight
       )
     ),
     spec(
@@ -465,9 +492,19 @@ export function baselineFunding(
   const programmes = programmeOf.filter((p): p is Programme => p !== null);
 
   const implied = specs.map((s, i) =>
-    programmeOf[i] === null || shares[i] <= 0 ? null : s.firstYear / (shares[i] * uncovered)
+    programmeOf[i] === null || shares[i] <= 0 || s.firstYear <= 0
+      ? null
+      : s.firstYear / (shares[i] * uncovered)
   );
   const counted = implied.filter((x): x is number => x !== null);
+  /** Pools with a programme and a share left out of the check for no first-year money. */
+  const leftOut = specs
+    .filter((s, i) => programmeOf[i] !== null && shares[i] > 0 && s.firstYear <= 0)
+    .map((s) => s.pool.id);
+  const leftOutText =
+    leftOut.length === 0
+      ? ''
+      : `; a pool whose first money arrives after the first year is left out (${leftOut.join(', ')})`;
   const impliedHomesPerYear = halfUp(Math.min(...counted));
   const years = file.awards.years;
   const span: [number, number] = [years[0], years[years.length - 1]];
@@ -534,6 +571,29 @@ export function baselineFunding(
           : ` Debt terms: rate ${percent(debt.rate)}, ${debt.termYears} years (${debt.cite.page}` +
             `${debt.cite.quote === undefined ? '' : `: '${debt.cite.quote}'`}), the Analyst's ` +
             'assumption (tier 2); repayment is nominal.';
+      if (src.schedule !== undefined) {
+        const runs = src.schedule
+          .map((r) => `${money(r.dollarsPerYear)} a year from ${r.from} to ${r.to}`)
+          .join('; ');
+        return mark({
+          tier: 2,
+          label: `${src.label}: dated, at most ${millions(src.dollarsPerYear)} a year (${end})`,
+          sources: withBoundCite(
+            [blaSource, { label: `${src.cite.label}, ${src.cite.page}`, url: src.cite.url }],
+            s.bound
+          ),
+          method:
+            `Inferred (tier 2): the measure's amounts beside the City's ${fy} spending. The ` +
+            `measure pays ${runs}, each run on the anniversaries of its first day; a run that ` +
+            'ends before the dataset date pays nothing. Exhibit F (p. 7): the City pays ' +
+            `${money(perHome.city)} of an affordable home, split by each source's yearly amount: ` +
+            `${money(perHome.city)} × ${money(src.dollarsPerYear)} (its largest run) ÷ ` +
+            `${money(cityWeight)} = ${money(Math.round(s.perHome))} a home. ` +
+            `${shareText(i, money(Math.round(s.perHome)))} Nominal dollars. ${src.note}${debtText}`,
+          n: 1,
+          window: fyWindow
+        });
+      }
       return mark({
         tier: tierOfBound(s.bound),
         label: `${src.label}: ${millions(src.dollarsPerYear)} a year, ${fy} (${end})`,
@@ -549,7 +609,7 @@ export function baselineFunding(
           `${money(perHome.city)} of an affordable home. Inferred (tier 2): Exhibit F gives one ` +
           'figure for the City and no split by source. This source is taken to pay in proportion ' +
           `to its ${fy} spending: ${money(perHome.city)} × ${money(src.dollarsPerYear)} ÷ ` +
-          `${money(city.total)} = ${money(Math.round(s.perHome))} a home. ` +
+          `${money(cityWeight)} = ${money(Math.round(s.perHome))} a home. ` +
           `${shareText(i, money(Math.round(s.perHome)))} ${sentence}${inflow} ${fy} dollars, ` +
           `not adjusted. ${src.note}${debtText}`,
         n: 1,
@@ -619,7 +679,8 @@ export function baselineFunding(
     sources: awardSources,
     method:
       'Implied: over the pools with a programme and a share above 0, the least of their first ' +
-      `year's dollars ÷ (share × ${money(uncovered)}), rounded half up: ${impliedHomesPerYear}. ` +
+      `year's dollars ÷ (share × ${money(uncovered)}), rounded half up: ${impliedHomesPerYear}` +
+      `${leftOutText}. ` +
       'Observed: the ' +
       `homes of the ${newRows.length} new-construction rows among the ${file.awards.rows.length} ` +
       `CTCAC new-construction award rows of ${years.join(', ')}, divided by the ${years.length} ` +

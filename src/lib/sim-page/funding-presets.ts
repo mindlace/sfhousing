@@ -43,6 +43,7 @@ import {
   NEXT_FISCAL_START_PROVENANCE,
   PLAYER_START_PROVENANCE,
   POOL_KIND_DEFAULTS,
+  earliestStartDay,
   PROP_C_SCHEDULE,
   PUBLIC_BANK_COST_SHARE,
   PUBLIC_BANK_HOUSING,
@@ -83,48 +84,15 @@ const STARTS_AT_ONCE: EarliestStart = {
   }
 };
 
-/** The same day of the month six calendar months later, held to that month's last day. */
-function sixMonthsOn(d: Day): Day {
-  const at = new Date(d * 86_400_000);
-  const y = at.getUTCFullYear();
-  const m = at.getUTCMonth() + 6;
-  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  return Math.round(Date.UTC(y, m, Math.min(at.getUTCDate(), last)) / 86_400_000);
-}
-
-/** The first `month`/`day` on or after `d`. */
-function firstOnOrAfter(d: Day, month: number, day: number): Day {
-  const y = utcYear(d);
-  const c = dayOf(y, month, day);
-  return c >= d ? c : dayOf(y + 1, month, day);
-}
-
 /**
  * The model month a preset's first money can start: its earliest event at least six months out
- * from `asOf`, plus its lag, held to 1..`windowMonths`. A preset with no listed day far enough
+ * from `asOf`, plus its lag in calendar months (day kept), held to 1..`windowMonths`. A preset with no listed day far enough
  * out starts in the window's last month.
  */
 export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths: number): number {
-  const e = preset.earliest;
-  const six = sixMonthsOn(asOf);
-  let day: Day | null;
-  switch (e.after) {
-    case 'now':
-      day = asOf;
-      break;
-    case 'city-budget':
-    case 'state-budget':
-      day = firstOnOrAfter(six, 7, 1);
-      break;
-    case 'federal-year':
-      day = firstOnOrAfter(six, 10, 1);
-      break;
-    case 'election':
-      day = ELECTION_DAYS.value.find((d) => d >= six) ?? null;
-      break;
-  }
+  const day = earliestStartDay(preset.earliest, asOf, ELECTION_DAYS.value);
   if (day === null) return windowMonths;
-  return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day) + e.lagMonths));
+  return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day)));
 }
 
 const round6 = (x: number): number => Math.round(x * 1e6) / 1e6;
@@ -383,14 +351,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     grantPreset(
       'htf-2026',
       'Housing Trust Fund increase (Proposition C, 2026)',
-      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.',
+      'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35.',
       'Housing Trust Fund increase (Proposition C)',
       'Housing Trust Fund increase: grant toward an affordable home',
       'generalRevenue',
       PROP_C_SCHEDULE.value.map((f) => ({ ...f })),
       {},
       [PROP_C_SCHEDULE.provenance],
-      () => 'Not yet certified (passed November 2026).',
+      () => 'In current law (Proposition C, 2026)',
       true
     ),
     mk(
