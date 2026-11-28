@@ -41,6 +41,7 @@ import {
 import { MonthGate, indexOfDay, viewMonthOf } from './playhead';
 import { queriesOf4, type SimPolicy4 } from './policy4';
 import { reconcilePolicy4 } from './reconcile4';
+import { reconcileWorldSetting, type WorldSetting } from './world-setting';
 
 export type Capacity = LeverCapacity;
 export type Lots = Record<string, ParcelId[]>;
@@ -71,8 +72,8 @@ export interface SessionDeps {
   createClient?(worker: WorkerInput, events: TimelineClientEvents): SessionClient;
   manifest: Manifest;
   calibration: Calibration;
-  /** The store: rule 34 undoes to the last accepted document. */
-  undoTo(p: SimPolicy4): void;
+  /** The store: rule 34 undoes to the last accepted document and its world setting. */
+  undoTo(p: SimPolicy4, world: WorldSetting | undefined): void;
   createWorker(): WorkerInput;
   now(): number;
   setTimeout: typeof setTimeout;
@@ -91,6 +92,7 @@ interface Sent {
   rev: number;
   policy: SimPolicy4;
   lots: Lots;
+  world: WorldSetting | undefined;
   key: string;
   /** Counts as an edit: stale waits for a refill at its rev or later. */
   edit: boolean;
@@ -110,7 +112,9 @@ function canon(v: unknown): string {
   );
 }
 
-const keyOf = (policy: SimPolicy4, lots: Lots): string => canon({ policy, lots });
+/** An absent world adds no key, so a pair with none keys as it always has. */
+const keyOf = (policy: SimPolicy4, lots: Lots, world: WorldSetting | undefined): string =>
+  canon({ policy, lots, world });
 
 /** The document without the zoning policies that need brush lots (OQ-3); `doc` itself when none. */
 export function provisionalOf(doc: SimPolicy4): SimPolicy4 {
@@ -127,6 +131,7 @@ export class TimelineSession {
   #gate: MonthGate;
   #disposed = false;
   #warned = false;
+  #warnedWorld = false;
 
   #log: ChunkLog = EMPTY_LOG;
   #view = $state.raw<TimelineView | null>(null);
@@ -140,6 +145,7 @@ export class TimelineSession {
   #provisional = $state(false);
   #filledSinceOpen = $state(false);
   #accepted = $state.raw<SimPolicy4 | null>(null);
+  #acceptedWorld = $state.raw<WorldSetting | undefined>(undefined);
   #day = $state<Day | null>(null);
 
   /** The last rev the client returned (it counts opens, edits and a restart's re-open). */
@@ -150,7 +156,7 @@ export class TimelineSession {
   /** What the worker's timelines run (or will): a pair equal to it is not sent. */
   #lastKey = '';
   /** The last pair posted to the client, which a restart re-opens with, and its key. */
-  #clientLast: { policy: SimPolicy4; lots: Lots } | null = null;
+  #clientLast: { policy: SimPolicy4; lots: Lots; world: WorldSetting | undefined } | null = null;
   #clientKey = '';
   /** The key of the latest open's document (the stripped one after a provisional open). */
   #openKey = '';
@@ -164,7 +170,10 @@ export class TimelineSession {
   /** The latest rev answered by a refill, or the open's: kept edits above it are pending. */
   #baseRev = 0;
   /** The latest pair the page asked for: Retry opens it. Lots null: provisional. */
-  #current: { policy: SimPolicy4; lots: Lots | null } | null = null;
+  #current: { policy: SimPolicy4; lots: Lots | null; world: WorldSetting | undefined } | null =
+    null;
+  /** The world setting (reconciled) every later open and send carries; undefined: none. */
+  #world: WorldSetting | undefined = undefined;
   /** `edited()` was called and its pair is not sent yet. */
   #dirty = false;
   #sawCompile = false;
@@ -256,6 +265,10 @@ export class TimelineSession {
   get accepted(): SimPolicy4 | null {
     return this.#accepted;
   }
+  /** The world setting `accepted` runs with; undefined: none (the dataset's default outlook). */
+  get acceptedWorld(): WorldSetting | undefined {
+    return this.#acceptedWorld;
+  }
 
   /** At the playhead's calendar month: the view shown and whether it is stale. */
   shown(i: number): { view: TimelineView | null; stale: boolean } {
@@ -274,11 +287,40 @@ export class TimelineSession {
    * Opens the timeline. With `lots` null (brush queries unresolved), the document without its
    * brush and transit zoning goes out with no lots, and the next `send` completes the opening.
    */
-  open(policy: SimPolicy4, lots: Lots | null): void {
+  open(policy: SimPolicy4, lots: Lots | null, world?: WorldSetting): void {
     const doc = this.#reconcile(policy);
-    this.#current = { policy: doc, lots };
+    this.#world = this.#reconcileWorld(world);
+    this.#current = { policy: doc, lots, world: this.#world };
     this.#fullRejected = null;
     this.#openWith(doc, lots);
+  }
+
+  /**
+   * The document's world setting: reconciled (R-3, warned once) and kept for every later send;
+   * posted at once with the last pair asked for when it has lots. True when it went out: an edit,
+   * stale until its refill. With the last pair's lots null the edit is marked and the next `send`
+   * carries the world.
+   */
+  setWorld(world: WorldSetting | undefined): boolean {
+    const w = this.#reconcileWorld(world);
+    if (canon(w) === canon(this.#world)) return false;
+    this.#world = w;
+    const cur = this.#current;
+    if (cur === null || this.#openRev === 0) return false; // `open` sends it
+    this.#current = { ...cur, world: w };
+    if (cur.lots === null) {
+      this.edited();
+      return false;
+    }
+    if (keyOf(cur.policy, cur.lots, w) === this.#lastKey) {
+      this.#settleIfDone();
+      return false;
+    }
+    // An unsent policy edit (its lots still resolving) stays unsent: its own send follows.
+    const dirty = this.#dirty;
+    this.#post(cur.policy, cur.lots);
+    this.#dirty = dirty;
+    return true;
   }
 
   /** A store change (rule 25: the caller pauses playback). Marks the edit at once. */
@@ -304,9 +346,9 @@ export class TimelineSession {
    */
   send(policy: SimPolicy4, lots: Lots): boolean {
     const doc = this.#reconcile(policy);
-    this.#current = { policy: doc, lots };
+    this.#current = { policy: doc, lots, world: this.#world };
     if (this.#openRev === 0) return false; // `open` sends it
-    const key = keyOf(doc, lots);
+    const key = keyOf(doc, lots, this.#world);
     if (key === this.#lastKey) {
       this.#dirty = false;
       if (this.#provisional && key === this.#strippedKey) {
@@ -342,6 +384,7 @@ export class TimelineSession {
         return;
       case 'error':
         if (this.#current) {
+          this.#world = this.#current.world;
           this.#openWith(this.#current.policy, this.#current.lots);
           this.#keepStripped();
         }
@@ -387,15 +430,27 @@ export class TimelineSession {
     return doc;
   }
 
+  /** R-3 for the world setting: a change here is a bug upstream, warned once. */
+  #reconcileWorld(w: WorldSetting | undefined): WorldSetting | undefined {
+    const cal = this.#deps.calibration;
+    const world = reconcileWorldSetting(w, cal, cal.asOf).world;
+    if (world !== w && !this.#warnedWorld) {
+      this.#warnedWorld = true;
+      console.warn('timeline: a world setting reached the session unreconciled; sent reconciled');
+    }
+    return world;
+  }
+
   #openWith(doc: SimPolicy4, lots: Lots | null): void {
     // Stripping may legitimately change the reconciled result: no R-3 warning for it.
     const cal = this.#deps.calibration;
     const sendDoc = lots === null ? reconcilePolicy4(provisionalOf(doc), cal, cal.asOf).doc : doc;
     const sendLots = lots ?? {};
-    const rev = this.#client.open(this.#deps.manifest, sendDoc, sendLots);
+    const world = this.#world;
+    const rev = this.#client.open(this.#deps.manifest, sendDoc, sendLots, world);
     this.#rev = rev;
-    this.#clientLast = { policy: sendDoc, lots: sendLots };
-    this.#opened(rev, sendDoc, sendLots, sendDoc !== doc);
+    this.#clientLast = { policy: sendDoc, lots: sendLots, world };
+    this.#opened(rev, sendDoc, sendLots, world, sendDoc !== doc);
     if (sendDoc !== doc) this.#strippedKey = this.#openKey;
   }
 
@@ -418,15 +473,22 @@ export class TimelineSession {
   }
 
   /** A new session at `rev` (an open or a restart's re-open): the log starts over. */
-  #opened(rev: number, policy: SimPolicy4, lots: Lots, provisional: boolean): void {
-    const key = keyOf(policy, lots);
+  #opened(
+    rev: number,
+    policy: SimPolicy4,
+    lots: Lots,
+    world: WorldSetting | undefined,
+    provisional: boolean
+  ): void {
+    const key = keyOf(policy, lots, world);
     this.#openRev = rev;
     this.#openKey = key;
     this.#baseRev = rev;
-    this.#kept = [{ rev, policy, lots, key, edit: false, early: true, rejected: false }];
+    this.#kept = [{ rev, policy, lots, world, key, edit: false, early: true, rejected: false }];
     this.#lastKey = key;
     this.#clientKey = key;
     this.#accepted = policy;
+    this.#acceptedWorld = world;
     this.#sawCompile = false;
     this.#earlyRejected = null;
     this.#provisional = provisional;
@@ -449,9 +511,10 @@ export class TimelineSession {
   }
 
   #post(doc: SimPolicy4, lots: Lots): void {
-    const rev = this.#client.setPolicy(doc, lots);
+    const world = this.#world;
+    const rev = this.#client.setPolicy(doc, lots, world);
     this.#rev = rev;
-    const key = keyOf(doc, lots);
+    const key = keyOf(doc, lots, world);
     if (key !== this.#strippedKey) this.#fullRejected = null;
     // The first send after a provisional open is part of opening, not an edit.
     const opening = this.#provisional && this.#fullRev === null && !this.#dirty;
@@ -460,15 +523,17 @@ export class TimelineSession {
       rev,
       policy: doc,
       lots,
+      world,
       key,
       edit: !opening,
       early: !this.#sawCompile,
       rejected: false
     });
     this.#lastKey = key;
-    this.#clientLast = { policy: doc, lots };
+    this.#clientLast = { policy: doc, lots, world };
     this.#clientKey = key;
     this.#accepted = doc;
+    this.#acceptedWorld = world;
     this.#dirty = false;
     if (!opening) this.#edit = edited(this.#edit, this.#view);
   }
@@ -487,13 +552,13 @@ export class TimelineSession {
     this.#rev += 1;
     const provisional =
       this.#provisional && this.#fullRev === null && this.#clientKey === this.#openKey;
-    this.#opened(this.#rev, last.policy, last.lots, provisional);
+    this.#opened(this.#rev, last.policy, last.lots, last.world, provisional);
     if (this.#fullRejected !== null) {
       this.#keepStripped();
       return;
     }
     const cur = this.#current;
-    if (cur && cur.lots !== null && keyOf(cur.policy, cur.lots) !== this.#clientKey) {
+    if (cur && cur.lots !== null && keyOf(cur.policy, cur.lots, this.#world) !== this.#clientKey) {
       this.#post(cur.policy, cur.lots);
     }
   }
@@ -581,10 +646,14 @@ export class TimelineSession {
     if (target) {
       this.#lastKey = target.key;
       this.#accepted = target.policy;
+      this.#acceptedWorld = target.world;
+      // The world goes back with it, so the page's undo of it sends nothing.
+      this.#world = target.world;
+      if (this.#current) this.#current = { ...this.#current, world: target.world };
       // Never undo to the stripped document: that would drop the user's brushes (carry 6).
       const stripped = this.#provisional && target.key === this.#strippedKey;
       if (stripped) this.#fullRejected = target.policy;
-      else this.#deps.undoTo(target.policy);
+      else this.#deps.undoTo(target.policy, target.world);
     }
     this.#notice({ id: 'not-applied' });
   }

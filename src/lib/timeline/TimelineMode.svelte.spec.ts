@@ -552,7 +552,7 @@ describe('TimelineMode', () => {
       await edit(s, mk(protect(7)), 2);
       const calls = vi.mocked(scanned).mock.calls.length;
       emit(errorMsg(2, 'bad-request'));
-      await expect.poll(() => onundoto.mock.calls).toEqual([[before]]);
+      await expect.poll(() => onundoto.mock.calls).toEqual([[before, undefined]]);
       await tick();
       expectSearchEnded(calls);
       expect(debug().reached).toBe(MONTHS[20]);
@@ -1539,7 +1539,7 @@ describe('TimelineMode', () => {
     s.setLots({});
     await expect.poll(() => w().lastOf('setPolicy')?.rev).toBe(2);
     emit(errorMsg(2, 'bad-request'));
-    await expect.poll(() => onundoto.mock.calls).toEqual([[DEFAULT_POLICY4]]);
+    await expect.poll(() => onundoto.mock.calls).toEqual([[DEFAULT_POLICY4, undefined]]);
     await expect.element(page.getByTestId('tl-alerts')).toHaveTextContent(CHANGE_NOT_APPLIED);
   });
 

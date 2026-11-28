@@ -1332,7 +1332,12 @@
   onlotsretry={() => sync.failed.forEach((k) => sync.retry(k))}
   {readonly}
   onedit={(change, label) => store.apply(change, label)}
-  onundoto={(p) => store.undoTo(offeredIn(wholeOf.get(p) ?? p), 'Reverted a change')}
+  onundoto={(p, w) =>
+    store.undoTo(
+      offeredIn(wholeOf.get(p) ?? p),
+      'Reverted a change',
+      limits.whole ? { world: w } : undefined
+    )}
   {selected}
   onselect={select}
   onadd={startAdd}
