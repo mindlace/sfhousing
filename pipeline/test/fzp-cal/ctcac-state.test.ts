@@ -139,6 +139,7 @@ describe('state credit figures and rows', () => {
       if (r.dollars === 0) {
         expect(r.homes).toBeNull();
         expect(r.homesFrom).toBeNull();
+        expect(r.cite.page).toBe(`no new-construction state award in ${r.year}`);
       } else {
         const got = awards.filter(
           (a) => a.construction === 'New Construction' && a.year === r.year && a.stateAward > 0

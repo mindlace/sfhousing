@@ -124,7 +124,7 @@ export function stateCreditRowsOf(
       cite: {
         label: WORKBOOK_LABEL,
         url: CTCAC_PROJECTS_URL,
-        page: apps.join(', '),
+        page: apps.length > 0 ? apps.join(', ') : `no new-construction state award in ${year}`,
         retrieved: header.retrieved
       }
     });

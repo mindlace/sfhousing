@@ -442,14 +442,7 @@ describe('the live state group', () => {
     expect(c.dollarsPerYear).toBe(8_392_421);
     expect(c.parts).toBeUndefined();
     expect(c.bound.kind).toBe('none');
-    // stateCreditRowsOf leaves a row of 0 with an empty cite page, which the cite schema
-    // refuses; the data names the year there and is otherwise the function's output unedited.
-    const want = stateCreditRowsOf(parseCtcacCsv(csv), readCtcacHeader(csv)!).map((r) =>
-      r.cite.page === ''
-        ? { ...r, cite: { ...r.cite, page: `no new-construction state award in ${r.year}` } }
-        : r
-    );
-    expect(c.awards).toEqual(want);
+    expect(c.awards).toEqual(stateCreditRowsOf(parseCtcacCsv(csv), readCtcacHeader(csv)!));
     for (const r of c.awards) expect(r.statewideDollars).toBeNull();
 
     const bonds = g.ended.find((e) => e.id === 'state-2018-bonds')!;
@@ -497,7 +490,15 @@ describe('the live state group', () => {
     expect(order).toBeGreaterThanOrEqual(0);
     const at = g.streams.map((s) => g.method.indexOf(s.id));
     expect(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1]))).toBe(true);
-    for (const t of ['tier 2', 'more than $1.2 billion', '21-06', '23 ']) {
+    for (const t of [
+      'tier 2',
+      'more than $1.2 billion',
+      '21-06',
+      '23 ',
+      'Supportive Housing Multifamily Housing Program',
+      'AHSC Rounds 3 and 4',
+      'Homekey Rounds 1 and 2'
+    ]) {
       expect(g.method).toContain(t);
     }
     const has = (id: string, words: string[]) => {
@@ -527,6 +528,15 @@ describe('the live state group', () => {
     ]);
     has('state-mhp-general-fund-2026', ['180,000,000', 'Department of Finance', 'not yet awarded']);
     has('state-tax-credits', ['§12206', '500 million', 'not what they sold for']);
+    expect(g.method).not.toContain('reads as spent');
+    const gap = g.ended.find((e) => e.id === 'state-mhp-gap-2026')!;
+    expect(gap.cite.url).toBe(gap.awards[0].cite.url);
+    expect(gap.label).not.toContain('120 million');
+    for (const c of [...g.cites, ...g.ended.map((e) => e.cite)]) {
+      if (c.url.includes('lao.ca.gov/Publications/Report/5154')) {
+        expect(c.quote).toMatch(/^with the exception of \$120 million/);
+      }
+    }
     expect(g.cites.map((c) => c.url)).toContain(
       'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PRC&sectionNum=75212'
     );
