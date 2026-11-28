@@ -24,16 +24,25 @@ import { OUTCOMES, ajEnd } from './aalen-johansen';
 import {
   FZP_BAND,
   INITIAL_EDGES,
+  initiationReportExtra,
   type InitiationReport,
   type InitiationTermReport
 } from './initiation';
+import { bonusReport } from './bonus';
+import type { CalOutput } from './calibrate';
+import { costPartsReport } from './cost-parts';
+import { fundingReportExtra } from './funding';
+import { fundingDatesReport } from './funding-dates';
+import { heightTimeReportExtra } from './height-time';
+import { marketReportExtra } from './market';
+import { outlooksReport } from './outlooks';
 import type { RecordTargets } from '../building-records';
 import { PROFILE_SPREADS, SPREAD_RANGE, type ChoiceSpreadFit } from './choice-fit';
 import type { MarketReport } from './market';
 import type { FitCell, InitiationEvents, PanelResult } from './panel';
 import { sig6 } from './tail';
 import type { PurgeExit } from './purge';
-import { REVISION_EDGES } from './revision';
+import { REVISION_EDGES, revisionReportExtra } from './revision';
 import type { CellReport, FitResult, NoFcdCell } from './transitions';
 import {
   SC_RULE_IDS,
@@ -83,8 +92,6 @@ export interface ReportInput {
     affordable: { rule: 'most-homes' | 'market'; diff: number; se: number } & {
       cohort: RecordTargets['cohort'];
     };
-    /** choiceMargin against the slope's cost share of the best option, over at-risk rows */
-    marginVsSlope: { r: number; n: number };
     filedToIssued: { upTo: number; median: number; n: number }[];
     /** permits above 24 stories and 13 to 24 behind aboveTopCostRatio */
     aboveTopN: [number, number];
@@ -105,12 +112,58 @@ export interface ReportInput {
   /** Section 15's body (the car back-cast's lines); empty without its inputs, no section 15. */
   carsBackcast?: string[];
   warnings: string[];
+  /** The report hooks' lines (contracts spec, "Hooks this unit adds beside the rows"). */
+  extra: ReportExtras;
 }
+
+/**
+ * The report hooks' lines: the first five are appended to the section of their fit (5, 6, 11, 12
+ * and 16), the last four are the new fits' sections, 17 to 20, written only when they have lines.
+ * Empty lists change no byte of the report.
+ */
+export interface ReportExtras {
+  initiation: string[];
+  revision: string[];
+  market: string[];
+  funding: string[];
+  heightTime: string[];
+  costParts: string[];
+  outlooks: string[];
+  bonus: string[];
+  fundingDates: string[];
+}
+
+/** Every report hook's lines for one calibration output. */
+export function reportExtras(out: CalOutput): ReportExtras {
+  return {
+    initiation: initiationReportExtra(out),
+    revision: revisionReportExtra(out),
+    market: marketReportExtra(out),
+    funding: fundingReportExtra(out),
+    heightTime: heightTimeReportExtra(out),
+    costParts: costPartsReport(out),
+    outlooks: outlooksReport(out),
+    bonus: bonusReport(out),
+    fundingDates: fundingDatesReport(out)
+  };
+}
+
+/** The new fits' sections after section 16, each present only when its hook has lines. */
+export const HOOK_SECTIONS = {
+  costParts: '## 17. Cost parts',
+  outlooks: '## 18. Outlooks',
+  bonus: '## 19. Building over the limit',
+  fundingDates: '## 20. Funding dates'
+} as const;
+
+/** A section with a hook's lines after a blank line; the section unchanged when there are none. */
+const withLines = (section: string[], lines: string[]): string[] =>
+  lines.length > 0 ? [...section, '', ...lines] : section;
 
 /**
  * The section headings, in order (spec §4.10; market-baseline spec §4.7; finance-data spec 4.7,
  * 4.8; car-ownership spec "Fit", "Back-cast"). Section 14 is present only with car data, 15 only
- * with the back-cast's inputs.
+ * with the back-cast's inputs. Sections 17 to 20 are in HOOK_SECTIONS.
  */
 export const REPORT_SECTIONS = [
   '# Calibration report',
@@ -1046,13 +1099,12 @@ export function siteChoiceSection(x: ReportInput): string[] {
   ];
 }
 
-/** Section 16: the choice spread, the affordable rule, the margin's overlap, prices and bands. */
+/** Section 16: the choice spread, the affordable rule, prices and bands. */
 function choiceSection(x: ReportInput): string[] {
   const c = x.calibration.choice;
   const ht = x.calibration.heightTime;
   const s = x.choice.spread;
   const a = x.choice.affordable;
-  const m = x.choice.marginVsSlope;
   if (!c || !ht) return [REPORT_SECTIONS[15], '', 'No choice model: none written.'];
   const prices = c.prices[0].value;
   const time = ht.steps[0].value;
@@ -1074,10 +1126,6 @@ function choiceSection(x: ReportInput): string[] {
     `### Affordable rule: ${c.affordableRule} (tier ${c.provenance.affordableRule.tier})`,
     '',
     `Built height ÷ limit: affordable ${num(a.cohort.affordable.mean)} (n = ${a.cohort.affordable.n}, SE ${num(a.cohort.affordable.se)}), private ${num(a.cohort.private.mean)} (n = ${a.cohort.private.n}, SE ${num(a.cohort.private.se)}); difference ${num(a.diff)}, SE ${num(a.se)}, 2 SE = ${num(2 * a.se)}: ${a.rule}.`,
-    '',
-    '### The margin feature and the market slope',
-    '',
-    `Correlation of choiceMargin with the slope's cost share (uncoveredPerHome ÷ costPerHome of the best option's prototype) over ${num(m.n)} at-risk panel parcel-years: r = ${num(m.r)}.`,
     '',
     `### Prices (one step from ${isoOf(c.prices[0].from)})`,
     '',
@@ -1117,25 +1165,32 @@ function choiceSection(x: ReportInput): string[] {
 
 /** The calibration report (spec §4.10): its sections in order, deterministic. */
 export function calibrationReport(x: ReportInput): string {
+  const e = x.extra;
+  const hookSection = (k: keyof typeof HOOK_SECTIONS): string[][] =>
+    e[k].length > 0 ? [[HOOK_SECTIONS[k], '', ...e[k]]] : [];
   const sections = [
     header(x),
     windows(x),
     transitionsSection(x),
     tcoSection(x),
-    initiationSection(x),
-    sizeRevisionSection(x),
+    withLines(initiationSection(x), e.initiation),
+    withLines(sizeRevisionSection(x), e.revision),
     newProjectsSection(x),
     indexSection(x),
     constantsSection(x),
     rulesSection(x),
-    marketSection(requireMarket(x.calibration), x.market),
-    fundedSection(x),
+    withLines(marketSection(requireMarket(x.calibration), x.market), e.market),
+    withLines(fundedSection(x), e.funding),
     siteChoiceSection(x),
     ...(x.cars && x.cars.length > 0 ? [[REPORT_SECTIONS[13], '', ...x.cars]] : []),
     ...(x.carsBackcast && x.carsBackcast.length > 0
       ? [[REPORT_SECTIONS[14], '', ...x.carsBackcast]]
       : []),
-    choiceSection(x)
+    withLines(choiceSection(x), e.heightTime),
+    ...hookSection('costParts'),
+    ...hookSection('outlooks'),
+    ...hookSection('bonus'),
+    ...hookSection('fundingDates')
   ];
   return sections.map((s) => s.join('\n')).join('\n\n') + '\n';
 }

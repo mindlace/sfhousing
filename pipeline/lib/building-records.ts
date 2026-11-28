@@ -11,6 +11,7 @@ import type { Day, ProjectHistory, Provenance } from '../../src/lib/timelapse/ty
 import { isoOf } from '../project-records/parse';
 import { isoToDay, median } from '../project-records/multiphase';
 import { startCohort } from './affordable-cohort';
+import { bonusRecords } from './fzp-cal/bonus';
 import type { ChoiceRecord } from './fzp-cal/choice-fit';
 import { HEIGHT_BANDS, bandIndex, completedByBand, storiedById } from './fzp-cal/height-time';
 import { datasf } from './fzp-cal/provenance';
@@ -94,13 +95,29 @@ export interface RecordTargets {
   largeLotTypeI: Target;
   /** Built height ÷ limit by start cohort; `diff` is affordable − private, `se` its SE. */
   cohort: { affordable: CohortMean; private: CohortMean; diff: number; se: number };
-  /** The over-limit targets of the density bonus; the calibration step sets them. */
+  /** The over-limit targets of the density bonus; the calibration step fills them from overLimitTargets. */
   overLimit: OverLimitTarget[];
 }
 
-/** B1: the over-limit targets of the records the bonus fit reads. This stub gives none. */
-export function overLimitTargets(_records: readonly ChoiceRecord[], _asOf: Day): OverLimitTarget[] {
-  return [];
+/**
+ * B1: by limit bucket, over the records that count toward the take-up (bonusRecords, the record
+ * years: calendar years): the share built over their limit and the median of built stories over
+ * the limit among those. Every bucket appears; an empty one has n 0 and is unchecked.
+ */
+export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[] {
+  const counted = bonusRecords(records, asOf).filter((r) => r.counted);
+  const n = LIMIT_BUCKETS.map(() => 0);
+  const ratios = LIMIT_BUCKETS.map((): number[] => []);
+  for (const r of counted) {
+    const b = bandIndex(LIMIT_BUCKETS, r.limit);
+    n[b]++;
+    if (r.over) ratios[b].push(r.stories / r.limit);
+  }
+  return LIMIT_BUCKETS.map((upTo, i) => ({
+    upTo,
+    share: binomialTarget(ratios[i].length, n[i]),
+    ratio: medianTarget(ratios[i])
+  }));
 }
 
 /** Linear-interpolation quantile (R type 7) of sorted values; NaN when empty. */

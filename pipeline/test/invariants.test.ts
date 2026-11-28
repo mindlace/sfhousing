@@ -32,6 +32,7 @@ import {
   type V2xInputs
 } from '../project-records/invariants';
 import {
+  CALIBRATION_CHECK_IDS,
   checkDataset as checkDatasetOf,
   checkV30,
   checkV37,
@@ -55,7 +56,7 @@ let base: string;
 /** The fixture build's derived cache root (kept, so the T14 report can be read). */
 let derived: string;
 let counts: Record<string, number>;
-/** What the build measured: V20's snapshot day, V21-V24 and V28-V29, carried as `check` does. */
+/** What the build measured: V20's snapshot day, V21-V24, V28-V29 and V42, carried as `check` does. */
 let measured: Pick<CheckExtras, 'asOf' | 'projectChecks' | 'calibrationChecks'>;
 beforeAll(async () => {
   base = mkdtempSync(join(tmpdir(), 'sfh-inv-'));
@@ -69,7 +70,9 @@ beforeAll(async () => {
   measured = {
     asOf: counts['projects.asOf'],
     projectChecks: report.invariants.filter((r) => ['V21', 'V22', 'V23', 'V24'].includes(r.id)),
-    calibrationChecks: report.invariants.filter((r) => ['V28', 'V29'].includes(r.id))
+    calibrationChecks: report.invariants.filter((r) =>
+      (CALIBRATION_CHECK_IDS as readonly string[]).includes(r.id)
+    )
   };
 });
 const copy = () => {

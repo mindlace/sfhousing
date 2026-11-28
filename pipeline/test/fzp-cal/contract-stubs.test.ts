@@ -29,7 +29,7 @@ import { isoToDay } from '../../project-records/multiphase';
 const cal = miniCalibration as unknown as Calibration;
 const ASOF = cal.asOf;
 const input = {} as CalInput;
-const OUT = {} as CalOutput;
+const OUT = { profile: 'fixture' } as CalOutput;
 const NO_PARCELS = { get: () => undefined } as unknown as ParcelsForRecords;
 
 const HOOKS: [string, (out: CalOutput) => string[]][] = [
@@ -42,7 +42,7 @@ const HOOKS: [string, (out: CalOutput) => string[]][] = [
   ['bonusReport', bonusReport],
   ['fundingReportExtra', fundingReportExtra],
   ['fundingDatesReport', fundingDatesReport],
-  ['initiationProblems', initiationProblems],
+  ['initiationProblems', (out) => initiationProblems({ ...out, calibration: cal })],
   ['costPartsProblems', costPartsProblems],
   ['outlooksProblems', outlooksProblems],
   ['bonusProblems', bonusProblems],
@@ -64,7 +64,9 @@ describe('contract stubs', () => {
   });
   it('fitBonus, fundingRecord and fundingDatesOf give nothing', () => {
     expect(fitBonus(undefined, input, FIXTURE_CAL, [])).toBeUndefined();
-    expect(overLimitTargets([], ASOF)).toEqual([]);
+    const empty = overLimitTargets([], ASOF);
+    expect(empty).toHaveLength(5);
+    expect(empty.every((b) => b.share.n === 0 && !b.share.checked && !b.ratio.checked)).toBe(true);
     expect(fundingRecord(input)).toBeUndefined();
     expect(fundingDatesOf(undefined)).toEqual({});
   });
