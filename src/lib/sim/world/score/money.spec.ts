@@ -438,13 +438,14 @@ const TERMS: Policy = {
 };
 
 /**
- * The mini city with its federal pool at 20,000,000 a year: every pool of an affordable bundle runs
- * short at times, so applications wait on CLOSE_POOL (rule 16 as amended awards on whatever pool
- * can pay, so a short CLOSE_POOL alone keeps no one waiting and never closes).
+ * The mini city with its federal pool at 200,000,000 a year: every pool of an affordable bundle
+ * runs short at times, so applications wait on CLOSE_POOL (rule 16 as amended awards on whatever
+ * pool can pay, so a short CLOSE_POOL alone keeps no one waiting and never closes). The arrival is
+ * above every mini application's federal ask, so the roster's size rule turns none away.
  */
 const cappedMini = (): SimInput => {
   const asOf = fundedMini().asOf;
-  return fundedMini(withFederalYearly(miniFinance(asOf), asOf, 20_000_000));
+  return fundedMini(withFederalYearly(miniFinance(asOf), asOf, 200_000_000));
 };
 
 describe('plan world money, capped mini', () => {
@@ -504,8 +505,8 @@ describe('plan world money, a pool that closes and opens', () => {
       TERMS
     );
     const c = cityOf(input, 150, doc);
-    // seed 2 closes CLOSE_POOL twice within the window on the option rows
-    const r = run(c, 2);
+    // seed 3 closes CLOSE_POOL twice within the window on the option rows
+    const r = run(c, 3);
     const through = r.series.finalThrough();
     const rows = moneyRowsOf(r.feed, extrasOf(r.series), 0, through);
     const p = fundOf(r.world).pools;

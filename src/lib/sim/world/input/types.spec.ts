@@ -87,6 +87,7 @@ type RowSimInput = {
     off: { pool: string; from: Day; to: Day | null }[];
     slope: number;
     terms: ResolvedTerms;
+    rosterHomes?: number;
   };
 };
 

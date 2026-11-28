@@ -1,32 +1,43 @@
-// City money last and the state award (money-limited spec, sec-design-city-last,
-// sec-design-state-awards; sec-tests "City money last", "Waiting" and "State awards"). A month's
-// serving reads the line once, in order: a waiting affordable application whose federal money is
-// there holds it, with the state award it can have, out of what later applications are offered;
-// the City tier pays, in line order, each holder whose whole gap it covers. Every finance here is
-// built by hand with two state streams: test values, not data.
+// The City commits in order and the state award (money-limited spec, sec-design-city-last,
+// sec-design-state-awards; sec-tests "The City commits in order", "Waiting" and "State awards").
+// A month's serving reads the line once, in order: the City commits to each waiting affordable
+// application whose gap it covers on what its earlier commitments left, and the first it cannot
+// cover ends its commitments; one it commits to is awarded when the federal pool pays it, and its
+// City money is withheld from later ones when that pool cannot. Every finance here is built by
+// hand with two state streams: test values, not data.
 import { describe, expect, it } from 'vitest';
 import { allowedCount, capFrom, mostHomes, optionHomes } from '$lib/sim/choice/choose';
-import { awardSet, lineKey, type Award } from '$lib/sim/world/rules/funding';
+import { asksOf, awardSet, chooseStream, lineKey, type Award } from '$lib/sim/world/rules/funding';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, Programme, ProjectKind } from '$lib/timelapse/types';
-import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
-import { addProject } from '../columns';
+import { DEFAULT_POLICY4, type Policy } from '$lib/timeline/policy4';
+import { addProject, lotRow } from '../columns';
 import { monthFirstDay, monthLastDay } from '../months';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf } from '../statics';
-import { ORIGIN_SIM, type FundedStart, type StepCtx, type StepSink, type World } from '../types';
+import {
+  NO_DAY,
+  ORIGIN_SIM,
+  type FundedStart,
+  type StepCtx,
+  type StepSink,
+  type World
+} from '../types';
 import { withFunding } from '../world';
-import { joinLine, type Application } from './apply';
-import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, type FundLine } from './columns';
+import { applyLots, joinLine, type Application } from './apply';
+import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, spellOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
 import { linePrototype, priceTag, sizedPrototype } from './line-price';
+import { policyChanged } from './policy';
 import { moneyIn } from './pools';
+import { admit, federalLimits } from './roster';
 import { serveLine } from './serve';
 import { createFundingSystem } from './system';
 import { fundedMini, moneyTimeline, oneMoneyTimeline, runFunded } from './test/fixtures';
 import { checkStep, type StepSums } from './test/identities';
+import { miniDoc, span } from '../policy/test/fixtures';
 
 type Finance = NonNullable<SimInput['finance']>;
 
@@ -303,10 +314,12 @@ const committedOf = (r: ReturnType<typeof serveOnce>, id: string) =>
 
 const AMPLE = 1e13;
 
-describe.each(SCANS)('City money last (%s scan)', (_name, scan) => {
+describe.each(SCANS)('The City commits in order (%s scan)', (_name, scan) => {
   const [big, small] = bigSmall();
+  /** Two small lots after `big`'s whose federal asks together are below big's. */
+  const smallest = LOTS.slice(-2);
 
-  it('of two applications that both have their federal money, with City money for one, the earlier is awarded', () => {
+  it('of two applications the federal pool can both pay, with City money for the earlier only, the earlier is awarded and the later is not', () => {
     for (const [a, b] of [
       [big, small],
       [small, big]
@@ -321,15 +334,16 @@ describe.each(SCANS)('City money last (%s scan)', (_name, scan) => {
           federal: AMPLE,
           'state-a': AMPLE,
           'state-b': AMPLE,
-          city: Math.max(askOf(t, line, 0, 'city', 2), askOf(t, line, 1, 'city', 2))
+          city: askOf(t, line, 0, 'city', 2)
         }),
         scan
       );
       expect(r.starts.map((s) => s.lot)).toEqual([a]);
+      expect(r.line.gone[1]).toBe(0);
     }
   });
 
-  it('with federal money for one application only, the earlier holds it and the later is not awarded even when the City could cover it', () => {
+  it('with City money for the later only, neither is awarded, the money stays, and the next serving after City money arrives awards the earlier', () => {
     const r = serveOnce(
       twoStreams(),
       [
@@ -337,42 +351,58 @@ describe.each(SCANS)('City money last (%s scan)', (_name, scan) => {
         { lot: small, bundle: FULL }
       ],
       (line, t) => {
-        const fedBig = askOf(t, line, 0, 'federal', 2);
-        const fedSmall = askOf(t, line, 1, 'federal', 2);
-        expect(fedSmall).toBeLessThanOrEqual(fedBig);
-        // the City covers the later one only
         const citySmall = askOf(t, line, 1, 'city', 2);
         expect(citySmall).toBeLessThan(askOf(t, line, 0, 'city', 2));
-        return { federal: fedBig, 'state-a': AMPLE, 'state-b': AMPLE, city: citySmall };
+        return { federal: AMPLE, 'state-a': AMPLE, 'state-b': AMPLE, city: citySmall };
       },
       scan
     );
     expect(r.starts).toEqual([]);
     expect(r.ledger).toEqual([]);
-    for (const id of ['federal', 'state-a', 'state-b', 'city']) expect(committedOf(r, id)).toBe(0);
-    expect(Array.from(r.line.gone.subarray(0, 2))).toEqual([0, 0]);
+    const city = poolRowOf(r.pools, 'city');
+    expect(r.pools.committed[city]).toBe(0);
+    const had = r.pools.received[city];
+    expect(had).toBe(askOf(r.t, r.line, 1, 'city', 2));
+    // The next serving, after City money for the earlier arrives, awards it.
+    r.pools.received[city] = had + askOf(r.t, r.line, 0, 'city', 3);
+    const next = harness(r.world, 3, r.t);
+    scan(next.ctx);
+    expect(next.starts.map((s) => s.lot)[0]).toBe(big);
   });
 
-  it('a holder the City cannot cover is passed over and a later holder it can cover is awarded', () => {
+  it('with City money for both and federal money for the later only, the later is awarded; the City money the earlier would take is not given to a third', () => {
+    const [s1, s2] = smallest;
     const r = serveOnce(
       twoStreams(),
       [
         { lot: big, bundle: FULL },
-        { lot: small, bundle: FULL }
+        { lot: s1, bundle: FULL },
+        { lot: s2, bundle: FULL }
       ],
-      (line, t) => ({
-        federal: AMPLE,
-        'state-a': AMPLE,
-        'state-b': AMPLE,
-        city: askOf(t, line, 1, 'city', 2)
-      }),
+      (line, t) => {
+        const fed = [0, 1, 2].map((i) => askOf(t, line, i, 'federal', 2));
+        const city = [0, 1, 2].map((i) => askOf(t, line, i, 'city', 2));
+        expect(fed[1] + fed[2]).toBeLessThan(fed[0]);
+        expect(city[2]).toBeGreaterThan(1);
+        return {
+          federal: fed[1] + fed[2],
+          'state-a': AMPLE,
+          'state-b': AMPLE,
+          // enough for all three only if the first's share were offered to the third
+          city: city[0] + city[1] + city[2] - 1
+        };
+      },
       scan
     );
-    expect(r.starts.map((s) => s.lot)).toEqual([small]);
-    expect(r.line.gone[0]).toBe(0);
+    expect(r.starts.map((s) => s.lot)).toEqual([s1]);
+    expect(Array.from(r.line.gone.subarray(0, 3))).toEqual([0, 1, 0]);
+    // Only the award commits: the City's commitment to the first moves no pool.
+    for (const id of ['federal', 'city'])
+      expect(committedOf(r, id), id).toBe(askOf(r.t, r.line, 1, id, 2));
+    expect(r.ledger.filter((e) => e.kind === 'lapse')).toEqual([]);
   });
 
-  it('an application the City ceiling caps holds nothing, nor one whose federal programme is not offered; a later one is awarded', () => {
+  it('an application the City ceiling caps, and one whose federal programme is not offered, is passed over and a later one is awarded', () => {
     // federal 0.3: with state-b's award alone the City gap is 0.65 of the uncovered cost, over
     // the ceiling; with state-a's it is 0.5, under it.
     const capped = twoStreams({ fed: 0.3, sa: 0.2, sb: 0.05 });
@@ -389,21 +419,37 @@ describe.each(SCANS)('City money last (%s scan)', (_name, scan) => {
           expect(fm.index.price('affordable', bundle, linePrototype(t, line, 0)).certain).toBe(
             false
           );
-          // federal enough for the later one only
-          return {
-            federal: askOf(t, line, 1, 'federal', 2),
-            'state-a': AMPLE,
-            'state-b': AMPLE,
-            city: AMPLE
-          };
+          return { federal: AMPLE, 'state-a': AMPLE, 'state-b': AMPLE, city: AMPLE };
         },
         scan
       );
       expect(r.starts.map((s) => s.lot)).toEqual([small]);
+      expect(r.line.gone[0]).toBe(0);
     }
   });
 
-  it('a holder takes its state award out of what later applications are offered, though not awarded', () => {
+  it('an application whose gap asks nothing of the City tier is awarded after the City has ended its commitments', () => {
+    // federal 0.5 and state-a 0.5 cover the whole uncovered cost: the City grant asks nothing.
+    const whole = twoStreams({ fed: 0.5, sa: 0.5 });
+    const r = serveOnce(
+      whole,
+      [
+        { lot: big, bundle: 'fed-grant,city-grant' },
+        { lot: small, bundle: FULL }
+      ],
+      (line, t) => {
+        expect(askOf(t, line, 1, 'city', 2)).toBe(0);
+        expect(askOf(t, line, 0, 'city', 2)).toBeGreaterThan(0);
+        return { federal: AMPLE, 'state-a': AMPLE, 'state-b': AMPLE, city: 0 };
+      },
+      scan
+    );
+    expect(r.starts.map((s) => s.lot)).toEqual([small]);
+    expect(r.starts[0].funded!.programmes).toEqual(['fed-grant', 'sa-grant']);
+    expect(committedOf(r, 'city')).toBe(0);
+  });
+
+  it('after the end no later application takes City money, though the City could cover it', () => {
     const r = serveOnce(
       twoStreams(),
       [
@@ -412,23 +458,49 @@ describe.each(SCANS)('City money last (%s scan)', (_name, scan) => {
       ],
       (line, t) => ({
         federal: AMPLE,
-        // state-a pays one award: the earlier holder's
-        'state-a': askOf(t, line, 0, 'state-a', 2),
+        'state-a': AMPLE,
         'state-b': AMPLE,
-        // the City covers the later one only, with state-b's award
-        city: askOf(t, line, 1, 'city', 2, { 'state-a': 0 })
+        city: askOf(t, line, 1, 'city', 2)
       }),
       scan
     );
-    expect(r.starts.map((s) => s.lot)).toEqual([small]);
-    expect(r.starts[0].funded!.programmes).toEqual(['fed-grant', 'sb-grant', 'city-grant']);
-    expect(committedOf(r, 'state-a')).toBe(0);
-    expect(committedOf(r, 'state-b')).toBeGreaterThan(0);
+    expect(r.starts).toEqual([]);
+    expect(committedOf(r, 'city')).toBe(0);
+  });
+  it('a market application behind one the City committed to but the federal pool could not pay is not offered that City money', () => {
+    const fin = twoStreams();
+    const lot = LOTS.find(
+      (l) =>
+        serveOnce(
+          fin,
+          [{ lot: l, bundle: 'city-guarantee', kind: 'market' }],
+          () => ({ city: AMPLE }),
+          scan
+        ).starts.length === 1
+    )!;
+    const first = LOTS.find((l) => l !== lot)!;
+    const served = (spare: number) =>
+      serveOnce(
+        fin,
+        [
+          { lot: first, bundle: FULL, d: 1 },
+          { lot, bundle: 'city-guarantee', kind: 'market', d: 2 }
+        ],
+        (line, t) => ({
+          federal: askOf(t, line, 0, 'federal', 2) - 1,
+          'state-a': AMPLE,
+          'state-b': AMPLE,
+          city: askOf(t, line, 0, 'city', 2) + askOf(t, line, 1, 'city', 2) + spare
+        }),
+        scan
+      );
+    expect(served(-1).starts).toEqual([]);
+    expect(served(0).starts.map((s) => s.lot)).toEqual([lot]);
   });
 
   it('a market application is served as it is with no affordable application in the line', () => {
     const fin = twoStreams();
-    // A market row alone, then behind an affordable holder the City cannot cover.
+    // A market row alone, then behind an affordable application the City cannot cover.
     const lot = LOTS.find((l) => {
       const alone = serveOnce(
         fin,
@@ -600,9 +672,9 @@ describe('A state award is one programme in serving', () => {
   });
 });
 
-describe('City money last over months', () => {
-  it('a holder that is not awarded commits nothing, and the ledger identity holds after every step', () => {
-    // Federal money limited, no City money: every holder waits, nothing is committed.
+describe('The City commits in order, over months', () => {
+  it('an application that is not awarded commits nothing, and the ledger identity holds after every step', () => {
+    // Federal money limited, no City money: every application waits, nothing is committed.
     const fin = twoStreams({ fedPerYear: 30_000_000, lapse: true });
     const run = fundedMini(fin);
     const t = moneyTimeline(run, DEFAULT_POLICY4);
@@ -621,7 +693,7 @@ describe('City money last over months', () => {
     expect(r.events.filter((e) => e.kind === 'award')).toEqual([]);
   });
 
-  it('federal money a holder took and no award spent lapses on the pool next arrival date', () => {
+  it('federal money no award spent lapses on the pool next arrival date', () => {
     const PER_YEAR = 300_000_000;
     const fin = twoStreams({ fedPerYear: PER_YEAR, lapse: true });
     const run = fundedMini(fin);
@@ -633,13 +705,13 @@ describe('City money last over months', () => {
     expect(pools.received[q]).toBe(PER_YEAR);
     joinLine(line, 1, [app(LOTS[0], 'affordable', day(1, 1), FULL, t)]);
     pools.received[poolRowOf(pools, 'state-a')] = AMPLE;
-    // The holder takes its federal money; the City has none, so it is not awarded.
+    // The City has no money for it, so it is not awarded and nothing is committed.
     expect(askOf(t, line, 0, 'federal', 2)).toBeLessThanOrEqual(PER_YEAR);
     const served = harness(w, 2, t);
     serveLine(served.ctx);
     expect(served.starts).toEqual([]);
     expect(pools.committed[q]).toBe(0);
-    // The next arrival date of the federal pool lapses all it holds, the held money with it.
+    // The next arrival date of the federal pool lapses all it holds.
     let m = 2;
     while (!(t.frameAt(m).finance?.lapses ?? []).some((l) => fin.pools[l.pool].id === 'federal'))
       m++;
@@ -700,5 +772,226 @@ describe.each(SCANS)('Waiting (%s scan)', (_name, scan) => {
         cases++;
       }
     expect(cases).toBe(8);
+  });
+});
+
+// sec-tests "The roster": who joins the line. Every roster here is hand-made: test values.
+describe('The roster', () => {
+  const [big, small] = bigSmall();
+  const third = LOTS.find((l) => l !== big && l !== small)!;
+  const fourth = LOTS.find((l) => l !== big && l !== small && l !== third)!;
+
+  /** A world on `fin` whose line holds a waiting affordable row of `waiting` homes on `fourth`. */
+  function setup(fin: Finance, waiting: number, month = 1) {
+    const t = oneMoneyTimeline(fundedMini(fin), fin);
+    const w = worldWith(t, {});
+    const { line } = fundOf(w);
+    if (waiting > 0)
+      joinLine(line, 1, [{ ...app(fourth, 'affordable', day(1, 1), FULL, t), units: waiting }]);
+    const h = harness(w, month, t);
+    const fm = frameMoney(t, t.frameAt(month));
+    return { t, w, line, ctx: h.ctx, fm };
+  }
+  const sized = (lot: number, units: number, t: PolicyTimeline, d: number, month = 1) => ({
+    ...app(lot, 'affordable', day(month, d), FULL, t, month),
+    units
+  });
+  const lots = (a: Application[]) => a.map((x) => x.lot);
+  const roster = (homes?: number): Finance => ({
+    ...twoStreams({ fedPerYear: AMPLE }),
+    ...(homes === undefined ? {} : { rosterHomes: homes })
+  });
+
+  it('with 500 on the roster and 450 waiting, applications of 100 and 80 give one joiner, the first', () => {
+    const { t, line, ctx, fm } = setup(roster(500), 450);
+    const apps = [sized(big, 100, t, 2), sized(small, 80, t, 3)];
+    expect(lots(admit(ctx, fm, line, apps))).toEqual([big]);
+    // tested in joining order, not in the order given
+    expect(lots(admit(ctx, fm, line, [apps[1], apps[0]]))).toEqual([big]);
+  });
+
+  it('with 500 waiting neither joins; with no roster both join', () => {
+    const full = setup(roster(500), 500);
+    const apps = [sized(big, 100, full.t, 2), sized(small, 80, full.t, 3)];
+    expect(admit(full.ctx, full.fm, full.line, apps)).toEqual([]);
+    const none = setup(roster(), 5000);
+    expect(lots(admit(none.ctx, none.fm, none.line, apps))).toEqual([big, small]);
+  });
+
+  it('a market application joins whatever waits', () => {
+    const { t, line, ctx, fm } = setup(roster(500), 500);
+    const m = app(big, 'market', day(1, 2), 'city-guarantee', t);
+    expect(lots(admit(ctx, fm, line, [m]))).toEqual([big]);
+  });
+
+  /** What application `a` asks of the federal pool, every pool full, under `month`'s frame. */
+  function fedAsk(t: PolicyTimeline, a: Application, month = 1): number {
+    const fm = frameMoney(t, t.frameAt(month));
+    const bundle = fm.bundleIds(a.bundle)!;
+    const choice = t.frameAt(month).view.pre.choice;
+    const proto = sizedPrototype(choice, a.btype, a.stories, a.units, a.cstep);
+    const { set } = chooseStream(bundle, 'affordable', proto, a.units, () => Infinity, fm.index);
+    return asksOf(fm.index, 'affordable', set, proto, a.units).get(fm.pool.get('federal')!)!;
+  }
+
+  it('one asking more of the federal pool than its largest arrival does not join; one asking exactly that arrival does', () => {
+    const probe = setup(roster(), 0);
+    const a = app(big, 'affordable', day(1, 2), FULL, probe.t);
+    const ask = fedAsk(probe.t, a);
+    expect(ask).toBeGreaterThan(0);
+    for (const [perYear, joins] of [
+      [ask, true],
+      [ask - 1, false]
+    ] as const) {
+      const { line, ctx, fm } = setup(twoStreams({ fedPerYear: perYear }), 0);
+      expect(admit(ctx, fm, line, [a]).length, `${perYear}`).toBe(joins ? 1 : 0);
+    }
+  });
+
+  it('under a policy that halves the federal pool the limit halves from the policy month', () => {
+    const PER_YEAR = 600_000_000;
+    // The market guarantee is left out: the lever build asks a term the fixture does not source.
+    const both = twoStreams({ fedPerYear: PER_YEAR });
+    const fin = { ...both, programmes: both.programmes.filter((g) => g.reach === 'affordable') };
+    const halving: Policy = {
+      id: 'half',
+      label: 'half',
+      preset: null,
+      on: true,
+      where: { tag: 'baseline' },
+      spans: [
+        span(asOf, 13, null, {
+          tag: 'scales',
+          entries: [{ pool: 'federal', from: monthFirstDay(asOf, 13), scale: 0.5 }]
+        })
+      ]
+    };
+    const t = moneyTimeline(fundedMini(fin), miniDoc(halving));
+    const fedQ = (m: number) => frameMoney(t, t.frameAt(m)).pool.get('federal')!;
+    const limitAt = (m: number) =>
+      federalLimits(frameMoney(t, t.frameAt(m)), monthFirstDay(asOf, m)).get(fedQ(m));
+    expect(limitAt(12)).toBe(PER_YEAR);
+    expect(limitAt(13)).toBe(PER_YEAR / 2);
+    // An application asking between the two joins in month 12 and not in month 13.
+    const lot = LOTS.find((l) => {
+      const ask = fedAsk(t, app(l, 'affordable', day(1, 2), FULL, t));
+      return ask > PER_YEAR / 2 && ask <= PER_YEAR;
+    });
+    if (lot === undefined) {
+      // No lot of the mini city asks between them at its size: hand-size one.
+      const a = app(big, 'affordable', day(1, 2), FULL, t);
+      const perHome = fedAsk(t, a) / a.units;
+      const units = Math.ceil((0.75 * PER_YEAR) / perHome);
+      for (const [m, joins] of [
+        [12, 1],
+        [13, 0]
+      ] as const) {
+        const w = worldWith(t, {});
+        const ctx = harness(w, m, t).ctx;
+        const x = { ...app(big, 'affordable', day(m, 2), FULL, t, m), units };
+        expect(admit(ctx, frameMoney(t, t.frameAt(m)), fundOf(w).line, [x]).length).toBe(joins);
+      }
+      return;
+    }
+    for (const [m, joins] of [
+      [12, 1],
+      [13, 0]
+    ] as const) {
+      const w = worldWith(t, {});
+      const ctx = harness(w, m, t).ctx;
+      const x = app(lot, 'affordable', day(m, 2), FULL, t, m);
+      expect(admit(ctx, frameMoney(t, t.frameAt(m)), fundOf(w).line, [x]).length).toBe(joins);
+    }
+  });
+
+  it('one turned away has spent its chance: the lot makes no later affordable application in that attempt', () => {
+    // Without a roster: the month its affordable application joins.
+    const fin = roster();
+    const t = oneMoneyTimeline(fundedMini(fin), fin);
+    const joinedAt = (w: World, lot: number, from: number, to: number): number => {
+      const { line } = fundOf(w);
+      for (let m = from; m <= to; m++) {
+        const before = line.n;
+        applyLots(harness(w, m, t).ctx, Int32Array.of(lot));
+        for (let i = before; i < line.n; i++) if (line.kind[i] === KIND_AFFORDABLE) return m;
+      }
+      return 0;
+    };
+    let lot = -1;
+    let m0 = 0;
+    for (const l of LOTS) {
+      m0 = joinedAt(worldWith(t, {}), l, 1, 240);
+      if (m0 > 0) {
+        lot = l;
+        break;
+      }
+    }
+    expect(lot).toBeGreaterThanOrEqual(0);
+    // With the roster full, it is turned away in that month; room made later brings no retry.
+    const capped: Finance = { ...fin, rosterHomes: 10 };
+    const tc = oneMoneyTimeline(fundedMini(capped), capped);
+    const w = worldWith(tc, {});
+    const { line } = fundOf(w);
+    const other = LOTS.find((l) => l !== lot)!;
+    joinLine(line, 1, [{ ...app(other, 'affordable', day(1, 1), FULL, tc), units: 10 }]);
+    const tAt = (m: number) => harness(w, m, tc).ctx;
+    const affordableOf = (l: number) => {
+      let n = 0;
+      for (let i = 0; i < line.n; i++)
+        if (line.lot[i] === l && line.kind[i] === KIND_AFFORDABLE) n++;
+      return n;
+    };
+    for (let m = 1; m <= m0; m++) applyLots(tAt(m), Int32Array.of(lot));
+    expect(affordableOf(lot)).toBe(0);
+    line.gone[0] = 1;
+    line.version++;
+    for (let m = m0 + 1; m <= 240; m++) applyLots(tAt(m), Int32Array.of(lot));
+    expect(affordableOf(lot)).toBe(0);
+  });
+
+  it('a re-make of a waiting application keeps its place with the roster full, and leaves when over the size rule', () => {
+    // sb-grant is offered from month 13: the money changes and every waiting row is re-made.
+    const withLater = (fedPerYear: number): Finance => {
+      const f = twoStreams({ fedPerYear });
+      return {
+        ...f,
+        rosterHomes: 1,
+        programmes: f.programmes.map((g) =>
+          g.id === 'sb-grant' ? { ...g, from: monthFirstDay(asOf, 13) } : g
+        )
+      };
+    };
+    const remakeAt13 = (fedPerYear: number, lot: number) => {
+      const fin = withLater(fedPerYear);
+      const t = oneMoneyTimeline(fundedMini(fin), fin);
+      const w = worldWith(t, {});
+      const { line } = fundOf(w);
+      joinLine(line, 1, [
+        app(lot, 'affordable', day(1, 1), 'fed-grant,sa-grant,city-grant', t),
+        app(
+          third === lot ? fourth : third,
+          'affordable',
+          day(1, 2),
+          'fed-grant,sa-grant,city-grant',
+          t
+        )
+      ]);
+      policyChanged(harness(w, 13, t).ctx);
+      return { w, line };
+    };
+    // A lot whose row is re-made, not lapsed, with ample federal money.
+    const lot = LOTS.find((l) => remakeAt13(AMPLE, l).line.gone[0] === 0)!;
+    expect(lot).toBeDefined();
+    const kept = remakeAt13(AMPLE, lot);
+    expect(Array.from(kept.line.gone.subarray(0, 2))).toEqual([0, 0]);
+    expect(kept.line.lot[0]).toBe(lot);
+    expect(kept.line.bundle[0]).toBe(FULL);
+    // A federal pool of one dollar a year: the re-made row is over the size rule and leaves,
+    // its chance spent (no new spell).
+    const over = remakeAt13(1, lot);
+    expect(over.line.gone[0]).toBe(1);
+    const li = lotRow(over.w.lots, lot);
+    const k = li < 0 ? 0 : over.w.lots.k[li];
+    expect(spellOf(over.line, lot, KIND_AFFORDABLE, k)).toBe(NO_DAY);
   });
 });

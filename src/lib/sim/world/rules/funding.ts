@@ -386,72 +386,9 @@ export interface Award {
   asks: Map<number, number>;
 }
 
-/**
- * The money a computation's comparisons held within (`watchMoney`). The award rules read a pool's
- * money only to compare it with an ask (`isShort`), so for each pool compared: `lo`, the largest
- * ask it was found to pay, and `hi`, the least ask it was found short of (Infinity when none).
- * While every such pool's money stays in [lo, hi), every comparison comes out as it did, and so
- * does the computation (`boundsHold`).
- */
-export interface MoneyBounds {
-  pools: number[];
-  lo: number[];
-  hi: number[];
-  /** By `pools` entry: 1 when some comparison found the pool short (`hi` is set). */
-  capped: number[];
-}
-
-/** The watch `watchMoney` keeps: the money function watched and the bounds so far. */
-let watched: { avail: (pool: number) => number; b: MoneyBounds } | null = null;
-
-/** True when `avail(q)` is less than `ask`, noting the comparison under a watch of `avail`. */
+/** True when `avail(q)` is less than `ask`. */
 function isShort(avail: (pool: number) => number, q: number, ask: number): boolean {
-  const a = avail(q);
-  const short = a < ask;
-  if (watched !== null && watched.avail === avail) {
-    const b = watched.b;
-    let k = b.pools.indexOf(q);
-    if (k < 0) {
-      k = b.pools.push(q) - 1;
-      b.lo.push(-Infinity);
-      b.hi.push(Infinity);
-      b.capped.push(0);
-    }
-    // NaN money is never short and never in bounds, so a watch over it never holds again.
-    if (short) {
-      if (b.capped[k] === 0 || ask < b.hi[k]) b.hi[k] = ask;
-      b.capped[k] = 1;
-    } else if (ask > b.lo[k]) b.lo[k] = ask;
-  }
-  return short;
-}
-
-/**
- * `run`'s value with the bounds its comparisons of `avail`'s money held within. `run` must read
- * money only through the award rules here; watches do not nest.
- */
-export function watchMoney<T>(
-  avail: (pool: number) => number,
-  run: () => T
-): { value: T; bounds: MoneyBounds } {
-  if (watched !== null) throw new Error('watchMoney: watches do not nest');
-  const b: MoneyBounds = { pools: [], lo: [], hi: [], capped: [] };
-  watched = { avail, b };
-  try {
-    return { value: run(), bounds: b };
-  } finally {
-    watched = null;
-  }
-}
-
-/** True when every comparison `b` records comes out as it did against `avail`'s money now. */
-export function boundsHold(b: MoneyBounds, avail: (pool: number) => number): boolean {
-  for (let k = 0; k < b.pools.length; k++) {
-    const a = avail(b.pools[k]);
-    if (!(a >= b.lo[k])) return false;
-    if (b.capped[k] === 1 && !(a < b.hi[k])) return false;
-  }
-  return true;
+  return avail(q) < ask;
 }
 
 /** What the programmes `set` ask of each pool for a project of `units` homes (spec 4.6). */
@@ -612,38 +549,22 @@ export function chooseStream(
 }
 
 /** Every pool full: what an application asks when every pool holds all it asks. */
-const FULL = (): number => Infinity;
+export const FULL_MONEY = (): number => Infinity;
 
 /**
- * City money last (sec-design-city-last): the money waiting affordable application `bundle` holds
- * in a serving, by pool index, or null when it holds nothing. It holds only when it would be
- * awarded if every pool it asks held all it asks (one the City ceiling caps, or whose required
- * federal programme is not offered, holds nothing), and only when each required (federal) pool,
- * as `avail` gives it (less what earlier holders took), can pay what it asks. It then takes its
- * federal asks and the state award `chooseStream` gives it against `avail`. The City tier's
- * money is never held. Monotone in `units`: a larger application holds only where a smaller one
- * of the same bundle and price would.
+ * True when the award rule could pass for an application whatever the pools held
+ * (sec-design-city-last): false for one the City ceiling caps, or one whose required federal
+ * programme is not offered. Such an application is passed over and never ends the City's
+ * commitments. Monotone in `units` for an affordable bundle of one price.
  */
-export function holdOf(
+export function everAwardable(
   bundle: readonly number[],
   kind: ProjectKind,
   proto: Prototype,
   units: number,
-  avail: (pool: number) => number,
   f: FinanceIndex
-): Map<number, number> | null {
-  if (kind !== 'affordable') return null;
-  if (!awardPasses(bundle, kind, proto, units, FULL, f)) return null;
-  const { set, pool } = chooseStream(bundle, kind, proto, units, avail, f);
-  const asks = asksOf(f, kind, set, proto, units);
-  const takes = new Map<number, number>();
-  for (const [q, ask] of asks) {
-    if (f.poolRule[q] === POOL_REQUIRED) {
-      if (isShort(avail, q, ask)) return null;
-      takes.set(q, ask);
-    } else if (q === pool) takes.set(q, ask);
-  }
-  return takes;
+): boolean {
+  return awardPasses(bundle, kind, proto, units, FULL_MONEY, f);
 }
 
 /**
