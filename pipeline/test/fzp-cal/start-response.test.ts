@@ -362,7 +362,8 @@ describe('fitStartResponse at three lags', () => {
     }
     expect(lines.filter((x) => x.includes('shipped'))).toHaveLength(1);
     expect(lines.filter((x) => x.startsWith('Pooled '))).toHaveLength(r.report.poolings.length);
-    expect(lines.filter((x) => x.startsWith('Kept fall '))).toHaveLength(r.model.keptFalls.length);
+    expect(r.model.keptFalls).toEqual([]);
+    expect(lines.filter((x) => x.startsWith('Kept fall '))).toEqual([]);
     expect(text).not.toContain('NaN');
   });
 });
