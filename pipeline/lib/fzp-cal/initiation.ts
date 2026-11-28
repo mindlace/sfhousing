@@ -4,11 +4,22 @@
  * application's expected filings and extrapolation share, and the fixture fallback. A pure
  * function of the aggregated panel (`aggregatePanel`) and the FZP application.
  */
+import type { OptionTable } from '../../../src/lib/data/option-table';
+import { choiceCtxOf, type ChoiceCtx } from '../../../src/lib/sim/choice/choose';
+import type { ChoiceModel, HeightTimeModel, PriceStep } from '../../../src/lib/sim/choice/types';
 import { log } from '../../../src/lib/timelapse/math';
 import { initiationHazard } from '../../../src/lib/timelapse/model';
 import type { FeatureId, InitiationModel, Provenance } from '../../../src/lib/timelapse/types';
 import { compareCells, fitLogit, linearPredictor, logistic, type LogitFit } from './irls';
-import { PANEL_FEATURES, type FitCell, type PanelResult } from './panel';
+import {
+  PANEL_FEATURES,
+  aggregatePanel,
+  withChoiceFeatures,
+  type FitCell,
+  type InitiationEvents,
+  type PanelResult,
+  type PanelSource
+} from './panel';
 import { datasf } from './provenance';
 import { sig6 } from './tail';
 import { CalibrationError, type CalProfile } from './types';
@@ -596,6 +607,47 @@ export function backcastGate(r: InitiationReport): { ok: boolean; detail: string
     );
   }
   return { ok, detail: parts.join('; ') };
+}
+
+/** What `fitStartResponse` reads: the panel, its options and the choice, and the start fit's. */
+export interface StartResponseInput {
+  panel: PanelSource;
+  panelOptions: OptionTable;
+  choice: ChoiceModel;
+  heightTime: HeightTimeModel;
+  events: InitiationEvents;
+  /** The FZP application under the choice context's models. */
+  fzp(ctx: ChoiceCtx): FzpApplication;
+  /** The shipped price step scaled to a year's value and cost. */
+  pricesOfYear(year: number): PriceStep;
+  shipYear: number;
+  cal: CalProfile;
+  context: InitiationContext;
+}
+
+/**
+ * The shipped start model and its report, the aggregated panel, and `filled` and `ctx`: the panel
+ * with the shipped fit's choice features and the choice context they were computed on.
+ */
+export interface StartResponseFit {
+  model: InitiationModel;
+  report: InitiationReport;
+  panel: PanelResult;
+  filled: PanelSource;
+  ctx: ChoiceCtx;
+}
+
+/**
+ * Everything from the panel's choice features to the shipped start model; the calibration step
+ * calls it once. Today's single fit at the shipped prices: every roll year at step 0, a lag of 0,
+ * no kept fall (`pricesOfYear` and `shipYear` are read by nothing yet).
+ */
+export async function fitStartResponse(x: StartResponseInput): Promise<StartResponseFit> {
+  const ctx = choiceCtxOf(x.panelOptions, x.choice, x.heightTime);
+  const filled = withChoiceFeatures(x.panel, ctx, () => 0);
+  const panel = await aggregatePanel(filled, x.events, INITIAL_EDGES);
+  const { model, report } = fitInitiation(panel, x.cal, x.fzp(ctx), x.context);
+  return { model, report, panel, filled, ctx };
 }
 
 export function initiationReportExtra(_out: CalOutput): string[] {

@@ -187,7 +187,7 @@ const panelSrc: PanelSource = {
 describe('withChoiceFeatures', () => {
   it('fills the three choice features through choiceFeatures and passes other rows through', async () => {
     const ctx = choiceCtxOf(panelTable, choiceModel(0.5), heightTime);
-    const rows = await withChoiceFeatures(panelSrc, ctx).read(2018);
+    const rows = await withChoiceFeatures(panelSrc, ctx, () => 0).read(2018);
     // A: base 6 stories allows its first two options
     expect(rows[0].features).toEqual({ ...feats(), ...choiceFeatures(ctx, 0, 0, 2, null, 2, 1) });
     expect(rows[1].features).toEqual({ ...feats(), ...choiceFeatures(ctx, 0, 1, 2, null, 2, 1) });

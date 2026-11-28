@@ -23,7 +23,7 @@ import { optionPrototype, type PriceKey } from '../../../src/lib/sim/choice/pric
 import type { PriceStep } from '../../../src/lib/sim/choice/types';
 import { AFFORDABLE_COHORT_SHARE, type StartCohort } from '../affordable-cohort';
 import type { MarketFile } from '../../enrichment/market-schema';
-import type { InitiationReport } from './initiation';
+import type { InitiationReport, StartResponseFit } from './initiation';
 import { logistic } from './irls';
 import type { PanelStart } from './panel';
 import { datasf } from './provenance';
@@ -65,6 +65,8 @@ export interface MarketInput {
    * typed Type I start above D's stories is priced with it.
    */
   aboveTopCostRatio: number;
+  /** The start-response fit (`fitStartResponse`); read for nothing yet. */
+  startResponse: StartResponseFit;
 }
 
 export interface MarketTodayResult {
