@@ -58,7 +58,9 @@ const CLOSE_DOLLARS = 3_000_000;
 /**
  * The default document plus one `fund` policy adding CLOSE_POOL, one arrival, and CLOSE_GRANT,
  * with every baseline pool but the required federal and state grants scaled to 0: CLOSE_POOL is
- * then the only pool that can complete the cover, so its applications wait on it and it closes (rule 16 as amended awards on whatever pool can pay).
+ * then the only pool that can complete the cover, so its applications wait on it and it closes.
+ * Affordable awards need full cover and the required federal and state grants stay offered, so
+ * CLOSE_POOL pays only the gap they leave.
  */
 function closingPlan(): PolicyTimeline {
   const doc: SimPolicy4 = structuredClone(DEFAULT_POLICY4);
