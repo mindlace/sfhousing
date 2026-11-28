@@ -4,7 +4,10 @@ import type { Bound } from '../../enrichment/funding-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
 import type { SourceDates } from '../../enrichment/funding-dates-schema';
 import type { CalOutput } from '../../lib/fzp-cal/calibrate';
-import { boundInflows } from '../../lib/fzp-cal/funding';
+import { baselineFunding, boundInflows, scheduleInflows } from '../../lib/fzp-cal/funding';
+import { LIVE_CAL } from '../../lib/fzp-cal/config';
+import { roundShares } from '../../lib/fzp-cal/round';
+import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import {
   DISAGREEMENT_FAILS,
@@ -219,5 +222,91 @@ describe('the live entries on the mini fixture', () => {
         'Department of Elections, November 3, 2026 Consolidated General Election, ' +
         'Summary Report 13 (23 November 2026), Measure C, p. 16)'
     );
+  });
+});
+
+describe("Proposition C's increase on the live data", () => {
+  const LIVE = 'pipeline/enrichment/funding.json';
+  const file = () => parseFundingFile(JSON.parse(readFileSync(LIVE, 'utf8')), LIVE);
+  const dates = () => fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
+  const ID = 'city-housing-trust-fund-2026';
+  const asOf = day('2026-11-27');
+  const RUNS: [string, number][] = [
+    ['2028-07-01', 6_000_000],
+    ['2029-07-01', 13_000_000],
+    ['2030-07-01', 22_000_000],
+    ['2031-07-01', 31_000_000],
+    ['2032-07-01', 40_000_000],
+    ['2033-07-01', 49_000_000],
+    ['2034-07-01', 60_000_000]
+  ];
+  const source = () => {
+    const s = file().city.sources.find((x) => x.id === ID);
+    if (!s) throw new Error(`no live source ${ID}`);
+    return s;
+  };
+
+  it("puts Proposition C's increase in current law", () => {
+    const s = source();
+    expect(s.kind).toBe('generalRevenue');
+    expect(s.debt).toBeNull();
+    expect(s.schedule?.map((r) => [r.from, r.dollarsPerYear])).toEqual(RUNS);
+    expect(s.schedule?.slice(0, -1).every((r) => r.to === r.from)).toBe(true);
+    const last = s.schedule![s.schedule!.length - 1];
+    expect(last.to).toBe('2058-06-30');
+    expect(s.dollarsPerYear).toBe(60_000_000);
+
+    const paid = scheduleInflows(s.schedule!, asOf)
+      .flatMap((f) =>
+        inflowArrivals(f, asOf, day('2070-12-31')).map((d): [number, number] => [
+          d,
+          f.kind === 'yearly' ? f.dollarsPerYear : f.dollars
+        ])
+      )
+      .sort((a, b) => a[0] - b[0]);
+    const expected: [number, number][] = [
+      ...RUNS.slice(0, -1).map(([iso, d]): [number, number] => [day(iso), d]),
+      ...Array.from({ length: 2057 - 2034 + 1 }, (_, k): [number, number] => [
+        day(`${2034 + k}-07-01`),
+        60_000_000
+      ])
+    ];
+    expect(paid).toEqual(expected);
+
+    expect(s.bound.kind).toBe('ends');
+    expect(s.bound.kind === 'ends' && s.bound.on).toBe(last.to);
+    expect(s.bound.tier).toBe(2);
+    const entry = dates()[ID];
+    expect(entry.arrives).toMatchObject({ month: 7, day: 1 });
+    expect(entry.opening).toBeNull();
+    expect(entry.ends.basis).toBe('date');
+    expect(entry.ends.cite).toEqual(s.bound.cite);
+  });
+
+  it('weighs the new source by its largest run', () => {
+    const f = file();
+    const out = baselineFunding(f, MOHCD_RAW, asOf, LIVE_CAL, dates());
+    const { perHome } = f;
+    const uncovered = perHome.city + perHome.state + perHome.federal;
+    const weight = f.city.sources.reduce((a, x) => a + x.dollarsPerYear, 0);
+    const shares = roundShares([
+      ...f.city.sources.map((x) => (perHome.city * x.dollarsPerYear) / weight),
+      perHome.state,
+      perHome.federal
+    ]);
+    const i = f.city.sources.findIndex((x) => x.id === ID);
+    expect(i).toBe(f.city.sources.length - 1);
+    const programme = out.baselineFunding.programmes.find((p) => p.pool === ID);
+    expect(programme?.instrument).toEqual({ kind: 'grant', share: shares[i] });
+    expect(shares[i]).toBe(
+      Math.round(((perHome.city * 60_000_000) / weight / uncovered) * 1e6) / 1e6
+    );
+    const cityShares = out.report.rows.slice(0, f.city.sources.length).map((r) => r.share);
+    const citySum = cityShares.reduce((a, b) => a + b, 0);
+    expect(Math.abs(citySum - perHome.city / uncovered)).toBeLessThanOrEqual(
+      f.city.sources.length * 0.5e-6
+    );
+    const row = out.report.rows.find((r) => r.pool === ID);
+    expect(row?.impliedHomesPerYear).toBeNull();
   });
 });

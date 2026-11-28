@@ -67,7 +67,7 @@ const PER_BAND: RawRow[] = AMI_BANDS.map((b, i) => mohcdRow(`B${i}`, String(i + 
 
 /** Today's shares on the live file (pipeline/test/fzp-cal/funding.test.ts). */
 const TODAY_SHARES = [
-  0.119804, 0.072329, 0.032444, 0.022175, 0.051791, 0.040778, 0.00893, 0.137419, 0.51433
+  0.095354, 0.057568, 0.025823, 0.017649, 0.041222, 0.032456, 0.007107, 0.071072, 0.137419, 0.51433
 ];
 
 describe('a schedule on a City source', () => {
@@ -198,7 +198,7 @@ describe('baselineFunding with a scheduled source', () => {
 
   it('splits the City part by weight', () => {
     const { perHome, city } = live;
-    const weight = city.total + 60_000_000;
+    const weight = city.total + 60_000_000 + 60_000_000;
     const cityPerHome = f.city.sources.map((s) => (perHome.city * s.dollarsPerYear) / weight);
     expect(cityPerHome[X]).toBe((perHome.city * 60_000_000) / weight);
     expect(Math.abs(cityPerHome.reduce((a, b) => a + b, 0) - perHome.city)).toBeLessThan(0.01);
@@ -239,8 +239,16 @@ describe('baselineFunding with a scheduled source', () => {
     const clause = 'a pool whose first money arrives after the first year is left out';
     const method = out.baselineFunding.check.provenance.method;
     const implied = out.baselineFunding.check.impliedHomesPerYear;
-    expect(method).toContain(`rounded half up: ${implied}; ${clause} (x). Observed:`);
-    expect(base.baselineFunding.check.provenance.method).not.toContain(clause);
+    expect(method).toContain(
+      `rounded half up: ${implied}; ${clause} (city-housing-trust-fund-2026, x). Observed:`
+    );
+    expect(base.baselineFunding.check.provenance.method).toContain(
+      `${clause} (city-housing-trust-fund-2026). Observed:`
+    );
+    const plain = structuredClone(live);
+    plain.city.sources = plain.city.sources.filter((s) => s.schedule === undefined);
+    const none = baselineFunding(plain, PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
+    expect(none.check.provenance.method).not.toContain(clause);
   });
 
   it('gives a scheduled pool a tier 2 provenance', () => {

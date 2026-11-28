@@ -47,7 +47,7 @@
       "ends": {
         "basis": "none",
         "cite": {
-          "label": "Treasurer and Tax Collector, Homelessness Gross Receipts Tax (HGR): \"In November 2018, San Francisco voters approved Proposition C, imposing an additional tax beginning in 2019 on businesses with over $50 million in taxable gross receipts, to fund homeless services.\"",
+          "label": "Treasurer and Tax Collector, Homelessness Gross Receipts Tax (HGR): \"In November 2018, San Francisco voters approved Proposition C, imposing an additional tax beginning in 2019 on businesses with over $50 million in taxable gross receipts, to fund homeless services.\" Basis none is an inference from this record, which states no end; the law's own text (Article 28) was not read",
           "url": "https://sftreasurer.org/business/taxes-fees/homelessness-gross-receipts-tax-hgr",
           "page": "Homelessness Gross Receipts Tax page",
           "retrieved": "2026-11-27"
@@ -69,7 +69,7 @@
       "ends": {
         "basis": "none",
         "cite": {
-          "label": "Controller, Budget and Appropriation Ordinance, Fiscal Year Ending June 30, 2027 and Fiscal Year Ending June 30, 2028: \"Upon approval, this is the document that is the legal authority for the City to spend funds during the fiscal year.\"",
+          "label": "Controller, Budget and Appropriation Ordinance, Fiscal Year Ending June 30, 2027 and Fiscal Year Ending June 30, 2028: \"Upon approval, this is the document that is the legal authority for the City to spend funds during the fiscal year.\" Basis none is an inference from this record, which states no end; the budget's own text beyond this page was not read",
           "url": "https://media.api.sf.gov/documents/FY2027__FY2028_-_FINAL_AAO.pdf",
           "page": "p. 3",
           "retrieved": "2026-11-27"
@@ -160,6 +160,28 @@
           "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05: \"redevelopment funds for affordable housing were available shortly after the San Francisco Redevelopment Agency was dissolved in 2012, but that source has now been spent down\"",
           "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
           "page": "p. 73",
+          "retrieved": "2026-11-27"
+        }
+      }
+    },
+    "city-housing-trust-fund-2026": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "Mayor's Office, Proposed Budget Fiscal Years 2026-2027 & 2027-2028, Budget Process (calendar: FY 2026-27, July 1, 2026 - June 30, 2027)",
+          "url": "https://media.api.sf.gov/documents/Mayors_June_1st_Proposed_FY27_and_FY28_Budget_Budget_Book.pdf",
+          "page": "p. 48",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "date",
+        "cite": {
+          "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+          "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+          "page": "p. 10 of the amendment (PDF p. 13)",
           "retrieved": "2026-11-27"
         }
       }
