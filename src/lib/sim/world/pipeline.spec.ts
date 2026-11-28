@@ -298,7 +298,12 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
     takeUp: number,
     o: { stacks?: boolean; room?: number } = {}
   ) => {
-    const m = bonusModel({ takeUp, localProgramStacks: o.stacks ?? true, affordableRoom: o.room });
+    const m = bonusModel({
+      takeUp,
+      localProgramStacks: o.stacks ?? true,
+      affordableRoom: o.room,
+      storyRoom: 1 / 3
+    });
     const { w } = created(inputOf(ip, m));
     const p = w.projects;
     expect(p.origin[0]).toBe(ORIGIN_PIPELINE);
@@ -312,8 +317,8 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
   };
   // Single-lot rows before construction within their limit and capacity (mini city, view of the
   // input's own lots): entitled on lot 39 (9 homes, 6 of 14 stories, capacity 155, envelope 207
-  // homes up to 41 stories); permitFiled on lot 34 with null stories (2 homes, capacity 9,
-  // envelope 14 homes up to 6 stories).
+  // homes up to round(14 × 4/3) = 19 of its 41 stories); permitFiled on lot 34 with null stories
+  // (2 homes, capacity 9, envelope 14 homes up to round(4 × 4/3) = 5 of its 6 stories).
   const ENTITLED = byId(MINI_PROJECTS.entitledStreamlined);
   const NULL_STORIES = byId(MINI_PROJECTS.permitFiled);
 
@@ -323,17 +328,46 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
     expect(today.yieldCap).toBe(155);
     expect(today.envelope).toBe(14);
     expect(bonus.yieldCap).toBe(207);
-    expect(bonus.envelope).toBe(41);
+    expect(bonus.envelope).toBe(Math.round(today.envelope * (1 + 1 / 3)));
+    expect(bonus.envelope).toBe(19);
     expect(bonus.units).toBe(today.units);
     expect(bonus.stories).toBe(today.stories);
     expect(bonus.rev).toEqual(today.rev);
+  });
+
+  it("a bonus recorded row's every revision stays within round(limit × 4/3) stories", () => {
+    let revisions = 0;
+    for (const ip of [ENTITLED, NULL_STORIES]) {
+      const today = rowOf(ip, 0).envelope;
+      const input = inputOf(
+        ip,
+        bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 1 / 3 })
+      );
+      for (const seed of SEEDS.slice(0, 8)) {
+        const w = runWorld(
+          staticsOf(input),
+          oneFrame(frameOf(input)),
+          seed,
+          horizonMonth(input.asOf)
+        );
+        const p = w.projects;
+        expect(p.origin[0]).toBe(ORIGIN_PIPELINE);
+        expect(p.envelope[0]).toBeLessThanOrEqual(Math.round(today * (1 + 1 / 3)));
+        for (let at = p.revLast[0]; at >= 0; at = p.revPrev[at]) {
+          if (Number.isNaN(p.revStories[at])) continue;
+          expect(p.revStories[at]).toBeLessThanOrEqual(p.envelope[0]);
+          revisions++;
+        }
+      }
+    }
+    expect(revisions).toBeGreaterThan(0);
   });
 
   it('null stories within capacity draws', () => {
     const today = rowOf(NULL_STORIES, 0);
     const bonus = rowOf(NULL_STORIES, 1);
     expect(today).toMatchObject({ yieldCap: 9, envelope: 4 });
-    expect(bonus).toMatchObject({ yieldCap: 14, envelope: 6, units: 2 });
+    expect(bonus).toMatchObject({ yieldCap: 14, envelope: 5, units: 2 });
     expect(bonus.rev).toEqual(today.rev);
   });
 

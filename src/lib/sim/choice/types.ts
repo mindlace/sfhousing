@@ -147,10 +147,12 @@ export type BonusCohort = 'market' | 'affordable';
 export interface BonusModel {
   /** The share a bonus adds to the most homes an in-limit building holds, by prototype. */
   room: Record<BonusCohort, Record<PrototypeId, number>>;
+  /** The share a bonus adds to the lot's story limit, by the same prototype, for both cohorts. */
+  storyRoom: Record<PrototypeId, number>;
   /** Band edges on the most homes an in-limit building holds (999999 is any) and the share over. */
   takeUp: Record<BonusCohort, { upTo: number[]; share: number[] }>;
   localProgramStacks: boolean;
-  provenance: Record<'room' | 'takeUp' | 'localProgramStacks', Provenance>;
+  provenance: Record<'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks', Provenance>;
 }
 
 export interface ChoiceModel {

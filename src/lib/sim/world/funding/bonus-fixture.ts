@@ -13,6 +13,15 @@ const provenance: Provenance = {
 
 const PROTOTYPES: PrototypeId[] = ['A', 'B', 'C', 'D', 'E'];
 
+/** The story room by prototype when no `storyRoom` is given. */
+const STORY_ROOM: Record<PrototypeId, number> = {
+  A: 0.4,
+  B: 0.375,
+  C: 0.384615,
+  D: 0.333333,
+  E: 0.5
+};
+
 function roomOf(share: (id: PrototypeId) => number): Record<PrototypeId, number> {
   const out = {} as Record<PrototypeId, number>;
   for (const id of PROTOTYPES) out[id] = share(id);
@@ -21,8 +30,9 @@ function roomOf(share: (id: PrototypeId) => number): Record<PrototypeId, number>
 
 /**
  * A bonus model: room a third for A to D and a half for E in both cohorts (`affordableRoom`
- * replaces the affordable cohort's every prototype); one band with share `takeUp` (default 0), the
- * affordable band's `affordableTakeUp ?? takeUp`.
+ * replaces the affordable cohort's every prototype); story room `storyRoom` for every prototype
+ * (default A 0.4, B 0.375, C 0.384615, D 0.333333, E 0.5); one band with share `takeUp`
+ * (default 0), the affordable band's `affordableTakeUp ?? takeUp`.
  */
 export function bonusModel(
   o: {
@@ -30,6 +40,7 @@ export function bonusModel(
     affordableTakeUp?: number;
     localProgramStacks?: boolean;
     affordableRoom?: number;
+    storyRoom?: number;
   } = {}
 ): BonusModel {
   const takeUp = o.takeUp ?? 0;
@@ -44,9 +55,15 @@ export function bonusModel(
       market: roomOf(standard),
       affordable: roomOf((id) => o.affordableRoom ?? standard(id))
     },
+    storyRoom: roomOf((id) => o.storyRoom ?? STORY_ROOM[id]),
     takeUp: cohorts,
     localProgramStacks: o.localProgramStacks ?? false,
-    provenance: { room: provenance, takeUp: provenance, localProgramStacks: provenance }
+    provenance: {
+      room: provenance,
+      storyRoom: provenance,
+      takeUp: provenance,
+      localProgramStacks: provenance
+    }
   };
 }
 

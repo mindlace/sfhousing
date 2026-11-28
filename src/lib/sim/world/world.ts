@@ -388,6 +388,7 @@ function stepCtx(
             cap,
             existing,
             m.room[funded.kind],
+            m.storyRoom,
             priceStepOf(choice, step)
           );
         if (envelope === null)
@@ -467,7 +468,7 @@ function stepCtx(
     p.existing[row] = existing;
     p.top[row] = topHomes(t, lot, allowed, cap, existing);
     if (envelope !== null) {
-      // A bonus row resizes within the envelope: its cap and its physical stories.
+      // A bonus row resizes within the envelope: its cap and its bonus story limit.
       p.optCap[row] = envelope.cap;
       p.env[row] = envelope.stories;
       p.bonusBase[row] = envelope.base;

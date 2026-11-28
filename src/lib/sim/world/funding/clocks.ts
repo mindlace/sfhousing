@@ -144,8 +144,9 @@ export function bonusArgOf(
 }
 
 /**
- * The room a size's envelope may have at any cost step: the cost step moves the base option's
- * prototype only between C and D (by the C anchor's stories), so both take the larger of the two.
+ * The room (or story room) a size's envelope may have at any cost step: the cost step moves the
+ * base option's prototype only between C and D (by the C anchor's stories), so both take the
+ * larger of the two.
  */
 function widestRoom(room: Record<PrototypeId, number>): Record<PrototypeId, number> {
   const cd = Math.max(room.C, room.D);
@@ -157,7 +158,8 @@ function widestRoom(room: Record<PrototypeId, number>): Record<PrototypeId, numb
  * bonus envelope's cap when `bonus` has a model, `takesBonus` holds for its draw and cohort and
  * the envelope is not null; else the most homes an option the view's envelope and cap allow
  * holds after the cap. An upper bound on `sizeIn` in the same view at any cost step: it reads no
- * `open` (the Local Program rule only removes the bonus) and the envelope's widest room.
+ * `open` (the Local Program rule only removes the bonus) and the envelope's widest room and story
+ * room (a taller envelope and a larger cap only open more options).
  */
 export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonus): number {
   const p = view.parcels;
@@ -175,6 +177,7 @@ export function largestFundedSize(view: ZoningView, lot: number, bonus: SizeBonu
       cap,
       existing,
       widestRoom(m.room[bonus.cohort]),
+      widestRoom(m.storyRoom),
       bonusPriceStepOf(choice, view.pre.choiceStep)
     );
     if (envelope !== null && takesBonus(m, bonus.cohort, envelope.base, bonus.u))
@@ -193,8 +196,9 @@ let cum = new Float32Array(64);
  * ('market' the draw, 'most-homes' the first option with the most homes, `uS` unread). Null when
  * no option gains a home. Then, with a bonus model and the lot open, the bonus (`pickBonus` on
  * `bonus.u` for `bonus.cohort`, the same `uS` and `rule`): a pick replaces the size by its option
- * above the limit, its homes after the envelope's cap. Priced by its option's type, stories and
- * homes on that cost step's price step (`optionPrototype`).
+ * above the limit and at or below the envelope's stories, its homes after the envelope's cap.
+ * Priced by its option's type, stories and homes on that cost step's price step
+ * (`optionPrototype`).
  */
 export function sizeIn(
   view: ZoningView,
