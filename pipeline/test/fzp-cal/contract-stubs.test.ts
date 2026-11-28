@@ -42,7 +42,7 @@ const HOOKS: [string, (out: CalOutput) => string[]][] = [
   ['bonusReport', bonusReport],
   ['fundingReportExtra', fundingReportExtra],
   ['fundingDatesReport', fundingDatesReport],
-  ['initiationProblems', initiationProblems],
+  ['initiationProblems', (out) => initiationProblems({ ...out, calibration: cal })],
   ['costPartsProblems', costPartsProblems],
   ['outlooksProblems', outlooksProblems],
   ['bonusProblems', bonusProblems],
