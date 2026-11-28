@@ -106,17 +106,17 @@
   {
     "earlier": "PRJ:2022-003995PRJ",
     "later": "PRJ:2022-005551PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty ADU intake form with no proposal of its own.",
+    "reason": "The later record is an empty ADU intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "0ec0760b3ba80e55b45463e236687d188f9d34fa817590196d8ad59e95964446"
   },
   {
     "earlier": "PRJ:2022-005310PRJ",
     "later": "PRJ:2022-005551PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty ADU intake form filed after the ADU itself, with no proposal of its own.",
+    "reason": "The later record is an empty ADU intake form filed after the ADU itself, with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "c9604d2ec0c2ed2a476ec365cab125ac56a540fc534434d9e3aff3d7242bd786"
   },
   {
@@ -170,9 +170,9 @@
   {
     "earlier": "PRJ:2020-010606PRJ",
     "later": "PRJ:2022-000396PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty ADU intake form with no proposal of its own.",
+    "reason": "The later record is an empty ADU intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "de6c62740eb00620c2f3c70cadcc080dfd70b3109b41ec6b0277e5a80a9fb2d2"
   },
   {
@@ -250,9 +250,9 @@
   {
     "earlier": "PRJ:2023-005642PRJ",
     "later": "PRJ:2023-006222PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty ADU intake form with no proposal of its own.",
+    "reason": "The later record is an empty ADU intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "1ed8fbeb115ca0495ef25d0723744ed364632e8bb79581456fcda8f3b459ce41"
   },
   {
@@ -314,9 +314,9 @@
   {
     "earlier": "PRJ:2022-002488PRJ",
     "later": "PRJ:2022-003281PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "b0c637394518982f06efda6cccd3122df72da5888f9c19e9478e66589e2f6eee"
   },
   {
@@ -338,9 +338,9 @@
   {
     "earlier": "PRJ:2015-014560PRJ",
     "later": "PRJ:2015-015622PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later record is a revision of an approved permit for the same raise and rear addition, paperwork on the same work.",
+    "reason": "The later record is a revision of an approved permit for the same raise and rear addition, paperwork on the same work, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "934113b62da2cfb40ac0ac5995f805c6f0d4c3dfa5251492ca6997731b2d0bcb"
   },
   {
@@ -442,9 +442,9 @@
   {
     "earlier": "PRJ:2015-000487PRJ",
     "later": "PRJ:2021-005208PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record revises the earlier's approved addition permit to drop the excavation, paperwork on the same project.",
+    "reason": "The later record revises the earlier's approved addition permit to drop the excavation, paperwork on the same project, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "5b72511a050cca1e6585cd708fda5eeab5ffea31e64a000d212989d81071107e"
   },
   {
@@ -474,9 +474,9 @@
   {
     "earlier": "PRJ:2015-014060PRJ",
     "later": "PRJ:2015-015928PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later is a revision to an earlier approved permit for the same rear expansion, paperwork on the same project.",
+    "reason": "The later is a revision to an earlier approved permit for the same rear expansion, paperwork on the same project, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "22b176ac88a29c4c677c58f43565e40cb556312de0ce5338a330a6d117703561"
   },
   {
@@ -746,9 +746,9 @@
   {
     "earlier": "PRJ:2022-010525PRJ",
     "later": "PRJ:2023-000194PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty ADU intake form with no proposal of its own.",
+    "reason": "The later record is an empty ADU intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "0d045868dd79541d8997112d4fd5ae214e3031d63c6945b94472c3fa4873ee78"
   },
   {
@@ -866,9 +866,9 @@
   {
     "earlier": "PRJ:2022-010074PRJ",
     "later": "PRJ:2023-000525PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later is the lot subdivision the earlier variance was for, and proposes no building.",
+    "reason": "The later is the lot subdivision the earlier variance was for, and proposes no building, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "9d5c08d1efdd8a36fcc0070f16331be9e9c4d476ca62ecbdc1927cce50b1fe66"
   },
   {
@@ -1034,9 +1034,9 @@
   {
     "earlier": "PRJ:2022-004372PRJ",
     "later": "PRJ:2022-008444PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "b33be82f52991e5692fcf6ae749feb0bee517d94bf67494279d0ffffc7868b01"
   },
   {
@@ -1154,9 +1154,9 @@
   {
     "earlier": "PRJ:2018-001262PRJ",
     "later": "PRJ:2018-007600PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later repeats the earlier's revision to the same 2017 balcony permit, paperwork that proposes no building.",
+    "reason": "The later repeats the earlier's revision to the same 2017 balcony permit, paperwork that proposes no building, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "e4a74536436f4a2a9b1d43bdf92f97774100714fd714e4eeb634e896233a2e18"
   },
   {
@@ -1210,9 +1210,9 @@
   {
     "earlier": "PRJ:2021-010158PRJ",
     "later": "PRJ:2021-012769PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "dbec2b1fad537bcb6e6c2d264c85ca6ff4b6b6f36bde8afc7d34e1a6fb501462"
   },
   {
@@ -1234,9 +1234,9 @@
   {
     "earlier": "PRJ:2021-012129PRJ",
     "later": "PRJ:2021-012769PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "793f8b571617f6fcd8a13af401d6d67a8f53af7c28e326dc9b0321e0c4f4fa30"
   },
   {
@@ -1346,9 +1346,9 @@
   {
     "earlier": "PRJ:2018-002107PRJ",
     "later": "PRJ:2018-009609PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds the ADU the earlier's rehabilitation proposed, filed separately in conjunction with the earlier's permit.",
+    "reason": "The later adds the ADU the earlier's rehabilitation proposed, filed separately in conjunction with the earlier's permit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "d5e286554bcced92aaec0ed92b1bf387c8e9014ddf9a45ca2624915f8f65dfce"
   },
   {
@@ -1658,9 +1658,9 @@
   {
     "earlier": "PRJ:2021-009419PRJ",
     "later": "PRJ:2023-000375PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later legalizes the second unit (Unit A) that the earlier said was proposed under a separate filing.",
+    "reason": "The later legalizes the second unit (Unit A) that the earlier said was proposed under a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "81f90f8088980a573c83a1eaf2b4fe097d1be9b83ce8d52d970ebce05cbd5262"
   },
   {
@@ -1810,9 +1810,9 @@
   {
     "earlier": "PRJ:2015-006546PRJ",
     "later": "PRJ:2017-015975PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record says its scope was rolled into 2017-015977PRJ and proposes nothing of its own.",
+    "reason": "The later record says its scope was rolled into 2017-015977PRJ and proposes nothing of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "ca08b5615a61bb8acbcb8469f9166c36b5585ff923c020f8f25a262e4226feb5"
   },
   {
@@ -1970,9 +1970,9 @@
   {
     "earlier": "PRJ:2023-011158PRJ",
     "later": "PRJ:2024-011564PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later reviews changes to the approved project that keep its unit count, a change of conditions.",
+    "reason": "The later reviews changes to the approved project that keep its unit count, a change of conditions, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "0c73841eccb9f462a84db6bd17ee6a972128ec953cd3a0c914e6aca05642ab58"
   },
   {
@@ -2010,9 +2010,9 @@
   {
     "earlier": "PRJ:2025-005759PRJ",
     "later": "PRJ:2026-004565PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later is a revised submittal adding a deck and stair to the earlier approved project.",
+    "reason": "The later is a revised submittal adding a deck and stair to the earlier approved project, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "a4b9b6bd9da9572943ca9ee5bb27fa492e4d572352b400ffb28d23746afa0dd4"
   },
   {
@@ -2370,17 +2370,17 @@
   {
     "earlier": "PRJ:2021-007577PRJ",
     "later": "PRJ:2022-003272PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "0007f453dee22da587eea9817ab6dee95b3be9e1d82bb10c5d49d8a121e39511"
   },
   {
     "earlier": "PRJ:2021-011066PRJ",
     "later": "PRJ:2022-003272PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "b589f14128921d8491c0b5875fd89bb2565064e1752720309c9f3493ad513574"
   },
   {
@@ -2906,9 +2906,9 @@
   {
     "earlier": "PRJ:2022-007853PRJ",
     "later": "PRJ:2023-008606PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "3dde99f26621b850bd0360ae481633ffa4294319ac3b873aab0e62dd62d3806c"
   },
   {
@@ -3042,9 +3042,9 @@
   {
     "earlier": "PRJ:2020-006404PRJ",
     "later": "PRJ:2021-012053PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later is the filing for the ADU of the earlier's approved demolition and new home.",
+    "reason": "The later is the filing for the ADU of the earlier's approved demolition and new home, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "77253559c3cfc63eb75c925e708c25007846c856a7e61979e9ee3dbb47c646bc"
   },
   {
@@ -3058,9 +3058,9 @@
   {
     "earlier": "PRJ:2019-001514PRJ",
     "later": "PRJ:2020-003496PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU to the new house under the earlier's building permit.",
+    "reason": "The later adds an ADU to the new house under the earlier's building permit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "7295ef7a62fa713333fcadb2b7102755c6629492276d1a2036751f145a5a69d8"
   },
   {
@@ -3082,25 +3082,25 @@
   {
     "earlier": "PRJ:2015-004568PRJ",
     "later": "PRJ:2022-009777PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later asks to modify the approval's conditions to extend the permit timeline, an extension of time.",
+    "reason": "The later asks to modify the approval's conditions to extend the permit timeline, an extension of time, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "f1515dd0b67387f1697870fa2b71679d71fbe9b8ebc9c1354743e3ebab757587"
   },
   {
     "earlier": "PRJ:2015-004568PRJ",
     "later": "PRJ:2022-009830PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later extends the performance period for a permit under the earlier's motions, an extension of time.",
+    "reason": "The later extends the performance period for a permit under the earlier's motions, an extension of time, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "052c5951a86118e9605c1619f94f33f52fe0fe5e41d5a5824819b84ff31ee1d6"
   },
   {
     "earlier": "PRJ:2022-009777PRJ",
     "later": "PRJ:2022-009830PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later is a second extension request for the same approved project, an extension of time.",
+    "reason": "The later is a second extension request for the same approved project, an extension of time, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "0c210763bbbff846463cea31df52b8b3490411a02c9e526d08ed5f40b2c7273a"
   },
   {
@@ -3138,9 +3138,9 @@
   {
     "earlier": "PRJ:2018-014788PRJ",
     "later": "PRJ:2019-013338PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU to the new house that the earlier proposed.",
+    "reason": "The later adds an ADU to the new house that the earlier proposed, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "190bdf4ecceb6704f498392c3c61f37aa0c4d11cca2951500acd1ac0b792a1dc"
   },
   {
@@ -3218,9 +3218,9 @@
   {
     "earlier": "PRJ:2019-016244PRJ",
     "later": "PRJ:2020-010106PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds a unit to the new house proposed under the earlier's building permit.",
+    "reason": "The later adds a unit to the new house proposed under the earlier's building permit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "6bda2e6df603739a749bed5b101e7ecc32f36d072a104cffe7ea365cefa0a741"
   },
   {
@@ -3322,9 +3322,9 @@
   {
     "earlier": "PRJ:2024-005657PRJ",
     "later": "PRJ:2024-009359PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later repeats the earlier's rear addition and two-bedroom ADU under boilerplate construction notes, a duplicate record of the same work.",
+    "reason": "The later repeats the earlier's rear addition and two-bedroom ADU under boilerplate construction notes, a duplicate record of the same work, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "eafce8049aa1f58b3de476e2876448282060df9fae1d3f91fd4f65d5df909e58"
   },
   {
@@ -3378,9 +3378,9 @@
   {
     "earlier": "PRJ:2018-014021PRJ",
     "later": "PRJ:2020-005748PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later, described only as ADU, looks like an ADU added to the earlier's new building.",
+    "reason": "The later, described only as ADU, looks like an ADU added to the earlier's new building, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "09348bde183b6ce89afbf40d83f91781204b6c3c49462e539423bc4159f3bd2d"
   },
   {
@@ -3394,9 +3394,9 @@
   {
     "earlier": "PRJ:2017-009964PRJ",
     "later": "PRJ:2017-009928PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The earlier says it includes this later's building permit application, paperwork on the same project.",
+    "reason": "The earlier says it includes this later's building permit application, paperwork on the same project, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "53fcc23940369c9e22a9b3c9bf1cdfe40c82fbd88733697acd8ee81f7ef881dc"
   },
   {
@@ -3418,73 +3418,73 @@
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316553",
     "later": "PRJ:2021-000191PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "38a2a619095a0f835b047ccaec491ba5875c50f791926c66fe1ca1f380e97c50"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316553",
     "later": "PRJ:2021-000459PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "5c63b0b43c8558530c5899fedc93c7a07844d8d2b032c4a39466f737c0aa0d89"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316553",
     "later": "PRJ:2021-000614PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "030714525df710dc4d7348c59e3612a4c8c092f7109ea5ed041a24d8f0588441"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316559",
     "later": "PRJ:2021-000191PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "38a2a619095a0f835b047ccaec491ba5875c50f791926c66fe1ca1f380e97c50"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316559",
     "later": "PRJ:2021-000459PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "5c63b0b43c8558530c5899fedc93c7a07844d8d2b032c4a39466f737c0aa0d89"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316559",
     "later": "PRJ:2021-000614PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "030714525df710dc4d7348c59e3612a4c8c092f7109ea5ed041a24d8f0588441"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316563",
     "later": "PRJ:2021-000191PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "38a2a619095a0f835b047ccaec491ba5875c50f791926c66fe1ca1f380e97c50"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316563",
     "later": "PRJ:2021-000459PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "5c63b0b43c8558530c5899fedc93c7a07844d8d2b032c4a39466f737c0aa0d89"
   },
   {
     "earlier": "PRJ:2017-015572PRJ:BP:201708316563",
     "later": "PRJ:2021-000614PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record.",
+    "reason": "The later adds an ADU to one of the three new houses whose permits split this earlier record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "030714525df710dc4d7348c59e3612a4c8c092f7109ea5ed041a24d8f0588441"
   },
   {
@@ -3562,9 +3562,9 @@
   {
     "earlier": "PRJ:2018-011991PRJ",
     "later": "PRJ:2022-003000PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU to the mixed-use building the earlier proposed.",
+    "reason": "The later adds an ADU to the mixed-use building the earlier proposed, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "4005813c28f27f9317d25ef1051f117d6481a230f047741b54ad5d3d478ba51d"
   },
   {
@@ -3642,9 +3642,9 @@
   {
     "earlier": "PRJ:2019-016216PRJ",
     "later": "PRJ:2022-005431PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "fc84ae810559010f61cc50a36ad65047c3cbedf8db86631db5faec3524f9f791"
   },
   {
@@ -3730,9 +3730,9 @@
   {
     "earlier": "PRJ:2017-003559PRJ",
     "later": "PRJ:2022-011881PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later asks to extend the term of the earlier's entitlements, an extension of time.",
+    "reason": "The later asks to extend the term of the earlier's entitlements, an extension of time, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "4879afe00f5b22db9123d4f97449807aff37c1bc397aab91962cc78999000fd4"
   },
   {
@@ -3746,9 +3746,9 @@
   {
     "earlier": "PRJ:2024-005897PRJ",
     "later": "PRJ:2022-011881PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later asks to extend the term of the same entitlements, an extension of time.",
+    "reason": "The later asks to extend the term of the same entitlements, an extension of time, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "ff801bf9e2787b46baa7f58365881c21df0029c72e192ce23dd7b5fef8fb10d7"
   },
   {
@@ -3882,9 +3882,9 @@
   {
     "earlier": "PRJ:2019-018013PRJ",
     "later": "PRJ:2021-011333PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU to the new house built under the earlier's demolition approval.",
+    "reason": "The later adds an ADU to the new house built under the earlier's demolition approval, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "7dc3a2ccacf7dbefb41d29cb09337aa75f7f1c5a7ca7dfb8a126bcbae50f44fe"
   },
   {
@@ -3938,9 +3938,9 @@
   {
     "earlier": "PRJ:2022-002990PRJ",
     "later": "PRJ:2023-002431PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "089a639f8a1b7ad4c890f65f48f37436f512c9d93d73aa31fec4255abc44f0ae"
   },
   {
@@ -4186,9 +4186,9 @@
   {
     "earlier": "PRJ:2020-011160PRJ",
     "later": "PRJ:2023-004406PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record is an empty intake form with no proposal of its own.",
+    "reason": "The later record is an empty intake form with no proposal of its own, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "ec2083671fec43413308005b9adf140b59004c9e26816441623d5cb1c6e046fc"
   },
   {
@@ -4442,9 +4442,9 @@
   {
     "earlier": "PRJ:2019-013387PRJ",
     "later": "PRJ:2026-001512PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later revises the earlier's ADU permit to reconfigure the units, paperwork on the same project.",
+    "reason": "The later revises the earlier's ADU permit to reconfigure the units, paperwork on the same project, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "a50f111904b1fb24e6daf5f91cad7d6695710815d04885412ae80766a3f74901"
   },
   {
@@ -4498,9 +4498,9 @@
   {
     "earlier": "PRJ:2015-004366PRJ",
     "later": "PRJ:2021-001220PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later record says the PRJ is not in use, an empty record.",
+    "reason": "The later record says the PRJ is not in use, an empty record, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "51b0b78ada3f07f0160957dd6e41b2f63f5713b13221d21865cd4f0e1333eb9b"
   },
   {
@@ -4602,9 +4602,9 @@
   {
     "earlier": "PRJ:2017-003985PRJ",
     "later": "PRJ:2019-014606PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "low",
-    "reason": "The later only shrinks and legalizes a deck under the earlier's notice of violation, paperwork with no unit.",
+    "reason": "The later only shrinks and legalizes a deck under the earlier's notice of violation, paperwork with no unit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "e4a03d86406dd32a859b06c30702dc0f93ed41ba3d2305c7d41fd4272c005f92"
   },
   {
@@ -4682,9 +4682,9 @@
   {
     "earlier": "PRJ:2018-008516PRJ",
     "later": "PRJ:2022-000614PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds one ADU to the earlier's proposed four-unit building by a separate filing.",
+    "reason": "The later adds one ADU to the earlier's proposed four-unit building by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "f091d253ad6d73c6128893f6f87759daf16ed0486f3149b8e5a06414374eb4a8"
   },
   {
@@ -4706,17 +4706,17 @@
   {
     "earlier": "PRJ:2018-010777PRJ",
     "later": "PRJ:2025-010712PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later proposes no work and changes an ADU's occupancy class, paperwork with no unit.",
+    "reason": "The later proposes no work and changes an ADU's occupancy class, paperwork with no unit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "7b8b6fec1574f9bb8b331f6b5fc1c8d98169c5dd47dcbe909a3efe9b000968f1"
   },
   {
     "earlier": "PRJ:2018-013139PRJ",
     "later": "PRJ:2021-000798PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds the ADU inside the earlier's new building and names its permits.",
+    "reason": "The later adds the ADU inside the earlier's new building and names its permits, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "e39542c7b9a98b0cb20b48eb2058816deeceb9f309eb86abd6ab948c2c5f1bad"
   },
   {
@@ -4762,9 +4762,9 @@
   {
     "earlier": "PRJ:2019-000650PRJ",
     "later": "PRJ:2021-004042PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU inside the earlier's new house and names its permit.",
+    "reason": "The later adds an ADU inside the earlier's new house and names its permit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "348bca4efe1d60d4d73ba88dab0fd687eaae10479e0dbaf34180221416c9e385"
   },
   {
@@ -4810,17 +4810,17 @@
   {
     "earlier": "PRJ:2019-012697PRJ",
     "later": "PRJ:2025-010712PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later proposes no work and changes the ADU's occupancy class, paperwork with no unit.",
+    "reason": "The later proposes no work and changes the ADU's occupancy class, paperwork with no unit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "832e07ff4aa82bd364a53c94c970d57bed5137991da99e7a81d95b3cc52efe8c"
   },
   {
     "earlier": "PRJ:2019-013638PRJ",
     "later": "PRJ:2022-000485PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later legalizes the earlier's rear addition and deck and refers the unit to the earlier's permit.",
+    "reason": "The later legalizes the earlier's rear addition and deck and refers the unit to the earlier's permit, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "28dd77ff0a8bbbdf54eb11276b1e5100f0846470362aa23a4907e8876370e67c"
   },
   {
@@ -4842,9 +4842,9 @@
   {
     "earlier": "PRJ:2020-005176PRJ",
     "later": "PRJ:2021-011324PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later legalizes a basement unit inside the building the earlier renovates, a unit added by a separate filing.",
+    "reason": "The later legalizes a basement unit inside the building the earlier renovates, a unit added by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "d9f1ca66c3d15f91cd12150701c24d406e862d149d01b9841fe6811ee9763e43"
   },
   {
@@ -4898,25 +4898,25 @@
   {
     "earlier": "PRJ:2021-002443PRJ",
     "later": "PRJ:2021-000949PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing.",
+    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "328e10a9d5eb0d943ec9a8424b40b034f4d158bfffcf6594d60db03b16b6c357"
   },
   {
     "earlier": "PRJ:2021-002443PRJ",
     "later": "PRJ:2021-000985PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing.",
+    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "c4a3d45b462b82d82b9c8dff574670b9bfaee15d78944a91878a9c12c24b3935"
   },
   {
     "earlier": "PRJ:2021-002443PRJ",
     "later": "PRJ:2021-000987PRJ",
-    "label": "not-a-project",
+    "label": "unrelated",
     "confidence": "high",
-    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing.",
+    "reason": "The later adds an ADU to one of the earlier's four new houses by a separate filing, not a re-filing of the earlier; unrelated as a project of its own.",
     "inputHash": "7df2dc383dfcf5fbfd909c5f5de484db710fadaf1d7c4ac6405c22e61def3aaf"
   },
   {
