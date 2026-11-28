@@ -12,7 +12,7 @@ import { fitBonus, bonusProblems, bonusReport } from '../../lib/fzp-cal/bonus';
 import type { CalInput, CalOutput } from '../../lib/fzp-cal/calibrate';
 import { fundingRecord } from '../../lib/fzp-cal/ctcac';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
-import { costPartsProblems, costPartsReport, fitCostParts } from '../../lib/fzp-cal/cost-parts';
+import { fitCostParts } from '../../lib/fzp-cal/cost-parts';
 import {
   fundingDatesOf,
   fundingDatesProblems,
@@ -33,7 +33,6 @@ const OUT = {} as CalOutput;
 const NO_PARCELS = { get: () => undefined } as unknown as ParcelsForRecords;
 
 const HOOKS: [string, (out: CalOutput) => string[]][] = [
-  ['costPartsReport', costPartsReport],
   ['outlooksReport', outlooksReport],
   ['initiationReportExtra', initiationReportExtra],
   ['marketReportExtra', marketReportExtra],
@@ -43,7 +42,6 @@ const HOOKS: [string, (out: CalOutput) => string[]][] = [
   ['fundingReportExtra', fundingReportExtra],
   ['fundingDatesReport', fundingDatesReport],
   ['initiationProblems', initiationProblems],
-  ['costPartsProblems', costPartsProblems],
   ['outlooksProblems', outlooksProblems],
   ['bonusProblems', bonusProblems],
   ['fundingDatesProblems', fundingDatesProblems]

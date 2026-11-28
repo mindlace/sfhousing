@@ -130,10 +130,102 @@ export function fitCostParts(raw: unknown): CostParts {
   return { parts, shares };
 }
 
-export function costPartsReport(_out: CalOutput): string[] {
-  return [];
+const partsOf = (out: CalOutput): CostParts =>
+  (out.calibration.choice?.parts as CostParts | undefined) ?? NEUTRAL_COST_PARTS;
+
+const anchorIds = (out: CalOutput): string[] =>
+  Object.keys(out.calibration.choice?.prices[0]?.value.anchors ?? {});
+
+/** The calibration's cost parts as report lines: shares per prototype, each part, what has no source. */
+export function costPartsReport(out: CalOutput): string[] {
+  const { parts, shares } = partsOf(out);
+  const lines = [
+    `| Prototype | ${parts.map((p) => p.id).join(' | ')} |`,
+    `| --- | ${parts.map(() => '---').join(' | ')} |`
+  ];
+  for (const id of anchorIds(out)) {
+    const row = (shares as Record<string, number[] | undefined>)[id] ?? [];
+    lines.push(`| ${id} | ${row.map((s) => s.toFixed(4)).join(' | ')} |`);
+  }
+  lines.push('');
+  for (const p of parts) lines.push(`- ${p.id}: ${p.label}, tier ${p.provenance.tier}`);
+  lines.push('', 'What has no source:');
+  for (const n of NOT_SPLIT) lines.push(`- ${n.name}: ${n.why}, tier ${n.tier}`);
+  lines.push('- a split of hard cost by building type');
+  return lines;
 }
 
-export function costPartsProblems(_out: CalOutput): string[] {
-  return [];
+/** One sentence per broken rule of the cost parts, each starting with its path. */
+export function costPartsProblems(out: CalOutput): string[] {
+  const problems: string[] = [];
+  const raw = out.calibration.choice?.parts as CostParts | undefined;
+  if (!raw) return ['choice.parts is missing'];
+  const { parts, shares } = raw;
+  for (const p of parts) {
+    if (!/^[a-z-]{1,24}$/.test(p.id)) {
+      problems.push(`choice.parts id ${p.id} is not lower-case letters and hyphens, 1 to 24 long`);
+    }
+  }
+  if (parts.length > 8) problems.push(`choice.parts has ${parts.length} parts, more than eight`);
+  const ids = parts.slice(0, 4).map((p) => p.id);
+  if (ids.length !== 4 || ids.some((id, i) => id !== PART_IDS[i])) {
+    problems.push(
+      `choice.parts begins ${ids.join(', ') || 'with no part'}, not the four parts ` +
+        `${PART_IDS.join(', ')} in that order`
+    );
+  }
+  const anchors = anchorIds(out);
+  const rows = shares as Record<string, number[] | undefined>;
+  for (const id of anchors) {
+    const row = rows[id];
+    if (!row) {
+      problems.push(`choice.parts.shares.${id} is missing`);
+      continue;
+    }
+    if (row.length !== parts.length) {
+      problems.push(`choice.parts.shares.${id} has ${row.length} shares for ${parts.length} parts`);
+      continue;
+    }
+    if (row.some((x) => !(x >= 0))) {
+      problems.push(`choice.parts.shares.${id} has a share below 0`);
+    }
+    const sum = row.reduce((a, b) => a + b, 0);
+    if (!(Math.abs(sum - 1) <= 1e-9)) {
+      problems.push(`choice.parts.shares.${id} sums to ${Number(sum.toPrecision(6))}, not 1`);
+    }
+    if (row.length >= 4 && !(Math.abs(row[0] / row[1] - 1.5) <= 1e-9)) {
+      problems.push(
+        `choice.parts.shares.${id} splits hard cost ${row[0] / row[1]} to 1 materials to ` +
+          `labour, not 1.5 to 1`
+      );
+    }
+  }
+  for (const id of Object.keys(rows)) {
+    if (!anchors.includes(id)) problems.push(`choice.parts.shares.${id} is not an anchor`);
+  }
+  const part = (id: string) => parts.find((p) => p.id === id);
+  for (const id of ['materials', 'labour']) {
+    const p = part(id);
+    if (!p) continue;
+    if (p.provenance.tier !== 2 || !p.label.toLowerCase().includes('inferred')) {
+      problems.push(`choice.parts ${id} is not tier 2 labelled inferred`);
+    }
+  }
+  for (const id of ['city-fees', 'soft-costs']) {
+    const p = part(id);
+    if (p && p.provenance.tier !== 1) problems.push(`choice.parts ${id} is not tier 1`);
+  }
+  parts.slice(4).forEach((p) => {
+    if (p.provenance.tier > 1) problems.push(`choice.parts ${p.id} is below tier 1`);
+  });
+  const soft = part('soft-costs');
+  if (soft) {
+    const missing = ['design', 'financing', 'insurance', "developer's fee"].filter(
+      (w) => !soft.provenance.method.includes(w)
+    );
+    if (missing.length) {
+      problems.push(`choice.parts soft-costs method does not name ${missing.join(', ')}`);
+    }
+  }
+  return problems;
 }
