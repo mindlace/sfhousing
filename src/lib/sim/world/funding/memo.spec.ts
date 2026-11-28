@@ -59,13 +59,16 @@ const CHANGE = 120;
  * money-limited award rule (P2): a short federal or state pool keeps the row waiting, the City
  * never stands in for a required grant, and an affordable row is awarded only at full coverage, so
  * fewer lots start (counts about 30% lower). The synthCity values were re-recorded on 2026-11-27 on
- * the merge of the two: P1 and P2's rules with prototype E's cost (counts within 0.6%).
+ * the merge of the two: P1 and P2's rules with prototype E's cost (counts within 0.6%). The
+ * synthCity bench values were re-recorded on 2026-11-28 for P2's "a market award never delays a
+ * start": a market row whose lot starts ordinarily earlier in the award's month is not awarded, so
+ * some awards and starts move (counts 0.2% higher; the baseline values did not move).
  */
 const RECORDED: Record<string, string> = {
   'synthCity baseline 1': '21a1354d/29370',
   'synthCity baseline 2': 'f51f2d40/29447',
-  'synthCity bench 1': '4b242c41/29956',
-  'synthCity bench 2': 'd7a87d2d/30271',
+  'synthCity bench 1': 'f1c1d099/30001',
+  'synthCity bench 2': '1f89f511/30319',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'
