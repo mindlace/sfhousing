@@ -120,6 +120,36 @@ describe('costMultiple', () => {
   });
 });
 
+describe('costMultiple against a dataset step', () => {
+  const at = (factor: number): PriceStep => ({
+    ...m,
+    anchors: Object.fromEntries(
+      Object.entries(m.anchors).map(([k, a]) => [k, { ...a, costPerHome: a.costPerHome * factor }])
+    ) as PriceStep['anchors']
+  });
+  const datasetDate = at(1.5);
+  it('is cost at the step over cost at the dataset date, not over the shipped constants', () => {
+    for (const o of [
+      { type: 'V', stories: 5, homes: 45 },
+      { type: 'I', stories: 15, homes: 250 }
+    ] as const) {
+      expect(optionPrototype(o, at(3), datasetDate).costMultiple).toBeCloseTo(2, 12);
+      expect(optionPrototype(o, m, datasetDate).costMultiple).toBeCloseTo(1 / 1.5, 12);
+    }
+  });
+  it('is absent when the step equals the dataset date step', () => {
+    expect(
+      optionPrototype({ type: 'V', stories: 5, homes: 45 }, at(1.5), datasetDate)
+    ).toHaveProperty('costPerHome');
+    expect(
+      optionPrototype({ type: 'V', stories: 5, homes: 45 }, at(1.5), datasetDate).costMultiple
+    ).toBeUndefined();
+    expect(
+      optionPrototype({ type: 'I', stories: 15, homes: 250 }, datasetDate, datasetDate).costMultiple
+    ).toBeUndefined();
+  });
+});
+
 describe('stepAt', () => {
   it('reads the step in force on a day', () => {
     const series = [

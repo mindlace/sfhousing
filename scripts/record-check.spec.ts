@@ -42,10 +42,16 @@ vi.mock('../src/lib/sim/world/policy/compile', async (importOriginal) => {
     }
   };
 });
-const funding = vi.hoisted(() => ({ lines: [] as unknown[] }));
-vi.mock('./lib/funding-checks', () => ({ fundingCheckLines: () => funding.lines }));
+const funding = vi.hoisted(() => ({ lines: [] as unknown[], runs: [] as unknown[] }));
+vi.mock('./lib/funding-checks', () => ({
+  fundingCheckLines: (run: unknown) => {
+    funding.runs.push(run);
+    return funding.lines;
+  }
+}));
 afterEach(() => {
   funding.lines = [];
+  funding.runs = [];
 });
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
@@ -535,6 +541,29 @@ describe('main funding lines', () => {
       const json = JSON.parse(out.join('\n'));
       expect(json.lines.at(-1)).toMatchObject({ check: 'funding stub miss', status: 'miss' });
       expect(code).toBe(1);
+    },
+    RUN_MS
+  );
+
+  it(
+    'hands the funding lines the run with its month rows',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-'));
+      temps.push(dir);
+      const file = join(dir, 'record-targets.json');
+      writeFileSync(file, JSON.stringify(targets()));
+      const histories = join(dir, 'project-histories.json');
+      writeFileSync(
+        histories,
+        JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] })
+      );
+      await main([FIXTURE, '--targets', file, '--histories', histories, '--json'], {
+        out: () => {},
+        err: () => {}
+      });
+      const run = funding.runs[0] as { rows: unknown[]; months: unknown[] };
+      expect(run.rows.length).toBeGreaterThan(0);
+      expect(run.months.length).toBeGreaterThan(0);
     },
     RUN_MS
   );

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LIVE_MARKET } from '$lib/fzp/fixtures/market';
 import miniCalibration from '$lib/sim/world/fixtures/mini-calibration.json';
@@ -287,6 +288,24 @@ const CASES: [string, (c: any) => void, string][] = [
 ];
 
 describe('parseCalibration: the new keys', () => {
+  it("the regenerated fixture's calibration parses with the new keys written", () => {
+    const raw = JSON.parse(
+      readFileSync('e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json', 'utf8')
+    );
+    // written by the build, not filled by the parse
+    expect(raw.choice.parts).toEqual(NEUTRAL_COST_PARTS);
+    expect(raw.outlooks.default).toBe('today-holds');
+    expect(raw.initiation.valueLagMonths).toBe(0);
+    expect(raw.initiation.keptFalls).toEqual([]);
+    expect(raw.market.persistence.yearly).toBe(1);
+    expect(raw.market.slope.crossChecks.fromResidual).toBe(raw.market.slope.perCostShare);
+    const cal = parseCalibration(raw);
+    expect(cal.choice!.parts).toEqual(NEUTRAL_COST_PARTS);
+    expect(cal.outlooks!.default).toBe('today-holds');
+    expect(cal.initiation.valueLagMonths).toBe(0);
+    expect(cal.market!.persistence.yearly).toBe(1);
+  });
+
   it.each(CASES)('%s fails at its path', (_, edit, path) => {
     const c = base();
     edit(c);

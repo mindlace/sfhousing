@@ -165,7 +165,7 @@ const withLines = (section: string[], lines: string[]): string[] =>
 /**
  * The section headings, in order (spec §4.10; market-baseline spec §4.7; finance-data spec 4.7,
  * 4.8; car-ownership spec "Fit", "Back-cast"). Section 14 is present only with car data, 15 only
- * with the back-cast's inputs.
+ * with the back-cast's inputs. Sections 17 to 20 are in HOOK_SECTIONS.
  */
 export const REPORT_SECTIONS = [
   '# Calibration report',

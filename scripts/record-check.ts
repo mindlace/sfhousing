@@ -248,6 +248,7 @@ export async function openWorlds(
   if ('code' in ds) throw new Error(`load failed: ${ds.code}: ${ds.message}`);
   const input = applyOutlook(ds.loaded.fzp, opts.world);
   const { asOf, calibration: cal } = input;
+  const statics = input === ds.loaded.fzp ? ds.statics : staticsOf(input);
   const lotsOf = lotResolver(dir, manifest, input.parcels, ds.loaded.policy, warn);
   return {
     datasetVersion: manifest.datasetVersion,
@@ -260,7 +261,6 @@ export async function openWorlds(
       const compile = compileTimeline(policy, lotsOf(policy), { ...ds.ctx(months), input }, 'plan');
       compile.step(Infinity);
       const timeline = compile.result();
-      const statics = input === ds.loaded.fzp ? ds.statics : staticsOf(input);
       const score = o.series
         ? scoreStaticsOf(input, timeline, 'plan', months, ds.loaded.projects.rhnaCompletedNet)
         : null;
@@ -842,7 +842,7 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     };
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
-    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS });
+    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
     const { world } = run;
     const window: [Day, Day] = [
       monthFirstDay(worlds.asOf, 1),
