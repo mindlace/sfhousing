@@ -16,7 +16,8 @@ import {
   PANEL_FEATURES,
   withChoiceFeatures,
   yearPricesContext,
-  type PanelSource
+  type PanelSource,
+  type PanelYearRow
 } from '../../lib/fzp-cal/panel';
 import { binIndex } from '../../../src/lib/timelapse/model';
 import { synthStartPanel } from './start-response-synth';
@@ -107,7 +108,7 @@ describe('yearPricesContext', () => {
       mapblklot: 'A',
       hostableBase: true,
       imputed: 0,
-      features: Object.fromEntries(PANEL_FEATURES.map((f) => [f, 1])) as never,
+      features: Object.fromEntries(PANEL_FEATURES.map((f) => [f, 1])) as PanelYearRow['features'],
       choice: { optionRow: 0, baseStories: 12, baseCap: null, existingUnits: 2, existingStories: 1 }
     };
     const src: PanelSource = {

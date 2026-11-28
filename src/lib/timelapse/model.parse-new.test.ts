@@ -292,15 +292,15 @@ describe('parseCalibration: the new keys', () => {
     const raw = JSON.parse(
       readFileSync('e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json', 'utf8')
     );
-    // written by the build, not filled by the parse
-    expect(raw.choice.parts).toEqual(NEUTRAL_COST_PARTS);
+    // written by the build (K1's four sourced parts), not filled by the parse
+    expect(raw.choice.parts.parts.map((p: { id: string }) => p.id)).toEqual(FOUR);
     expect(raw.outlooks.default).toBe('today-holds');
     expect(raw.initiation.valueLagMonths).toBe(0);
     expect(raw.initiation.keptFalls).toEqual([]);
     expect(raw.market.persistence.yearly).toBe(1);
     expect(raw.market.slope.crossChecks.fromResidual).toBe(raw.market.slope.perCostShare);
     const cal = parseCalibration(raw);
-    expect(cal.choice!.parts).toEqual(NEUTRAL_COST_PARTS);
+    expect(cal.choice!.parts).toEqual(raw.choice.parts);
     expect(cal.outlooks!.default).toBe('today-holds');
     expect(cal.initiation.valueLagMonths).toBe(0);
     expect(cal.market!.persistence.yearly).toBe(1);

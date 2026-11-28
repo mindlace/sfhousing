@@ -8,6 +8,8 @@ import { customQuery, queryKey, type CustomBrush } from '$lib/sim-page/policy';
 import { DEFAULT_POLICY4, type Effect, type Policy, type SimPolicy4 } from '$lib/timeline/policy4';
 import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
 import type { Day } from '$lib/timelapse/time';
+import { builtOf, type Precompute } from '../input/build';
+import { applyOutlook } from '../input/outlook';
 import { monthFirstDay } from '../months';
 import { inForceAt, zoningLevers } from './combine';
 import { compileTimeline, type CompileCtx, type TimelineCompile } from './compile';
@@ -410,6 +412,50 @@ describe('compileTimeline: slicing (rule 19)', () => {
     expect(c.capacity()).toEqual(job.result().info.capacity);
     expect(c.unknownLots()).toBe(job.result().info.unknownLots);
     expect(one.capacity()).toEqual(c.capacity());
+  });
+
+  it('the fifth step is built only when a frame in its span is assembled, one unit per call', () => {
+    const ctx = ctx60();
+    const m = (k: number) => monthFirstDay(ASOF, k);
+    const five = applyOutlook(ctx.input, {
+      kind: 'custom',
+      changes: [13, 25, 37, 49].map((k, i) => ({
+        what: 'soft-costs',
+        from: m(k),
+        to: 1 + 0.1 * (i + 1)
+      }))
+    });
+    expect(five.calibration.choice!.prices).toHaveLength(5);
+    const c = compileTimeline(miniDoc(), {}, { ...ctx, input: five }, 'plan');
+    let pre: Precompute | null = null;
+    let prevReady = 0;
+    let prevBuilt = 0;
+    let calls = 0;
+    let done = false;
+    while (!done) {
+      done = c.step(0);
+      expect(++calls).toBeLessThan(400);
+      const ready = readyOf(c);
+      if (ready === 0) continue;
+      const t = c.result();
+      if (pre === null) {
+        pre = t.frameAt(1).view.pre;
+        prevReady = ready;
+        prevBuilt = builtOf(pre).steps.length;
+        continue;
+      }
+      const built = builtOf(pre).steps;
+      const has4 = built.includes(4);
+      // month 49's frame reads step 4; its columns are the unit just before its assembly
+      if (ready >= 49) expect(has4).toBe(true);
+      else expect(has4).toBe(ready === 48 && prevReady === 48 && built.length > prevBuilt);
+      // one unit per call: never a frame and a step's columns in one call
+      expect(ready > prevReady && built.length > prevBuilt).toBe(false);
+      prevReady = ready;
+      prevBuilt = built.length;
+    }
+    expect(prevReady).toBe(W);
+    expect(builtOf(pre!).steps).toEqual([0, 1, 2, 3, 4]);
   });
 
   it('progress: counts the zoning views built, never a failed cell', () => {
