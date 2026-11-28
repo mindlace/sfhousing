@@ -1020,6 +1020,31 @@ describe('pr.units.site-part: a new-construction permit at another address', () 
     }
   });
 
+  it("DBI's two-letter forms match the Planning spellings", () => {
+    for (const [permit, record] of [
+      ['CR', 'CIR'],
+      ['HY', 'HWY'],
+      ['PZ', 'PLZ'],
+      ['AL', 'ALY'],
+      ['PK', 'PKWY']
+    ] as const) {
+      sameSite(['100', 'EXAMPLE', permit], `100 EXAMPLE ${record}`);
+    }
+    // The Planning record writes DBI's form too, with unit text after it.
+    sameSite(['758', 'GREAT', 'HWY'], '758 GREAT HY 0001, SAN FRANCISCO, CA 94121');
+  });
+
+  it('a street whose name starts with a type spelling keeps that word in its key', () => {
+    // Names from datasf-streets whose first word is a type spelling.
+    sameSite(['100', 'AL SCOMA', 'WY'], '100 AL SCOMA WAY');
+    sameSite(['100', 'PLAZA', 'ST'], '100 PLAZA ST');
+    sameSite(['100', 'DR MAYA ANGELOU', 'LN'], '100 DR MAYA ANGELOU LN');
+    sameSite(['100', 'PARK', 'ST'], '100 PARK ST');
+    // AL is the name, not a type: Al Scoma Way is not Scoma Way.
+    const r = run(siteRaw(['100', 'AL SCOMA', 'WY'], '100 SCOMA WAY', { permitLot: '009' }));
+    expect(historyOf(r, E)!.quality).toContain('pr.units.site-part');
+  });
+
   it('a project with no permit is unchanged', () => {
     const r = run(siteRaw(null));
     expect(projectOf(r, E)!.history.permitFiled).toBeUndefined();

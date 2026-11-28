@@ -332,7 +332,10 @@ function statusOf(
   return inFlightStatus(proj, { ...a, pipelineCutoff });
 }
 
-/** Street-type spellings, each mapped to the one DBI writes (refile-links spec, In flight). */
+/**
+ * Street-type spellings (refile-links spec, In flight; ruling refile-links-13): DBI's form and the
+ * Planning record's form of one type are one type, so each row's spellings map to its first.
+ */
 const STREET_TYPES: Readonly<Record<string, string>> = Object.fromEntries(
   (
     [
@@ -346,11 +349,11 @@ const STREET_TYPES: Readonly<Record<string, string>> = Object.fromEntries(
       ['PL', 'PLACE'],
       ['LN', 'LANE'],
       ['RD', 'ROAD'],
-      ['CIR', 'CIRCLE'],
-      ['HWY', 'HIGHWAY'],
-      ['PLZ', 'PLAZA'],
-      ['ALY', 'ALLEY'],
-      ['PKWY', 'PARKWAY']
+      ['CIR', 'CIRCLE', 'CR'],
+      ['HWY', 'HIGHWAY', 'HY'],
+      ['PLZ', 'PLAZA', 'PZ'],
+      ['ALY', 'ALLEY', 'AL'],
+      ['PKWY', 'PARKWAY', 'PK']
     ] as const
   ).flatMap((spellings) => spellings.map((s) => [s, spellings[0]]))
 );
@@ -368,6 +371,12 @@ interface SiteKey {
  * the street name up to its first street type (never the name's first word), the type mapped to
  * one spelling and any text after it, such as a unit number, dropped. Null for no address: blank,
  * no leading number, or street number 0.
+ *
+ * A type spelling counts only in the type position: after at least one word of the street's name,
+ * and the first such word, so the name's own first word ("AL SCOMA WAY", "PLAZA ST", "DR MAYA
+ * ANGELOU LN") is never read as a type and later words (a unit, "EAST", "OFF RAMP") are dropped.
+ * In datasf-streets the only names with another type spelling after their first word are freeway
+ * ramps and "TOLL PLAZA TUNNEL", which hold no homes.
  */
 function siteKey(address: string | null): SiteKey | null {
   if (address === null) return null;
