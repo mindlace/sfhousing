@@ -437,6 +437,28 @@ function pearson(xs: readonly number[], ys: readonly number[]): { r: number; n: 
   return { r: sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : NaN, n };
 }
 
+/** The figures behind a market's slope, for the report (spec §sec-design-slope). */
+export interface MarketDiagnostics {
+  /**
+   * Pearson's r of the priced private starts' valueOverCost against the slope's cost share of the
+   * row each is priced as; NaN under 2 starts or with no spread
+   */
+  correlation: number;
+  /** the mean log-odds gain of the priced private starts */
+  meanGain: number;
+  typicalUncoveredShare: number;
+  /** the priced private starts of the weight years the slope averages */
+  pricedStarts: number;
+}
+
+/** The figures recorded for each model `marketModel` returned. */
+const DIAGNOSTICS = new WeakMap<MarketModel, MarketDiagnostics>();
+
+/** The figures the fit recorded for this model object (a WeakMap lookup), else undefined. */
+export function marketDiagnostics(model: MarketModel): MarketDiagnostics | undefined {
+  return DIAGNOSTICS.get(model);
+}
+
 /** The fewest year pairs a persistence is fitted from. */
 export const PERSISTENCE_MIN_PAIRS = 5;
 
@@ -750,8 +772,15 @@ export function marketModel(x: MarketInput): { market: MarketModel; report: Mark
     'calibration.market.unbinnedStories': unbinned.stories
   };
 
+  const market: MarketModel = { today, crossCheck, persistence, slope };
+  DIAGNOSTICS.set(market, {
+    correlation: valueOverCostVsShare.r,
+    meanGain,
+    typicalUncoveredShare,
+    pricedStarts: valueOverCostVsShare.n
+  });
   return {
-    market: { today, crossCheck, persistence, slope },
+    market,
     report: {
       ...rest,
       warnings,
@@ -776,27 +805,35 @@ const finiteOr = (v: number | null | undefined): string =>
 
 /**
  * The market's lines for the report: the slope read from the valueOverCost term and that term's
- * correlation with the slope's cost share, the persistence, and one line when the slope is 0 or
- * less. Nothing without the market and its report.
+ * correlation with the slope's cost share (the figures `marketModel` recorded for this model), the
+ * persistence, and one line when the slope is 0 or less. A model with no recorded figures (one
+ * parsed from JSON) gives its slope, cross-checks and persistence, and says the correlation is not
+ * available. Nothing without the market.
  */
 export function marketReportExtra(out: CalOutput): string[] {
-  // CalOutput carries the market report and the start-response fit once contracts lands (Q3).
-  const o = out as CalOutput & { marketReport?: MarketReport; startResponse?: StartResponseFit };
-  const market = o.calibration?.market;
-  const report = o.marketReport;
-  if (!market || !report) return [];
+  const market = out.calibration?.market;
+  if (!market) return [];
   const { slope, persistence } = market;
-  const c = report.valueOverCostVsShare;
-  const lines = [
-    `The slope ${slope.perCostShare}, ${report.mode === 'fixture' ? "the fixture's" : 'read from the valueOverCost term'} (mean gain ${sig6(report.meanGain)} over typical uncovered share ${sig6(report.typicalUncoveredShare)}); correlation of valueOverCost with the slope's cost share over ${c.n} priced private starts: r = ${Number.isFinite(c.r) ? sig6(c.r) : 'not finite'}.`,
-    `Persistence ${persistence.yearly}, standard error ${persistence.standardError}, ${persistence.years} year pairs: ${persistence.provenance.label}`
-  ];
+  const d = marketDiagnostics(market);
+  const fixture = slope.provenance.label.startsWith('fixture');
+  const persistenceLine = `Persistence ${persistence.yearly}, standard error ${persistence.standardError}, ${persistence.years} year pairs: ${persistence.provenance.label}`;
+  const x = slope.crossChecks;
+  const lines = d
+    ? [
+        `The slope ${slope.perCostShare}, ${fixture ? "the fixture's" : 'read from the valueOverCost term'} (mean gain ${sig6(d.meanGain)} over typical uncovered share ${sig6(d.typicalUncoveredShare)}); correlation of valueOverCost with the slope's cost share over ${d.pricedStarts} priced private starts: r = ${Number.isFinite(d.correlation) ? sig6(d.correlation) : 'not finite'}.`,
+        persistenceLine
+      ]
+    : [
+        `The slope ${slope.perCostShare}: ${slope.provenance.label}. Cross-checks: costCoefficient ${x.costCoefficient}, priceCoefficient ${x.priceCoefficient}, fromResidual ${x.fromResidual}.`,
+        "The correlation of valueOverCost with the slope's cost share is not available: no figures were recorded for this model.",
+        persistenceLine
+      ];
   if (slope.perCostShare <= 0) {
-    const term = o.calibration.initiation?.terms.find((t) => t.feature === 'valueOverCost');
-    const bins = o.startResponse?.report.terms.find((t) => t.feature === 'valueOverCost')?.bins;
+    const term = out.calibration.initiation?.terms.find((t) => t.feature === 'valueOverCost');
+    const bins = out.startResponse?.report.terms.find((t) => t.feature === 'valueOverCost')?.bins;
     const errors = (bins ?? []).map((b) => finiteOr(b.standardError));
     lines.push(
-      `Slope perCostShare ${slope.perCostShare} (0 or less), shipped as fitted: valueOverCost bins [${(term?.bins ?? []).join(', ')}], coefficients [${(term?.coef ?? []).join(', ')}], standard errors [${errors.join(', ')}]; the Controller's cost coefficient ${slope.crossChecks.costCoefficient}.`
+      `Slope perCostShare ${slope.perCostShare} (0 or less), shipped as fitted: valueOverCost bins [${(term?.bins ?? []).join(', ')}], coefficients [${(term?.coef ?? []).join(', ')}], standard errors [${errors.join(', ')}]; the Controller's cost coefficient ${x.costCoefficient}.`
     );
   }
   return lines;

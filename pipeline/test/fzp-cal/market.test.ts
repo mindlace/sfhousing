@@ -7,6 +7,7 @@ import { parseMarketFile } from '../../enrichment/market-schema';
 import { logistic } from '../../lib/fzp-cal/irls';
 import type { StartResponseFit } from '../../lib/fzp-cal/initiation';
 import {
+  marketDiagnostics,
   marketModel,
   marketReportExtra,
   marketToday,
@@ -74,14 +75,13 @@ function fitOf(model: InitiationModel): StartResponseFit {
   } as unknown as StartResponseFit;
 }
 
-/** The calibration output the report hook reads: the market, the start model, both reports. */
+/** The calibration output the report hook reads: the market, the start model and its fit. */
 function outOf(
   m: { market: MarketModel; report: MarketReport },
   fit: StartResponseFit = fitOf(modelOf(RISING))
 ): CalOutput {
   return {
     calibration: { market: m.market, initiation: fit.model },
-    marketReport: m.report,
     startResponse: fit
   } as unknown as CalOutput;
 }
@@ -762,11 +762,50 @@ describe('marketModel: the slope from the start model', () => {
     ).toBe(true);
   });
 
-  it('marketReportExtra prints nothing without the market report', () => {
+  it('marketDiagnostics returns the figures recorded for the model object marketModel returned', () => {
     const m = marketModel(weightInput());
-    expect(
-      marketReportExtra({ calibration: { market: m.market } } as unknown as CalOutput)
-    ).toEqual([]);
+    expect(marketDiagnostics(m.market)).toEqual({
+      correlation: m.report.valueOverCostVsShare.r,
+      meanGain: m.report.meanGain,
+      typicalUncoveredShare: m.report.typicalUncoveredShare,
+      pricedStarts: m.report.valueOverCostVsShare.n
+    });
+    expect(marketDiagnostics(JSON.parse(JSON.stringify(m.market)))).toBeUndefined();
+    expect(marketDiagnostics({ ...m.market })).toBeUndefined();
+  });
+
+  it('marketReportExtra reads the figures recorded for the model, with no report', () => {
+    const m = marketModel(weightInput());
+    const d = marketDiagnostics(m.market)!;
+    const lines = marketReportExtra(outOf(m));
+    expect(lines[0]).toBe(
+      `The slope ${m.market.slope.perCostShare}, read from the valueOverCost term (mean gain ${sig6(d.meanGain)} over typical uncovered share ${sig6(d.typicalUncoveredShare)}); correlation of valueOverCost with the slope's cost share over ${d.pricedStarts} priced private starts: r = not finite.`
+    );
+  });
+
+  it('marketReportExtra prints the model alone and says the correlation is not available', () => {
+    const m = marketModel(weightInput());
+    const parsed: MarketModel = JSON.parse(JSON.stringify(m.market));
+    const lines = marketReportExtra(outOf({ market: parsed, report: m.report }));
+    const s = parsed.slope;
+    const p = parsed.persistence;
+    expect(lines).toEqual([
+      `The slope ${s.perCostShare}: ${s.provenance.label}. Cross-checks: costCoefficient ${s.crossChecks.costCoefficient}, priceCoefficient ${s.crossChecks.priceCoefficient}, fromResidual ${s.crossChecks.fromResidual}.`,
+      "The correlation of valueOverCost with the slope's cost share is not available: no figures were recorded for this model.",
+      `Persistence ${p.yearly}, standard error ${p.standardError}, ${p.years} year pairs: ${p.provenance.label}`
+    ]);
+  });
+
+  it('marketReportExtra keeps the 0-or-less line for a model with no recorded figures', () => {
+    const flat = fitOf(modelOf(Array(8).fill(0.2)));
+    const m = marketModel(weightInput({ startResponse: flat }));
+    const parsed: MarketModel = JSON.parse(JSON.stringify(m.market));
+    const lines = marketReportExtra(outOf({ market: parsed, report: m.report }, flat));
+    expect(lines.filter((l) => l.includes('(0 or less)'))).toHaveLength(1);
+  });
+
+  it('marketReportExtra prints nothing without the market', () => {
+    expect(marketReportExtra({ calibration: {} } as unknown as CalOutput)).toEqual([]);
   });
 });
 
