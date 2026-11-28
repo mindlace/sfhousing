@@ -30,10 +30,12 @@ type AtStage = 'permitFiled' | 'permitIssued';
 
 /**
  * project-records' Ruling U1 (pipeline/project-records/derive.ts `history`): a history carrying
- * either rule has its `unitsAt.filed` copied from its next recorded count, not observed. Partner
- * ruling ("Exclude from resize estimate"): a pair that reads that count is left out.
+ * pr.units.filed-zero or pr.units.split-filed has its `unitsAt.filed` copied from its next
+ * recorded count, not observed. Partner ruling ("Exclude from resize estimate"): a pair that reads
+ * that count is left out. The refile-links spec (In flight) leaves out the same pair of a history
+ * carrying pr.units.site-part, whose Planning count is a larger site's than its permits'.
  */
-const CARRY_RULES: readonly string[] = [PR.unitsFiledZero, PR.unitsSplitFiled];
+const CARRY_RULES: readonly string[] = [PR.unitsFiledZero, PR.unitsSplitFiled, PR.unitsSitePart];
 const CARRIED_STAGE: Stage = 'filed';
 
 const carriedPair = (h: NormHistory, t: { previous: Stage; next: Stage }): boolean =>

@@ -21,9 +21,10 @@ const prices = shippedPrices();
 function model(share: number, upTo = [999999], shares = [share]): BonusModel {
   return {
     room: { market: ROOM, affordable: ROOM },
+    storyRoom: { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 },
     takeUp: { market: { upTo, share: shares }, affordable: { upTo, share: shares } },
     localProgramStacks: false,
-    provenance: { room: PROV, takeUp: PROV, localProgramStacks: PROV }
+    provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
   };
 }
 
