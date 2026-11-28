@@ -94,7 +94,8 @@ export function buildSimInput(
             programmes: structuredClone(bf.programmes),
             off: [],
             slope: m.slope.perCostShare,
-            terms: resolveTerms(MARKET_TERMS)
+            terms: resolveTerms(MARKET_TERMS),
+            ...(bf.roster !== undefined ? { rosterHomes: bf.roster.homes } : {})
           }
         }
       : {})

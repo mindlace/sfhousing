@@ -122,6 +122,9 @@ export type SimInput = {
     off: { pool: string; from: Day; to: Day | null }[];
     slope: number;
     terms: ResolvedTerms;
+    // The City's roster (money-limited sec-design-p4): an affordable application joins the funding
+    // line only while the affordable homes waiting are fewer than this. Absent: no cap.
+    rosterHomes?: number;
   };
 };
 

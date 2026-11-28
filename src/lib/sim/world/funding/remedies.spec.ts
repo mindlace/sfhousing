@@ -35,11 +35,6 @@ vi.mock('$lib/sim/world/rules/funding', async (importOriginal) => {
     awardPasses: (...a: Parameters<typeof mod.awardPasses>) => {
       probes.n++;
       return mod.awardPasses(...a);
-    },
-    // City money last: an affordable row is read by whether it holds, a probe as well.
-    holdOf: (...a: Parameters<typeof mod.holdOf>) => {
-      probes.n++;
-      return mod.holdOf(...a);
     }
   };
 });
@@ -147,7 +142,7 @@ describe('8a: grouped serving awards the same rows on the same days as the direc
   );
 });
 
-describe('8a under City money last: two state streams', () => {
+describe('8a under the City committing in order: two state streams, a roster on odd seeds', () => {
   const input = fundedMini();
   const statics = staticsOf(input);
   let awarded = 0;
@@ -157,7 +152,11 @@ describe('8a under City money last: two state streams', () => {
   it.each(seeds(12))(
     'mini city, random finance %i with two state streams, 240 months: same events, ledger, world',
     (n) => {
-      const finance = randomTwoStreams(n);
+      // A hand-made roster (test values) on odd seeds; none on even ones.
+      const finance = {
+        ...randomTwoStreams(n),
+        ...(n % 2 === 1 ? { rosterHomes: 30 + 7 * n } : {})
+      };
       const timeline = moneyTimeline({ ...input, finance }, DEFAULT_POLICY4);
       const a = run(directSystem(), statics, timeline, n, 240);
       const b = run(createFundingSystem(), statics, timeline, n, 240);
@@ -166,7 +165,7 @@ describe('8a under City money last: two state streams', () => {
       expect(b.world).toEqual(a.world);
       awarded += awards(a);
       viaB += a.ledger.filter((e) => e.kind === 'commit' && e.pool === 'st-b').length;
-      // a month where an affordable row waited with federal money there
+      // federal money no award spent
       passed += a.ledger.filter((e) => e.kind === 'lapse' && e.pool === 'fx').length;
     }
   );

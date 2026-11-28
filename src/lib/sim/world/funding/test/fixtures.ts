@@ -159,7 +159,8 @@ export function financeFrameOf(fin: Finance, asOf: Day, m: number): FinanceFrame
     offered,
     slope: fin.slope,
     terms: fin.terms,
-    arrivals
+    arrivals,
+    ...(fin.rosterHomes !== undefined ? { rosterHomes: fin.rosterHomes } : {})
   };
 }
 

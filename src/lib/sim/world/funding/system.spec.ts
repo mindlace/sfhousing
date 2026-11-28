@@ -148,10 +148,11 @@ describe('the record on the capped mini', () => {
   beforeAll(() => {
     const input = fundedMini();
     const statics = staticsOf(input);
-    // A federal pool of 20,000,000 a year (as apply.spec.ts): pools run short, so rows wait.
+    // A federal pool of 200,000,000 a year (as apply.spec.ts): pools run short, so rows wait; its
+    // arrival is above every mini application's federal ask (the roster's size rule).
     const timeline = oneMoneyTimeline(
       input,
-      withFederalYearly(miniFinance(input.asOf), input.asOf, 20_000_000)
+      withFederalYearly(miniFinance(input.asOf), input.asOf, 200_000_000)
     );
     const core = withFunding(createFundingSystem());
     const w = core.createWorld(statics, timeline, SEED, sink);

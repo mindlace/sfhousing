@@ -31,6 +31,7 @@ import {
 } from './columns';
 import { beforeChange, isWaiting, leaveRows, noteAdded } from './line-index';
 import { rowPriceTag } from './line-price';
+import { admit } from './roster';
 
 const KINDS: readonly ProjectKind[] = ['market', 'affordable'];
 const CODE: Record<ProjectKind, number> = { market: KIND_MARKET, affordable: KIND_AFFORDABLE };
@@ -415,8 +416,9 @@ function appOf(ctx: StepCtx, lot: number, c: KindClock): Application {
 }
 
 /**
- * System 4: each kind whose day falls in `ctx.month` and is not waiting joins the line; the month's
- * new rows are appended in key order after every waiting row (rule 9). Each records (rule 6) the
+ * System 4: each kind whose day falls in `ctx.month` and is not waiting joins the line, unless the
+ * roster turns it away (`admit`); the month's new rows are appended in key order after every
+ * waiting row (rule 9). Each records (rule 6) the
  * lot, the kind, the day, the key day and key, the bundle's programme ids, the size, the level and
  * the month whose view gave the size. Records `ctx.month` as `line.appliedThrough`.
  *
@@ -454,7 +456,9 @@ export function applyLots(ctx: StepCtx, lots: Int32Array): void {
       apps.push(appOf(ctx, lot, c2));
     }
   }
-  joinLine(line, ctx.month, apps);
+  // The roster (sec-design-p4): one turned away has spent its chance, as one whose month has no
+  // bundle has. Its clock passes once in its attempt, so it gives no later day in that attempt.
+  joinLine(line, ctx.month, admit(ctx, frameMoney(ctx.timeline, ctx.frame), line, apps));
   line.appliedThrough = ctx.month;
 }
 
@@ -517,7 +521,8 @@ function remade(
 
 /**
  * Re-makes waiting line row `i` of a free lot under `ctx.frame` (rule 17, `remade`). A lapse marks
- * the row `gone` and records the kind's new spell from the month's first day (rule 18). Otherwise
+ * the row `gone` and records the kind's new spell from the month's first day (rule 18). A re-make
+ * keeps its place whatever the cap and the size rule say of it (sec-design-p4). Otherwise
  * the row takes the bundle's ids, the size, the level and `viewMonth = ctx.month`, keeping its
  * place, `month`, `applied`, `keyDay` and `key`. Writes columns directly: the caller bumps
  * `line.version`. True when it lapsed.

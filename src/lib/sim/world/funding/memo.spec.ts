@@ -68,13 +68,17 @@ const CHANGE = 120;
  * synthCity values were re-recorded on 2026-11-28 for City money last and one state award or none
  * (sec-design-city-last, sec-design-state-awards): a waiting affordable row holds its federal money
  * before the City pays, and no home requires state money, so some awards and their days move
- * (counts within 0.4%; baseline seed 1 did not move).
+ * (counts within 0.4%; baseline seed 1 did not move). The synthCity values were re-recorded on
+ * 2026-11-28 for the City committing in line order and the roster's size rule (sec-design-city-last,
+ * sec-design-p4): the first application the City cannot cover ends its commitments in a serving,
+ * and an application asking the federal pool more than its largest arrival does not join, so some
+ * awards and their days move (counts 0.4% to 0.9% lower; the bench input has no roster).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': 'f75e3193/29430',
-  'synthCity baseline 2': '5fa02968/29197',
-  'synthCity bench 1': 'f3797eff/30076',
-  'synthCity bench 2': '6a6436d7/29928',
+  'synthCity baseline 1': 'f6f98d7b/29232',
+  'synthCity baseline 2': '54edb1cd/29078',
+  'synthCity bench 1': 'dbd472f2/29812',
+  'synthCity bench 2': '74d3197d/29774',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'
