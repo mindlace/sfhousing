@@ -1145,7 +1145,8 @@ function applyRefiles(
   warnings: string[];
 } {
   const byId = new Map(assessed.map((a) => [a.proj.id, a]));
-  const candidates = refileCandidates(assessed.map((a) => a.proj));
+  // Refile-links spec, Candidates: only projects that write a history can be a candidate.
+  const candidates = refileCandidates(assessed.filter(writesHistory).map((a) => a.proj));
   const links = refileLinks(candidates, reviews);
   const current = currentReviews(candidates, reviews);
   const lines = [...links.dropped];
