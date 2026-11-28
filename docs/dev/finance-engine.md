@@ -293,13 +293,14 @@ the rest of its financing, not a limit on waiting; MOHCD's pipeline holds a proj
 site is acquired (the Analyst's report of 2026-06-05). No money is committed while a row waits, so
 no ledger identity changes.
 
-**Known limit: the waiting stock grows.** No sourced rate exists at which an unfunded affordable
-site gives up, so none is modelled. Where capped money funds fewer homes a year than apply, the
-homes waiting rise through the window with no expiry, and a wait can run for decades. Current law
-on `2026-11-28-24799002`: 366 homes waiting at December 2028, 12,124 at December 2040 and 62,590 at
-November 2066, still rising; the stock passes December 2025's 12,600 in May 2042. The 106 awards
-waited 115.3 months on average, the longest 296.2; 170 rows still wait at the window's end, the
-longest for 409 months.
+**Known limit: the waiting stock grows.** The homes waiting are affordable homes proposed that the
+money does not reach. No sourced rate exists at which an unfunded affordable site gives up, so none
+is modelled: where capped money funds fewer homes a year than are proposed, the stock rises through
+the window. Current law on `2026-11-28-24799002`: 366 homes waiting at December 2028, 12,124 at
+December 2040 and 62,590 at November 2066, still rising; the stock passes December 2025's 12,600 in
+May 2042. In the model the 106 awards came 115.3 months after applying on average (at most 296.2),
+and 170 rows are still unfunded at the window's end. These are the model's queue times, a measure
+of the money limit, not a forecast of how long a real project waits.
 <!-- closing-figure: waiting stock without expiry (peak and month, Dec 2028, 2040, 2066, still rising, longest and mean wait) beside December 2025's 12,600, refreshed on the final dataset -->
 
 **Reservations** (`reservedFrom`). No application is made on or after the reservation day while it is kept, no award happens on or after it, and on that day every waiting application of the lot lapses for good (no new spell). An award before it voids the reservation unless the project exits before it, as an ordinary start does.

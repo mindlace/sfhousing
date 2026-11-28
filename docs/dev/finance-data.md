@@ -322,8 +322,9 @@ the record check's funding lines read ([finance-engine.md](finance-engine.md)):
 Report section 12 prints the record, the waiting stocks and a line per lapsing pool
 (`fundingReportExtra`).
 
-**Known limit: the waiting stock.** No application expires, so where the money funds fewer homes a
-year than apply the homes waiting grow through the window: on `2026-11-28-24799002` 12,124 at
+**Known limit: the waiting stock.** The homes waiting are affordable homes proposed that the money
+does not reach. No application expires, so where the money funds fewer homes a year than are
+proposed the stock grows through the window: on `2026-11-28-24799002` 12,124 at
 December 2040 and 62,590 at November 2066, still rising, against December 2025's 12,600
 ([finance-engine.md](finance-engine.md), Waiting). <!-- closing-figure: waiting stock, refreshed on the final dataset -->
 
