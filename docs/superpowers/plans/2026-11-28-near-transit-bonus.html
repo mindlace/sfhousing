@@ -317,13 +317,7 @@ majorStopBusIntervalMinutes?: number; // 20</code></pre>
       </li>
     </ul>
     <ol>
-      <li id="t1-s1"><input type="checkbox"> Read the statute at its own site and transcribe it. Check the ledger first: <code>/Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/sim-realism/bonus-law-sources.md</code> already holds §65915(f)(3)(D)(ii) (its Q7) and §65915(d)(2)(D) (its Q8), read 2026-11-27 at the statute block's own URL, and notes that the page's text extractor returns nothing, so read the rendered page in a browser. Open each page below, copy each quote character for character, and note the day you read it:
-        <ul>
-          <li><code>https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&amp;sectionNum=65915</code>: confirm (f)(3)(D)(ii) and (d)(2)(D) against the ledger's text; transcribe paragraphs (o)(3) and (o)(5).</li>
-          <li><code>https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PRC&amp;sectionNum=21155</code>: transcribe subdivision (b).</li>
-          <li><code>https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PRC&amp;sectionNum=21064.3</code>: transcribe the section.</li>
-        </ul>
-        Append what you read to the ledger file under a heading "Source 3: near-transit definitions", with URL, day and quotes, as Sources 1 and 2 are written. Stop and report to the conductor, changing nothing, if the two rule quotes differ from the ledger's, if §21064.3 does not give 20 minutes for the bus routes, or if (o)(5) no longer refers to §21155(b).
+      <li id="t1-s1"><input type="checkbox"> Take the statute's text from <code>/Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/sim-realism/near-transit-sources.md</code>. It was read at <code>leginfo.legislature.ca.gov</code> on 2026-11-28 (the conductor read it in the owner's browser) and holds Gov. Code §65915 (d)(2)(D), (f)(3)(D)(i) to (iii), (o)(3) and (o)(5); PRC §21155(b); and PRC §21064.3 whole, each with its URL and history line. Copy each quote character for character, with the URL and the day 2026-11-28. Do not fetch the pages yourself and do not edit that file. Stop and report, changing nothing, if §21064.3 does not give 20 minutes for the bus routes, or if (o)(5) does not refer to §21155(b).
       </li>
       <li id="t1-s2"><input type="checkbox"> Write the failing tests in <code>pipeline/test/fzp-cal/bonus.test.ts</code>, reading the shipped file with <code>readFileSync(BONUS_LAW_PATH)</code> as the file's other shipped-file test does:
         <pre><code data-lang="ts">it('schema: the shipped file holds the near-transit rule, its definition and interval 20', () => {
