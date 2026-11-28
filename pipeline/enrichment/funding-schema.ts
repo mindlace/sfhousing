@@ -50,7 +50,10 @@ export interface CitySource {
 export interface StateSource {
   id: string;
   label: string;
+  /** The yearly level: perHome.state times the mean new-construction homes awarded a year. */
   dollarsPerYear: number;
+  /** Money unspent at the next yearly arrival lapses. */
+  lapse?: 'yearly';
   tier: number;
   method: string;
   cite: Cite;
@@ -295,6 +298,7 @@ export const FundingSchema: z.ZodType<FundingFile> = z
       id: text,
       label: text,
       dollarsPerYear: dollars,
+      lapse: z.literal('yearly').optional(),
       tier: sourceTier,
       method: text,
       cite,
@@ -369,6 +373,15 @@ export const FundingSchema: z.ZodType<FundingFile> = z
         message:
           'federal.dollarsPerYear must be the mean new-construction homes awarded a year, ' +
           'rounded half up, times perHome.federal'
+      });
+    }
+    if (f.state.dollarsPerYear !== meanHomes * f.perHome.state) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['state', 'dollarsPerYear'],
+        message:
+          'state.dollarsPerYear must be perHome.state times the mean new-construction homes ' +
+          'awarded a year'
       });
     }
     const ys = f.awards.years;

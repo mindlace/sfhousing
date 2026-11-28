@@ -210,7 +210,7 @@ describe('baselineFunding on the live file', () => {
     expect(bf.pools.every((p) => p.leverage === 1)).toBe(true);
     for (const p of bf.pools) {
       expect(Object.keys(p)).toEqual(
-        p.id === 'federal-tax-credits'
+        p.id === 'federal-tax-credits' || p.id === 'state'
           ? ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse']
           : ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']
       );
@@ -266,7 +266,7 @@ describe('baselineFunding on the live file', () => {
 
   it('reports the first year by source', () => {
     expect(out.report.rows.map((r) => r.firstYear)).toEqual([
-      80_500_000, 48_600_000, 21_800_000, 0, 34_800_000, 27_400_000, 0, 0, 150_000_000, 323_025_732
+      80_500_000, 48_600_000, 21_800_000, 0, 34_800_000, 27_400_000, 0, 0, 86_306_310, 323_025_732
     ]);
     expect(out.report.rows.map((r) => r.end)).toEqual([
       '$260.3 million left',
@@ -358,7 +358,7 @@ describe('baselineFunding on the live file', () => {
     ).toBe(true);
     const state = bf.provenance[8];
     expect(state.tier).toBe(2);
-    expect(state.label).toBe(`${live.state.label}: $150.0 million a year (a lower bound; no end)`);
+    expect(state.label).toBe(`${live.state.label}: $86.3 million a year, lapsing yearly (no end)`);
     expect(state.method.startsWith(live.state.method)).toBe(true);
     expect(state.method).toContain('The first inflow is on 2026-11-10');
     expect(state.method).toContain(
