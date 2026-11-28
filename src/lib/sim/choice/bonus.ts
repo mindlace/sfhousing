@@ -30,8 +30,9 @@ export interface BonusEnvelope {
   stories: number;
   /**
    * `round(base × (1 + room))`, with the room of the prototype the base's option prices as; with
-   * `addedStories`, no density cap: the most homes any option above the limit and at or below the
-   * envelope's stories holds.
+   * `addedStories`, the larger of that and the most homes any option above the limit and at or
+   * below the envelope's stories holds, so the near-transit rule never allows fewer homes than the
+   * ordinary bonus.
    */
   cap: number;
   /** The most homes an in-limit option holds after the cap. */
@@ -61,7 +62,8 @@ export function priceStepOf(ctx: ChoiceCtx, step: number): PriceStep {
  * homes, its room and story room those of the prototype the base's option prices as.
  * `addedStories` is the near-transit rule's added stories for an affordable-cohort bonus on a lot
  * in the rule's set, else null: given it, the stories are the larger of the story room's and
- * `limitStories + addedStories`, and there is no density cap. Null when no in-limit option gains a
+ * `limitStories + addedStories`, and the cap is the larger of the ordinary one and the most homes
+ * any option above the limit within those stories holds. Null when no in-limit option gains a
  * home over the existing ones, and when no option above the limit and at or below the envelope's
  * stories holds, after the envelope's cap, more homes than the existing ones.
  */
@@ -97,7 +99,6 @@ export function bonusEnvelope(
   const upTo = from + allowedCount(t, lot, stories);
   let envelopeCap = Math.round(base * (1 + room[proto]));
   if (addedStories !== null) {
-    envelopeCap = 0;
     for (let k = from + allowed; k < upTo; k++) envelopeCap = Math.max(envelopeCap, t.homes[k]);
   }
   let opens = false;

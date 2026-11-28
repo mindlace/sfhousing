@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
-import { pickBonus } from '$lib/sim/choice/bonus';
+import { bonusEnvelope, pickBonus, priceStepOf } from '$lib/sim/choice/bonus';
 import { capFrom } from '$lib/sim/choice/choose';
 import type { BonusModel } from '$lib/sim/choice/types';
 import type { StopType } from '$lib/sim/levers/brushes';
@@ -320,13 +320,19 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
   const rowOf = (
     ip: InFlightProject,
     takeUp: number,
-    o: { stacks?: boolean; room?: number } = {}
+    o: {
+      stacks?: boolean;
+      room?: number;
+      storyRoom?: number;
+      nearTransit?: { addedStories: number; rows: readonly number[]; count: number };
+    } = {}
   ) => {
     const m = bonusModel({
       takeUp,
       localProgramStacks: o.stacks ?? true,
       affordableRoom: o.room,
-      storyRoom: 1 / 3
+      storyRoom: o.storyRoom ?? 1 / 3,
+      nearTransit: o.nearTransit
     });
     const { w } = created(inputOf(ip, m));
     const p = w.projects;
@@ -345,6 +351,54 @@ describe('createPipelineRow: a recorded project in flight draws the density bonu
   // (2 homes, capacity 9, envelope 14 homes up to round(4 × 4/3) = 5 of its 6 stories).
   const ENTITLED = byId(MINI_PROJECTS.entitledStreamlined);
   const NULL_STORIES = byId(MINI_PROJECTS.permitFiled);
+  const AFFORDABLE = { ...ENTITLED, affordableHomes: ENTITLED.units };
+  /** The near-transit envelope of `lot` in the mini view: affordable room, no story room, 3 more. */
+  const nearOracle = (lot: number) => {
+    const m = bonusModel({ takeUp: 1, localProgramStacks: true, storyRoom: 0 });
+    const view = viewOf(MINI);
+    const parcels = view.parcels;
+    const choice = view.pre.choice;
+    return bonusEnvelope(
+      choice.t,
+      lot,
+      parcels.envelopeStories[lot],
+      capFrom(parcels.fzpCap[lot]),
+      parcels.existingUnits[lot],
+      m.room.affordable,
+      m.storyRoom,
+      priceStepOf(choice, view.pre.choiceStep),
+      3
+    );
+  };
+
+  it('an affordable recorded row on a lot whose tallest near option holds fewer homes than the ordinary cap keeps the ordinary cap', () => {
+    // lot 39: base 155 as D, ordinary cap round(155 × 4/3) = 207; its tallest option within the
+    // near stories (17) holds 183
+    const near = { addedStories: 3, rows: [39], count: MINI.parcels.count };
+    const env = nearOracle(39);
+    expect(env!.cap).toBe(207);
+    expect(rowOf(AFFORDABLE, 1, { storyRoom: 0, nearTransit: near }).yieldCap).toBe(207);
+    expect(rowOf(ENTITLED, 1).yieldCap).toBe(207);
+  });
+
+  it('an affordable recorded row on a near-transit lot resizes up to the near-transit envelope', () => {
+    const near = { addedStories: 3, rows: [39], count: MINI.parcels.count };
+    const row = rowOf(AFFORDABLE, 1, { storyRoom: 0, nearTransit: near });
+    const env = nearOracle(39);
+    expect(env).not.toBeNull();
+    expect(row.envelope).toBe(17); // max(round(14 × 1), 14 + 3), within its 41 stories
+    expect(env!.stories).toBe(17);
+    expect(row.yieldCap).toBe(env!.cap);
+    expect(row.units).toBe(rowOf(AFFORDABLE, 0).units);
+  });
+
+  it('a market recorded row on the same lot, and an affordable one off the set, keep the ordinary envelope', () => {
+    const near = { addedStories: 3, rows: [39], count: MINI.parcels.count };
+    expect(rowOf(ENTITLED, 1, { storyRoom: 0, nearTransit: near }).envelope).toBe(14);
+    expect(
+      rowOf(AFFORDABLE, 1, { storyRoom: 0, nearTransit: { ...near, rows: [] } }).envelope
+    ).toBe(14);
+  });
 
   it('a single-lot row within its limit and capacity resizes up to the bonus envelope', () => {
     const today = rowOf(ENTITLED, 0);
