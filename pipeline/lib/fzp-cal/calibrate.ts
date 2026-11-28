@@ -45,7 +45,6 @@ import {
   choiceRecords,
   fitChoiceSpread,
   marketRecords,
-  measureOverlap,
   atSearchBound,
   affordableRuleMeasurable,
   SPREAD_RANGE,
@@ -414,9 +413,8 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     cal,
     context: { permitOnlyPre2015: n.method.permitOnlyPre2015 }
   });
-  const { panel, filled, ctx: panelCtx } = start;
+  const { panel, filled } = start;
   const init = { model: start.model, report: start.report };
-  const marginVsSlope = await measureOverlap(filled, panelCtx);
   // Today's market (market-baseline spec §4.6), from the initiation report and the panel starts.
   const r = init.report;
   const mk = marketModel({
@@ -588,7 +586,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       noPanelRow: recs.noPanelRow,
       affordableLeftOut: market.affordable,
       affordable: { ...aff, cohort: targets.cohort },
-      marginVsSlope,
       filedToIssued: step.filedToIssued,
       aboveTopN: step.aboveTop.n
     },

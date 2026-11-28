@@ -9,8 +9,19 @@
 import type { Duck } from '../duck';
 import { isoToDay } from '../../project-records/multiphase';
 import type { ParcelId } from '../../../src/lib/data/parcel';
-import { allowedCount, choiceFeatures, type ChoiceCtx } from '../../../src/lib/sim/choice/choose';
-import type { BuildingType } from '../../../src/lib/sim/choice/types';
+import {
+  allowedCount,
+  choiceCtxOf,
+  choiceFeatures,
+  type ChoiceCtx
+} from '../../../src/lib/sim/choice/choose';
+import type { OptionTable } from '../../../src/lib/data/option-table';
+import type {
+  BuildingType,
+  ChoiceModel,
+  HeightTimeModel,
+  PriceStep
+} from '../../../src/lib/sim/choice/types';
 import { binIndex } from '../../../src/lib/timelapse/model';
 import type { Day, FeatureId, ProjectHistory } from '../../../src/lib/timelapse/types';
 import { startCohort, type StartCohort } from '../affordable-cohort';
@@ -36,7 +47,7 @@ export const PANEL_FEATURES: readonly FeatureId[] = [
   'improvementShare',
   'rentControlLikely',
   'landUseClass',
-  'choiceMargin'
+  'valueOverCost'
 ];
 /** Timeline values. */
 const COVERED = -1;
@@ -100,6 +111,8 @@ export interface PanelStart {
    * V); null when none of its permits records one.
    */
   type: BuildingType | null;
+  /** the start row's `valueOverCost` feature */
+  valueOverCost: number;
 }
 
 /** The construction types the developer's choice models; II and IV are not modelled. */
@@ -412,7 +425,7 @@ export async function aggregatePanel(
               `panel: event without a start record: ${r.mapblklot} ${month}`
             );
           }
-          res.starts.push({ year: y, basis, ...meta });
+          res.starts.push({ year: y, basis, ...meta, valueOverCost: r.features.valueOverCost });
         }
       }
       const rowExposure = exposure[0] + exposure[1];
@@ -565,4 +578,48 @@ export function withChoiceFeatures(
       return (await src.read(y)).map((r) => fill(r, y, step));
     }
   };
+}
+
+/**
+ * A choice context over `t` for the fit's panel at each year's prices: step 0 is
+ * `pricesOfYear(shipYear)` (what a reader of step 0 sees is today's prices) and step i + 1 is
+ * `pricesOfYear(years[i])`, `years` ascending. One height-time step, the first one, throughout.
+ * `stepOfYear(year)` is the step of that year's prices; a year outside `years` takes the nearest
+ * end step, a year between two takes the nearer (the earlier on a tie). A roll year at a lag of L
+ * months reads `stepOfYear(year - L / 12)`. `choice` is not altered: the context's model is a
+ * fit-only copy with the dated steps, and nothing reaches the dataset.
+ */
+export function yearPricesContext(
+  t: OptionTable,
+  choice: ChoiceModel,
+  heightTime: HeightTimeModel,
+  pricesOfYear: (year: number) => PriceStep,
+  shipYear: number,
+  years: readonly number[]
+): { ctx: ChoiceCtx; stepOfYear(year: number): number } {
+  for (let i = 1; i < years.length; i++) {
+    if (!(years[i] > years[i - 1])) {
+      throw new CalibrationError(`yearPricesContext: years not ascending at ${years[i]}`);
+    }
+  }
+  const m: ChoiceModel = {
+    ...choice,
+    prices: [
+      { from: 0, value: pricesOfYear(shipYear) },
+      ...years.map((y, i) => ({ from: i + 1, value: pricesOfYear(y) }))
+    ]
+  };
+  const ht: HeightTimeModel = {
+    ...heightTime,
+    steps: [{ from: 0, value: heightTime.steps[0].value }]
+  };
+  const stepOfYear = (year: number): number => {
+    if (years.length === 0) return 0;
+    let best = 0;
+    for (let i = 1; i < years.length; i++) {
+      if (Math.abs(years[i] - year) < Math.abs(years[best] - year)) best = i;
+    }
+    return best + 1;
+  };
+  return { ctx: choiceCtxOf(t, m, ht), stepOfYear };
 }
