@@ -22,6 +22,7 @@ import {
   MARKET_JSON,
   readEnrichment,
   readPermits,
+  readTransitNetwork,
   sameRuns
 } from '../../steps/calibration';
 import { parseMarketFile } from '../../enrichment/market-schema';
@@ -420,6 +421,8 @@ describe('calibration invariants on fixture-0', () => {
         permits: await readPermits(db, join(derived, PERMITS_PARQUET)),
         panel: await duckPanelSource(db),
         parcels: readParcelsBin(join(outDir, PARCELS_BIN)),
+        // the transit network beside parcels.bin, as the calibration step reads it
+        transit: readTransitNetwork(outDir),
         inFlight: projects.projects,
         options: readOptionsBin(join(outDir, OPTIONS_BIN)),
         panelOptions: readOptionsBin(join(derived, PANEL_OPTIONS_BIN)),

@@ -502,7 +502,8 @@ function bonusGateOf(
     existing,
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)
+    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep),
+    null
   );
   return { barred: false, room: envelope !== null };
 }
