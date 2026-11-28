@@ -12,16 +12,27 @@ import {
   type BonusEnvelope
 } from './bonus';
 import { choiceModel, heightTime, opt, shippedPrices, table } from './test/model';
+import type { PrototypeId } from '../finance/prototypes';
 import type { BonusModel, Option } from './types';
 
 const PROV: Provenance = { tier: 4, label: 'invented', sources: [], method: 'test' };
 const ROOM = { A: 1 / 3, B: 1 / 3, C: 1 / 3, D: 1 / 3, E: 0.5 };
+/** A story room wide enough that every lot's envelope reaches its last option's stories. */
+const WIDE = { A: 1, B: 1, C: 1, D: 1, E: 1 };
+const THIRD = { A: 1 / 3, B: 1 / 3, C: 1 / 3, D: 1 / 3, E: 1 / 3 };
+/** The story room bonus-fit gives its hand-built models. */
+const FIT = { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 };
 const prices = shippedPrices();
 
-function model(share: number, upTo = [999999], shares = [share]): BonusModel {
+function model(
+  share: number,
+  upTo = [999999],
+  shares = [share],
+  storyRoom: Record<PrototypeId, number> = FIT
+): BonusModel {
   return {
     room: { market: ROOM, affordable: ROOM },
-    storyRoom: { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 },
+    storyRoom,
     takeUp: { market: { upTo, share: shares }, affordable: { upTo, share: shares } },
     localProgramStacks: false,
     provenance: { room: PROV, storyRoom: PROV, takeUp: PROV, localProgramStacks: PROV }
@@ -31,32 +42,76 @@ function model(share: number, upTo = [999999], shares = [share]): BonusModel {
 const t = table([
   { options: [opt('V', 'walkup', 5, 45), opt('III', 'midrise', 7, 70)], locationValue: 1e6 },
   { options: [opt('V', 'plex', 3, 13), opt('V', 'walkup', 6, 24)], locationValue: 1e6 },
-  { options: [opt('V', 'walkup', 5, 45), opt('III', 'midrise', 7, 40)], locationValue: 1e6 }
+  { options: [opt('V', 'walkup', 5, 45), opt('III', 'midrise', 7, 40)], locationValue: 1e6 },
+  {
+    options: [
+      opt('V', 'walkup', 5, 45),
+      opt('III', 'midrise', 6, 55),
+      opt('III', 'midrise', 7, 65),
+      opt('I', 'block', 9, 90),
+      opt('I', 'block', 12, 120)
+    ],
+    locationValue: 1e6
+  }
 ]);
+/** Lot 3: the tall lot, options at 5, 6, 7, 9 and 12 stories. */
+const TALL = 3;
 
 describe('bonusEnvelope', () => {
   it('base 45 as prototype A gives cap 60', () =>
-    expect(bonusEnvelope(t, 0, 5, null, 2, ROOM, prices)).toEqual({
+    expect(bonusEnvelope(t, 0, 5, null, 2, ROOM, WIDE, prices)).toEqual({
       stories: 7,
       cap: 60,
       base: 45
     }));
   it('base 13 as E gives cap 20', () =>
-    expect(bonusEnvelope(t, 1, 4, null, 0, ROOM, prices)).toEqual({
+    expect(bonusEnvelope(t, 1, 4, null, 0, ROOM, WIDE, prices)).toEqual({
       stories: 6,
       cap: 20,
       base: 13
     }));
   it('is null when the base does not exceed the existing homes', () =>
-    expect(bonusEnvelope(t, 0, 5, null, 45, ROOM, prices)).toBeNull());
+    expect(bonusEnvelope(t, 0, 5, null, 45, ROOM, WIDE, prices)).toBeNull());
   it('is null on a lot whose limit is its physical maximum', () =>
-    expect(bonusEnvelope(t, 0, 7, null, 2, ROOM, prices)).toBeNull());
+    expect(bonusEnvelope(t, 0, 7, null, 2, ROOM, WIDE, prices)).toBeNull());
   it('a cap of 30 on a lot whose largest in-limit option holds 45 gives base 30', () =>
-    expect(bonusEnvelope(t, 0, 5, 30, 2, ROOM, prices)).toEqual({ stories: 7, cap: 40, base: 30 }));
+    expect(bonusEnvelope(t, 0, 5, 30, 2, ROOM, WIDE, prices)).toEqual({
+      stories: 7,
+      cap: 40,
+      base: 30
+    }));
   it('is null when no option above the limit gains after the envelope cap', () =>
-    expect(bonusEnvelope(t, 2, 5, null, 40, ROOM, prices)).toBeNull());
+    expect(bonusEnvelope(t, 2, 5, null, 40, ROOM, WIDE, prices)).toBeNull());
   it('is null when the limit is below every option', () =>
-    expect(bonusEnvelope(t, 0, 2, null, 0, ROOM, prices)).toBeNull());
+    expect(bonusEnvelope(t, 0, 2, null, 0, ROOM, WIDE, prices)).toBeNull());
+});
+
+describe('bonusEnvelope: the story room', () => {
+  it('stories are round(limit × (1 + storyRoom)): 5 × 4/3 gives 7, 5 × 2 gives 10', () => {
+    expect(bonusEnvelope(t, TALL, 5, null, 2, ROOM, THIRD, prices)).toEqual({
+      stories: 7,
+      cap: 60,
+      base: 45
+    });
+    expect(bonusEnvelope(t, TALL, 5, null, 2, ROOM, WIDE, prices)!.stories).toBe(10);
+  });
+  it("is held to the lot's last option's stories", () =>
+    expect(bonusEnvelope(t, TALL, 5, null, 2, ROOM, { ...WIDE, A: 3 }, prices)!.stories).toBe(12));
+  it("reads the story room of the base's prototype (13 homes of Type V: E)", () => {
+    const only = (id: PrototypeId) => ({ A: 0, B: 0, C: 0, D: 0, E: 0, [id]: 0.5 });
+    expect(bonusEnvelope(t, 1, 4, null, 0, ROOM, only('E'), prices)).toEqual({
+      stories: 6,
+      cap: 20,
+      base: 13
+    });
+    expect(bonusEnvelope(t, 1, 4, null, 0, ROOM, only('A'), prices)).toBeNull();
+  });
+  it("is null when the only gaining options above the limit are above the envelope's stories", () => {
+    // limit 4 × 4/3 = 5.33 → 5 stories; the lot's only option above 4 stories has 6
+    expect(bonusEnvelope(t, 1, 4, null, 0, ROOM, THIRD, prices)).toBeNull();
+    // the tall lot under a limit of 6 with no story room: nothing above 6 within 6 stories
+    expect(bonusEnvelope(t, TALL, 6, null, 2, ROOM, { ...THIRD, B: 0 }, prices)).toBeNull();
+  });
 });
 
 describe('takesBonus', () => {
@@ -98,7 +153,7 @@ describe('bonusRow', () => {
   });
 
   it('is 0 in limit and 1 from the last gaining option', () => {
-    const env = bonusEnvelope(t, 0, 5, null, 2, ROOM, prices)!;
+    const env = bonusEnvelope(t, 0, 5, null, 2, ROOM, WIDE, prices)!;
     expect(bonusRow(ctx, 0, 0, 5, env, 2, 'market', out)).toBe(true);
     expect([...out.slice(0, 2)]).toEqual([0, 1]);
   });
@@ -119,6 +174,30 @@ describe('bonusRow', () => {
     const env: BonusEnvelope = { stories: 8, cap: 60, base: 45 };
     expect(bonusRow(c, 0, 0, 5, env, 2, 'most-homes', out)).toBe(true);
     expect([...out.slice(0, 4)]).toEqual([0, 1, 1, 1]);
+  });
+
+  it("puts no weight on an option above the envelope's stories, and ends at 1", () => {
+    expect(bonusEnvelope(t, TALL, 5, null, 2, ROOM, THIRD, prices)).toEqual({
+      stories: 7,
+      cap: 60,
+      base: 45
+    });
+    // 9 and 12 stories would hold the capped 60 homes most cheaply; the envelope stops at 7
+    const env: BonusEnvelope = { stories: 7, cap: 60, base: 45 };
+    const row = new Float32Array(5);
+    expect(bonusRow(ctx, 0, TALL, 5, env, 2, 'market', row)).toBe(true);
+    expect([...row]).toEqual([0, 0, 1, 1, 1]);
+    const wide = new Float32Array(5);
+    expect(bonusRow(ctx, 0, TALL, 5, { ...env, stories: 12 }, 2, 'market', wide)).toBe(true);
+    expect(wide[2]).toBeLessThan(1);
+    expect(wide[4]).toBe(1);
+  });
+
+  it("most-homes takes the most homes within the envelope's stories, not the tallest", () => {
+    const env: BonusEnvelope = { stories: 7, cap: 200, base: 45 };
+    const row = new Float32Array(5);
+    expect(bonusRow(ctx, 0, TALL, 5, env, 2, 'most-homes', row)).toBe(true);
+    expect([...row]).toEqual([0, 0, 1, 1, 1]);
   });
 
   it('is false with row 0 when nothing above the limit gains', () => {
@@ -178,6 +257,16 @@ describe('pickBonus', () => {
     expect(pick.stories).toBeGreaterThan(5);
     expect(pick.units).toBeLessThanOrEqual(pick.envelope.cap);
     expect(run(0.5, 0.1)!.f).toBe(pick.f);
+  });
+  it("never picks an option above the envelope's stories", () => {
+    const third = model(1, [999999], [1], THIRD);
+    for (const rule of ['market', 'most-homes'] as const)
+      for (const uSize of [0.01, 0.3, 0.6, 0.9, 0.999]) {
+        const pick = pickBonus(ctx, 0, TALL, 5, null, 2, third, 'market', rule, uSize, 0)!;
+        expect(pick.envelope.stories).toBe(7);
+        expect(pick.stories).toBeGreaterThan(5);
+        expect(pick.stories).toBeLessThanOrEqual(7);
+      }
   });
   it('is null when there is no envelope', () => {
     expect(pickBonus(ctx, 0, 0, 7, null, 2, model(1), 'market', 'market', 0.5, 0)).toBeNull();

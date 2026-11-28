@@ -49,9 +49,9 @@ import type { ParcelId } from '../src/lib/data/parcel';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
 import { decodeTransit } from '../src/lib/data/transit-codec';
 import { generate, generateForUnits, type GeneratedBuilding } from '../src/lib/generator';
-import type { OptionTable } from '../src/lib/data/option-table';
-import { allowedCount } from '../src/lib/sim/choice/choose';
-import { BUILDING_TYPES, type BuildingType } from '../src/lib/sim/choice/types';
+import { bonusEnvelope, priceStepOf } from '../src/lib/sim/choice/bonus';
+import { capFrom } from '../src/lib/sim/choice/choose';
+import { BUILDING_TYPES, type BonusCohort, type BuildingType } from '../src/lib/sim/choice/types';
 import {
   BrushDataMissing,
   createLotIndex,
@@ -63,8 +63,10 @@ import {
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
-import { monthFirstDay, monthLastDay } from '../src/lib/sim/world/months';
+import { bonusArgOf } from '../src/lib/sim/world/funding/clocks';
+import { monthFirstDay, monthLastDay, monthOfDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
+import type { PolicyFrame, PolicyTimeline } from '../src/lib/sim/world/policy/frame';
 import {
   createChunkSet,
   loadDataset,
@@ -72,7 +74,7 @@ import {
   type DatasetDeps
 } from '../src/lib/sim/world/runner/dataset';
 import { SEED } from '../src/lib/sim/world/runner/ensemble';
-import { staticsOf } from '../src/lib/sim/world/statics';
+import { staticsOf, type Statics } from '../src/lib/sim/world/statics';
 import {
   createWorldSeries,
   scoreStaticsOf,
@@ -134,6 +136,8 @@ export interface WorldRun {
   months: Day[];
   /** Present only when `run` was asked `money: true` (with `series: true`); one value per row. */
   money?: RunMoney;
+  /** The compiled timeline the run stepped (always set by `Worlds.run`). */
+  timeline?: PolicyTimeline;
 }
 
 export interface Worlds {
@@ -141,6 +145,8 @@ export interface Worlds {
   asOf: Day;
   cal: Calibration;
   ds: Dataset;
+  /** The statics every run steps with. */
+  statics: Statics;
   /**
    * One world on `doc` (reconciled here) stepped through `months` (default the host's window).
    * `money` adds the run's money series (with `series`); `base` is the zoning the document
@@ -368,6 +374,7 @@ export async function openWorlds(
     asOf,
     cal,
     ds,
+    statics,
     run(doc, o = {}) {
       const months = o.months ?? WINDOW_MONTHS;
       const policy = reconcilePolicy4(doc, cal, asOf).doc;
@@ -397,12 +404,13 @@ export async function openWorlds(
         ds.core.step(w, due, statics, timeline, SEED, sink);
         series?.stepped(m);
       }
-      if (series === null || score === null) return { world: w, rows: [], months: [] };
+      if (series === null || score === null) return { world: w, rows: [], months: [], timeline };
       const through = series.finalThrough();
       const run: WorldRun = {
         world: w,
         rows: series.rows(0, through),
-        months: score.months.slice(0, through + 1)
+        months: score.months.slice(0, through + 1),
+        timeline
       };
       if (o.money) run.money = runMoney(series, score, w, through);
       return run;
@@ -416,14 +424,18 @@ export async function openWorlds(
 export interface SimProject {
   /** Its first stage's day. */
   start: Day;
-  /** Its stories and homes now (after any revision). */
+  /**
+   * Its stories and homes now: its last revision's, or its start's with no revision or one that
+   * states no stories.
+   */
   stories: number;
   units: number;
   /** The lot's story limit at the start: `limitStories` on a bonus row, else `env`. */
   limit: number;
   /**
-   * The lot's bonus envelope is not null at the start: some option above `limit` holds more homes
-   * than the row's existing ones (the room and prices do not enter, B1).
+   * The lot could take the bonus in the start's frame: its bonus envelope under `limit` is not
+   * null for the start's cohort (room, story room and prices of that frame), and the Local
+   * Program rule leaves it open there (`bonusArgOf`'s `open`). False with no bonus model.
    */
   bonusRoom: boolean;
   type: BuildingType | null;
@@ -439,23 +451,46 @@ export interface SimProject {
 const S = STAGE_ORDER.length;
 const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
 
-/** Whether some option of `lot` above `limit` stories holds more than `existing` homes. */
-function roomAbove(t: OptionTable, lot: number, limit: number, existing: number): boolean {
-  const end = t.offset[lot + 1];
-  for (let j = t.offset[lot] + allowedCount(t, lot, limit); j < end; j++) {
-    if (t.homes[j] > existing) return true;
-  }
-  return false;
+/**
+ * Whether a start of `cohort` on `lot` under story limit `limit` against `existing` homes could
+ * take the bonus in `frame`: `bonusArgOf` leaves the lot open (a model, and the Local Program rule
+ * not barring it) and its bonus envelope in the frame's view, at the frame's cost step, is not
+ * null.
+ */
+function couldTakeBonus(
+  frame: PolicyFrame,
+  statics: Statics,
+  lot: number,
+  limit: number,
+  existing: number,
+  cohort: BonusCohort
+): boolean {
+  const { model: m, open } = bonusArgOf(frame, statics, lot, 0, cohort);
+  if (m === undefined || !open) return false;
+  const view = frame.view;
+  const choice = view.pre.choice;
+  const envelope = bonusEnvelope(
+    choice.t,
+    lot,
+    limit,
+    capFrom(view.parcels.fzpCap[lot]),
+    existing,
+    m.room[cohort],
+    m.storyRoom,
+    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)
+  );
+  return envelope !== null;
 }
 
 /**
- * Every simulated row of `world` (pipeline rows, masters and phases left out), its options read in
- * `t` (the dataset's option table).
+ * Every simulated row of `world` (pipeline rows, masters and phases left out). Whether its lot
+ * could take the bonus is read in the frame of `timeline` in force in its start's month.
  */
 export function simProjectsOf(
   world: World,
   parcels: ScenarioParcels,
-  t: OptionTable
+  timeline: PolicyTimeline,
+  statics: Statics
 ): SimProject[] {
   const p = world.projects;
   const out: SimProject[] = [];
@@ -470,18 +505,35 @@ export function simProjectsOf(
       const d = day(row, s);
       if (d !== null && d < start) start = d;
     }
-    const stories = p.stories[row];
-    if (!Number.isFinite(start) || !Number.isFinite(stories)) continue;
+    if (!Number.isFinite(start) || !Number.isFinite(p.stories[row])) continue;
+    // The size as the run leaves it: the last revision's homes and stories (as the score series
+    // and the effect audit read it); the start's size with no revision or one stating no stories.
+    const rev = p.revLast[row];
+    const revised = rev >= 0 && !Number.isNaN(p.revStories[rev]);
+    const stories = revised ? p.revStories[rev] : p.stories[row];
+    const units = revised ? p.revUnits[rev] : p.units[row];
     const limit = p.limitStories[row] > 0 ? p.limitStories[row] : p.env[row];
+    // The start's frame is read from its calendar month: an approximation of the engine's
+    // frameAt(min(frameMonth, month)), differing only for a start whose month straddles a frame
+    // change.
+    const month = Math.min(Math.max(monthOfDay(statics.asOf, start), 1), timeline.readyThrough());
+    const affordable = p.kind[row] === 1;
     out.push({
       start,
       stories,
-      units: p.units[row],
+      units,
       limit,
-      bonusRoom: roomAbove(t, p.src[row], limit, p.existing[row]),
+      bonusRoom: couldTakeBonus(
+        timeline.frameAt(month),
+        statics,
+        p.src[row],
+        limit,
+        p.existing[row],
+        affordable ? 'affordable' : 'market'
+      ),
       type: p.btype[row] === NO_BTYPE ? null : BUILDING_TYPES[p.btype[row]],
       lotAreaM2: parcels.lotAreaM2[p.src[row]],
-      affordable: p.kind[row] === 1,
+      affordable,
       issued: day(row, STAGE('permitIssued')),
       construction: day(row, STAGE('construction')),
       complete: day(row, STAGE('complete')),
@@ -1100,13 +1152,14 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
     const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
-    const { world } = run;
+    const { world, timeline } = run;
+    if (timeline === undefined) throw new Error('record-check: the run carries no timeline');
     const window: [Day, Day] = [
       monthFirstDay(worlds.asOf, 1),
       monthLastDay(worlds.asOf, RECORD_MONTHS)
     ];
-    const { parcels, options } = worlds.ds.loaded.fzp;
-    const sim = simStats(simProjectsOf(world, parcels, options), window);
+    const { parcels } = worlds.ds.loaded.fzp;
+    const sim = simStats(simProjectsOf(world, parcels, timeline, worlds.statics), window);
     const lines = acceptMisses([
       ...checkLines(checked, sim, inLimit),
       ...fundingCheckLines(run, worlds.cal)

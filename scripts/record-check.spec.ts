@@ -49,7 +49,10 @@ import { staticsOf } from '../src/lib/sim/world/statics';
 import { miniInput } from '../src/lib/sim/world/test/mini';
 import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
 import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
-import { ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { NO_DAY, ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { STAGE_ORDER } from '../src/lib/timelapse/types';
+import { pushRev } from '../src/lib/sim/world/columns';
+import { LIMIT_BUCKETS, PROJECT_MIN_HOMES } from '../pipeline/lib/building-records';
 import { MONTH_DAYS } from '../src/lib/timelapse/time';
 
 // Seams for the money option's narrowing: `tiersError` makes the series' tiers throw, and
@@ -776,23 +779,115 @@ describe('simStats', () => {
   });
 });
 
+describe('simProjectsOf: the size as the run leaves it', () => {
+  it("reads a revised row at its last revision's homes and stories; else the start size", () => {
+    const input = miniInput();
+    const statics = staticsOf(input);
+    const timeline = oneFrame(frameOf(input));
+    const w = runWorld(statics, timeline, SEEDS[0], horizonMonth(input.asOf));
+    const p = w.projects;
+    const stages = STAGE_ORDER.length;
+    const issuedAt = STAGE_ORDER.indexOf('permitIssued');
+    // the rows simProjectsOf reads, in its order
+    const read: number[] = [];
+    for (let r = 0; r < p.n; r++)
+      if (p.origin[r] === ORIGIN_SIM && Number.isFinite(p.stories[r])) read.push(r);
+    // the first row issued (so homes per project counts it), then any two others
+    const rows: number[] = [];
+    for (const r of read) {
+      if (rows.length === 3) break;
+      if (rows.length === 0 && p.entered[r * stages + issuedAt] === NO_DAY) continue;
+      rows.push(r);
+    }
+    expect(rows).toHaveLength(3);
+    const [revised, unrevised, noStories] = rows;
+    const start = (r: number) => ({ units: p.units[r], stories: p.stories[r] });
+    const before = rows.map(start);
+    const later = (r: number) => (p.revLast[r] >= 0 ? p.revDay[p.revLast[r]] + 1 : input.asOf + 1);
+    // revised: more homes (past the homes-per-project floor) and one more story
+    const units = Math.max(p.units[revised] + 7, PROJECT_MIN_HOMES + 3);
+    const stories = p.stories[revised] + 1;
+    pushRev(p, revised, later(revised), units, stories);
+    // no revision at all
+    p.revLast[unrevised] = -1;
+    // a revision that states no stories
+    pushRev(p, noStories, later(noStories), p.units[noStories] + 5, null);
+    const sims = simProjectsOf(w, input.parcels, timeline, statics);
+    expect(sims).toHaveLength(read.length);
+    const simOf = (r: number) => sims[read.indexOf(r)];
+    expect(simOf(revised)).toMatchObject({ units, stories });
+    expect(simOf(unrevised)).toMatchObject(before[1]);
+    expect(simOf(noStories)).toMatchObject(before[2]);
+    // homes per project and height ÷ limit read the revised size
+    const one = simOf(revised);
+    const all: [number, number] = [-Infinity, Infinity];
+    const stats = simStats([one], all);
+    expect(stats.homesPerProject.find((b) => b.n === 1)!.median).toBe(units);
+    const bucket = LIMIT_BUCKETS.findIndex((upTo) => one.limit <= upTo);
+    expect(stats.heightRatio[bucket].mean).toBeCloseTo(stories / one.limit, 12);
+  });
+});
+
 describe('simProjectsOf', () => {
   const input = miniInput();
   const t = input.options;
   const m = bonusModel({ takeUp: 1, localProgramStacks: true });
 
-  /** The first mini lot above 5 stories whose envelope at a 5-story limit opens. */
-  function bonusLot(): number {
+  /**
+   * The first mini lot above 5 stories whose envelope at a 5-story limit opens; with `lp`, only a
+   * lot the dataset marks Local Program (1) or not (0).
+   */
+  function bonusLot(lp?: 0 | 1): number {
     const pre = precomputeOf(input);
     const prices = priceStepOf(pre.choice, pre.choiceStep);
     for (const lot of pre.candidates) {
       const cap = capFrom(input.parcels.fzpCap[lot]);
       const existing = input.parcels.existingUnits[lot];
       if (input.parcels.envelopeStories[lot] <= 5) continue;
-      if (bonusEnvelope(t, lot, 5, cap, existing, m.room.market, prices) !== null) return lot;
+      if (lp !== undefined && input.parcels.localProgram[lot] !== lp) continue;
+      const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices);
+      if (env !== null) return lot;
     }
     throw new Error('no mini lot opens a bonus at 5 stories');
   }
+
+  it('counts toward the over-limit share a start on an open lot, not one the Local Program closes', () => {
+    const noStack = bonusModel({ takeUp: 1, localProgramStacks: false });
+    const closed = bonusLot(1);
+    const open = bonusLot(0);
+    const inp = limitedTo(limitedTo(withBonus(input, noStack), closed, 5), open, 5);
+    const statics = staticsOf(inp);
+    // a hand-built frame: the plan owns every limit, so the Local Program lot is closed
+    const timeline = oneFrame(frameOf(inp));
+    const counted = { closed: 0, open: 0 };
+    for (const seed of SEEDS) {
+      const w = runWorld(statics, timeline, seed, horizonMonth(inp.asOf));
+      const sims = simProjectsOf(w, inp.parcels, timeline, statics);
+      const p = w.projects;
+      let k = 0;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM) continue;
+        const s = sims[k++];
+        if (p.src[r] === closed) {
+          expect(s.limit).toBe(5);
+          expect(s.bonusRoom).toBe(false);
+          expect(p.limitStories[r]).toBe(0);
+          counted.closed++;
+        }
+        if (p.src[r] === open && p.existing[r] === inp.parcels.existingUnits[open]) {
+          expect(s.limit).toBe(5);
+          expect(s.bonusRoom).toBe(true);
+          counted.open++;
+        }
+      }
+      // the closed lot's starts leave the over-limit share's n, the open lot's enter it
+      const window: [number, number] = [-Infinity, Infinity];
+      const roomy = sims.filter((s) => s.bonusRoom && s.limit > 4 && s.limit <= 6).length;
+      expect(simStats(sims, window).overLimit[1].n).toBe(roomy);
+    }
+    expect(counted.closed).toBeGreaterThan(0);
+    expect(counted.open).toBeGreaterThan(0);
+  });
 
   it("gives a bonus start its lot's limit and a start without the bonus its env", () => {
     const lot = bonusLot();
@@ -800,8 +895,10 @@ describe('simProjectsOf', () => {
     let bonus = 0;
     let plain = 0;
     for (const seed of SEEDS) {
-      const w = runWorld(staticsOf(inp), oneFrame(frameOf(inp)), seed, horizonMonth(inp.asOf));
-      const sims = simProjectsOf(w, inp.parcels, t);
+      const statics = staticsOf(inp);
+      const timeline = oneFrame(frameOf(inp));
+      const w = runWorld(statics, timeline, seed, horizonMonth(inp.asOf));
+      const sims = simProjectsOf(w, inp.parcels, timeline, statics);
       const p = w.projects;
       let k = 0;
       for (let r = 0; r < p.n; r++) {
@@ -809,7 +906,9 @@ describe('simProjectsOf', () => {
         const s = sims[k++];
         if (p.limitStories[r] > 0) {
           expect(s.limit).toBe(p.limitStories[r]);
-          expect(s.stories).toBeGreaterThan(s.limit);
+          // started above its limit; read at its last revision, which a resize may have shrunk
+          expect(p.stories[r]).toBeGreaterThan(s.limit);
+          expect(s.stories).toBe(p.revStories[p.revLast[r]]);
           expect(s.bonusRoom).toBe(true);
           if (p.src[r] === lot) {
             expect(s.limit).toBe(5);
@@ -1014,7 +1113,7 @@ describe('the world builders with no option', () => {
     async () => {
       const w = await openWorlds(FIXTURE);
       const r = w.run(DEFAULT_POLICY4, { series: true });
-      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'world']);
+      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'timeline', 'world']);
       expect(r.rows.length).toBeGreaterThan(0);
       expect(w.run(DEFAULT_POLICY4, { series: true, base: 'plan' }).rows).toEqual(r.rows);
       expect(w.run(DEFAULT_POLICY4, { series: true, money: true }).rows).toEqual(r.rows);
