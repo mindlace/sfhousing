@@ -30,6 +30,7 @@ import {
   type FundLine
 } from './columns';
 import { beforeChange, isWaiting, leaveRows, noteAdded } from './line-index';
+import { rowPriceTag } from './line-price';
 
 const KINDS: readonly ProjectKind[] = ['market', 'affordable'];
 const CODE: Record<ProjectKind, number> = { market: KIND_MARKET, affordable: KIND_AFFORDABLE };
@@ -507,7 +508,7 @@ function remade(
     f: size.f,
     btype: size.btype,
     cstep: size.cstep,
-    price: kind === 'market' ? size.price : '',
+    price: rowPriceTag(kind, size.proto, size.price),
     units: size.units,
     stories: size.stories,
     level: now

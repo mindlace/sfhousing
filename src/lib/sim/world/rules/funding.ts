@@ -100,9 +100,10 @@ export interface FinanceIndex {
   offSpans: [Day, Day][][];
   /**
    * `fundBundle` of the programmes `set` (ascending indices) for a project of `kind` priced as
-   * `proto`, memoised by kind, prototype (market) or cost multiple (affordable) and set. A prototype is
-   * one priced object per (PriceKey, price step) (`optionPrototype`), so the memo keys on both. The result is
-   * shared: never mutate it.
+   * `proto`, memoised by kind, prototype (market) or cost multiple (affordable) and set. A market
+   * prototype is one priced object per (PriceKey, price step) (`optionPrototype`), so the market
+   * memo keys on both; affordable pricing reads only `costMultiple ?? 1`, so it keys on that. The
+   * result is shared: never mutate it.
    */
   price(kind: ProjectKind, set: readonly number[], proto: Prototype): BundleFunding;
 }
