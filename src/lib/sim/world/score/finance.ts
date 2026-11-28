@@ -347,9 +347,14 @@ export function poolSeries(
   const poolIx = new Map(finance.pools.map((p, q) => [p.id, q]));
   const instr = new Map(finance.programmes.map((g) => [g.id, g.instrument.kind]));
   const delta = finance.pools.map(() => Array.from({ length: DELTAS }, () => new Float64Array(n)));
+  const lapsedBy = finance.pools.map(() => new Float64Array(n));
   for (const e of ledger) {
     const q = poolIx.get(e.pool);
     if (q === undefined) throw new Error(`moneyOf: unknown pool ${e.pool}`);
+    if (e.kind === 'lapse') {
+      if (e.day <= horizon) lapsedBy[q][e.day < m0 ? 0 : idx(e.day)] += e.dollars;
+      continue;
+    }
     let k: number;
     if (e.kind === 'in') k = IN;
     else {
@@ -371,8 +376,6 @@ export function poolSeries(
         case 'loss':
           k = ins === 'grant' ? LOSS_GRANT : ins === 'loan' ? LOSS_LOAN : LOSS_GUARANTEE;
           break;
-        case 'lapse':
-          throw new Error('not implemented: moneyOf lapse');
       }
     }
     if (e.day > horizon) continue;
@@ -388,7 +391,8 @@ export function poolSeries(
       spent: new Array<number>(n),
       repaid: new Array<number>(n),
       lost: new Array<number>(n),
-      lostCredit: new Array<number>(n)
+      lostCredit: new Array<number>(n),
+      lapsed: Array.from(lapsedBy[q])
     };
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < DELTAS; k++) run[k] += d[k][i];

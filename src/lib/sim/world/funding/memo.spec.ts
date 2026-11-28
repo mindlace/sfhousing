@@ -53,12 +53,19 @@ const CHANGE = 120;
  * and stories instead of the binning, so some awards and their days move (counts within 0.3%).
  * The synthCity values were re-recorded on 2026-11-27 for prototype E's cost of 959,700 (cost
  * parts): E's anchor moves, so some starts and awards move (counts within 0.2%).
+ * The synthCity values were re-recorded on 2026-11-27 for share-fill (money-limited P1): the City
+ * tier's grants pay the whole gap left, up to CITY_GAP_CEILING, so some awards and their days move
+ * (counts within 2.5% lower). The synthCity values were re-recorded on 2026-11-27 for the
+ * money-limited award rule (P2): a short federal or state pool keeps the row waiting, the City
+ * never stands in for a required grant, and an affordable row is awarded only at full coverage, so
+ * fewer lots start (counts about 30% lower). The synthCity values were re-recorded on 2026-11-27 on
+ * the merge of the two: P1 and P2's rules with prototype E's cost (counts within 0.6%).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': 'd72e9d38/42111',
-  'synthCity baseline 2': 'a3d535ee/42479',
-  'synthCity bench 1': 'fb7e6c89/43842',
-  'synthCity bench 2': '193cc8bd/44389',
+  'synthCity baseline 1': '21a1354d/29370',
+  'synthCity baseline 2': 'f51f2d40/29447',
+  'synthCity bench 1': '4b242c41/29956',
+  'synthCity bench 2': 'd7a87d2d/30271',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'
@@ -173,14 +180,21 @@ const ZONE = 30;
 const TIERS = { veryLow: 0.5, low: 0.5, moderate: 0, aboveModerate: 0 };
 
 const CTX = miniCompileCtx({ finance: true, windowMonths: W });
-/** The mini city whose own programmes open after the run: the added grant is all there is. */
+/**
+ * The mini city whose own programmes open after the run, but for its federal grant: the added
+ * grant is the City's part (P2: a required federal grant not offered keeps every affordable row
+ * waiting, so it stays offered).
+ */
 const INPUT: SimInput = (() => {
   const fin = CTX.input.finance!;
   const later = CTX.input.asOf + 100_000;
   return {
     ...CTX.input,
     calibration: miniCalibrationWithRoutes(),
-    finance: { ...fin, programmes: fin.programmes.map((g) => ({ ...g, from: later })) }
+    finance: {
+      ...fin,
+      programmes: fin.programmes.map((g) => (g.id === 'federal-grant' ? g : { ...g, from: later }))
+    }
   };
 })();
 

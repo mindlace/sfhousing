@@ -107,7 +107,8 @@ const POOL_FIELDS = [
   'spent',
   'repaid',
   'lost',
-  'lostCredit'
+  'lostCredit',
+  'lapsed'
 ] as const;
 
 /** The per-month money series, each read at month i (a missing entry reads as zero). */

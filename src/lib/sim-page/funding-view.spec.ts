@@ -104,16 +104,24 @@ const kindOf = (f: FinanceLevers, pool: string) =>
   [...baseline.pools, ...f.pools].find((p) => p.id === pool)!.kind;
 
 /** `fundBundle` on these programmes, as the engine prices them. */
-function price(f: FinanceLevers, progs: Programme[]) {
+/** `fundBundle` of `progs`, `absent` of the cost held back for required grants not offered. */
+function price(f: FinanceLevers, progs: Programme[], absent = 0) {
   return fundBundle(
     progs.map((g) => ({ instrument: g.instrument, poolKind: kindOf(f, g.pool) })),
     'affordable',
     P0,
-    resolveTerms(MARKET_TERMS, f.terms)
+    resolveTerms(MARKET_TERMS, f.terms),
+    { requiredAbsentShare: absent }
   );
 }
 
 const without = (...ids: string[]) => baseline.programmes.filter((g) => !ids.includes(g.id));
+
+/** The grant share of baseline programme `id`. */
+const shareOf = (id: string): number => {
+  const g = baseline.programmes.find((p) => p.id === id)!;
+  return g.instrument.kind === 'grant' ? g.instrument.share : 0;
+};
 
 const grantOn = (id: string, pool: string, share: number, extra: Partial<Programme> = {}) =>
   ({
@@ -360,7 +368,10 @@ describe('coverageSteps', () => {
     expect(steps).toHaveLength(2);
     expect(steps[1].from).toBe(D27);
     expect(steps[1].certain).toBe(false);
-    expect(steps[1].coverage).toBe(price(f, without('state-grant')).coverage);
+    // P2: the City never stands in for the state grant
+    expect(steps[1].coverage).toBe(
+      price(f, without('state-grant'), shareOf('state-grant')).coverage
+    );
   });
 
   it('City pool at 0.5: no new step', () => {
@@ -368,14 +379,12 @@ describe('coverageSteps', () => {
     expect(coverageSteps(f, baseline, asOf, END)).toHaveLength(1);
   });
 
-  it('City pool at 0: like state', () => {
+  it('City pool at 0: the other City grants fill the gap', () => {
     const f = policyWith({ baselineScale: [{ pool: 'city-gf', from: D27, scale: 0 }] }).funding;
     const steps = coverageSteps(f, baseline, asOf, END);
-    expect(steps).toHaveLength(2);
-    expect(steps[1].certain).toBe(false);
-    const expected = price(f, without('city-gf-grant'));
-    expect(steps[1].coverage).toBe(expected.coverage);
-    expect(steps[1].cityPerHome).toBe(Math.round(expected.items[0].grantEquivalent));
+    // P1: the City tier's other grants share-fill the gap, so nothing changes
+    expect(steps).toHaveLength(1);
+    expect(steps[0].certain).toBe(true);
   });
 
   it('federal off then on: two more steps', () => {
@@ -387,7 +396,10 @@ describe('coverageSteps', () => {
     }).funding;
     const steps = coverageSteps(f, baseline, asOf, END);
     expect(steps.map((s) => s.from)).toEqual([asOf, D27, D29]);
-    expect(steps[1].coverage).toBe(price(f, without('federal-grant')).coverage);
+    // P2: the City never stands in for the federal grant
+    expect(steps[1].coverage).toBe(
+      price(f, without('federal-grant'), shareOf('federal-grant')).coverage
+    );
     expect(steps[2].certain).toBe(true);
   });
 
@@ -414,11 +426,14 @@ describe('coverageSteps', () => {
     const before = baselineGroups(f, baseline, asOf)[0].perHome;
     const after = baselineGroups(f, baseline, D28)[0].perHome;
     expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
-    // With the state off from D29, the City's tier has more to fill.
+    // P2: with the state off from D29, the City's tier fills no more: the state's share is held.
     const off = { ...f, baselineScale: [{ pool: 'state', from: D29, scale: 0 }] };
     const later = priceOn(off, baseline, D29).funding.items.at(-1)!.grantEquivalent;
-    expect(later).toBeGreaterThan(view.funding.items.at(-1)!.grantEquivalent);
-    expect(later).toBe(price(off, [...without('state-grant'), bond]).items.at(-1)!.grantEquivalent);
+    expect(later).toBeCloseTo(view.funding.items.at(-1)!.grantEquivalent, 6);
+    expect(later).toBe(
+      price(off, [...without('state-grant'), bond], shareOf('state-grant')).items.at(-1)!
+        .grantEquivalent
+    );
   });
 
   it('added federal grant lowers cityPerHome by what it pays', () => {
