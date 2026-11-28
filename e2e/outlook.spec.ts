@@ -158,10 +158,7 @@ test('a game round has no outlook choice', async ({ page }) => {
   await expect(details(page).getByText('Custom')).toHaveCount(0);
 });
 
-// fixme (outlook-ui): the publish request carries `world`, but the server codec rebuilds the
-// stored text without it (`shared4` in src/lib/timeline/server-codec.ts, used by `parse` and
-// `withTitle`), so /s/<id> opens on the default outlook. Remove the fixme once the codec keeps it.
-test.fixme('a published policy opens on the outlook it was published with and offers no choice', async ({
+test('a published policy opens on the outlook it was published with and offers no choice', async ({
   page
 }) => {
   await gotoSim(page);
