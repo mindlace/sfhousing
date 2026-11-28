@@ -6,14 +6,15 @@
 
   <section id="sec-purpose">
     <h2>Purpose</h2>
-    <p>The records hold each filing's current count only. A project that was withdrawn and filed again, larger or smaller, is two projects in the histories the fits read: an exit, a new start, and no change of size. The pipeline ties such pairs only while both are in flight and within 25% of each other in units.</p>
+    <p>The records hold each filing's current count only. A project that was withdrawn and filed again, larger or smaller, is two projects in the histories the fits read: an exit, a new start, and no change of size, and on the map a structure that leaves and at once comes back. The pipeline ties such pairs only while both are in flight and within 25% of each other in units.</p>
+    <p>The owner's test for this unit (2026-11-28): a structure must not leave the map and at once come back, and no rule here removes or shrinks a real structure. A tie only joins a filing that never reached construction to the filing that replaced it; no label removes a record.</p>
     <ul>
       <li>Find the candidate pairs, and read a reviewed label for each from a data file.</li>
-      <li>Make a re-file one history, and leave out a record that is not a project.</li>
+      <li>Make a re-file one history.</li>
       <li>Let the resize fit read a tied project's change of size.</li>
       <li>Take the earlier filing out of flight, and give each project in flight the earlier sizes its records show.</li>
     </ul>
-    <p>Reason for a reviewed list: read one by one, the pairs are redesigns of a site, paperwork recorded as a project, a unit added by a separate filing, and buildings within a larger site. Nothing in parcels, dates and unit counts separates them.</p>
+    <p>Reason for a reviewed list: read one by one, the pairs are redesigns of a site, paperwork recorded as a project, a unit added by a separate filing, and buildings within a larger site. Nothing in parcels, dates and unit counts separates a redesign from the rest, and only a redesign is tied.</p>
   </section>
 
   <section id="sec-interfaces">
@@ -36,7 +37,7 @@
   <section id="sec-if-r1">
     <h3>R1 Re-file links</h3>
     <pre><code data-lang="ts">// pipeline/enrichment/refiles-schema.ts
-export type RefileLabel = 'refile' | 'not-a-project' | 'unrelated';
+export type RefileLabel = 'refile' | 'addition' | 'unrelated';
 
 export interface RefileReview {
 earlier: string;
@@ -56,7 +57,7 @@ inputHash: string;
 
 export interface RefileLinks {
 tied: Map&lt;string, string&gt;;
-notProjects: Set&lt;string&gt;;
+additions: Map&lt;string, string&gt;;
 unreviewed: RefileCandidate[];
 }
 
@@ -96,7 +97,7 @@ sizes?: RecordedSize[];
       <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
       <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
       <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
-      <dt><code>notProjects</code></dt><dd>The later ids labelled not a project.</dd>
+      <dt><code>additions</code></dt><dd>Each later project labelled an addition, to the id of the project whose building it adds homes to.</dd>
       <dt><code>refileReviews</code></dt><dd>The parsed <code>pipeline/enrichment/refiles.json</code>, passed by the projects step; absent means no review.</dd>
       <dt><code>RecordedSize</code></dt><dd>A size the project had before its present one, the day the next size was recorded, how it changed, and the record that held it.</dd>
       <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
@@ -108,12 +109,14 @@ sizes?: RecordedSize[];
       <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first recorded day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
       <li>A chain of re-files ties in order of first recorded day.</li>
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
-      <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
+      <li>No label removes a record. An <code>unrelated</code> pair stays two projects as the records give them.</li>
+      <li>An <code>addition</code>'s later project stays a project and adds only the homes beyond the building it is added to. Where its units are more than the earlier project's, its existing homes are at least the earlier project's units; where they are not more, its units are the homes it adds and its existing homes stay as recorded.</li>
+      <li>An addition carries no <code>resized</code> entry, gives the resize fit no first pair, and carries the quality rule <code>pr.units.addition</code>. One that adds no home writes no history and no in-flight project, as any record that adds none.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits. Nor does a project with a new-construction permit on another site than its primary Planning record, whose history carries <code>pr.units.site-part</code>: its Planning count is a larger site's, of which its permits are a part. A permit stands on another site when, on every one of its address rows, its address differs from the record's by a site key that maps street-type spellings to one, ignores unit text and the spaces in a street name, and lets a missing street type match any, a row with no street number, a street number of 0 or a placeholder street name, the words TO BE ASSIGNED after its first word, whatever the number, being no address; and at least one of its address rows carries a block-lot and none stands on the record's one block-lot. A permit with no block-lot on any row gives no comparison, as a record with none gives none: it stands on no other site and is left out of the rule's tally.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits. Nor does a project with a new-construction permit on another site than its primary Planning record, whose history carries <code>pr.units.site-part</code>: its Planning count is a larger site's, of which its permits are a part. A permit stands on another site when, on every one of its address rows, its address differs from the record's by a site key that maps street-type spellings to one, ignores unit text and the spaces in a street name, and lets a missing street type match any, a row with no street number, a street number of 0 or a placeholder street name, the words TO BE ASSIGNED after its first word, whatever the number, being no address; and at least one of its address rows carries a block-lot and none stands on the record's one block-lot. A permit with no block-lot on any row gives no comparison, as a record with none gives none: it stands on no other site and is left out of the rule's tally. Nor, again under <code>pr.units.site-part</code>, does a project whose units at permit filing are fewer than the units its present filing proposed and on one of whose parcels another project holds a new-construction permit filed on or after the project's first recorded day: the Planning count is a site's whose other buildings are permitted as projects of their own, so the project's permit count is one building's, not a change of the site's size. A project whose permit count is the larger keeps its entry, whatever stands on its parcels: one building of a site cannot hold more homes than the site's count.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
-      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.additions</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
       <li>The card's line for an earlier size reads "Re-filed: 62 → 89 homes, Aug 2026" or "Resized: 24 → 30 homes, Mar 2025, recorded", with the month of <code>until</code> and a link to its record.</li>
       <li>The calibration report prints, by five-year band of first recorded day, the share of projects that changed size and the median change, with and without the tied pairs.</li>
     </ul>
@@ -145,11 +148,12 @@ sizes?: RecordedSize[];
       <dl>
         <dt><code>refile</code></dt>
         <dd>The later record proposes housing on the site in place of the earlier proposal. Signs: it began while the earlier was open; it names the earlier case, or says "previously approved", "previously proposed", "revision" or "modification" with a new programme; the same site within two years of the earlier's end.</dd>
-        <dt><code>not-a-project</code></dt>
-        <dd>The later record is paperwork on the earlier project and proposes no building of its own: an extension of time, a change of conditions, a unit added to the earlier building by a separate filing, an empty or test record.</dd>
+        <dt><code>addition</code></dt>
+        <dd>The later record adds homes to the building the earlier one proposes or built, by a filing of its own: an accessory unit in a new house, a unit added to a new building under its permit, a unit legalised in it. Signs: it names the earlier's permit or building; it describes only the added unit; its count is the earlier's plus the units it describes.</dd>
         <dt><code>unrelated</code></dt>
-        <dd>Two projects: a phase or one building of a larger site, a temporary use, or a different proposal long after the earlier one ended.</dd>
+        <dd>Anything else: a phase or one building of a larger site, paperwork on the earlier project such as an extension of time or a change of conditions, a temporary use, or a different proposal long after the earlier one ended.</dd>
       </dl>
+      <p>Reason for these labels: they exist so a structure does not leave the map and at once come back, and so a home is counted once. A label that dropped a record as paperwork also dropped real homes filed apart, such as an accessory unit in a new house. Read as the records give it, a record that adds one unit often states the whole building's count, and the building's homes are counted twice: 97 Leland stands in flight at 7 homes and again at 8, where one home is added. So an addition stays a project and adds only what is beyond the earlier building, and paperwork stays as the records give it, as it does without this unit.</p>
       <ul>
         <li><code>pipeline/enrichment/refiles.json</code> holds the reviews, each with the label, a confidence, a one-sentence reason and the hash.</li>
         <li>This unit ships the file with no review. <code>closing</code> labels the live build's candidates.</li>
@@ -158,8 +162,8 @@ sizes?: RecordedSize[];
         <li>The command reads them from the build report, <code>report.json</code>, of the tree's dataset version, which lists each unreviewed candidate with those fields and its hash. It leaves out a candidate whose hash a review in <code>refiles.json</code> now carries. With no report for that version it exits 2 and says to build first.</li>
         <li><code>refiles-schema.ts</code> exports the validation of the reviews. <code>deriveProjects</code> runs it on <code>opts.refileReviews</code> before it reads them, and a failure throws an error naming <code>pipeline/enrichment/refiles.json</code>, the review's index and the rule it breaks.</li>
         <li>Reviews are added to the file by hand or by a labelling run, never by the build.</li>
-        <li>A review whose pair is not a candidate applies to nothing: it ties, drops and counts nothing.</li>
-        <li>The schema rejects a review whose two ids are equal, an unknown label, an empty reason, a hash that is not 64 hex characters, and two <code>refile</code> reviews that share an earlier or share a later.</li>
+        <li>A review whose pair is not a candidate applies to nothing: it ties, adds and counts nothing.</li>
+        <li>The schema rejects a review whose two ids are equal, an unknown label, an empty reason, a hash that is not 64 hex characters, two <code>refile</code> reviews that share an earlier or share a later, and two <code>addition</code> reviews that share a later.</li>
         <li>Where two later projects could each be the re-file of one earlier, the reviewer labels the first of them <code>refile</code> and the other <code>unrelated</code>, and says so in the reason.</li>
       </ul>
     </section>
@@ -173,8 +177,11 @@ sizes?: RecordedSize[];
         <li>Its sources list both projects' records, the earlier's first.</li>
         <li>It carries the quality rule <code>pr.history.refiled</code>.</li>
         <li>In a chain, each link is applied in order of first recorded day, so the one history starts at the first filing and ends as the last.</li>
-        <li>A <code>not-a-project</code> later project writes no history and no in-flight project, under the rule <code>pr.projects.not-a-project</code>.</li>
-        <li>An <code>unrelated</code> or unreviewed pair changes nothing.</li>
+        <li>An <code>unrelated</code> or unreviewed pair changes nothing: both projects write their histories and in-flight projects as the records give them.</li>
+        <li>For an <code>addition</code> pair both projects stay. The later's existing homes are the larger of its recorded existing homes and the earlier project's units, when the later's units are more than the earlier's; otherwise nothing of the later changes. Its homes added, its place in the population and its history follow from that by the existing rules, so an addition that adds no home writes none.</li>
+        <li>The earlier's units are its latest recorded count, whatever its status: a finished building's homes are there, and a proposed building's are counted by the earlier project.</li>
+        <li>An addition's history carries <code>pr.units.addition</code>, has no <code>resized</code> entry, and adds no first pair to the resize fit. Reason: its Planning count and its permit count may each be the added units or the whole building's, so their difference is no change of size.</li>
+        <li>Several additions to one earlier project each take the earlier's units by this rule, as three accessory units filed apart for three of one project's four houses each add one home.</li>
       </ul>
     </section>
 
@@ -193,7 +200,9 @@ sizes?: RecordedSize[];
           </ul>
         </li>
         <li>Every new-construction permit linked to the project is tested as linked, whatever block it stands on. Reason: a permit on another block is a part of an area plan's site as often as it is a mislink, and the test cannot tell the two apart; a mislink costs the project only its <code>resized</code> entry and its first pair, and linking is not this rule's to correct.</li>
-        <li>No project is exempted by name: the site test alone decides, and a project whose permits pass it, such as a campus whose first permit has a row on the record's lot, keeps its <code>resized</code> entry.</li>
+        <li>A project's Planning count is also a site's when its units at permit filing are fewer than the units its present filing proposed and another project holds a new-construction permit on one of the project's parcels, filed on or after the project's first recorded day. The project then gets no <code>resized</code> entry, its history carries <code>pr.units.site-part</code>, and the resize fit leaves its first pair out. Reason: a campus or area plan whose Planning record counts every building, and whose buildings are permitted one at a time as projects of their own, has a first permit for one building, often on the record's own lot, as at 3700 California, where a 214-home building is permitted beside a Planning count of 273 and the site's other buildings are permitted apart. Setting the one building's count beside the site's would read a smaller building as a shrunk project. Another project's permit filed before the project's first recorded day is an earlier proposal on the site and does not count. A project tied to this one by a <code>refile</code> review is the same project, not another. Another project is any other, in flight or not, whatever its permit's status, a split part of the same Planning record included.</li>
+        <li>A project whose units at permit filing are more than its present filing proposed keeps its <code>resized</code> entry whatever stands on its parcels. Reason: one building of a site cannot hold more homes than the site's count, so the project grew, as 1123 Sutter grew from 222 homes to 303 and 770 Woolsey from 62 to 72.</li>
+        <li>No project is exempted by name: the two site tests alone decide.</li>
         <li>The site key lives in <code>derive.ts</code> with the site test. <code>supersede.ts</code>' address key is unchanged.</li>
         <li>The build counts <code>sizes.resized</code>, the projects in flight with a <code>resized</code> entry, and the report lists each with both counts.</li>
         <li>Entries are in order of <code>until</code>. A project with none has no <code>sizes</code> key.</li>
@@ -227,8 +236,8 @@ sizes?: RecordedSize[];
     <section id="sec-design-counts">
       <h3>Counts and the report</h3>
       <ul>
-        <li>The build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
-        <li><code>pr.history.refiled</code>, whose denominator is the histories, warns above 0.03 and fails above 0.10, a tier 4 check bound stated in its entry: reviewed re-files are an expected outcome at about one history in a hundred, as the live build's 48 of 4,674 show, and the bound catches a labelling run that ties far more. <code>pr.units.filed-earliest</code> and <code>pr.units.site-part</code> take their kind's default shares. The denominator of <code>pr.units.site-part</code> is the histories of projects whose primary Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot: the projects the site test can compare. <code>pr.projects.not-a-project</code>, whose denominator is the re-file candidates, warns above 0.40 and fails above 0.75, a tier 4 check bound stated in its entry: a reviewed label of paperwork is an expected outcome for a large part of the candidates, as the sampled pairs show, and the bound catches only a labelling run gone wrong.</li>
+        <li>The build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.additions</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+        <li><code>pr.history.refiled</code>, whose denominator is the histories, warns above 0.03 and fails above 0.10, a tier 4 check bound stated in its entry: reviewed re-files are an expected outcome at about one history in a hundred, as the live build's 48 of 4,674 show, and the bound catches a labelling run that ties far more. <code>pr.units.filed-earliest</code> and <code>pr.units.site-part</code> take their kind's default shares. The denominator of <code>pr.units.site-part</code> is the histories of projects whose primary Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot, together with the histories of projects with a new-construction permit of their own, a permit with no block-lot included: the projects the two site tests can compare. Its label reads "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size." <code>pr.units.addition</code>, whose denominator is the histories, takes its kind's default shares.</li>
         <li>The build report lists each unreviewed candidate, with both records' id, address, open day, status, proposed units and description and the candidate's hash, and each low-confidence review with both ids and addresses.</li>
         <li>The fixture's file of reviews is empty. Its candidates are found by the same definition, so they are counted and listed as unreviewed, and its histories, in-flight projects and resize model stay as they are.</li>
       </ul>
@@ -240,7 +249,7 @@ sizes?: RecordedSize[];
     <ul>
       <li><code>pipeline/project-records/refile.ts</code> and its test; <code>derive.ts</code>; <code>inflight.ts</code> (units by stage); <code>assemble.ts</code> (the list of history-only quality rules, and <code>orderProject</code> keeping <code>sizes</code> when a project has it); <code>supersede.ts</code> (its caller's order only).</li>
       <li><code>pipeline/test/project-records/quality.test.ts</code>: its table of rule ids gains the four new ids.</li>
-      <li>Generated: the pipeline's mini golden under <code>pipeline/test/fixtures/mini/golden/</code> and <code>fixture-0</code>, regenerated with their documented command, where the new counts and report lines appear. Histories, <code>projects.json</code> and <code>calibration.json</code> stay byte-identical on the fixture.</li>
+      <li>Generated: the pipeline's mini golden under <code>pipeline/test/fixtures/mini/golden/</code> and <code>fixture-0</code>, regenerated with their documented command, where the new counts and report lines appear. On the fixture the histories the second site test fires on gain <code>pr.units.site-part</code> and leave the resize fit, so <code>calibration.json</code>'s resize model moves by their count and by nothing else; the unit's report names each history and the model's count before and after.</li>
       <li>The generated data-quality section of <code>docs/dev/pipeline.md</code>, regenerated with its command because the new rule ids appear in it.</li>
       <li><code>pipeline/enrichment/refiles.json</code> and <code>refiles-schema.ts</code>.</li>
       <li>The <code>refiles</code> command in <code>pipeline/cli.ts</code>.</li>
@@ -256,14 +265,17 @@ sizes?: RecordedSize[];
       <li>The hash changes when either record's description changes, and a review with the old hash does not apply.</li>
       <li>A <code>refile</code> pair gives one history under the later's id, starting on the earlier's first day, with the earlier's units at first filing and the later's end; the earlier's exit is not in any history.</li>
       <li>A chain of three gives one history from the first filing to the last.</li>
-      <li>A <code>not-a-project</code> record gives no history and no in-flight project, and the earlier is unchanged.</li>
+      <li>An <code>unrelated</code> pair gives both histories and both in-flight projects as a run with no review does.</li>
+      <li>Additions: a later record of 8 homes added to an earlier project of 7 stays in flight with 7 existing homes, adding 1; one of 1 home added to an earlier project of 4 is unchanged and adds 1; one of 5 homes, filed at 4 with a permit at 5, added to a finished earlier building of 4 adds 1 and has no <code>resized</code> entry; one whose count equals the earlier's writes no history and no in-flight project; three additions to one earlier project each add their own home; an addition adds no first pair to the resize fit and carries <code>pr.units.addition</code>.</li>
+      <li>The second site test's direction: a project filed at 222 homes with a permit at 303, on whose parcel another project holds a later new-construction permit, keeps its <code>resized</code> entry and carries no <code>pr.units.site-part</code>; one filed at 273 with a permit at 215 beside such a permit has no entry and carries the rule; a project whose only permit has no block-lot is in the rule's denominator.</li>
       <li>An unreviewed candidate changes nothing and is counted and listed.</li>
+      <li>A review with any label but <code>refile</code>, <code>addition</code> or <code>unrelated</code> fails the schema as an unknown label.</li>
       <li>In flight: a <code>refile</code> pair of 13 then 20 homes leaves one project in flight whose <code>sizes</code> is one <code>refiled</code> entry of 13 homes; a chain of three gives two entries, oldest first; an unreviewed pair within 25% is still superseded by the existing rule.</li>
-      <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key; a <code>refile</code> pair of 13 then 20 homes with a permit filed at 30 has a <code>refiled</code> entry of 13 and a <code>resized</code> entry of 20; a split part and a multi-phase project whose counts differ have no <code>resized</code> entry; a project filed at 1,100 homes at one address with a 241-home permit at another has no <code>resized</code> entry, carries <code>pr.units.site-part</code> and adds no first pair to the resize fit, while one whose permit stands at its Planning record's address keeps its entry; a permit at "1220 FOLSOM ST 0001", at "2146 - 2148 03RD ST" or on an AV spelling, beside a Planning record at "1220 FOLSOM ST", "2147 03RD ST" or the same number on the AVE spelling, is at the same address; a permit at another street number on its Planning record's block-lot keeps its <code>resized</code> entry and carries no <code>pr.units.site-part</code>; a permit at another address on another block-lot than the record's carries <code>pr.units.site-part</code>; a permit at another address beside a Planning record with no block-lot keeps its entry; a permit at another address with one row on the record's block-lot and one on a neighbouring lot keeps its entry; a permit whose only address is "SITUS TO BE ASSIGNED", and one whose only address is "149 SITUS TO BE ASSIGNED ST", keep their entries; a permit at another address with no block-lot on any row keeps its entry and is left out of the <code>pr.units.site-part</code> tally's denominator; a permit on a CR, HY, PZ, AL or PK spelling beside a record on CIR, HWY, PLZ, ALY or PKWY at the same number is at the same address, and a record at "AL SCOMA WAY" keeps AL as its name; a permit at "241 ARLETA" beside a record at "241 ARLETA AV", and one at "BAY SHORE" beside "BAYSHORE" at the same number, keep their entries.</li>
+      <li>A project in flight filed at 24 homes with a permit filed at 30 has one <code>resized</code> entry of 24 homes; one with equal counts has no <code>sizes</code> key; a <code>refile</code> pair of 13 then 20 homes with a permit filed at 30 has a <code>refiled</code> entry of 13 and a <code>resized</code> entry of 20; a split part and a multi-phase project whose counts differ have no <code>resized</code> entry; a project filed at 1,100 homes at one address with a 241-home permit at another has no <code>resized</code> entry, carries <code>pr.units.site-part</code> and adds no first pair to the resize fit, while one whose permit stands at its Planning record's address keeps its entry; a permit at "1220 FOLSOM ST 0001", at "2146 - 2148 03RD ST" or on an AV spelling, beside a Planning record at "1220 FOLSOM ST", "2147 03RD ST" or the same number on the AVE spelling, is at the same address; a permit at another street number on its Planning record's block-lot keeps its <code>resized</code> entry and carries no <code>pr.units.site-part</code>; a permit at another address on another block-lot than the record's carries <code>pr.units.site-part</code>; a permit at another address beside a Planning record with no block-lot keeps its entry; a permit at another address with one row on the record's block-lot and one on a neighbouring lot keeps its entry; a permit whose only address is "SITUS TO BE ASSIGNED", and one whose only address is "149 SITUS TO BE ASSIGNED ST", keep their entries; a permit at another address with no block-lot on any row keeps its entry; a permit on a CR, HY, PZ, AL or PK spelling beside a record on CIR, HWY, PLZ, ALY or PKWY at the same number is at the same address, and a record at "AL SCOMA WAY" keeps AL as its name; a permit at "241 ARLETA" beside a record at "241 ARLETA AV", and one at "BAY SHORE" beside "BAYSHORE" at the same number, keep their entries; a project filed at 273 homes whose 214-home permit stands on the record's lot, on one of whose parcels another project holds a 36-home new-construction permit filed after the project's first recorded day, has no <code>resized</code> entry, carries <code>pr.units.site-part</code> and adds no first pair, while the same project beside another project's permit filed before its first recorded day keeps its entry.</li>
       <li>The resize fit: a tied history of 62 then 89 homes with no permit adds one changed-size pair at <code>permitFiled</code> with ratio 1.435; an untied history with no permit adds none.</li>
       <li>The report hook: on a calibration output whose <code>revision</code> is the model the fit returned, its lines carry the pair counts with and without tied histories and the five-year bands; on a model built by hand, its one line says the figures are not available.</li>
-      <li>The schema's five rejections.</li>
-      <li>On the fixture every history, every in-flight project and the resize model are what they were.</li>
+      <li>The schema's six rejections.</li>
+      <li>On the fixture every in-flight project is what it was, and a history differs only by <code>pr.units.site-part</code> where the second site test fires.</li>
     </ul>
   </section>
 

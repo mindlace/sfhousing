@@ -59,13 +59,19 @@ const CHANGE = 120;
  * money-limited award rule (P2): a short federal or state pool keeps the row waiting, the City
  * never stands in for a required grant, and an affordable row is awarded only at full coverage, so
  * fewer lots start (counts about 30% lower). The synthCity values were re-recorded on 2026-11-27 on
- * the merge of the two: P1 and P2's rules with prototype E's cost (counts within 0.6%).
+ * the merge of the two: P1 and P2's rules with prototype E's cost (counts within 0.6%). The
+ * synthCity bench values were re-recorded on 2026-11-28 for P2's "a market award never delays a
+ * start": a market row whose lot starts ordinarily earlier in the award's month is not awarded, so
+ * some awards and starts move (counts 0.2% higher; the baseline values did not move). The
+ * synthCity values were re-recorded on 2026-11-28 for P4 as amended: a row expires at the end of
+ * the month it reaches the wait, after that month's money, and applies again at once on the next
+ * month's first day, so some awards and their days move (counts within 0.2%).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': '21a1354d/29370',
-  'synthCity baseline 2': 'f51f2d40/29447',
-  'synthCity bench 1': '4b242c41/29956',
-  'synthCity bench 2': 'd7a87d2d/30271',
+  'synthCity baseline 1': 'c9f84710/29417',
+  'synthCity baseline 2': '36760e6e/29495',
+  'synthCity bench 1': 'dbcf8d75/29990',
+  'synthCity bench 2': 'b1f08ff4/30369',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'

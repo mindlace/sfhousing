@@ -49,12 +49,16 @@ document loads in a game, `SimPage`'s `load` adds every catalogue policy of roun
 current round, and every editable key, that the document lacks, off (`offerThrough`), as the
 store's reset (no undo step).
 
+`addEntry` puts a round's policy in force from month 1 with no end, except a money policy, which
+starts in its preset's earliest month (`presetStartMonth`: the preset's first event at least six
+months after `asOf`, plus its lag, held to the window; [sim-funding.md](sim-funding.md)).
+
 A catalogue policy's key is its id (`keyOfId`): `addEntry` names a transit policy `transit-rail`
 and the policies a preset adds `housing-bond`, `housing-bond-2`, ... (`keyIds`). An edit to what a
 given measure pays clears its `preset` (the player's own measure, `lens.ts`), but never its id, so
 the policy stays keyed: it runs, its row reads Edit and the open editor stays open, and no load adds
 a second copy. A catalogue timing policy keeps its name through a custom edit (`readTiming` leaves
-a policy `keyOfId` names alone). `keyOf` tries the id, then the preset: a document from before the
+a policy `keyOfId` names alone). `keyOf` tries the id, then the preset: a document with no keyed
 ids (a version 2 game's, its bought policies added with "+") is keyed by preset, and
 `offerThrough` first gives each such policy its key's id (`keyedById`, for keys no id names yet),
 changing nothing else, before any edit can clear the preset. Published documents carry these ids;
@@ -167,9 +171,11 @@ that do, and returns `doc` itself when none goes. The simulation shows the whole
 worker runs and Publish sends the runnable one.
 
 `isFixed(policy, limits)`: a catalogue policy the player cannot edit yet (not open, not whole, its
-key not editable); only its switch, order and When work, and its What is the summary.
-`whatFixed(policy, limits)` is what the Inspector reads: `isFixed`, or, in a game before the end, a
-given measure outside the catalogue (the free measures, which run at any values). `canRemove(policy,
+key not editable). Its row's switch is its only control: the row reads New, and selecting it opens
+`PolicyDetails`, its values in words with no editor. `whatFixed(policy, limits)` is what the
+Inspector's What reads: `isFixed`, or, in a game before the end, a given measure outside the
+catalogue (the free measures, which run at any values); such a measure keeps its switch, order and
+When, with `PolicySummary` as its What. `canRemove(policy,
 limits)`: no game, a finished game, or a policy outside the catalogue.
 
 ## The screens and header parts
@@ -402,16 +408,16 @@ page and goes to `/`; a spec that seeds its own game and wants `/` calls `gotoHy
 | `openGamePanel(page)`             | Opens the header Menu, which holds the game panel                                                                       |
 | `policyRow`, `policyRowNamed`     | A policy's row parts by id (a catalogue transit rule's id is its key) or by label                                       |
 
-`FIXTURE_AMOUNT` (438), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
-`FIXTURE_LAW_MONTH` (Aug 2038) and `FIXTURE_RAIL_MONTH` (Sep 2033) are the probe's: on fixture-0
-at 438 homes current law reaches the goal in Aug 2038 and the rail rule alone in Sep 2033, 59
-months earlier, so switching the rail rule on in round 1 wins. The rail rule wins from 434 to 442
-homes (re-probed on the building-choice engine, 2026-11-27); 438 sits in the middle. Below 434 it
-is no earlier than current law; at higher amounts it wins too, but each play from today is longer,
-and a test has 30 s. The probe is
-a scratch script over `openEngine` (`scripts/lib/engine-runner.ts`) and `catalogueDoc`; run it
-again and update the constants when the engine or the fixture changes the months. `monthDay(y, m)`
-is the first day of a month as a `Day`.
+`FIXTURE_AMOUNT` (451), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
+`FIXTURE_LAW_MONTH` (Jun 2038) and `FIXTURE_RAIL_MONTH` (Jul 2033) are the probe's: on fixture-0
+at 451 homes current law reaches the goal in Jun 2038 and the rail rule alone in Jul 2033, 59
+months earlier ("4 yr 11 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
+the only round 1 policy that wins alone at 450 to 452 homes (re-probed on the money-limited engine);
+451 sits in the middle. Below 450 the SB 423 clock wins too, or no round 1 policy is earlier than
+current law; at 453 to 460 the rail rule is later than current law. A test has 30 s. The
+probe is a scratch script over `openEngine` (`scripts/lib/engine-runner.ts`) and `catalogueDoc`; run
+it again and update the constants when the engine or the fixture changes the months.
+`monthDay(y, m)` is the first day of a month as a `Day`.
 
 `e2e/helpers/header-text.ts` has `widestGameHeader(page)`, which writes the pinned goal's widest
 words (`WIDEST_PINNED`, measured in the line's font: the month phrase "before May 2066" and the
@@ -439,7 +445,7 @@ journey whole plays about 8 s of months on top of the page's work and nears a te
   (focus then on the goal); the New pane by Enter (focus stays on New) and closed; the rail rule
   switched on by Space; 3x by Enter, Space plays to the win; Edit by Enter, 1,200 m typed into
   band 2.
-- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 7 mo late", no gift, the
+- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 5 mo late", no gift, the
   saved state unchanged.
 - **The ending**: round 4 with Jan 2045 to beat; played to the win, the gift "Open the gift: every
   policy", one explainer "Every policy", the saved game finished; the zoning "+" offers "Transit
@@ -461,11 +467,13 @@ off"; and the round panel inside the viewport under the header at 320 and 1280 p
 ## The reach check
 
 ```
-npx tsx scripts/reach-check.ts <datasetDir> [--amount <homes>] [--cars on|off]
-npx tsx scripts/reach-check.ts --version <datasetVersion> [--from <origin>] [--amount <homes>] [--cars on|off]
+npx tsx scripts/reach-check.ts <datasetDir> [--amount <homes>] [--cars on|off] [--outlook <id>]
+npx tsx scripts/reach-check.ts --version <datasetVersion> [--from <origin>] [--amount <homes>] [--cars on|off] [--outlook <id>]
 ```
 
-`--cars off` runs the worlds without the car system (default `on`, [cars.md](cars.md)). Two
+`--cars off` runs the worlds without the car system (default `on`, [cars.md](cars.md)).
+`--outlook <id>` runs them on that named outlook, and the first line then reads `Dataset <v>,
+outlook <id>`; without it they run on the dataset's default outlook ([outlook.md](outlook.md)). Two
 sources: a built dataset directory, or a published version fetched from an origin (`--from`,
 default production). Amount 82,069 homes unless `--amount` gives another.
 
@@ -507,53 +515,12 @@ stdout (no source, both a directory and `--version`, an unknown flag, `--from` w
 `--version`, an `--amount` that is not a whole number above 0, a `--cars` that is not `on` or
 `off`, or the engine failing).
 
-It is run before every dataset upload, on the directory that is then uploaded, and must exit 0
-([pipeline.md](pipeline.md)). Its test is `scripts/reach-check.spec.ts`, on a stub engine with
+It is run before every dataset upload, on the directory that is then uploaded, after the record
+check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its test is `scripts/reach-check.spec.ts`, on a stub engine with
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result of 2026-11-27 on dataset `2026-11-27-247eaa0b` (the building-choice engine), cars on (the
-fill time is ballpark):
-
-```
-Dataset 2026-11-27-247eaa0b
-Goal: 82,069 homes
-Every policy: reached Aug 2052
-Current law: reached May 2064
-Alone, against current law:
-  Taller near BART and Caltrain: Feb 2063, 15 months earlier, +2,237 homes by Oct 2066
-  SB 423 clock: Apr 2064, 1 month earlier, +314 homes by Oct 2066
-  Housing bond: Oct 2063, 7 months earlier, +1,175 homes by Oct 2066
-  Taller near Muni Metro: Feb 2061, 39 months earlier, +4,093 homes by Oct 2066
-  Benchmark permits: Nov 2063, 6 months earlier, +1,023 homes by Oct 2066
-  General revenue: May 2063, 12 months earlier, +2,402 homes by Oct 2066
-  Taller near bus: Aug 2060, 45 months earlier, +5,375 homes by Oct 2066
-  Revolving fund: May 2064, no change, +2 homes by Oct 2066
-  Federal support: May 2063, 12 months earlier, +1,584 homes by Oct 2066
-  No discretionary review: Mar 2063, 14 months earlier, +2,982 homes by Oct 2066
-  Public bank: Apr 2064, 1 month earlier, +679 homes by Oct 2066
-  State money doubled: May 2064, no change, +0 homes by Oct 2066
-In its round, against the rounds before:
-  Taller near BART and Caltrain: Feb 2063, 15 months earlier, +2,237 homes by Oct 2066
-  SB 423 clock: Apr 2064, 1 month earlier, +314 homes by Oct 2066
-  Housing bond: Oct 2063, 7 months earlier, +1,175 homes by Oct 2066
-  Taller near Muni Metro: Jun 2059, 26 months earlier, +2,645 homes by Oct 2066
-  Benchmark permits: Oct 2060, 10 months earlier, +476 homes by Oct 2066
-  General revenue: Apr 2060, 16 months earlier, +1,442 homes by Oct 2066
-  Taller near bus: Jun 2054, 34 months earlier, +3,179 homes by Oct 2066
-  Revolving fund: Mar 2057, 1 month earlier, +4 homes by Oct 2066
-  Federal support: Sep 2056, 7 months earlier, +120 homes by Oct 2066
-  No discretionary review: Aug 2052, 21 months earlier, +2,761 homes by Oct 2066
-  Public bank: May 2054, no change, +105 homes by Oct 2066
-  State money doubled: May 2054, no change, +0 homes by Oct 2066
-Rounds, all on:
-  1: Aug 2061, 33 months earlier, 87,722 homes by Oct 2066
-  2: Apr 2057, 52 months earlier, 92,561 homes by Oct 2066
-  3: May 2054, 35 months earlier, 95,818 homes by Oct 2066
-  4: Aug 2052, 21 months earlier, 98,496 homes by Oct 2066
-To judge: nothing
-Filled in 2.7 s (cars on)
-```
+Result on dataset `2026-11-28-31c227cb`: <!-- closing-figure: reach-check output on 2026-11-28-31c227cb, each policy's and each round's effect -->
 
 ## Words
 

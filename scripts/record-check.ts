@@ -37,6 +37,7 @@ import {
   PROJECT_MIN_HOMES,
   RECORD_TARGETS_JSON,
   TYPE_MAX_STORIES,
+  medianTarget,
   quantile,
   recordTargets,
   stageBandTarget,
@@ -559,17 +560,21 @@ export interface SimMedian {
   upTo: number;
   n: number;
   median: number;
+  /** The median's standard error over the band's values (`medianSe`). */
+  se: number;
 }
 
 /**
  * A simulated stage band: the Kaplan-Meier median months of its spells (null when the estimate
- * never reaches 0.5, or with no spell), `n` its completed spells and `unfinished` the others.
+ * never reaches 0.5, or with no spell), `n` its completed spells and `unfinished` the others,
+ * `se` the median's standard error over the completed lengths (`medianSe`).
  */
 export interface SimStageMedian {
   upTo: number;
   n: number;
   unfinished: number;
   median: number | null;
+  se: number;
 }
 
 /** The simulated side of every record check, over one window of days. */
@@ -607,14 +612,29 @@ export interface SimStats {
   /**
    * Starts in the window with a limit of 1 or more and bonus room, by limit bucket: their n, the
    * share built over the limit and that count, and the median stories ÷ limit among those (0 when
-   * none).
+   * none) with its standard error (`medianSe`).
    */
-  overLimit: { upTo: number; n: number; share: number; overN: number; ratio: number }[];
+  overLimit: {
+    upTo: number;
+    n: number;
+    share: number;
+    overN: number;
+    ratio: number;
+    ratioSe: number;
+  }[];
 }
 
-const medians = (): SimMedian[] => HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, median: 0 }));
+const medians = (): SimMedian[] => HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, median: 0, se: 0 }));
 const stageMedians = (): SimStageMedian[] =>
-  HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, unfinished: 0, median: null }));
+  HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, unfinished: 0, median: null, se: 0 }));
+
+/**
+ * The standard error of the median of simulated values, as the records' side takes it
+ * (`medianTarget`): 1.25 × IQR ÷ (1.35 × √n); 0 for fewer than two values.
+ */
+export function medianSe(xs: readonly number[]): number {
+  return xs.length < 2 ? 0 : medianTarget(xs).se;
+}
 
 /** Statistics of no project. */
 export function emptySimStats(): SimStats {
@@ -632,7 +652,14 @@ export function emptySimStats(): SimStats {
     homesPerProject: medians(),
     largeLotTypeI: { n: 0, k: 0 },
     cohort: { affordable: { n: 0, mean: 0 }, private: { n: 0, mean: 0 } },
-    overLimit: LIMIT_BUCKETS.map((upTo) => ({ upTo, n: 0, share: 0, overN: 0, ratio: 0 }))
+    overLimit: LIMIT_BUCKETS.map((upTo) => ({
+      upTo,
+      n: 0,
+      share: 0,
+      overN: 0,
+      ratio: 0,
+      ratioSe: 0
+    }))
   };
 }
 
@@ -650,6 +677,7 @@ function fillMedians(out: SimMedian[], byBand: number[][]): void {
             [...xs].sort((a, b) => a - b),
             0.5
           );
+    out[i].se = medianSe(xs);
   });
 }
 
@@ -660,6 +688,7 @@ function fillStageMedians(out: SimStageMedian[], byBand: TimedSpell[][]): void {
     out[i].n = n;
     out[i].unfinished = xs.length - n;
     out[i].median = survivalMedian(xs);
+    out[i].se = medianSe(xs.filter((x) => x.done).map((x) => x.x));
   });
 }
 
@@ -750,6 +779,7 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
             [...rs].sort((a, b) => a - b),
             0.5
           );
+    o.ratioSe = medianSe(rs);
   });
   fillStageMedians(s.stageMonths.permitIssued, months.permitIssued);
   fillStageMedians(s.stageMonths.construction, months.construction);
@@ -812,6 +842,24 @@ function judgedShare(check: string, sim: number, simN: number, t: Target): Check
   return judged(check, sim, simN, { ...t, tol });
 }
 
+/**
+ * A median line: `judged` with two standard errors of the difference as its tolerance,
+ * 2 × √(se_t² + se_s²): se_t the target's standard error, half its tolerance (every median
+ * target's tolerance is 2 × se, `medianTarget` and `stageBandTarget`), and `simSe` the simulated
+ * median's (`medianSe`).
+ */
+function judgedMedian(
+  check: string,
+  sim: number,
+  simN: number,
+  t: Target,
+  simSe: number
+): CheckLine {
+  const targetSe = t.tol / 2;
+  const tol = 2 * Math.sqrt(targetSe * targetSe + simSe * simSe);
+  return judged(check, sim, simN, { ...t, tol });
+}
+
 const report = (
   check: string,
   sim: number | null,
@@ -839,7 +887,7 @@ function judgedStage(check: string, s: SimStageMedian | undefined, t: StageBandT
   const noMedian = noMedianSides(s, t.stat);
   const simN = s?.n ?? 0;
   if (noMedian === undefined && t.stat !== null) {
-    return judged(check, s?.median ?? 0, simN, { ...t, stat: t.stat });
+    return judgedMedian(check, s?.median ?? 0, simN, { ...t, stat: t.stat }, s?.se ?? 0);
   }
   return {
     ...report(check, s?.median ?? null, simN, t.stat, t.n),
@@ -928,7 +976,15 @@ export function checkLines(
     const s = sim.overLimit.find((b) => b.upTo === t.upTo);
     const name = `over limit ${bandName(t.upTo, targets.overLimit[i - 1]?.upTo)}`;
     lines.push(judgedShare(`${name}: share of starts`, s?.share ?? 0, s?.n ?? 0, t.share));
-    lines.push(judged(`${name}: median stories ÷ limit`, s?.ratio ?? 0, s?.overN ?? 0, t.ratio));
+    lines.push(
+      judgedMedian(
+        `${name}: median stories ÷ limit`,
+        s?.ratio ?? 0,
+        s?.overN ?? 0,
+        t.ratio,
+        s?.ratioSe ?? 0
+      )
+    );
   });
 
   const ct = targets.constructionType;
@@ -989,7 +1045,7 @@ export function checkLines(
   targets.homesPerProject.forEach((t, i) => {
     const s = sim.homesPerProject.find((b) => b.upTo === t.upTo);
     const name = `homes per project ${bandName(t.upTo, targets.homesPerProject[i - 1]?.upTo)} stories`;
-    lines.push(judged(name, s?.median ?? 0, s?.n ?? 0, t));
+    lines.push(judgedMedian(name, s?.median ?? 0, s?.n ?? 0, t, s?.se ?? 0));
   });
 
   const ll = sim.largeLotTypeI;
