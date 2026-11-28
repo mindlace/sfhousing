@@ -87,7 +87,7 @@ describe('fitPooled', () => {
   });
 
   it('touches no feature but the three', () => {
-    // existingUnits with a one-standard-error fall: edges unchanged, nothing pooled or kept for it
+    // existingUnits with a one-standard-error fall: edges unchanged, nothing pooled for it
     const r = fitPooled(cells({ euEvents: [100, 200, 180] }), terms, edges, 1);
     expect(r.fit.coef[1][2]).toBeLessThan(r.fit.coef[1][1]);
     expect(r.edges[1]).toEqual([0, 1, 2]);

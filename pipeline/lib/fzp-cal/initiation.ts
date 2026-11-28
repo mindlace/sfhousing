@@ -875,8 +875,8 @@ const finiteOr = (v: number | null): string =>
 
 /**
  * The start model's lines for the report's initiation section: each lag's log-likelihood (or why
- * it was not fitted), its valueOverCost bins, which fit shipped, every pooling and every kept fall
- * of the shipped fit. Nothing for the fixture, whose start model is fixed.
+ * it was not fitted), its valueOverCost bins, which fit shipped, and every pooling of the shipped
+ * fit with its fall and standard error. Nothing for the fixture, whose start model is fixed.
  */
 export function initiationReportExtra(out: CalOutput): string[] {
   // the contract stubs' output carries no fit
