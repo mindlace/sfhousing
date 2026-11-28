@@ -22,6 +22,7 @@ import { compileTimeline } from './compile';
 import type { PolicyFrame, PolicyTimeline } from './frame';
 import {
   copyAttribution,
+  hasAttribution,
   limitsAt,
   limitsOf,
   type FrameLimits,
@@ -29,6 +30,7 @@ import {
 } from './limits';
 import { miniCompileCtx } from './test/compile-fixtures';
 import { closedOver, parkedOver } from './test/derived';
+import { frameOf } from '../test/timeline';
 import { miniDoc, span } from './test/fixtures';
 
 const W = 12;
@@ -335,6 +337,16 @@ describe('limitsOf and errors', () => {
 describe('copyAttribution: a derived frame answers as its base', () => {
   const doc = upgraded(PARITY[PARITY.length - 1].p);
   const owners = (f: PolicyFrame) => rows.map((r) => limitsAt(f, r));
+
+  it('hasAttribution: true on a compiled frame and its copyAttribution copy, false on frameOf', () => {
+    const base = compileDoc(doc).frameAt(1);
+    expect(hasAttribution(base)).toBe(true);
+    const frame: PolicyFrame = { ...base };
+    expect(hasAttribution(frame)).toBe(false);
+    copyAttribution(base, frame);
+    expect(hasAttribution(frame)).toBe(true);
+    expect(hasAttribution(frameOf(CTX.input))).toBe(false);
+  });
 
   it('a frame given copyAttribution(base, frame) answers limitsAt as base on every row', () => {
     const base = compileDoc(doc).frameAt(1);

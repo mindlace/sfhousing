@@ -32,7 +32,7 @@ const { addProject, pushRev } = columnsModule;
 const { demolish, heldLots, holdEnd, passToPhases, startEnd } = holdsModule;
 const { monthOfDay } = monthsModule;
 const { enterStage, reviseOnEntry } = stageModule;
-const { limitsAt } = limitsModule;
+const { hasAttribution, limitsAt } = limitsModule;
 const {
   END_ALIVE,
   END_COMPLETE,
@@ -50,8 +50,11 @@ const {
 /**
  * Whether a start on `lot` under `frame` may take the density bonus: false only when the Local
  * Program does not stack with it (`!m.localProgramStacks`), the dataset marks the lot Local
- * Program (`localProgram`, `Statics.localProgram`, never a view's) and the frame's limits name
- * the plan as the owner of the lot's limit. `limitsAt` is read only when the first two hold.
+ * Program (`localProgram`, `Statics.localProgram`, never a view's) and the plan owns the lot's
+ * limit. The owner is `limitsAt`'s, read only when the first two hold and the frame has an
+ * attribution (`hasAttribution`). A frame with no compile behind it (a test's hand-built frame, a
+ * measurement script's) carries no policy, so its limits are the dataset's own: the plan owns
+ * every lot's limit there, and `limitsAt` is not called.
  */
 export function bonusOpenOn(
   frame: PolicyFrame,
@@ -60,7 +63,7 @@ export function bonusOpenOn(
   localProgram: Uint8Array
 ): boolean {
   if (m.localProgramStacks || localProgram[lot] !== 1) return true;
-  return limitsAt(frame, lot).owner.kind !== 'fzp';
+  return hasAttribution(frame) && limitsAt(frame, lot).owner.kind !== 'fzp';
 }
 
 const S = STAGE_ORDER.length;

@@ -18,7 +18,7 @@ import { monthOfDay } from './months';
 import { bonusOpenOn, rowStaticsOf } from './pipeline';
 import { compileTimeline } from './policy/compile';
 import type { PolicyFrame, PolicyTimeline } from './policy/frame';
-import { copyAttribution, limitsAt } from './policy/limits';
+import { copyAttribution, hasAttribution, limitsAt } from './policy/limits';
 import { miniCompileCtx } from './policy/test/compile-fixtures';
 import { closedOver, parkedOver } from './policy/test/derived';
 import { miniDoc, span } from './policy/test/fixtures';
@@ -167,6 +167,18 @@ describe('bonusOpenOn: no bonus where the Local Program sets the limit', () => {
     expect(outside).toBeGreaterThanOrEqual(0);
     expect(bonusOpenOn(bare, outside, noStack, localProgram)).toBe(true);
     expect(bonusOpenOn(bare, L, stacks, localProgram)).toBe(true);
+  });
+
+  it('a hand-built frame: the plan owns every limit, so a Local Program lot is closed, no throw', () => {
+    const bare = frameOf(lpInput);
+    expect(hasAttribution(bare)).toBe(false);
+    expect(() => limitsAt(bare, L)).toThrow(RangeError);
+    expect(bonusOpenOn(bare, L, noStack, localProgram)).toBe(false);
+    expect(bonusOpenOn(bare, L, stacks, localProgram)).toBe(true);
+    const outside = localProgram.indexOf(0);
+    expect(bonusOpenOn(bare, outside, noStack, localProgram)).toBe(true);
+    for (let lot = 0; lot < localProgram.length; lot++)
+      expect(bonusOpenOn(bare, lot, noStack, localProgram)).toBe(localProgram[lot] !== 1);
   });
 
   it('the same lot and draws in the plan and the comparison give the same bonus decision', () => {
