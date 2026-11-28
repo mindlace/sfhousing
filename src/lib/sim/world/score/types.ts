@@ -190,6 +190,11 @@ export interface WorldSeries {
   data(): WorldSeriesData;
 }
 
+/** Joined into each pool's money series: dollars lapsed in each month. Nothing sets it yet. */
+export interface MoneyLapse {
+  lapsed: number[];
+}
+
 /** The plan world's money inputs. */
 export interface MoneyFeed {
   ledger: LedgerEvent[];

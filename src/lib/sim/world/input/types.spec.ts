@@ -4,7 +4,7 @@ import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import type { GeneratedBuilding } from '$lib/generator';
 import type { Target } from '$lib/scoreboard';
-import type { InFlightProject } from '$lib/timelapse/projects';
+import type { InFlightProject, RecordedSize } from '$lib/timelapse/projects';
 import type { Day } from '$lib/timelapse/time';
 import type {
   Calibration,
@@ -106,6 +106,7 @@ type RowProjectCard = {
   kind?: 'affordable';
   funding?: { programmes: string[]; certain: boolean };
   bonus?: { within: { units: number; stories: number } };
+  sizes?: RecordedSize[];
   localProgram: boolean;
   lookups: 'inFlight' | 'fresh';
   chanceShift: { stage: Stage; months: number } | null;

@@ -3,7 +3,7 @@
 import type { Dollars, ProjectKind, Provenance } from '../../timelapse/types';
 import type { Sourced } from './evidence';
 
-function deepFreeze<T>(o: T): T {
+export function deepFreeze<T>(o: T): T {
   if (o && typeof o === 'object' && !Object.isFrozen(o)) {
     Object.freeze(o);
     for (const v of Object.values(o)) deepFreeze(v);
@@ -36,7 +36,7 @@ const TAC_DECK = {
   label: 'Controller, TAC meeting 2 presentation, 2026-02-11, slide 14 (cost footnote (a))',
   url: 'https://media.api.sf.gov/documents/TAC_Meeting_2_Presentation_-_2-11-2026.pdf'
 };
-const BLA = {
+export const BLA = {
   label:
     'Budget and Legislative Analyst, "Funding and Incentivizing Affordable Housing in San ' +
     'Francisco", 2026-06-05',
