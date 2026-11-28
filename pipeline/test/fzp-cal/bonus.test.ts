@@ -21,6 +21,7 @@ import {
   recordYears,
   roomOf,
   stacksOf,
+  storyRoomOf,
   takeUpOf,
   type BonusRecord
 } from '../../lib/fzp-cal/bonus';
@@ -85,6 +86,14 @@ function lp(
   };
 }
 
+function lawWithBonusStories(id: keyof typeof ROWS, stories: number): unknown {
+  const l = law();
+  l.controller.prototypes[id].bonus.stories = stories;
+  return JSON.parse(JSON.stringify(l));
+}
+
+const STORY_ROOM = { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 };
+
 function lawWithBonusHomes(id: keyof typeof ROWS, homes: number): unknown {
   const l = law();
   l.controller.prototypes[id].bonus.homes = homes;
@@ -101,6 +110,26 @@ describe('bonus law', () => {
       D: 0.325513,
       E: 0.538462
     });
+  });
+
+  it('story room: the five story rooms from bonus-law.json, tier 1 from the Controller', () => {
+    const file = parseBonusLaw(JSON.parse(readFileSync(BONUS_LAW_PATH, 'utf8')));
+    const s = storyRoomOf(file);
+    expect(s.storyRoom).toEqual(STORY_ROOM);
+    expect(s.provenance.tier).toBe(1);
+    expect(s.provenance.sources).toEqual([
+      { label: file.controller.label, url: file.controller.url }
+    ]);
+    expect(s.provenance.method).toContain(`page ${file.controller.page}`);
+    expect(s.provenance.method).toMatch(/bonus stories over base stories, less 1/);
+    expect(s.provenance.method).toMatch(/both cohorts/);
+    expect(s.provenance.method).toMatch(/statute's general rule gives no story count/);
+  });
+
+  it('schema: bonus stories below base stories fail', () => {
+    // A: base 5 stories, bonus 4
+    expect(() => parseBonusLaw(lawWithBonusStories('A', 4))).toThrow(CalibrationError);
+    expect(() => parseBonusLaw(lawWithBonusStories('A', 4))).toThrow(/bonus-law: .*A/s);
   });
 
   it('schema: a valid file parses', () => {
@@ -362,6 +391,8 @@ describe('fitBonus and bonusProblems', () => {
     expect(m.provenance.takeUp.label).toBe(FIXTURE_TAKE_UP_LABEL);
     expect(m.provenance.takeUp.tier).toBe(4);
     expect(m.room).toEqual(roomOf(committedLaw).room);
+    expect(m.storyRoom).toEqual(STORY_ROOM);
+    expect(m.provenance.storyRoom).toEqual(storyRoomOf(committedLaw).provenance);
     expect(m.localProgramStacks).toBe(stacksOf(committedLaw).stacks);
     expect(bonusProblems(outWith(m))).toEqual([]);
   });
@@ -373,6 +404,8 @@ describe('fitBonus and bonusProblems', () => {
     const m = fitBonus(committedLawJson, liveInput, LIVE_CAL, recs)!;
     expect(m.provenance.takeUp.tier).toBe(0);
     expect(m.takeUp.market.share).toEqual([0.5]);
+    expect(m.storyRoom).toEqual(STORY_ROOM);
+    expect(m.provenance.storyRoom.tier).toBe(1);
     expect(bonusProblems(outWith(m))).toEqual([]);
   });
   it('bonusProblems: a room above 4, a share above 1, edges not ending 999999', () => {
@@ -386,6 +419,13 @@ describe('fitBonus and bonusProblems', () => {
     const edges = structuredClone(m);
     edges.takeUp.market.upTo = [9, 49];
     expect(bonusProblems(outWith(edges))).toHaveLength(1);
+  });
+  it('bonusProblems: a story room below 0 or above 4', () => {
+    for (const v of [-0.1, 4.1]) {
+      const m = liveModel();
+      m.storyRoom.D = v;
+      expect(bonusProblems(outWith(m))).toEqual([expect.stringMatching(/story room.*D/)]);
+    }
   });
   it('bonusProblems: unequal lengths and edges not rising', () => {
     const m = liveModel();
@@ -552,6 +592,17 @@ describe('bonus diagnostics and the report', () => {
     expect(text).toContain('shall not impose any maximum controls on density');
     expect(text).toContain('a height increase of up to three additional stories, or 33 feet');
     expect(bonusReport(outWith(structuredClone(m))).join('\n')).toContain('§65915(d)(2)(D)');
+    expect(UNMODELLED_TRANSIT_RULES[1].why).toMatch(/only near a major transit stop/);
+    expect(UNMODELLED_TRANSIT_RULES[1].why).toMatch(/story room/);
+    expect(text).not.toContain('physical maximum');
+  });
+  it('the report lists the story room beside the room for each prototype', () => {
+    const m = fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!;
+    const lines = bonusReport(outWith(m));
+    expect(lines).toContain('| Prototype | Market | Affordable | Story room |');
+    expect(lines).toContain('| A | 0.333333 | 0.8 | 0.4 |');
+    expect(lines).toContain('| C | 0.325991 | 0.8 | 0.384615 |');
+    expect(lines.join('\n')).toContain(`Story room (tier ${m.provenance.storyRoom.tier}`);
   });
   it('the report hook on a model built by hand: its figures and one line on the counts', () => {
     const m = structuredClone(fitBonus(committedLawJson, liveInput, FIXTURE_CAL, [])!);

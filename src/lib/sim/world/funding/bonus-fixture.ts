@@ -44,9 +44,15 @@ export function bonusModel(
       market: roomOf(standard),
       affordable: roomOf((id) => o.affordableRoom ?? standard(id))
     },
+    storyRoom: { A: 0.4, B: 0.375, C: 0.384615, D: 0.333333, E: 0.5 },
     takeUp: cohorts,
     localProgramStacks: o.localProgramStacks ?? false,
-    provenance: { room: provenance, takeUp: provenance, localProgramStacks: provenance }
+    provenance: {
+      room: provenance,
+      storyRoom: provenance,
+      takeUp: provenance,
+      localProgramStacks: provenance
+    }
   };
 }
 

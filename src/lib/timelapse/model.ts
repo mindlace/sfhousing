@@ -1416,7 +1416,7 @@ function checkOutlooks(v: unknown, asOf: number, partIds: readonly string[]): vo
 
 const BONUS_COHORTS = ['market', 'affordable'] as const;
 
-/** B1: the room by cohort and prototype, the take-up bands by cohort. */
+/** B1: the room by cohort and prototype, the take-up bands by cohort, the story room by prototype. */
 function checkBonus(v: unknown): void {
   const path = 'bonus';
   const b = record(v, path);
@@ -1438,6 +1438,15 @@ function checkBonus(v: unknown): void {
     }
     share.forEach((x, i) => unit(x, `${tp}.share[${i}]`));
   }
+  const sp = `${path}.storyRoom`;
+  const storyRoom = record(b.storyRoom, sp);
+  for (const id of PROTOTYPE_IDS) {
+    const x = finite(storyRoom[id], `${sp}.${id}`);
+    if (x < 0 || x > 4) fail(`${sp}.${id}`, `expected a number in [0, 4], got ${x}`);
+  }
+  // present, like the room's provenance not checked further (a tier-1 law citation has no n)
+  const provenance = record(b.provenance, `${path}.provenance`);
+  record(provenance.storyRoom, `${path}.provenance.storyRoom`);
   if (typeof b.localProgramStacks !== 'boolean') {
     fail(`${path}.localProgramStacks`, 'expected a boolean');
   }
