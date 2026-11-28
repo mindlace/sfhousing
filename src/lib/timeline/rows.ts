@@ -30,7 +30,19 @@ export const FIXED_SPAN = -1;
 export const fixedRef = (kind: PolicyKind): SpanRef => ({ kind, id: FIXED_ID, span: FIXED_SPAN });
 export const marketRef = (): SpanRef => ({ kind: 'money', id: MARKET_ID, span: FIXED_SPAN });
 export const isFixedRef = (r: SpanRef | null): boolean =>
-  r !== null && r.span === FIXED_SPAN && (r.id === FIXED_ID || r.id === MARKET_ID);
+  r !== null &&
+  r.span === FIXED_SPAN &&
+  (r.id === FIXED_ID || r.id === MARKET_ID || r.id === OUTLOOK_ID);
+
+/**
+ * The Outlook row's ref: like the market's its `kind` is 'money', so a limits read takes it as
+ * plain. It is also a fixed ref (`isFixedRef`); test `isOutlookRef` first to tell it apart.
+ */
+export const OUTLOOK_ID = 'fixed-outlook';
+export const OUTLOOK_LABEL = 'Outlook';
+export const outlookRef = (): SpanRef => ({ kind: 'money', id: OUTLOOK_ID, span: FIXED_SPAN });
+export const isOutlookRef = (r: SpanRef | null): boolean =>
+  r !== null && r.span === FIXED_SPAN && r.id === OUTLOOK_ID;
 
 export const KIND_LABEL: Record<PolicyKind, string> = {
   zoning: 'Zoning',
