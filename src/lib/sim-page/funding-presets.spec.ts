@@ -163,7 +163,7 @@ describe('the list', () => {
       'htf-2026': [false, 'In current law (Proposition C, 2026)'],
       'revolving-fund': [true, undefined],
       'public-bank': [true, undefined],
-      'state-bond-2026': [false, "Not yet certified, and San Francisco's share is not published."],
+      'state-bond-2026': [false, 'In current law (Proposition 1, 2026)'],
       'state-off': [true, undefined],
       'state-double': [true, undefined],
       'federal-support': [true, undefined],

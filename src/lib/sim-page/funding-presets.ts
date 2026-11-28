@@ -443,7 +443,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       'State housing bond (Proposition 1, 2026)',
       'The state housing bond passed in November 2026; to try an amount of your own, add a state source yourself.',
       'state',
-      "Not yet certified, and San Francisco's share is not published."
+      'In current law (Proposition 1, 2026)'
     ),
     scalePreset(
       'state-off',
