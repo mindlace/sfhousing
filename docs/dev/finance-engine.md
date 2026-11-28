@@ -11,15 +11,16 @@ line and its order, the award rule, re-pricing and lapse, `sampleAdvance` and
 
 Code:
 
-| File                                      | Holds                                                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/sim/world/rules/funding.ts`      | `inflowArrivals`, `PIPELINE_FUNDED`, `coverageLevel`, `cappedShift`, `below`, pool state, `FinanceIndex`, `awardSet`, `lineKey` |
-| `src/lib/sim/world/rules/stages.ts`       | `pathwayFrom` and the stage rules a funded start shares with an ordinary one                                                    |
-| `src/lib/sim/world/input/build.ts`        | `buildSimInput`, `Precompute.logit`, `parcelRankOf`                                                                             |
-| `src/lib/sim/world/input/market.ts`       | `marketLevel`                                                                                                                   |
-| `src/lib/sim/world/score/project-card.ts` | `projectCard` copies `kind` and `funding`                                                                                       |
-| `src/lib/timelapse/model.ts`              | `sampleAdvance`                                                                                                                 |
-| `src/lib/sim/world/funding/`              | the funding system: the line, serving, re-making, the ledger events                                                             |
+| File                                      | Holds                                                                                                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/sim/world/rules/funding.ts`      | `inflowArrivals`, `PIPELINE_FUNDED`, `coverageLevel`, `cappedShift`, `below`, pool state, `FinanceIndex`, `poolRuleOf`, `requiredAbsentShare`, `passesAward`, `awardSet`, `lineKey` |
+| `src/lib/sim/finance/instruments.ts`      | `fundBundle`, `isCityTier`, `CITY_GAP_CEILING`, `WAIT_EXPIRY_MONTHS`                                                                                                                |
+| `src/lib/sim/world/rules/stages.ts`       | `pathwayFrom` and the stage rules a funded start shares with an ordinary one                                                                                                        |
+| `src/lib/sim/world/input/build.ts`        | `buildSimInput`, `Precompute.logit`, `parcelRankOf`                                                                                                                                 |
+| `src/lib/sim/world/input/market.ts`       | `marketLevel`, `residualPath`                                                                                                                                                       |
+| `src/lib/sim/world/score/project-card.ts` | `projectCard` copies `kind` and `funding`                                                                                                                                           |
+| `src/lib/timelapse/model.ts`              | `sampleAdvance`                                                                                                                                                                     |
+| `src/lib/sim/world/funding/`              | the funding system: the line, serving, re-making, the ledger events                                                                                                                 |
 
 ## The latents of an attempt
 
@@ -34,6 +35,7 @@ kind (`market`, `affordable`) that some programme reaches. All draws are on the 
 | `uA` (month)        | `INIT_AFFORDABLE`     | 7      | the affordable funded start                    |
 | `vA` (day in month) | `INIT_DAY_AFFORDABLE` | 10     | the same                                       |
 | `uS` (size level)   | `SIZE`                | 5      | every start; made first                        |
+| `uB` (bonus)        | `BONUS`               | 13     | a start that may take the density bonus        |
 
 (The numbers of `INIT`, `INIT_DAY` and `SIZE` are those in `rng.ts` `P`; the two affordable purposes
 are the ones the paired-draw fix reserved, and no existing draw moved.) So a market funded start is
@@ -119,17 +121,37 @@ level 1. An **ask** of a set S on a pool is the sum, over S's items on that pool
 pool is **short for S** when `available < ask`. A pool S asks nothing of is never short. Every pool
 pays only from what it has received, the federal pool included.
 
+**Pricing a set** (`fundBundle`, `src/lib/sim/finance/instruments.ts`). Loans and guarantees count
+at full value. Federal grants, then state grants, each after their own tier's loans, fit in what
+remains of the uncovered cost or are scaled by one fraction to cover exactly it; then `bank` grants
+the same, after the bank and City loans. The **City tier** is every grant programme on a pool of
+kind `goBond`, `cop`, `generalRevenue` or `dedicatedTax` (`isCityTier`; a `bank` pool is outside
+it). Its grants **share-fill** the gap left: one factor, up or down, makes them pay exactly that gap,
+less `requiredAbsentShare` of the uncovered cost, and never more than `CITY_GAP_CEILING` a home
+(490,000, the top of MOHCD's tier estimates of $405,000 to $490,000, tier 1). So the City never
+stands in for a required grant the set lacks.
+
+**Pool rules** (`poolRuleOf`, `world/rules/funding.ts`). A pool is baseline when its id does not
+start `u-` (every added pool and programme id does). A baseline `federal` or `state` pool is
+**required** (`POOL_REQUIRED`): its baseline grants of a reach are that reach's **required grants**
+(`requiredGrantsOf`), and `requiredAbsentShare` is the share those absent from a set would pay,
+held to 1. A baseline `bank` pool **waits on a grant** (`POOL_WAITS_ON_GRANT`). Every City-tier
+pool and every added pool, whatever its kind, is **dropped** when short (`POOL_DROPS`).
+
 `awardSet` (`funding.ts`) for an application with bundle B:
 
 1. S₀ = B.
-2. Price the current set and find the short pools. If none, stop. Otherwise remove **every
-   programme of every short pool at once**, then repeat. If the set becomes empty, stop with
-   nothing.
-3. The application is **awarded with S** when S is not empty and `level(S)` is above 0 (the
-   fallback award: rule 16 as amended on 2026-11-25,
-   [spec](../superpowers/specs/2026-11-25-funding-award-rule-design.html)). S may be below B: the
-   application is read as formed at award time from the pools that can pay. Otherwise it waits,
-   and nothing is taken from any pool.
+2. Price the current set and find the short pools. If none, stop. If a short pool is required, or
+   is a bank pool holding a grant of the set, the application **waits** with that round's set.
+   Otherwise remove **every programme of every short pool at once**, then repeat. If the set becomes
+   empty, it waits.
+3. The application is **awarded with S** when S is not empty and passes for its kind
+   (`passesAward`): an **affordable** set only at full coverage (`isCertain`), so an affordable
+   application is awarded only when the set it keeps covers its whole uncovered cost and otherwise
+   waits; a **market** set at a level above 0 (the fallback award: rule 16 as amended on
+   2026-11-25, [spec](../superpowers/specs/2026-11-25-funding-award-rule-design.html)). S may be
+   below B: the application is read as formed at award time from the pools that can pay. Otherwise
+   it waits, and nothing is taken from any pool.
 
 Why each part:
 
@@ -140,38 +162,40 @@ Why each part:
   oversubscribed, the fraction every other grant of its tier pays. So a pool that could pay in one
   round may be short in the next; that is why the rule repeats. No pool is added back.
 - It ends: each round that does not stop removes at least one pool, and none returns. With the
-  baseline there are at most 7 pools in a bundle (the five City pools with a programme, the state
+  baseline there are at most 8 pools in a bundle (the six City pools with a programme, the state
   pool and the federal pool).
-- "Above level 0": a short pool is left out and the application is awarded on the pools that can
-  pay, at the level they give. A certain application whose set loses a pool starts as a partly
-  covered project unless the remaining set is still certain (coverage above 1 through loans and
-  guarantees counts as 1, so leaving out a loan that only pushed coverage past 1 keeps it certain).
-  Money in the other pools is never left idle because one pool is short.
+- A short required pool keeps the row waiting: the City never pays a required grant's part.
+- A market set is awarded on the pools that can pay, at the level they give. A certain market
+  application whose set loses a pool starts as a partly covered project unless the remaining set is
+  still certain (coverage above 1 through loans and guarantees counts as 1, so leaving out a loan
+  that only pushed coverage past 1 keeps it certain).
 - An empty set, or a set at level 0 (a loan worth nothing as a grant-equivalent, alone or left
   alone), is never awarded, whole or partial. The lot keeps its ordinary start.
 - Everything about the award comes from S's price: the commitments, the ledger, `funding.programmes`,
   the dollars, the certainty and the stage rule. Pools outside S are not touched.
 
 Worked examples (the design's tier 1 baseline per-home figures: federal 443,108, state 118,390,
-City 300,027, over an uncovered cost of 861,525; the City's six pools folded into one for brevity):
+City 300,027, over an uncovered cost of 861,525; the City's pools folded into one for brevity;
+`rules/funding.spec.ts`, "the award rule"):
 
 - **A bond stacked on the City tier.** Federal and state leave 300,027 for the City tier. An added
-  `goBond` grant of share 0.5 asks 430,762.5, so the tier's grants (730,789.5) exceed what remains
-  and each pays the fraction 300,027 ÷ 730,789.5 ≈ 0.4106 of its share: the City grant 123,176.65 a
-  home and the bond 176,850.35. Coverage stays 1; each home takes less City money.
+  `goBond` grant of share 0.5 joins the tier, and the tier's grants share-fill the gap: each pays
+  the fraction 300,027 ÷ 730,789.5 ≈ 0.4106 of its share, the City grant 123,176.65 a home and the
+  bond 176,850.35. Coverage stays 1; each home takes less City money.
 - **City short, bond share 0.5: awarded.** The City programme leaves. The bond, alone in its tier,
-  pays `min(430,762.5, 300,027)` = 300,027: coverage 1, awarded, certain, and the bond pool commits
-  300,027 a home (the City's part, not its 430,762.5 share).
-- **City short, bond share 0.2: awarded, not certain.** The bond alone pays its full share,
-  172,305; S covers (443,108 + 118,390 + 172,305) ÷ 861,525 ≈ 0.852. The project is awarded on the
-  federal, state and bond grants at 0.852 and is not certain.
-- **Bond short.** The bond leaves; the City grant, alone in its tier, pays its full share again:
-  awarded, certain.
+  pays the gap, 300,027: coverage 1, awarded, certain, and the bond pool commits 300,027 a home
+  (the City's part, not its 430,762.5 share).
+- **City short, bond share 0.2: awarded, certain.** The bond, alone in its tier, scales up to the
+  gap, 300,027 a home: coverage 1.
+- **Bond short.** The bond leaves; the City grant, alone in its tier, pays the gap: awarded,
+  certain.
+- **State short.** The row waits in the first round; nothing is dropped.
 
 ### The monotonicity argument
 
-Within one pass the pools only lose money, and a larger project asks more. The award test ("the
-left set is not empty, and its level is above 0") is monotone in both: if it fails with available money a it fails with any smaller amount, pool by
+Within one pass the pools only lose money, and a larger project asks more. The award test (no
+short pool keeps it waiting, the left set is not empty, and it passes for its kind) is monotone in
+both (`rules/funding.spec.ts`, "the award rule is monotone (property)"): if it fails with available money a it fails with any smaller amount, pool by
 pool, and if it fails at `units` it fails at any larger size with the same bundle and prototype.
 The proof rests on two `fundBundle` properties that [finance-model.md](finance-model.md) states and
 tests: leaving an item out never lowers any remaining grant's `granted`, and a loan's `lent`, a
@@ -189,18 +213,25 @@ floating point a difference of one ulp could move a rounded dollar; the confirmi
 
 The line is served once a month, in key order within the month's order: each application is tested by the award rule against the money available at that moment. One that passes is awarded and its asks reduce the pools before the next is tested. One that fails stays in line; a later, smaller application, or one whose bundle leans on other pools, may be awarded in the same scan. Serving is grouped by default: per award group the largest passing size H is found by bisection, which relies on the monotonicity above, and every member is confirmed with `awardPasses` at its own size. Money returned during a scan waits for the next month's scan ([world-funding.md](world-funding.md), rule 10).
 
-**Leaving the line**: awarded; the lot started by another route (its other kind's award, or its ordinary start); lapsed; or the horizon.
+**Leaving the line**: awarded; the lot started by another route (its other kind's award, or its ordinary start); lapsed; expired; or the horizon.
 
 ### A short pool
 
-A pool that is short for an application, a spent pool with no later inflow included, is left out
-of its award: the application is awarded at once on the pools that can pay, at their level, and
-waits only when nothing is left or what is left is at level 0. So no application waits on one
-spent pool while others hold money. Test: `world/funding/funded.spec.ts`, "rule 16 as amended".
+A City-tier or added pool that is short for an application, a spent pool with no later inflow
+included, is left out of its award: a market application is awarded at once on the pools that can
+pay, at their level; an affordable one only when what is left still covers its whole uncovered
+cost. A short required pool, or a short baseline bank pool holding one of the set's grants, keeps
+the application waiting. A waiting application expires after `WAIT_EXPIRY_MONTHS` (below).
 
 ### Monotonicity check
 
-More public money must never build fewer homes. `scripts/money-monotone.ts` runs every subset of the offered funding presets on a dataset and fails when adding a preset costs a set more than 5 homes on net, funded or affordable homes at a deadline year. A change under the funding paths runs it by hand before signoff and records its last line in the PR (rule and paths in [pipeline.md](pipeline.md), "Changes on the funding paths"; the check in [testing.md](testing.md), "The money monotonicity check"). It does not pass yet and is not a gate: today's drops come from the all-or-nothing certainty of an award at level 1 ([finance-data.md](finance-data.md), "What current law builds against the check").
+`scripts/money-monotone.ts` runs every subset of the offered funding presets on a dataset and
+exits 1 when adding a preset costs a set more than 5 homes on net, funded or affordable homes at a
+deadline year. It is a report, not a gate: the effect audit lists each drop as a `money-drop` flag
+for a verdict ([policy-effects.md](policy-effects.md)), and levers are judged by realism, not by
+monotonicity. A change under the funding paths runs it by hand before signoff and records its last
+line in the PR (rule and paths in [pipeline.md](pipeline.md), "Changes on the funding paths"; the
+check in [testing.md](testing.md), "The money monotonicity check").
 
 ### Known limit: a partly covered application keeps its month's first-day bundle (ruling R24)
 
@@ -226,6 +257,18 @@ A level that stays within 1e-9 or rises keeps its place, even if dollars or prog
 
 **New spells.** A lapsed application leaves the line and that kind's latent is computed again as a new spell from the month's first day, on the same draws `u` and `v` (so no new purpose), with the rates from then on and a fresh `keyDay`. `respell` is in `world/funding/policy.ts`.
 
+**Expiry** (`world/funding/expiry.ts`). A waiting row's clock runs from the model month it
+applied in and its day, and a re-make keeps both. At the first month start on or after
+`WAIT_EXPIRY_MONTHS` model months of waiting (`expiryMonth`: the month applied plus 24, plus 1 when
+it applied after the month's first day) the row leaves the line in system 2, before the month's
+money arrives: its kind's spell restarts on the month's first day, as a policy lapse does, it is
+counted in `line.expiries`, and its lot is planned again. No money is committed while a row waits,
+so no ledger identity changes. `WAIT_EXPIRY_MONTHS` is 24, tier 1: HCD's months to secure all
+permanent financing (Disencumbrance Policy, Administrative Notice 2022-02; the discretionary
+6-month extension left out). `WorldOptions.expiry` false switches it off; only the expiry
+measurement (`scripts/expiry-measure.ts`) sets it. Its two runs on `2026-11-28-31c227cb`:
+<!-- closing-figure: expiry runs (expiry on and off), from scripts/expiry-measure.ts -->
+
 **Reservations** (`reservedFrom`). No application is made on or after the reservation day while it is kept, no award happens on or after it, and on that day every waiting application of the lot lapses for good (no new spell). An award before it voids the reservation unless the project exits before it, as an ordinary start does.
 
 **Regimes.** The latents use each month's view; a funded project runs on the view of its award day.
@@ -233,9 +276,9 @@ A level that stays within 1e-9 or rises keeps its place, even if dollars or prog
 ## The pool state, availability and the events
 
 The pool counters (`FundPools`, `world/funding/columns.ts`), whole dollars: `received`, `committed`, `spentGrant`, `outLoan`,
-`lostLoan`, `lostGuarantee`. A pool's availability, F9 (f) term for term, for every pool:
+`lostLoan`, `lostGuarantee`, `lapsed`. A pool's availability, F9 (f) term for term, for every pool:
 
-`available = leverage × received − committed − spentGrant − outLoan − lostLoan − lostGuarantee`
+`available = leverage × received − committed − spentGrant − outLoan − lostLoan − lostGuarantee − lapsed`
 
 `committed` includes the guarantee reserves held. It is always finite. The check is one product less integer sums, so no
 comparison depends on floating-point summation order. For a `bank` pool, a grant removes a whole
@@ -265,6 +308,14 @@ programmes of the awarded set are in the ledger.
 **Inflows.** Each arrival of a pool on a day the pool is not off emits `in` with its dollars
 and `programme: null`, and adds to `received`. Zero-dollar arrivals emit nothing.
 
+**The federal lapse.** A baseline pool with `lapse: 'yearly'` (the dataset's `federal-tax-credits`)
+loses its unspent, uncommitted money on each arrival day of its yearly inflow, never on the dataset
+date: system 2 books the pool's available dollars, when above 0, as `lapsed` with a `lapse` event
+(`programme: null`) before any arrival of that day (`moneyIn`, `funding/pools.ts`). The lapse days
+are the dataset's own inflow dates, unscaled and whatever is switched off (`FinanceFrame.lapses`,
+`policy/money.ts`); a lapse does not set the pool's money day. `poolSeries` keeps lapsed dollars
+apart from the other deltas (`MoneyRow.pools[].lapsed`), and I4 subtracts them.
+
 **Order of events.** Within a model month the world orders events by system, not by day ([world-score.md](world-score.md)). Within one project's events a guarantee's release precedes its loss (the conductor's ruling, 2026-11-11): when a guarantee exits after construction began, `release H` is emitted before `loss X`, so the pool's availability identity (E4) holds after every event, including when the pool was fully held beforehand. Every other case keeps spend, repay, loss, release; each by programme in `finance.programmes` order.
 
 ### The ledger identities and `finance-score`'s numbers
@@ -278,7 +329,7 @@ and `loss` on grants, loans and guarantees (the programme's instrument says whic
 | E1     | I1              | Every cumulative sum never decreases; `committed ≥ 0` and `outLoan ≥ 0`.                                                                                                              |
 | E2     | I2              | `C = R + Sg + Sl + committed`: guarantee reserves are committed and released, never spent.                                                                                            |
 | E3     | I3              | `Sl = outLoan + P + Ll`: every lent dollar is outstanding, repaid or lost.                                                                                                            |
-| E4     | I4              | For every pool, `leverage × received − committed − Sg − outLoan − Ll − Lh ≥ 0`, equal to the engine's value after every event.                                                        |
+| E4     | I4              | For every pool, `leverage × received − committed − Sg − outLoan − Ll − Lh − lapsed ≥ 0`, equal to the engine's value after every event.                                               |
 | E5     | I5              | `Lg ≤ Sg`; and `Lh` over one project's guarantee never exceeds its reserve.                                                                                                           |
 | E6     | I6              | Retired (finite funding, 2026-11-22): every pool receives its arrivals. The other identities keep their numbers.                                                                      |
 | E7     | none            | Per project and programme: Σ `commit` = Σ `release` + Σ `spend` + still committed; a loan that ended has `spend` = `repay` + `loss`; a guarantee that ended has `release` = `commit`. |
@@ -289,8 +340,9 @@ programme, as the ledger carries no project id.
 ## The funded project
 
 On award day D the lot leaves every line and the project is built. It is **certain**
-when `level(S) = 1`; a certain bundle awarded without a short pool is certain, one awarded after a
-short pool left is certain only when what is left still reaches level 1.
+when `level(S) = 1`, so every affordable award is certain; a market bundle awarded without a short
+pool is certain at level 1, one awarded after a short pool left only when what is left still
+reaches level 1.
 
 - **Stream and id**: the attempt's stream, so later draws are those the attempt's ordinary start
   would have used; `projectId` is `sim:<parcel id>:<k>`.
@@ -346,13 +398,12 @@ projects; an ordinary start in such a run has neither.
   funded start whose ordinary start would have come before the horizon displaces its own
   counterpart: those homes would have been built without the money.
 
-**Re-pricing `funding.programmes` gives the same dollars.** `finance-score` prices
-`funding.programmes` again with `fundBundle` for an affordable project, whose price reads
-`AFFORDABLE` and no prototype, so any prototype gives the engine's dollars. Under the tier rule a grant with a share
-above 0 pays exactly 0 only when nothing remains for its tier, and then every grant of its tier
-and of later tiers pays 0 too, so dropping it changes no other item; loans and guarantees do not
-depend on the set. The listed programmes keep `finance.programmes` order, so the floating-point
-sums match too. `score/finance.spec.ts` asserts the equality.
+**Re-pricing `funding.programmes` for the income tiers.** `tiersOf` (`score/finance.ts`) prices
+`funding.programmes` again with `fundBundle` to weight each programme's income tiers by its
+grant-equivalent, on `PROTOTYPES[0]` as `affordable`, with no cost multiple and no
+`requiredAbsentShare`: it reads weights, never dollars. The listed programmes keep
+`finance.programmes` order. One programme takes weight 1; all weights 0 count the programmes
+equally.
 
 `ProjectCard.kind` and `ProjectCard.funding` (`{ programmes, certain }`) are copied from the
 schedule by `projectCard` (`score/project-card.ts`) for simulated schedules only; the card does no pricing and a
@@ -391,20 +442,20 @@ included; one before `asOf` never arrives.
 
 `buildSimInput` (`input/build.ts`) sets `market` and `finance` from the calibration:
 
-| `calibration.market` | `calibration.baselineFunding` | `marketLevel` | `market`                          | `finance`                                                                                                                                 | Warnings (via `warn`, in order)                                                                                                                                         |
-| -------------------- | ----------------------------- | ------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| present              | present                       | `'private'`   | `marketSteps(m, asOf, 'private')` | `{ pools, programmes }` of `baselineFunding` (deep-copied), `off: []`, `slope: m.slope.perCostShare`, `terms: resolveTerms(MARKET_TERMS)` | none                                                                                                                                                                    |
-| present              | absent                        | `'all'`       | `marketSteps(m, asOf, 'all')`     | absent                                                                                                                                    | none                                                                                                                                                                    |
-| absent               | present                       | `'all'`       | absent                            | absent                                                                                                                                    | `calibration.json: no market model; the run uses the 2007-2025 average market`, then `calibration.json: baselineFunding without a market model; the run has no funding` |
-| absent               | absent                        | `'all'`       | absent                            | absent                                                                                                                                    | the no-market warning only                                                                                                                                              |
+| `calibration.market` | `calibration.baselineFunding` | `marketLevel` | `market`                           | `finance`                                                                                                                                 | Warnings (via `warn`, in order)                                                                                                                                         |
+| -------------------- | ----------------------------- | ------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| present              | present                       | `'private'`   | `residualPath(m, asOf, 'private')` | `{ pools, programmes }` of `baselineFunding` (deep-copied), `off: []`, `slope: m.slope.perCostShare`, `terms: resolveTerms(MARKET_TERMS)` | none                                                                                                                                                                    |
+| present              | absent                        | `'all'`       | `residualPath(m, asOf, 'all')`     | absent                                                                                                                                    | none                                                                                                                                                                    |
+| absent               | present                       | `'all'`       | absent                             | absent                                                                                                                                    | `calibration.json: no market model; the run uses the 2007-2025 average market`, then `calibration.json: baselineFunding without a market model; the run has no funding` |
+| absent               | absent                        | `'all'`       | absent                             | absent                                                                                                                                    | the no-market warning only                                                                                                                                              |
 
 `marketLevel(calibration)` (`input/market.ts`) is `'private'` exactly when the calibration has both
 `market` and `baselineFunding`, else `'all'`. That is exactly when `buildSimInput` sets `finance`, so
 the engine and the page change level together. `buildSimInput` and the page's statement of the
 market (`marketSentence`, About's "In force" line) all call it, and nothing names a
 level itself, so the page can never state a level the engine is not running. The reasons for the
-table: a dataset from before Release 1 has neither field and its saved plans keep loading as they
-did; without a market model there is no slope, so no programme can be priced. The mini calibration
+table: a dataset with neither field keeps its saved plans loading; without a market model there is
+no slope, so no programme can be priced. The mini calibration
 has neither, so the mini input gets neither. The site's
 default run and the twin both run the baseline funding on the private-starts level.
 
@@ -415,6 +466,28 @@ step is ordered by day, then the fixed step order, then the line key or the parc
 order or a row index; so permuting the rows of `parcels` (same ids) gives the same schedules and
 ledger. The award rule is a function of the bundle, the size, the prototype and the money, with no
 order among pools.
+
+## The record check's funding lines
+
+`fundingCheckLines` (`scripts/lib/funding-checks.ts`) adds to the record check
+([building-choice.md](building-choice.md)) current law's simulated, funded, affordable rows whose
+earliest entered stage (the award) falls in the first three calendar years after `asOf`, held to
+`baselineFunding.check.record` ([finance-data.md](finance-data.md)). A dataset without a record
+prints `funding: record absent`; on a fixture every line is a report.
+
+| Line                                                            | Status | Against                                                                                  |
+| --------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `funding: federal-backed homes a year`                          | check  | inside `federalHomesThreeYearRange`: awards with a programme on a `federal` pool, ÷ 3    |
+| `funding: longest wait, months (at most)`                       | check  | at most `WAIT_EXPIRY_MONTHS` + 1, award day less applied day                             |
+| `funding: mean wait, months`                                    | report | 17 months, the mean wait after a failed first application (tier 3)                       |
+| `funding: homes waiting, third December`                        | report | the record's first waiting stock; "(outside half to double)" when outside half to double |
+| `funding: homes waiting, third December, against December 2025` | report | the second waiting stock                                                                 |
+| `funding: awarded homes with <pool>`                            | report | the share of awarded homes per pool; 1.02 beside the first federal pool                  |
+
+Homes waiting are the line's waiting homes at the third December plus awarded homes not yet in
+construction or ended. On `2026-11-28-31c227cb` both checks pass: 533.3 federal-backed homes a year
+(n 9) against 654.7 ± 181.3, and a longest wait of 6.144 months against 25; the mean wait is 1.077
+months, and 2,266 homes wait at the third December against 3,883 (2023) and 12,600 (2025).
 
 ## Tests and fixtures
 

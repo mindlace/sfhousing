@@ -39,12 +39,13 @@ Frame indices exist only inside a step (`frameMoney`, `rowOf` in `serve.ts`).
 affordable), `month` (model month applied, rule 9's first key), `applied` (day), `keyDay`
 (Int32, capped at `NEVER_KEY_DAY`), `key` (`lineKey`), `bundle`, `f` (Uint16, the option's index in
 the lot's row, up to 1,022), `btype` (its construction type code), `cstep` (the cost step the size
-was drawn at), `price` (a market row's price tag, `${PriceKey}@${price step}`; '' for affordable),
+was drawn at), `price` (the row's price tag, `rowPriceTag`: a market row's `${PriceKey}@${price step}`, an affordable row's cost multiple),
 `units`, `stories`, `level`, `viewMonth` (whose view gave the size), `gone` (1 = left the line), `seq` (ascending along
 the line, kept by compaction). Line scalars: `n`, `nextSeq`, `version`, `appliedThrough` (the last
 month whose `apply` ran). Line record of the count of homes waiting (not per-row, so `grow` and
 `compactLine` never touch it): `waitHomes` (Int32, `[m]` = homes waiting at the end of model
-month m, `[0]` = 0) and `waitThrough` (the last month recorded). `waitingAt(world, m)` in
+month m, `[0]` = 0) and `waitThrough` (the last month recorded). `expiries` counts the
+applications expired so far. `waitingAt(world, m)` in
 `columns.ts` reads it. Side tables on the line: spells (`spellLot`, `spellKind`, `spellK`,
 `spellR`, sorted by lot then kind: a respelled kind's attempt and the day before its new spell)
 and shadows (`shadowLot`, `shadowRow`, `shadowK`, `shadowR`, `shadowExisting`, `shadowMonth`).
@@ -53,7 +54,8 @@ and shadows (`shadowLot`, `shadowRow`, `shadowK`, `shadowR`, `shadowExisting`, `
 (`sizeIn`): a market latent's is the developer's draw on the attempt's SIZE stream at the frame's
 cost step, as an ordinary start draws it; an affordable latent's is the same draw under
 `affordableRule` 'market', and the first option with the most homes (`mostHomes`) under
-'most-homes'. The row is priced by its option (`line-price.ts`): `optionPrototype` of its type,
+'most-homes'. Where the density bonus is open, the same size draw and `P.BONUS` on the attempt's
+stream may give a bonus size (`bonusArgOf`, `pickBonus`; [bonus.md](bonus.md)). The row is priced by its option (`line-price.ts`): `optionPrototype` of its type,
 stories and homes on the price step in force at `cstep`, the cost step its size was drawn at
 (`frameAt(viewMonth).choiceStep`, else the dataset date's). Serving, closing and the clocks all
 read that price, never the binning, and serving on a later day never re-prices the row. The
@@ -61,7 +63,7 @@ line index groups market rows by their price tag, so `FinanceIndex.price` memois
 (PriceKey, price step).
 
 **Pools**: one row per pool id (`id`, `received`, `committed`, `spentGrant`, `outLoan`,
-`lostLoan`, `lostGuarantee`, `moneyDay`, `moneyMonth`: the latest money that reached it;
+`lostLoan`, `lostGuarantee`, `lapsed`, `moneyDay`, `moneyMonth`: the latest money that reached it;
 `closedDay`: the first day the pool is closed, `NO_DAY` while open), and one
 money row per (awarded project, paying programme) with events still to come, by project row
 ascending (`mRow`, `mProg`, `mPool`, `mInstr`, `mGrant`, `mLent`, `mReserve`, `mGuaranteed`,
@@ -102,16 +104,23 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   commits and losses apply at once (`holdingReturns`, `heldOf` in `pools.ts`). Grouped serving (rule 1's decision): per award group
   (kind, bundle, market price tag) the largest passing size H, then the earliest member at most H
   in line order, confirmed with `awardPasses`; every H is dropped after an award.
-- **Award rule** (rule 16 as amended 2026-11-25): `awardSet` and `awardPasses`
-  (`rules/funding.ts`) leave every programme of a short pool out, in rounds, and award what is
-  left when it is not empty and its level is above 0, so a spent or short pool never keeps an
-  application waiting while other pools can pay ([finance-engine.md](finance-engine.md), The award
-  rule).
+- **Award rule** (rule 16 as amended 2026-11-25; money-limited P2): `awardSet` and `awardPasses`
+  (`rules/funding.ts`) leave every programme of a short City-tier or added pool out, in rounds; a
+  short required pool (baseline federal or state), or a short baseline bank pool holding a grant
+  of the set, keeps the application waiting. What is left is awarded when it is not empty and
+  passes for its kind: an affordable set at full coverage, a market set at a level above 0
+  ([finance-engine.md](finance-engine.md), The award rule).
+- **Expiry** (system 2): `expireRows` (`expiry.ts`) removes every row that has waited
+  `WAIT_EXPIRY_MONTHS` (24) model months, at the first month start on or after it, before the
+  month's money arrives; its kind's spell restarts on the month's first day and its lot is planned
+  again ([finance-engine.md](finance-engine.md), Expiry).
 - **Award day T17** (rule 11): `awardDay` is the later of `applied` (this month) or the month's
   first day, and the latest money day this month of any pool the award asks.
 - **Every pool pays only from what it received** (rule 12): `availableOf` (`pools.ts`) is
-  `leverage × received − committed − spentGrant − outLoan − lostLoan − lostGuarantee` for every
-  pool, the federal pool included; it has no infinite case. The money track
+  `leverage × received − committed − spentGrant − outLoan − lostLoan − lostGuarantee − lapsed` for
+  every pool, the federal pool included; it has no infinite case. On each of the frame's lapse days
+  (`finance.lapses`) `moneyIn` books a lapsing pool's available dollars as `lapsed`, with a `lapse`
+  event, before that day's arrivals ([finance-engine.md](finance-engine.md), The federal lapse). The money track
   (`policy/money.ts`) makes arrivals for every pool of the frame, and a release or repayment to
   any pool of the frame is returned money (rule 10).
 - **Money events at stage events** (rule 13): `moneyOnEvent` writes spend and lend on entering
@@ -132,7 +141,7 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   `startProject`). World-score reads the award by row, not by position.
 - **`FundLine.appliedThrough`** (rule 5): a kind whose application day falls in a month whose
   apply already ran is lost, without hiding the other kind; path-independent of replans.
-- **The lazy done-lot guard** (rule 8): a lot that is no longer free has its rows dropped only
+- **The lazy done-lot guard** (rule 8): a lot that has left `LOT_FREE` has its rows dropped only
   when one of them would be awarded. On a policy change they leave the line; they are never
   respelled or replanned (lapse and replan never `due.put` a lot that is not free).
 - **Remake on join**: an application whose lot-month began before a money change and whose day
@@ -148,7 +157,7 @@ writing**, or the index goes stale silently (a write without a bump is not detec
 | create   | `create`         | `initFunding` with the frame's pool ids.                                                                      |
 | before 1 | `beforeStep`     | `reopenArrivals`, then the timeline the step runs under (`closedTimeline`).                                   |
 | 1 policy | `policyChanged`  | Unless view and money identity (`sameMoney`) are unchanged: re-make or lapse.                                 |
-| 2        | `moneyIn`        | The frame's `finance.arrivals` into the pools (rule 12).                                                      |
+| 2        | `moneyIn`        | `expireRows` (unless `expiry` is false), then the frame's `finance.arrivals` and `finance.lapses` (rule 12).  |
 | 3, 5, 6  | `onProjectEvent` | `'start'` of an ordinary lot start: its rows leave the line. Else money events.                               |
 | 4        | `apply`          | The due lots' applications, joined in key order; `appliedThrough`.                                            |
 | 5        | `serve`          | Grouped scan, awards (`startProject` with a `FundedStart`), `'award'`, then the closing check (`closeSpent`). |
