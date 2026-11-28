@@ -353,9 +353,13 @@ describe('the over-limit checks', () => {
       sim: 0.3,
       simN: 10,
       target: 0.3,
-      tol: 0.14,
       n: 40
     });
+    // two standard errors of the difference: the target's SE 0.07 and the 10 starts' sampling
+    expect(line(lines, 'over limit ≤ 6: share of starts').tol).toBeCloseTo(
+      2 * Math.sqrt(0.07 ** 2 + (0.3 * 0.7) / 10),
+      12
+    );
     expect(line(lines, 'over limit ≤ 6: median stories ÷ limit')).toMatchObject({
       status: 'pass',
       sim: 8 / 6,
@@ -373,6 +377,88 @@ describe('the over-limit checks', () => {
     sim.overLimit[1] = { upTo: 6, n: 10, share: 0.9, overN: 9, ratio: 8 / 6 };
     const l = line(checkLines(t, sim), 'over limit ≤ 6: share of starts');
     expect(l).toMatchObject({ status: 'report', n: 20 });
+  });
+});
+
+describe('the share lines: two standard errors of the difference', () => {
+  // target 0.4 with standard error 0.05 over 20 starts: the old tolerance 2 × 0.05 = 0.1, the new
+  // 2 × √(0.05² + 0.4 × 0.6 ÷ 20) ≈ 0.241; one start is 0.05 of the share
+  const TOL = 2 * Math.sqrt(0.05 ** 2 + (0.4 * 0.6) / 20);
+  const withShares = (sim: number) => {
+    const t = targets();
+    t.heightRatio[1].nearLimit = target(0.4, 100, 0.1);
+    t.overLimit = [{ upTo: 6, share: target(0.4, 100, 0.1), ratio: target(1.3, 40, 0.1) }];
+    const s = meeting();
+    s.heightRatio[1] = { upTo: 6, n: 20, mean: 0.72, nearLimit: sim };
+    s.overLimit[1] = { upTo: 6, n: 20, share: sim, overN: Math.round(sim * 20), ratio: 1.3 };
+    const lines = checkLines(t, s);
+    return [
+      line(lines, 'height ÷ limit ≤ 6: share ≥ 0.9'),
+      line(lines, 'over limit ≤ 6: share of starts')
+    ];
+  };
+
+  it('a target of 0.4 (SE 0.05) over 20 starts has tolerance 2 × √(0.05² + 0.4 × 0.6 ÷ 20)', () => {
+    for (const l of withShares(0.4)) {
+      expect(l.status).toBe('pass');
+      expect(l.tol).toBeCloseTo(TOL, 12);
+    }
+  });
+
+  it('passes a share one start beyond the old bound (0.55 against 0.4 ± 0.1)', () => {
+    expect(0.55 - 0.4).toBeGreaterThan(0.1);
+    for (const l of withShares(0.55)) expect(l.status).toBe('pass');
+  });
+
+  it('still misses a share beyond the new bound (0.65 against 0.4 ± 0.241)', () => {
+    expect(0.65 - 0.4).toBeGreaterThan(TOL);
+    for (const l of withShares(0.65)) expect(l.status).toBe('miss');
+  });
+});
+
+describe('Local Program lots in the height ÷ limit lines', () => {
+  const base = {
+    start: 100,
+    units: 10,
+    bonusRoom: false,
+    localProgramBarred: false,
+    type: 'V' as const,
+    lotAreaM2: 300,
+    affordable: false,
+    issued: null,
+    construction: null,
+    complete: null,
+    exit: null
+  };
+  const projects: SimProject[] = [
+    { ...base, stories: 6, limit: 6 },
+    { ...base, stories: 3, limit: 6 },
+    { ...base, stories: 2, limit: 6, localProgramBarred: true },
+    { ...base, stories: 6, limit: 6, localProgramBarred: true }
+  ];
+
+  it('leaves a barred start out of the mean and the share and prints it on its own line', () => {
+    const s = simStats(projects, [0, 1000]);
+    expect(s.heightRatio[1]).toEqual({ upTo: 6, n: 2, mean: 0.75, nearLimit: 0.5 });
+    expect(s.localProgram[1]).toEqual({ upTo: 6, n: 2, mean: 2 / 3, nearLimit: 0.5 });
+    expect(s.localProgram[0]).toEqual({ upTo: 4, n: 0, mean: 0, nearLimit: 0 });
+    const lines = checkLines(targets(), s);
+    expect(line(lines, 'height ÷ limit ≤ 6: mean')).toMatchObject({ sim: 0.75, simN: 2 });
+    expect(line(lines, 'Local Program lots: height ÷ limit ≤ 6: mean')).toMatchObject({
+      status: 'report',
+      sim: 2 / 3,
+      simN: 2,
+      target: null
+    });
+    expect(line(lines, 'Local Program lots: height ÷ limit ≤ 6: share ≥ 0.9')).toMatchObject({
+      status: 'report',
+      sim: 0.5,
+      simN: 2
+    });
+    expect(line(lines, 'Local Program lots: height ÷ limit ≤ 4: mean')).toMatchObject({
+      sim: null,
+      simN: 0
+    });
   });
 });
 
@@ -521,6 +607,7 @@ describe('simStats', () => {
     stories: 5,
     limit: 5,
     bonusRoom: false,
+    localProgramBarred: false,
     type: 'V',
     units: 20,
     lotAreaM2: 500,
@@ -871,12 +958,14 @@ describe('simProjectsOf', () => {
         if (p.src[r] === closed) {
           expect(s.limit).toBe(5);
           expect(s.bonusRoom).toBe(false);
+          expect(s.localProgramBarred).toBe(true);
           expect(p.limitStories[r]).toBe(0);
           counted.closed++;
         }
         if (p.src[r] === open && p.existing[r] === inp.parcels.existingUnits[open]) {
           expect(s.limit).toBe(5);
           expect(s.bonusRoom).toBe(true);
+          expect(s.localProgramBarred).toBe(false);
           counted.open++;
         }
       }
