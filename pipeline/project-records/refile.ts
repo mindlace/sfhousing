@@ -114,7 +114,8 @@ export function refileChains(tied: ReadonlyMap<string, string>): string[][] {
 /**
  * Sorts the current reviews into links. A `not-a-project` later id is out of the world, and a
  * refile link touching one is refused (a line in `dropped`). A candidate inside one tied chain
- * needs no review of its own.
+ * needs no review of its own. `reviews` must have passed `parseRefiles`, which enforces one
+ * refile per earlier and per later; this function does not.
  */
 export function refileLinks(
   candidates: readonly RefileCandidate[],

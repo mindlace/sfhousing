@@ -131,8 +131,29 @@ describe('refileCandidates', () => {
   it('a completed earlier project is none', () => {
     const ps = scenario((raw) => {
       raw['datasf-planning-projects'][raw['datasf-planning-projects'].length - 2].building_permits =
-        '201605010006';
+        '202001010010';
+      raw['datasf-permits-newcon'].push(
+        permitRow({
+          number: '202001010010',
+          lot: '008',
+          status: 'complete',
+          filed: '2019-04-01',
+          issued: '2019-09-01',
+          completed: '2020-09-01',
+          units: 13,
+          site: true
+        })
+      );
+      raw['datasf-unit-completions'].push({
+        building_permit_application: '202001010010',
+        date_issued: ts('2020-09-01'),
+        document_type: 'Initial TCO',
+        number_of_units_certified: '13'
+      });
     });
+    // Precondition: the earlier project is complete, so only the completion check can exclude it.
+    const earlier = byPrimary(ps, EARLIER);
+    expect(clampStages(rawStages(earlier, pathwayOf(earlier))).entered.complete).toBeDefined();
     expect(refileCandidates(ps)).toEqual([]);
   });
 
