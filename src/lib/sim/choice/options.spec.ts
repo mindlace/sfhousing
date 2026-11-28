@@ -81,8 +81,11 @@ describe('pruneOptions', () => {
     expect(pruneOptions(c)).toHaveLength(2);
     // a different form of the same type with fewer homes stays too
     expect(pruneOptions([opt('I', 'block', 13, 300), opt('I', 'tower', 13, 200)])).toHaveLength(2);
-    // and cost-based pruning would have dropped one of them, which only the report sees
-    expect(pruneByCost(c, prices, time, upTo).length).toBeLessThan(2);
+    // and cost-based pruning would have dropped one of two others, which only the report sees:
+    // a 24-home Type I at 5 stories (D's cost and value) beats a 20-home Type V (E's)
+    const d = [opt('I', 'block', 5, 24), opt('V', 'walkup', 5, 20)];
+    expect(pruneOptions(d)).toHaveLength(2);
+    expect(pruneByCost(d, prices, time, upTo).length).toBeLessThan(2);
   });
   it('never prunes across the Type V 25-home line', () => {
     // same type and form, fewer stories and more homes, but E-priced against A-priced: both survive

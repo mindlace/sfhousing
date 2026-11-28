@@ -116,7 +116,7 @@ describe('costPartsProblems', () => {
     const got = costPartsProblems(outOf(p));
     expect(got).toHaveLength(1);
     expect(got[0]).toMatch(/shares\.B/);
-    expect(got[0]).toContain('1.5');
+    expect(got[0]).toContain('materials to labour is 2.5 to 1, not 1.5 to 1');
   });
   it('names each break: missing parts, order, bad id, missing, unknown and short rows', () => {
     const order = good();
@@ -152,7 +152,28 @@ describe('costPartsProblems', () => {
   });
 });
 
+describe('costPartsProblems on prototype E', () => {
+  it("names an E anchor that is not prototype E's cost and value", () => {
+    const anchors = anchorsOf();
+    anchors.E = { ...anchors.E, costPerHome: 929_700, valuePerHome: 576_700 };
+    expect(costPartsProblems(outOf(good(), anchors)).join(' ')).toMatch(/anchors\.E/);
+  });
+  it('names an E provenance that does not say the printed total differs', () => {
+    const [A, B, C, D, E] = PROTOTYPES;
+    const bare = { ...E, provenance: { ...E.provenance, method: 'Read from p. 11.' } };
+    const got = costPartsProblems(outOf(good()), [A, B, C, D, bare]);
+    expect(got.join(' ')).toContain('929,700');
+    expect(costPartsProblems(outOf(good()), PROTOTYPES)).toEqual([]);
+  });
+});
+
 describe('costPartsReport', () => {
+  it("prints prototype E's correction from the anchor and the printed total", () => {
+    const md = costPartsReport(outOf(good())).join('\n');
+    expect(md).toContain(
+      'E: cost per home 959,700, the sum of its three rows; printed total 929,700'
+    );
+  });
   it("prints the shares per prototype, A's to four places, and what has no source", () => {
     const md = costPartsReport(outOf(good())).join('\n');
     expect(md).toContain('| A | 0.4934 | 0.3289 | 0.0259 | 0.1518 |');

@@ -1,4 +1,8 @@
 import {
+  PROTOTYPES as SHIPPED_PROTOTYPES,
+  type Prototype
+} from '../../../src/lib/sim/finance/prototypes';
+import {
   NEUTRAL_COST_PARTS,
   type CostPart,
   type CostParts
@@ -63,7 +67,7 @@ export const NOT_SPLIT: readonly NotSplit[] = Object.freeze([
   })
 ]) as readonly NotSplit[];
 
-const PROTOTYPES = ['A', 'B', 'C', 'D', 'E'] as const;
+const PROTOTYPE_IDS = ['A', 'B', 'C', 'D', 'E'] as const;
 
 /**
  * K1: the cost parts of a home. Reads the parsed `pipeline/enrichment/cost-parts.json`; an absent
@@ -121,7 +125,7 @@ export function fitCostParts(raw: unknown): CostParts {
     )
   ];
   const shares = {} as CostParts['shares'];
-  for (const id of PROTOTYPES) {
+  for (const id of PROTOTYPE_IDS) {
     const r = f.rows[id];
     const t = r.hardCosts + r.impactFees + r.otherSoftCosts;
     const h = r.hardCosts / t;
@@ -129,6 +133,14 @@ export function fitCostParts(raw: unknown): CostParts {
   }
   return { parts, shares };
 }
+
+/** The total the Controller's report prints for prototype E; its three rows sum to 30,000 more. */
+const PRINTED_E_TOTAL = 929_700;
+const dollars = (n: number) => n.toLocaleString('en-US');
+
+const firstAnchors = (out: CalOutput) =>
+  out.calibration.choice?.prices[0]?.value.anchors as
+    Record<string, { costPerHome: number; valuePerHome: number } | undefined> | undefined;
 
 const partsOf = (out: CalOutput): CostParts =>
   (out.calibration.choice?.parts as CostParts | undefined) ?? NEUTRAL_COST_PARTS;
@@ -149,6 +161,14 @@ export function costPartsReport(out: CalOutput): string[] {
   }
   lines.push('');
   for (const p of parts) lines.push(`- ${p.id}: ${p.label}, tier ${p.provenance.tier}`);
+  const e = firstAnchors(out)?.E;
+  if (e) {
+    lines.push(
+      '',
+      `E: cost per home ${dollars(e.costPerHome)}, the sum of its three rows; printed total ` +
+        `${dollars(PRINTED_E_TOTAL)}.`
+    );
+  }
   lines.push('', 'What has no source:');
   for (const n of NOT_SPLIT) lines.push(`- ${n.name}: ${n.why}, tier ${n.tier}`);
   lines.push('- a split of hard cost by building type');
@@ -156,7 +176,10 @@ export function costPartsReport(out: CalOutput): string[] {
 }
 
 /** One sentence per broken rule of the cost parts, each starting with its path. */
-export function costPartsProblems(out: CalOutput): string[] {
+export function costPartsProblems(
+  out: CalOutput,
+  prototypes: readonly Prototype[] = SHIPPED_PROTOTYPES
+): string[] {
   const problems: string[] = [];
   const raw = out.calibration.choice?.parts as CostParts | undefined;
   if (!raw) return ['choice.parts is missing'];
@@ -195,13 +218,28 @@ export function costPartsProblems(out: CalOutput): string[] {
     }
     if (row.length >= 4 && !(Math.abs(row[0] / row[1] - 1.5) <= 1e-9)) {
       problems.push(
-        `choice.parts.shares.${id} splits hard cost ${row[0] / row[1]} to 1 materials to ` +
-          `labour, not 1.5 to 1`
+        `choice.parts.shares.${id} materials to labour is ${row[0] / row[1]} to 1, not 1.5 to 1`
       );
     }
   }
   for (const id of Object.keys(rows)) {
     if (!anchors.includes(id)) problems.push(`choice.parts.shares.${id} is not an anchor`);
+  }
+  const protoE = prototypes.find((p) => p.id === 'E');
+  const anchorE = firstAnchors(out)?.E;
+  if (protoE && anchorE) {
+    const value = protoE.costPerHome - protoE.shortfallPerHome;
+    if (anchorE.costPerHome !== protoE.costPerHome || anchorE.valuePerHome !== value) {
+      problems.push(
+        `choice.prices[0].anchors.E has cost ${anchorE.costPerHome} and value ` +
+          `${anchorE.valuePerHome}, not prototype E's ${protoE.costPerHome} and ${value}`
+      );
+    }
+  }
+  if (protoE && !protoE.provenance.method.includes(dollars(PRINTED_E_TOTAL))) {
+    problems.push(
+      `prototype E provenance does not say the printed total ${dollars(PRINTED_E_TOTAL)} differs`
+    );
   }
   const part = (id: string) => parts.find((p) => p.id === id);
   for (const id of ['materials', 'labour']) {
