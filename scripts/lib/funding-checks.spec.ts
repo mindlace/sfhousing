@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_RECORD } from '../../pipeline/lib/fzp-cal/ctcac';
 import { isoToDay as day } from '../../pipeline/project-records/multiphase';
-import { NO_DAY, ORIGIN_SIM, type World } from '../../src/lib/sim/world/types';
+import { NO_DAY, ORIGIN_SIM, type LedgerEvent, type World } from '../../src/lib/sim/world/types';
 import { isoOf as iso } from '../../src/lib/sim/world/dates';
 import { MONTH_DAYS } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord } from '../../src/lib/timelapse/types';
@@ -88,6 +88,24 @@ function runWith(awards: Award[], waiting: number, months = 48): WorldRun {
 }
 
 const FED = ['baseline-federal-tax-credits', 'baseline-state'];
+const STATE_LINE = 'funding: state money per home';
+
+const commit = (on: string, pool: string, programme: string, dollars: number): LedgerEvent => ({
+  day: day(on),
+  pool,
+  programme,
+  kind: 'commit',
+  dollars
+});
+
+const withPools = (cal: Calibration, more: { id: string; kind: string }[]): Calibration =>
+  ({
+    ...cal,
+    baselineFunding: {
+      ...cal.baselineFunding,
+      pools: [...cal.baselineFunding!.pools, ...more]
+    }
+  }) as unknown as Calibration;
 const line = (ls: CheckLine[], c: string): CheckLine => ls.find((l) => l.check === c)!;
 
 describe('fundingCheckLines', () => {
@@ -140,8 +158,8 @@ describe('fundingCheckLines', () => {
     expect(line(ls, 'funding: federal-backed homes a year').sim).toBe(600);
   });
 
-  it('longest wait: 25 months passes, 26 misses; the mean is a report beside 17', () => {
-    const wait = (m: number): WorldRun =>
+  it.each([25, 26])('longest wait: %i months is a report with no target', (m) => {
+    const ls = fundingCheckLines(
       runWith(
         [
           {
@@ -152,16 +170,71 @@ describe('fundingCheckLines', () => {
           }
         ],
         0
-      );
-    expect(
-      line(fundingCheckLines(wait(25), CAL), 'funding: longest wait, months (at most)')
-    ).toMatchObject({ status: 'pass', target: 25 });
-    expect(
-      line(fundingCheckLines(wait(26), CAL), 'funding: longest wait, months (at most)').status
-    ).toBe('miss');
-    expect(line(fundingCheckLines(wait(26), CAL), 'funding: mean wait, months')).toMatchObject({
+      ),
+      CAL
+    );
+    const longest = line(ls, 'funding: longest wait, months');
+    expect(longest.sim).toBeCloseTo(m, 0);
+    expect(longest).toEqual({
+      check: 'funding: longest wait, months',
+      status: 'report',
+      sim: longest.sim,
+      simN: 1,
+      target: null,
+      tol: null,
+      n: null
+    });
+    expect(line(ls, 'funding: mean wait, months')).toMatchObject({
       status: 'report',
       target: 17
+    });
+  });
+
+  it('state money per home: state commits in the window over the homes of its awards', () => {
+    const run = runWith(
+      [
+        { applied: '2027-03-01', awarded: '2027-06-01', homes: 100, programmes: FED },
+        {
+          applied: '2027-03-01',
+          awarded: '2028-02-01',
+          homes: 300,
+          programmes: ['baseline-federal-tax-credits']
+        }
+      ],
+      0
+    );
+    const ledger: LedgerEvent[] = [
+      commit('2027-06-01', 'state', 'baseline-state', 12_000_000),
+      commit('2027-06-01', 'federal-tax-credits', 'baseline-federal-tax-credits', 50_000_000),
+      commit('2028-02-01', 'state-ahsc', 'state-ahsc', 20_000_000),
+      { ...commit('2028-03-01', 'state', 'baseline-state', 9_000_000), kind: 'spend' },
+      commit('2026-12-20', 'state', 'baseline-state', 7_000_000),
+      commit('2030-01-02', 'state', 'baseline-state', 7_000_000)
+    ];
+    const cal = withPools(CAL, [{ id: 'state-ahsc', kind: 'state' }]);
+    expect(line(fundingCheckLines({ ...run, ledger }, cal), STATE_LINE)).toEqual({
+      check: STATE_LINE,
+      status: 'report',
+      sim: 32_000_000 / 400,
+      simN: 2,
+      target: 118_390,
+      tol: null,
+      n: null
+    });
+  });
+
+  it('state money per home: no award, or no ledger, has no figure', () => {
+    const none = fundingCheckLines({ ...runWith([], 0), ledger: [] }, CAL);
+    expect(line(none, STATE_LINE)).toMatchObject({ status: 'report', sim: null, simN: 0 });
+    const award = runWith(
+      [{ applied: '2027-03-01', awarded: '2027-06-01', homes: 100, programmes: FED }],
+      0
+    );
+    expect(line(fundingCheckLines(award, CAL), STATE_LINE)).toMatchObject({
+      status: 'report',
+      sim: null,
+      simN: 1,
+      target: 118_390
     });
   });
 
@@ -264,7 +337,7 @@ describe('fundingCheckLines', () => {
       status: 'miss',
       sim: 0
     });
-    expect(line(ls, 'funding: longest wait, months (at most)')).toMatchObject({
+    expect(line(ls, 'funding: longest wait, months')).toMatchObject({
       status: 'report',
       sim: null
     });

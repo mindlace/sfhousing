@@ -19,6 +19,7 @@ import {
   inLimitHeightRatio,
   main,
   openWorlds,
+  RECORD_MONTHS,
   recordExit,
   simProjectsOf,
   simStats,
@@ -1245,9 +1246,10 @@ describe('main funding lines', () => {
         out: () => {},
         err: () => {}
       });
-      const run = funding.runs[0] as { rows: unknown[]; months: unknown[] };
+      const run = funding.runs[0] as { rows: unknown[]; months: unknown[]; ledger?: unknown[] };
       expect(run.rows.length).toBeGreaterThan(0);
       expect(run.months.length).toBeGreaterThan(0);
+      expect(Array.isArray(run.ledger)).toBe(true);
     },
     RUN_MS
   );
@@ -1302,6 +1304,19 @@ describe('the world builders with no option', () => {
       expect(d.datasetVersion).toBe(w.datasetVersion);
       expect(d.asOf).toBe(w.asOf);
       expect(d.run(DEFAULT_POLICY4, { series: true }).rows).toEqual(r.rows);
+    },
+    FILL_HOOK_MS
+  );
+});
+
+describe("the world builders' ledger", () => {
+  it(
+    'a run asked for its ledger carries commit events; one not asked carries none',
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      const asked = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, ledger: true });
+      expect(asked.ledger?.some((e) => e.kind === 'commit' && e.dollars > 0)).toBe(true);
+      expect(w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS }).ledger).toBeUndefined();
     },
     FILL_HOOK_MS
   );
