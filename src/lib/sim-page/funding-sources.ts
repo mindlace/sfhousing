@@ -373,7 +373,9 @@ const earliest = (
   lagMonths,
   provenance: {
     tier: 4,
-    label: `${lagLabel}; six months to decide first (invented)`,
+    label:
+      `${lagLabel}; six months to decide first, which the City's budget timeline does not ` +
+      'state (invented)',
     sources: [...sources, SF_BUDGET_TIMELINE],
     method: `${lagMethod} ${SIX_MONTH_RULE}`
   }
@@ -390,7 +392,7 @@ export const EARLIEST: Record<string, EarliestStart> = {
     'election',
     11,
     'Eleven months from election day to the first bond sale, the median of the 2015, 2019 ' +
-      'and 2024 housing bonds',
+      "and 2024 housing bonds in the City's General Obligation Bonds Project Summary",
     [GOB_SUMMARY],
     `GOB Project Summary, 30 September 2026 (${READ}): row [10] 2015 Affordable Housing Bonds, ` +
       'authorised 11/03/15, first series 2016F issued 11/1/16 (11 whole months); row [13] 2019 ' +
@@ -402,21 +404,21 @@ export const EARLIEST: Record<string, EarliestStart> = {
   'general-revenue': earliest(
     'city-budget',
     0,
-    "The appropriation is the budget's",
+    "The appropriation is the budget's, from 1 July (San Francisco Charter section 9.100(a))",
     [SF_CHARTER_9_100],
     CITY_YEAR
   ),
   'revolving-fund': earliest(
     'city-budget',
     0,
-    "The appropriation is the budget's",
+    "The appropriation is the budget's, from 1 July (San Francisco Charter section 9.100(a))",
     [SF_CHARTER_9_100],
     CITY_YEAR
   ),
   'federal-support': earliest(
     'federal-year',
     0,
-    "The appropriation is the fiscal year's",
+    "The appropriation is the fiscal year's, from 1 October (31 U.S.C. section 1102)",
     [USC_31_1102],
     `31 U.S.C. section 1102 (${READ}): "The fiscal year of the Treasury begins on October 1 of ` +
       'each year and ends on September 30 of the following year." The appropriation is the ' +
@@ -425,7 +427,7 @@ export const EARLIEST: Record<string, EarliestStart> = {
   'state-double': earliest(
     'state-budget',
     0,
-    "The appropriation is the budget's",
+    "The appropriation is the budget's, from 1 July (Government Code section 13290)",
     [GOV_13290],
     `Government Code section 13290 (${READ}): "The fiscal year shall commence on the first day ` +
       'of July." The appropriation is the budget\'s, so the lag is 0 (tier 0, law).'
@@ -433,14 +435,16 @@ export const EARLIEST: Record<string, EarliestStart> = {
   'public-bank': earliest(
     'city-budget',
     2,
-    "Two months from the City's approval to the first loans, the City's public bank plan",
+    "Two months, the Municipal Finance Corporation plan's organizational phase after the " +
+      "City's approval",
     [HRA_CORPORATION],
     `HR&A Municipal Finance Corporation plan (${READ}), p. 57: pre-opening costs "assuming a ` +
       'two-month organizational phase after approval by the City", paid "with the capital ' +
-      'appropriated by the City for the MFC"; pp. 34-35: the MFC builds its partner network ' +
-      'before opening "to generate the required loan volume from the MFC\'s commencement of ' +
-      'operations". So the first loans come two months after the City\'s appropriation (tier 3, ' +
-      "a consultant projection). The plan's lender for years 1 to 3 is the non-depository " +
+      'appropriated by the City for the MFC". The lag is read from that phase, after the ' +
+      "City's approval and before the corporation lends. The plan dates no first loan more " +
+      'finely. Its pp. 34-35 add that the partner network is built before opening, "to ' +
+      'generate the required loan volume from the MFC\'s commencement of operations" (tier ' +
+      '3, a consultant projection). The lender in years 1 to 3 is the non-depository ' +
       'corporation, as in PUBLIC_BANK_HOUSING; the depository bank follows in year 4.'
   )
 };

@@ -45,6 +45,20 @@ describe('EARLIEST', () => {
       expect(e.provenance.label).toMatch(/\(invented\)$/);
     }
   });
+  it("each label names its lag's source and the six-month rule's", () => {
+    const named: Record<string, RegExp> = {
+      'housing-bond': /General Obligation Bonds Project Summary/,
+      'general-revenue': /Charter section 9\.100\(a\)/,
+      'revolving-fund': /Charter section 9\.100\(a\)/,
+      'federal-support': /31 U\.S\.C\. section 1102/,
+      'state-double': /Government Code section 13290/,
+      'public-bank': /Municipal Finance Corporation plan/
+    };
+    for (const [id, source] of Object.entries(named)) {
+      expect(EARLIEST[id].provenance.label).toMatch(source);
+      expect(EARLIEST[id].provenance.label).toMatch(/budget timeline/);
+    }
+  });
   it('each lag is the one its source gives', () => {
     // The fold makes every entry tier 4, so the spec's fallbacks (12 and 36) are told apart
     // from a sourced lag by the lag's source, not by the entry's tier.

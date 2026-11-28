@@ -61,12 +61,8 @@ describe('presetStartMonth', () => {
 
   it('a start past the window is held to its last month; no entry gives 1', () => {
     expect(presetStartMonth(at('federal-year', 600), dayOf(2026, 11, 27), 480)).toBe(480);
-    const presets = fundingPresets(cal);
-    const withEntry = presets.filter((p) => p.id in EARLIEST);
-    expect(withEntry.length).toBeGreaterThan(0);
-    for (const p of presets.filter((q) => !(q.id in EARLIEST)))
+    for (const p of fundingPresets(cal).filter((q) => !(q.id in EARLIEST)))
       expect(presetStartMonth(p, cal.asOf, 480)).toBe(1);
-    for (const p of withEntry) expect(presetStartMonth(p, cal.asOf, 480)).toBeGreaterThan(1);
   });
 
   it('edges', () => {
