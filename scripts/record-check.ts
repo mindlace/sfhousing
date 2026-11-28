@@ -438,6 +438,12 @@ export interface SimProject {
    * Program rule leaves it open there (`bonusArgOf`'s `open`). False with no bonus model.
    */
   bonusRoom: boolean;
+  /**
+   * The Local Program rule bars the lot from the bonus in the start's frame: a bonus model in
+   * force and `bonusArgOf`'s `open` false. Such a start counts in no height ÷ limit line and in
+   * the "Local Program lots" report line.
+   */
+  localProgramBarred: boolean;
   type: BuildingType | null;
   lotAreaM2: number;
   affordable: boolean;
@@ -452,21 +458,23 @@ const S = STAGE_ORDER.length;
 const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
 
 /**
- * Whether a start of `cohort` on `lot` under story limit `limit` against `existing` homes could
- * take the bonus in `frame`: `bonusArgOf` leaves the lot open (a model, and the Local Program rule
- * not barring it) and its bonus envelope in the frame's view, at the frame's cost step, is not
- * null.
+ * The bonus gate of a start of `cohort` on `lot` under story limit `limit` against `existing`
+ * homes in `frame`. `barred`: a bonus model is in force and `bonusArgOf` gives `open` false (the
+ * Local Program rule bars the lot). `room`: `bonusArgOf` leaves the lot open (a model, and the
+ * Local Program rule not barring it) and its bonus envelope in the frame's view, at the frame's
+ * cost step, is not null.
  */
-function couldTakeBonus(
+function bonusGateOf(
   frame: PolicyFrame,
   statics: Statics,
   lot: number,
   limit: number,
   existing: number,
   cohort: BonusCohort
-): boolean {
+): { barred: boolean; room: boolean } {
   const { model: m, open } = bonusArgOf(frame, statics, lot, 0, cohort);
-  if (m === undefined || !open) return false;
+  if (m === undefined) return { barred: false, room: false };
+  if (!open) return { barred: true, room: false };
   const view = frame.view;
   const choice = view.pre.choice;
   const envelope = bonusEnvelope(
@@ -479,7 +487,7 @@ function couldTakeBonus(
     m.storyRoom,
     priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)
   );
-  return envelope !== null;
+  return { barred: false, room: envelope !== null };
 }
 
 /**
@@ -518,19 +526,21 @@ export function simProjectsOf(
     // change.
     const month = Math.min(Math.max(monthOfDay(statics.asOf, start), 1), timeline.readyThrough());
     const affordable = p.kind[row] === 1;
+    const gate = bonusGateOf(
+      timeline.frameAt(month),
+      statics,
+      p.src[row],
+      limit,
+      p.existing[row],
+      affordable ? 'affordable' : 'market'
+    );
     out.push({
       start,
       stories,
       units,
       limit,
-      bonusRoom: couldTakeBonus(
-        timeline.frameAt(month),
-        statics,
-        p.src[row],
-        limit,
-        p.existing[row],
-        affordable ? 'affordable' : 'market'
-      ),
+      bonusRoom: gate.room,
+      localProgramBarred: gate.barred,
       type: p.btype[row] === NO_BTYPE ? null : BUILDING_TYPES[p.btype[row]],
       lotAreaM2: parcels.lotAreaM2[p.src[row]],
       affordable,
@@ -564,8 +574,13 @@ export interface SimStageMedian {
 
 /** The simulated side of every record check, over one window of days. */
 export interface SimStats {
-  /** Starts in the window: stories ÷ limit, by limit bucket (`LIMIT_BUCKETS`), uncapped. */
+  /**
+   * Starts in the window: stories ÷ limit, by limit bucket (`LIMIT_BUCKETS`), uncapped; starts on
+   * lots the Local Program rule bars from the bonus left out.
+   */
   heightRatio: { upTo: number; n: number; mean: number; nearLimit: number }[];
+  /** The starts `heightRatio` leaves out (`localProgramBarred`), the same statistics. */
+  localProgram: { upTo: number; n: number; mean: number; nearLimit: number }[];
   /** Permits issued in the window, by height band (`HEIGHT_BANDS`) and type. */
   typeByBand: { upTo: number; n: number; V: number; III: number; I: number }[];
   /** Starts in the window above the code limits (`TYPE_MAX_STORIES`). */
@@ -605,6 +620,7 @@ const stageMedians = (): SimStageMedian[] =>
 export function emptySimStats(): SimStats {
   return {
     heightRatio: LIMIT_BUCKETS.map((upTo) => ({ upTo, n: 0, mean: 0, nearLimit: 0 })),
+    localProgram: LIMIT_BUCKETS.map((upTo) => ({ upTo, n: 0, mean: 0, nearLimit: 0 })),
     typeByBand: HEIGHT_BANDS.map((upTo) => ({ upTo, n: 0, V: 0, III: 0, I: 0 })),
     over: { V: 0, III: 0 },
     typeI8to12: { n: 0, k: 0 },
@@ -656,6 +672,7 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   const s = emptySimStats();
   const inWindow = (d: Day | null): d is Day => d !== null && d >= from && d <= to;
   const ratios = LIMIT_BUCKETS.map((): number[] => []);
+  const barredRatios = LIMIT_BUCKETS.map((): number[] => []);
   const roomy = LIMIT_BUCKETS.map(() => 0);
   const overRatios = LIMIT_BUCKETS.map((): number[] => []);
   const cohorts = { affordable: [] as number[], private: [] as number[] };
@@ -683,7 +700,7 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
       if (p.limit >= 1) {
         const r = p.stories / p.limit;
         const b = bandIndex(LIMIT_BUCKETS, p.limit);
-        ratios[b].push(r);
+        (p.localProgramBarred ? barredRatios : ratios)[b].push(r);
         cohorts[p.affordable ? 'affordable' : 'private'].push(r);
         if (p.bonusRoom) {
           roomy[b]++;
@@ -713,12 +730,14 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
       push(months.construction[band], spell(p.construction, p.complete, p.exit));
     }
   }
-  ratios.forEach((rs, i) => {
-    s.heightRatio[i].n = rs.length;
-    s.heightRatio[i].mean = mean(rs);
-    s.heightRatio[i].nearLimit =
-      rs.length === 0 ? 0 : rs.filter((r) => r >= NEAR_LIMIT).length / rs.length;
-  });
+  const fillRatios = (out: SimStats['heightRatio'], byBucket: number[][]) =>
+    byBucket.forEach((rs, i) => {
+      out[i].n = rs.length;
+      out[i].mean = mean(rs);
+      out[i].nearLimit = rs.length === 0 ? 0 : rs.filter((r) => r >= NEAR_LIMIT).length / rs.length;
+    });
+  fillRatios(s.heightRatio, ratios);
+  fillRatios(s.localProgram, barredRatios);
   overRatios.forEach((rs, i) => {
     const o = s.overLimit[i];
     o.n = roomy[i];
@@ -780,6 +799,17 @@ function judged(check: string, sim: number, simN: number, t: Target): CheckLine 
         ? 'pass'
         : 'miss';
   return { check, status, sim: simN === 0 ? null : sim, simN, target: t.stat, tol: t.tol, n: t.n };
+}
+
+/**
+ * A share line: `judged` with two standard errors of the difference as its tolerance,
+ * 2 × √(se² + p(1 − p) ÷ n), p the target share and n the line's count of starts (the target's
+ * own tolerance with no start, which misses a checked target anyway).
+ */
+function judgedShare(check: string, sim: number, simN: number, t: Target): CheckLine {
+  if (simN === 0) return judged(check, sim, simN, t);
+  const tol = 2 * Math.sqrt(t.se * t.se + (t.stat * (1 - t.stat)) / simN);
+  return judged(check, sim, simN, { ...t, tol });
 }
 
 const report = (
@@ -858,9 +888,25 @@ export function checkLines(
     const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
     const name = `height ÷ limit ${bandName(t.upTo, hr[i - 1]?.upTo)}`;
     lines.push(judged(`${name}: mean`, s?.mean ?? 0, s?.n ?? 0, t.mean));
-    lines.push(judged(`${name}: share ≥ ${NEAR_LIMIT}`, s?.nearLimit ?? 0, s?.n ?? 0, t.nearLimit));
+    lines.push(
+      judgedShare(`${name}: share ≥ ${NEAR_LIMIT}`, s?.nearLimit ?? 0, s?.n ?? 0, t.nearLimit)
+    );
     const n = t.mean.n;
     lines.push(report(`${name}: records over their limit`, null, 0, n ? t.overLimit / n : null, n));
+    // Starts the Local Program rule bars from the bonus: the records have no like for them.
+    const lp = sim.localProgram.find((b) => b.upTo === t.upTo);
+    const lpN = lp?.n ?? 0;
+    const lpName = `Local Program lots: ${name}`;
+    lines.push(report(`${lpName}: mean`, lpN === 0 ? null : (lp?.mean ?? null), lpN, null, null));
+    lines.push(
+      report(
+        `${lpName}: share ≥ ${NEAR_LIMIT}`,
+        lpN === 0 ? null : (lp?.nearLimit ?? null),
+        lpN,
+        null,
+        null
+      )
+    );
   });
   inLimit?.forEach((t, i) => {
     const s = sim.heightRatio.find((b) => b.upTo === t.upTo);
@@ -881,12 +927,12 @@ export function checkLines(
   targets.overLimit.forEach((t, i) => {
     const s = sim.overLimit.find((b) => b.upTo === t.upTo);
     const name = `over limit ${bandName(t.upTo, targets.overLimit[i - 1]?.upTo)}`;
-    lines.push(judged(`${name}: share of starts`, s?.share ?? 0, s?.n ?? 0, t.share));
+    lines.push(judgedShare(`${name}: share of starts`, s?.share ?? 0, s?.n ?? 0, t.share));
     lines.push(judged(`${name}: median stories ÷ limit`, s?.ratio ?? 0, s?.overN ?? 0, t.ratio));
   });
 
   const ct = targets.constructionType;
-  const starts = sim.heightRatio.reduce((a, b) => a + b.n, 0);
+  const starts = [...sim.heightRatio, ...sim.localProgram].reduce((a, b) => a + b.n, 0);
   for (const type of ['V', 'III'] as const) {
     const over = sim.over[type];
     lines.push({
