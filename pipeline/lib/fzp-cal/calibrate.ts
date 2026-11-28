@@ -13,7 +13,13 @@ import {
   choiceFeatures,
   type ChoiceCtx
 } from '../../../src/lib/sim/choice/choose';
-import { NEUTRAL_COST_PARTS, type ChoiceModel } from '../../../src/lib/sim/choice/types';
+import {
+  NEUTRAL_COST_PARTS,
+  type BonusModel,
+  type ChoiceModel,
+  type CostParts,
+  type OutlookSet
+} from '../../../src/lib/sim/choice/types';
 import type { CarModel } from '../../../src/lib/sim/cars';
 import { featureValue } from '../../../src/lib/data/scenario-codec';
 import { CalibrationFormatError, parseCalibration } from '../../../src/lib/timelapse/model';
@@ -22,14 +28,16 @@ import type {
   Calibration,
   Day,
   FeatureId,
+  FundingRecord,
   ProjectHistory,
   Provenance
 } from '../../../src/lib/timelapse/types';
-import type { FundingFile } from '../../enrichment/funding-schema';
+import type { SourceDates } from '../../enrichment/funding-dates-schema';
+import type { Bound, FundingFile } from '../../enrichment/funding-schema';
 import type { MarketFile } from '../../enrichment/market-schema';
 import { isoOf } from '../../project-records/parse';
 import { isoToDay } from '../../project-records/multiphase';
-import { recordTargets, type RecordTargets } from '../building-records';
+import { overLimitTargets, recordTargets, type RecordTargets } from '../building-records';
 import type { RawRow } from '../../project-records/types';
 import { affordableRoutes, fundedStages, routesWarning, siteChoice } from './affordable';
 import {
@@ -42,13 +50,18 @@ import {
   SPREAD_RANGE,
   type ChoiceSpreadFit
 } from './choice-fit';
-import { baselineFunding } from './funding';
+import { fitBonus } from './bonus';
+import { fitCostParts } from './cost-parts';
+import { fundingRecord } from './ctcac';
+import { baselineFunding, fundingBoundsOf } from './funding';
+import { fundingDatesOf } from './funding-dates';
 import {
   FZP_BAND,
   TERM_ORDER,
   backcastGate,
   fitStartResponse,
-  type FzpApplication
+  type FzpApplication,
+  type StartResponseFit
 } from './initiation';
 import { marketModel } from './market';
 import { firstFiledDays, initiationEvents, projectTypes, type PanelSource } from './panel';
@@ -60,7 +73,8 @@ import {
 } from './pathway-mix';
 import { phaseGap } from './phase-gap';
 import { purgeCensor, purgeCensorTally } from './purge';
-import { calibrationReport } from './report';
+import { buildOutlooks } from './outlooks';
+import { calibrationReport, reportExtras } from './report';
 import { datasf } from './provenance';
 import { revisionModel } from './revision';
 import { shippedStep } from './shipped-step';
@@ -105,6 +119,16 @@ export interface CalInput {
    * lines of section 14. Absent, or no lines, means no car data: no `cars` and no section 14.
    */
   cars?: { model: CarModel | null; report: string[]; backcast?: string[] };
+  /** K1: the parsed `pipeline/enrichment/cost-parts.json`; absent, the neutral parts. */
+  costParts?: unknown;
+  /** K2: the parsed `pipeline/enrichment/outlooks.json`; absent, only today-holds. */
+  outlooks?: unknown;
+  /** B1: the parsed `pipeline/enrichment/bonus-law.json`; absent, no bonus. */
+  bonusLaw?: unknown;
+  /** F2: the parsed `pipeline/enrichment/funding-dates.json`; absent, no dated source. */
+  fundingDates?: unknown;
+  /** F1: the text of `pipeline/enrichment/ctcac-sf-awards.csv`; absent, no record. */
+  ctcacAwards?: string;
 }
 
 export interface CalOutput {
@@ -122,6 +146,25 @@ export interface CalOutput {
   backcast: { ok: boolean; detail: string };
   /** The record check's targets (building-records.ts), written by the step beside the report. */
   targets: RecordTargets;
+  /** K1: what fitCostParts returned, written as `choice.parts`. */
+  costParts: CostParts;
+  /** K2: what buildOutlooks returned, written as `outlooks`. */
+  outlooks: OutlookSet;
+  /** B1: what fitBonus returned, written as `bonus` when defined. */
+  bonus: BonusModel | undefined;
+  /** F1: what fundingRecord returned, written as `baselineFunding.check.record` when defined. */
+  fundingRecord: FundingRecord | undefined;
+  /** F2: what fundingDatesOf returned, passed to baselineFunding. */
+  fundingDates: Record<string, SourceDates>;
+  /** Each live source's bound as the funding data gives it, by source id (fundingBoundsOf). */
+  fundingBounds: Record<string, Bound>;
+  /** The start response fit (fitStartResponse), the one call from the panel to the start model. */
+  startResponse: StartResponseFit;
+  /**
+   * The name of the profile calibrate ran with: 'live' on a live build, 'fixture' on the fixture
+   * build and the pipeline's mini build. A problems hook whose rule holds only live reads it.
+   */
+  profile: CalProfile['name'];
 }
 
 const byId = (a: { id: string }, b: { id: string }): number =>
@@ -209,7 +252,7 @@ export function choiceModelOf(
   locationValue: Provenance,
   cal: CalProfile,
   asOf: Day,
-  o: { affordableLeftOut?: number } = {}
+  o: { affordableLeftOut?: number; parts?: CostParts } = {}
 ): ChoiceModel {
   const window: [string, string] = [PLANNING_START, isoOf(asOf)];
   const sources = [
@@ -286,7 +329,7 @@ export function choiceModelOf(
       };
   return {
     prices: [{ from: asOf, value: step.prices }],
-    parts: NEUTRAL_COST_PARTS,
+    parts: o.parts ?? NEUTRAL_COST_PARTS,
     choiceSpread: fitted ? spread.choiceSpread : FALLBACK_CHOICE_SPREAD,
     affordableRule: aff.rule,
     provenance: {
@@ -330,6 +373,10 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   const targets = recordTargets(input.histories, permits, parcels, asOf);
   const aff = affordableRule(targets.cohort);
   const recs = await choiceRecords(p.norm, input.panel, input.panelOptions, lotArea, asOf);
+  // B1: the bonus and its record targets read every record, before the market fit drops those over
+  // their limit. The object fitBonus returns is the one written, never a copy.
+  const bonus = fitBonus(input.bonusLaw, input, cal, recs.records);
+  targets.overLimit = overLimitTargets(recs.records, asOf);
   const market = marketRecords(recs.records, aff.rule);
   // Each record at its own year's market (era-market.ts): the shipped step scaled by value and
   // cost indices relative to asOf's year. The shipped simulation keeps the one shipped step.
@@ -341,10 +388,14 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     step.heightTime.upTo,
     (year) => eraPrices(step.prices, eraRatios(year, shipYear, input.costIndex))
   );
+  // K1: the cost parts, written under choice.parts; K2: the outlooks over them.
+  const parts = fitCostParts(input.costParts);
   const choice = choiceModelOf(step, spread, aff, targets.cohort, input.locationValue, cal, asOf, {
-    affordableLeftOut: market.affordable
+    affordableLeftOut: market.affordable,
+    parts
   });
   const heightTime = step.heightTime;
+  const outlooks = buildOutlooks(input.outlooks, { asOf, parts, fixture: cal.name === 'fixture' });
 
   // §4.6 initiation: the panel's choice features through the shipped start model, in one call.
   // The FZP application reads options.bin's rows, so its context is rebuilt over `input.options`
@@ -384,7 +435,11 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   // Publicly funded housing (finance-data spec 4.4, 4.6-4.8). The stage table reads the spells
   // the transition tables are fitted on, joined on the history id (`Spell.projectId`).
   const ar = affordableRoutes(p.norm, forNew, asOf);
-  const bf = baselineFunding(input.funding, input.mohcd, asOf, cal);
+  // F2: each source's arrival date and opening amount; F1: the federal-backed homes record.
+  const fundingDates = fundingDatesOf(input.fundingDates);
+  const bf = baselineFunding(input.funding, input.mohcd, asOf, cal, fundingDates);
+  const record = fundingRecord(input);
+  if (record !== undefined) bf.baselineFunding.check.record = record;
   const sites = await siteChoice(filled, init.model, p.norm, lotArea);
   const stages = fundedStages(p.norm, spells, asOf);
   const ppa = ppaShare(p.norm, asOf);
@@ -413,7 +468,9 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     baselineFunding: bf.baselineFunding,
     ...(input.cars?.model ? { cars: input.cars.model } : {}),
     choice,
-    heightTime
+    heightTime,
+    outlooks,
+    ...(bonus !== undefined ? { bonus } : {})
   };
   const json = JSON.stringify(calibration);
   try {
@@ -489,7 +546,25 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   warnings.push(...bf.warnings);
   const backcast = backcastGate(r);
 
-  const reportMd = calibrationReport({
+  const out: CalOutput = {
+    calibration,
+    json,
+    reportMd: '',
+    tallies,
+    counts,
+    warnings,
+    backcast,
+    targets,
+    costParts: parts,
+    outlooks,
+    bonus,
+    fundingRecord: record,
+    fundingDates,
+    fundingBounds: fundingBoundsOf(input.funding),
+    startResponse: start,
+    profile: cal.name
+  };
+  out.reportMd = calibrationReport({
     datasetVersion: input.datasetVersion,
     cal,
     calibration,
@@ -530,8 +605,8 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     },
     cars: input.cars?.report ?? [],
     carsBackcast: input.cars?.backcast ?? [],
-    warnings
+    warnings,
+    extra: reportExtras(out)
   });
-
-  return { calibration, json, reportMd, tallies, counts, warnings, backcast, targets };
+  return out;
 }

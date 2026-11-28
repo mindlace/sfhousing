@@ -66,22 +66,22 @@ const LOCATION_VALUE = { tier: 2 as const, label: 'test location value', sources
 const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiation: false };
 
 /**
- * sha256 of calibrate()'s json and reportMd on each input: taken before the seam landed, then
- * re-taken when valueOverCost replaced choiceMargin as the fitted term (the fixture's json is
- * unchanged; its report, and the live json and report, name and fit the new term), then the live
- * pair re-taken when unsupported falls were pooled (the 13-event live input pools 8 falls), then
- * re-taken when the start model was fitted at price lags of 0, 12 and 24 months (the live input's
- * three log-likelihoods tie within 0.5, so lag 0 ships; its method names the three fits), then both
- * pairs re-taken when calibration.market began carrying the fitted persistence.
+ * sha256 of calibrate()'s json without `outlooks` and of its reportMd on each input, taken before
+ * the seam landed. The json digest leaves out `outlooks` (added by the calibration step's wiring,
+ * checked apart). Re-taken when the pools' provenance gained the arrival sentence; when
+ * valueOverCost replaced choiceMargin as the fitted term; when unsupported falls were pooled (the
+ * 13-event live input pools 8 falls); when the start model was fitted at price lags of 0, 12 and
+ * 24 months (the live input's three fits tie within 0.5, so lag 0 ships); when calibration.market
+ * began carrying the fitted persistence; and re-taken on the merged tree.
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: 'ef4a5e74f12c47ae3758012baf9950897ca56df3a6e5176c3d81bfda628459f0',
-    report: '98a375fbcdab502d87e00252cbc866d4a8c17183079e3627f3222d896ea92876'
+    json: '2f58551e8379068ad6b843b43c46080b2a8d9a8abd8edb2fa1850701d940c475',
+    report: '4f50fe7f2ea80f693107929adb68ca2849d71945fdc952d0b90d0a2ed9e818e9'
   },
   LIVE_DIGEST: {
-    json: '665000bdc877656d1079cc416228044126422ea826e580d923f7b89b82d446f8',
-    report: 'dbce4e6fca98db32bf6de6359241e2fc0ff2fc3e6e331139c7957407f3bd1cee'
+    json: 'afeb0e08787ed2577eea6949b28496926b028014f86931e47de237cdf2ba8a2c',
+    report: '37cb61137747396aecc61298c50cd3db09bcc9bf57c3ff79be3f6a40ddd299cf'
   }
 };
 
@@ -227,7 +227,10 @@ describe.each([
 ])('the calibration through fitStartResponse, %s', (_, cal, key) => {
   it('equals what it was', async () => {
     const out = await calibrate(inputFor(cal), cal);
-    expect(sha256(out.json)).toBe(WAS[key].json);
+    const { outlooks, ...older } = out.calibration;
+    expect(sha256(JSON.stringify(older))).toBe(WAS[key].json);
+    expect(out.json).toBe(JSON.stringify({ ...older, outlooks }));
+    expect(outlooks?.default).toBe('today-holds');
     expect(sha256(out.reportMd)).toBe(WAS[key].report);
     expect(out.calibration.initiation.valueLagMonths).toBe(0);
     expect(out.calibration.initiation.keptFalls).toEqual([]);

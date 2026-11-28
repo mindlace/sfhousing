@@ -166,6 +166,16 @@ const TABLE: Record<string, Spec> = {
     label:
       "A Planning record's home count of zero was replaced by the next recorded count (building permit, else completion)"
   },
+  'pr.units.filed-earliest': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 2,
+    valueTier: 2,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label: "A project's home count at first filing is its earliest Planning record's"
+  },
   'pr.projects.superseded': {
     kind: 'shape',
     action: 'drop',
@@ -175,6 +185,26 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.01,
     failShare: 0.1,
     label: 'A Planning case refiled for the same address replaces the earlier one'
+  },
+  'pr.history.refiled': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label: 'A project filed again as a new Planning record is one history from its first filing'
+  },
+  'pr.projects.not-a-project': {
+    kind: 'shape',
+    action: 'drop',
+    tier: 3,
+    valueTier: null,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label: 'A Planning record reviewed as paperwork on an earlier project is not a project'
   },
   'pr.units.capacity': {
     kind: 'outlier',
