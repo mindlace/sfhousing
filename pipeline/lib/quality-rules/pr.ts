@@ -315,8 +315,11 @@ export const PR_RULES: readonly QualityRule[] = [
     maskBit: null,
     label: 'A Planning record reviewed as paperwork on an earlier project is not a project',
     denominator: 're-file candidates',
-    warnShare: 0.01,
-    failShare: 0.1,
+    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts): a reviewed label
+    // of paperwork is an expected outcome for a large part of the candidates, as the sampled pairs
+    // show, so the bound catches only a labelling run gone wrong.
+    warnShare: 0.4,
+    failShare: 0.75,
     unitsWeighted: false
   },
   {
