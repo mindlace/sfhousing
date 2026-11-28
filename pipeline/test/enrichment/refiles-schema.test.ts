@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  parseRefiles,
+  RefilesFormatError,
+  REFILES_JSON,
+  type RefileLabel,
+  type RefileReview
+} from '../../enrichment/refiles-schema';
+
+const hash = 'a'.repeat(64);
+const r = (o: Partial<RefileReview> = {}): RefileReview => ({
+  earlier: 'PRJ:2019-000101PRJ',
+  later: 'PRJ:2021-000102PRJ',
+  label: 'refile',
+  confidence: 'high',
+  reason: 'Same site, larger programme.',
+  inputHash: hash,
+  ...o
+});
+
+describe('parseRefiles', () => {
+  it('parses a valid array to the same values', () => {
+    const json = [r(), r({ earlier: 'PRJ:2017-000100PRJ', later: 'PRJ:2023-000103PRJ' })];
+    expect(parseRefiles(json)).toEqual(json);
+  });
+
+  it('parses the shipped file to an empty array', () => {
+    expect(parseRefiles(JSON.parse(readFileSync(REFILES_JSON, 'utf8')))).toEqual([]);
+  });
+
+  it.each([
+    ['equal ids', [r({ later: 'PRJ:2019-000101PRJ' })], 'review 0', /earlier/],
+    ['unknown label', [r({ label: 'duplicate' as RefileLabel })], 'review 0', /label/],
+    ['empty reason', [r({ reason: '' })], 'review 0', /reason/],
+    ['hash not 64 hex', [r({ inputHash: 'abc' })], 'review 0', /inputHash/],
+    [
+      'two refiles share an earlier',
+      [r(), r({ later: 'PRJ:2023-000103PRJ' })],
+      'review 1',
+      /earlier/
+    ],
+    ['two refiles share a later', [r(), r({ earlier: 'PRJ:2017-000100PRJ' })], 'review 1', /later/]
+  ])('rejects %s', (_, json, index, rule) => {
+    expect(() => parseRefiles(json)).toThrow(RefilesFormatError);
+    expect(() => parseRefiles(json)).toThrow('pipeline/enrichment/refiles.json');
+    expect(() => parseRefiles(json)).toThrow(index);
+    expect(() => parseRefiles(json)).toThrow(rule);
+  });
+
+  it('allows a refile and an unrelated review that share an earlier', () => {
+    expect(
+      parseRefiles([r(), r({ later: 'PRJ:2023-000103PRJ', label: 'unrelated' })])
+    ).toHaveLength(2);
+  });
+});

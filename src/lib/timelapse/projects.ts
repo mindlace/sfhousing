@@ -17,6 +17,17 @@ import {
   type TierUnits
 } from './types';
 
+/** A size the project had before its present one (re-file links; typed, nothing sets it yet). */
+export interface RecordedSize {
+  units: number;
+  stories: number | null;
+  /** the day the next size was recorded */
+  until: Day;
+  change: 'refiled' | 'resized';
+  /** the record that held it */
+  source: { dataset: string; id: string };
+}
+
 export interface InFlightProject {
   /** 'PRJ:<record_id>', 'BP:<permit>', 'PRJ:<record_id>:BP:<permit>' for split pipeline rows, 'CASE:<case_no>' for PRX rows, 'PPA:<record_id>' for PPA-only; unique */
   id: string;
@@ -32,6 +43,8 @@ export interface InFlightProject {
   existingUnits: number;
   /** F12: the Planning record's proposed affordable homes; null or absent when not recorded */
   affordableHomes?: number | null;
+  /** The project's earlier sizes, oldest first. Absent when its records show none. */
+  sizes?: RecordedSize[];
   stories: number | null;
   /** 0 = recorded field, 3 = parsed from description text */
   storiesTier: 0 | 3 | null;
@@ -322,6 +335,25 @@ function checkQualityRules(v: unknown, projects: unknown[]): Set<string> {
   return ids;
 }
 
+function checkSizes(v: unknown, path: string): void {
+  arr(v, path).forEach((s, i) => {
+    const sp = `${path}[${i}]`;
+    const o = obj(s, sp);
+    int(o.units, `${sp}.units`, 1);
+    if (o.stories !== null) {
+      const stories = int(o.stories, `${sp}.stories`);
+      if (stories < 1 || stories > 80) fail(`${sp}.stories`, 'must be null or an integer 1..80');
+    }
+    int(o.until, `${sp}.until`);
+    if (o.change !== 'refiled' && o.change !== 'resized') {
+      fail(`${sp}.change`, "must be 'refiled' or 'resized'");
+    }
+    const src = obj(o.source, `${sp}.source`);
+    str(src.dataset, `${sp}.source.dataset`);
+    str(src.id, `${sp}.source.id`);
+  });
+}
+
 function checkProject(
   v: unknown,
   path: string,
@@ -380,6 +412,8 @@ function checkProject(
     if (!p.multiPhase) fail(`${path}.daHeights`, 'must be null unless multiPhase');
     checkDaHeights(p.daHeights, `${path}.daHeights`);
   }
+
+  if (p.sizes !== undefined) checkSizes(p.sizes, `${path}.sizes`);
 
   const sources = arr(p.sources, `${path}.sources`);
   if (sources.length === 0) fail(`${path}.sources`, 'must be non-empty');

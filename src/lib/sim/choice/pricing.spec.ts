@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PROTOTYPES, type PrototypeId } from '../finance/prototypes';
+import {
+  AFFORDABLE,
+  PROTOTYPES,
+  costPerHome as affordableCostPerHome,
+  uncoveredPerHome,
+  type PrototypeId
+} from '../finance/prototypes';
 import { bandOf, carryPerHome, costPerHome, optionPrototype, valuePerHome } from './pricing';
 import { stepAt, type HeightTimeStep, type PriceStep } from './types';
 
@@ -25,7 +31,7 @@ const ht: HeightTimeStep = {
 describe('pricing by option', () => {
   it('prices Type V as A, and as E under 25 homes', () => {
     expect(costPerHome({ type: 'V', stories: 5, homes: 45 }, m)).toBe(729_700);
-    expect(costPerHome({ type: 'V', stories: 3, homes: 24 }, m)).toBe(929_700);
+    expect(costPerHome({ type: 'V', stories: 3, homes: 24 }, m)).toBe(PROTOTYPES[4].costPerHome);
     expect(valuePerHome({ type: 'V', stories: 5, homes: 45 }, m)).toBe(552_700);
   });
   it('prices E for Type V only: a small Type III or Type I keeps its own anchor', () => {
@@ -80,6 +86,67 @@ describe('pricing by option', () => {
     const p = optionPrototype({ type: 'V', stories: 5, homes: 45 }, moved);
     expect(p).not.toBe(PROTOTYPES[0]);
     expect(p.costPerHome).toBe(800_000);
+  });
+});
+
+describe('costMultiple', () => {
+  const doubled: PriceStep = {
+    ...m,
+    anchors: Object.fromEntries(
+      Object.entries(m.anchors).map(([k, a]) => [k, { ...a, costPerHome: a.costPerHome * 2 }])
+    ) as PriceStep['anchors']
+  };
+  it('is absent at the shipped step', () => {
+    expect(optionPrototype({ type: 'V', stories: 5, homes: 45 }, m)).toBe(PROTOTYPES[0]);
+    expect(optionPrototype({ type: 'I', stories: 15, homes: 250 }, m).costMultiple).toBeUndefined();
+  });
+  it('is 2 at a step with every cost doubled, and the affordable figures follow it', () => {
+    for (const o of [
+      { type: 'V', stories: 5, homes: 45 },
+      { type: 'I', stories: 15, homes: 250 },
+      { type: 'I', stories: 30, homes: 400 }
+    ] as const) {
+      const p = optionPrototype(o, doubled);
+      expect(p.costMultiple).toBeCloseTo(2, 12);
+      expect(affordableCostPerHome('affordable', p)).toBeCloseTo(
+        AFFORDABLE.value.costPerHome * 2,
+        6
+      );
+      expect(uncoveredPerHome('affordable', p)).toBeCloseTo(
+        AFFORDABLE.value.costPerHome * 2 - AFFORDABLE.value.ownPerHome,
+        6
+      );
+    }
+  });
+});
+
+describe('costMultiple against a dataset step', () => {
+  const at = (factor: number): PriceStep => ({
+    ...m,
+    anchors: Object.fromEntries(
+      Object.entries(m.anchors).map(([k, a]) => [k, { ...a, costPerHome: a.costPerHome * factor }])
+    ) as PriceStep['anchors']
+  });
+  const datasetDate = at(1.5);
+  it('is cost at the step over cost at the dataset date, not over the shipped constants', () => {
+    for (const o of [
+      { type: 'V', stories: 5, homes: 45 },
+      { type: 'I', stories: 15, homes: 250 }
+    ] as const) {
+      expect(optionPrototype(o, at(3), datasetDate).costMultiple).toBeCloseTo(2, 12);
+      expect(optionPrototype(o, m, datasetDate).costMultiple).toBeCloseTo(1 / 1.5, 12);
+    }
+  });
+  it('is absent when the step equals the dataset date step', () => {
+    expect(
+      optionPrototype({ type: 'V', stories: 5, homes: 45 }, at(1.5), datasetDate)
+    ).toHaveProperty('costPerHome');
+    expect(
+      optionPrototype({ type: 'V', stories: 5, homes: 45 }, at(1.5), datasetDate).costMultiple
+    ).toBeUndefined();
+    expect(
+      optionPrototype({ type: 'I', stories: 15, homes: 250 }, datasetDate, datasetDate).costMultiple
+    ).toBeUndefined();
   });
 });
 

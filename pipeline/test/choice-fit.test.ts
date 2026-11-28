@@ -18,7 +18,6 @@ import {
   atSearchBound,
   choiceRecords,
   marketRecords,
-  measureOverlap,
   SPREAD_RANGE,
   fitChoiceSpread,
   optionsOf,
@@ -163,7 +162,8 @@ const feats = (): PanelYearRow['features'] => ({
   improvementShare: 0.3,
   rentControlLikely: 0,
   landUseClass: 0,
-  choiceMargin: NaN
+  choiceMargin: NaN,
+  valueOverCost: NaN
 });
 const panelRow = (mapblklot: string, optionRow: number, baseStories: number): PanelYearRow => ({
   mapblklot,
@@ -186,12 +186,37 @@ const panelSrc: PanelSource = {
 describe('withChoiceFeatures', () => {
   it('fills the three choice features through choiceFeatures and passes other rows through', async () => {
     const ctx = choiceCtxOf(panelTable, choiceModel(0.5), heightTime);
-    const rows = await withChoiceFeatures(panelSrc, ctx).read(2018);
+    const rows = await withChoiceFeatures(panelSrc, ctx, () => 0).read(2018);
     // A: base 6 stories allows its first two options
     expect(rows[0].features).toEqual({ ...feats(), ...choiceFeatures(ctx, 0, 0, 2, null, 2, 1) });
     expect(rows[1].features).toEqual({ ...feats(), ...choiceFeatures(ctx, 0, 1, 2, null, 2, 1) });
     expect(Number.isFinite(rows[0].features.choiceMargin)).toBe(true);
     expect(rows[2].features.choiceMargin).toBeNaN();
+  });
+
+  it('computes each roll year at the step stepOfYear gives it', async () => {
+    // step 1 from day 1000: every anchor costs half as much again, so value over cost moves
+    const p0 = shippedPrices();
+    const dearer = {
+      ...p0,
+      anchors: Object.fromEntries(
+        Object.entries(p0.anchors).map(([k, a]) => [k, { ...a, costPerHome: a.costPerHome * 1.5 }])
+      ) as typeof p0.anchors
+    };
+    const m = choiceModel(0.5, [
+      { from: 0, value: p0 },
+      { from: 1000, value: dearer }
+    ]);
+    const ctx = choiceCtxOf(panelTable, m, heightTime);
+    const filled = withChoiceFeatures(panelSrc, ctx, (y) => (y === 2019 ? 1 : 0));
+    const at2018 = await filled.read(2018);
+    const at2019 = await filled.read(2019);
+    const step0 = choiceFeatures(ctx, 0, 0, 2, null, 2, 1);
+    const step1 = choiceFeatures(ctx, 1, 0, 2, null, 2, 1);
+    expect(step1.valueOverCost).not.toBe(step0.valueOverCost);
+    expect(at2018[0].features).toEqual({ ...feats(), ...step0 });
+    expect(at2019[0].features).toEqual({ ...feats(), ...step1 });
+    expect(at2019[1].features).toEqual({ ...feats(), ...choiceFeatures(ctx, 1, 1, 2, null, 2, 1) });
   });
 });
 
@@ -351,23 +376,5 @@ describe('a spread fitted at a search bound', () => {
     );
     expect(choiceSpreadWarning(fit(0.4), LIVE_CAL)).toBeNull();
     expect(choiceSpreadWarning({ ...fit(100), n: 1 }, FIXTURE_CAL)).toBeNull();
-  });
-});
-
-describe('measureOverlap', () => {
-  it('reads every year once and counts the hostable rows with choice inputs', async () => {
-    const ctx = choiceCtxOf(panelTable, choiceModel(0.5), heightTime);
-    const reads: number[] = [];
-    const src: PanelSource = {
-      years: panelSrc.years,
-      async read(y) {
-        reads.push(y);
-        return panelSrc.read(y);
-      }
-    };
-    const out = await measureOverlap(src, ctx);
-    expect(reads).toEqual([2018, 2019]);
-    // rows A and B each year; C has no choice inputs
-    expect(out.n).toBe(4);
   });
 });

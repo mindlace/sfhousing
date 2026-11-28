@@ -257,6 +257,11 @@ export function projectCard(s: Schedule, day: Day, ctx: CardCtx): ProjectCard {
     ...(s.kind === 'affordable' ? { kind: 'affordable' as const } : {}),
     ...(s.funding
       ? { funding: { programmes: [...s.funding.programmes], certain: s.funding.certain } }
+      : {}),
+    ...(s.bonus ? { bonus: { within: { ...s.bonus.within } } } : {}),
+    // a phase shows none: the sizes are its master project's
+    ...(pipeline && s.phase === null && row?.sizes
+      ? { sizes: row.sizes.map((z) => ({ ...z, source: { ...z.source } })) }
       : {})
   };
 }

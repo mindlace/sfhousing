@@ -8,7 +8,7 @@
   import Lane from './Lane.svelte';
   import LevelFill from './LevelFill.svelte';
   import { levelIndexAt, levelLeft, type LevelSet } from './pool-level';
-  import { fixedLabel } from './rows';
+  import { dayPct, fixedLabel } from './rows';
   import type { SpanRef } from './spans';
 
   interface Props {
@@ -32,6 +32,10 @@
     reached?: Day;
     /** The level is held numbers: it and its words dim. */
     stale?: boolean;
+    /** Days to mark inside the bar (the Outlook row's changes); the bar then is 24 px at least. */
+    marks?: Day[];
+    /** The window's first day: `marks` are placed from it. */
+    asOf?: Day;
   }
 
   let {
@@ -47,7 +51,9 @@
     windowEnd = 0,
     day = 0,
     reached = day,
-    stale = false
+    stale = false,
+    marks = undefined,
+    asOf = 0
   }: Props = $props();
 
   const shownLevel = $derived(levels !== null && windowEnd > 0 ? level : null);
@@ -67,6 +73,7 @@
       type="button"
       class="bar k-{color} absolute"
       class:sel={selected}
+      class:marked={marks !== undefined}
       class:leveled={shownLevel !== null}
       class:stale={shownLevel !== null && stale}
       aria-label={fixedLabel(text, label, left)}
@@ -84,6 +91,16 @@
           {reached}
           {stale}
         />
+      {/if}
+      {#if marks}
+        {#each marks as day (day)}
+          <span
+            class="mark"
+            data-testid="tl-fixed-mark"
+            aria-hidden="true"
+            style:left="{dayPct(day, asOf, windowEnd)}%"
+          ></span>
+        {/each}
       {/if}
       <span class="txt"
         >{text}{#if left}<span class="left">{left}</span>{/if}</span
@@ -126,6 +143,22 @@
     cursor: pointer;
     background: var(--k);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  }
+  /* A bar with marks is a 24 px target (WCAG 2.2 2.5.8); its marks are ticks inside it. */
+  .bar.marked {
+    top: 3px;
+    min-width: 24px;
+    height: 24px;
+    line-height: 24px;
+  }
+  .mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--on-k, #fff);
+    opacity: 0.8;
+    pointer-events: none;
   }
   /* The text sits over the level, on a small backing in the bar's colour, so the level's edge
      passes under the words and never strikes them through. While stale the backing takes the

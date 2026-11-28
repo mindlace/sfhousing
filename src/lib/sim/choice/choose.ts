@@ -340,10 +340,36 @@ export function expectations(
 }
 
 /**
+ * The lot's location value over the least cost with carrying per value of the first n options
+ * that gain a home after the cap: above 1 where the best building is above break-even. 0 when no
+ * option gains. A higher cap only adds gaining options, so it never lowers the value.
+ */
+export function valueOverCostOf(
+  ctx: ChoiceCtx,
+  step: number,
+  lot: number,
+  n: number,
+  cap: number | null,
+  existing: number
+): number {
+  const t = ctx.t;
+  const s = ctx.step(step);
+  const from = t.offset[lot];
+  let least = Infinity;
+  for (let k = 0; k < n; k++) {
+    const j = from + k;
+    if (optionHomes(t, j, cap, existing) <= existing) continue;
+    least = Math.min(least, (s.price[3 * j] + s.price[3 * j + 2]) / s.price[3 * j + 1]);
+  }
+  return least === Infinity ? 0 : t.locationValue[lot] / least;
+}
+
+/**
  * The start-odds features a lot takes from its choice at a cap (spec, "Start odds refit"): the
- * expected homes ÷ max(existing, 1), the expected stories − the existing stories, and the margin.
- * One function for the panel, the fits and the run time. With no gaining option all three are
- * what `expectations` gives: homes and stories 0, so the gap is −existingStories, margin 0.
+ * expected homes ÷ max(existing, 1), the expected stories − the existing stories, the margin and
+ * the value over cost. One function for the panel, the fits and the run time. With no gaining
+ * option all four are what `expectations` gives: homes and stories 0, so the gap is
+ * −existingStories, margin and value over cost 0.
  */
 export function choiceFeatures(
   ctx: ChoiceCtx,
@@ -353,19 +379,26 @@ export function choiceFeatures(
   cap: number | null,
   existing: number,
   existingStories: number
-): { potentialRatio: number; storiesGap: number; choiceMargin: number } {
-  return featuresOf(expectations(ctx, step, lot, n, cap, existing), existing, existingStories);
+): { potentialRatio: number; storiesGap: number; choiceMargin: number; valueOverCost: number } {
+  return featuresOf(
+    expectations(ctx, step, lot, n, cap, existing),
+    existing,
+    existingStories,
+    valueOverCostOf(ctx, step, lot, n, cap, existing)
+  );
 }
 
 /** `choiceFeatures` from expectations already computed (the run time keeps them per step). */
 export function featuresOf(
   e: { homes: number; stories: number; margin: number },
   existing: number,
-  existingStories: number
-): { potentialRatio: number; storiesGap: number; choiceMargin: number } {
+  existingStories: number,
+  valueOverCost: number
+): { potentialRatio: number; storiesGap: number; choiceMargin: number; valueOverCost: number } {
   return {
     potentialRatio: e.homes / Math.max(existing, 1),
     storiesGap: e.stories - existingStories,
-    choiceMargin: e.margin
+    choiceMargin: e.margin,
+    valueOverCost
   };
 }
