@@ -1,7 +1,7 @@
 <!--
   The outlook's details (the Inspector's Outlook branch): its line, each change in words, and for
-  a sourced change a "Sources" list with the size's and the date's provenance. Read-only here; the
-  editing parts arrive with the editor.
+  a sourced change a "Sources" list with the size's and the date's provenance. A custom outlook is
+  edited here: a list of changes, each stored when its field commits.
 -->
 <script lang="ts">
   import { TIER_LABEL } from '$lib/fzp/labels';
@@ -60,7 +60,8 @@
     drafts = next;
   }
 
-  /** Each row's identity, in the order of `changes`; it stays with a change when a month edit re-sorts. */
+  /** Each row's identity, in the order of `changes`; it stays with a change when a month edit
+   *  re-sorts. */
   let ids = $state<number[]>([]);
   let nextId = 0;
   const rowIds = $derived(ids.length === changes.length ? ids : changes.map((_, i) => -1 - i));
@@ -91,7 +92,16 @@
     onworld(res.world, 'Outlook edited', key ? `outlook-${key}` : undefined);
   }
 
-  function edit(row: number, field: 'what' | 'month' | 'percent', text: string): void {
+  /**
+   * Checks a field on input (the error shows as the reader types) and, with `store`, stores it on
+   * change. A valid draft keeps its text with no error so the field is not reset under the cursor.
+   */
+  function edit(
+    row: number,
+    field: 'what' | 'month' | 'percent',
+    text: string,
+    store = true
+  ): void {
     const id = rowIds[row];
     const key = `${id}-${field}`;
     const c = changes[row];
@@ -100,6 +110,7 @@
       // The shown percent keeps its meaning for the new what when it is in that what's range.
       const to = multipleOf(text, String(percentOf(c.what, c.to)));
       next = { ...c, what: text, to: to ?? 1 };
+      setDraft(`${id}-percent`, '', null);
     } else if (field === 'month') {
       const from = fromOfMonth(asOf, text);
       if (from === null) return setDraft(key, text, ERR_MONTH);
@@ -109,6 +120,7 @@
       if (to === null) return setDraft(key, text, rangeText(c.what));
       next = { ...c, to };
     }
+    if (!store) return setDraft(key, text, '');
     const rows = changes.map((x, i) => ({ id: rowIds[i], c: i === row ? next : x }));
     commit(rows, key, text, field === 'percent' ? rangeText(c.what) : undefined);
   }
@@ -159,6 +171,7 @@
     <p>{view.line}</p>
   {/if}
   {#if view.editable && view.id === CUSTOM_ID}
+    <p class={muted}>{CUSTOM_NOT_SOURCED}</p>
     <ul class="flex flex-col gap-3">
       {#each changes as c, row (rowIds[row])}
         {@const id = rowIds[row]}
@@ -192,7 +205,8 @@
                     value={text('month', monthValueOf(c.from))}
                     aria-invalid={err ? 'true' : undefined}
                     aria-describedby={err ? `${uid}-${id}-month-err` : undefined}
-                    oninput={(e) => edit(row, 'month', e.currentTarget.value)}
+                    oninput={(e) => edit(row, 'month', e.currentTarget.value, false)}
+                    onchange={(e) => edit(row, 'month', e.currentTarget.value)}
                   />
                 {:else}
                   <input
@@ -203,7 +217,8 @@
                     value={text('percent', String(percentOf(c.what, c.to)))}
                     aria-invalid={err ? 'true' : undefined}
                     aria-describedby={err ? `${uid}-${id}-percent-err` : undefined}
-                    oninput={(e) => edit(row, 'percent', e.currentTarget.value)}
+                    oninput={(e) => edit(row, 'percent', e.currentTarget.value, false)}
+                    onchange={(e) => edit(row, 'percent', e.currentTarget.value)}
                   />
                 {/if}
               </div>
@@ -223,6 +238,8 @@
       <button type="button" class={btn} disabled={full} onclick={add}>Add a change</button>
       {#if changes.length >= WORLD_MAX_CHANGES}
         <span class={muted}>At most {WORLD_MAX_CHANGES} changes</span>
+      {:else if full}
+        <span class={muted}>At most 12 months</span>
       {/if}
     </div>
   {:else}

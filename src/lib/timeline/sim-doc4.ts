@@ -41,7 +41,7 @@ export interface SimDoc4 {
   kind: 'sim';
   datasetVersion: string;
   title?: string;
-  /** K2: the world setting; absent means the dataset's default outlook. Not read yet. */
+  /** K2: the world setting; absent means the dataset's default outlook. */
   world?: WorldSetting;
   policy: SimPolicy4;
 }

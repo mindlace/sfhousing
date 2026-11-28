@@ -1,4 +1,4 @@
-// U1: the Outlook row's view model on the timeline. Pure TS. A stub until the outlook page unit.
+// U1: the Outlook row's view model on the timeline, and the outlook editor's helpers. Pure TS.
 import { formatShortMonthYear } from '$lib/fzp/format';
 import type { Limits } from '$lib/game/limits';
 import { NEUTRAL_COST_PARTS, type OutlookChange } from '$lib/sim/choice/types';
@@ -304,7 +304,10 @@ export function customWorld(
   }
 }
 
-/** The first what free on the last row's day, else materials a month later, at 1; null at the limits. */
+/**
+ * The first what free on the last row's day, else materials a month later, at 1; null at the
+ * limits.
+ */
 export function addCustomRow(
   cal: Calibration,
   asOf: Day,

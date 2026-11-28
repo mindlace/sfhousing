@@ -115,7 +115,7 @@ export const CARS_ABOUT: readonly string[] = [
 /** The link after the sentences, to the car model's figures and sources in the assumptions. */
 export const CARS_DETAILS = 'Details';
 
-/** Assumptions' costs-and-values section (outlook-ui Task 9), shown when the dataset has outlooks. */
+/** Assumptions' costs-and-values section, shown when the dataset has outlooks. */
 export const OUTLOOK_ID = 'about-outlooks';
 export const OUTLOOK_HEADING = 'Costs and values over time';
 export const OUTLOOK_ABOUT: readonly string[] = [

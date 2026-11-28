@@ -108,7 +108,10 @@ function reportNotices(
   return out;
 }
 
-/** `doc` with its world fitted to the dataset (the key left out when absent), and what was dropped. */
+/**
+ * `doc` with its world fitted to the dataset (the key left out when absent), and what was
+ * dropped.
+ */
 function withReconciledWorld(doc: SimDoc4, ds: OpenDataset): { doc: SimDoc4; dropped: string[] } {
   const { world, dropped } = reconcileWorldSetting(doc.world, ds.calibration, ds.asOf);
   if (world === doc.world) return { doc, dropped };
