@@ -4,7 +4,19 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseBonusLaw, type BonusLawFile } from '../../enrichment/bonus-law-schema';
-import { RESEARCH_NOTE, roomOf, stacksOf } from '../../lib/fzp-cal/bonus';
+import {
+  BONUS_SIZE_EDGES,
+  RESEARCH_NOTE,
+  bonusRecords,
+  mergeBands,
+  recordYears,
+  roomOf,
+  stacksOf,
+  takeUpOf,
+  type BonusRecord
+} from '../../lib/fzp-cal/bonus';
+import type { ChoiceRecord } from '../../lib/fzp-cal/choice-fit';
+import { isoToDay } from '../../project-records/multiphase';
 import { CalibrationError } from '../../lib/fzp-cal/types';
 
 const BONUS_LAW_PATH = resolve(__dirname, '../../enrichment/bonus-law.json');
@@ -141,5 +153,132 @@ describe('bonus law', () => {
     const s = stacksOf(law({ localProgram: undefined }));
     expect(s).toMatchObject({ stacks: false, provenance: { tier: 3 } });
     expect(s.provenance.method).toContain(RESEARCH_NOTE);
+  });
+});
+
+const ASOF = isoToDay('2026-09-30');
+const YEARS: [number, number] = [2017, 2026];
+
+function rec(over: Partial<BonusRecord>): BonusRecord {
+  return {
+    size: 5,
+    limit: 4,
+    stories: 4,
+    over: false,
+    counted: true,
+    cohort: 'market',
+    year: 2020,
+    ...over
+  };
+}
+
+function choiceRec(over: Partial<ChoiceRecord>): ChoiceRecord {
+  return {
+    options: [
+      { type: 'V', form: 'walkup', stories: 4, homes: 5, plates: 1 },
+      { type: 'V', form: 'podium', stories: 7, homes: 20, plates: 1 }
+    ],
+    locationValue: 1,
+    limit: 4,
+    stories: 4,
+    existing: 1,
+    cap: null,
+    year: 2020,
+    ...over
+  };
+}
+
+function tenWithThreeOver(): BonusRecord[] {
+  return [...Array(7)].map(() => rec({})).concat([...Array(3)].map(() => rec({ over: true })));
+}
+
+function mixed(market: number, affordable: number): BonusRecord[] {
+  return [
+    ...[...Array(market)].map(() => rec({})),
+    ...[...Array(affordable)].map(() => rec({ cohort: 'affordable' }))
+  ];
+}
+
+function mixedOver(m: number, mOver: number, a: number, aOver: number): BonusRecord[] {
+  const make = (n: number, over: number, cohort: BonusRecord['cohort']): BonusRecord[] =>
+    [...Array(n)].map((_, i) => rec({ cohort, over: i < over }));
+  return [...make(m, mOver, 'market'), ...make(a, aOver, 'affordable')];
+}
+
+describe('take-up from the records', () => {
+  it('ten records in a band, three over their limit, give 0.3', () => {
+    expect(takeUpOf(tenWithThreeOver(), 2, YEARS).takeUp.market).toEqual({
+      upTo: [999999],
+      share: [0.3]
+    });
+  });
+  it('a record at exactly its limit is not over', () => {
+    expect(bonusRecords([choiceRec({ limit: 4, stories: 4 })], ASOF)[0].over).toBe(false);
+    expect(bonusRecords([choiceRec({ limit: 4, stories: 5 })], ASOF)[0].over).toBe(true);
+  });
+  it('size is the most homes at or below the limit after the cap', () => {
+    expect(bonusRecords([choiceRec({ limit: 4 })], ASOF)[0].size).toBe(5);
+  });
+  it('merging: a band under the minimum joins the band below', () => {
+    expect(mergeBands([5, 1, 5], BONUS_SIZE_EDGES, 3)).toEqual([
+      { upTo: 49, bands: [0, 1] },
+      { upTo: 999999, bands: [2] }
+    ]);
+  });
+  it('merging: the first band joins the one above', () => {
+    expect(mergeBands([1, 5, 5], BONUS_SIZE_EDGES, 3)).toEqual([
+      { upTo: 49, bands: [0, 1] },
+      { upTo: 999999, bands: [2] }
+    ]);
+  });
+  it('affordable takes the market bands with too few records', () => {
+    const f = takeUpOf(mixed(10, 1), 2, YEARS);
+    expect(f.takeUp.affordable).toEqual(f.takeUp.market);
+    expect(f.affordableFromMarket).toBe(true);
+    expect(f.provenance.method).toMatch(/affordable cohort takes the market/);
+  });
+  it('affordable has its own bands with enough records', () => {
+    const f = takeUpOf(mixedOver(10, 3, 4, 1), 2, YEARS);
+    expect(f.takeUp.affordable).toEqual({ upTo: [999999], share: [0.25] });
+    expect(f.affordableFromMarket).toBe(false);
+  });
+  it('window: a record first recorded before the ten record years is left out', () => {
+    expect(recordYears(ASOF)).toEqual([2017, 2026]);
+    expect(bonusRecords([choiceRec({ year: 2015 })], ASOF)).toHaveLength(0);
+    expect(bonusRecords([choiceRec({ year: 2017 })], ASOF)).toHaveLength(1);
+  });
+  it('a record on a lot with no option above its limit counts toward no band and no share', () => {
+    const r = bonusRecords([choiceRec({ limit: 7 })], ASOF)[0];
+    expect(r.counted).toBe(false);
+    const f = takeUpOf([...tenWithThreeOver(), { ...r, over: true }], 2, YEARS);
+    expect(f.bands.market.reduce((a, b) => a + b.n, 0)).toBe(10);
+    expect(f.takeUp.market.share).toEqual([0.3]);
+  });
+  it('a lot whose only gaining options are above its limit counts toward nothing', () => {
+    expect(bonusRecords([choiceRec({ limit: 4, existing: 5 })], ASOF)[0].counted).toBe(false);
+  });
+  it('a record with base stories 0 is left out', () => {
+    expect(bonusRecords([choiceRec({ limit: 0, stories: 3 })], ASOF)).toHaveLength(0);
+  });
+  it('a band where every record is over has share 1', () => {
+    const rs = [...Array(4)].map(() => rec({ over: true }));
+    expect(takeUpOf(rs, 2, YEARS).takeUp.market.share).toEqual([1]);
+  });
+  it('no affordable record at all: the market bands, no NaN', () => {
+    const f = takeUpOf(mixed(10, 0), 2, YEARS);
+    expect(f.affordableFromMarket).toBe(true);
+    expect(f.takeUp.affordable.share.every(Number.isFinite)).toBe(true);
+  });
+  it('no counted record: one band at 0, tier 4', () => {
+    const f = takeUpOf([], 2, YEARS);
+    expect(f.takeUp.market).toEqual({ upTo: [999999], share: [0] });
+    expect(f.provenance.tier).toBe(4);
+    expect(f.provenance.label).toMatch(/invented/);
+  });
+  it('a dataset date near 2015 clips the window at 2015', () => {
+    const early = isoToDay('2018-06-30');
+    expect(recordYears(early)).toEqual([2015, 2018]);
+    expect(bonusRecords([choiceRec({ year: 2014 })], early)).toHaveLength(0);
+    expect(bonusRecords([choiceRec({ year: 2015 })], early)).toHaveLength(1);
   });
 });

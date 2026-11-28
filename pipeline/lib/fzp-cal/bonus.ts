@@ -1,12 +1,17 @@
-import type { BonusModel } from '../../../src/lib/sim/choice/types';
+import { optionTableOf } from '../../../src/lib/data/option-table';
+import { allowedCount, topHomes } from '../../../src/lib/sim/choice/choose';
+import type { BonusCohort, BonusModel } from '../../../src/lib/sim/choice/types';
 import type { PrototypeId } from '../../../src/lib/sim/finance/prototypes';
-import type { Provenance } from '../../../src/lib/timelapse/types';
+import type { Day, Provenance } from '../../../src/lib/timelapse/types';
+import { isoOf } from '../../project-records/parse';
 import type { BonusLawFile } from '../../enrichment/bonus-law-schema';
 import type { CalInput, CalOutput } from './calibrate';
 import type { ChoiceRecord } from './choice-fit';
-import { PLANNING_DIRECTOR_BULLETIN_11 } from './provenance';
+import { bandIndex } from './height-time';
+import { PLANNING_DIRECTOR_BULLETIN_11, datasf } from './provenance';
 import { round6 } from './round';
 import type { CalProfile } from './types';
+import { PLANNING_START } from './window';
 
 export const RESEARCH_NOTE = 'docs/superpowers/research/2026-10-16-fzp-calibration-literature.md';
 
@@ -89,6 +94,188 @@ export function stacksOf(law: BonusLawFile): { stacks: boolean; provenance: Prov
         `the ordinance was not read at the source; ${RESEARCH_NOTE} records the Local Program ` +
         `as an "alternative to State Density Bonus (not both)"`
     }
+  };
+}
+
+/** Starting band edges on the base: the most homes an in-limit building holds (tier 4, invented). */
+export const BONUS_SIZE_EDGES = [9, 49, 999999] as const;
+
+/**
+ * The ten record years to asOf's year, not before the planning window's first year: [first, last]
+ * calendar years.
+ */
+export function recordYears(asOf: Day): [number, number] {
+  const last = Number(isoOf(asOf).slice(0, 4));
+  return [Math.max(Number(PLANNING_START.slice(0, 4)), last - 9), last];
+}
+
+export interface BonusRecord {
+  /** the base: most homes after the cap among options at or below the limit */
+  size: number;
+  limit: number;
+  stories: number;
+  over: boolean;
+  /** a gaining option within the limit (after the cap) and a gaining option above it */
+  counted: boolean;
+  cohort: BonusCohort;
+  year: number;
+}
+
+/** The records in recordYears(asOf), classified; every one, counted or not. */
+export function bonusRecords(records: readonly ChoiceRecord[], asOf: Day): BonusRecord[] {
+  const [first, last] = recordYears(asOf);
+  const kept = records.filter(
+    (r) =>
+      r.limit >= 1 && r.stories >= 1 && r.year !== undefined && r.year >= first && r.year <= last
+  );
+  const t = optionTableOf(
+    'bonus-fit',
+    kept.map((r) => ({ options: r.options, locationValue: r.locationValue }))
+  );
+  return kept.map((r, i) => {
+    const existing = r.existing ?? 0;
+    const size = topHomes(t, i, allowedCount(t, i, r.limit), r.cap ?? null, existing);
+    const aboveGains = r.options.some((o) => o.stories > r.limit && o.homes > existing);
+    return {
+      size,
+      limit: r.limit,
+      stories: r.stories,
+      over: r.stories > r.limit,
+      counted: size > existing && aboveGains,
+      cohort: r.cohort === 'affordable' ? 'affordable' : 'market',
+      year: r.year!
+    };
+  });
+}
+
+/**
+ * Merge thin bands on one count series (height-time.ts's rule): a band whose running count, with
+ * any carry, reaches `minN` opens a group; a thinner one joins the last group, raising its upTo;
+ * with no group yet it carries into the band above. With no group at all, one group of every band.
+ */
+export function mergeBands(
+  counts: readonly number[],
+  edges: readonly number[],
+  minN: number
+): { upTo: number; bands: number[] }[] {
+  const groups: { upTo: number; bands: number[] }[] = [];
+  let carry: number[] = [];
+  for (let b = 0; b < edges.length; b++) {
+    const members = [...carry, b];
+    if (members.reduce((a, i) => a + counts[i], 0) >= minN) {
+      groups.push({ upTo: edges[b], bands: members });
+      carry = [];
+    } else if (groups.length > 0) {
+      const lastGroup = groups[groups.length - 1];
+      lastGroup.upTo = edges[b];
+      lastGroup.bands.push(...members);
+    } else {
+      carry = members;
+    }
+  }
+  return groups.length > 0
+    ? groups
+    : [{ upTo: edges[edges.length - 1], bands: edges.map((_, i) => i) }];
+}
+
+export interface BandCount {
+  upTo: number;
+  n: number;
+  over: number;
+  share: number;
+}
+
+export interface TakeUpFit {
+  takeUp: BonusModel['takeUp'];
+  provenance: Provenance;
+  bands: Record<BonusCohort, BandCount[]>;
+  affordableFromMarket: boolean;
+}
+
+function bandsOf(records: readonly BonusRecord[], minN: number): BandCount[] {
+  const edges = BONUS_SIZE_EDGES;
+  const n = edges.map(() => 0);
+  const over = edges.map(() => 0);
+  for (const r of records) {
+    const b = bandIndex(edges, r.size);
+    n[b]++;
+    if (r.over) over[b]++;
+  }
+  return mergeBands(n, edges, minN).map((g) => {
+    const gn = g.bands.reduce((a, i) => a + n[i], 0);
+    const go = g.bands.reduce((a, i) => a + over[i], 0);
+    return { upTo: g.upTo, n: gn, over: go, share: gn === 0 ? 0 : round6(go / gn) };
+  });
+}
+
+const takeUpOfBands = (bands: readonly BandCount[]): { upTo: number[]; share: number[] } => ({
+  upTo: bands.map((b) => b.upTo),
+  share: bands.map((b) => b.share)
+});
+
+/**
+ * Take-up by size band and cohort: the share of records whose lot could hold a bonus building
+ * that built over their limit. Only counted records enter; `years` is the window the records came
+ * from. The affordable cohort takes the market's bands when it has fewer than `minN` records.
+ */
+export function takeUpOf(
+  records: readonly BonusRecord[],
+  minN: number,
+  years: [number, number]
+): TakeUpFit {
+  const counted = records.filter((r) => r.counted);
+  const market = counted.filter((r) => r.cohort === 'market');
+  const affordable = counted.filter((r) => r.cohort === 'affordable');
+  const window: [string, string] = [`${years[0]}-01-01`, `${years[1]}-12-31`];
+  const sources = [datasf('planningProjects'), datasf('permits')];
+  if (market.length === 0) {
+    const none: BandCount[] = [{ upTo: 999999, n: 0, over: 0, share: 0 }];
+    return {
+      takeUp: { market: takeUpOfBands(none), affordable: takeUpOfBands(none) },
+      provenance: {
+        tier: 4,
+        label: 'Density bonus take-up: 0 in one band (invented: no records)',
+        sources,
+        method:
+          `no record in ${window[0]} to ${window[1]} has a gaining option within its limit and ` +
+          `one above it, so one band at share 0 (invented)`
+      },
+      bands: { market: none, affordable: none },
+      affordableFromMarket: true
+    };
+  }
+  const marketBands = bandsOf(market, minN);
+  const affordableFromMarket = affordable.length < minN;
+  const affordableBands = affordableFromMarket ? marketBands : bandsOf(affordable, minN);
+  const bandText = (label: string, bands: readonly BandCount[]): string =>
+    `${label}: ` + bands.map((b) => `up to ${b.upTo} ${b.over} of ${b.n}`).join(', ');
+  const method =
+    `records first recorded in ${years[0]} to ${years[1]} (record years) whose lot has an option ` +
+    `within its base limit that gains a home after the cap and an option above the limit that ` +
+    `gains a home; a record is over when its proposed stories exceed its base stories at ` +
+    `filing; the share is the records over, out of the records, in each band of the most homes ` +
+    `an in-limit building holds; band edges ${BONUS_SIZE_EDGES.join(', ')} (tier 4, invented); ` +
+    `a band under ${minN} records joins the band below, the first the one above; ` +
+    bandText('market', marketBands) +
+    '; ' +
+    (affordableFromMarket
+      ? `affordable cohort takes the market bands (${affordable.length} counted records, ` +
+        `under ${minN})`
+      : bandText('affordable', affordableBands)) +
+    `; cross-check: the research note (${RESEARCH_NOTE}, section 8) reports more than half of ` +
+    `projects of ten or more homes used a density bonus in 2018 to 2021 (tier 3)`;
+  return {
+    takeUp: { market: takeUpOfBands(marketBands), affordable: takeUpOfBands(affordableBands) },
+    provenance: {
+      tier: 0,
+      label: `SF permits and planning projects ${years[0]}-${years[1]}: density bonus take-up`,
+      sources,
+      method,
+      n: counted.length,
+      window
+    },
+    bands: { market: marketBands, affordable: affordableBands },
+    affordableFromMarket
   };
 }
 
