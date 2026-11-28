@@ -70,6 +70,21 @@ const closing29 = (check: string, reason: string): AcceptedMiss => ({
   reason
 });
 
+/**
+ * Rulings closing-29 and conductor-11, on dataset 2026-11-28-8c36a64c: a homes-per-project line
+ * stays accepted on today's market only while the within-limit line misses short, the line passes
+ * with the bucket's within-limit starts at the records' within-limit median and every other start
+ * as simulated, the share-over-limit and envelope conditions hold, and the line still misses with
+ * the funded starts restored. Room used is a report, not a condition.
+ */
+const conductor11 = (check: string): AcceptedMiss => ({
+  check,
+  ruling: '2026-11-28',
+  ids: ['closing-29', 'conductor-11'],
+  dataset: '2026-11-28-8c36a64c',
+  reason: MARKET
+});
+
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('height ÷ limit ≤ 4: mean', `${BEYOND}; ${MARKET}`),
   closing21('height ÷ limit ≤ 4: share ≥ 0.9', MARKET),
@@ -86,5 +101,6 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
     ruling: '2026-11-27',
     dataset: '2026-11-27-247eaa0b',
     reason: MARKET
-  }
+  },
+  conductor11('homes per project ≤ 12 stories')
 ];

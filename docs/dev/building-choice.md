@@ -402,7 +402,7 @@ figures (`OLD_FIGURES`) are the taller-caps report's engine runs on `2026-11-25-
 third row was the points game's full tree, not the catalogue.
 
 **Live figures** (dataset `2026-11-28-8c36a64c`; records 2016-11-27 to 2026-11-27). Record check:
-15 pass, 1 miss, 11 accepted, 75 report, exit 1. Against every record the height ÷ limit means are
+15 pass, 0 miss, 12 accepted, 75 report, exit 0. Against every record the height ÷ limit means are
 1.027 (n 378), 1.239 (n 90), 1.159 (n 40), 1.103 (n 11) and 0.914 (n 37) for ≤ 4, ≤ 6, ≤ 8, ≤ 12
 and above 12, against sim 0.895 (n 203), 0.872 (n 63), 0.888 (n 24), 0.877 (n 15) and 0.532 (n 47)
 on lots open to the bonus; starts on Local Program lots print apart (0.663, 0.678, 0.604, 0.417
@@ -411,10 +411,8 @@ the share of starts over the limit on bonus-open lots is 0.187, 0.385, 0.429, 0.
 code limits pass (no V above 6, no III above 8 among 588 starts), as do every checked stage line,
 the share at 0.9 or more at ≤ 8 and above 12, the over-limit shares at ≤ 4, ≤ 6 and ≤ 8 and both
 checked funding lines (federal-backed homes 536.7 a year against 654.7 ± 181.3; longest wait 6.144
-months against at most 25). Type I at 8 to 12 stories is accepted (closing-29). Homes per project at
-≤ 12 stories misses (73, n 25, against 102 ± 18.0) and is an open question: the bonus starts'
-median, 81 homes, falls short of the 119.5 of the records built over their limit inside every
-envelope.
+months against at most 25). Type I at 8 to 12 stories and homes per project at ≤ 12 stories are
+accepted (closing-29; conductor-11).
 
 Cap report on `2026-11-28-31c227cb`: <!-- closing-figure: cap report rows (transit rule and every policy at 12 to 80 stories, current law), 2040 / 2066 with starts by type -->
 
@@ -437,7 +435,14 @@ the starts' first sizes with no bonus start below its median) and `≤ 7 stories
 ruling of 2026-11-27 (dataset `2026-11-27-247eaa0b`). `Type I share 8 to 12 stories` rests on
 ruling closing-29: prototype B, which prices 8 stories, is a modified Type III, so a start may take
 Type III there; it stays only while every non-Type-I start in the band is Type III at exactly 8
-stories (on this dataset two bonus starts on 6-story limits).
+stories (on this dataset two bonus starts on 6-story limits). `homes per project ≤ 12 stories`
+rests on today's market under closing-29 and conductor-11: it stays while its within-limit line misses short (71.5, n 16, against 93.5 ± 16.5,
+n 24), the line passes with the within-limit starts at the records' within-limit median (91.5
+against the bound 84; the bonus starts at the in-envelope records' median homes give 85.0), the
+share-over-limit and envelope conditions hold, and it still misses with the funded starts restored
+(83). Room used, homes over base, is a report line: the bonus starts 1.101 (n 9, median base 92);
+the records over their limit 1.172 (n 24, base 112) over the line's own records and 1.365 (n 12,
+base 62.5) over those first recorded in 2017 to 2026.
 
 | Line                                   | Sim           | Records               | Within limit: sim, records | Reason                                                                                                                                                |
 | -------------------------------------- | ------------- | --------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -452,6 +457,7 @@ stories (on this dataset two bonus starts on 6-story limits).
 | Type I share 8 to 12 stories           | 0.920 (n 25)  | 0.984 ± 0.032 (n 62)  | —                          | Type III at 8 stories (closing-29)                                                                                                                    |
 | homes per project ≤ 4 stories          | 16 (n 59)     | 24 ± 7.766 (n 43)     | —                          | today's market: ordinary starts choose small buildings (median 15, n 49, against 23 for records within their limit) (closing-16)                      |
 | homes per project ≤ 7 stories          | 32.5 (n 50)   | 57 ± 16.9 (n 100)     | —                          | today's market: smaller Type III and Type V buildings chosen at break-even; the records' Type I share at ≤ 7 stories is 0.511 against the sim's 0.077 |
+| homes per project ≤ 12 stories         | 73 (n 25)     | 102 ± 18.0 (n 55)     | 71.5 (n 16), 93.5          | today's market (closing-29, conductor-11)                                                                                                             |
 
 The height ÷ limit lines leave out starts on lots the Local Program bars from the bonus; those
 print as their own report lines.
