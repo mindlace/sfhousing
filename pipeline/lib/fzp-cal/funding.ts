@@ -15,7 +15,6 @@ import {
 import { isoOf, num } from '../../project-records/parse';
 import type { RawRow } from '../../project-records/types';
 import { tierOf } from '../../../src/lib/sim/finance/instruments';
-import { WINDOW_MONTHS } from '../../../src/lib/sim/timeline-client';
 import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import { PROTOTYPES, uncoveredPerHome } from '../../../src/lib/sim/finance/prototypes';
 import type { Day } from '../../../src/lib/timelapse/time';
@@ -35,6 +34,13 @@ import { datasf } from './provenance';
 import { round6, roundShares } from './round';
 import { CalibrationError, type CalProfile, type RuleTally } from './types';
 import type { CalOutput } from './calibrate';
+
+/**
+ * The simulation's window in months: `WINDOW_MONTHS` in src/lib/sim/timeline-client.ts. Not
+ * imported, since that module reaches the client and the levers, which are not dataset inputs;
+ * pipeline/test/fzp-cal/funding-state-report.test.ts holds the two equal.
+ */
+export const SIM_WINDOW_MONTHS = 480;
 
 export const AMI_BANDS = [
   '_20_ami',
@@ -1047,7 +1053,7 @@ export function stateGroupLines(
   for (const m of ended) lines.push(`Ended: ${m[1]}, ${m[2]}, last award ${m[3]}`);
   // an "Ended:" the pattern did not read is named, never dropped
   if ((gm.match(/Ended:/g) ?? []).length > ended.length) lines.push('Ended: left out (not read)');
-  const horizon = monthsAfter(asOf, WINDOW_MONTHS);
+  const horizon = monthsAfter(asOf, SIM_WINDOW_MONTHS);
   const first = new Date(asOf * DAY_MS).getUTCFullYear();
   const last = new Date(horizon * DAY_MS).getUTCFullYear();
   const byYear = new Map<number, number>();
