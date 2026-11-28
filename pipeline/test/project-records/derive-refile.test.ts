@@ -476,3 +476,156 @@ describe('re-file links in flight', () => {
     ]);
   });
 });
+
+const OLD_RECORD = '2018-000201PRJ';
+const NEW_RECORD = '2020-000202PRJ';
+const SHARED_PERMIT = '202005010010';
+const P = `PRJ:${NEW_RECORD}`;
+
+/**
+ * One project of two Planning records naming permit 202005010010 (22 homes, filed 2020-05-01):
+ * the permit goes to the later record, which becomes the primary.
+ */
+function severalRaw(o: { old?: number | null; current?: number; inFlight?: boolean } = {}): Raw {
+  const raw = baseRaw();
+  const planning = raw['datasf-planning-projects'];
+  if (o.old !== null) {
+    const old = prjRow(OLD_RECORD, '2018-02-01', o.old ?? 18, '108 TEST AVE', 'Eighteen homes');
+    old.building_permits = SHARED_PERMIT;
+    planning.push(old);
+  }
+  const current = prjRow(NEW_RECORD, '2020-04-01', o.current ?? 22, '108 TEST AVE', 'Homes');
+  current.building_permits = SHARED_PERMIT;
+  planning.push(current);
+  raw['datasf-permits-newcon'].push(
+    permitRow({
+      number: SHARED_PERMIT,
+      lot: '008',
+      status: 'filed',
+      filed: '2020-05-01',
+      units: 22,
+      site: true
+    })
+  );
+  if (o.inFlight) raw['datasf-dev-pipeline'].push(pipelineRow(NEW_RECORD, 22));
+  return raw;
+}
+
+describe('several Planning records in one project', () => {
+  it('units at first filing come from the earliest record with a count', () => {
+    const r = run(severalRaw());
+    const h = historyOf(r, P)!;
+    expect(h.unitsAt.filed).toBe(18);
+    expect(h.quality).toContain('pr.units.filed-earliest');
+    expect(r.counts['quality.pr.units.filed-earliest.fired']).toBe(1);
+  });
+
+  it('a record stating 0 is passed over', () => {
+    const r = run(severalRaw({ old: 0 }));
+    const h = historyOf(r, P)!;
+    expect(h.unitsAt.filed).toBe(22);
+    expect(h.quality ?? []).not.toContain('pr.units.filed-earliest');
+  });
+
+  it("a carried count keeps today's handling", () => {
+    const r = run(severalRaw({ current: 0 }));
+    const h = historyOf(r, P)!;
+    expect(h.quality).toContain('pr.units.filed-zero');
+    expect(h.quality).not.toContain('pr.units.filed-earliest');
+    expect(h.unitsAt.filed).toBe(22);
+  });
+
+  it('one record changes nothing', () => {
+    const h = historyOf(run(severalRaw({ old: null })), P)!;
+    expect(h).toMatchInlineSnapshot(`
+      {
+        "baseStoriesAtFiling": 4,
+        "end": {
+          "kind": "open",
+          "lastObserved": 18383,
+        },
+        "entered": {
+          "permitFiled": 18383,
+        },
+        "existingUnits": 0,
+        "id": "PRJ:2020-000202PRJ",
+        "parcelIds": [
+          "3512008",
+        ],
+        "pathway": "permitOnly",
+        "planningProposed": {
+          "affordable": null,
+          "units": 22,
+        },
+        "quality": [],
+        "sources": [
+          {
+            "dataset": "i98e-djp9",
+            "id": "202005010010",
+            "key": "permit_number",
+          },
+          {
+            "dataset": "qvu5-m3a2",
+            "id": "2020-000202PRJ",
+          },
+        ],
+        "storiesProposed": null,
+        "unitsAt": {
+          "filed": 22,
+          "permitFiled": 22,
+        },
+      }
+    `);
+  });
+
+  it('in flight it reads as a resize', () => {
+    const p = projectOf(run(severalRaw({ inFlight: true })), P)!;
+    expect(p.sizes).toEqual([
+      {
+        units: 18,
+        stories: null,
+        until: day('2020-05-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: OLD_RECORD }
+      }
+    ]);
+  });
+});
+
+describe('several Planning records in a tied history', () => {
+  /** The later of a refile pair also holds a satellite opened 2020-06-01 stating 17 homes. */
+  function tiedSeveralRaw(): Raw {
+    return rawOf({
+      edit: (x) => {
+        withPermit(x, LATER, '202203010011', '2022-03-01', 30);
+        const satellite = prjRow('2020-000105PRJ', '2020-06-01', 17, '102 TEST AVE', 'Homes');
+        satellite.building_permits = '202203010011';
+        x['datasf-planning-projects'].push(satellite);
+      }
+    });
+  }
+
+  it("the later's own count is from its earliest record", () => {
+    const h = historyOf(run(tiedSeveralRaw()), L)!;
+    expect(h.unitsAt.filed).toBe(17);
+    expect(h.quality).toContain('pr.units.filed-earliest');
+  });
+
+  it("a tied history takes the first filing's rules in place of the later's", () => {
+    const raw = tiedSeveralRaw();
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    const h = historyOf(r, L)!;
+    expect(h.unitsAt.filed).toBe(13);
+    expect(h.quality).not.toContain('pr.units.filed-earliest');
+    expect(projectOf(r, L)!.sizes).toEqual([
+      refiled(13, '2021-05-01', EARLIER),
+      {
+        units: 17,
+        stories: null,
+        until: day('2022-03-01'),
+        change: 'resized',
+        source: { dataset: 'qvu5-m3a2', id: '2020-000105PRJ' }
+      }
+    ]);
+  });
+});

@@ -10,8 +10,9 @@ import type { ProjectHistory, Stage } from '../../src/lib/timelapse/types';
 import { MIN_GROSS_M2_PER_UNIT } from '../lib/quality';
 import { isNewConstruction, isNewConstructionPermit } from './classify';
 import { permitCompletionDay, unitBearingPermits } from './stages';
+import { isSplitPart } from './link';
 import { DATASET } from './types';
-import type { LinkedProject, Permit, ProjectRecordsInput } from './types';
+import type { LinkedProject, Permit, Prj, ProjectRecordsInput } from './types';
 
 /** Tier 1: 92 days is one quarter, the pipeline dataset's published refresh cadence. */
 export const STALE_WINDOW_DAYS = 92;
@@ -433,10 +434,46 @@ export function tiedUnitsAt(
   return firstFiled === undefined ? { ...later } : { ...later, filed: firstFiled };
 }
 
+/** Earliest `openDay` first (null last), ties to the lower record id. */
+function byOpening(a: Prj, b: Prj): number {
+  if (a.openDay !== b.openDay) {
+    if (a.openDay === null) return 1;
+    if (b.openDay === null) return -1;
+    return a.openDay - b.openDay;
+  }
+  return a.recordId < b.recordId ? -1 : a.recordId > b.recordId ? 1 : 0;
+}
+
+/**
+ * A project's units at first filing (refile-links spec, Several Planning records): of its Planning
+ * records, anchors and satellites both, the earliest opened that states a count above 0. A split
+ * part, or a primary with no count or a count of 0, keeps the primary's value (its carry rules,
+ * `pr.units.split-filed` and `pr.units.filed-zero`, handle it). `recordId` is the record the value
+ * came from: the primary's unless `earliest`.
+ */
+export function firstFiledUnits(proj: LinkedProject): {
+  units: number | null;
+  recordId: string | null;
+  /** the value differs from the primary record's `unitsProp` */
+  earliest: boolean;
+} {
+  const primary = proj.primary;
+  if (primary === null) return { units: null, recordId: null, earliest: false };
+  const own = { units: primary.unitsProp, recordId: primary.recordId, earliest: false };
+  if (primary.unitsProp === null || primary.unitsProp === 0 || isSplitPart(proj.id)) return own;
+  const records = new Map<string, Prj>();
+  for (const r of [...proj.anchors, ...proj.satellites]) records.set(r.recordId, r);
+  const first = [...records.values()]
+    .filter((r) => r.unitsProp !== null && r.unitsProp > 0)
+    .sort(byOpening)[0];
+  if (first === undefined || first.unitsProp === primary.unitsProp) return own;
+  return { units: first.unitsProp, recordId: first.recordId, earliest: true };
+}
+
 /** Spec 4.8 `unitsAt` (tier 2: current values across records, not snapshots). */
 export function unitsAt(proj: LinkedProject): Partial<Record<Stage, number>> {
   const out: Partial<Record<Stage, number>> = {};
-  const filed = proj.primary?.unitsProp ?? null;
+  const filed = firstFiledUnits(proj).units;
   if (filed !== null) out.filed = filed;
   // Ruling C1a: the unit-sizing permits (named alterations carry none beside a type 1/2 permit;
   // alone, the max of theirs).

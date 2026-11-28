@@ -53,6 +53,7 @@ import {
   sourcesOf,
   storiesDetail,
   carriedFiledUnits,
+  firstFiledUnits,
   tiedSources,
   tiedUnitsAt,
   unitsAt,
@@ -247,10 +248,11 @@ interface Assessed {
    */
   historyOnly: Set<string>;
   /**
-   * A tied chain's last project's own `filedUnits`, kept before it takes the first filing's carry
-   * rules (refile-links spec, In flight: the present filing's size); null when untied.
+   * A tied chain's last project's own `filedUnits` and the Planning record it names, kept before
+   * it takes the first filing's carry rules (refile-links spec, In flight: the present filing's
+   * size); null when untied.
    */
-  ownFiled: { units: number | undefined } | null;
+  ownFiled: { units: number | undefined; recordId: string | null } | null;
 }
 
 /** Per history: which stale-open rule examined it (`*Of`) and which acted. */
@@ -393,6 +395,9 @@ function assess(
   // has none (Ruling U1; T4d only). A split part is counted under
   // pr.units.split-filed only, which is checked first.
   else if (proj.primary?.unitsProp === 0) quality.add(PR.unitsFiledZero);
+  // Refile-links spec, Several Planning records: the history's `unitsAt.filed` is its earliest
+  // opened Planning record's count above 0 (T4d only). Neither carry rule above fires with it.
+  else if (firstFiledUnits(proj).earliest) quality.add(PR.unitsFiledEarliest);
   return {
     proj,
     capacity: {
@@ -595,6 +600,9 @@ function withEvidenceSources(
 /** The rules that replace a history's `unitsAt.filed` with a carried count (Ruling U1). */
 const CARRY_RULES = [PR.unitsSplitFiled, PR.unitsFiledZero] as const;
 
+/** The rules a tied history takes from its first filing, whose `filed` it carries. */
+const FIRST_FILING_RULES = [...CARRY_RULES, PR.unitsFiledEarliest] as const;
+
 /** A history's `unitsAt` before its `filed` rules: no `complete` that no certificate dated. */
 function stageUnits(a: Assessed): Partial<Record<Stage, number>> {
   const at = unitsAt(a.proj);
@@ -615,9 +623,23 @@ function filedUnits(a: Assessed): number | undefined {
   return at.filed;
 }
 
+/**
+ * The Planning record a filing's `filedUnits` names: the earliest one stating a count when
+ * `pr.units.filed-earliest` holds (refile-links spec, Several Planning records), else the primary.
+ */
+function filedRecord(a: Assessed): string | null {
+  if (a.quality.has(PR.unitsFiledEarliest)) return firstFiledUnits(a.proj).recordId;
+  return a.proj.primary?.recordId ?? null;
+}
+
 /** The present filing's own units at filing: the last re-file's for a tied project. */
 function presentFiledUnits(a: Assessed): number | undefined {
   return a.ownFiled === null ? filedUnits(a) : a.ownFiled.units;
+}
+
+/** The Planning record of `presentFiledUnits`. */
+function presentFiledRecord(a: Assessed): string | null {
+  return a.ownFiled === null ? filedRecord(a) : a.ownFiled.recordId;
 }
 
 /**
@@ -629,17 +651,12 @@ function sizesOf(a: Assessed): RecordedSize[] | undefined {
   const filings = [...a.tiedFrom, a];
   const replaced = a.tiedFrom.flatMap((t, i) => {
     const until = filings[i + 1].firstEntered;
-    if (t.proj.primary === null || until === null) return [];
-    return [
-      {
-        units: filedUnits(t) ?? null,
-        stories: t.stories.stories,
-        until,
-        recordId: t.proj.primary.recordId
-      }
-    ];
+    const recordId = filedRecord(t);
+    if (recordId === null || until === null) return [];
+    return [{ units: filedUnits(t) ?? null, stories: t.stories.stories, until, recordId }];
   });
   const present = presentFiledUnits(a);
+  const presentRecord = presentFiledRecord(a);
   const permitUnits = unitsAt(a.proj).permitFiled;
   const permitDay = a.entered.permitFiled;
   const resized =
@@ -647,8 +664,8 @@ function sizesOf(a: Assessed): RecordedSize[] | undefined {
     permitDay !== undefined &&
     permitUnits !== undefined &&
     present !== permitUnits &&
-    a.proj.primary !== null
-      ? { units: present, until: permitDay, recordId: a.proj.primary.recordId }
+    presentRecord !== null
+      ? { units: present, until: permitDay, recordId: presentRecord }
       : null;
   return recordedSizes({ replaced, resized });
 }
@@ -903,6 +920,15 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
     const sample = sourced.filter((a) => a.quality.has(PR.unitsSplitFiled)).map((a) => a.proj.id);
     return { fired: sample.length, of: sourced.length, sample };
   },
+  // Refile-links spec, Several Planning records: of the same histories; the ones whose
+  // `unitsAt.filed` is an earlier Planning record's count (they carry the id); their ids.
+  [PR.unitsFiledEarliest]: ({ withHistory }) => {
+    const sourced = withHistory.filter((a) => filedUnitsSource(a.proj));
+    const sample = sourced
+      .filter((a) => a.quality.has(PR.unitsFiledEarliest))
+      .map((a) => a.proj.id);
+    return { fired: sample.length, of: sourced.length, sample };
+  },
   // Spec 4.2 step 10: no-date rows linked to the Planning record on their lot, those whose
   // project has no units included. Of pipeline rows, weighted by new units; the sample is the
   // joined project ids (one linked row per project, so never longer than `fired`).
@@ -1128,7 +1154,7 @@ function applyRefiles(
     const earlier = chain.slice(0, -1);
     const { entered, clamped } = tiedStages(chain);
     last.tiedFrom = earlier;
-    last.ownFiled = { units: filedUnits(last) };
+    last.ownFiled = { units: filedUnits(last), recordId: filedRecord(last) };
     last.histEntered = entered;
     last.quality.add(PR.historyRefiled);
     if (clamped.length > 0) {
@@ -1136,9 +1162,10 @@ function applyRefiles(
       // The T3 project keeps its own stage map, so only the history carries the merge's clamp.
       last.historyOnly.add(PR.stagesForwardClamp);
     }
-    // Its `filed` is the first filing's, so it carries that filing's carry rules, not its own.
+    // Its `filed` is the first filing's, so it carries that filing's carry and earliest-record
+    // rules, not its own.
     if (filedUnits(earlier[0]) !== undefined) {
-      for (const id of CARRY_RULES) {
+      for (const id of FIRST_FILING_RULES) {
         if (earlier[0].quality.has(id)) last.quality.add(id);
         else last.quality.delete(id);
       }
