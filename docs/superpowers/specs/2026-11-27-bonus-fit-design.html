@@ -39,9 +39,14 @@ export type BonusCohort = 'market' | 'affordable';
 
 export interface BonusModel {
 room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
+storyRoom: Record&lt;PrototypeId, number&gt;;
 takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
 localProgramStacks: boolean;
-provenance: Record&lt;'room' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+nearTransit: { addedStories: number; lots: string } | null;
+provenance: Record&lt;
+  'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks' | 'nearTransit',
+  Provenance
+&gt;;
 }
 
 // src/lib/timelapse/types.ts
@@ -81,17 +86,20 @@ overLimit: OverLimitTarget[];
 export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): OverLimitTarget[];</code></pre>
     <dl>
       <dt><code>room</code></dt><dd>The share a bonus adds to the most homes an in-limit building holds, by the prototype that building prices as.</dd>
+      <dt><code>storyRoom</code></dt><dd>The share a bonus adds to the lot's story limit, by the same prototype, for both cohorts.</dd>
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+      <dt><code>nearTransit</code></dt><dd>The statute's rule for a project whose homes are all affordable within half a mile of a major transit stop: no density cap, and <code>addedStories</code> more stories than the lot's limit. <code>lots</code> is the set of the dataset's lots within half a mile of a major transit stop, a base64 bit set over the rows of <code>parcels.bin</code>, row <em>i</em> in bit <em>i</em> mod 8 of byte floor(<em>i</em> ÷ 8). Null when the law file has no near-transit rule.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
       <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
       <dt><code>checked</code></dt><dd>False, a report line only, when <code>n</code> is below 30.</dd>
     </dl>
     <ul>
-      <li>A room is from 0 to 4. A share is from 0 to 1.</li>
+      <li>A room and a story room are from 0 to 4. A share is from 0 to 1.</li>
       <li>The market room is tier 1: the Controller's density-bonus homes over its base homes for each prototype, less 1.</li>
+      <li>The story room is tier 1: the Controller's density-bonus stories over its base stories for each prototype, less 1. The affordable cohort takes the same story room, since the statute's general rule gives no story count; its provenance says so.</li>
       <li>The affordable room is the statute's general share for a project whose homes are all affordable, read at the statute and cited, when that is above the market room. Otherwise it equals the market room.</li>
       <li><code>takeUp</code> is tier 0: records first recorded in the latest ten record years, a record counting as over its limit when its proposed stories exceed its base stories at filing.</li>
       <li>A band's share is taken over the records whose lot has an option within its limit that gains a home after its cap and an option above its limit that gains a home: the lots whose bonus envelope (B2) is not null, on which a start can take the bonus.</li>
@@ -101,6 +109,12 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>It is true only when the ordinance allows a project both.</li>
       <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+      <li><code>nearTransit.addedStories</code> is 3, the statute's own number: Government Code §65915(d)(2)(D), "a height increase of up to three additional stories, or 33 feet", with §65915(f)(3)(D)(ii), "shall not impose any maximum controls on density", both read at the statute and cited in <code>bonus-law.json</code>'s statute block.</li>
+      <li>A major transit stop is the statute's. Government Code §65915(o)(5) gives it the meaning of Public Resources Code §21155(b): the definition in §21064.3, together with the stops planned in the regional transportation plan. §21064.3 names an existing rail or bus rapid transit station, a ferry terminal served by bus or rail, and the intersection of two or more major bus routes with a service interval of 20 minutes or less in the morning and afternoon peaks.</li>
+      <li>The set reads that definition from the dataset's transit network, <code>transit.json</code>: a stop on a rail pattern of any kind the network holds, the historic streetcar and cable car lines included, or a bus stop served in the peak by two or more bus routes each running at least 60 ÷ <code>majorStopBusIntervalMinutes</code> trips an hour, 3 at the statute's 20 minutes.</li>
+      <li>A lot is in <code>lots</code> when it lies within 805 metres of such a stop, by the distance the transit brushes measure from a lot to a stop.</li>
+      <li>The one <code>nearTransit</code> provenance entry is tier 2, the set's: an inference from the statute's definition, its method saying that the added stories are the statute's own number. With no rule in the law file the entry is tier 4, labelled "not read: the law file has no near-transit rule". The method names what the network does not give: planned stops, ferry terminals, a bus rapid transit station apart from the bus test, an intersection whose two routes stop at separate stops, the statute's measure from any point of the development to any point of the stop's property (§65915(o)(3)), and the statute's other way in, a very low vehicle travel area.</li>
+      <li>A dataset without a transit network writes the rule with an empty set. The fixture build writes the rule from its own mini network.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
       <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
@@ -117,24 +131,42 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <table id="tbl-room">
         <caption>The Controller's base and density-bonus prototypes</caption>
         <thead>
-          <tr><th scope="col">Prototype</th><th scope="col">Base</th><th scope="col">With the bonus</th><th scope="col">Room</th></tr>
+          <tr><th scope="col">Prototype</th><th scope="col">Base</th><th scope="col">With the bonus</th><th scope="col">Room</th><th scope="col">Story room</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">A</th><td>5 stories, 45 homes</td><td>7 stories, 60 homes</td><td>0.333333</td></tr>
-          <tr><th scope="row">B</th><td>8 stories, 130 homes</td><td>11 stories, 172 homes</td><td>0.323077</td></tr>
-          <tr><th scope="row">C</th><td>13 stories, 227 homes</td><td>18 stories, 301 homes</td><td>0.325991</td></tr>
-          <tr><th scope="row">D</th><td>24 stories, 341 homes</td><td>32 stories, 452 homes</td><td>0.325513</td></tr>
-          <tr><th scope="row">E</th><td>4 stories, 13 homes</td><td>6 stories, 20 homes</td><td>0.538462</td></tr>
+          <tr><th scope="row">A</th><td>5 stories, 45 homes</td><td>7 stories, 60 homes</td><td>0.333333</td><td>0.4</td></tr>
+          <tr><th scope="row">B</th><td>8 stories, 130 homes</td><td>11 stories, 172 homes</td><td>0.323077</td><td>0.375</td></tr>
+          <tr><th scope="row">C</th><td>13 stories, 227 homes</td><td>18 stories, 301 homes</td><td>0.325991</td><td>0.384615</td></tr>
+          <tr><th scope="row">D</th><td>24 stories, 341 homes</td><td>32 stories, 452 homes</td><td>0.325513</td><td>0.333333</td></tr>
+          <tr><th scope="row">E</th><td>4 stories, 13 homes</td><td>6 stories, 20 homes</td><td>0.538462</td><td>0.5</td></tr>
         </tbody>
       </table>
       <ul>
         <li>The market room of a prototype is its bonus homes over its base homes, less 1, to six decimals.</li>
+        <li>The story room of a prototype is its bonus stories over its base stories, less 1, to six decimals, from the same tables at tier 1. It is the one story room for both cohorts; the affordable cohort's provenance says the statute's general rule gives no story count and the Controller's is taken.</li>
         <li>The file cites the report's URL, page and the day it was read. The provenance is tier 1.</li>
         <li>The affordable room is the state density bonus statute's general share for a project whose homes are all affordable. <code>bonus-law.json</code>'s <code>statute</code> block holds it: California Government Code §65915(b)(1)(G) and (f)(3)(D)(i), as amended by Stats. 2025, Ch. 486 (AB 87), effective 2026-01-01, "the density bonus shall be 80 percent of the number of units for lower income households", with its URL (<code>leginfo.legislature.ca.gov</code>, section 65915), the day it was read, 2026-11-27, the quote, and <code>allAffordableShare</code> 0.8.</li>
         <li>Its provenance is tier 1, and its method says the text was transcribed by hand from the rendered page.</li>
         <li>Where that share is above a prototype's market room, it is that prototype's affordable room: 0.8 for every prototype, each market room being below it.</li>
         <li>A <code>bonus-law.json</code> without a <code>statute</code> block gives an affordable room equal to the market room, and its provenance says so at tier 4.</li>
-        <li>The statute's rules for an all-affordable project within half a mile of a major transit stop are not written: no maximum controls on density (§65915(f)(3)(D)(ii)), since the room has no place for a location and the statute gives no number, and a height increase of up to three stories or 33 feet (§65915(d)(2)(D)), since a bonus envelope's stories are already the lot's physical maximum (B2) and only its homes are capped. The report states both as a limit of the model, with their quotes.</li>
+        <li>The statute's rules for an all-affordable project within half a mile of a major transit stop are the model's <code>nearTransit</code> (B1): no maximum controls on density (§65915(f)(3)(D)(ii)), and a height increase of up to three stories or 33 feet (§65915(d)(2)(D)). The <code>statute</code> block holds both quotes, their section numbers and <code>nearTransitStories</code> 3, read at the same URL on the same day, tier 1. It also holds the definition of a major transit stop: the quotes and section numbers of Government Code §65915(o)(3) and (o)(5) and of Public Resources Code §21155(b) and §21064.3, each read at the statute's own site with its URL and day, and <code>majorStopBusIntervalMinutes</code>, the service interval §21064.3 gives for the bus routes, 20. The rule's two quotes are the list <code>nearTransitRules</code>, each entry a <code>section</code> and a <code>quote</code>; the definition's four are the list <code>majorTransitStop</code>, each entry a <code>section</code>, a <code>url</code>, the day <code>retrieved</code> and a <code>quote</code>. A statute block holds all four near-transit fields, <code>nearTransitStories</code>, <code>majorStopBusIntervalMinutes</code>, <code>nearTransitRules</code> and <code>majorTransitStop</code>, or none of them: one that holds some fails the schema. A <code>statute</code> block without <code>nearTransitStories</code>, and a file without a <code>statute</code> block, give <code>nearTransit</code> null.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-near-transit">
+      <h3>Lots near a major transit stop</h3>
+      <ul>
+        <li>The calibration step builds the near-transit set from the dataset's <code>transit.json</code> and the parcel rows of <code>parcels.bin</code>, in the order <code>parcels.bin</code> writes them, and <code>fitBonus</code> writes it as <code>nearTransit.lots</code>.</li>
+        <li>The density bonus statute defines a major transit stop by reference: Government Code §65915(o)(5) gives it the meaning of Public Resources Code §21155(b), which is §21064.3's definition together with the major transit stops in the regional transportation plan. §21064.3 names an existing rail or bus rapid transit station, a ferry terminal served by bus or rail, and the intersection of two or more major bus routes with a service interval of 20 minutes or less in the morning and afternoon peaks.</li>
+        <li>The network the pipeline holds reads it as: a stop on a rail pattern of any kind the network holds, the historic streetcar and cable car lines included, or a bus stop served in the peak by two or more bus routes each running at least 60 ÷ <code>majorStopBusIntervalMinutes</code> trips an hour, read from the same peak trips an hour the transit brushes sum for <code>frequentBus</code>. At the statute's 20 minutes that is 3 trips an hour.</li>
+        <li>The interval is the statute block's, never a number in the code.</li>
+        <li>A route's trips at a stop are the sum of its patterns' peak trips an hour there, rounded as the transit brushes round them. A route is an operator and a route id, so two patterns of one route are one route.</li>
+        <li>The bus test counts the routes at one stop of the network, one stop id. The statute names the intersection of two routes; where two crossing routes stop at separate stops of one intersection the test does not join them, and the method says so. Reason: the network groups stops into places only by station and across operators, never the corners of a street crossing, and joining them needs a rule on stop names or a distance with no source; on the network of 2026-11-28 the rail stops and the per-stop test already reach 97 percent of its stops within 805 metres, and joining stops by their two street names reaches 98.</li>
+        <li>A lot is in the set when its distance to such a stop, measured as the transit brushes measure it, is at most 805 metres, half a mile.</li>
+        <li>The rule has one provenance entry, <code>nearTransit</code>, at tier 2: the set is an inference from the statute's definition on the transit network, and the entry takes the weaker of its two parts' tiers, as the room's entry does. Its method says the added stories are the statute's own number, and names what the network does not give. Planned stops and ferry terminals are not read. The statute counts every bus rapid transit station; the network does not mark them, so one counts only where it meets the bus test. The statute measures the half mile from any point of the development to any point of the property the stop stands on (§65915(o)(3)); the set measures from a lot to a stop as the transit brushes do, which leaves out lots at the edge. The statute gives the same rule to a project in a very low vehicle travel area of a designated county; the set reads the transit test only.</li>
+        <li>A dataset with no transit network writes the rule with an empty set and says so in the report.</li>
+        <li><code>bonusReport</code> prints the count of lots in the set and its share of the lots, beside the rule's two quotes, the definition's quotes and the set's method.</li>
+        <li>The take-up is not refitted: it is the share of records built over their limit, whatever programme allowed it, and the near-transit rule changes only how far over an affordable bonus may build.</li>
       </ul>
     </section>
 
@@ -195,6 +227,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>New: <code>pipeline/enrichment/bonus-law.json</code> and <code>bonus-law-schema.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/bonus.ts</code>, with its fit, its report hook and its problems hook, and its test.</li>
       <li><code>pipeline/lib/building-records.ts</code> for the two new targets.</li>
+      <li>The near-transit set, its statute fields in <code>bonus-law.json</code> and its schema, its build in <code>pipeline/lib/fzp-cal/bonus.ts</code> and the calibration step's passing of the transit network and parcel rows to it, and its reading in <code>parseCalibration</code>: the <code>near-transit-bonus</code> unit's.</li>
       <li>Generated: <code>fixture-0</code> and the pipeline's mini golden under <code>pipeline/test/fixtures/mini/golden/</code>, regenerated together with their documented command.</li>
     </ul>
   </section>
@@ -202,7 +235,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>The room: the five values of the table from the file; a file with bonus homes below base homes fails its schema.</li>
+      <li>The room and the story room: the five values of each from the file; a file with bonus homes below base homes fails its schema.</li>
       <li>The affordable room: the shipped file's statute share of 0.8 gives 0.8 for every prototype at tier 1; a file with no <code>statute</code> block gives the market room at tier 4.</li>
       <li><code>localProgramStacks</code>: false at tier 1 from the shipped file (<code>bars</code>), false from a file that says alternatives, true from one that says both, false at tier 3 from a file with no <code>localProgram</code> block.</li>
       <li>The take-up: ten records in a band, three over their limit, give 0.3; a record at exactly its limit is not over.</li>
@@ -212,6 +245,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>The targets: a bucket of 40 counted records with 16 over has share 0.4 and a tolerance of twice the binomial error; its ratio is the median of those 16 records' ratios and is not checked, having 16; a bucket of 20 has an unchecked share.</li>
       <li>A record on a lot with no option above its limit counts toward no band and no share, and neither does one on a lot whose only gaining options are above its limit.</li>
       <li>The fixture's model has take-up 0 and parses.</li>
+      <li>The near-transit rule: the shipped file gives <code>addedStories</code> 3 with the entry at tier 2; a file with none of the four near-transit fields gives <code>nearTransit</code> null with the entry at tier 4, and one with some of them fails its schema; two patterns of one route at two trips an hour each are one route at four. On a synthetic network, a lot 800 metres from a metro stop is in the set and one 810 metres away is not; with an interval of 20 minutes, a bus stop served by two routes at three trips an hour each counts, one served by two routes at two trips an hour each does not, and one served by one route at eight does not; a stop on a streetcar pattern counts;  the bit set decodes to the same lots; a dataset with no network gives an empty set.</li>
       <li>The report hook: on a calibration output whose <code>bonus</code> is the model <code>fitBonus</code> returned, its lines carry each band's counts, the quote, the five-year shares and the Local Program lot count; on a model built by hand, its lines carry the model's figures and the one line saying the counts are not available.</li>
     </ul>
   </section>
@@ -249,7 +283,8 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>The limit in force when a record filed.</li>
       <li>Height in feet. Records give stories.</li>
       <li>A take-up that depends on cost, on the outlook or on the lot's zoning.</li>
-      <li>A room that depends on distance to transit.</li>
+      <li>A market room that depends on distance to transit: the near-transit rule is for projects whose homes are all affordable.</li>
+      <li>Ferry terminals and planned transit stops in the near-transit set.</li>
       <li>Resizes and re-filed projects: <code>refile-links</code>.</li>
     </ul>
   </section>

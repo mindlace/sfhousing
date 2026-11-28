@@ -19,7 +19,9 @@ import {
   inLimitHeightRatio,
   main,
   openWorlds,
+  RECORD_MONTHS,
   recordExit,
+  simProjectsOf,
   simStats,
   stageMonthTargets,
   type CheckLine,
@@ -40,6 +42,19 @@ import { CATALOGUE } from '../src/lib/game/catalogue/rounds';
 import { catalogueDoc } from '../src/lib/game/offer';
 import { openEngine, type Engine } from './lib/engine-runner';
 import type { Worlds } from './record-check';
+import { bonusEnvelope, priceStepOf } from '../src/lib/sim/choice/bonus';
+import { capFrom } from '../src/lib/sim/choice/choose';
+import { bonusModel, limitedTo, withBonus } from '../src/lib/sim/world/funding/bonus-fixture';
+import { precomputeOf } from '../src/lib/sim/world/input/build';
+import { staticsOf } from '../src/lib/sim/world/statics';
+import { miniInput } from '../src/lib/sim/world/test/mini';
+import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
+import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
+import { NO_DAY, ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { STAGE_ORDER } from '../src/lib/timelapse/types';
+import { pushRev } from '../src/lib/sim/world/columns';
+import { LIMIT_BUCKETS, PROJECT_MIN_HOMES } from '../pipeline/lib/building-records';
+import { MONTH_DAYS } from '../src/lib/timelapse/time';
 
 // Seams for the money option's narrowing: `tiersError` makes the series' tiers throw, and
 // `noFinance` gives the score statics no tier baseline (a dataset without finance). Both pass
@@ -288,25 +303,246 @@ describe('the height ÷ limit checks on records at or under their limit', () => 
     expect(b.overLimit).toBe(0);
   });
 
-  it('checks against the in-limit targets and reports the share over the limit per bucket', () => {
+  it('judges height on all records and reports the in-limit lines and the share over the limit', () => {
     const t = targets();
     // all records: mean 1.3 with 25 of 100 over their limit
     for (const b of t.heightRatio) Object.assign(b, { mean: target(1.3, 100, 0.1), overLimit: 25 });
     const within = targets().heightRatio; // mean 0.72, as meeting() simulates
     const lines = checkLines(t, meeting(), within);
     expect(line(lines, 'height ÷ limit ≤ 6: mean')).toMatchObject({
-      status: 'pass',
+      status: 'miss',
+      target: 1.3,
+      n: 100
+    });
+    expect(line(lines, 'height ÷ limit ≤ 6: share ≥ 0.9').status).toBe('pass');
+    expect(line(lines, 'height ÷ limit ≤ 6, records within their limit: mean')).toMatchObject({
+      status: 'report',
+      sim: 0.72,
+      simN: 200,
       target: 0.72,
       n: 100
     });
+    expect(
+      line(lines, 'height ÷ limit ≤ 6, records within their limit: share ≥ 0.9')
+    ).toMatchObject({ status: 'report', sim: 0.5, target: 0.5 });
     expect(line(lines, 'height ÷ limit ≤ 6: records over their limit')).toMatchObject({
       status: 'report',
       sim: null,
       target: 0.25,
       n: 100
     });
-    // without the in-limit targets the all-record mean of 1.3 misses
-    expect(line(checkLines(t, meeting()), 'height ÷ limit ≤ 6: mean').status).toBe('miss');
+    // without the in-limit targets there are no in-limit lines
+    const bare = checkLines(t, meeting());
+    expect(bare.some((l) => l.check.includes('records within their limit'))).toBe(false);
+    expect(line(bare, 'height ÷ limit ≤ 6: mean').status).toBe('miss');
+  });
+});
+
+describe('the over-limit checks', () => {
+  const overTarget = (shareN: number): RecordTargets['overLimit'] => [
+    { upTo: 6, share: target(0.3, shareN, 0.14), ratio: target(1.3, 40, 0.1) }
+  ];
+
+  it('passes the share of starts over the limit and their median ratio within tolerance', () => {
+    const t = targets();
+    t.overLimit = overTarget(40);
+    const sim = meeting();
+    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6, ratioSe: 0 };
+    const lines = checkLines(t, sim);
+    expect(line(lines, 'over limit ≤ 6: share of starts')).toMatchObject({
+      status: 'pass',
+      sim: 0.3,
+      simN: 10,
+      target: 0.3,
+      n: 40
+    });
+    // two standard errors of the difference: the target's SE 0.07 and the 10 starts' sampling
+    expect(line(lines, 'over limit ≤ 6: share of starts').tol).toBeCloseTo(
+      2 * Math.sqrt(0.07 ** 2 + (0.3 * 0.7) / 10),
+      12
+    );
+    expect(line(lines, 'over limit ≤ 6: median stories ÷ limit')).toMatchObject({
+      status: 'pass',
+      sim: 8 / 6,
+      simN: 3,
+      target: 1.3,
+      n: 40
+    });
+    expect(recordExit(lines)).toBe(0);
+  });
+
+  it('reports a share target of fewer than 30 records', () => {
+    const t = targets();
+    t.overLimit = overTarget(20);
+    const sim = meeting();
+    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.9, overN: 9, ratio: 8 / 6, ratioSe: 0 };
+    const l = line(checkLines(t, sim), 'over limit ≤ 6: share of starts');
+    expect(l).toMatchObject({ status: 'report', n: 20 });
+  });
+});
+
+describe('the share lines: two standard errors of the difference', () => {
+  // target 0.4 with standard error 0.05 over 20 starts: the old tolerance 2 × 0.05 = 0.1, the new
+  // 2 × √(0.05² + 0.4 × 0.6 ÷ 20) ≈ 0.241; one start is 0.05 of the share
+  const TOL = 2 * Math.sqrt(0.05 ** 2 + (0.4 * 0.6) / 20);
+  const withShares = (sim: number) => {
+    const t = targets();
+    t.heightRatio[1].nearLimit = target(0.4, 100, 0.1);
+    t.overLimit = [{ upTo: 6, share: target(0.4, 100, 0.1), ratio: target(1.3, 40, 0.1) }];
+    const s = meeting();
+    s.heightRatio[1] = { upTo: 6, n: 20, mean: 0.72, nearLimit: sim };
+    s.overLimit[1] = {
+      upTo: 6,
+      n: 20,
+      share: sim,
+      overN: Math.round(sim * 20),
+      ratio: 1.3,
+      ratioSe: 0
+    };
+    const lines = checkLines(t, s);
+    return [
+      line(lines, 'height ÷ limit ≤ 6: share ≥ 0.9'),
+      line(lines, 'over limit ≤ 6: share of starts')
+    ];
+  };
+
+  it('a target of 0.4 (SE 0.05) over 20 starts has tolerance 2 × √(0.05² + 0.4 × 0.6 ÷ 20)', () => {
+    for (const l of withShares(0.4)) {
+      expect(l.status).toBe('pass');
+      expect(l.tol).toBeCloseTo(TOL, 12);
+    }
+  });
+
+  it('passes a share one start beyond the old bound (0.55 against 0.4 ± 0.1)', () => {
+    expect(0.55 - 0.4).toBeGreaterThan(0.1);
+    for (const l of withShares(0.55)) expect(l.status).toBe('pass');
+  });
+
+  it('still misses a share beyond the new bound (0.65 against 0.4 ± 0.241)', () => {
+    expect(0.65 - 0.4).toBeGreaterThan(TOL);
+    for (const l of withShares(0.65)) expect(l.status).toBe('miss');
+  });
+});
+
+describe('the median lines: two standard errors of the difference', () => {
+  // 81 values, R type 7: the 25th percentile is value 20 and the 75th value 60, so with a step of
+  // 27/40 the IQR is 27; the median (value 40) is base + 27
+  const STEP = 27 / 40;
+  const values = (base: number) => Array.from({ length: 81 }, (_, k) => base + k * STEP);
+  // target tolerance 8 (SE 4); simulated SE 1.25 × 27 ÷ (1.35 × 9)
+  const TOL = 2 * Math.sqrt(4 ** 2 + ((1.25 * 27) / (1.35 * 9)) ** 2);
+  const from = 0;
+  const to = 100_000;
+  const project = (o: Partial<SimProject>): SimProject => ({
+    start: 100,
+    stories: 5,
+    limit: 5,
+    bonusRoom: false,
+    localProgramBarred: false,
+    type: 'V',
+    units: 20,
+    lotAreaM2: 500,
+    affordable: false,
+    issued: 200,
+    construction: null,
+    complete: null,
+    exit: null,
+    ...o
+  });
+  /** The homes-per-project ≤ 7 line of these unit counts against a target of `stat` ± 8. */
+  const homesLine = (units: number[], stat: number) => {
+    const t = targets();
+    t.homesPerProject[1] = { upTo: 7, ...target(stat, 100, 8) };
+    const s = simStats(
+      units.map((u) => project({ units: u })),
+      [from, to]
+    );
+    return line(checkLines(t, s), 'homes per project ≤ 7 stories');
+  };
+
+  it('a target of tolerance 8 over 81 starts of IQR 27 has tolerance about 9.740', () => {
+    expect(TOL).toBeCloseTo(9.74, 3);
+    const l = homesLine(values(10), 37);
+    expect(l).toMatchObject({ status: 'pass', sim: 37, simN: 81, target: 37 });
+    expect(l.tol).toBeCloseTo(TOL, 12);
+  });
+
+  it('passes a median 9.5 off: a miss under the target-only 8, within 9.740', () => {
+    expect(homesLine(values(10), 37 + 9.5).status).toBe('pass');
+  });
+
+  it('still misses a median beyond the combined tolerance (10 off)', () => {
+    expect(homesLine(values(10), 37 + 10).status).toBe('miss');
+  });
+
+  it('takes se_s 0 with fewer than two simulated values', () => {
+    const l = homesLine([37], 45);
+    expect(l.tol).toBe(8);
+    expect(l.status).toBe('pass');
+    expect(homesLine([37], 45.1).status).toBe('miss');
+  });
+
+  it('a stage line takes the formula over its completed simulated spells only', () => {
+    const t = targets();
+    t.stageMonths.permitIssued[1] = { upTo: 7, ...target(31, 100, 8) };
+    const done = values(4).map((months) =>
+      project({ construction: 200 + Math.round(months * MONTH_DAYS * 1e6) / 1e6 })
+    );
+    // unfinished spells: counted in the Kaplan-Meier median, not in the spread
+    const open = [1, 2, 3].map(() => project({}));
+    const s = simStats([...done, ...open], [from, to]);
+    const sim = s.stageMonths.permitIssued[1];
+    expect(sim.n).toBe(81);
+    expect(sim.unfinished).toBe(3);
+    expect(sim.se).toBeCloseTo((1.25 * 27) / (1.35 * 9), 6);
+    const l = line(checkLines(t, s), 'permit issued to construction ≤ 7 stories (months)');
+    expect(l.tol).toBeCloseTo(TOL, 6);
+  });
+});
+
+describe('Local Program lots in the height ÷ limit lines', () => {
+  const base = {
+    start: 100,
+    units: 10,
+    bonusRoom: false,
+    localProgramBarred: false,
+    type: 'V' as const,
+    lotAreaM2: 300,
+    affordable: false,
+    issued: null,
+    construction: null,
+    complete: null,
+    exit: null
+  };
+  const projects: SimProject[] = [
+    { ...base, stories: 6, limit: 6 },
+    { ...base, stories: 3, limit: 6 },
+    { ...base, stories: 2, limit: 6, localProgramBarred: true },
+    { ...base, stories: 6, limit: 6, localProgramBarred: true }
+  ];
+
+  it('leaves a barred start out of the mean and the share and prints it on its own line', () => {
+    const s = simStats(projects, [0, 1000]);
+    expect(s.heightRatio[1]).toEqual({ upTo: 6, n: 2, mean: 0.75, nearLimit: 0.5 });
+    expect(s.localProgram[1]).toEqual({ upTo: 6, n: 2, mean: 2 / 3, nearLimit: 0.5 });
+    expect(s.localProgram[0]).toEqual({ upTo: 4, n: 0, mean: 0, nearLimit: 0 });
+    const lines = checkLines(targets(), s);
+    expect(line(lines, 'height ÷ limit ≤ 6: mean')).toMatchObject({ sim: 0.75, simN: 2 });
+    expect(line(lines, 'Local Program lots: height ÷ limit ≤ 6: mean')).toMatchObject({
+      status: 'report',
+      sim: 2 / 3,
+      simN: 2,
+      target: null
+    });
+    expect(line(lines, 'Local Program lots: height ÷ limit ≤ 6: share ≥ 0.9')).toMatchObject({
+      status: 'report',
+      sim: 0.5,
+      simN: 2
+    });
+    expect(line(lines, 'Local Program lots: height ÷ limit ≤ 4: mean')).toMatchObject({
+      sim: null,
+      simN: 0
+    });
   });
 });
 
@@ -356,7 +592,16 @@ describe('accepted misses', () => {
   });
 
   it('lists each owner-accepted line once, by a key the check gives, with its ruling', () => {
-    const keys = new Set(checkLines(targets(), meeting()).map((x) => x.check));
+    // Every bucket's over-limit lines too, which `targets()` leaves out.
+    const t: RecordTargets = {
+      ...targets(),
+      overLimit: [4, 6, 8, 12, 999].map((upTo) => ({
+        upTo,
+        share: target(0.3, 100, 0.1),
+        ratio: target(1.3, 40, 0.1)
+      }))
+    };
+    const keys = new Set(checkLines(t, meeting()).map((x) => x.check));
     const listed = ACCEPTED_MISSES.map((m) => m.check);
     expect(new Set(listed).size).toBe(listed.length);
     for (const m of ACCEPTED_MISSES) {
@@ -398,7 +643,11 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
     const entry = heightTimeDiagnostics(fit)!.merged.find((b) => b.stage === 'construction')!;
     expect(entry.completed).toBe(80);
     expect(entry.unfinished).toBe(0);
-    expect(c4.stat).toBeCloseTo(entry.completedMedianMonths!, 2);
+    // 40 at 500 days and 40 at 900: the Kaplan-Meier estimate is 0.5 at 500 days, 16.4274 months,
+    // the fit's own construction months for that band (the same median on the same spells)
+    expect(c4.stat).toBeCloseTo(500 / MONTH_DAYS, 9);
+    expect(c4.stat).toBeCloseTo(16.4274, 4);
+    expect(c4.stat).toBeCloseTo(fit.steps[0].value.constructionMonths[0], 4);
     // the latest-ten-years selection the calibration writes differs: only the later 40
     const none = {
       index: new Map(),
@@ -407,6 +656,39 @@ describe('stage-month targets on the spells the height-time fit uses', () => {
     };
     const old = recordTargets(hs, [], none, asOf).stageMonths.construction[0];
     expect(old.n).toBe(40);
+  });
+
+  it('gives the same records-side stat and tolerance as the shipped targets on one selection', () => {
+    // every spell entered in 2019, inside both windows, with no exit for the purge censor: 40
+    // completed (300 to 690 days) and 30 still under construction on the dataset date
+    const open = (id: string): ProjectHistory => {
+      const h = built(id, '2019-06-01', 0);
+      const { permitFiled, permitIssued, construction } = h.entered;
+      return {
+        ...h,
+        entered: { permitFiled, permitIssued, construction },
+        end: { kind: 'open', lastObserved: asOf }
+      } as ProjectHistory;
+    };
+    const one = [
+      ...Array.from({ length: 40 }, (_, i) => built(`D${i}`, '2019-06-01', 300 + 10 * i)),
+      ...Array.from({ length: 30 }, (_, i) => open(`O${i}`))
+    ];
+    const none = {
+      index: new Map(),
+      lotAreaM2: new Uint32Array(0),
+      baseStories: new Uint8Array(0)
+    };
+    const shipped = recordTargets(one, [], none, asOf).stageMonths;
+    const checked = stageMonthTargets(one, asOf, LIVE_CAL);
+    expect(checked).toEqual(shipped);
+    const c4 = checked.construction.find((b) => b.upTo === 4)!;
+    // n and the tolerance from the 40 completed alone; the median counts the open 30
+    expect(c4.n).toBe(40);
+    // completions at 300..690 days (fcd 2019-09-09); the 30 open are unfinished at the dataset
+    // date (over 7 years), longer than every completion, so they stay at risk throughout: the
+    // estimate reaches 0.5 at the 35th of 70 spells, 300 + 340 = 640 days (completed-only: 495)
+    expect(c4.stat).toBeCloseTo(640 / MONTH_DAYS, 9);
   });
 });
 
@@ -417,13 +699,16 @@ describe('simStats', () => {
     start: 1100,
     stories: 5,
     limit: 5,
+    bonusRoom: false,
+    localProgramBarred: false,
     type: 'V',
     units: 20,
     lotAreaM2: 500,
     affordable: false,
     issued: 1200,
-    construction: 1200 + 6 * 30.436875,
-    complete: 1200 + 30 * 30.436875,
+    construction: 1200 + 6 * MONTH_DAYS,
+    complete: 1200 + 30 * MONTH_DAYS,
+    exit: null,
     ...o
   });
 
@@ -455,14 +740,190 @@ describe('simStats', () => {
     expect(s.over).toEqual({ V: 1, III: 0 });
   });
 
-  it('times each stage on its own interval and sums them, completed spells only', () => {
+  it('times each stage on its own interval; a spell not finished by the window end is unfinished', () => {
     const s = simStats([p({}), p({ complete: null }), p({ complete: 3500 })], [from, 3000]);
-    const band = (xs: { upTo: number; n: number; median: number }[]) => xs[1];
-    expect(band(s.stageMonths.permitIssued).n).toBe(3);
+    const band = (xs: SimStats['stageMonths']['permitIssued']) => xs[1];
+    expect(band(s.stageMonths.permitIssued)).toMatchObject({ n: 3, unfinished: 0 });
     expect(band(s.stageMonths.permitIssued).median).toBeCloseTo(6, 9);
-    expect(band(s.stageMonths.construction).n).toBe(1);
-    expect(band(s.stageMonths.construction).median).toBeCloseTo(24, 9);
-    expect(band(s.stageMonths.issuedToComplete).median).toBeCloseTo(30, 9);
+    // one completed at 24 months and two still under way at 3000 (53 months): no median
+    expect(band(s.stageMonths.construction)).toMatchObject({ n: 1, unfinished: 2, median: null });
+    expect(band(s.stageMonths.issuedToComplete)).toMatchObject({
+      n: 1,
+      unfinished: 2,
+      median: null
+    });
+    // with the one completion only, the median is its length
+    const one = simStats([p({})], [from, 3000]);
+    expect(band(one.stageMonths.construction).median).toBeCloseTo(24, 9);
+    expect(band(one.stageMonths.issuedToComplete).median).toBeCloseTo(30, 9);
+  });
+
+  describe('Kaplan-Meier stage months (height-time spec, stage targets)', () => {
+    const end = 3000;
+    const monthDays = MONTH_DAYS;
+    /** Spells of `stage` entered so that an open one is 30 months old at `end`. */
+    const entered = end - 30 * monthDays;
+    const constructionSpell = (months: number | null) =>
+      p({
+        issued: 1100,
+        construction: entered,
+        complete: months === null ? null : entered + months * monthDays
+      });
+    const issuedSpell = (months: number | null) =>
+      p({
+        issued: entered,
+        construction: months === null ? null : entered + months * monthDays,
+        complete: null
+      });
+    const completeSpell = (months: number | null) =>
+      p({
+        issued: entered,
+        construction: entered + 5 * monthDays,
+        complete: months === null ? null : entered + months * monthDays
+      });
+    const many = <T>(count: number, make: () => T): T[] => Array.from({ length: count }, make);
+
+    it('ten completed at 20 months and ten open at 30 at the window end give 20', () => {
+      const s = simStats(
+        [...many(10, () => constructionSpell(20)), ...many(10, () => constructionSpell(null))],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1].median).toBeCloseTo(20, 9);
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 10, unfinished: 10 });
+      const issued = simStats(
+        [...many(10, () => issuedSpell(20)), ...many(10, () => issuedSpell(null))],
+        [from, end]
+      );
+      expect(issued.stageMonths.permitIssued[1].median).toBeCloseTo(20, 9);
+      expect(issued.stageMonths.permitIssued[1].n).toBe(10);
+      const complete = simStats(
+        [...many(10, () => completeSpell(20)), ...many(10, () => completeSpell(null))],
+        [from, end]
+      );
+      expect(complete.stageMonths.issuedToComplete[1].median).toBeCloseTo(20, 9);
+      expect(complete.stageMonths.issuedToComplete[1].n).toBe(10);
+    });
+
+    it('six at 20, six at 40 and eight open at 30 give 40, not the completed-only 30', () => {
+      // the completed twelve entered 50 months before the window end, the open eight 30 months
+      const early = end - 50 * monthDays;
+      const doneAt = (months: number) =>
+        p({ issued: 1100, construction: early, complete: early + months * monthDays });
+      const s = simStats(
+        [
+          ...many(6, () => doneAt(20)),
+          ...many(6, () => doneAt(40)),
+          ...many(8, () => constructionSpell(null))
+        ],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 12, unfinished: 8 });
+      expect(s.stageMonths.construction[1].median).toBeCloseTo(40, 9);
+    });
+
+    it('a row that exits 6 months into construction is unfinished at 6 months, not at the end', () => {
+      const exited = () =>
+        p({ issued: 1100, construction: entered, complete: null, exit: entered + 6 * monthDays });
+      // two done at 10, two exiting at 6, one done at 20: cut at 6 the exits leave 3 at risk at 10
+      // (2 events, estimate 1/3): median 10; at risk to the window end (30 months) they would leave
+      // 5 at risk at 10 (estimate 0.6) and make the median 20
+      const s = simStats(
+        [...many(2, () => constructionSpell(10)), ...many(2, exited), constructionSpell(20)],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 3, unfinished: 2 });
+      expect(s.stageMonths.construction[1].median).toBeCloseTo(10, 9);
+    });
+
+    it('an exit ends the issued-to-completion and permit spells at the exit day too', () => {
+      const exitAt = (months: number) =>
+        p({
+          issued: entered,
+          construction: null,
+          complete: null,
+          exit: entered + months * monthDays
+        });
+      const doneIn = (months: number) =>
+        p({
+          issued: entered,
+          construction: entered + months * monthDays,
+          complete: entered + months * monthDays
+        });
+      const s = simStats(
+        [...many(2, () => doneIn(10)), ...many(2, () => exitAt(6)), doneIn(20)],
+        [from, end]
+      );
+      expect(s.stageMonths.permitIssued[1].median).toBeCloseTo(10, 9);
+      expect(s.stageMonths.issuedToComplete[1].median).toBeCloseTo(10, 9);
+      expect(s.stageMonths.issuedToComplete[1]).toMatchObject({ n: 3, unfinished: 2 });
+    });
+
+    it('an exit before a stage is entered gives no spell in that stage', () => {
+      // a row whose exit day falls before its construction entry has no construction spell
+      const s = simStats(
+        [
+          p({
+            issued: entered,
+            construction: entered + 12 * monthDays,
+            complete: null,
+            exit: entered + 6 * monthDays
+          })
+        ],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 0, unfinished: 0 });
+      expect(s.stageMonths.issuedToComplete[1]).toMatchObject({ n: 0, unfinished: 1 });
+    });
+
+    it('nine completed at 20 and eleven open at 30 have no median', () => {
+      const s = simStats(
+        [...many(9, () => constructionSpell(20)), ...many(11, () => constructionSpell(null))],
+        [from, end]
+      );
+      expect(s.stageMonths.construction[1]).toMatchObject({ n: 9, unfinished: 11, median: null });
+    });
+
+    it('a side that never reaches 0.5 prints "no median" and its line is a report', () => {
+      const sim = meeting();
+      sim.stageMonths.construction[0] = { upTo: 4, n: 9, unfinished: 11, median: null, se: 0 };
+      const lines = checkLines(targets(), sim);
+      const l = line(lines, 'construction to completion ≤ 4 stories (months)');
+      expect(l).toMatchObject({ status: 'report', sim: null, simN: 9, target: 25 });
+      expect(formatLine(l)).toMatch(/sim no median \(n 9\), records 25/);
+      expect(recordExit(lines)).toBe(0);
+    });
+
+    it('a records band with no median prints "no median" and its line is a report', () => {
+      const t = targets();
+      t.stageMonths.permitIssued[2] = {
+        ...t.stageMonths.permitIssued[2],
+        stat: null,
+        checked: false
+      };
+      const sim = meeting();
+      sim.stageMonths.permitIssued[2].median = 40;
+      const lines = checkLines(t, sim);
+      const l = line(lines, 'permit issued to construction ≤ 12 stories (months)');
+      expect(l).toMatchObject({ status: 'report', sim: 40, target: null, n: 100 });
+      expect(formatLine(l)).toMatch(/records no median/);
+      expect(recordExit(lines)).toBe(0);
+    });
+
+    it('issued to completion with no median prints "no median"', () => {
+      const sim = meeting();
+      sim.stageMonths.issuedToComplete[0] = { upTo: 4, n: 2, unfinished: 5, median: null, se: 0 };
+      const l = line(checkLines(targets(), sim), 'issued to completion ≤ 4 stories (months)');
+      expect(l).toMatchObject({ status: 'report', sim: null, simN: 2 });
+      expect(formatLine(l)).toMatch(/sim no median/);
+    });
+
+    it('still misses a checked stage target the simulation has no spell for', () => {
+      const sim = meeting();
+      sim.stageMonths.construction[1] = { upTo: 7, n: 0, unfinished: 0, median: null, se: 0 };
+      const l = line(checkLines(targets(), sim), 'construction to completion ≤ 7 stories (months)');
+      expect(l.status).toBe('miss');
+      expect(formatLine(l)).toMatch(/sim none/);
+    });
   });
 
   it('takes large lots with a limit of 13 or more, and homes of projects of 10 or more', () => {
@@ -477,6 +938,173 @@ describe('simStats', () => {
     expect(s.largeLotTypeI).toEqual({ n: 2, k: 1 });
     expect(s.homesPerProject[3]).toMatchObject({ upTo: 20, n: 1, median: 300 });
     expect(s.homesPerProject[1].n).toBe(0);
+  });
+
+  it('takes the share and median ratio over the limit on starts with bonus room', () => {
+    const roomy = (stories: number) => p({ stories, limit: 6, bonusRoom: true });
+    const s = simStats(
+      [
+        ...Array.from({ length: 7 }, () => roomy(6)),
+        roomy(8),
+        roomy(9),
+        roomy(8),
+        p({ stories: 9, limit: 6 }),
+        p({ stories: 8, limit: 5 })
+      ],
+      [from, to]
+    );
+    expect(s.overLimit[1]).toMatchObject({ upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6 });
+    expect(s.overLimit[0]).toEqual({ upTo: 4, n: 0, share: 0, overN: 0, ratio: 0, ratioSe: 0 });
+    expect(s.overLimit.map((b) => b.upTo)).toEqual([4, 6, 8, 12, 999]);
+  });
+});
+
+describe('simProjectsOf: the size as the run leaves it', () => {
+  it("reads a revised row at its last revision's homes and stories; else the start size", () => {
+    const input = miniInput();
+    const statics = staticsOf(input);
+    const timeline = oneFrame(frameOf(input));
+    const w = runWorld(statics, timeline, SEEDS[0], horizonMonth(input.asOf));
+    const p = w.projects;
+    const stages = STAGE_ORDER.length;
+    const issuedAt = STAGE_ORDER.indexOf('permitIssued');
+    // the rows simProjectsOf reads, in its order
+    const read: number[] = [];
+    for (let r = 0; r < p.n; r++)
+      if (p.origin[r] === ORIGIN_SIM && Number.isFinite(p.stories[r])) read.push(r);
+    // the first row issued (so homes per project counts it), then any two others
+    const rows: number[] = [];
+    for (const r of read) {
+      if (rows.length === 3) break;
+      if (rows.length === 0 && p.entered[r * stages + issuedAt] === NO_DAY) continue;
+      rows.push(r);
+    }
+    expect(rows).toHaveLength(3);
+    const [revised, unrevised, noStories] = rows;
+    const start = (r: number) => ({ units: p.units[r], stories: p.stories[r] });
+    const before = rows.map(start);
+    const later = (r: number) => (p.revLast[r] >= 0 ? p.revDay[p.revLast[r]] + 1 : input.asOf + 1);
+    // revised: more homes (past the homes-per-project floor) and one more story
+    const units = Math.max(p.units[revised] + 7, PROJECT_MIN_HOMES + 3);
+    const stories = p.stories[revised] + 1;
+    pushRev(p, revised, later(revised), units, stories);
+    // no revision at all
+    p.revLast[unrevised] = -1;
+    // a revision that states no stories
+    pushRev(p, noStories, later(noStories), p.units[noStories] + 5, null);
+    const sims = simProjectsOf(w, input.parcels, timeline, statics);
+    expect(sims).toHaveLength(read.length);
+    const simOf = (r: number) => sims[read.indexOf(r)];
+    expect(simOf(revised)).toMatchObject({ units, stories });
+    expect(simOf(unrevised)).toMatchObject(before[1]);
+    expect(simOf(noStories)).toMatchObject(before[2]);
+    // homes per project and height ÷ limit read the revised size
+    const one = simOf(revised);
+    const all: [number, number] = [-Infinity, Infinity];
+    const stats = simStats([one], all);
+    expect(stats.homesPerProject.find((b) => b.n === 1)!.median).toBe(units);
+    const bucket = LIMIT_BUCKETS.findIndex((upTo) => one.limit <= upTo);
+    expect(stats.heightRatio[bucket].mean).toBeCloseTo(stories / one.limit, 12);
+  });
+});
+
+describe('simProjectsOf', () => {
+  const input = miniInput();
+  const t = input.options;
+  const m = bonusModel({ takeUp: 1, localProgramStacks: true });
+
+  /**
+   * The first mini lot above 5 stories whose envelope at a 5-story limit opens; with `lp`, only a
+   * lot the dataset marks Local Program (1) or not (0).
+   */
+  function bonusLot(lp?: 0 | 1): number {
+    const pre = precomputeOf(input);
+    const prices = priceStepOf(pre.choice, pre.choiceStep);
+    for (const lot of pre.candidates) {
+      const cap = capFrom(input.parcels.fzpCap[lot]);
+      const existing = input.parcels.existingUnits[lot];
+      if (input.parcels.envelopeStories[lot] <= 5) continue;
+      if (lp !== undefined && input.parcels.localProgram[lot] !== lp) continue;
+      const env = bonusEnvelope(t, lot, 5, cap, existing, m.room.market, m.storyRoom, prices);
+      if (env !== null) return lot;
+    }
+    throw new Error('no mini lot opens a bonus at 5 stories');
+  }
+
+  it('counts toward the over-limit share a start on an open lot, not one the Local Program closes', () => {
+    const noStack = bonusModel({ takeUp: 1, localProgramStacks: false });
+    const closed = bonusLot(1);
+    const open = bonusLot(0);
+    const inp = limitedTo(limitedTo(withBonus(input, noStack), closed, 5), open, 5);
+    const statics = staticsOf(inp);
+    // a hand-built frame: the plan owns every limit, so the Local Program lot is closed
+    const timeline = oneFrame(frameOf(inp));
+    const counted = { closed: 0, open: 0 };
+    for (const seed of SEEDS) {
+      const w = runWorld(statics, timeline, seed, horizonMonth(inp.asOf));
+      const sims = simProjectsOf(w, inp.parcels, timeline, statics);
+      const p = w.projects;
+      let k = 0;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM) continue;
+        const s = sims[k++];
+        if (p.src[r] === closed) {
+          expect(s.limit).toBe(5);
+          expect(s.bonusRoom).toBe(false);
+          expect(s.localProgramBarred).toBe(true);
+          expect(p.limitStories[r]).toBe(0);
+          counted.closed++;
+        }
+        if (p.src[r] === open && p.existing[r] === inp.parcels.existingUnits[open]) {
+          expect(s.limit).toBe(5);
+          expect(s.bonusRoom).toBe(true);
+          expect(s.localProgramBarred).toBe(false);
+          counted.open++;
+        }
+      }
+      // the closed lot's starts leave the over-limit share's n, the open lot's enter it
+      const window: [number, number] = [-Infinity, Infinity];
+      const roomy = sims.filter((s) => s.bonusRoom && s.limit > 4 && s.limit <= 6).length;
+      expect(simStats(sims, window).overLimit[1].n).toBe(roomy);
+    }
+    expect(counted.closed).toBeGreaterThan(0);
+    expect(counted.open).toBeGreaterThan(0);
+  });
+
+  it("gives a bonus start its lot's limit and a start without the bonus its env", () => {
+    const lot = bonusLot();
+    const inp = limitedTo(withBonus(input, m), lot, 5);
+    let bonus = 0;
+    let plain = 0;
+    for (const seed of SEEDS) {
+      const statics = staticsOf(inp);
+      const timeline = oneFrame(frameOf(inp));
+      const w = runWorld(statics, timeline, seed, horizonMonth(inp.asOf));
+      const sims = simProjectsOf(w, inp.parcels, timeline, statics);
+      const p = w.projects;
+      let k = 0;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM) continue;
+        const s = sims[k++];
+        if (p.limitStories[r] > 0) {
+          expect(s.limit).toBe(p.limitStories[r]);
+          // started above its limit; read at its last revision, which a resize may have shrunk
+          expect(p.stories[r]).toBeGreaterThan(s.limit);
+          expect(s.stories).toBe(p.revStories[p.revLast[r]]);
+          expect(s.bonusRoom).toBe(true);
+          if (p.src[r] === lot) {
+            expect(s.limit).toBe(5);
+            bonus++;
+          }
+        } else {
+          expect(s.limit).toBe(p.env[r]);
+          plain++;
+        }
+      }
+      expect(k).toBe(sims.length);
+    }
+    expect(bonus).toBeGreaterThan(0);
+    expect(plain).toBeGreaterThan(0);
   });
 });
 
@@ -510,9 +1138,14 @@ describe('main', () => {
         json.sim.heightRatio.reduce((a: number, b: { n: number }) => a + b.n, 0)
       ).toBeGreaterThan(0);
       expect(code).toBe(recordExit(json.lines));
-      // the height ÷ limit targets come from the histories at or under their limit: one record
+      // the height ÷ limit check is on every record; the in-limit histories (one) report
       expect(
         json.lines.find((l: CheckLine) => l.check === 'height ÷ limit ≤ 4: mean')
+      ).toMatchObject({ target: 0.72, n: 100 });
+      expect(
+        json.lines.find(
+          (l: CheckLine) => l.check === 'height ÷ limit ≤ 4, records within their limit: mean'
+        )
       ).toMatchObject({ status: 'report', target: 0.75, n: 1 });
     },
     RUN_MS
@@ -613,9 +1246,10 @@ describe('main funding lines', () => {
         out: () => {},
         err: () => {}
       });
-      const run = funding.runs[0] as { rows: unknown[]; months: unknown[] };
+      const run = funding.runs[0] as { rows: unknown[]; months: unknown[]; ledger?: unknown[] };
       expect(run.rows.length).toBeGreaterThan(0);
       expect(run.months.length).toBeGreaterThan(0);
+      expect(Array.isArray(run.ledger)).toBe(true);
     },
     RUN_MS
   );
@@ -662,7 +1296,7 @@ describe('the world builders with no option', () => {
     async () => {
       const w = await openWorlds(FIXTURE);
       const r = w.run(DEFAULT_POLICY4, { series: true });
-      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'world']);
+      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'timeline', 'world']);
       expect(r.rows.length).toBeGreaterThan(0);
       expect(w.run(DEFAULT_POLICY4, { series: true, base: 'plan' }).rows).toEqual(r.rows);
       expect(w.run(DEFAULT_POLICY4, { series: true, money: true }).rows).toEqual(r.rows);
@@ -670,6 +1304,19 @@ describe('the world builders with no option', () => {
       expect(d.datasetVersion).toBe(w.datasetVersion);
       expect(d.asOf).toBe(w.asOf);
       expect(d.run(DEFAULT_POLICY4, { series: true }).rows).toEqual(r.rows);
+    },
+    FILL_HOOK_MS
+  );
+});
+
+describe("the world builders' ledger", () => {
+  it(
+    'a run asked for its ledger carries commit events; one not asked carries none',
+    async () => {
+      const w = await openWorlds(FIXTURE);
+      const asked = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, ledger: true });
+      expect(asked.ledger?.some((e) => e.kind === 'commit' && e.dollars > 0)).toBe(true);
+      expect(w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS }).ledger).toBeUndefined();
     },
     FILL_HOOK_MS
   );

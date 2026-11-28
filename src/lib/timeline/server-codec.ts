@@ -12,6 +12,7 @@ import { canonicalJson } from '$lib/sim-page/policy';
 import { SIM_CODEC, isDefaultPolicy, parseSimDoc } from '$lib/sim-page/sim-doc';
 import { DEFAULT_POLICY4, nothingInForce, type SimPolicy4 } from './policy4';
 import { SIM_DOC4_SCHEMA, SIM_KEY4, loadSimDoc4, parseSimDoc4, serializeSimDoc4 } from './sim-doc4';
+import type { WorldSetting } from './world-setting';
 
 /** What the server holds of a policy row: validated, never upgraded or reconciled (it has no dataset). */
 export interface SharedSim {
@@ -19,6 +20,8 @@ export interface SharedSim {
   kind: 'sim';
   datasetVersion: string;
   title?: string;
+  /** K2: a schema 4 document's world setting, when it has one; absent means the default outlook. */
+  world?: WorldSetting;
   text: string;
   policy: SimPolicy4 | null;
 }
@@ -41,12 +44,18 @@ function jsonObject(text: string): Result<Record<string, unknown>> {
 }
 
 /** A schema 4 document, built: its text is the canonical one. */
-function shared4(d: { datasetVersion: string; title?: string; policy: SimPolicy4 }): SharedSim {
+function shared4(d: {
+  datasetVersion: string;
+  title?: string;
+  world?: WorldSetting;
+  policy: SimPolicy4;
+}): SharedSim {
   const doc = {
     schema: 4 as const,
     kind: 'sim' as const,
     datasetVersion: d.datasetVersion,
     ...(d.title === undefined ? {} : { title: d.title }),
+    ...(d.world === undefined ? {} : { world: d.world }),
     policy: d.policy
   };
   return { ...doc, text: serializeSimDoc4(doc) };

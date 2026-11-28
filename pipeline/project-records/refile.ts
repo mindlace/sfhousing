@@ -5,7 +5,9 @@ import { createHash } from 'node:crypto';
 import type { RecordedSize } from '../../src/lib/timelapse/projects';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { RefileReview } from '../enrichment/refiles-schema';
+import { PLANNING_START } from '../lib/fzp-cal/window';
 import { pathwayOf } from './classify';
+import { isoToDay } from './multiphase';
 import { isoOf } from './parse';
 import { clampStages, rawStages } from './stages';
 import { DATASET, type LinkedProject, type Prj } from './types';
@@ -18,7 +20,8 @@ export interface RefileCandidate {
 
 export interface RefileLinks {
   tied: Map<string, string>;
-  notProjects: Set<string>;
+  /** Each later reviewed as an addition, to the earlier whose building it adds homes to. */
+  additions: Map<string, string>;
   unreviewed: RefileCandidate[];
 }
 
@@ -41,7 +44,53 @@ export function refileHash(earlier: Prj, later: Prj): string {
     .digest('hex');
 }
 
-/** Pairs of projects on one parcel, the earlier filed first and short of construction. */
+const WINDOW_START = isoToDay(PLANNING_START);
+
+/**
+ * A Planning record or permit of the project states more proposed units than the existing units
+ * the same record states, an unstated existing count being 0 (refile-links spec, Candidates).
+ */
+function proposesHome(proj: LinkedProject): boolean {
+  const adds = (proposed: number | null, existing: number | null) =>
+    proposed !== null && proposed > (existing ?? 0);
+  return (
+    [...proj.anchors, ...proj.satellites].some((p) => adds(p.unitsProp, p.unitsExist)) ||
+    proj.permits.some((p) => adds(p.proposedUnits, p.existingUnits))
+  );
+}
+
+/**
+ * A project's first recorded day (refile-links spec, Candidates and Tying): the earliest day any
+ * of its Planning records and permits carries, in any field; null when none carries a day.
+ * Planning records are its PRJs (qvu5-m3a2) and their child records (y673-d69b). Review-time
+ * (d4jk), completion (j67f) and development-pipeline rows are other datasets and do not count.
+ */
+export function firstRecordedDay(proj: LinkedProject): Day | null {
+  const days: (Day | null)[] = [];
+  for (const p of [...proj.anchors, ...proj.satellites]) {
+    days.push(p.openDay, p.closeDay, p.decisionDay);
+  }
+  for (const c of [...proj.children, ...proj.sourceOnlyChildren]) days.push(c.openDay, c.closeDay);
+  for (const p of proj.permits) {
+    days.push(
+      p.statusDay,
+      p.filedDay,
+      p.issuedDay,
+      p.fcdDay,
+      p.completedDateDay,
+      p.lastActivityDay
+    );
+  }
+  let first: Day | null = null;
+  for (const d of days) if (d !== null && (first === null || d < first)) first = d;
+  return first;
+}
+
+/**
+ * Pairs of projects on one parcel that each propose a home and were each first recorded on or
+ * after PLANNING_START, the later first recorded strictly after the earlier, the earlier short of
+ * construction (refile-links spec, Candidates).
+ */
 export function refileCandidates(projects: readonly LinkedProject[]): RefileCandidate[] {
   interface Entry {
     proj: LinkedProject;
@@ -51,14 +100,14 @@ export function refileCandidates(projects: readonly LinkedProject[]): RefileCand
   }
   const byParcel = new Map<string, Entry[]>();
   for (const proj of projects) {
-    if (proj.primary === null) continue;
+    if (proj.primary === null || !proposesHome(proj)) continue;
+    const first = firstRecordedDay(proj);
+    if (first === null || first < WINDOW_START) continue;
     const entered = clampStages(rawStages(proj, pathwayOf(proj))).entered;
-    const days = Object.values(entered) as Day[];
-    if (days.length === 0) continue;
     const entry: Entry = {
       proj,
       primary: proj.primary,
-      first: Math.min(...days),
+      first,
       started: entered.construction !== undefined || entered.complete !== undefined
     };
     for (const parcel of proj.parcelIds) {
@@ -113,31 +162,22 @@ export function refileChains(tied: ReadonlyMap<string, string>): string[][] {
 }
 
 /**
- * Sorts the current reviews into links. A `not-a-project` later id is out of the world, and a
- * refile link touching one is refused (a line in `dropped`). A candidate inside one tied chain
- * needs no review of its own. `reviews` must have passed `parseRefiles`, which enforces one
- * refile per earlier and per later; this function does not.
+ * Sorts the current reviews into links: each `refile` review ties its earlier to its later; each
+ * `addition` maps its later to its earlier; an `unrelated` one changes nothing (no label removes a
+ * record, owner's ruling 18). A candidate
+ * inside one tied chain needs no review of its own. `reviews` must have passed `parseRefiles`,
+ * which enforces one refile per earlier and per later; this function does not.
  */
 export function refileLinks(
   candidates: readonly RefileCandidate[],
   reviews: readonly RefileReview[]
-): RefileLinks & { dropped: string[] } {
+): RefileLinks {
   const current = currentReviews(candidates, reviews);
-  const notProjects = new Set<string>();
-  for (const r of current) if (r.label === 'not-a-project') notProjects.add(r.later);
-
   const tied = new Map<string, string>();
-  const dropped: string[] = [];
+  const additions = new Map<string, string>();
   for (const r of current) {
-    if (r.label !== 'refile') continue;
-    if (notProjects.has(r.earlier) || notProjects.has(r.later)) {
-      dropped.push(
-        `refiles: dropped refile ${r.earlier} -> ${r.later}: ` +
-          `${notProjects.has(r.later) ? r.later : r.earlier} is not a project`
-      );
-      continue;
-    }
-    tied.set(r.earlier, r.later);
+    if (r.label === 'refile') tied.set(r.earlier, r.later);
+    else if (r.label === 'addition') additions.set(r.later, r.earlier);
   }
 
   const chainOf = new Map<string, number>();
@@ -148,7 +188,7 @@ export function refileLinks(
     const chain = chainOf.get(c.earlier);
     return chain === undefined || chain !== chainOf.get(c.later);
   });
-  return { tied, notProjects, unreviewed, dropped };
+  return { tied, additions, unreviewed };
 }
 
 /** One Planning record as the build report lists it beside a candidate (spec, Counts). */

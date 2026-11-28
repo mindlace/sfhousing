@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { StartCohort } from '../../lib/affordable-cohort';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { logistic } from '../../lib/fzp-cal/irls';
-import type { StartResponseFit } from '../../lib/fzp-cal/initiation';
+import { fitPooled, type StartResponseFit } from '../../lib/fzp-cal/initiation';
 import {
   marketDiagnostics,
   marketModel,
@@ -22,7 +22,7 @@ import { parseCalibration } from '../../../src/lib/timelapse/model';
 import type { InitiationModel, MarketModel } from '../../../src/lib/timelapse/types';
 import { LAND_PER_HOME, PROTOTYPES, type Prototype } from '../../../src/lib/sim/finance/prototypes';
 import type { MarketFile } from '../../enrichment/market-schema';
-import type { PanelStart } from '../../lib/fzp-cal/panel';
+import type { FitCell, PanelStart } from '../../lib/fzp-cal/panel';
 import type { BuildingType } from '../../../src/lib/sim/choice/types';
 import { datasf } from '../../lib/fzp-cal/provenance';
 import { sig6 } from '../../lib/fzp-cal/tail';
@@ -44,16 +44,15 @@ const fixtureCalibration = JSON.parse(
 /** The start model's valueOverCost edges (Task 2). */
 const VALUE_OVER_COST_EDGES = [0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25];
 const RISING = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
-const FALLING = [0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0];
 
 /** A start model with one term, valueOverCost, at `coef`. */
-function modelOf(coef: number[], keptFalls: InitiationModel['keptFalls'] = []): InitiationModel {
+function modelOf(coef: number[]): InitiationModel {
   return {
     kind: 'logit-monthly',
     intercept: -9,
     terms: [{ feature: 'valueOverCost', bins: VALUE_OVER_COST_EDGES, coef }],
     valueLagMonths: 0,
-    keptFalls,
+    keptFalls: [],
     provenance: { tier: 2, label: 'a start model', sources: [], method: 'test' }
   };
 }
@@ -626,17 +625,30 @@ describe('marketModel: the slope from the start model', () => {
     expect(() => parseCalibration({ ...fixtureCalibration, market: m.market })).not.toThrow();
   });
 
-  it('is negative on a model with a kept fall, and builds', () => {
-    // the starts sit in the 0.9 bin and move into the 1.25 bin, across a kept fall
-    const kept = modelOf(FALLING, [
-      { feature: 'valueOverCost', atBin: 4, fall: 0.1, standardError: 0.01 }
-    ]);
-    const m = marketModel(weightInput({ startResponse: fitOf(kept) }));
-    expect(m.market.slope.perCostShare).toBeLessThan(0);
-    expect(() => parseCalibration({ ...fixtureCalibration, market: m.market })).not.toThrow();
-    expect(marketReportExtra(outOf(m, fitOf(kept))).filter((l) => l.startsWith('Slope '))).toEqual([
-      expect.stringContaining('(0 or less), shipped as fitted')
-    ]);
+  it('is never negative on a panel whose valueOverCost bins fall before pooling', () => {
+    // events per bin over equal exposure: falls of about one, three and six standard errors
+    const events = [100, 200, 185, 260, 210, 420, 260, 500];
+    const cells: FitCell[] = events.map((e, b) => ({
+      bins: [b],
+      basis: 0,
+      exposure: 20_000,
+      events: e
+    }));
+    const pooled = fitPooled(cells, ['valueOverCost'], [VALUE_OVER_COST_EDGES], 1);
+    expect(pooled.poolings.length).toBeGreaterThanOrEqual(3);
+    expect(pooled.poolings.some((p) => p.fall / p.standardError >= 5)).toBe(true);
+    const model: InitiationModel = {
+      ...modelOf([]),
+      terms: [{ feature: 'valueOverCost', bins: pooled.edges[0], coef: pooled.fit.coef[0] }]
+    };
+    for (let i = 1; i < model.terms[0].coef.length; i++) {
+      expect(model.terms[0].coef[i]).toBeGreaterThanOrEqual(model.terms[0].coef[i - 1]);
+    }
+    const m = marketModel(weightInput({ startResponse: fitOf(model) }));
+    expect(m.market.slope.perCostShare).toBeGreaterThanOrEqual(0);
+    const grid = Array.from({ length: 60 }, (_, i) => 0.3 + i * 0.025);
+    expect(slopeOf(model, grid, 0.3)).toBeGreaterThanOrEqual(0);
+    for (const v of grid) expect(slopeOf(model, [v], 0.3)).toBeGreaterThanOrEqual(0);
   });
 
   it('a start with no gaining option gains nothing', () => {

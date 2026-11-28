@@ -621,8 +621,8 @@ export function baselineFunding(
       return mark({
         tier: tierOfBound(s.bound),
         label:
-          `${file.state.label}: ${millions(file.state.dollarsPerYear)} a year ` +
-          `(a lower bound; ${end})`,
+          `${file.state.label}: ${millions(file.state.dollarsPerYear)} a year` +
+          `${file.state.lapse === undefined ? ' (a lower bound; ' : ', lapsing yearly ('}${end})`,
         sources: withBoundCite([{ label: `${sc.label}, ${sc.page}`, url: sc.url }], s.bound),
         method: `${file.state.method} ${shareText(i, money(perHome.state))} ${sentence}${inflow}`,
         n: 8,

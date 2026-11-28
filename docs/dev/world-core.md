@@ -45,7 +45,9 @@ or a plain array; `structuredClone(world)` is a full copy. Model month m covers 
 
 `createWorld(statics, timeline, seed, out)` makes month 0 under `timeline.frameAt(1)` and sends the
 events already true at the dataset date (`'start'`, then each `'enter'`, with their past days).
-`Statics` (`staticsOf(input)`) is what no policy changes.
+`Statics` (`staticsOf(input)`) is what no policy changes: the parcel ids and their rank, the
+recorded projects, `districtMaxStories`, and `localProgram`, the dataset's own Local Program column
+(`input.parcels.localProgram`, never a view's), which the density bonus's gate reads.
 
 ## The step
 
@@ -82,10 +84,20 @@ no option), the cap (`optCap`), the envelope (`env`), and `top`, the most homes 
 options; units and stories are the option's. A funded start brings its option index in
 `FundedStart.f`.
 
+**The density bonus** ([bonus.md](bonus.md)). With a bonus model and the gate open on the lot
+(`bonusOpenOn`, on `Statics.localProgram`), an ordinary start draws `P.BONUS` (index 0 of the same
+stream) after its size and may take a bonus option (`pickBonus`); a funded start brings an option
+above the limit and recomputes its envelope at the start. A bonus row holds the envelope's cap and
+physical stories as its resize ceilings (`optCap`, `env`), and four bonus columns: `bonusBase`
+(the most homes an in-limit option holds after the cap), `withinUnits` and `withinStories` (the
+in-limit option the same draw picks) and `limitStories` (the lot's limit at the start). Every other
+row holds 0 there; `bonusOf` (`columns.ts`) reads them into the schedule's `bonus`.
+
 **Revisions** of a simulated row keep the ratio draw: units = clamp(round(ratio × units),
 existing + 1, the most homes among the allowed options of the row's type), and the row moves to the
 same-type option with the fewest homes that holds them (`level`), stories following it. Pipeline
-rows revise as before.
+rows revise within their `yieldCap` and `envelope`, which `bonusCapsOf` raises to a bonus
+envelope's for a recorded row that takes the bonus ([bonus.md](bonus.md)).
 
 **Durations by height** (`heightMultiplier`, `stage.ts`). `enterStage` multiplies the time still to
 run of a `permitIssued` or `construction` stage (the drawn length less the days already spent) by
@@ -106,6 +118,13 @@ new leave is `c + floor(new speed * (length - used))`, clamped to `c`. The clamp
 exact arithmetic; it guards against rounding: `used` can round one ulp past `length`, the leave
 would fall in the month before, already taken, and the row would be lost.
 
+**Derived frames and their limits.** A frame built from a compiled one (funding's closed-pool
+view, `closedTimeline`; the parking view, `cars/parking.ts`) shares its base's attribution
+(`copyAttribution`, `policy/limits.ts`), so `limitsAt` answers on it as on the base. A frame with
+no compile behind it (a test's hand-built frame, a measurement script's) has none
+(`hasAttribution` false), and `limitsAt` throws on it; `bonusOpenOn` does not call it there and
+treats the plan as owning every limit, so the gate closes on a Local Program lot.
+
 ## A free lot's start
 
 Nothing is accumulated or stored (rule 6). `ordinaryStart` (`rates.ts`) evaluates `piecewiseMonth`
@@ -114,12 +133,13 @@ from `timeline.changes()`, up to the month being stepped), the last continuing w
 the lot's `INIT` threshold on attempt k. A lot with no chance under every frame it reads is not
 planned.
 
-A start's odds read the view's initiation logits at the frame's cost step (`frame.choiceStep`,
-`logitsAt`; the compiler sets it from the step in force on the month's first day, and a frame
-without one reads `pre.logit`, the step at the dataset date).
+A start's odds read the view's initiation logits at the frame's odds step (`oddsStepOf`: `oddsStep`,
+the step in force `initiation.valueLagMonths` before the month, where it differs, else
+`choiceStep`; `logitsAt`). The compiler sets both from the month's first day, and a frame without
+either reads `pre.logit`, the step at the dataset date. Sizes and prices read `choiceStep`.
 
 A frame change in month m replans (rule 7): the lots in `timeline.touched(m)`; every free lot when
-`touched(m)` is null or `market` or `choiceStep` changed; and, with a funding system plugged in, every free lot
+`touched(m)` is null or `market`, `choiceStep` or the odds step changed; and, with a funding system plugged in, every free lot
 when this month's frame or last month's has `finance`. The whole-city replan is the costly month
 (see Cost). Live rows whose speed changed are re-anchored on the month's first day.
 
@@ -201,10 +221,10 @@ and, where the step count moved, records an entry `(zone, month + 1, delta)` in 
 `timelineOf` is then `parkingTimeline(base, …)`: from an entry's month on, the frame is the base
 frame with `parking`, a `ParkingShift` (`policy/frame.ts`), and an id of its own. A lot's shift is
 `lotShift`: `signedOddsShift(-delta × cost per space)` of the parking type of the prototype of the
-lot's most likely option (the argmax of its choice row), on the frame's slope (`finance.slope`, else
+lot's most likely option (the argmax of its choice row at the frame's cost step), on the frame's slope (`finance.slope`, else
 `calibration.market.slope.perCostShare`). Entry months are frame changes: system 1 replans the
 changed zones' lots (`touched`; the union with the base's when both change in one month), and a
-funded month replans every lot as before. `ordinaryStart`, `eachFreeLot` and the funded market
+funded month replans every lot. `ordinaryStart`, `eachFreeLot` and the funded market
 clock (`ord` and `x0`) read a parked frame lot by lot through `rateOf`; `skipBound` builds its
 arrays through `startRates(view, market, parking)` and drops them. Affordable odds and every price
 are unchanged. With `costPerSpace` null or `{ link: false }` there are no entries and `timelineOf`
@@ -216,12 +236,11 @@ prototypes table per slope): O(zones × refreshes) per world, asserted in `parki
 Rates of a zone with a shift are memoised per (the view's logits at the cost step, market, zone key) over the zone's lots,
 shared across worlds, and cleared when the memo holds 8 times the city's lots. `skipBound` keeps
 only its two latest bounds per (timeline, statics): a funded world asks for one at every frame
-change (a parking-only change no longer triggers a whole-city replan: below). Funding's
+change (a parking-only change replans only its zones' lots: below). Funding's
 eligibility (`fundableAny` and the rowless memo's key, `funding/apply.ts` `fundingChanges`) skips changes that move neither the view nor the money, so a
 parking-only change does not refill the rowless memo. Live city (155k lots, 580 zones, baseline
 money, link on, 480 entries), one world at month 480: +14.7 MB with the link on against +19.0 MB
-off, 2.2 s against 0.7 s for plan and 480 steps (busy machine); before these bounds the link on
-held +64.1 MB and took 12 to 25 s.
+off, 2.2 s against 0.7 s for plan and 480 steps (busy machine).
 
 Speed: a month whose frame differs from the month before only in `parking`
 (`PolicyTimeline.parkingOnly`; funding's closing view keeps it when no pool opens or closes that

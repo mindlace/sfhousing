@@ -624,6 +624,8 @@ describe('mini project records: per-project values (spec 4.9 table)', () => {
     for (const h of [a, b]) {
       expect(h.pathway, h.id).toBe('discretionary');
       expect(h.parcelIds, h.id).toEqual(['3512011']);
+      // Lot 011 holds other projects' later new-construction permits, but the part's permit count
+      // is not fewer than its filed count, so the second site test does not fire (refile-links-15).
       expect(h.quality, h.id).toEqual(['pr.units.split-filed']);
       expect(h.entered.filed, h.id).toBe(day('2009-03-02'));
       expect(h.entered.entitled, h.id).toBe(day('2010-06-01'));
@@ -758,6 +760,8 @@ describe('mini project records: per-project values (spec 4.9 table)', () => {
     expect(h.pathway).toBe('permitOnly');
     expect(h.end.kind).toBe('open');
     expect(h.unitsAt).toEqual({ filed: 2, permitFiled: 2 });
+    // Lot 011 holds other projects' later permits, but 2 homes at filing and at permit filing are
+    // no shrink, so the second site test does not fire (refile-links-15).
     expect(h.quality).toEqual(['pr.units.filed-zero']);
     // M23's two parts and M29 carried a count back; none of the fixture's is left omitted.
     expect(r.counts['histories.unitsFiledCarried']).toBe(3);
