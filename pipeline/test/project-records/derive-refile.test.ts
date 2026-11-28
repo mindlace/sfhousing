@@ -107,6 +107,29 @@ const historyOf = (r: DeriveResult, id: string) => r.histories.find((h) => h.id 
 const projectOf = (r: DeriveResult, id: string) => r.file.projects.find((p) => p.id === id);
 const ours = (r: DeriveResult) => r.histories.filter((h) => OURS.includes(h.id)).map((h) => h.id);
 
+/** Review Focus 1: the earlier holds a permit issued before the later's first day; the later is
+ * entitled after it, so the merged map needs a forward clamp. */
+function mergedRaw(): Raw {
+  return rawOf({
+    edit: (x) => {
+      rowOf(x, EARLIER).building_permits = '202006010001';
+      x['datasf-permits-newcon'].push(
+        permitRow({
+          number: '202006010001',
+          lot: '008',
+          status: 'issued',
+          filed: '2020-06-01',
+          issued: '2020-08-01',
+          units: 13,
+          site: true
+        })
+      );
+      rowOf(x, LATER).project_decision = 'Approved';
+      rowOf(x, LATER).project_decision_date = ts('2022-01-01');
+    }
+  });
+}
+
 describe('re-file links in deriveProjects', () => {
   it('a refile pair gives one history under the later id', () => {
     const raw = rawOf();
@@ -238,24 +261,7 @@ describe('re-file links in deriveProjects', () => {
   });
 
   it('merged stages stay in order', () => {
-    const raw = rawOf({
-      edit: (x) => {
-        rowOf(x, EARLIER).building_permits = '202006010001';
-        x['datasf-permits-newcon'].push(
-          permitRow({
-            number: '202006010001',
-            lot: '008',
-            status: 'issued',
-            filed: '2020-06-01',
-            issued: '2020-08-01',
-            units: 13,
-            site: true
-          })
-        );
-        rowOf(x, LATER).project_decision = 'Approved';
-        rowOf(x, LATER).project_decision_date = ts('2022-01-01');
-      }
-    });
+    const raw = mergedRaw();
     // Precondition: the earlier entered permitFiled before the later's first day.
     expect(historyOf(run(raw), E)?.entered.permitFiled).toBe(day('2020-06-01'));
     expect(run(raw).counts['refiles.candidates']).toBe(1);
@@ -269,6 +275,18 @@ describe('re-file links in deriveProjects', () => {
     expect(h.entered.permitIssued).toBe(day('2022-01-01'));
     expect(checkV23(r.checks, true).ok).toBe(true);
     expect(h.quality).toContain('pr.stages.forward-clamp');
+  });
+
+  it("the merge's clamp stays on the history, not the later's T3 project", () => {
+    const raw = mergedRaw();
+    const plain = run(raw);
+    // Precondition: the later's own stages are not clamped, and it is in flight.
+    expect(historyOf(plain, L)!.quality).not.toContain('pr.stages.forward-clamp');
+    expect(projectOf(plain, L)).toBeDefined();
+    const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    expect(historyOf(r, L)!.quality).toContain('pr.stages.forward-clamp');
+    expect(projectOf(r, L)!.quality).not.toContain('pr.stages.forward-clamp');
+    expect(projectOf(r, L)!.history).toEqual(projectOf(plain, L)!.history);
   });
 
   it('a refile whose later writes no history is not applied', () => {

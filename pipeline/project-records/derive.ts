@@ -240,6 +240,11 @@ interface Assessed {
    * the last project of an applied chain, whose history starts at the first filing.
    */
   tiedFrom: Assessed[];
+  /**
+   * Rule ids only the T4d history carries, merged into its `quality` by `history()`; the T3 project
+   * never reads them (a tied history's merge clamp: the T3 stage map is the project's own).
+   */
+  historyOnly: Set<string>;
 }
 
 /** Per history: which stale-open rule examined it (`*Of`) and which acted. */
@@ -407,7 +412,8 @@ function assess(
     status,
     stories,
     quality,
-    tiedFrom: []
+    tiedFrom: [],
+    historyOnly: new Set()
   };
 }
 
@@ -624,7 +630,7 @@ function history(a: Assessed, input: ProjectRecordsInput): ProjectHistory {
     storiesProposed: a.stories.stories,
     baseStoriesAtFiling: baseStoriesAt(a.proj.parcelIds, a.rollYear, input.baseStories),
     sources: withEvidenceSources(sources, a.stale.evidenceBpas, tied),
-    quality: historyQuality(a.quality),
+    quality: historyQuality(new Set([...a.quality, ...a.historyOnly])),
     planningProposed: a.proj.primary
       ? { units: a.proj.primary.unitsProp, affordable: a.proj.primary.affordableProp }
       : null
@@ -1076,7 +1082,8 @@ function applyRefiles(
     last.quality.add(PR.historyRefiled);
     if (clamped.length > 0) {
       last.clamped = [...new Set([...last.clamped, ...clamped])];
-      last.quality.add(PR.stagesForwardClamp);
+      // The T3 project keeps its own stage map, so only the history carries the merge's clamp.
+      last.historyOnly.add(PR.stagesForwardClamp);
     }
     // Its `filed` is the first filing's, so it carries that filing's carry rules, not its own.
     if (filedUnits(earlier[0]) !== undefined) {
@@ -1093,7 +1100,10 @@ function applyRefiles(
   for (const c of links.unreviewed) {
     const e = primaryOf(c.earlier);
     const l = primaryOf(c.later);
-    if (e === null || l === null) continue;
+    // refileCandidates keeps only projects with a primary record, so both are present here; a
+    // miss would make the count and the lines diverge.
+    if (e === null || l === null)
+      throw new Error(`refiles: candidate ${c.earlier} -> ${c.later} has no primary record`);
     lines.push(
       unreviewedLine({
         earlier: reportedRecord(c.earlier, e),
