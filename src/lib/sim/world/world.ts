@@ -4,6 +4,8 @@
 // (they start). `withFunding(f)` adds the calls into `f` in the months whose frame has `finance`;
 // `withFunding(f, cars)` also runs the car system every month (it only observes housing).
 import * as policyCodecModule from '$lib/data/policy-codec';
+import * as bonusModule from '$lib/sim/choice/bonus';
+import type { BonusPick } from '$lib/sim/choice/bonus';
 import * as chooseModule from '$lib/sim/choice/choose';
 import * as stagesModule from '$lib/sim/world/rules/stages';
 import * as rngModule from '$lib/sim/world/rules/rng';
@@ -38,6 +40,7 @@ import type {
 // use of an imported name is a getter call (docs/dev/world-core.md, Cost).
 const { NULL_CAP } = policyCodecModule;
 const { allowedCount, capFrom, choiceRow, optionHomes, pickOption, topHomes } = chooseModule;
+const { pickBonus } = bonusModule;
 const { pathwayFrom } = stagesModule;
 const { P, drawOn, seedHash, streamOf } = rngModule;
 const { PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
@@ -362,17 +365,40 @@ function stepCtx(
     const allowed = allowedCount(t, lot, env);
     const cap = capFrom(parcels.fzpCap[lot]);
     let f: number;
+    // The density bonus an ordinary start takes (B2): null when the frame's calibration has no
+    // bonus model, the lot's envelope does not open, or the start's BONUS draw does not take it.
+    let bonus: BonusPick | null = null;
     if (funded !== null) f = funded.f;
     else {
       if (cum.length < allowed) cum = new Float32Array(allowed);
       const step = from.choiceStep ?? view.pre.choiceStep;
       choiceRow(choice, step, lot, allowed, cap, existing, 'market', cum);
-      f = pickOption(cum, allowed, drawOn(stream, P.SIZE, 0));
+      const uSize = drawOn(stream, P.SIZE, 0);
+      f = pickOption(cum, allowed, uSize);
       if (f < 0) {
         l.state[li] = LOT_DONE;
         return -1;
       }
+      const m = from.calibration.bonus;
+      if (m !== undefined) {
+        const uBonus = drawOn(stream, P.BONUS, 0);
+        bonus = pickBonus(
+          choice,
+          step,
+          lot,
+          env,
+          cap,
+          existing,
+          m,
+          'market',
+          'market',
+          uSize,
+          uBonus
+        );
+      }
     }
+    const within = t.offset[lot] + f;
+    if (bonus !== null) f = bonus.f;
     const j = t.offset[lot] + f;
     const cal = from.newCalibration;
     const path: Pathway =
@@ -396,16 +422,35 @@ function stepCtx(
     p.filed[row] = first === 'preApplication' ? NO_DAY : day;
     p.certain[row] = certain ? 1 : 0;
     p.rule[row] = certain ? RULE_NONE : RULE_SIM;
-    const units = funded !== null ? funded.units : optionHomes(t, j, cap, existing);
+    const units =
+      funded !== null
+        ? funded.units
+        : bonus !== null
+          ? bonus.units
+          : optionHomes(t, j, cap, existing);
     const stories = funded !== null ? funded.stories : t.stories[j];
     p.level[row] = f;
     p.btype[row] = t.type[j];
-    p.optCap[row] = cap ?? NULL_CAP;
     p.units[row] = units;
     p.stories[row] = stories;
     p.existing[row] = existing;
-    p.env[row] = env;
     p.top[row] = topHomes(t, lot, allowed, cap, existing);
+    if (bonus !== null) {
+      // A bonus row resizes within the envelope: its cap and its physical stories.
+      p.optCap[row] = bonus.envelope.cap;
+      p.env[row] = bonus.envelope.stories;
+      p.bonusBase[row] = bonus.envelope.base;
+      p.withinUnits[row] = optionHomes(t, within, cap, existing);
+      p.withinStories[row] = t.stories[within];
+      p.limitStories[row] = env;
+    } else {
+      p.optCap[row] = cap ?? NULL_CAP;
+      p.env[row] = env;
+      p.bonusBase[row] = 0;
+      p.withinUnits[row] = 0;
+      p.withinStories[row] = 0;
+      p.limitStories[row] = 0;
+    }
     p.entered[row * S + SI[first]] = day;
     pushRev(p, row, day, units, stories, f);
     if (funded !== null) {
