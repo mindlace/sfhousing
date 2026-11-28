@@ -631,7 +631,7 @@ sizes?: RecordedSize[];
       <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
     </dl>
     <ul>
-      <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, each proposing at least one home (a count of proposed units above 0 on one of its Planning records or permits) and first recorded on or after 2015-01-01, the start of the Planning window, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction. A project's first recorded day is the earliest day any of its Planning records or permits carries, whatever the field: opened, filed, issued, closed or completed.</li>
+      <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, each proposing at least one home (a count of proposed units above the existing units the same record states, on one of its Planning records or permits) and first recorded on or after 2015-01-01, the start of the Planning window, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction. A project's first recorded day is the earliest day any of its Planning records or permits carries, whatever the field: opened, filed, issued, closed or completed.</li>
       <li>A review applies only while its <code>inputHash</code> equals the candidate's. Otherwise the candidate is unreviewed.</li>
       <li>An unreviewed candidate is treated as <code>unrelated</code>, counted as <code>refiles.unreviewed</code> and listed in the build report.</li>
       <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first recorded day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
@@ -1019,7 +1019,7 @@ editable: boolean
         <li>The Outlook row shows on the simulation and opens its details.</li>
         <li>In the open game, choosing another outlook changes the forecast and survives a reload; in a game's rounds there is no choice.</li>
         <li>A published policy opens on the outlook it was published with.</li>
-        <li>A project's details show a resize line on the fixture; the bonus and re-filed lines are covered by their unit tests, since the fixture has neither.</li>
+        <li>The card's bonus, re-filed and resized lines are covered by their units' tests on synthetic inputs: <code>fixture-0</code> has no bonus take-up, no recorded <code>sizes</code> and a resize probability of 0, so no end-to-end test shows them, and the fixture is not changed to make one.</li>
         <li>A round's money policy starts in its month on the timeline.</li>
         <li>Each new page state passes the accessibility check.</li>
       </ul>

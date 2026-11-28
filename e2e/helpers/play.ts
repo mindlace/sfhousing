@@ -17,27 +17,27 @@ export const monthDay = (year: number, month: number): Day =>
 
 // The probe (a scratch script over `openEngine({ dir: 'e2e/fixtures/data/fixture-0' })` and
 // `catalogueDoc`, not committed) measured the goal month of current law and of each round-1 policy
-// alone at every amount up to current law's 462 homes at the window's end; today is 10 Oct 2026.
-// Re-run after the building-choice engine (2026-11-27): from 434 to 442 homes current law reaches
-// the goal in Aug 2038 and the rail rule alone in Sep 2033, 59 months earlier (the SB 423 clock: no
-// change). On the cost-parts fixture (prototype E's cost and value raised) the rail rule reaches it
-// a month sooner, Aug 2033, 60 months earlier; 434 and 442 still bound the window
-// (`scripts/reach-check.ts --amount`). 438 sits in the middle of that window. Below 434 the rail rule is no earlier than current
-// law; at 445 to 448 and 449 to 462 it also wins, but each play from today is longer at 3x, which a
-// 30 s test cannot spare. Branch A: the rail rule switched on wins.
+// alone at every amount up to current law's 471 homes at the window's end; today is 10 Oct 2026.
+// Re-run on the money-limited engine (2026-11-28; a 6-home affordable row fully funded under the
+// City's scale-up brings current law to Feb 2033 up to 443 homes): from 450 to 452 homes current
+// law reaches the goal in Jun 2038 and the rail rule alone in Jul 2033, 59 months earlier; the SB
+// 423 clock and the housing bond change nothing there. 451 sits in the middle of that window. At
+// 444 to 449 the rail rule also wins (Jul 2033 against Jan 2036) but so does the SB 423 clock; up
+// to 443 it is no earlier than current law; from 461 it wins again, but each play from today is
+// longer at 3x, which a 30 s test cannot spare. Branch A: the rail rule switched on wins.
 
-/** The goal's amount the round journeys play at (the probe: the rail rule wins from 434 to 442). */
-export const FIXTURE_AMOUNT = 438;
+/** The goal's amount the round journeys play at (the probe: the rail rule wins from 450 to 452). */
+export const FIXTURE_AMOUNT = 451;
 /** 'switch': a round-1 policy switched on wins (branch A). 'edit': the rail rule edited to 12
  *  stories and 1,200 m wins in a seeded round-2 game (branch B). */
 export const FIXTURE_ROUTE: 'switch' | 'edit' = 'switch';
 /** Branch B only: the seeded target, the goal month with the rail rule on at its fixed values
  *  (first day of the month); null for branch A. */
 export const FIXTURE_TARGET: Day | null = null;
-/** Current law's goal month at FIXTURE_AMOUNT (the probe): Aug 2038. */
-export const FIXTURE_LAW_MONTH: Day = monthDay(2038, 8);
-/** The rail rule's goal month at FIXTURE_AMOUNT, at its fixed values (the probe): Aug 2033. */
-export const FIXTURE_RAIL_MONTH: Day = monthDay(2033, 8);
+/** Current law's goal month at FIXTURE_AMOUNT (the probe): Jun 2038. */
+export const FIXTURE_LAW_MONTH: Day = monthDay(2038, 6);
+/** The rail rule's goal month at FIXTURE_AMOUNT, at its fixed values (the probe): Jul 2033. */
+export const FIXTURE_RAIL_MONTH: Day = monthDay(2033, 7);
 
 /**
  * Before the first load: the goal amount (default 1) and a game seeded with `state` (default: in
