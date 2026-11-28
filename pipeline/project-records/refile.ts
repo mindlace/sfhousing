@@ -1,6 +1,13 @@
-// Re-file links: two filings of one project tied into one. Stubs here: nothing is tied.
+// Re-file links: two filings of one project tied into one. Candidates are pairs of Planning
+// projects on one parcel, the earlier still short of construction; a reviewer labels each pair,
+// and a label counts only while the records it was made on are unchanged (`inputHash`).
+import { createHash } from 'node:crypto';
+import type { Day } from '../../src/lib/timelapse/time';
 import type { RefileReview } from '../enrichment/refiles-schema';
-import type { LinkedProject } from './types';
+import { pathwayOf } from './classify';
+import { isoOf } from './parse';
+import { clampStages, rawStages } from './stages';
+import type { LinkedProject, Prj } from './types';
 
 export interface RefileCandidate {
   earlier: string;
@@ -14,13 +21,130 @@ export interface RefileLinks {
   unreviewed: RefileCandidate[];
 }
 
-export function refileCandidates(_projects: readonly LinkedProject[]): RefileCandidate[] {
-  return [];
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+function record(p: Prj) {
+  return {
+    address: p.address,
+    openDay: p.openDay === null ? null : isoOf(p.openDay),
+    status: p.status,
+    units: p.unitsProp,
+    description: p.description
+  };
 }
 
+/** What a review was made on: both Planning records' address, open day, status, units and text. */
+export function refileHash(earlier: Prj, later: Prj): string {
+  return createHash('sha256')
+    .update(JSON.stringify([record(earlier), record(later)]))
+    .digest('hex');
+}
+
+/** Pairs of projects on one parcel, the earlier filed first and short of construction. */
+export function refileCandidates(projects: readonly LinkedProject[]): RefileCandidate[] {
+  interface Entry {
+    proj: LinkedProject;
+    primary: Prj;
+    first: Day;
+    started: boolean;
+  }
+  const byParcel = new Map<string, Entry[]>();
+  for (const proj of projects) {
+    if (proj.primary === null) continue;
+    const entered = clampStages(rawStages(proj, pathwayOf(proj))).entered;
+    const days = Object.values(entered) as Day[];
+    if (days.length === 0) continue;
+    const entry: Entry = {
+      proj,
+      primary: proj.primary,
+      first: Math.min(...days),
+      started: entered.construction !== undefined || entered.complete !== undefined
+    };
+    for (const parcel of proj.parcelIds) {
+      const list = byParcel.get(parcel);
+      if (list) list.push(entry);
+      else byParcel.set(parcel, [entry]);
+    }
+  }
+  const found = new Map<string, RefileCandidate>();
+  for (const list of byParcel.values()) {
+    for (const a of list) {
+      for (const b of list) {
+        if (a === b || a.primary.recordId === b.primary.recordId) continue;
+        if (!(a.first < b.first) || a.started) continue;
+        const bAnchors = new Set(b.proj.anchors.map((x) => x.recordId));
+        if (a.proj.anchors.some((x) => bAnchors.has(x.recordId))) continue;
+        const key = `${a.proj.id}\n${b.proj.id}`;
+        if (found.has(key)) continue;
+        found.set(key, {
+          earlier: a.proj.id,
+          later: b.proj.id,
+          inputHash: refileHash(a.primary, b.primary)
+        });
+      }
+    }
+  }
+  return [...found.values()].sort((x, y) => cmp(x.earlier, y.earlier) || cmp(x.later, y.later));
+}
+
+/** The reviews whose (earlier, later, inputHash) is a candidate's. */
+export function currentReviews(
+  candidates: readonly RefileCandidate[],
+  reviews: readonly RefileReview[]
+): RefileReview[] {
+  const keys = new Set(candidates.map((c) => `${c.earlier}\n${c.later}\n${c.inputHash}`));
+  return reviews.filter((r) => keys.has(`${r.earlier}\n${r.later}\n${r.inputHash}`));
+}
+
+/** Each chain's project ids, oldest filing first; chains sorted by their last id. */
+export function refileChains(tied: ReadonlyMap<string, string>): string[][] {
+  const laters = new Set(tied.values());
+  const chains: string[][] = [];
+  for (const start of [...tied.keys()].sort(cmp)) {
+    if (laters.has(start)) continue;
+    const chain = [start];
+    for (let next = tied.get(start); next !== undefined; next = tied.get(next)) {
+      chain.push(next);
+    }
+    chains.push(chain);
+  }
+  return chains.sort((x, y) => cmp(x[x.length - 1], y[y.length - 1]));
+}
+
+/**
+ * Sorts the current reviews into links. A `not-a-project` later id is out of the world, and a
+ * refile link touching one is refused (a line in `dropped`). A candidate inside one tied chain
+ * needs no review of its own.
+ */
 export function refileLinks(
-  _candidates: readonly RefileCandidate[],
-  _reviews: readonly RefileReview[]
-): RefileLinks {
-  return { tied: new Map(), notProjects: new Set(), unreviewed: [] };
+  candidates: readonly RefileCandidate[],
+  reviews: readonly RefileReview[]
+): RefileLinks & { dropped: string[] } {
+  const current = currentReviews(candidates, reviews);
+  const notProjects = new Set<string>();
+  for (const r of current) if (r.label === 'not-a-project') notProjects.add(r.later);
+
+  const tied = new Map<string, string>();
+  const dropped: string[] = [];
+  for (const r of current) {
+    if (r.label !== 'refile') continue;
+    if (notProjects.has(r.earlier) || notProjects.has(r.later)) {
+      dropped.push(
+        `refiles: dropped refile ${r.earlier} -> ${r.later}: ` +
+          `${notProjects.has(r.later) ? r.later : r.earlier} is not a project`
+      );
+      continue;
+    }
+    tied.set(r.earlier, r.later);
+  }
+
+  const chainOf = new Map<string, number>();
+  refileChains(tied).forEach((chain, i) => chain.forEach((id) => chainOf.set(id, i)));
+  const reviewed = new Set(current.map((r) => `${r.earlier}\n${r.later}`));
+  const unreviewed = candidates.filter((c) => {
+    if (reviewed.has(`${c.earlier}\n${c.later}`)) return false;
+    const chain = chainOf.get(c.earlier);
+    return chain === undefined || chain !== chainOf.get(c.later);
+  });
+  return { tied, notProjects, unreviewed, dropped };
 }
