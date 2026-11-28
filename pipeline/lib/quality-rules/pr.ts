@@ -447,9 +447,9 @@ export const PR_RULES: readonly QualityRule[] = [
   },
   {
     // Refile-links spec, In flight: T4d only. A project one of whose new-construction permits
-    // stands at an address other than its primary Planning record's (the address key supersede.ts
-    // uses) is one building of a site the Planning record counts whole: it gets no `resized`
-    // entry and the resize fit leaves its first pair out.
+    // stands on another site than its primary Planning record (another address by derive.ts's site
+    // key, and a block-lot other than the record's) is one building of a site the Planning record
+    // counts whole: it gets no `resized` entry and the resize fit leaves its first pair out.
     id: PR.unitsSitePart,
     owner: OWNER,
     source: 'datasf-planning-projects, datasf-permits-newcon',
@@ -460,9 +460,9 @@ export const PR_RULES: readonly QualityRule[] = [
     valueTier: null,
     maskBit: null,
     label:
-      "A project with a building permit at an address other than its Planning record's has no change of size",
+      "A project with a building permit at another address and on another block-lot than its Planning record's has no change of size",
     denominator:
-      'histories of projects with a Planning record address and a new-construction permit address',
+      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot',
     warnShare: 0.01,
     failShare: 0.1,
     unitsWeighted: false
