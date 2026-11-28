@@ -467,8 +467,11 @@ describe('fitInitiation', () => {
     for (const t of report.terms) {
       for (const b of t.bins) expect(b.standardError as number).toBeGreaterThan(0);
     }
-    expect(model.provenance.method).toContain('POOL_STANDARD_ERRORS = 2 (tier 4)');
-    expect(model.provenance.method).toContain('0 falls pooled, 0 kept');
+    expect(model.provenance.method).toContain(
+      'every fall between neighbouring potentialRatio, storiesGap, valueOverCost bins, whatever its size, is pooled and refitted until none falls: 0 falls pooled; '
+    );
+    expect(model.provenance.method).not.toContain('POOL_STANDARD_ERRORS');
+    expect(model.provenance.method).not.toContain('kept');
   });
 
   it('fixture: nothing pooled or kept, no log-likelihood, no standard errors', () => {
@@ -499,25 +502,24 @@ describe('fitInitiation', () => {
     const ho = pr.holdOut;
     if (!ho || !('rows' in ho)) throw new Error('no hold-out rows');
     expect(Math.abs(ho.predicted / ho.observed - 1)).toBeLessThan(0.1);
-    expect(pm.provenance.method).toContain('1 falls pooled, 0 kept');
+    expect(pm.provenance.method).toContain('until none falls: 1 falls pooled; ');
   });
 
-  it('keeps a large storiesGap fall in the model, to 6 significant digits', () => {
+  it('pools a large storiesGap fall too, recording the fall and its error', () => {
     const { model: km, report: kr } = fitInitiation(
       simPanel(30_000, 0x5eed, -0.4),
       LIVE_CAL,
       fzpApp,
       NO_CTX
     );
-    expect(kr.poolings).toEqual([]);
-    expect(km.keptFalls).toHaveLength(1);
-    const k = km.keptFalls[0];
-    expect(k).toMatchObject({ feature: 'storiesGap', atBin: 0 });
+    expect(kr.poolings).toHaveLength(1);
+    const k = kr.poolings[0];
+    expect(k).toMatchObject({ feature: 'storiesGap', lo: -100, hi: 2 });
     expect(Math.abs(k.fall - 0.4)).toBeLessThan(0.05);
     expect(k.fall / k.standardError).toBeGreaterThan(2);
-    expect(Number(k.fall.toPrecision(6))).toBe(k.fall);
-    expect(Number(k.standardError.toPrecision(6))).toBe(k.standardError);
-    expect(km.provenance.method).toContain('0 falls pooled, 1 kept');
+    expect(km.terms.find((t) => t.feature === 'storiesGap')?.bins).toEqual([-100]);
+    expect(km.keptFalls).toEqual([]);
+    expect(km.provenance.method).toContain('until none falls: 1 falls pooled; ');
   });
 
   it('recentCells: the 2023-2025 merged cells reproduce the implied starts of those years', () => {
