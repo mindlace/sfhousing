@@ -10,7 +10,7 @@ import { dayFromUtc } from '../src/lib/fzp/time';
 import { CATALOGUE, POLICY_KEYS, type PolicyKey } from '../src/lib/game/catalogue/rounds';
 import { onKeys } from '../src/lib/game/offer';
 import { defaultGoal } from '../src/lib/goal/goal';
-import { baselineFixture } from '../src/lib/sim/levers/fixtures/finance';
+import { baselineFixture, withStateBond } from '../src/lib/sim/levers/fixtures/finance';
 import miniCalibrationJson from '../src/lib/sim/world/fixtures/mini-calibration.json';
 import { miniMarket } from '../src/lib/sim/world/fixtures/mini-market';
 import type { TimelineView } from '../src/lib/sim/world/score/types';
@@ -47,7 +47,7 @@ const miniCal = parseCalibration(structuredClone(miniCalibrationJson) as unknown
 const cal: Calibration = {
   ...miniCal,
   market: miniMarket(),
-  baselineFunding: baselineFixture().baselineFunding
+  baselineFunding: withStateBond(baselineFixture().baselineFunding)
 };
 const asOf: Day = cal.asOf;
 const WINDOW = 480;
@@ -78,6 +78,7 @@ const SHIFT: Record<PolicyKey, number> = {
   'federal-support': 0,
   'no-discretionary': 2,
   'public-bank': 1,
+  'state-bond-next': 0,
   'state-double': 0
 };
 

@@ -4,7 +4,7 @@ import type { TransitBand } from '$lib/sim-page/policy';
 import type { PresetId, TimingSet } from '$lib/sim-page/timing';
 import { kindOpen } from '$lib/timeline/add';
 import type { Policy, PolicyKind, SimPolicy4 } from '$lib/timeline/policy4';
-import { POLICY_KEYS, ROUNDS } from './catalogue/rounds';
+import { KNOWN, POLICY_KEYS, ROUNDS } from './catalogue/rounds';
 import {
   FREE_MEASURES,
   OPEN_LIMITS,
@@ -135,9 +135,22 @@ describe('limitsOf', () => {
 
   it('a finished game is whole: every key offered and editable, every stop type', () => {
     expect(DONE.whole).toBe(true);
-    expect(DONE.offered).toEqual(new Set(POLICY_KEYS));
+    // The retired state-double is offered too (a game that holds it runs it), never editable.
+    expect(DONE.offered).toEqual(new Set(KNOWN.map((e) => e.key)));
     expect(DONE.editable).toEqual(new Set(POLICY_KEYS));
     expect(DONE.stops).toEqual(new Set(STOP_TYPES));
+  });
+
+  it('round 4 offers the retired state-double beside its three, so a game holding it runs it', () => {
+    const r4 = limitsOf(game({ round: 4 }));
+    expect([...r4.offered].filter((k) => k.startsWith('state-'))).toEqual([
+      'state-bond-next',
+      'state-double'
+    ]);
+    const double = { ...money('baseline', 'state-double'), id: 'state-double' };
+    expect(within('money', double, r4)).toBe(true);
+    expect(isFixed(double, r4)).toBe(true);
+    expect(within('money', double, limitsOf(game({ round: 3 })))).toBe(false);
   });
 
   it('own comes from the state', () => {

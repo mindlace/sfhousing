@@ -5,9 +5,13 @@ import {
   bandsText,
   CATALOGUE,
   entryOf,
+  isPolicyKey,
+  KNOWN,
   keyIds,
   keyOf,
   keyOfId,
+  POLICY_KEYS,
+  RETIRED,
   ROUNDS,
   roundEntries,
   rulesText,
@@ -32,10 +36,48 @@ describe('the round catalogue', () => {
       ['federal-support', 3],
       ['no-discretionary', 4],
       ['public-bank', 4],
-      ['state-double', 4]
+      ['state-bond-next', 4]
     ]);
     expect(ROUNDS).toBe(4);
     expect([1, 2, 3, 4].map((r) => roundEntries(r).length)).toEqual([3, 3, 3, 3]);
+    expect(POLICY_KEYS).toEqual(CATALOGUE.map((e) => e.key));
+  });
+
+  it('round 4 offers the second state housing bond, the measure its source', () => {
+    expect(roundEntries(4).map((e) => e.key)).toEqual([
+      'no-discretionary',
+      'public-bank',
+      'state-bond-next'
+    ]);
+    expect(entryOf('state-bond-next')).toEqual({
+      key: 'state-bond-next',
+      round: 4,
+      kind: 'money',
+      label: 'Second state housing bond',
+      line: 'A second state bond the size of Proposition 1 (2026).',
+      preset: 'state-bond-next',
+      source: {
+        text: 'Proposition 1 (2026), Text of Proposed Laws, Official Voter Information Guide',
+        href: 'https://vig.cdn.sos.ca.gov/2026/general/pdf/prop1-text-proposed-laws.pdf'
+      }
+    });
+  });
+
+  it('state-double is retired: a known key with its entry, in no offer', () => {
+    expect(RETIRED.map((e) => e.key)).toEqual(['state-double']);
+    expect(KNOWN).toEqual([...CATALOGUE, ...RETIRED]);
+    expect(entryOf('state-double')).toMatchObject({
+      round: 4,
+      kind: 'money',
+      label: 'State money doubled',
+      preset: 'state-double'
+    });
+    expect(isPolicyKey('state-double')).toBe(true);
+    expect(isPolicyKey('state-off')).toBe(false);
+    expect(POLICY_KEYS).not.toContain('state-double');
+    for (const r of [1, 2, 3, 4])
+      expect(roundEntries(r).map((e) => e.key)).not.toContain('state-double');
+    expect(keyOf(pol('x', { tag: 'baseline' }, 'state-double'))).toBe('state-double');
   });
 
   it('fixed transit values: SB 79 Tier 1, Tier 2, and the bus rule', () => {
@@ -78,7 +120,7 @@ describe('the round catalogue', () => {
       ['federal-support', 'federal-support'],
       ['no-discretionary', 'noDiscretionary'],
       ['public-bank', 'public-bank'],
-      ['state-double', 'state-double']
+      ['state-bond-next', 'state-bond-next']
     ]);
   });
 
