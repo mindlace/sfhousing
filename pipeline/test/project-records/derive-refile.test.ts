@@ -292,7 +292,8 @@ describe('re-file links in deriveProjects', () => {
   it('a refile whose later writes no history is not applied', () => {
     const raw = rawOf({
       edit: (x) => {
-        rowOf(x, LATER).number_of_units_prop = '0';
+        // Twenty homes proposed, but not new construction: the later is outside the population.
+        rowOf(x, LATER).new_construction = '';
         const pipeline = x['datasf-dev-pipeline'];
         pipeline.splice(
           pipeline.findIndex((p) => p.case_no === LATER),
@@ -447,7 +448,22 @@ describe('re-file links in flight', () => {
   });
 
   it('a replaced filing with no units gives no entry', () => {
-    const raw = rawOf({ edit: (x) => delete rowOf(x, EARLIER).number_of_units_prop });
+    const raw = rawOf({
+      edit: (x) => {
+        // The Planning record states no count; a permit's count keeps the earlier a candidate.
+        delete rowOf(x, EARLIER).number_of_units_prop;
+        rowOf(x, EARLIER).building_permits = '202004010041';
+        x['datasf-permits-newcon'].push(
+          permitRow({
+            number: '202004010041',
+            lot: '008',
+            status: 'filed',
+            filed: '2020-04-01',
+            units: 13
+          })
+        );
+      }
+    });
     const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
     expect(r.counts['refiles.tied']).toBe(1);
     expect(historyOf(r, L)!.unitsAt.filed).toBe(20);
