@@ -312,7 +312,9 @@ can reach them.
   arriving from `asOf` to the day before anniversary 1). The federal pool counts like any other. The
   City pools all give about the same quotient by construction, and they bind (the state and the
   federal ceiling give more). A `remaining` under one year's amount makes its pool's first year, and
-  so possibly the least, smaller.
+  so possibly the least, smaller. A pool whose first money arrives after the first year (a dated
+  `schedule` that starts later) is left out, and the method then names it: "a pool whose first
+  money arrives after the first year is left out (<ids>)".
 - `observedHomesPerYear`: the sum of `homes` over the award rows with `newConstruction: true`,
   divided by the number of `awards.years`, rounded half up. Award homes are total units, managers'
   homes included.

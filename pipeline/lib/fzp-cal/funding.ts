@@ -497,6 +497,14 @@ export function baselineFunding(
       : s.firstYear / (shares[i] * uncovered)
   );
   const counted = implied.filter((x): x is number => x !== null);
+  /** Pools with a programme and a share left out of the check for no first-year money. */
+  const leftOut = specs
+    .filter((s, i) => programmeOf[i] !== null && shares[i] > 0 && s.firstYear <= 0)
+    .map((s) => s.pool.id);
+  const leftOutText =
+    leftOut.length === 0
+      ? ''
+      : `; a pool whose first money arrives after the first year is left out (${leftOut.join(', ')})`;
   const impliedHomesPerYear = halfUp(Math.min(...counted));
   const years = file.awards.years;
   const span: [number, number] = [years[0], years[years.length - 1]];
@@ -671,7 +679,8 @@ export function baselineFunding(
     sources: awardSources,
     method:
       'Implied: over the pools with a programme and a share above 0, the least of their first ' +
-      `year's dollars ÷ (share × ${money(uncovered)}), rounded half up: ${impliedHomesPerYear}. ` +
+      `year's dollars ÷ (share × ${money(uncovered)}), rounded half up: ${impliedHomesPerYear}` +
+      `${leftOutText}. ` +
       'Observed: the ' +
       `homes of the ${newRows.length} new-construction rows among the ${file.awards.rows.length} ` +
       `CTCAC new-construction award rows of ${years.join(', ')}, divided by the ${years.length} ` +

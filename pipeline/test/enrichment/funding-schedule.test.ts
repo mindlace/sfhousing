@@ -235,6 +235,14 @@ describe('baselineFunding with a scheduled source', () => {
     expect(out.baselineFunding.check.impliedHomesPerYear).toBe(Math.min(...others));
   });
 
+  it("names the pools left out in the check's method, and only when there are some", () => {
+    const clause = 'a pool whose first money arrives after the first year is left out';
+    const method = out.baselineFunding.check.provenance.method;
+    const implied = out.baselineFunding.check.impliedHomesPerYear;
+    expect(method).toContain(`rounded half up: ${implied}; ${clause} (x). Observed:`);
+    expect(base.baselineFunding.check.provenance.method).not.toContain(clause);
+  });
+
   it('gives a scheduled pool a tier 2 provenance', () => {
     expect(out.baselineFunding.provenance[X].tier).toBe(2);
   });
