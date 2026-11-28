@@ -310,7 +310,7 @@
     <section id="sec-model-refile">
       <h3>Re-filed projects</h3>
       <ul>
-        <li>A candidate pair is two projects anchored on different Planning records that share a parcel, each proposing at least one home over the homes already there and first recorded on or after 2015-01-01, the later first recorded after the earlier, the earlier neither complete nor ever in construction. Reason: these are the projects the fits read; the fits read only histories that add a home, and one first recorded before the Planning window enters no fit.</li>
+        <li>A candidate pair is two projects anchored on different Planning records that share a parcel, each a project that writes a history (new construction adding at least one home at filing, with a recorded stage), each proposing at least one home over the homes already there and first recorded on or after 2015-01-01, the later first recorded after the earlier, the earlier neither complete nor ever in construction. Reason: these are the projects the fits read; a tie joins two histories, so a pair in which either project writes no history has nothing a label could change, and one first recorded before the Planning window enters no fit.</li>
         <li>Each candidate is read and given one label: a <strong>re-file</strong> (the later replaces the earlier proposal for the site), <strong>not a project</strong> (the later is paperwork on the earlier: an extension, a change of conditions, a unit added by a separate filing), or <strong>unrelated</strong> (a phase or building of a larger site, a temporary use, a different proposal).</li>
         <li>A re-file is one project. It starts when the earlier one did, its size at first filing is the earlier's, and its later stages are the later's. The earlier's end is not an exit.</li>
         <li>A record that is not a project is left out as a history.</li>
@@ -1055,6 +1055,7 @@ export type ProjectCard = {
   sizes?: RecordedSize[];
 };</code></pre>
       <dl>
+        <dt><code>projects</code></dt><dd>The linked projects that write a history, as <code>deriveProjects</code> passes them: it tests each with the test that decides which projects get a history, whose existing units come from its input's assessor roll.</dd>
         <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
         <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
         <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
@@ -1064,7 +1065,7 @@ export type ProjectCard = {
         <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
       </dl>
       <ul>
-        <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, each proposing at least one home (a count of proposed units above the existing units the same record states, on one of its Planning records or permits) and first recorded on or after 2015-01-01, the start of the Planning window, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction. A project's first recorded day is the earliest day any of its Planning records or permits carries, whatever the field: opened, filed, issued, closed or completed.</li>
+        <li>A candidate is two projects anchored on different primary Planning records, sharing a parcel, each a project that writes a history (new construction whose units at filing exceed the existing units by at least one, with a recorded stage: the test that decides which projects get a history), each proposing at least one home (a count of proposed units above the existing units the same record states, on one of its Planning records or permits) and first recorded on or after 2015-01-01, the start of the Planning window, the later's first recorded day strictly after the earlier's, the earlier not complete and never in construction. A project's first recorded day is the earliest day any of its Planning records or permits carries, whatever the field: opened, filed, issued, closed or completed.</li>
         <li>A review applies only while its <code>inputHash</code> equals the candidate's. Otherwise the candidate is unreviewed.</li>
         <li>An unreviewed candidate is treated as <code>unrelated</code>, counted as <code>refiles.unreviewed</code> and listed in the build report.</li>
         <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first recorded day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
