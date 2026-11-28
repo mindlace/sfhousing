@@ -100,13 +100,16 @@ describe('fixture-0 bounds', () => {
   });
 
   it("the continuing pools receive money in the window's last twelve months", () => {
-    for (const id of ['city-ocoh', 'city-general-fund', 'state', FEDERAL]) {
-      const late = insOf(ledger, id).filter((e) => {
+    const late = (id: string) =>
+      insOf(ledger, id).filter((e) => {
         const m = monthOfDay(input.asOf, e.day);
         return m >= MONTHS - 11 && m <= MONTHS;
       });
-      expect(late.length, id).toBeGreaterThan(0);
+    // the state streams with no end continue; a scheduled one does not
+    for (const id of ['city-ocoh', 'city-general-fund', 'state-ahsc', FEDERAL]) {
+      expect(late(id).length, id).toBeGreaterThan(0);
     }
+    expect(late('state-prop-1-2026')).toEqual([]);
   });
 
   it('at least one funded start happens in the first year', () => {

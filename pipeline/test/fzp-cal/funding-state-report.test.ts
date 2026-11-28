@@ -3,10 +3,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFundingFile, type FundingFile } from '../../enrichment/funding-schema';
-import { AMI_BANDS, baselineFunding, fundingReportExtra } from '../../lib/fzp-cal/funding';
+import {
+  AMI_BANDS,
+  SIM_WINDOW_MONTHS,
+  baselineFunding,
+  fundingReportExtra
+} from '../../lib/fzp-cal/funding';
 import { LIVE_CAL } from '../../lib/fzp-cal/config';
 import type { CalOutput } from '../../lib/fzp-cal/calibrate';
 import type { FundingRecord } from '../../../src/lib/timelapse/types';
+import { WINDOW_MONTHS } from '../../../src/lib/sim/timeline-client';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import type { RawRow } from '../../project-records/types';
 
@@ -45,6 +51,10 @@ const mini = () => fundingReportExtra(outOf(load(FIXTURE)));
 const lineOf = (lines: string[], start: string) => lines.find((l) => l.startsWith(start)) ?? '';
 
 describe('the state group in the calibration report', () => {
+  it("reads the years over the simulation's window", () => {
+    expect(SIM_WINDOW_MONTHS).toBe(WINDOW_MONTHS);
+  });
+
   it('lists each stream with its money, rows, bound, award per home and homes a year', () => {
     const lines = live();
     const streams = lines.filter((l) => l.startsWith('State stream '));
