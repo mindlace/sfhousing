@@ -4,6 +4,7 @@ import type { Manifest } from '$lib/data/manifest';
 import type { ParcelId } from '$lib/data/parcel';
 import type { BBox } from '$lib/plan';
 import type { SimPolicy4 } from '$lib/timeline/policy4';
+import type { WorldSetting } from '$lib/timeline/world-setting';
 import type { Day } from '$lib/timelapse/time';
 import type { BrushCatalog, BrushQuery } from './levers/brushes';
 import { LookupRequests } from './lookup-requests';
@@ -93,6 +94,8 @@ export class TimelineClient {
   #manifest: Manifest | null = null;
   #policy: SimPolicy4 | null = null;
   #lots: Record<string, ParcelId[]> = {};
+  /** The world setting the last `open` or `setPolicy` was given; undefined when it had none. */
+  #world: WorldSetting | undefined = undefined;
   #disposed = false;
   #crashed = false;
 
@@ -122,28 +125,44 @@ export class TimelineClient {
       rev,
       manifest: this.#manifest!,
       policy: this.#policy!,
+      ...this.#worldKey(),
       lots: this.#lots,
       months: WINDOW_MONTHS
     });
     return rev;
   }
 
-  /** `policy` must be reconciled (`openSimDoc4`); see `OpenTimelineRequest`. */
-  open(manifest: Manifest, policy: SimPolicy4, lots: Record<string, ParcelId[]>): Rev {
+  /** The message's `world` key: the last world given, or no key when that call had none. */
+  #worldKey(): { world?: WorldSetting } {
+    return this.#world === undefined ? {} : { world: this.#world };
+  }
+
+  /**
+   * `policy` must be reconciled (`openSimDoc4`), as must `world`; see `OpenTimelineRequest`. An
+   * absent `world` sends no key (the dataset's default outlook).
+   */
+  open(
+    manifest: Manifest,
+    policy: SimPolicy4,
+    lots: Record<string, ParcelId[]>,
+    world?: WorldSetting
+  ): Rev {
     this.#manifest = manifest;
     this.#policy = policy;
     this.#lots = lots;
+    this.#world = world;
     return this.#sendOpen();
   }
 
   /** A policy edit: `compiling` for older edits is dropped from here on, nothing else. */
-  setPolicy(policy: SimPolicy4, lots: Record<string, ParcelId[]>): Rev {
+  setPolicy(policy: SimPolicy4, lots: Record<string, ParcelId[]>, world?: WorldSetting): Rev {
     if (this.#manifest === null) throw new Error('open first');
     this.#policy = policy;
     this.#lots = lots;
+    this.#world = world;
     const rev = ++this.#rev;
     this.#policyRev = rev;
-    this.#post({ type: 'setPolicy', rev, policy, lots });
+    this.#post({ type: 'setPolicy', rev, policy, ...this.#worldKey(), lots });
     return rev;
   }
 
@@ -195,7 +214,7 @@ export class TimelineClient {
 
   /**
    * Replaces a crashed (or any) worker with a fresh one and, when a timeline was open, re-opens it
-   * with the last policy and lots at a new rev, so older answers stay stale.
+   * with the last policy, lots and world at a new rev, so older answers stay stale.
    */
   restart(worker: WorkerInput): void {
     if (this.#disposed) return;

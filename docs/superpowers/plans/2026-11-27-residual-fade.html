@@ -1,0 +1,110 @@
+<article>
+  <header>
+    <h1>Residual fade Implementation Plan</h1>
+    <p>Replace the contracts stub of <code>residualPath</code> with the fitted fade of today's market residual.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <ul>
+      <li><strong>Goal:</strong> <code>residualPath(m, asOf, level)</code> returns today's level fading by <code>persistence.yearly</code> each year, on at most ten ascending steps, the last 0.</li>
+      <li><strong>Architecture:</strong> One pure function in <code>src/lib/sim/world/input/market.ts</code>, written over the stub <code>contracts</code> left there. <code>buildSimInput</code> already takes its market steps from it (contracts §sec-design-wiring), so the engine needs no other change.</li>
+      <li><strong>Tech Stack:</strong> TypeScript, Vitest (server project).</li>
+      <li><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-27-start-response-design.html</code> (read it from the package worktree <code>.claude/worktrees/sim-realism</code>), sections <code>sec-if-s1</code>, <code>sec-design-residual</code>, <code>sec-design-engine</code>, <code>sec-tests</code>.</li>
+      <li><strong>Unit:</strong> <code>residual-fade</code>. Needs row S1 shape (<code>contracts</code>). Delivers row S1: the fitted fade in the engine (<code>closing</code> waits on it).</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <h3 id="sec-gc-rows">Interface rows (verbatim)</h3>
+    <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface MarketPersistence {
+  yearly: number;
+  standardError: number;
+  years: number;
+  provenance: Provenance;
+}
+export interface MarketModel {
+  // today and crossCheck as they are, then:
+  persistence: MarketPersistence;
+  slope: { ... };
+}
+// src/lib/sim/world/input/market.ts
+export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'): MarketStep[];</code></pre>
+    <ul>
+      <li><code>persistence.yearly</code>: The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</li>
+      <li><code>residualPath</code> starts at today's level and multiplies by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps, ending at 0 once below a tenth of today's level.</li>
+      <li><code>residualPath</code>: with <em>p</em> the persistence and <em>r</em> today's level, the level <em>k</em> years after the dataset date is <em>r</em> × <em>p</em><sup><em>k</em></sup>. Let <em>n</em> be the first whole year <em>k</em> at which <em>p</em><sup><em>k</em></sup> is below 0.1, so the level's size is below a tenth of today's whatever the sign of <em>r</em>, capped at 40.</li>
+      <li>The first step is today's level on the dataset date itself, as the start rates read it. After it come <em>c</em> = min(<em>n</em>, 10) fade steps: fade step <em>j</em>, for <em>j</em> from 1 to <em>c</em>, sits on the first day of model month 1 + round(12 × <em>n</em> × <em>j</em> ÷ <em>c</em>), at the level <em>r</em> × <em>p</em><sup><em>y</em></sup>, <em>y</em> being that month's whole years after the dataset date, floor((month − 1) ÷ 12). The last fade step, on year <em>n</em>'s month, is 0.</li>
+      <li>So with <em>n</em> at most 10 there is one fade step a year, on months 13, 25 and so on to year <em>n</em>; with <em>n</em> above 10 there are ten fade steps evenly spaced over <em>n</em> years.</li>
+      <li>A persistence of 1 gives one held step on the dataset date. A persistence of 0 gives today's level for the first year and 0 from month 13. A level <em>r</em> of 0 gives one step on the dataset date at 0.</li>
+      <li>The fixture's persistence is 1, labelled the fixture's, so its market is held as today.</li>
+    </ul>
+    <h3 id="sec-gc-design">Design global constraints (verbatim, those that touch this unit)</h3>
+    <ul>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>A persistence just above 0 (0.05): <em>n</em> = 1, one fade step at month 13, at 0.</li>
+      <li>Persistence just under 1 (0.95, 0.99): <em>n</em> caps at 40, ten steps, the last 0 at year 40, dates ascending with no two equal.</li>
+      <li>A persistence outside 0 to 1 or not finite from a hand-edited calibration: clamp to 0 to 1, never loop without end or return NaN.</li>
+      <li>The level asked for: <code>'private'</code> reads <code>today.private</code>, <code>'all'</code> reads <code>today.all</code>.</li>
+      <li>Each call returns a fresh array (callers may mutate).</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: residualPath returns the fitted fade</h2>
+    <p>Delivers row S1: the fitted fade in the engine.</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/input/market.ts</code> (the <code>residualPath</code> stub)</li>
+      <li>Test: <code>src/lib/sim/world/input/market.spec.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>MarketModel.today.all | private</code>, <code>MarketModel.persistence.yearly</code> (<code>src/lib/timelapse/types.ts</code>); <code>monthFirstDay(asOf, m)</code> (<code>src/lib/sim/world/months.ts</code>: <code>asOf + floor((m - 1) * MONTH_DAYS) + 1</code>); <code>miniMarket()</code> (<code>src/lib/sim/world/fixtures/mini-market.ts</code>).</li>
+      <li>Produces: <code>residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'): MarketStep[]</code>, unchanged signature.</li>
+    </ul>
+    <ul>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in a <code>describe('residualPath')</code> block, building a model as <code>{ ...miniMarket(), persistence: { ...miniMarket().persistence, yearly: p } }</code> with <code>today.all = r = 0.8</code>, <code>asOf = 100</code>:
+        <ul>
+          <li><code>0.5 gives today's step and yearly steps reaching 0 in year 4, on month 49</code>: five steps; levels <code>[r, r/2, r/4, r/8, 0]</code> (toBeCloseTo); step 0 <code>from</code> is <code>100</code>; fade step k's <code>from</code> is <code>monthFirstDay(100, 12k + 1)</code>, the last on month 49.</li>
+          <li><code>0.9 gives today's step and ten steps over 22 years, the last 0 on month 265</code>: eleven steps; fade step j (1..10) at <code>monthFirstDay(100, 1 + round(12·22·j/10))</code> with level <code>r·0.9^floor((month − 1)/12)</code>; the last at month 265, level 0.</li>
+          <li><code>1 gives one step</code>: exactly <code>[{ from: 100, logOdds: r }]</code>.</li>
+          <li><code>0 gives today for the first year and 0 from month 13</code>: <code>[{ from: 100, logOdds: r }, { from: monthFirstDay(100, 13), logOdds: 0 }]</code>.</li>
+          <li><code>a level of 0 gives one step on the dataset date at 0</code>: at p = 0.5, exactly <code>[{ from: 100, logOdds: 0 }]</code>.</li>
+          <li><code>a negative level fades by the same months as a positive one</code>: r = −0.6 at 0.5 and 0.9 gives the same <code>from</code> list as r = 0.8, levels negated-proportional, the last 0.</li>
+          <li><code>the first step is on the dataset date, every later step is a model month's first day, and the steps ascend</code>: for p in [0, 0.05, 0.3, 0.5, 0.9, 0.95, 0.99, 1], step 0's <code>from</code> is <code>asOf</code>; every later <code>from</code> equals <code>monthFirstDay(asOf, monthOfDay(asOf, from))</code>; <code>from</code> strictly ascends; at most eleven steps.</li>
+          <li><code>the level asked for</code>: <code>'private'</code> reads <code>today.private</code>.</li>
+          <li>Review Focus: p = 0.99 caps at n = 40, ten fade steps, the last 0 on month 481; p = 1.7 and NaN read as 1 (one held step) and p = −0.2 as 0; two calls return equal, distinct arrays.</li>
+        </ul>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run <code>npx vitest run src/lib/sim/world/input/market.spec.ts</code>. Expected: the new <code>residualPath</code> tests FAIL (the stub returns one step); the existing <code>marketSteps</code>/<code>marketLevel</code> tests PASS.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>residualPath</code> in <code>src/lib/sim/world/input/market.ts</code>. The rule, with <em>p</em> clamped to [0, 1] (not finite reads as 1) and powers by repeated multiplication (no <code>Math.pow</code>/<code>**</code> under <code>src/lib/sim/world/</code>):
+        <pre><code data-lang="text">r = m.today[level]
+step 0 = { from: asOf, logOdds: r }
+p == 1 or r == 0 -> [step 0]
+n = least k >= 1 with p^k < 0.1, capped at 40;  c = min(n, 10)
+fade step j = 1..c: month = 1 + round(12 * n * j / c),
+                    from = monthFirstDay(asOf, month),
+                    logOdds = j == c ? 0 : r * p^floor((month - 1) / 12)</code></pre>
+        Update the file's header comment to name the fade.</li>
+      <li id="t1-s4"><input type="checkbox"> Run <code>npx vitest run src/lib/sim/world/input/market.spec.ts</code>. Expected: all PASS.</li>
+      <li id="t1-s5"><input type="checkbox"> Run the world goldens and the input tests: <code>npx vitest run src/lib/sim/world</code>. Expected: PASS with no golden change (the fixture's persistence is 1, so one held step, as the stub).</li>
+      <li id="t1-s6"><input type="checkbox"> Run <code>npx prettier --check src/lib/sim/world/input</code> and <code>npx eslint src/lib/sim/world/input</code>. Expected: clean.</li>
+      <li id="t1-s7"><input type="checkbox"> Commit: <code>git add src/lib/sim/world/input/market.ts src/lib/sim/world/input/market.spec.ts</code>, <code>git commit -m "feat(sim): residualPath fades today's market by the fitted persistence"</code>.</li>
+    </ul>
+  </section>
+</article>

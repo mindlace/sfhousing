@@ -47,7 +47,7 @@ const { DueList, eachFreeLot, planDueWith, plannedMonth } = dueModule;
 const { enterStage, reanchor, rowSpeed } = stageModule;
 const { monthFirstDay, monthLastDay } = monthsModule;
 const { createProjects, dueMonthOf, followProject, rowStaticsOf } = pipelineModule;
-const { initDraw, lotEntity, ordinaryStart, skipBound } = ratesModule;
+const { initDraw, lotEntity, oddsStepOf, ordinaryStart, skipBound } = ratesModule;
 const { END_ALIVE, LOT_DONE, LOT_FREE, LOT_LIVE, NO_DAY, ORIGIN_SIM, RULE_NONE, RULE_SIM } =
   typesModule;
 
@@ -544,7 +544,10 @@ function policyChanged(ctx: Step): void {
     touched !== null && before.id === world.frame && timeline.parkingOnly?.(month) === true;
   const money =
     hook !== null && !parkingOnly && (frame.finance !== null || before.finance !== null);
-  const odds = frame.market !== before.market || frame.choiceStep !== before.choiceStep;
+  const odds =
+    frame.market !== before.market ||
+    frame.choiceStep !== before.choiceStep ||
+    oddsStepOf(frame) !== oddsStepOf(before);
   if (touched === null || money || odds) {
     if (due instanceof DueList) bound = skipBound(statics, timeline, month, due.through);
     // With money in force now or last month every free lot is visited, zero-rate lots included:

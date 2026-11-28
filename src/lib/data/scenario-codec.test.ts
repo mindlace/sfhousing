@@ -271,11 +271,12 @@ describe('sfh-scenario/2 codec', () => {
 
   it('featureValue reads the choice row for the choice features and the columns for the rest', () => {
     const d = decodeScenarioPayload(encodeScenarioPayload(scenarioTiny()));
-    const choice = { potentialRatio: 2.5, storiesGap: 3, choiceMargin: 0.1 };
+    const choice = { potentialRatio: 2.5, storiesGap: 3, choiceMargin: 0.1, valueOverCost: 1.2 };
     const table: [FeatureId, number][] = [
       ['potentialRatio', 2.5],
       ['storiesGap', 3],
       ['choiceMargin', 0.1],
+      ['valueOverCost', 1.2],
       ['existingUnits', 2],
       ['lotAreaM2', 450],
       ['yearBuilt', 1925],

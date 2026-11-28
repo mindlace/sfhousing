@@ -186,6 +186,37 @@ export function revisionLines(card: ProjectCard, day: Day, asOf: Day): string[] 
   return lines;
 }
 
+/** The bonus line, then one line per `sizes` entry, oldest first; on every day the card shows. */
+export function sizeChangeLines(card: ProjectCard): { text: string; href: string | null }[] {
+  const lines: { text: string; href: string | null }[] = [];
+  const first = card.revisions[0] ?? { units: card.units, stories: card.stories };
+  const homes = (n: number) => `${formatCount(n)} ${plural(n, 'home', 'homes')}`;
+  const storiesOf = (n: number) => `${formatCount(n)} ${plural(n, 'story', 'stories')}`;
+  if (card.bonus) {
+    const { units, stories } = card.bonus.within;
+    // A null `first.stories` drops the stories after "to": no copy for it is ruled yet.
+    const to =
+      first.stories === null
+        ? homes(first.units)
+        : `${homes(first.units)}, ${storiesOf(first.stories)}`;
+    lines.push({
+      text: `Upsized with the density bonus: ${homes(units)}, ${storiesOf(stories)} to ${to}`,
+      href: null
+    });
+  }
+  const sizes = card.sizes ?? [];
+  sizes.forEach((size, i) => {
+    const next = i + 1 < sizes.length ? sizes[i + 1].units : first.units;
+    const when = formatShortMonthYear(size.until);
+    const text =
+      size.change === 'refiled'
+        ? `Re-filed: ${formatCount(size.units)} → ${homes(next)}, ${when}`
+        : `Resized: ${formatCount(size.units)} → ${homes(next)}, ${when}, recorded`;
+    lines.push({ text, href: sourceLinks([size.source])[0].href });
+  });
+  return lines;
+}
+
 /** "Chance of finishing from here: 62%". */
 export function chanceLine(p: number): string {
   return `Chance of finishing from here: ${formatChance(p)}`;

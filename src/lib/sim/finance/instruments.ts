@@ -1,7 +1,15 @@
 // Instrument arithmetic: grant-equivalents, coverage, certainty and validation (spec 4.4, 4.5).
 // Pure; relative imports only.
 import type { Dollars, Instrument, PoolKind, ProjectKind, TermKey } from '../../timelapse/types';
-import { AFFORDABLE, costPerHome, uncoveredPerHome, type Prototype } from './prototypes';
+import {
+  AFFORDABLE,
+  BLA,
+  costPerHome,
+  deepFreeze,
+  uncoveredPerHome,
+  type Prototype
+} from './prototypes';
+import type { Sourced } from './evidence';
 import {
   AVERAGE_DRAWN,
   isResolvedTerms,
@@ -11,6 +19,35 @@ import {
 } from './terms';
 
 export const CERTAIN_TOLERANCE = 1e-9;
+
+/** The most City funding one affordable home takes: the top of MOHCD's tier estimates. */
+export const CITY_GAP_CEILING: Sourced<Dollars> = deepFreeze({
+  value: 490_000,
+  provenance: {
+    tier: 1,
+    label: "City funding per affordable home, top of MOHCD's tier estimates",
+    sources: [BLA],
+    method:
+      "Exhibit O: MOHCD's tier estimates are $405,000 to $490,000 a home; the top is the ceiling."
+  }
+});
+
+/** Months an application waits for money before it lapses. */
+export const WAIT_EXPIRY_MONTHS: Sourced<number> = deepFreeze({
+  value: 24,
+  provenance: {
+    tier: 1,
+    label: 'HCD: months to secure all permanent financing',
+    sources: [
+      {
+        label: 'HCD, Disencumbrance Policy',
+        url: 'https://www.hcd.ca.gov/docs/grants-and-funding/Disencumberance-Policy-Final.pdf'
+      }
+    ],
+    method:
+      'Administrative Notice 2022-02: 24 months; the discretionary 6-month extension left out.'
+  }
+});
 
 /** A project is certain when its coverage reaches 1, to within floating-point noise. */
 export function isCertain(coverage: number): boolean {

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "controller": {
+    "label": "Controller, \"Inclusionary Housing: Triennial Review of Economic Feasibility, 2026\", 2026-04-30, corrected 2026-05-19, page 11: For-Rent Apartments, Base Non-Density Bonus Program Typology and State Density Bonus Program Typology (rows 1 Building Stories and 5 Apartment Unit Count)",
+    "url": "https://media.api.sf.gov/documents/Triennial_Economic_Feasibilty_Report_2026.final.pdf",
+    "page": 11,
+    "retrieved": "2026-11-27",
+    "prototypes": {
+      "A": { "base": { "stories": 5, "homes": 45 }, "bonus": { "stories": 7, "homes": 60 } },
+      "B": { "base": { "stories": 8, "homes": 130 }, "bonus": { "stories": 11, "homes": 172 } },
+      "C": { "base": { "stories": 13, "homes": 227 }, "bonus": { "stories": 18, "homes": 301 } },
+      "D": { "base": { "stories": 24, "homes": 341 }, "bonus": { "stories": 32, "homes": 452 } },
+      "E": { "base": { "stories": 4, "homes": 13 }, "bonus": { "stories": 6, "homes": 20 } }
+    }
+  }
+}

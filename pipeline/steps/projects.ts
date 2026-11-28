@@ -4,9 +4,9 @@
 // active src_parcels, scenario-data's parcel_lineage, scenario_panel and src_parcel_attrs), runs
 // it twice (V23 rerun identity) and writes `scenarios/fzp/projects.json` to the dataset, and
 // `project-histories.json` and `permits.parquet` to the derived cache. Pure TS, like writeTransit.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { ParcelId } from '../../src/lib/data/parcel';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { ProjectHistory } from '../../src/lib/timelapse/types';
@@ -15,6 +15,7 @@ import {
   parseConstructionVerified,
   type ConstructionVerifiedFile
 } from '../enrichment/construction-schema';
+import type { RefileReview } from '../enrichment/refiles-schema';
 import { parseMultiphase, type MultiphaseFile } from '../enrichment/schema';
 import { BuildError } from '../lib/build-error';
 import { openDuck, type Duck } from '../lib/duck';
@@ -31,6 +32,9 @@ import { descendantsIndex, type ParcelAttrsRow } from '../project-records/descen
 import { checkV21, checkV22, checkV23, checkV24 } from '../project-records/invariants';
 import { PROJECT_SOURCE_IDS, type ProjectSourceId, type RawRow } from '../project-records/types';
 import type { InvariantResult } from './check';
+
+/** The reviewed re-file pairs; absent means no review. */
+export const REFILES_JSON = resolve(import.meta.dirname, '../enrichment/refiles.json');
 
 /** Construction types the developer's choice models; II and IV are not modelled. */
 const MODELLED_TYPES: ReadonlySet<string> = new Set(['I', 'III', 'V']);
@@ -309,9 +313,13 @@ export async function writeProjectRecords(o: {
     multiphase,
     constructionVerified
   });
-  const r = deriveProjects(input(), { counts: o.counts });
+  const refileReviews: RefileReview[] | undefined = existsSync(REFILES_JSON)
+    ? (JSON.parse(readFileSync(REFILES_JSON, 'utf8')) as RefileReview[])
+    : undefined;
+  const r = deriveProjects(input(), { counts: o.counts, refileReviews });
   // V23 rerun identity. T14 rows are keyed per counts object, so the rerun gets its own.
-  const identical = bytesOf(r, asOf) === bytesOf(deriveProjects(input(), { counts: {} }), asOf);
+  const identical =
+    bytesOf(r, asOf) === bytesOf(deriveProjects(input(), { counts: {}, refileReviews }), asOf);
 
   const projectsFile = join(o.outDir, PROJECTS_JSON);
   mkdirSync(dirname(projectsFile), { recursive: true });
