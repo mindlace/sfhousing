@@ -24,7 +24,12 @@ import {
 } from '$lib/sim/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { CITY_POOL_KINDS } from '$lib/sim/world/score/finance';
-import { inflowArrivals, requiredAbsentShare } from '$lib/sim/world/rules/funding';
+import {
+  firstStreamOnly,
+  inflowArrivals,
+  requiredAbsentShare,
+  streamPoolsOf
+} from '$lib/sim/world/rules/funding';
 import {
   formatDollars,
   formatDollarsExact,
@@ -179,16 +184,26 @@ export function bundleOn(
 
 /**
  * `bundleOn(day)` priced by `fundBundle` for an affordable home, as the award rule prices it: the
- * share of the required federal and state grants not offered that day is held back from the City.
+ * share of the required federal grant not offered that day is held back from the City, and of the
+ * state streams offered that day only the first's award is priced, as an application served with
+ * every pool full would have it (sec-design-state-awards).
  */
 export function priceOn(
   f: FinanceLevers,
   baseline: Baseline | undefined,
   day: Day
 ): { programmes: Programme[]; funding: BundleFunding } {
-  const { programmes, items } = bundleOn(f, baseline, day);
+  const pools = poolsOf(f, baseline);
+  const on = bundleOn(f, baseline, day);
+  const streams = streamPoolsOf(pools, on.programmes);
+  const keep = firstStreamOnly(
+    streams,
+    on.programmes.map((_, i) => i)
+  );
+  const programmes = keep.map((i) => on.programmes[i]);
+  const items = keep.map((i) => on.items[i]);
   const absent = requiredAbsentShare(
-    poolsOf(f, baseline),
+    pools,
     [...(baseline?.programmes ?? []), ...f.programmes],
     new Set(programmes.map((g) => g.id)),
     'affordable'

@@ -98,19 +98,66 @@ export function below(x: number, y: number): boolean {
 }
 
 // How a short pool is judged (money-limited P2), by `poolRuleOf`.
-export const POOL_DROPS = 0; // City tier and every added pool: a short one is dropped
+export const POOL_DROPS = 0; // City tier, state streams, every added pool: a short one is dropped
 export const POOL_WAITS_ON_GRANT = 1; // a baseline bank pool: waits when it holds a set's grant
-export const POOL_REQUIRED = 2; // baseline federal and state: a short one keeps the row waiting
+export const POOL_REQUIRED = 2; // baseline federal: a short one keeps the row waiting
 
 /**
  * How a short pool is judged (P2). A pool is baseline when its id does not start `u-`: every
  * added pool and programme id starts `u-` (`levers/finance.ts`), and an added pool, whatever its
- * kind, takes the City grant test.
+ * kind, takes the City grant test. Only the baseline federal pool is required; a state stream's
+ * pool is not (sec-design-state-awards): the award rule takes one stream's award or none
+ * (`awardSet`), and a short one is dropped.
  */
 export function poolRuleOf(pool: Pool): 0 | 1 | 2 {
-  if (pool.id.startsWith('u-') || isCityTier(pool.kind)) return POOL_DROPS;
-  if (pool.kind === 'federal' || pool.kind === 'state') return POOL_REQUIRED;
+  if (pool.id.startsWith('u-') || isCityTier(pool.kind) || pool.kind === 'state') return POOL_DROPS;
+  if (pool.kind === 'federal') return POOL_REQUIRED;
   return POOL_WAITS_ON_GRANT;
+}
+
+/**
+ * Whether `pool` is a state stream's pool (sec-design-state-awards): a baseline pool (id not
+ * `u-`) of kind `state`. The funding data compiles each stream to a pool of its own, in the order
+ * it lists the streams, so the pools' order is the streams' order.
+ */
+export function isStreamPool(pool: Pool): boolean {
+  return pool.kind === 'state' && !pool.id.startsWith('u-');
+}
+
+/**
+ * The stream pool index of each programme reaching `kind`, by programme: a baseline programme
+ * (id not `u-`) of affordable reach on a state stream's pool (`isStreamPool`); -1 otherwise. A
+ * market programme is never a stream's: only an affordable application takes a state award.
+ */
+export function streamPoolsOf(
+  pools: readonly Pool[],
+  programmes: readonly Programme[]
+): Int32Array {
+  const at = new Map(pools.map((p, q) => [p.id, q]));
+  return Int32Array.from(programmes, (g) => {
+    const q = at.get(g.pool);
+    return q !== undefined &&
+      g.reach === 'affordable' &&
+      !g.id.startsWith('u-') &&
+      isStreamPool(pools[q])
+      ? q
+      : -1;
+  });
+}
+
+/**
+ * The programmes of `items` (indices into `programmes`) left when only the first state stream
+ * among them is kept (sec-design-state-awards): a stream programme whose pool is not the least
+ * stream pool index among `items` is left out. The page's preview prices this, an application
+ * served with every pool full.
+ */
+export function firstStreamOnly(streamPool: Int32Array, items: readonly number[]): number[] {
+  let first = -1;
+  for (const g of items) {
+    const q = streamPool[g];
+    if (q >= 0 && (first < 0 || q < first)) first = q;
+  }
+  return items.filter((g) => streamPool[g] < 0 || streamPool[g] === first);
 }
 
 /** Whether a kept set of coverage `coverage` is awarded: full coverage when affordable (P2). */
@@ -145,7 +192,7 @@ export function requiredGrantsOf(
 /**
  * The share of the uncovered cost the required grants of `kind` whose ids are not in `offered`
  * would pay, held to 1: `fundBundle`'s `requiredAbsentShare`, so the City never stands in for
- * them (P2). The award rule passes the ids of the set it prices; the page's coverage preview the
+ * them (P2). Only the baseline federal grant is required, so a state award is never held back. The award rule passes the ids of the set it prices; the page's coverage preview the
  * ids of the programmes offered on a day.
  */
 export function requiredAbsentShare(
@@ -173,7 +220,9 @@ export interface FinanceIndex {
   offSpans: [Day, Day][][];
   /**
    * `fundBundle` of the programmes `set` (ascending indices) for a project of `kind` priced as
-   * `proto`, memoised by kind, prototype (market) or cost multiple (affordable) and set. A market
+   * `proto`, memoised by kind, prototype (market) or cost multiple (affordable) and set. An
+   * affordable set holding programmes of more than one state stream prices only the first
+   * stream's (sec-design-state-awards: at most one state award); the others' items are 0. A market
    * prototype is one priced object per (PriceKey, price step) (`optionPrototype`), so the market
    * memo keys on both; affordable pricing reads only `costMultiple ?? 1`, so it keys on that. The
    * share of the required grants absent from `set` is held back from the City
@@ -187,6 +236,10 @@ export interface FinanceIndex {
   progGrant: Uint8Array;
   /** Baseline grant programmes of each reach on a required pool, ascending. */
   requiredGrants: Record<ProjectKind, number[]>;
+  /** by programme index: its state stream's pool index (`streamPoolsOf`), else -1 */
+  streamPool: Int32Array;
+  /** by pool index: 1 when it is a state stream's pool */
+  isStream: Uint8Array;
 }
 
 const indexes = new WeakMap<Finance, FinanceIndex>();
@@ -198,6 +251,21 @@ function protoKeyOf(p: Prototype): string {
   let key = protoKeys.get(p);
   if (key === undefined) protoKeys.set(p, (key = `${p.id}#${protoCount++}`));
   return key;
+}
+
+/** `r`, priced over `priced` (a subsequence of `set`), with a 0 item for each member left out. */
+function spread(
+  r: BundleFunding,
+  set: readonly number[],
+  priced: readonly number[]
+): BundleFunding {
+  const items: BundleFunding['items'] = [];
+  let k = 0;
+  for (const g of set) {
+    if (k < priced.length && priced[k] === g) items.push(r.items[k++]);
+    else items.push({ grantEquivalent: 0, granted: 0, lent: 0, guaranteed: 0, reserve: 0 });
+  }
+  return { ...r, items };
 }
 
 export function financeIndexOf(finance: Finance): FinanceIndex {
@@ -225,6 +293,8 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
     affordable: requiredGrantsOf(finance.pools, finance.programmes, 'affordable'),
     market: requiredGrantsOf(finance.pools, finance.programmes, 'market')
   };
+  const streamPool = streamPoolsOf(finance.pools, finance.programmes);
+  const isStream = Uint8Array.from(finance.pools, (p) => (isStreamPool(p) ? 1 : 0));
 
   const memo = new Map<string, BundleFunding>();
   const byArray = new WeakMap<readonly number[], Map<string, BundleFunding>>();
@@ -237,6 +307,8 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
     poolRule,
     progGrant,
     requiredGrants,
+    streamPool,
+    isStream,
     price(kind, set, proto) {
       // first by the array itself (the engine passes the same bundle arrays again and again),
       // then by its contents
@@ -251,8 +323,10 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
       const key = `${kind}|${sub}|${set.join(',')}`;
       let r = memo.get(key);
       if (!r) {
+        // One state award at most: only the first stream's programmes are priced.
+        const priced = kind === 'affordable' ? firstStreamOnly(streamPool, set) : set;
         r = fundBundle(
-          set.map((g) => ({
+          priced.map((g) => ({
             instrument: finance.programmes[g].instrument,
             poolKind: progPoolKind[g]
           })),
@@ -271,6 +345,7 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
                   )
           }
         );
+        if (priced.length !== set.length) r = spread(r, set, priced);
         memo.set(key, r);
       }
       byArr.set(sub, r);
@@ -364,11 +439,139 @@ export function leaveOut(
   return { set, rounds, waits: false };
 }
 
+/** The state stream options of an affordable bundle (`streamOptionsOf`). */
+interface StreamOptions {
+  /** The stream pools among the bundle's programmes, in listed (pool) order. */
+  pools: number[];
+  /** By `pools` entry: the bundle without the other streams' programmes. */
+  sets: number[][];
+  /** The bundle without any stream's programmes. */
+  none: number[];
+}
+
+/** Each finance index's stream options of a bundle array (bundles never mutate); null: none. */
+const streamOptions = new WeakMap<FinanceIndex, WeakMap<readonly number[], StreamOptions | null>>();
+
+/** The stream options of affordable `bundle`: null when it holds no stream's programme. */
+function streamOptionsOf(f: FinanceIndex, bundle: readonly number[]): StreamOptions | null {
+  let byBundle = streamOptions.get(f);
+  if (byBundle === undefined) streamOptions.set(f, (byBundle = new WeakMap()));
+  const hit = byBundle.get(bundle);
+  if (hit !== undefined) return hit;
+  const pools: number[] = [];
+  for (const g of bundle) {
+    const q = f.streamPool[g];
+    if (q >= 0 && !pools.includes(q)) pools.push(q);
+  }
+  pools.sort((a, b) => a - b);
+  let out: StreamOptions | null = null;
+  if (pools.length > 0) {
+    // Stable arrays: the price memo and `subsetOf` key on the array itself.
+    const keep = (q: number): number[] => {
+      let mask = 0;
+      bundle.forEach((g, i) => {
+        if (f.streamPool[g] < 0 || f.streamPool[g] === q) mask |= 1 << i;
+      });
+      return bundle.length <= 30
+        ? subsetOf(bundle, mask)
+        : bundle.filter((g) => f.streamPool[g] < 0 || f.streamPool[g] === q);
+    };
+    out = { pools, sets: pools.map(keep), none: keep(-1) };
+  }
+  byBundle.set(bundle, out);
+  return out;
+}
+
+/** Whole dollars `set` asks of pool `q` (as `asksOf` sums them), allocating nothing. */
+function poolAsk(
+  f: FinanceIndex,
+  kind: ProjectKind,
+  set: readonly number[],
+  proto: Prototype,
+  units: number,
+  q: number
+): number {
+  const priced = f.price(kind, set, proto);
+  let ask = 0;
+  for (let j = 0; j < set.length; j++) {
+    if (f.progPool[set[j]] !== q) continue;
+    const it = priced.items[j];
+    const dollars =
+      projectDollars(it.granted, units) +
+      projectDollars(it.lent, units) +
+      projectDollars(it.reserve, units);
+    if (dollars > 0) ask += dollars;
+  }
+  return ask;
+}
+
 /**
- * The award rule (spec 4.6, amended 2026-11-25, R1; money-limited P2): leave out short pools that
- * may be dropped, wait on a short required pool or a short bank pool holding a grant of the set,
- * then award what is left iff it is not empty and `passesAward`: an affordable set at full
- * coverage, a market set at a level above 0. Null means it waits.
+ * The state award of an application (sec-design-state-awards): at most one, whole, from the first
+ * state stream's pool, in listed order, that can pay that stream's award for all its homes. The
+ * set is `bundle` without the other streams' programmes, or without any when no stream's pool
+ * can pay (the City tier's gap is then larger by it). `pool` is the stream's pool, -1 for none. A
+ * market bundle, or one with no stream, is `bundle` itself.
+ */
+export function chooseStream(
+  bundle: readonly number[],
+  kind: ProjectKind,
+  proto: Prototype,
+  units: number,
+  avail: (pool: number) => number,
+  f: FinanceIndex
+): { set: readonly number[]; pool: number } {
+  if (kind !== 'affordable') return { set: bundle, pool: -1 };
+  const o = streamOptionsOf(f, bundle);
+  if (o === null) return { set: bundle, pool: -1 };
+  for (let k = 0; k < o.pools.length; k++) {
+    const q = o.pools[k];
+    if (avail(q) >= poolAsk(f, kind, o.sets[k], proto, units, q))
+      return { set: o.sets[k], pool: q };
+  }
+  return { set: o.none, pool: -1 };
+}
+
+/** Every pool full: what an application asks when every pool holds all it asks. */
+const FULL = (): number => Infinity;
+
+/**
+ * City money last (sec-design-city-last): the money waiting affordable application `bundle` holds
+ * in a serving, by pool index, or null when it holds nothing. It holds only when it would be
+ * awarded if every pool it asks held all it asks (one the City ceiling caps, or whose required
+ * federal programme is not offered, holds nothing), and only when each required (federal) pool,
+ * as `avail` gives it (less what earlier holders took), can pay what it asks. It then takes its
+ * federal asks and the state award `chooseStream` gives it against `avail`. The City tier's
+ * money is never held. Monotone in `units`: a larger application holds only where a smaller one
+ * of the same bundle and price would.
+ */
+export function holdOf(
+  bundle: readonly number[],
+  kind: ProjectKind,
+  proto: Prototype,
+  units: number,
+  avail: (pool: number) => number,
+  f: FinanceIndex
+): Map<number, number> | null {
+  if (kind !== 'affordable') return null;
+  if (!awardPasses(bundle, kind, proto, units, FULL, f)) return null;
+  const { set, pool } = chooseStream(bundle, kind, proto, units, avail, f);
+  const asks = asksOf(f, kind, set, proto, units);
+  const takes = new Map<number, number>();
+  for (const [q, ask] of asks) {
+    if (f.poolRule[q] === POOL_REQUIRED) {
+      if (avail(q) < ask) return null;
+      takes.set(q, ask);
+    } else if (q === pool) takes.set(q, ask);
+  }
+  return takes;
+}
+
+/**
+ * The award rule (spec 4.6, amended 2026-11-25, R1; money-limited P2): take the state award
+ * `chooseStream` gives (one stream's or none), leave out short pools that may be dropped, wait on
+ * a short required pool or a short bank pool holding a grant of the set, then award what is left
+ * iff it is not empty and `passesAward`: an affordable set at full coverage, a market set at a
+ * level above 0. Null means it waits.
  */
 export function awardSet(
   bundle: readonly number[],
@@ -378,7 +581,8 @@ export function awardSet(
   avail: (pool: number) => number,
   f: FinanceIndex
 ): Award | null {
-  const { set, waits } = leaveOut(bundle, kind, proto, units, avail, f);
+  const chosen = chooseStream(bundle, kind, proto, units, avail, f).set;
+  const { set, waits } = leaveOut(chosen, kind, proto, units, avail, f);
   if (waits || set.length === 0) return null;
   const priced = f.price(kind, set, proto);
   if (!passesAward(kind, priced.coverage)) return null;
@@ -414,16 +618,18 @@ function subsetOf(bundle: readonly number[], mask: number): number[] {
  * positions, so a call allocates nothing once its sets are known.
  */
 export function awardPasses(
-  bundle: readonly number[],
+  whole: readonly number[],
   kind: ProjectKind,
   proto: Prototype,
   units: number,
   avail: (pool: number) => number,
   f: FinanceIndex
 ): boolean {
+  // The state award first, as `awardSet` takes it; its sets are stable arrays.
+  const bundle = chooseStream(whole, kind, proto, units, avail, f).set;
   const n = bundle.length;
   // the kept positions are a 31-bit mask
-  if (n > 30) return awardSet(bundle, kind, proto, units, avail, f) !== null;
+  if (n > 30) return awardSet(whole, kind, proto, units, avail, f) !== null;
   if (n === 0) return false;
   const P = f.finance.pools.length;
   if (passAsk.length < P) {

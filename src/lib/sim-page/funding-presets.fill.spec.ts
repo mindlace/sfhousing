@@ -166,11 +166,10 @@ describe('a pool switched off', () => {
     const f = withPreset('state-off');
     expect(f.baselineScale[0].scale).toBe(0);
     const out = runHeldBack(f, entries(f, { dropPool: f.baselineScale[0].pool }));
-    // P2: the state grant is required, so its share is held back and the City tier does not stand
-    // in for it; the bundle is not fully covered.
-    expect(out.coverage).toBeCloseTo(0.862581, 6);
-    expect(out.coverage).toBeLessThan(1);
-    expect(out.certain).toBe(false);
+    // sec-design-state-awards: no home requires the state grant, so nothing is held back and the
+    // City tier pays its part; the bundle is fully covered.
+    expect(out.coverage).toBeCloseTo(1, 6);
+    expect(out.certain).toBe(true);
   });
 
   it('federal-credits-off leaves the bundle without the federal item', () => {

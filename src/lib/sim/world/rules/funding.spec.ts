@@ -24,6 +24,7 @@ import {
   cappedShift,
   coverageLevel,
   financeIndexOf,
+  holdOf,
   inflowArrivals,
   isOff,
   isOffered,
@@ -279,7 +280,7 @@ describe('the award rule', () => {
       't-city'
     );
   });
-  it('a short state pool keeps the row waiting before any cascade', () => {
+  it('a short state pool gives no state award: the City pays that part, or the row waits', () => {
     const fin = withShares(ample(), { 't-fed': 0.5, 't-state': 0.3, 't-city': 0.5 });
     const f = financeIndexOf(fin);
     const B = bundleOf(f);
@@ -288,9 +289,16 @@ describe('the award rule', () => {
     const avail = availOf(f, { 't-state': 0, 't-city': Math.floor((lo + hi) / 2) });
     expect(Math.floor((lo + hi) / 2)).toBeGreaterThanOrEqual(lo);
     const left = leaveOut(B, 'affordable', proto, u, avail, f);
-    // P2: a short state pool is never dropped; the row waits in the first round
-    expect(left).toEqual({ set: [0, 1, 2], rounds: 0, waits: true });
+    // sec-design-state-awards: a short state pool is dropped, the City's gap is then 0.5 U and
+    // its pool is short of it, so it is dropped too; the federal grant alone is not awarded
+    expect(left).toEqual({ set: [0], rounds: 2, waits: false });
     expect(awardSet(B, 'affordable', proto, u, avail, f)).toBeNull();
+    // with the City able to pay the larger gap, the row is awarded without a state award
+    const paid = availOf(f, { 't-state': 0, 't-city': hi + 1 });
+    expect(names(f, awardSet(B, 'affordable', proto, u, paid, f)!.set)).toEqual([
+      't-fed',
+      't-city'
+    ]);
   });
   it('a short pool in a later round: cascade within a tier', () => {
     const base = withShares(ample(), { 't-city': 0.4 });
@@ -746,7 +754,7 @@ describe('the money-limited award rule', () => {
     expect(leaveOut(withBankGrant, 'affordable', P0, units, avail, f).waits).toBe(true);
     expect(awardPasses(withBankGrant, 'affordable', P0, units, avail, f)).toBe(false);
   });
-  it('never drops short federal credits or a short state pool', () => {
+  it('never drops short federal credits; a short state pool gives no state award', () => {
     const f = indexOf([
       grant('fed-grant', 'federal', 0.5),
       grant('state-grant', 'state', 0.1),
@@ -754,11 +762,15 @@ describe('the money-limited award rule', () => {
     ]);
     const all = ids(f, ['fed-grant', 'state-grant', 'city-a-grant']);
     expect(awardSet(all, 'affordable', P0, units, availIn(f)({}), f)?.priced.certain).toBe(true);
-    for (const short of ['federal', 'state']) {
-      const avail = availIn(f)({ [short]: 0 });
-      expect(awardSet(all, 'affordable', P0, units, avail, f)).toBeNull();
-      expect(awardPasses(all, 'affordable', P0, units, avail, f)).toBe(false);
-    }
+    const noFederal = availIn(f)({ federal: 0 });
+    expect(awardSet(all, 'affordable', P0, units, noFederal, f)).toBeNull();
+    expect(awardPasses(all, 'affordable', P0, units, noFederal, f)).toBe(false);
+    // the City pays the state award's part
+    const noState = availIn(f)({ state: 0 });
+    const a = awardSet(all, 'affordable', P0, units, noState, f)!;
+    expect(a.set).toEqual(ids(f, ['fed-grant', 'city-a-grant']));
+    expect(a.priced.certain).toBe(true);
+    expect(awardPasses(all, 'affordable', P0, units, noState, f)).toBe(true);
   });
   it('drops a short federal-support pool and the City pays', () => {
     const f = indexOf([
@@ -828,7 +840,9 @@ describe('the money-limited award rule', () => {
       'u-fed-grant',
       'u-state-grant'
     ]);
-    expect(f.requiredGrants.affordable).toEqual([fedGrant, stateGrant]);
+    // only the baseline federal grant is required (sec-design-state-awards)
+    expect(f.requiredGrants.affordable).toEqual([fedGrant]);
+    expect(f.requiredGrants.affordable).not.toContain(stateGrant);
     expect(f.requiredGrants.affordable).not.toContain(playerFederalGrant);
     expect(f.requiredGrants.affordable).not.toContain(playerStateGrant);
     expect(f.requiredGrants.market).toEqual([]);
@@ -836,18 +850,18 @@ describe('the money-limited award rule', () => {
     const set = ids(f, ['fed-grant', 'state-grant', 'city-a-grant']);
     expect(awardSet(set, 'affordable', P0, units, availIn(f)({}), f)?.priced.certain).toBe(true);
   });
-  it('classifies pools: added drops, federal and state required, bank waits, City drops', () => {
+  it('classifies pools: added drops, federal required, state drops, bank waits, City drops', () => {
     const rules = Object.fromEntries(POOLS.map((p) => [p.id, poolRuleOf(p)]));
     expect(rules).toEqual({
       federal: POOL_REQUIRED,
-      state: POOL_REQUIRED,
+      state: POOL_DROPS,
       'city-a': POOL_DROPS,
       'city-b': POOL_DROPS,
       bank: POOL_WAITS_ON_GRANT,
       'u-support': POOL_DROPS
     });
     const f = indexOf([grant('fed-grant', 'federal', 0.5)]);
-    expect([...f.poolRule]).toEqual([2, 2, 0, 0, 1, 0]);
+    expect([...f.poolRule]).toEqual([2, 0, 0, 0, 1, 0]);
     expect([...f.progGrant]).toEqual([1]);
     expect(passesAward('affordable', 1 - 5e-10)).toBe(true);
     expect(passesAward('affordable', 0.99)).toBe(false);
@@ -866,10 +880,11 @@ describe('the money-limited award rule', () => {
       requiredAbsentShare(POOLS, programmes, new Set(offered), kind);
     expect(share(['fed-grant', 'state-grant'])).toBe(0);
     expect(share(['state-grant', 'city-a-grant'])).toBeCloseTo(0.5, 12);
-    expect(share([])).toBeCloseTo(0.6, 12);
+    // the state grant is not required: only the federal half is held back
+    expect(share([])).toBeCloseTo(0.5, 12);
     expect(share([], 'market')).toBe(0);
     // the sum is held to 1, the most fundBundle takes
-    const big = [grant('fed-grant', 'federal', 0.8), grant('state-grant', 'state', 0.7)];
+    const big = [grant('fed-grant', 'federal', 0.8), grant('fed-grant-2', 'federal', 0.7)];
     expect(requiredAbsentShare(POOLS, big, new Set(), 'affordable')).toBe(1);
   });
 
@@ -971,5 +986,197 @@ describe('the money-limited award rule', () => {
     }
     expect(awards).toBeGreaterThan(50);
     expect(shortAdded).toBeGreaterThan(10);
+  });
+});
+
+describe('a state award: one stream, or none', () => {
+  const P0 = PROTOTYPES[0];
+  const U = uncoveredPerHome('affordable', P0);
+  const units = 10;
+  const terms = resolveTerms(MARKET_TERMS);
+  const pool = (id: string, kind: PoolKind): Pool => ({
+    id,
+    kind,
+    label: id,
+    inflows: [],
+    debt: null,
+    leverage: 1
+  });
+  // Two state streams, each with one grant programme, in listed order: state-a then state-b.
+  const POOLS: Pool[] = [
+    pool('federal', 'federal'),
+    pool('state-a', 'state'),
+    pool('state-b', 'state'),
+    pool('city', 'generalRevenue'),
+    pool('u-state', 'state')
+  ];
+  const grant = (id: string, p: string, share: number): Programme => ({
+    id,
+    label: id,
+    pool: p,
+    reach: 'affordable',
+    instrument: { kind: 'grant', share },
+    from: A,
+    to: null,
+    minHomes: 1,
+    tiers: { veryLow: 0.5, low: 0.5, moderate: 0, aboveModerate: 0 }
+  });
+  const PROGS: Programme[] = [
+    grant('fed-grant', 'federal', 0.5),
+    grant('sa-grant', 'state-a', 0.1),
+    grant('sb-grant', 'state-b', 0.05),
+    grant('city-grant', 'city', 0.5)
+  ];
+  const f = financeIndexOf({ pools: POOLS, programmes: PROGS, off: [], slope: 1, terms });
+  const all = [0, 1, 2, 3];
+  const q = (id: string) => f.poolOf.get(id)!;
+  const availOf =
+    (over: Record<string, number>) =>
+    (p: number): number =>
+      over[POOLS[p].id] ?? 1e12;
+  const ids = (set: number[]) => set.map((g) => PROGS[g].id);
+  /** The City's ask with the state award of `stream`, or none. */
+  const cityAsk = (stream: 'sa-grant' | 'sb-grant' | null) => {
+    const set = [0, ...(stream === null ? [] : [stream === 'sa-grant' ? 1 : 2]), 3];
+    return asksOf(f, 'affordable', set, P0, units).get(q('city'))!;
+  };
+
+  it('a state pool is not required: short, it is dropped; only federal grants are held back', () => {
+    expect(poolRuleOf(POOLS[1])).toBe(POOL_DROPS);
+    expect(poolRuleOf(POOLS[0])).toBe(POOL_REQUIRED);
+    expect(f.requiredGrants.affordable).toEqual([0]);
+    expect(requiredAbsentShare(POOLS, PROGS, new Set(['fed-grant']), 'affordable')).toBe(0);
+    expect(requiredAbsentShare(POOLS, PROGS, new Set(['sa-grant']), 'affordable')).toBe(0.5);
+  });
+
+  it('a set holding two streams prices the first listed only', () => {
+    const r = f.price('affordable', all, P0);
+    expect(r.items[1].granted).toBeCloseTo(0.1 * U, 6);
+    expect(r.items[2].granted).toBe(0);
+    expect(r.items[3].granted).toBeCloseTo(0.4 * U, 6);
+    expect(r.certain).toBe(true);
+  });
+
+  it('takes the first listed stream it can pay whole, and never two', () => {
+    const a = awardSet(all, 'affordable', P0, units, availOf({}), f)!;
+    expect(ids(a.set)).toEqual(['fed-grant', 'sa-grant', 'city-grant']);
+    expect(a.asks.has(q('state-b'))).toBe(false);
+    expect(a.asks.get(q('state-a'))).toBe(projectDollars(0.1 * U, units));
+    expect(awardPasses(all, 'affordable', P0, units, availOf({}), f)).toBe(true);
+  });
+
+  it('a stream short of the whole award is passed over for the next', () => {
+    const saAsk = projectDollars(0.1 * U, units);
+    const avail = availOf({ 'state-a': saAsk - 1 });
+    const a = awardSet(all, 'affordable', P0, units, avail, f)!;
+    expect(ids(a.set)).toEqual(['fed-grant', 'sb-grant', 'city-grant']);
+    expect(a.asks.get(q('city'))).toBe(cityAsk('sb-grant'));
+    expect(awardPasses(all, 'affordable', P0, units, avail, f)).toBe(true);
+    // the exact award is paid
+    const exact = awardSet(all, 'affordable', P0, units, availOf({ 'state-a': saAsk }), f)!;
+    expect(ids(exact.set)).toEqual(['fed-grant', 'sa-grant', 'city-grant']);
+  });
+
+  it('with every stream short the City pays that part; the application waits only if the City cannot', () => {
+    const none = cityAsk(null);
+    expect(none).toBeGreaterThan(cityAsk('sa-grant'));
+    expect(none / units).toBeLessThanOrEqual(490_000);
+    const avail = availOf({ 'state-a': 0, 'state-b': 0 });
+    const a = awardSet(all, 'affordable', P0, units, avail, f)!;
+    expect(ids(a.set)).toEqual(['fed-grant', 'city-grant']);
+    expect(a.priced.certain).toBe(true);
+    expect(a.asks.get(q('city'))).toBe(none);
+    const poor = availOf({ 'state-a': 0, 'state-b': 0, city: none - 1 });
+    expect(awardSet(all, 'affordable', P0, units, poor, f)).toBeNull();
+    expect(awardPasses(all, 'affordable', P0, units, poor, f)).toBe(false);
+  });
+
+  it('with federal credits short it waits whatever the state pools hold', () => {
+    const fed = projectDollars(0.5 * U, units);
+    const avail = availOf({ federal: fed - 1 });
+    expect(awardSet(all, 'affordable', P0, units, avail, f)).toBeNull();
+    expect(awardPasses(all, 'affordable', P0, units, avail, f)).toBe(false);
+  });
+
+  it("a player's programme on a state pool is no stream: it stays in the set", () => {
+    const progs = [...PROGS, grant('u-state-grant', 'u-state', 0.05)];
+    const g = financeIndexOf({ pools: POOLS, programmes: progs, off: [], slope: 1, terms });
+    const a = awardSet([0, 1, 2, 3, 4], 'affordable', P0, units, () => 1e12, g)!;
+    expect(a.set.map((i) => progs[i].id)).toEqual([
+      'fed-grant',
+      'sa-grant',
+      'city-grant',
+      'u-state-grant'
+    ]);
+  });
+
+  it('holdOf: federal and the state award are taken; none when never awardable', () => {
+    const fed = projectDollars(0.5 * U, units);
+    const sa = projectDollars(0.1 * U, units);
+    const sb = projectDollars(0.05 * U, units);
+    expect(holdOf(all, 'affordable', P0, units, availOf({}), f)).toEqual(
+      new Map([
+        [q('federal'), fed],
+        [q('state-a'), sa]
+      ])
+    );
+    // the City's money is not asked for a hold
+    expect(holdOf(all, 'affordable', P0, units, availOf({ city: 0 }), f)).not.toBeNull();
+    expect(holdOf(all, 'affordable', P0, units, availOf({ 'state-a': 0 }), f)).toEqual(
+      new Map([
+        [q('federal'), fed],
+        [q('state-b'), sb]
+      ])
+    );
+    expect(holdOf(all, 'affordable', P0, units, availOf({ federal: fed - 1 }), f)).toBeNull();
+    // federal not offered: never awardable, holds nothing
+    expect(holdOf([1, 2, 3], 'affordable', P0, units, availOf({}), f)).toBeNull();
+    // the City ceiling caps it: holds nothing
+    const capped = financeIndexOf({
+      pools: POOLS,
+      programmes: [grant('fed-grant', 'federal', 0.3), ...PROGS.slice(1)],
+      off: [],
+      slope: 1,
+      terms
+    });
+    expect(capped.price('affordable', [0, 2, 3], P0).certain).toBe(false);
+    expect(holdOf([0, 2, 3], 'affordable', P0, units, () => 1e12, capped)).toBeNull();
+  });
+
+  it('awardPasses agrees with awardSet on random bundles and money over two streams', () => {
+    const progs = [
+      ...PROGS,
+      grant('u-state-grant', 'u-state', 0.05),
+      {
+        ...grant('city-loan', 'city', 0),
+        instrument: { kind: 'loan', costShare: 0.2, rate: 0.01, requiredReturn: null }
+      } as Programme
+    ];
+    const g = financeIndexOf({ pools: POOLS, programmes: progs, off: [], slope: 1, terms });
+    const rng = mulberry32(0x5a7e);
+    let passes = 0;
+    let fails = 0;
+    let streamB = 0;
+    for (let n = 0; n < 500; n++) {
+      const bundle = progs.map((_, i) => (rng() < 0.75 ? i : -1)).filter((i) => i >= 0);
+      const u = 1 + Math.floor(rng() * 200);
+      const money = POOLS.map(() => {
+        const r = rng();
+        return r < 0.3 ? 0 : r < 0.6 ? Math.floor(rng() * 6e5 * u) : 1e12;
+      });
+      const avail = (p: number) => money[p];
+      const a = awardSet(bundle, 'affordable', P0, u, avail, g);
+      expect(awardPasses(bundle, 'affordable', P0, u, avail, g), `case ${n}`).toBe(a !== null);
+      if (a === null) fails++;
+      else {
+        passes++;
+        const streams = a.set.filter((i) => i === 1 || i === 2);
+        expect(streams.length).toBeLessThanOrEqual(1);
+        if (streams[0] === 2) streamB++;
+      }
+    }
+    expect(passes).toBeGreaterThan(30);
+    expect(fails).toBeGreaterThan(30);
+    expect(streamB).toBeGreaterThan(5);
   });
 });

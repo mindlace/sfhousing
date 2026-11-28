@@ -324,6 +324,50 @@ export function randomFinance(seed: number): Finance {
   };
 }
 
+/**
+ * `randomFinance(seed)` with a finite federal pool, two state streams and a City pool (test
+ * values, drawn from their own generator): `fx` (federal, yearly, lapsing) with the affordable
+ * grant `fx-grant`; `st-a` and `st-b` (state, in that order, yearly, one lapsing) with one
+ * affordable grant each; `cx` (generalRevenue, yearly) with the City grant `cx-grant`. Serving
+ * then holds federal money, takes state awards from either stream and passes City-short holders.
+ */
+export function randomTwoStreams(seed: number): Finance {
+  const base = randomFinance(seed);
+  const asOf = miniInput().asOf;
+  const r = rng(seed * 104_729 + 7);
+  const yearly = (perYear: number): Inflow[] => [
+    { kind: 'yearly', from: asOf + Math.floor(r() * 200), to: null, dollarsPerYear: perYear }
+  ];
+  const pools: Pool[] = [
+    { ...randomPool('fx', 'federal', yearly(Math.floor(5e6 + r() * 4e7))), lapse: 'yearly' },
+    { ...randomPool('st-a', 'state', yearly(Math.floor(r() * 3e6))), lapse: 'yearly' },
+    randomPool('st-b', 'state', yearly(Math.floor(r() * 2e7))),
+    randomPool('cx', 'generalRevenue', yearly(Math.floor(r() * 3e7)))
+  ];
+  const grant = (id: string, pool: string, share: number): Programme => ({
+    id,
+    label: id,
+    pool,
+    reach: 'affordable',
+    instrument: { kind: 'grant', share },
+    from: asOf - 100 + Math.floor(r() * 400),
+    to: null,
+    minHomes: Math.floor(r() * 4),
+    tiers: { ...TIERS }
+  });
+  const programmes: Programme[] = [
+    grant('fx-grant', 'fx', 0.35 + r() * 0.25),
+    grant('st-a-grant', 'st-a', 0.03 + r() * 0.15),
+    grant('st-b-grant', 'st-b', 0.03 + r() * 0.15),
+    grant('cx-grant', 'cx', 0.2 + r() * 0.5)
+  ];
+  return {
+    ...base,
+    pools: [...base.pools, ...pools],
+    programmes: [...base.programmes, ...programmes]
+  };
+}
+
 /** The added pool the closing tests spend (an added pool's id starts `u-`: `buildFinance`). */
 export const CLOSE_POOL = 'u-close';
 /** CLOSE_POOL's affordable grant. */
