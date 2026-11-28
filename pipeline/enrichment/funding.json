@@ -258,9 +258,10 @@
   "state": {
     "id": "state",
     "label": "State of California: housing programmes",
-    "dollarsPerYear": 150000000,
+    "dollarsPerYear": 86306310,
+    "lapse": "yearly",
     "tier": 2,
-    "method": "HCD and CalHFA programmes 'have provided more than $1.2 billion in funding for affordable housing in San Francisco since 2018, according to MOHCD staff' (p. 42). Spread over the eight calendar years 2018 to 2025: $150 million a year. 'More than' makes this a lower bound. FY2024-25 dollars, not adjusted.",
+    "method": "The yearly level is the state's part of an affordable home, $118,390 (Exhibit F, p. 7), times the 729 new-construction homes a year of the CTCAC award mean of 2018 to 2025: $86,306,310 (an inference from the per-record award count and the per-home average, tier 2). Cross-check: HCD and CalHFA programmes 'have provided more than $1.2 billion in funding for affordable housing in San Francisco since 2018, according to MOHCD staff' (p. 42), $150 million a year over the eight calendar years 2018 to 2025. That total counts every state housing award in the city, acquisitions and preservation among them, while an affordable application draws only the new-construction share. Money unspent at a yearly arrival lapses: state programmes award in competitive rounds across California. FY2024-25 dollars, not adjusted.",
     "cite": {
       "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
       "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",

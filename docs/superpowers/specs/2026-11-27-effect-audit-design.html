@@ -342,7 +342,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <dl>
       <dt><code>valueOverCost</code></dt><dd>The lot's location value over the least cost-with-carrying per value among its allowed options that gain a home, at the step. Above 1 is above break-even. 0 when no option gains.</dd>
       <dt><code>valueLagMonths</code></dt><dd>How far back the start odds read prices.</dd>
-      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as a feature rises and the records support it at two standard errors.</dd>
+      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as one of the three pooled features rises. Empty on every model this fit writes, since every such fall is pooled; an entry on a model built otherwise is a flag of the effect audit.</dd>
       <dt><code>persistence.yearly</code></dt><dd>The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</dd>
       <dt><code>fromResidual</code></dt><dd>Minus today's private residual over the typical uncovered share. Reported, never applied.</dd>
       <dt><code>stepOfYear</code></dt><dd>The price step of the panel's choice context a roll year's features are computed at.</dd>
@@ -358,7 +358,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li><code>marketModel</code> computes <code>persistence</code> and the slope from its input, which carries the start-response fit.</li>
       <li>The panel computes a roll year's choice features at that year's prices less the lag. A year outside an index takes its nearest covered year.</li>
       <li>The calibration fits at each lag and ships the fit with the highest likelihood. The report prints all three.</li>
-      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
+      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled, whatever the size of the fall, and the model is refitted, until no coefficient of the three falls. <code>keptFalls</code> is empty.</li>
       <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
       <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>

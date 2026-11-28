@@ -250,9 +250,10 @@
   "state": {
     "id": "state",
     "label": "State of California: housing programmes",
-    "dollarsPerYear": 3000000,
+    "dollarsPerYear": 2959750,
+    "lapse": "yearly",
     "tier": 2,
-    "method": "A fixture amount, invented (tier 4), not a transcription.",
+    "method": "The fixture level is $118,390 times 25 homes a year; invented (tier 4), not a transcription.",
     "cite": {
       "label": "Fixture: invented funding (tier 4)",
       "url": "https://fixture.invalid/funding",

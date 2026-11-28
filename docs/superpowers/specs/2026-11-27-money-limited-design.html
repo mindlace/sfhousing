@@ -102,7 +102,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
       <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> expires at the end of the month it reaches that wait, after the month's arrivals and awards, and applies again on the next month's first day behind every earlier application, with the same lot, kind and size and a fresh clock.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
       <li>The state level is derived beside it: the funding data's state part of an affordable home times the federal level's new-construction homes a year, tier 2.</li>
       <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
@@ -181,10 +181,11 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <h3>P4. Expiry</h3>
       <ul>
         <li>An application's clock starts on the day it applied. A re-make that keeps its place does not reset it.</li>
-        <li>At the first month start on or after <code>WAIT_EXPIRY_MONTHS</code> model months of waiting, the application lapses with its own reason, and its spell restarts on the same draws, behind earlier applications.</li>
-        <li>An application that expires and applies again has a fresh clock.</li>
+        <li>An application expires in the month it reaches <code>WAIT_EXPIRY_MONTHS</code> model months of waiting, after that month's arrivals and awards: money arriving in that month serves it first, and only an application still waiting at the month's end expires, counted with its own reason.</li>
+        <li>An expired application applies again at once: it joins the line on the next month's first day, behind every earlier application, for the same lot, with the same kind, building and size, and a fresh clock. Its spell does not restart and no new draw is taken. Reason: an unsuccessful tax-credit applicant reapplies in the next round (CTCAC reapplication guidance, tier 1), so a project that has not closed its financing stays in the competition and loses only its place.</li>
+        <li><code>WAIT_EXPIRY_MONTHS</code> is 24, tier 2, an inference labelled so: the State's 24 months for an awarded project to secure all its permanent financing (HCD Disencumbrance Policy, Administrative Notice 2022-02) read as the time after which a project's place in the line lapses. Its method says the source covers awarded funds and that the model reads it for the line's order.</li>
         <li>No money is committed while an application waits, so no ledger identity changes.</li>
-        <li>With federal credits withdrawn every affordable application waits and cycles; the line stays bounded and no row is older than the expiry at a month's end.</li>
+        <li>With federal credits withdrawn every affordable application waits and re-applies; the line holds at most one row a lot, so it stays bounded, and no row is older than the expiry at a month's end.</li>
       </ul>
     </section>
 
@@ -283,7 +284,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>The state level: 118,390 times 729 gives 86,306,310 at tier 2; a funding file whose state level differs fails its schema.</li>
       <li>The expiry measurement prints both runs, and with expiry off no row expires.</li>
       <li>A world cloned or resumed in mid-run keeps its lapsed column, and a pool id it has not seen starts at 0.</li>
-      <li>Expiry: a row waiting 24 months lapses at the next month start and re-applies behind the line; a re-make does not reset the clock; with credits withdrawn the line stays bounded.</li>
+      <li>Expiry: a row that reaches 24 months of waiting in a month whose arrival covers it is awarded that month and does not expire; one still waiting at that month's end expires and is in the line on the next month's first day, behind every earlier row, with the same lot, kind and size and a fresh clock, and no new spell draw is taken; a re-make does not reset the clock; with credits withdrawn the line stays bounded.</li>
       <li>The federal record: 46 rows, 5,835 homes, 729 a year, and the three-year range, from the transcription; a changed workbook fails the build; a live record, with the December 2025 report, passes <code>parseCalibration</code>, each entry at tier 0 to 2 with its <code>n</code> and <code>window</code>.</li>
       <li>The check lines on a synthetic run: inside and outside each gate.</li>
       <li>A dataset without the new fields loads and runs as before.</li>
