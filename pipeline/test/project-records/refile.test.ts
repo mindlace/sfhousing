@@ -365,6 +365,77 @@ describe('refileCandidates', () => {
     expect(refileCandidates(linkedOf(raw))).toEqual([]);
   });
 
+  it('a day before 2015 on a development-pipeline row does not count', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-dev-pipeline'].push({
+      blklot: '3512008',
+      current_status: 'PL Filed',
+      current_status_date: ts('2014-06-01'),
+      case_no: EARLIER,
+      new_pipeline_units: '13'
+    });
+    const ps = linkedOf(raw);
+    // Precondition: the row is the earlier project's.
+    expect(byPrimary(ps, EARLIER).pipelineRows.map((r) => r.statusDay)).toEqual([
+      day('2014-06-01')
+    ]);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
+  it('a day before 2015 on a completion row does not count', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20, '202106010051')
+    );
+    raw['datasf-permits-newcon'].push(
+      permitRow({
+        number: '202106010051',
+        lot: '008',
+        status: 'filed',
+        filed: '2021-06-01',
+        units: 20
+      })
+    );
+    raw['datasf-unit-completions'].push({
+      building_permit_application: '202106010051',
+      date_issued: ts('2014-06-01'),
+      document_type: 'Initial TCO',
+      number_of_units_certified: '20'
+    });
+    const ps = linkedOf(raw);
+    // Precondition: the completion row is the later project's.
+    expect(byPrimary(ps, LATER).completions.map((c) => c.day)).toEqual([day('2014-06-01')]);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
+  it('a day before 2015 on a Planning review-time row does not count', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-planning-review'].push({
+      b1_alt_id: EARLIER,
+      start_event_type: 'accepted',
+      start_event_date: ts('2014-06-01')
+    });
+    const ps = linkedOf(raw);
+    // Precondition: the d4jk row is the earlier project's.
+    expect(byPrimary(ps, EARLIER).reviews.map((r) => r.startDay)).toEqual([day('2014-06-01')]);
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${EARLIER}`, `PRJ:${LATER}`]
+    ]);
+  });
+
   it('pathway and stages are read as the derivation reads them', () => {
     const ps = scenario();
     for (const p of ps) expect(clampStages(rawStages(p, pathwayOf(p))).entered).toBeDefined();

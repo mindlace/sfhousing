@@ -54,8 +54,10 @@ function proposesHome(proj: LinkedProject): boolean {
 }
 
 /**
- * A project's first recorded day (refile-links spec, Candidates and Tying): the earliest day of
- * any of its records; null when none carries a day.
+ * A project's first recorded day (refile-links spec, Candidates and Tying): the earliest day any
+ * of its Planning records and permits carries, in any field; null when none carries a day.
+ * Planning records are its PRJs (qvu5-m3a2) and their child records (y673-d69b). Review-time
+ * (d4jk), completion (j67f) and development-pipeline rows are other datasets and do not count.
  */
 export function firstRecordedDay(proj: LinkedProject): Day | null {
   const days: (Day | null)[] = [];
@@ -63,7 +65,6 @@ export function firstRecordedDay(proj: LinkedProject): Day | null {
     days.push(p.openDay, p.closeDay, p.decisionDay);
   }
   for (const c of [...proj.children, ...proj.sourceOnlyChildren]) days.push(c.openDay, c.closeDay);
-  for (const r of proj.reviews) days.push(r.startDay, r.endDay);
   for (const p of proj.permits) {
     days.push(
       p.statusDay,
@@ -73,11 +74,6 @@ export function firstRecordedDay(proj: LinkedProject): Day | null {
       p.completedDateDay,
       p.lastActivityDay
     );
-  }
-  for (const c of proj.completions) days.push(c.day);
-  for (const r of proj.pipelineRows) {
-    if (r.linkedNoDate) continue;
-    days.push(r.statusDay, r.approvedDay);
   }
   let first: Day | null = null;
   for (const d of days) if (d !== null && (first === null || d < first)) first = d;
