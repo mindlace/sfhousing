@@ -373,7 +373,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
     <dl>
       <dt><code>valueOverCost</code></dt><dd>The lot's location value over the least cost-with-carrying per value among its allowed options that gain a home, at the step. Above 1 is above break-even. 0 when no option gains.</dd>
       <dt><code>valueLagMonths</code></dt><dd>How far back the start odds read prices.</dd>
-      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as a feature rises and the records support it at two standard errors.</dd>
+      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as one of the three pooled features rises. Empty on every model this fit writes, since every such fall is pooled; an entry on a model built otherwise is a flag of the effect audit.</dd>
       <dt><code>persistence.yearly</code></dt><dd>The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</dd>
       <dt><code>fromResidual</code></dt><dd>Minus today's private residual over the typical uncovered share. Reported, never applied.</dd>
       <dt><code>stepOfYear</code></dt><dd>The price step of the panel's choice context a roll year's features are computed at.</dd>
@@ -389,7 +389,7 @@ export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'
       <li><code>marketModel</code> computes <code>persistence</code> and the slope from its input, which carries the start-response fit.</li>
       <li>The panel computes a roll year's choice features at that year's prices less the lag. A year outside an index takes its nearest covered year.</li>
       <li>The calibration fits at each lag and ships the fit with the highest likelihood. The report prints all three.</li>
-      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled when the fall is at most two standard errors of the difference, and the model is refitted. A fall above that is kept and listed.</li>
+      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled, whatever the size of the fall, and the model is refitted, until no coefficient of the three falls. <code>keptFalls</code> is empty.</li>
       <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
       <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
       <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
@@ -410,7 +410,11 @@ room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
 storyRoom: Record&lt;PrototypeId, number&gt;;
 takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
 localProgramStacks: boolean;
-provenance: Record&lt;'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+nearTransit: { addedStories: number; lots: string } | null;
+provenance: Record&lt;
+  'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks' | 'nearTransit',
+  Provenance
+&gt;;
 }
 
 // src/lib/timelapse/types.ts
@@ -454,6 +458,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+      <dt><code>nearTransit</code></dt><dd>The statute's rule for a project whose homes are all affordable within half a mile of a major transit stop: no density cap, and <code>addedStories</code> more stories than the lot's limit. <code>lots</code> is the set of the dataset's lots within half a mile of a major transit stop, a base64 bit set over the rows of <code>parcels.bin</code>, row <em>i</em> in bit <em>i</em> mod 8 of byte floor(<em>i</em> ÷ 8). Null when the law file has no near-transit rule.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
       <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
@@ -472,6 +477,9 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>It is true only when the ordinance allows a project both.</li>
       <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+      <li><code>nearTransit.addedStories</code> is 3 at tier 1: Government Code §65915(d)(2)(D), "a height increase of up to three additional stories, or 33 feet", with §65915(f)(3)(D)(ii), "shall not impose any maximum controls on density", both read at the statute and cited in <code>bonus-law.json</code>'s statute block.</li>
+      <li>A major transit stop is read from the dataset's transit network, <code>transit.json</code>, by Public Resources Code §21064.3: a rail stop (stop types <code>regionalRail</code> and <code>metro</code>), or a bus stop served in the peak by two or more bus routes each running at least four trips an hour. A lot is in <code>lots</code> when it lies within 805 metres of such a stop, by the distance the transit brushes measure from a lot to a stop. The set's provenance is tier 2, an inference from the statute's definition; its method says ferry terminals and planned stops are not read.</li>
+      <li>A dataset without a transit network writes the rule with an empty set. The fixture build writes the rule from its own mini network.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
       <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
@@ -494,7 +502,8 @@ cap: number | null,
 existing: number,
 room: Record&lt;PrototypeId, number&gt;,
 storyRoom: Record&lt;PrototypeId, number&gt;,
-prices: PriceStep
+prices: PriceStep,
+addedStories: number | null
 ): BonusEnvelope | null;
 
 export function takesBonus(m: BonusModel, cohort: BonusCohort, base: number, u: number): boolean;
@@ -511,6 +520,7 @@ u: number;
 cohort: BonusCohort;
 model: BonusModel | undefined;
 open: boolean;
+nearTransit: boolean;
 }
 
 export function bonusArgOf(
@@ -543,11 +553,12 @@ bonus?: { within: { units: number; stories: number } };
 };</code></pre>
     <dl>
       <dt><code>base</code></dt><dd>The most homes an in-limit option holds after the cap.</dd>
-      <dt><code>BonusEnvelope.stories</code></dt><dd>The bonus story limit: <code>round(limitStories × (1 + storyRoom))</code>, with the story room of the prototype the base's option prices as, never above the lot's physical maximum (its last option's stories).</dd>
-      <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
+      <dt><code>BonusEnvelope.stories</code></dt><dd>The bonus story limit: <code>round(limitStories × (1 + storyRoom))</code>, with the story room of the prototype the base's option prices as; with <code>addedStories</code>, the larger of that and <code>limitStories + addedStories</code>. Never above the lot's physical maximum (its last option's stories).</dd>
+      <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as; with <code>addedStories</code>, no density cap: the most homes any option above the limit and at or below the envelope's stories holds.</dd>
+      <dt><code>addedStories</code></dt><dd>The near-transit rule's added stories (B1) for an affordable-cohort bonus on a lot in the rule's set, else null.</dd>
       <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
       <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
-      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
+      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true; <code>nearTransit</code> is true when the model's near-transit rule is not null and its set holds the lot. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
     </dl>
     <ul>
       <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit and at or below the envelope's stories holds more homes than the existing ones.</li>
@@ -558,6 +569,8 @@ bonus?: { within: { units: number; stories: number } };
       <li>The project's row keeps the bonus envelope's stories and cap, so its resizes stay within them.</li>
       <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
       <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
+      <li>An affordable-cohort bonus, on a funded affordable size or on a recorded project in flight whose cohort is affordable, takes the near-transit envelope on a lot whose <code>nearTransit</code> is true: <code>bonusEnvelope</code> is given the rule's <code>addedStories</code>. Every other bonus is given null. A market bonus never takes it: the statute's rule is for a project whose homes are all affordable.</li>
+      <li>The near-transit set is decoded once per bonus model object and read by lot index.</li>
       <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
       <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
       <li>The map draws a bonus project at its chosen option from its first day.</li>
@@ -570,7 +583,7 @@ bonus?: { within: { units: number; stories: number } };
   <section id="sec-if-r1">
     <h3>R1 Re-file links</h3>
     <pre><code data-lang="ts">// pipeline/enrichment/refiles-schema.ts
-export type RefileLabel = 'refile' | 'not-a-project' | 'unrelated';
+export type RefileLabel = 'refile' | 'unrelated';
 
 export interface RefileReview {
 earlier: string;
@@ -590,7 +603,6 @@ inputHash: string;
 
 export interface RefileLinks {
 tied: Map&lt;string, string&gt;;
-notProjects: Set&lt;string&gt;;
 unreviewed: RefileCandidate[];
 }
 
@@ -630,7 +642,6 @@ sizes?: RecordedSize[];
       <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
       <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
       <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
-      <dt><code>notProjects</code></dt><dd>The later ids labelled not a project.</dd>
       <dt><code>refileReviews</code></dt><dd>The parsed <code>pipeline/enrichment/refiles.json</code>, passed by the projects step; absent means no review.</dd>
       <dt><code>RecordedSize</code></dt><dd>A size the project had before its present one, the day the next size was recorded, how it changed, and the record that held it.</dd>
       <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
@@ -642,12 +653,12 @@ sizes?: RecordedSize[];
       <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first recorded day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
       <li>A chain of re-files ties in order of first recorded day.</li>
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
-      <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
+      <li>No label removes a record: an <code>unrelated</code> pair, and a pair whose later record is paperwork or a unit added by a separate filing, stays two projects as the records give them.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits. Nor does a project with a new-construction permit on another site than its primary Planning record, whose history carries <code>pr.units.site-part</code>: its Planning count is a larger site's, of which its permits are a part. A permit stands on another site when, on every one of its address rows, its address differs from the record's by a site key that maps street-type spellings to one, ignores unit text and the spaces in a street name, and lets a missing street type match any, a row with no street number being no address; and none of its address rows stands on the record's one block-lot.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits. Nor does a project with a new-construction permit on another site than its primary Planning record, whose history carries <code>pr.units.site-part</code>: its Planning count is a larger site's, of which its permits are a part. A permit stands on another site when, on every one of its address rows, its address differs from the record's by a site key that maps street-type spellings to one, ignores unit text and the spaces in a street name, and lets a missing street type match any, a row with no street number, a street number of 0 or a placeholder street name, the words TO BE ASSIGNED after its first word, whatever the number, being no address; and at least one of its address rows carries a block-lot and none stands on the record's one block-lot. A permit with no block-lot on any row gives no comparison, as a record with none gives none: it stands on no other site and is left out of the rule's tally. Nor, again under <code>pr.units.site-part</code>, does a project on one of whose parcels another project holds a new-construction permit filed on or after the project's first recorded day: the Planning count is a site's whose other buildings are permitted as projects of their own, so the project's permit count is one building's, not a change of the site's size.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
-      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>,<code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
       <li>The card's line for an earlier size reads "Re-filed: 62 → 89 homes, Aug 2026" or "Resized: 24 → 30 homes, Mar 2025, recorded", with the month of <code>until</code> and a link to its record.</li>
       <li>The calibration report prints, by five-year band of first recorded day, the share of projects that changed size and the median change, with and without the tied pairs.</li>
     </ul>
@@ -715,12 +726,13 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>A short pool holding any grant programme keeps the application waiting. A short pool holding only loans or guarantees is dropped and the award goes ahead.</li>
       <li>Baseline federal credits and state grants are required whether or not their pools are short. The federal-support preset's pool takes the City grant test.</li>
       <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
-      <li>Only the baseline federal pool lapses.</li>
+      <li>The baseline federal pool and the baseline state pool lapse. No other pool does.</li>
       <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
       <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
       <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> lapses at the first month start on or after that, and its spell restarts on the same draws behind earlier applications.</li>
+      <li>An application that has waited <code>WAIT_EXPIRY_MONTHS</code> expires at the end of the month it reaches that wait, after the month's arrivals and awards, and applies again on the next month's first day behind every earlier application, with the same lot, kind and size and a fresh clock.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
+      <li>The state level is derived beside it: the funding data's state part of an affordable home times the federal level's new-construction homes a year, tier 2.</li>
       <li>The record checks are the money-limited plan's: federal-backed homes inside the record's three-year range (a gate), the longest wait at most 25 months (a gate), and the waiting stock and the pools in awards (reports).</li>
       <li>They are lines of the record check, computed by <code>fundingCheckLines</code> from the check's own current-law run.</li>
       <li>The fixture build writes a fixed record labelled as the fixture's, and on it every funding line is a report.</li>

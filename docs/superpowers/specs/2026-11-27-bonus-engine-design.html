@@ -51,7 +51,8 @@ cap: number | null,
 existing: number,
 room: Record&lt;PrototypeId, number&gt;,
 storyRoom: Record&lt;PrototypeId, number&gt;,
-prices: PriceStep
+prices: PriceStep,
+addedStories: number | null
 ): BonusEnvelope | null;
 
 export function takesBonus(m: BonusModel, cohort: BonusCohort, base: number, u: number): boolean;
@@ -68,6 +69,7 @@ u: number;
 cohort: BonusCohort;
 model: BonusModel | undefined;
 open: boolean;
+nearTransit: boolean;
 }
 
 export function bonusArgOf(
@@ -100,11 +102,12 @@ bonus?: { within: { units: number; stories: number } };
 };</code></pre>
     <dl>
       <dt><code>base</code></dt><dd>The most homes an in-limit option holds after the cap.</dd>
-      <dt><code>BonusEnvelope.stories</code></dt><dd>The bonus story limit: <code>round(limitStories × (1 + storyRoom))</code>, with the story room of the prototype the base's option prices as, never above the lot's physical maximum (its last option's stories).</dd>
-      <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as.</dd>
+      <dt><code>BonusEnvelope.stories</code></dt><dd>The bonus story limit: <code>round(limitStories × (1 + storyRoom))</code>, with the story room of the prototype the base's option prices as; with <code>addedStories</code>, the larger of that and <code>limitStories + addedStories</code>. Never above the lot's physical maximum (its last option's stories).</dd>
+      <dt><code>BonusEnvelope.cap</code></dt><dd><code>round(base × (1 + room))</code>, with the room of the prototype the base's option prices as; with <code>addedStories</code>, no density cap: the most homes any option above the limit and at or below the envelope's stories holds.</dd>
+      <dt><code>addedStories</code></dt><dd>The near-transit rule's added stories (B1) for an affordable-cohort bonus on a lot in the rule's set, else null.</dd>
       <dt><code>within</code></dt><dd>The homes and stories of the option the same size draw picks among the in-limit options: what the project would have been without the bonus.</dd>
       <dt><code>sizeIn</code>'s <code>bonus</code></dt><dd>The attempt's <code>P.BONUS</code> draw, the start's cohort, the bonus model in force, and whether the lot may take the bonus, as <code>bonusArgOf</code> builds them.</dd>
-      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
+      <dt><code>bonusArgOf</code></dt><dd>The argument for a size drawn in <code>frame</code>: <code>model</code> is the frame's calibration's <code>bonus</code>; <code>open</code> is false on a lot the Local Program rule bars in that frame, else true; <code>nearTransit</code> is true when the model's near-transit rule is not null and its set holds the lot. Every caller of <code>sizeIn</code> and <code>largestFundedSize</code> builds its argument with it, from the frame it draws the size in.</dd>
     </dl>
     <ul>
       <li><code>bonusEnvelope</code> is null when no in-limit option gains a home over the existing ones, and when no option above the limit and at or below the envelope's stories holds more homes than the existing ones.</li>
@@ -115,6 +118,8 @@ bonus?: { within: { units: number; stories: number } };
       <li>The project's row keeps the bonus envelope's stories and cap, so its resizes stay within them.</li>
       <li>A funded size draws the bonus the same way, with the affordable cohort's model when the start is affordable.</li>
       <li>A recorded project in flight, not yet in construction, within its lot's story limit and within its capacity, draws <code>P.BONUS</code> on its job's stream. When it takes the bonus its resize ceiling is the bonus cap.</li>
+      <li>An affordable-cohort bonus, on a funded affordable size or on a recorded project in flight whose cohort is affordable, takes the near-transit envelope on a lot whose <code>nearTransit</code> is true: <code>bonusEnvelope</code> is given the rule's <code>addedStories</code>. Every other bonus is given null. A market bonus never takes it: the statute's rule is for a project whose homes are all affordable.</li>
+      <li>The near-transit set is decoded once per bonus model object and read by lot index.</li>
       <li>Start-odds features, hosting, capacity and the room box read in-limit options only.</li>
       <li>A market bonus schedule's income tiers are the on-site requirement on <code>bonus.base</code> homes; its other homes are above moderate.</li>
       <li>The map draws a bonus project at its chosen option from its first day.</li>
@@ -134,7 +139,11 @@ room: Record&lt;BonusCohort, Record&lt;PrototypeId, number&gt;&gt;;
 storyRoom: Record&lt;PrototypeId, number&gt;;
 takeUp: Record&lt;BonusCohort, { upTo: number[]; share: number[] }&gt;;
 localProgramStacks: boolean;
-provenance: Record&lt;'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks', Provenance&gt;;
+nearTransit: { addedStories: number; lots: string } | null;
+provenance: Record&lt;
+  'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks' | 'nearTransit',
+  Provenance
+&gt;;
 }
 
 // src/lib/timelapse/types.ts
@@ -178,6 +187,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <dt><code>takeUp.upTo</code></dt><dd>Band edges on the most homes an in-limit building holds on the lot; 999999 is "any".</dd>
       <dt><code>takeUp.share</code></dt><dd>The share of starts in the band that build over their limit.</dd>
       <dt><code>localProgramStacks</code></dt><dd>Whether a project on a lot whose limit is the Local Program's may also take the bonus.</dd>
+      <dt><code>nearTransit</code></dt><dd>The statute's rule for a project whose homes are all affordable within half a mile of a major transit stop: no density cap, and <code>addedStories</code> more stories than the lot's limit. <code>lots</code> is the set of the dataset's lots within half a mile of a major transit stop, a base64 bit set over the rows of <code>parcels.bin</code>, row <em>i</em> in bit <em>i</em> mod 8 of byte floor(<em>i</em> ÷ 8). Null when the law file has no near-transit rule.</dd>
       <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/bonus-law.json</code>, or undefined when the file is absent.</dd>
       <dt><code>records</code></dt><dd>The choice fit's records as <code>choiceRecords</code> returns them, over-limit records included: the take-up's records before the choice-spread fit drops any. The calibration step passes them.</dd>
       <dt><code>OverLimitTarget</code></dt><dd>For the limit bucket up to <code>upTo</code> stories: the share of its records built over their limit, and the median of stories over limit among those.</dd>
@@ -196,6 +206,9 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
       <li>It is true only when the ordinance allows a project both.</li>
       <li>If the ordinance cannot be read it is false at tier 3, citing the project's own research note.</li>
       <li>An absent <code>bonus</code>, and <code>fitBonus(undefined, …)</code>, mean no start uses a bonus.</li>
+      <li><code>nearTransit.addedStories</code> is 3 at tier 1: Government Code §65915(d)(2)(D), "a height increase of up to three additional stories, or 33 feet", with §65915(f)(3)(D)(ii), "shall not impose any maximum controls on density", both read at the statute and cited in <code>bonus-law.json</code>'s statute block.</li>
+      <li>A major transit stop is read from the dataset's transit network, <code>transit.json</code>, by Public Resources Code §21064.3: a rail stop (stop types <code>regionalRail</code> and <code>metro</code>), or a bus stop served in the peak by two or more bus routes each running at least four trips an hour. A lot is in <code>lots</code> when it lies within 805 metres of such a stop, by the distance the transit brushes measure from a lot to a stop. The set's provenance is tier 2, an inference from the statute's definition; its method says ferry terminals and planned stops are not read.</li>
+      <li>A dataset without a transit network writes the rule with an empty set. The fixture build writes the rule from its own mini network.</li>
       <li>The fixture build writes a fixed model labelled as the fixture's.</li>
       <li>The record targets gain <code>overLimit</code>, one entry per limit bucket: <code>share</code> with a binomial standard error and a tolerance of two of them, and <code>ratio</code> with the tolerance the other medians use.</li>
       <li><code>overLimitTargets</code> computes <code>overLimit</code> from the records <code>fitBonus</code> reads, counting only those that count toward the take-up. The calibration step sets <code>overLimit</code> from it after <code>choiceRecords</code>; <code>recordTargets</code> leaves it empty.</li>
@@ -204,7 +217,7 @@ export function overLimitTargets(records: readonly ChoiceRecord[], asOf: Day): O
   <section id="sec-if-r1">
     <h3>R1 Re-file links</h3>
     <pre><code data-lang="ts">// pipeline/enrichment/refiles-schema.ts
-export type RefileLabel = 'refile' | 'not-a-project' | 'unrelated';
+export type RefileLabel = 'refile' | 'unrelated';
 
 export interface RefileReview {
 earlier: string;
@@ -224,7 +237,6 @@ inputHash: string;
 
 export interface RefileLinks {
 tied: Map&lt;string, string&gt;;
-notProjects: Set&lt;string&gt;;
 unreviewed: RefileCandidate[];
 }
 
@@ -264,7 +276,6 @@ sizes?: RecordedSize[];
       <dt><code>earlier</code>, <code>later</code></dt><dd>Project ids, as the pipeline's histories carry them.</dd>
       <dt><code>inputHash</code></dt><dd>A hash of both projects' primary Planning records as reviewed: address, open day, status, proposed units and description.</dd>
       <dt><code>tied</code></dt><dd>Each earlier project's id to the id of the project that replaced it.</dd>
-      <dt><code>notProjects</code></dt><dd>The later ids labelled not a project.</dd>
       <dt><code>refileReviews</code></dt><dd>The parsed <code>pipeline/enrichment/refiles.json</code>, passed by the projects step; absent means no review.</dd>
       <dt><code>RecordedSize</code></dt><dd>A size the project had before its present one, the day the next size was recorded, how it changed, and the record that held it.</dd>
       <dt><code>sizes</code></dt><dd>The project's earlier sizes, oldest first. Absent when its records show none.</dd>
@@ -276,12 +287,12 @@ sizes?: RecordedSize[];
       <li>A <code>refile</code> pair is one project and one history, under the later's id. Its stage days before the later's first recorded day are the earlier's; from then on they are the later's. Its units at first filing are the earlier's. The earlier's history is not written.</li>
       <li>A chain of re-files ties in order of first recorded day.</li>
       <li>An earlier project is tied to at most one later, and a later to at most one earlier. The reviews file is refused when two <code>refile</code> reviews share an earlier or share a later.</li>
-      <li>A <code>not-a-project</code> later record writes no history and no in-flight project; the earlier stands as it is.</li>
+      <li>No label removes a record: an <code>unrelated</code> pair, and a pair whose later record is paperwork or a unit added by a separate filing, stays two projects as the records give them.</li>
       <li>In flight, a <code>refile</code>'s earlier project leaves flight whatever the unit counts. The existing rule for pairs within 25% still applies to candidates with no review.</li>
-      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits. Nor does a project with a new-construction permit on another site than its primary Planning record, whose history carries <code>pr.units.site-part</code>: its Planning count is a larger site's, of which its permits are a part. A permit stands on another site when, on every one of its address rows, its address differs from the record's by a site key that maps street-type spellings to one, ignores unit text and the spaces in a street name, and lets a missing street type match any, a row with no street number being no address; and none of its address rows stands on the record's one block-lot.</li>
+      <li>A project in flight carries one <code>refiled</code> entry in <code>sizes</code> for each filing it replaced, and one <code>resized</code> entry when the units its present filing proposed when it was filed differ from its units at permit filing. A multi-phase project, and one whose history carries a carried-count rule (<code>pr.units.split-filed</code>, <code>pr.units.filed-zero</code>), carries no <code>resized</code> entry: its records give no count the whole project proposed at filing to set beside its permits. Nor does a project with a new-construction permit on another site than its primary Planning record, whose history carries <code>pr.units.site-part</code>: its Planning count is a larger site's, of which its permits are a part. A permit stands on another site when, on every one of its address rows, its address differs from the record's by a site key that maps street-type spellings to one, ignores unit text and the spaces in a street name, and lets a missing street type match any, a row with no street number, a street number of 0 or a placeholder street name, the words TO BE ASSIGNED after its first word, whatever the number, being no address; and at least one of its address rows carries a block-lot and none stands on the record's one block-lot. A permit with no block-lot on any row gives no comparison, as a record with none gives none: it stands on no other site and is left out of the rule's tally. Nor, again under <code>pr.units.site-part</code>, does a project on one of whose parcels another project holds a new-construction permit filed on or after the project's first recorded day: the Planning count is a site's whose other buildings are permitted as projects of their own, so the project's permit count is one building's, not a change of the site's size.</li>
       <li>For a tied history the resize fit's first pair reads from the units at first filing to the units at permit filing, or, with no permit yet, to the later record's proposed units.</li>
       <li>A project with several Planning records takes its units at first filing from the earliest opened record that states a count above 0.</li>
-      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>, <code>refiles.notProjects</code>, <code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
+      <li>Each tied or changed history carries a quality rule id, and the build counts <code>refiles.candidates</code>, <code>refiles.tied</code>,<code>refiles.unrelated</code>, <code>refiles.unreviewed</code> and <code>refiles.lowConfidence</code>.</li>
       <li>The card's line for an earlier size reads "Re-filed: 62 → 89 homes, Aug 2026" or "Resized: 24 → 30 homes, Mar 2025, recorded", with the month of <code>until</code> and a link to its record.</li>
       <li>The calibration report prints, by five-year band of first recorded day, the share of projects that changed size and the median change, with and without the tied pairs.</li>
     </ul>
@@ -301,6 +312,9 @@ sizes?: RecordedSize[];
         <li><code>bonusEnvelope</code> returns null when the base does not exceed the homes there now.</li>
         <li>It returns null when no option above the story limit and at or below the envelope's stories holds, after the envelope's cap, more homes than are there now.</li>
         <li><code>takesBonus</code> is true when the draw is below the share of the band holding the base.</li>
+        <li>Given <code>addedStories</code>, the near-transit envelope's stories are the larger of <code>round(limitStories × (1 + storyRoom))</code> and <code>limitStories + addedStories</code>, held to the lot's last option's stories, and it has no density cap: its cap is the most homes any option above the story limit and at or below those stories holds. Reason: Government Code §65915(f)(3)(D)(ii) lets no maximum density be imposed on an all-affordable project within half a mile of a major transit stop, and §65915(d)(2)(D) gives it up to three more stories; the Controller's story room stands where it is the larger, since waivers to fit the homes are granted as on any bonus project.</li>
+        <li><code>bonusArgOf</code> sets <code>nearTransit</code> from the frame's calibration's <code>bonus.nearTransit</code>: the bit set is decoded once per model object, in a <code>WeakMap</code>, and read at the lot's index. A model with <code>nearTransit</code> null gives false everywhere.</li>
+        <li>Every caller of <code>bonusEnvelope</code> passes the rule's <code>addedStories</code> when the cohort is affordable and <code>nearTransit</code> is true, else null: the funded size, <code>largestFundedSize</code> and the draw of a recorded project in flight whose cohort is affordable. A market start passes null.</li>
       </ul>
     </section>
 
@@ -395,6 +409,7 @@ sizes?: RecordedSize[];
         <li>Those lines count every start, ordinary and bonus alike, against every record, within its limit or over it. Reason: the records' share over the limit is the outcome the bonus draw has to reproduce, so the mix is part of what is checked.</li>
         <li>They leave out a start on a lot the Local Program rule bars from the bonus in the start's frame, the lots on which <code>bonusArgOf</code> gives <code>open</code> false. Those starts are printed by bucket as a report line of their own, "Local Program lots: height ÷ limit", with their mean and share at 0.9 or more. Reason: the records were filed under the base limit with the bonus open, before the Local Program existed, so a Local Program lot has no like among them.</li>
         <li>Every share line, the share at 0.9 or more and the share over the limit alike, has as its tolerance two standard errors of the difference: the square root of the target's squared standard error plus <code>p × (1 − p) ÷ n</code>, where <code>p</code> is the target share and <code>n</code> the line's count of starts. Reason: the simulated starts are a sample too, and in a small bucket one start moves the share by several points.</li>
+        <li>Every median line of the record check, homes per project, the median stories over limit and the stage months alike, has as its tolerance two standard errors of the difference: <code>2 × √(se_t² + se_s²)</code>, where <code>se_t</code> is the target's standard error (its tolerance over two) and <code>se_s</code> is 1.25 times the interquartile range of the simulated values over 1.35 times the root of their count, over the line's simulated starts, or over its completed simulated spells for a stage line. A simulated side of fewer than two values takes <code>se_s</code> 0. Reason: the simulated median is a sample too, and in a bucket of sixty starts one start's size can move it across the records' bound.</li>
         <li>A line per bucket compares the share of starts built over their limit, among starts on lots that could take the bonus, with the bucket's <code>overLimit</code> share. A lot could take the bonus when its bonus envelope is not null and the Local Program rule leaves it open in the start's frame, as <code>bonusArgOf</code> gives <code>open</code>: the same lots the take-up's records stand for (B1).</li>
         <li>A line per bucket compares the median of stories over limit among those starts with the bucket's <code>overLimit</code> ratio.</li>
         <li>Each of the two is checked where its target's count is at least 30, and is a report line below that.</li>
@@ -420,6 +435,7 @@ sizes?: RecordedSize[];
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/choice/bonus.ts</code> and its spec.</li>
+      <li>The near-transit envelope, <code>SizeBonus.nearTransit</code>, its decoding in <code>bonusArgOf</code> and the <code>addedStories</code> its callers pass, with their tests: the <code>near-transit-bonus</code> unit's, on top of this unit's merged work in the same files.</li>
       <li><code>src/lib/sim/world/world.ts</code> (the start), <code>src/lib/sim/world/pipeline.ts</code> (seeding), <code>src/lib/sim/world/columns.ts</code> and <code>src/lib/sim/world/types.ts</code> (the row's bonus columns), <code>src/lib/sim/world/read.ts</code> (<code>Schedule.bonus</code>), <code>src/lib/sim/world/funding/clocks.ts</code> (<code>sizeIn</code>).</li>
       <li><code>src/lib/sim/world/statics.ts</code> (<code>localProgram</code>), <code>src/lib/sim/world/policy/limits.ts</code> (<code>copyAttribution</code>), and its one call each in <code>src/lib/sim/world/funding/closing.ts</code> and <code>src/lib/sim/world/cars/parking.ts</code>.</li>
       <li><code>src/lib/sim/world/score/project-card.ts</code> and <code>finance.ts</code>.</li>
@@ -435,6 +451,7 @@ sizes?: RecordedSize[];
     <ul>
       <li>The envelope: base 45 as prototype A gives cap 60; base 13 as E gives cap 20; null when the base does not exceed the existing homes; null on a lot whose limit is its physical maximum; a lot limited to 5 stories whose base prices as A has envelope stories 7, a lot limited to 3 whose base prices as E has 5 (round of 4.5 up), and a lot limited to 3 stories with physical maximum 63 never builds above 5 by any draw; a cap of 30 on a lot whose largest in-limit option holds 45 gives base 30.</li>
       <li><code>takesBonus</code>: a draw of 0.2 against a share of 0.3 takes it, 0.3 does not.</li>
+      <li>The near-transit envelope: a lot limited to 4 stories whose base prices as A, given <code>addedStories</code> 3, has stories 7 and no cap below its 7-story option's homes; a lot limited to 24 whose base prices as D has stories 32, the Controller's story room being larger; a lot with physical maximum 5 and limit 4 has stories 5. A funded affordable start with take-up 1 on a near-transit lot builds the most homes at or below those stories; the same start on a lot outside the set, and a market start on a lot in it, build within the ordinary envelope. A model with <code>nearTransit</code> null changes no start.</li>
       <li>A start with take-up 1 on a lot limited to 5 stories builds an option above 5 stories with at most the bonus cap's homes; its schedule's <code>within</code> is the option the same draw picks at 5 stories, and its first revision is the option built.</li>
       <li>With take-up 0, and with no bonus model, every start is what it was: the world golden is unchanged.</li>
       <li>A Local Program lot whose limit the plan owns takes no bonus at take-up 1 while <code>localProgramStacks</code> is false, with streamlining on and with it off; it takes the bonus when a rule owns its limit, and when <code>localProgramStacks</code> is true.</li>
@@ -445,7 +462,7 @@ sizes?: RecordedSize[];
       <li>Tiers: a 60-home bonus project with base 45 has the on-site requirement of a 45-home project and 15 more homes above moderate.</li>
       <li>The card's lines, to the character, for a bonus project, a re-filed project with two earlier filings, and a recorded resize; none of them on a project with neither field.</li>
       <li>Capacity and the start-odds features of a lot are the same with and without a bonus model.</li>
-      <li>The record check: a synthetic run with over-limit starts matches a target share and ratio and passes; the in-limit lines print as reports; a start on a Local Program lot barred from the bonus counts in no height ÷ limit line and in the Local Program report line; a share line with a target of 0.4 (standard error 0.05) over 20 starts has a tolerance of 2 × √(0.05² + 0.4 × 0.6 ÷ 20).</li>
+      <li>The record check: a synthetic run with over-limit starts matches a target share and ratio and passes; the in-limit lines print as reports; a start on a Local Program lot barred from the bonus counts in no height ÷ limit line and in the Local Program report line; a share line with a target of 0.4 (standard error 0.05) over 20 starts has a tolerance of 2 × √(0.05² + 0.4 × 0.6 ÷ 20); a homes-per-project line whose target has tolerance 8 over simulated starts of interquartile range 27 and count 81 has a tolerance of 2 × √(4² + (1.25 × 27 ÷ (1.35 × 9))²), about 9.740; a stage line takes the same formula over its completed simulated spells.</li>
       <li>The card passes the page's accessibility check with every line.</li>
     </ul>
   </section>

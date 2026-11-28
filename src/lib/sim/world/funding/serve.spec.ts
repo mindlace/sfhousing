@@ -12,10 +12,10 @@ import type { SimInput } from '$lib/sim/world/input/types';
 import { LEGACY_UNCAPPED_DOLLARS } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
 import { PATHWAYS, type Pathway, type ProjectKind } from '$lib/timelapse/types';
-import { addProject, ensureLot } from '../columns';
+import { addProject, ensureLot, lotRow } from '../columns';
 import { monthFirstDay, monthLastDay, monthOfDay } from '../months';
 import type { PolicyTimeline } from '../policy/frame';
-import { lotEntity } from '../rates';
+import { lotEntity, ordinaryStart } from '../rates';
 import { staticsOf } from '../statics';
 import { runWorld } from '../test/run';
 import {
@@ -37,7 +37,13 @@ import { availableOf, heldOf, moneyOnEvent } from './pools';
 import { awardDay, fundedStartOf, serveLine } from './serve';
 import { createFundingSystem } from './system';
 import { benchFunded } from './test/cities.node';
-import { fundedMini, moneyTimeline, oneMoneyTimeline, runFunded } from './test/fixtures';
+import {
+  MONEY_MONTHS,
+  fundedMini,
+  moneyTimeline,
+  oneMoneyTimeline,
+  runFunded
+} from './test/fixtures';
 
 type Finance = NonNullable<SimInput['finance']>;
 
@@ -699,36 +705,35 @@ describe('rule 10 on the bench city', () => {
   const st = staticsOf(bench);
   const t = moneyTimeline(bench, doc);
 
-  it('synthCity bench funding set, seed 1: awards waiting on money returned in month 144 come in month 145', () => {
-    const { world, events, ledger } = runFunded(st, t, 1, 145);
+  it('synthCity bench funding set, seed 1: awards waiting on money returned in month 132 come in month 133', () => {
+    const { world, events, ledger } = runFunded(st, t, 1, 133);
     const p = world.projects;
     const awards = (m: number): number[] =>
       events
         .flatMap((e) => (e.kind === 'award' && e.month === m ? [p.src[e.row]] : []))
         .sort((x, y) => x - y);
-    // In month 144 money returns to u-bench-fund (a release); lots 13043 and 50993, which applied
-    // before month 144, are awarded on month 145's first day: the money returned inside month 144's
+    // In month 132 money returns to u-bench-fund (a release); lots 6589 and 98524, which applied
+    // before month 132, are awarded on month 133's first day: the money returned inside month 132's
     // scan serves them only from the next month (rule 10). Recorded under the money-limited award
-    // rule (P2: required grants, full coverage) with prototype E's cost of 959,700 (cost parts),
-    // found by a search of seed 1's months for such a release and such awards.
+    // rule (P2: required grants, full coverage; a market award never delays a start; P4: an
+    // expired row applies again at once, after its month's money) with prototype E's cost of
+    // 959,700 (cost parts), found by a search of seed 1's months for such a release and such awards.
     expect(
       ledger.some(
         (e) =>
-          e.kind === 'release' && e.pool === 'u-bench-fund' && monthOfDay(bench.asOf, e.day) === 144
+          e.kind === 'release' && e.pool === 'u-bench-fund' && monthOfDay(bench.asOf, e.day) === 132
       )
     ).toBe(true);
-    const first = monthFirstDay(bench.asOf, 145);
-    for (const lot of [13043, 50993]) {
+    const first = monthFirstDay(bench.asOf, 133);
+    for (const lot of [6589, 98524]) {
       const award = events.find(
-        (e) => e.kind === 'award' && e.month === 145 && p.src[e.row] === lot
+        (e) => e.kind === 'award' && e.month === 133 && p.src[e.row] === lot
       )!;
       expect(award.day).toBe(first);
-      expect(p.applied[award.row]).toBeLessThan(monthFirstDay(bench.asOf, 144));
+      expect(p.applied[award.row]).toBeLessThan(monthFirstDay(bench.asOf, 132));
     }
-    expect(awards(144)).toEqual([710, 21918, 26632, 40026]);
-    expect(awards(145)).toEqual([
-      13043, 50993, 54458, 58054, 67809, 70003, 76286, 77964, 83778, 145138
-    ]);
+    expect(awards(132)).toEqual([39312]);
+    expect(awards(133)).toEqual([6589, 8457, 30885, 76641, 90933, 98524, 117471]);
   });
 });
 
@@ -976,5 +981,145 @@ describe('an affordable row is grouped by its cost multiple', () => {
     };
     expect(served(false)).toEqual([LOTS[1]]);
     expect(served(true)).toEqual(served(false));
+  });
+});
+
+describe('P2: a market award never delays a start', () => {
+  const sh = seedHash(SEED);
+  // A free lot whose ordinary start (attempt 0, free since `asOf`) falls after month 2 on a day
+  // with room either side in its month, the bank pool on around that day.
+  const pick = (() => {
+    for (const lot of LOTS) {
+      const s = ordinaryStart(statics, timeline, MONEY_MONTHS, sh, lot, statics.asOf, 0);
+      if (s === null || s.month <= 2) continue;
+      if (s.day - 1 <= monthFirstDay(statics.asOf, s.month)) continue;
+      if (s.day + 1 >= monthLastDay(statics.asOf, s.month)) continue;
+      if (s.day + 1 >= statics.asOf + 2000 && s.day - 1 <= statics.asOf + 2400) continue;
+      return { lot, s };
+    }
+    throw new Error('no lot with an ordinary start inside a month');
+  })();
+  const { lot, s } = pick;
+
+  /** Serves one waiting row of `lot` of `kind`, applied in month 2, in the month of its ordinary
+   * start, the pool it asks having money from `moneyDay` of that month. */
+  const served = (kind: ProjectKind, moneyDay: Day, grouped = true) => {
+    const w = freshWorld();
+    const { line, pools } = fundOf(w);
+    const bundle = kind === 'market' ? 'm-bank-loan' : AFF;
+    joinLine(line, 2, [app(lot, kind, day(2, 4), bundle)]);
+    const q = poolRowOf(pools, kind === 'market' ? 'm-bank' : 'm-city');
+    pools.received[q] = 1e12;
+    pools.moneyDay[q] = moneyDay;
+    pools.moneyMonth[q] = s.month;
+    const h = harness(w, s.month);
+    const before = structuredClone(pools);
+    serveLine(h.ctx, { grouped });
+    return { w, line, pools, before, h };
+  };
+
+  it('a market row whose ordinary start falls before the award day gets no award; its rows leave the line, the lot free', () => {
+    for (const grouped of [true, false]) {
+      const { w, line, pools, before, h } = served('market', s.day + 1, grouped);
+      expect(h.starts()).toEqual([]);
+      expect(h.log).toEqual([]);
+      expect(pools.committed).toEqual(before.committed);
+      // Its application leaves the line; the lot stays free for the month's ordinary starts.
+      expect(line.gone[0]).toBe(1);
+      expect(lotRow(w.lots, lot)).toBe(-1);
+      expect(line.shadowN).toBe(0);
+    }
+  });
+
+  it('in the engine, that lot starts on its ordinary day, unfunded, and its row leaves the line', () => {
+    // Money for market loans only (no affordable award takes the lots first), on one frame for
+    // every month (no re-make, rule 17), and no money in the bank pool until the test gives it.
+    // A free lot whose ordinary start falls inside its month after month 2, and on which a run
+    // with nothing added has started nothing before that month.
+    const f1 = oneMoneyTimeline(input, {
+      ...fin,
+      // The others are kept, never offered, so the frame id is this timeline's own.
+      programmes: fin.programmes.map((g) =>
+        g.id === 'm-bank-loan' ? g : { ...g, from: input.asOf + 100_000 }
+      )
+    }).frameAt(1);
+    const timeline: PolicyTimeline = {
+      frameAt: () => f1,
+      changes: () => [],
+      touched: () => new Int32Array(0),
+      readyThrough: () => Number.MAX_SAFE_INTEGER
+    };
+    const sh = seedHash(SEED);
+    const lotEvents = (r: ReturnType<typeof runFunded>, lot: number) =>
+      r.events.filter(
+        (x) =>
+          (x.kind === 'start' || x.kind === 'award') &&
+          r.world.projects.origin[x.row] === ORIGIN_SIM &&
+          r.world.projects.src[x.row] === lot
+      );
+    let found: { lot: number; e: { day: Day; month: number } } | null = null;
+    const ordinary = LOTS.flatMap((lot) => {
+      const o = ordinaryStart(statics, timeline, MONEY_MONTHS, sh, lot, statics.asOf, 0);
+      return o === null || o.month > MONEY_MONTHS ? [] : [{ lot, o }];
+    }).sort((a, b) => a.o.day - b.o.day);
+    for (const { lot, o } of ordinary) {
+      if (o.month <= 2) continue;
+      if (o.day - 1 <= monthFirstDay(statics.asOf, o.month)) continue;
+      if (o.day + 1 >= monthLastDay(statics.asOf, o.month)) continue;
+      const base = runFunded(statics, timeline, SEED, o.month - 1, { poolClosing: false });
+      if (lotEvents(base, lot).length > 0) continue;
+      found = { lot, e: o };
+      break;
+    }
+    expect(found).not.toBeNull();
+    const { lot: l, e } = found!;
+    // The same run with a market row for that lot joining the line the month before, and the
+    // bank's money arriving the day after its ordinary start.
+    let left = -1;
+    const r = runFunded(statics, timeline, SEED, e.month, {
+      // A pool with no money stays open, so the loan stays on offer.
+      poolClosing: false,
+      afterStep: (w, m) => {
+        if (m === e.month - 1) {
+          const { line, pools } = fundOf(w);
+          const waiting = Array.from(line.lot.subarray(0, line.n)).some(
+            (x, i) => x === l && line.gone[i] === 0 && line.kind[i] === KIND_MARKET
+          );
+          if (!waiting) joinLine(line, m, [app(l, 'market', day(m, 4), 'm-bank-loan')]);
+          const q = poolRowOf(pools, 'm-bank');
+          pools.received[q] += 1e12;
+          pools.moneyDay[q] = e.day + 1;
+          pools.moneyMonth[q] = e.month;
+        }
+        if (m === e.month) {
+          const { line } = fundOf(w);
+          left = Array.from(line.lot.subarray(0, line.n)).filter(
+            (x, i) => x === l && line.gone[i] === 0
+          ).length;
+        }
+      }
+    });
+    const evs = lotEvents(r, l);
+    expect(evs.map((x) => [x.kind, x.day])).toEqual([['start', e.day]]);
+    expect(r.world.projects.funded[evs[0].row]).toBe(0);
+    expect(left).toBe(0);
+  });
+
+  it('a market row whose ordinary start is on or after the award day keeps its funded award', () => {
+    for (const d of [s.day, s.day - 1]) {
+      for (const grouped of [true, false]) {
+        const { h } = served('market', d, grouped);
+        expect(h.starts().map((x) => [x.lot, x.day, x.funded?.kind])).toEqual([[lot, d, 'market']]);
+      }
+    }
+  });
+
+  it('an affordable row keeps the award day after the ordinary start', () => {
+    for (const grouped of [true, false]) {
+      const { h } = served('affordable', s.day + 1, grouped);
+      expect(h.starts().map((x) => [x.lot, x.day, x.funded?.kind])).toEqual([
+        [lot, s.day + 1, 'affordable']
+      ]);
+    }
   });
 });
