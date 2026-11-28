@@ -280,3 +280,136 @@ export function verdictMatches(v: Verdict, key: string, dataset: string): boolea
 export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1 {
   return flags.every((f) => verdicts.some((v) => verdictMatches(v, f.key, dataset))) ? 0 : 1;
 }
+
+export interface WorstProject {
+  id: string;
+  lotClass: LotClass;
+  plan: AuditProject | null;
+  comparison: AuditProject | null;
+  difference: number;
+}
+
+/** The n projects whose plan part less comparison part at `day` is most negative; ties by id. */
+export function worstProjects(
+  comparison: AuditRun,
+  plan: AuditRun,
+  day: Day,
+  n = 10
+): WorstProject[] {
+  const planById = new Map(plan.projects.map((p) => [p.id, p]));
+  const cmpById = new Map(comparison.projects.map((p) => [p.id, p]));
+  const out: WorstProject[] = [];
+  for (const id of new Set([...planById.keys(), ...cmpById.keys()])) {
+    const p = planById.get(id);
+    const c = cmpById.get(id);
+    const difference = (p ? partAt(p, day) : 0) - (c ? partAt(c, day) : 0);
+    if (difference < 0) {
+      out.push({ id, lotClass: classOf(p, c), plan: p ?? null, comparison: c ?? null, difference });
+    }
+  }
+  out.sort((a, b) => a.difference - b.difference || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return out.slice(0, n);
+}
+
+const dayText = (d: Day | null) => (d === null ? '-' : isoOf(d));
+
+function projectText(p: AuditProject | null): string {
+  if (!p) return '-';
+  return (
+    `first ${dayText(p.first)} construction ${dayText(p.construction)} ` +
+    `completed ${dayText(p.completed)} homes ${p.homes}`
+  );
+}
+
+/** A policy, round or every-policy flag's class line, type line and worst projects; [] for the rest. */
+export function flagDetailLines(runs: AuditRuns, rows: readonly EffectRow[], flag: Flag): string[] {
+  if (flag.kind !== 'no-effect' && flag.kind !== 'below-comparison') return [];
+  const subject = runs.subjects.find((s) => s.subject === flag.subject);
+  const row = rows.find((r) => r.subject === flag.subject && r.horizon === flag.horizon);
+  if (!subject || !row) return [];
+  const n = runs.comparison.series.net.length;
+  const h = horizonsOf(runs.asOf, n).find((x) => x.horizon === flag.horizon);
+  if (!h) return [];
+  const day = addMonths(seriesMonths(runs.asOf, n)[h.index], 1) - 1;
+  const classes = LOT_CLASSES.map(
+    (c) => `${c} ${row.byClass[c].lots} lots ${row.byClass[c].homes} homes`
+  ).join('; ');
+  const types = (['V', 'III', 'I'] as const).map((t) => `${t} ${row.byType[t]}`).join('; ');
+  const worst = worstProjects(runs.comparison, subject.run, day).map(
+    (w) =>
+      `  ${w.id} ${w.lotClass} ${w.difference}: plan ${projectText(w.plan)} | ` +
+      `comparison ${projectText(w.comparison)}`
+  );
+  return [`  classes: ${classes}`, `  types: ${types}`, ...worst];
+}
+
+/** This dataset's verdicts that answer no flag; reuses the one matching helper. */
+export function unmatchedVerdicts(
+  flags: readonly Flag[],
+  verdicts: readonly Verdict[],
+  dataset: string
+): Verdict[] {
+  return verdicts.filter(
+    (v) => v.dataset === dataset && !flags.some((f) => verdictMatches(v, f.key, dataset))
+  );
+}
+
+export const CONTROLLER_2045 = { low: 8504, high: 14646 } as const;
+
+export const OUTSIDE_BOUNDS: readonly { place: string; bound: string; source: string }[] = [
+  {
+    place: 'Auckland',
+    bound: 'Broad upzoning ~doubled construction, ~5% of stock',
+    source: 'Greenaway-McGrevy'
+  },
+  {
+    place: 'Urban Institute panel',
+    bound: '+0.8% supply over 3–9 yrs vs 1–2.5%/yr for by-right',
+    source: 'Urban Institute panel vs AEI critique'
+  },
+  {
+    place: 'Houston',
+    bound: '34k townhouses 2007–2020, ~0.5% of SFH parcels redeveloped',
+    source: 'Houston lot-size reform'
+  },
+  {
+    place: 'SB 9',
+    bound: 'Near-zero uptake vs 700k "feasible"',
+    source: 'Terner "SB 9 Turns One"'
+  }
+];
+
+export interface ReportInput {
+  planEffect2045: number;
+  zoning: { subject: string; horizon: string; effect: number; law: number }[];
+  money: { subject: string; horizon: string; funded: number; net: number }[];
+  longest: { subject: string; secs: number } | null;
+}
+
+const group = (n: number) => n.toLocaleString('en-US');
+const signed = (n: number) => (n >= 0 ? '+' : '') + group(n);
+
+export function reportLines(x: ReportInput): string[] {
+  const lines = [
+    `Plan effect Dec 2045: ${group(x.planEffect2045)} homes, beside the Controller's ` +
+      `${group(CONTROLLER_2045.low)} to ${group(CONTROLLER_2045.high)} units by 2045 ` +
+      `(the Controller's own two scenarios)`
+  ];
+  for (const z of x.zoning) {
+    const share = z.law === 0 ? 'n/a' : `${((100 * z.effect) / z.law).toFixed(1)}%`;
+    lines.push(
+      `Zoning ${z.subject} at ${z.horizon}: ${signed(z.effect)} homes, ` +
+        `${share} of current law's ${group(z.law)}`
+    );
+  }
+  for (const b of OUTSIDE_BOUNDS) {
+    lines.push(`Outside bound, ${b.place}: ${b.bound} (${b.source}; landscape survey)`);
+  }
+  for (const m of x.money) {
+    lines.push(
+      `Money ${m.subject} at ${m.horizon}: ${signed(m.funded)} funded homes, ${signed(m.net)} homes`
+    );
+  }
+  if (x.longest) lines.push(`Longest run: ${x.longest.subject}, ${x.longest.secs.toFixed(1)} s`);
+  return lines;
+}
