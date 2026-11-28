@@ -255,7 +255,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
           <tr><th scope="row">Revolving fund</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
           <tr><th scope="row">Federal support</th><td>federal-year</td><td>0</td><td>The appropriation is the fiscal year's.</td></tr>
           <tr><th scope="row">State money doubled</th><td>state-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
-          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's own public bank plan if it gives one; else 36, tier 4, labelled invented.</td></tr>
+          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's public bank plan the preset's pool comes from, the Municipal Finance Corporation plan: its organizational phase after the City's approval, before the corporation lends, at that plan's tier. If that plan gives no such phase, 36, tier 4, labelled invented.</td></tr>
         </tbody>
       </table>
       <ul>
@@ -295,6 +295,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>The <code>schedule</code> field of a City source: its validation and the City total's sum over the sources without a schedule in <code>pipeline/enrichment/funding-schema.ts</code>, and its compile into inflows beside <code>boundInflows</code>' caller, the City weights over every City source and the implied check's pools in <code>pipeline/lib/fzp-cal/funding.ts</code>; the <code>htf-2026</code> preset's unavailable reason and description in <code>src/lib/sim-page/funding-presets.ts</code>; the twin of <code>city-housing-trust-fund-2026</code> in <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>. Both files are written first by <code>money-limited</code>, and this unit's lines go on top.</li>
       <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
       <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>) and its spec, where this unit's tests of start months go.</li>
+      <li>In <code>src/lib/sim-page/preset-start.spec.ts</code>, the one expectation that every preset starts in month 1: it holds for the presets with no <code>EARLIEST</code> entry, and its loop runs over those; nothing else in that file changes. The dated presets' months are asserted in <code>funding-sources</code>' spec.</li>
       <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>
       <li>Generated: <code>fixture-0</code> and the goldens.</li>
     </ul>

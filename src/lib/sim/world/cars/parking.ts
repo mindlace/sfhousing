@@ -42,9 +42,9 @@ export function parkingTypeOf(p: Prototype): ParkingType {
 }
 
 /**
- * Per view, each lot's most likely option (the argmax of the choice row at the cost step in force
- * at the dataset date, `columns(choiceStep).best`) priced by its type, stories and homes on that
- * step's prices (`optionPrototype`); null where no option gains.
+ * Per view and cost step, each lot's most likely option (the argmax of the choice row at that
+ * step, `columns(step).best`) priced by its type, stories and homes on the price step in force at
+ * that step (`optionPrototype`); null where no option gains.
  */
 interface ViewProtos {
   /** The distinct prototypes of the view's lots, in first-seen order. */
@@ -52,16 +52,18 @@ interface ViewProtos {
   /** Each lot's index into `list`; -1 where no option gains. */
   index: Int16Array;
 }
-const protoMemo = new WeakMap<ZoningView, ViewProtos>();
+const protoMemo = new WeakMap<ZoningView, Map<number, ViewProtos>>();
 
-function protosOf(view: ZoningView): ViewProtos {
-  let out = protoMemo.get(view);
+function protosOf(view: ZoningView, step: number): ViewProtos {
+  let bySteps = protoMemo.get(view);
+  if (!bySteps) protoMemo.set(view, (bySteps = new Map()));
+  let out = bySteps.get(step);
   if (out) return out;
   const parcels = view.parcels;
   const choice = view.pre.choice;
   const t = choice.t;
-  const step = stepAt(choice.m.prices, choice.from[view.pre.choiceStep]).value;
-  const best = view.pre.columns(view.pre.choiceStep).best;
+  const prices = stepAt(choice.m.prices, choice.from[step]).value;
+  const best = view.pre.columns(step).best;
   const n = parcels.count;
   const list: Prototype[] = [];
   const at = new Map<Prototype, number>();
@@ -73,7 +75,7 @@ function protosOf(view: ZoningView): ViewProtos {
     o.type = BUILDING_TYPES[t.type[j]];
     o.stories = t.stories[j];
     o.homes = optionHomes(t, j, capFrom(parcels.fzpCap[lot]), parcels.existingUnits[lot]);
-    const p = optionPrototype(o, step, choice.m.prices[0].value);
+    const p = optionPrototype(o, prices, choice.m.prices[0].value);
     let i = at.get(p);
     if (i === undefined) {
       at.set(p, (i = list.length));
@@ -82,13 +84,20 @@ function protosOf(view: ZoningView): ViewProtos {
     index[lot] = i;
   }
   out = { list, index };
-  protoMemo.set(view, out);
+  bySteps.set(step, out);
   return out;
 }
 
-/** The prototype of `lot`'s most likely option in `view`; null when no option gains. */
-export function topPrototype(view: ZoningView, lot: number): Prototype | null {
-  const { list, index } = protosOf(view);
+/**
+ * The prototype of `lot`'s most likely option in `view` at cost step `step` (default the step in
+ * force at the dataset date, `view.pre.choiceStep`); null when no option gains.
+ */
+export function topPrototype(
+  view: ZoningView,
+  lot: number,
+  step: number = view.pre.choiceStep
+): Prototype | null {
+  const { list, index } = protosOf(view, step);
   return index[lot] < 0 ? null : list[index[lot]];
 }
 
@@ -105,17 +114,18 @@ function shiftOf(p: Prototype, deltaSpaces: number, cost: ParkingCosts, slope: n
  * The log-odds shift of a start on `lot` in `view` when new homes in its zone need `deltaSpaces`
  * more parking spaces each than at month 0: `signedOddsShift(-delta × cost of the prototype's
  * parking type)`, the prototype being that of the lot's most likely option (start odds are drawn
- * before the building, and the likeliest one sets its type). 0 where no option gains or the type
- * has no cost.
+ * before the building, and the likeliest one sets its type), priced at cost step `step` (default
+ * `view.pre.choiceStep`). 0 where no option gains or the type has no cost.
  */
 export function lotShift(
   view: ZoningView,
   lot: number,
   deltaSpaces: number,
   cost: ParkingCosts,
-  slope: number
+  slope: number,
+  step?: number
 ): number {
-  const p = topPrototype(view, lot);
+  const p = topPrototype(view, lot, step);
   return p === null ? 0 : shiftOf(p, deltaSpaces, cost, slope);
 }
 
@@ -239,8 +249,9 @@ export function parkingRetained(t: PolicyTimeline): ParkingRetained | null {
  * `base` with the parking shift entries of `cols` laid over it (rulings R1, R2). A month with no
  * entry in force gives the base frame itself; from an entry's month on, the frame is the base
  * frame with `parking` set (each lot's shift is its zone's delta on the lot's prototype,
- * `lotShift`, on the frame's view and slope; held per zone, never as a per-lot array) and an id of
- * its own (`frameIdOf` of the base id, the car data and costs, and every zone's delta).
+ * `lotShift`, on the frame's view, slope and cost step (`choiceStep`, else the view's); held per
+ * zone, never as a per-lot array) and an id of its own (`frameIdOf` of the base id, the car data
+ * and costs, and every zone's delta).
  * `changes()` is the base's changes plus each entry's month (up to `readyThrough()`).
  * `touched(c)`: null when the base's is; otherwise, ascending, the base's touched lots, the lots
  * of the zones whose delta changed in `c`, and, at a base change with parking in force, every lot
@@ -354,7 +365,9 @@ function buildView(
     if (out) return out;
     if (s.key === null) s.key = s.steps.join(',');
     const slope = slopeOf(frame);
-    const { list, index: proto } = protosOf(frame.view);
+    // Prices at the frame's cost step (contracts K3), not the odds step.
+    const cstep = frame.choiceStep ?? frame.view.pre.choiceStep;
+    const { list, index: proto } = protosOf(frame.view, cstep);
     const table = tableOf(s, slope, list);
     const NP = list.length;
     const steps = s.steps;
@@ -368,11 +381,12 @@ function buildView(
       zoneOf,
       indexInZone,
       zoneLots,
-      // One key string per zone, made once: `rateOf` looks it up per lot.
+      // One key string per zone, made once: `rateOf` looks it up per lot. The cost step is in it:
+      // two frames on one view and odds step share logits, and their prototypes differ by step.
       zoneKey: (z) => {
         let k = keys[z];
         if (k === undefined)
-          keys[z] = k = steps[z] === 0 ? null : `${sysKey}|${z}|${steps[z]}|${slope}`;
+          keys[z] = k = steps[z] === 0 ? null : `${sysKey}|${z}|${steps[z]}|${slope}|${cstep}`;
         return k;
       }
     };

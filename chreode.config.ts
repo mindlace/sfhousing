@@ -25,6 +25,8 @@ export default defineConfig({
         'src/lib/plan/types.ts',
         'src/lib/plan/geometry.ts',
         'src/lib/sim/finance/**',
+        'src/lib/sim/world/dates.ts',
+        'src/lib/sim/world/months.ts',
         'src/lib/sim/world/rules/rng.ts',
         'src/lib/sim/cars/**',
         'src/lib/transit/**'
