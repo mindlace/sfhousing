@@ -3,9 +3,9 @@
  * the Controller's base and State Density Bonus prototypes (2026 review, page 11), the state
  * statute's density bonus for an all-affordable project (with, optionally, its near-transit rule:
  * no density cap and added stories within half a mile of a major transit stop, the statute's
- * definition of that stop and the bus service interval in minutes), and the Local Program's rule on the State
- * Density Bonus. The statute and the ordinance blocks are absent when they were not read at the
- * source. Pipeline only (zod).
+ * definition of that stop and the bus service interval in minutes), and the Local Program's rule
+ * on the State Density Bonus. The statute and the ordinance blocks are absent when they were not
+ * read at the source. Pipeline only (zod).
  */
 import { z } from 'zod';
 import type { PrototypeId } from '../../src/lib/sim/finance/prototypes';
