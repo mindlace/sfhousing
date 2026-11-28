@@ -346,7 +346,7 @@ describe('the over-limit checks', () => {
     const t = targets();
     t.overLimit = overTarget(40);
     const sim = meeting();
-    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6 };
+    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6, ratioSe: 0 };
     const lines = checkLines(t, sim);
     expect(line(lines, 'over limit ≤ 6: share of starts')).toMatchObject({
       status: 'pass',
@@ -374,7 +374,7 @@ describe('the over-limit checks', () => {
     const t = targets();
     t.overLimit = overTarget(20);
     const sim = meeting();
-    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.9, overN: 9, ratio: 8 / 6 };
+    sim.overLimit[1] = { upTo: 6, n: 10, share: 0.9, overN: 9, ratio: 8 / 6, ratioSe: 0 };
     const l = line(checkLines(t, sim), 'over limit ≤ 6: share of starts');
     expect(l).toMatchObject({ status: 'report', n: 20 });
   });
@@ -390,7 +390,14 @@ describe('the share lines: two standard errors of the difference', () => {
     t.overLimit = [{ upTo: 6, share: target(0.4, 100, 0.1), ratio: target(1.3, 40, 0.1) }];
     const s = meeting();
     s.heightRatio[1] = { upTo: 6, n: 20, mean: 0.72, nearLimit: sim };
-    s.overLimit[1] = { upTo: 6, n: 20, share: sim, overN: Math.round(sim * 20), ratio: 1.3 };
+    s.overLimit[1] = {
+      upTo: 6,
+      n: 20,
+      share: sim,
+      overN: Math.round(sim * 20),
+      ratio: 1.3,
+      ratioSe: 0
+    };
     const lines = checkLines(t, s);
     return [
       line(lines, 'height ÷ limit ≤ 6: share ≥ 0.9'),
@@ -413,6 +420,82 @@ describe('the share lines: two standard errors of the difference', () => {
   it('still misses a share beyond the new bound (0.65 against 0.4 ± 0.241)', () => {
     expect(0.65 - 0.4).toBeGreaterThan(TOL);
     for (const l of withShares(0.65)) expect(l.status).toBe('miss');
+  });
+});
+
+describe('the median lines: two standard errors of the difference', () => {
+  // 81 values, R type 7: the 25th percentile is value 20 and the 75th value 60, so with a step of
+  // 27/40 the IQR is 27; the median (value 40) is base + 27
+  const STEP = 27 / 40;
+  const values = (base: number) => Array.from({ length: 81 }, (_, k) => base + k * STEP);
+  // target tolerance 8 (SE 4); simulated SE 1.25 × 27 ÷ (1.35 × 9)
+  const TOL = 2 * Math.sqrt(4 ** 2 + ((1.25 * 27) / (1.35 * 9)) ** 2);
+  const from = 0;
+  const to = 100_000;
+  const project = (o: Partial<SimProject>): SimProject => ({
+    start: 100,
+    stories: 5,
+    limit: 5,
+    bonusRoom: false,
+    localProgramBarred: false,
+    type: 'V',
+    units: 20,
+    lotAreaM2: 500,
+    affordable: false,
+    issued: 200,
+    construction: null,
+    complete: null,
+    exit: null,
+    ...o
+  });
+  /** The homes-per-project ≤ 7 line of these unit counts against a target of `stat` ± 8. */
+  const homesLine = (units: number[], stat: number) => {
+    const t = targets();
+    t.homesPerProject[1] = { upTo: 7, ...target(stat, 100, 8) };
+    const s = simStats(
+      units.map((u) => project({ units: u })),
+      [from, to]
+    );
+    return line(checkLines(t, s), 'homes per project ≤ 7 stories');
+  };
+
+  it('a target of tolerance 8 over 81 starts of IQR 27 has tolerance about 9.740', () => {
+    expect(TOL).toBeCloseTo(9.74, 3);
+    const l = homesLine(values(10), 37);
+    expect(l).toMatchObject({ status: 'pass', sim: 37, simN: 81, target: 37 });
+    expect(l.tol).toBeCloseTo(TOL, 12);
+  });
+
+  it('passes a median 9.5 off: a miss under the target-only 8, within 9.740', () => {
+    expect(homesLine(values(10), 37 + 9.5).status).toBe('pass');
+  });
+
+  it('still misses a median beyond the combined tolerance (10 off)', () => {
+    expect(homesLine(values(10), 37 + 10).status).toBe('miss');
+  });
+
+  it('takes se_s 0 with fewer than two simulated values', () => {
+    const l = homesLine([37], 45);
+    expect(l.tol).toBe(8);
+    expect(l.status).toBe('pass');
+    expect(homesLine([37], 45.1).status).toBe('miss');
+  });
+
+  it('a stage line takes the formula over its completed simulated spells only', () => {
+    const t = targets();
+    t.stageMonths.permitIssued[1] = { upTo: 7, ...target(31, 100, 8) };
+    const done = values(4).map((months) =>
+      project({ construction: 200 + Math.round(months * MONTH_DAYS * 1e6) / 1e6 })
+    );
+    // unfinished spells: counted in the Kaplan-Meier median, not in the spread
+    const open = [1, 2, 3].map(() => project({}));
+    const s = simStats([...done, ...open], [from, to]);
+    const sim = s.stageMonths.permitIssued[1];
+    expect(sim.n).toBe(81);
+    expect(sim.unfinished).toBe(3);
+    expect(sim.se).toBeCloseTo((1.25 * 27) / (1.35 * 9), 6);
+    const l = line(checkLines(t, s), 'permit issued to construction ≤ 7 stories (months)');
+    expect(l.tol).toBeCloseTo(TOL, 6);
   });
 });
 
@@ -792,7 +875,7 @@ describe('simStats', () => {
 
     it('a side that never reaches 0.5 prints "no median" and its line is a report', () => {
       const sim = meeting();
-      sim.stageMonths.construction[0] = { upTo: 4, n: 9, unfinished: 11, median: null };
+      sim.stageMonths.construction[0] = { upTo: 4, n: 9, unfinished: 11, median: null, se: 0 };
       const lines = checkLines(targets(), sim);
       const l = line(lines, 'construction to completion ≤ 4 stories (months)');
       expect(l).toMatchObject({ status: 'report', sim: null, simN: 9, target: 25 });
@@ -818,7 +901,7 @@ describe('simStats', () => {
 
     it('issued to completion with no median prints "no median"', () => {
       const sim = meeting();
-      sim.stageMonths.issuedToComplete[0] = { upTo: 4, n: 2, unfinished: 5, median: null };
+      sim.stageMonths.issuedToComplete[0] = { upTo: 4, n: 2, unfinished: 5, median: null, se: 0 };
       const l = line(checkLines(targets(), sim), 'issued to completion ≤ 4 stories (months)');
       expect(l).toMatchObject({ status: 'report', sim: null, simN: 2 });
       expect(formatLine(l)).toMatch(/sim no median/);
@@ -826,7 +909,7 @@ describe('simStats', () => {
 
     it('still misses a checked stage target the simulation has no spell for', () => {
       const sim = meeting();
-      sim.stageMonths.construction[1] = { upTo: 7, n: 0, unfinished: 0, median: null };
+      sim.stageMonths.construction[1] = { upTo: 7, n: 0, unfinished: 0, median: null, se: 0 };
       const l = line(checkLines(targets(), sim), 'construction to completion ≤ 7 stories (months)');
       expect(l.status).toBe('miss');
       expect(formatLine(l)).toMatch(/sim none/);
@@ -860,8 +943,8 @@ describe('simStats', () => {
       ],
       [from, to]
     );
-    expect(s.overLimit[1]).toEqual({ upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6 });
-    expect(s.overLimit[0]).toEqual({ upTo: 4, n: 0, share: 0, overN: 0, ratio: 0 });
+    expect(s.overLimit[1]).toMatchObject({ upTo: 6, n: 10, share: 0.3, overN: 3, ratio: 8 / 6 });
+    expect(s.overLimit[0]).toEqual({ upTo: 4, n: 0, share: 0, overN: 0, ratio: 0, ratioSe: 0 });
     expect(s.overLimit.map((b) => b.upTo)).toEqual([4, 6, 8, 12, 999]);
   });
 });
