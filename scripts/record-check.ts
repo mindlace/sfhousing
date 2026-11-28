@@ -64,7 +64,7 @@ import {
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
-import { bonusArgOf } from '../src/lib/sim/world/funding/clocks';
+import { addedStoriesOf, bonusArgOf } from '../src/lib/sim/world/funding/clocks';
 import { monthFirstDay, monthLastDay, monthOfDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
 import type { PolicyFrame, PolicyTimeline } from '../src/lib/sim/world/policy/frame';
@@ -92,6 +92,7 @@ import {
   NO_BTYPE,
   NO_DAY,
   ORIGIN_SIM,
+  type LedgerEvent,
   type StepSink,
   type World,
   type WorldEvent
@@ -139,6 +140,8 @@ export interface WorldRun {
   money?: RunMoney;
   /** The compiled timeline the run stepped (always set by `Worlds.run`). */
   timeline?: PolicyTimeline;
+  /** The step's ledger events in the order emitted; present only when `run` was asked `ledger`. */
+  ledger?: readonly LedgerEvent[];
 }
 
 export interface Worlds {
@@ -152,10 +155,17 @@ export interface Worlds {
    * One world on `doc` (reconciled here) stepped through `months` (default the host's window).
    * `money` adds the run's money series (with `series`); `base` is the zoning the document
    * compiles from (default `'plan'`; `'preFzp'` as the runner compiles the comparison).
+   * `ledger` collects the step's ledger events into the run's `ledger`.
    */
   run(
     doc: SimPolicy4,
-    opts?: { months?: number; series?: boolean; money?: boolean; base?: 'plan' | 'preFzp' }
+    opts?: {
+      months?: number;
+      series?: boolean;
+      money?: boolean;
+      base?: 'plan' | 'preFzp';
+      ledger?: boolean;
+    }
   ): WorldRun;
 }
 
@@ -390,6 +400,7 @@ export async function openWorlds(
       // The ensemble's plain loop: events of `createWorld` fed once it returns, the rest live.
       const early: WorldEvent[] = [];
       let world: World | null = null;
+      const ledger: LedgerEvent[] | null = o.ledger ? [] : null;
       const sink: StepSink = {
         event: (e) => {
           if (series === null) return;
@@ -397,6 +408,7 @@ export async function openWorlds(
           else series.add(e, world, statics);
         }
       };
+      if (ledger !== null) sink.ledger = (e) => ledger.push(e);
       const w = ds.core.createWorld(statics, timeline, SEED, sink);
       world = w;
       for (const e of early) series?.add(e, w, statics);
@@ -405,7 +417,10 @@ export async function openWorlds(
         ds.core.step(w, due, statics, timeline, SEED, sink);
         series?.stepped(m);
       }
-      if (series === null || score === null) return { world: w, rows: [], months: [], timeline };
+      if (series === null || score === null)
+        return ledger === null
+          ? { world: w, rows: [], months: [], timeline }
+          : { world: w, rows: [], months: [], timeline, ledger };
       const through = series.finalThrough();
       const run: WorldRun = {
         world: w,
@@ -414,6 +429,7 @@ export async function openWorlds(
         timeline
       };
       if (o.money) run.money = runMoney(series, score, w, through);
+      if (ledger !== null) run.ledger = ledger;
       return run;
     }
   };
@@ -463,7 +479,8 @@ const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
  * homes in `frame`. `barred`: a bonus model is in force and `bonusArgOf` gives `open` false (the
  * Local Program rule bars the lot). `room`: `bonusArgOf` leaves the lot open (a model, and the
  * Local Program rule not barring it) and its bonus envelope in the frame's view, at the frame's
- * cost step, is not null.
+ * cost step, with the near-transit rule's added stories when `addedStoriesOf` gives them, is not
+ * null.
  */
 function bonusGateOf(
   frame: PolicyFrame,
@@ -473,7 +490,8 @@ function bonusGateOf(
   existing: number,
   cohort: BonusCohort
 ): { barred: boolean; room: boolean } {
-  const { model: m, open } = bonusArgOf(frame, statics, lot, 0, cohort);
+  const arg = bonusArgOf(frame, statics, lot, 0, cohort);
+  const { model: m, open } = arg;
   if (m === undefined) return { barred: false, room: false };
   if (!open) return { barred: true, room: false };
   const view = frame.view;
@@ -486,7 +504,8 @@ function bonusGateOf(
     existing,
     m.room[cohort],
     m.storyRoom,
-    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep)
+    priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep),
+    addedStoriesOf(arg)
   );
   return { barred: false, room: envelope !== null };
 }
@@ -1253,7 +1272,11 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     };
     const warnings: string[] = [];
     const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
-    const run = worlds.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
+    const run = worlds.run(DEFAULT_POLICY4, {
+      months: RECORD_MONTHS,
+      series: true,
+      ledger: true
+    });
     const { world, timeline } = run;
     if (timeline === undefined) throw new Error('record-check: the run carries no timeline');
     const window: [Day, Day] = [

@@ -186,7 +186,7 @@
         }
       }
     },
-    "state": {
+    "state-ahsc": {
       "arrives": {
         "month": 7,
         "day": 1,
@@ -201,10 +201,76 @@
       "ends": {
         "basis": "none",
         "cite": {
-          "label": "California Health and Safety Code sections 50675 to 50675.16, the Multifamily Housing Program, as reproduced by California Public Law: section 50675(d) \"the Multifamily Housing Program created by this chapter constitute this omnibus multifamily housing program\". The chapter sets no end for the programme; its one end, section 50675.16(d) \"This section shall become inoperative on July 31, 2025\", covers a Los Angeles income-verification waiver",
-          "url": "https://california.public.law/codes/health_and_safety_code_section_50675",
-          "page": "sections 50675 to 50675.16",
+          "label": "Health and Safety Code §39719.4, as amended by SB 193 (Stats. 2026, Ch. 259)",
+          "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=39719.4",
+          "page": "§39719.4, the version operative 1 July 2027 (Sec. 6), opening sentence and (e)",
+          "retrieved": "2026-11-28"
+        }
+      }
+    },
+    "state-prop-1-2026": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "California Government Code section 13290, as reproduced by California Public Law: \"The fiscal year shall commence on the first day of July.\"",
+          "url": "https://california.public.law/codes/government_code_section_13290",
+          "page": "section 13290",
           "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "date",
+        "cite": {
+          "label": "Proposition 1 (2026), Text of Proposed Laws, Official Voter Information Guide, November 3, 2026 General Election",
+          "url": "https://vig.cdn.sos.ca.gov/2026/general/pdf/prop1-text-proposed-laws.pdf",
+          "page": "p. 100, §54054(b)(1)",
+          "retrieved": "2026-11-28"
+        }
+      }
+    },
+    "state-mhp-general-fund-2026": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "California Government Code section 13290, as reproduced by California Public Law: \"The fiscal year shall commence on the first day of July.\"",
+          "url": "https://california.public.law/codes/government_code_section_13290",
+          "page": "section 13290",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "date",
+        "cite": {
+          "label": "Department of Finance, California State Budget 2026-27, Enacted Budget Summary, Housing and Homelessness",
+          "url": "https://ebudget.ca.gov/2026-27/pdf/Enacted/BudgetSummary/HousingandHomelessness.pdf",
+          "page": "p. 116",
+          "retrieved": "2026-11-28"
+        }
+      }
+    },
+    "state-tax-credits": {
+      "arrives": {
+        "month": 7,
+        "day": 1,
+        "cite": {
+          "label": "California Government Code section 13290, as reproduced by California Public Law: \"The fiscal year shall commence on the first day of July.\"",
+          "url": "https://california.public.law/codes/government_code_section_13290",
+          "page": "section 13290",
+          "retrieved": "2026-11-27"
+        }
+      },
+      "opening": null,
+      "ends": {
+        "basis": "none",
+        "cite": {
+          "label": "Revenue and Taxation Code §12206, as amended by AB 2270 (Stats. 2026, Ch. 931)",
+          "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=RTC&sectionNum=12206",
+          "page": "§12206(q)",
+          "retrieved": "2026-11-28"
         }
       }
     },

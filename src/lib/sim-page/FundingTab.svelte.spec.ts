@@ -43,7 +43,7 @@ import {
 } from './funding-copy';
 import type { FundingDrafts } from './funding-drafts.svelte';
 import { addPresetEdit, isRefused, newProgramme } from './funding-edit';
-import { fundingPresets, nextFiscal, type FundingPreset } from './funding-presets';
+import { fundingPresets, nextFiscal, offeredPresets, type FundingPreset } from './funding-presets';
 import { NO_LOAN_RATE } from './funding-sources';
 import {
   baselineGroups,
@@ -180,6 +180,11 @@ describe('FundingTab', () => {
     await page.getByRole('button', { name: 'Apply change' }).click();
 
     expect(store.undoLabel).toBe(`Today's funding: state switched off from July ${YEAR}`);
+    // The change is what the retired state-off preset, resolved by id, holds: a stored
+    // "No state money" policy reads the same.
+    const stateOff = presetById('state-off');
+    expect(stateOff).toMatchObject({ available: true, retired: true });
+    expect(store.policy.funding.baselineScale).toEqual(stateOff.baselineScale);
     const steps = coverageSteps(
       store.policy.funding,
       calibration.baselineFunding!,
@@ -187,7 +192,8 @@ describe('FundingTab', () => {
       windowEnd(FUND_ASOF)
     );
     const summary = coverageSummaryText(steps);
-    expect(summary).toBe(`Affordable homes: fully funded today; from July ${YEAR}, 86%.`);
+    // sec-files: it reads fully funded now that the City pays the state part.
+    expect(summary).toBe(`Affordable homes: fully funded today; from July ${YEAR}, fully funded.`);
     const said = announced();
     expect(said).toHaveLength(1);
     expect(said[0]!.startsWith(`Today's funding: state switched off from July ${YEAR}.`)).toBe(
@@ -199,7 +205,11 @@ describe('FundingTab', () => {
     await disclosure.click();
     await expect.element(disclosure).toHaveAttribute('aria-expanded', 'true');
     await expect
-      .element(page.getByText(new RegExp(`^From July ${YEAR}: 86%, not fully funded`)))
+      .element(
+        page.getByText(
+          new RegExp(`^From July ${YEAR}: fully funded; the City pays \\$418,417 of each home`)
+        )
+      )
       .toBeVisible();
     await expect.element(row(/^State ·/)).toHaveTextContent(`Changes from July ${YEAR}`);
   });
@@ -450,7 +460,9 @@ const ownPoolOf = (id: string, kind: 'generalRevenue' | 'goBond' = 'generalReven
 describe('FundingTab: adding money (4.6, 4.7)', () => {
   it('presets grouped under their group heading with their description', async () => {
     const { calibration } = setup();
-    const presets = fundingPresets(calibration).filter((p) => p.available);
+    // Offered presets only: a retired one (state-double) is in no menu.
+    const presets = offeredPresets(fundingPresets(calibration));
+    expect(presets.map((p) => p.id)).not.toContain('state-double');
     const add = addMoney();
     await expect.element(add).toHaveAttribute('aria-expanded', 'false');
     await add.click();
@@ -691,7 +703,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
     const { store, calibration } = setup();
     const presets = fundingPresets(calibration);
     const sourced = presets.find((p) => p.available && p.provenance.length > 0)!;
-    const scaleOnly = presetById('state-off');
+    const scaleOnly = presetById('federal-credits-off');
     applyPreset(store, sourced);
     applyPreset(store, scaleOnly);
     await page.getByText('Sources and tiers').click();
@@ -705,12 +717,12 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
 
   it('a dated-change preset selects its group and focuses the new change', async () => {
     const { store } = setup();
-    const preset = presetById('state-off');
+    const preset = presetById('federal-credits-off');
     expect(preset.pools).toHaveLength(0);
     await addMoney().click();
     await page.getByRole('button', { name: preset.label, exact: true }).click();
     expect(store.undoLabel).toBe(`Added: ${preset.label}`);
-    await expect.element(row(/^State ·/)).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(row(/^Federal tax credits ·/)).toHaveAttribute('aria-pressed', 'true');
     const from = preset.baselineScale[0].from;
     await expect
       .poll(() => (document.activeElement as HTMLElement | null)?.dataset.scaleFrom)
@@ -726,7 +738,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
       baselineScale.push({ pool: 'city-tax', from: dayOf(YEAR + i, 7, 1), scale: 0.5 });
     const { store } = setup(policyWith({ baselineScale }));
     const before = store.policy;
-    const preset = presetById('state-off');
+    const preset = presetById('federal-credits-off');
     await addMoney().click();
     await page.getByRole('button', { name: preset.label, exact: true }).click();
     expect(store.policy).toBe(before);

@@ -52,7 +52,7 @@ describe('AddMenu earliest line', () => {
     expect(menuButtons()).toHaveLength(0);
   });
   it('earliestLine gives null for an at-once preset', () => {
-    const p = fundingPresets(props.calibration).find((x) => x.id === 'state-off')!;
+    const p = fundingPresets(props.calibration).find((x) => x.id === 'federal-credits-off')!;
     expect(earliestLine(p, props.calibration.asOf)).toBeNull();
   });
 });

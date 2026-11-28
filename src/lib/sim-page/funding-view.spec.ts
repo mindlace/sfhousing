@@ -363,16 +363,15 @@ describe('coverageSteps', () => {
     expect(steps[0].minHomes).toBe(20);
   });
 
-  it('state off from a date: second step, not certain, equals fundBundle without state', () => {
+  it('state off from a date: second step, certain, equals fundBundle without state', () => {
     const f = policyWith({ baselineScale: [{ pool: 'state', from: D27, scale: 0 }] }).funding;
     const steps = coverageSteps(f, baseline, asOf, END);
     expect(steps).toHaveLength(2);
     expect(steps[1].from).toBe(D27);
-    expect(steps[1].certain).toBe(false);
-    // P2: the City never stands in for the state grant
-    expect(steps[1].coverage).toBe(
-      price(f, without('state-grant'), shareOf('state-grant')).coverage
-    );
+    expect(steps[1].certain).toBe(true);
+    // sec-design-state-awards: no home requires state money; the City pays that part
+    expect(steps[1].coverage).toBe(price(f, without('state-grant')).coverage);
+    expect(steps[1].cityPerHome).toBeGreaterThan(steps[0].cityPerHome);
   });
 
   it('City pool at 0.5: no new step', () => {
@@ -427,14 +426,11 @@ describe('coverageSteps', () => {
     const before = baselineGroups(f, baseline, asOf)[0].perHome;
     const after = baselineGroups(f, baseline, D28)[0].perHome;
     expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
-    // P2: with the state off from D29, the City's tier fills no more: the state's share is held.
+    // sec-design-state-awards: with the state off from D29, the City's tier pays the state's part.
     const off = { ...f, baselineScale: [{ pool: 'state', from: D29, scale: 0 }] };
     const later = priceOn(off, baseline, D29).funding.items.at(-1)!.grantEquivalent;
-    expect(later).toBeCloseTo(view.funding.items.at(-1)!.grantEquivalent, 6);
-    expect(later).toBe(
-      price(off, [...without('state-grant'), bond], shareOf('state-grant')).items.at(-1)!
-        .grantEquivalent
-    );
+    expect(later).toBeGreaterThan(view.funding.items.at(-1)!.grantEquivalent);
+    expect(later).toBe(price(off, [...without('state-grant'), bond]).items.at(-1)!.grantEquivalent);
   });
 
   it('added federal grant lowers cityPerHome by what it pays', () => {
@@ -469,6 +465,35 @@ describe('coverageSteps', () => {
     const gf = view.funding.items[1].granted / (0.148251 * U);
     expect(view.funding.items.at(-1)!.granted / (0.1 * U)).toBeCloseTo(gf, 12);
     expect(gf).toBeLessThan(1);
+  });
+
+  it("prices the first offered state stream's award, and the next when it is off", () => {
+    // Two state streams, `state-a` then `state-b` with one grant of its own. The pool name `state`
+    // is the group, so the first stream is switched off by naming it.
+    const stateA: Pool = { ...baseline.pools.find((p) => p.id === 'state')!, id: 'state-a' };
+    const stateB: Pool = { ...stateA, id: 'state-b' };
+    const twoStreams = {
+      ...baseline,
+      pools: [...baseline.pools.filter((p) => p.id !== 'state'), stateA, stateB],
+      programmes: [
+        ...baseline.programmes.map((g) => (g.pool === 'state' ? { ...g, pool: 'state-a' } : g)),
+        { ...grantOn('state-b-grant', 'state-b', 0.05), minHomes: 20 }
+      ]
+    };
+    const view = priceOn(DEFAULT, twoStreams, asOf);
+    const ids = view.programmes.map((g) => g.id);
+    expect(ids).toContain('state-grant');
+    expect(ids).not.toContain('state-b-grant');
+    expect(view.funding.items).toEqual(price(DEFAULT, baseline.programmes).items);
+    const off = policyWith({ baselineScale: [{ pool: 'state-a', from: asOf, scale: 0 }] }).funding;
+    const next = priceOn(off, twoStreams, asOf);
+    const group = policyWith({ baselineScale: [{ pool: 'state', from: asOf, scale: 0 }] }).funding;
+    expect(priceOn(group, twoStreams, asOf).programmes.map((g) => g.id)).not.toContain(
+      'state-b-grant'
+    );
+    expect(next.programmes.map((g) => g.id)).toContain('state-b-grant');
+    expect(next.programmes.map((g) => g.id)).not.toContain('state-grant');
+    expect(next.funding.certain).toBe(true);
   });
 
   it('different minHomes: step minHomes is the larger', () => {
@@ -768,7 +793,8 @@ describe('sentences', () => {
   it('coverage copy', () => {
     const [today] = coverageSteps(DEFAULT, baseline, asOf, END);
     expect(coverageLineText(today)).toBe('Affordable homes: fully funded today');
-    const f = policyWith({ baselineScale: [{ pool: 'state', from: D27, scale: 0 }] }).funding;
+    // federal credits off: the one required grant is held back, so the step is not fully funded
+    const f = policyWith({ baselineScale: [{ pool: 'federal', from: D27, scale: 0 }] }).funding;
     const steps = coverageSteps(f, baseline, asOf, END);
     expect(coverageStepText(steps[1])).toMatch(
       /^From July 2027: \d+%, not fully funded; the City pays \$[\d,]+ of each home$/
@@ -874,7 +900,7 @@ describe('customValues (4.10)', () => {
 
 describe('addedPresets (4.10, final M3)', () => {
   const presets = fundingPresets(fundingCalibration());
-  const scaleOnly = presets.find((p) => p.id === 'state-off')!;
+  const scaleOnly = presets.find((p) => p.id === 'federal-credits-off')!;
   const withPool = presets.find((p) => p.available && p.pools.length > 0)!;
 
   it('finds a preset by its pool or programme id', () => {
@@ -911,9 +937,6 @@ describe('addedPresets (4.10, final M3)', () => {
     };
     const ids = addedPresets(moved, presets).map((p) => p.id);
     expect(ids).toContain('state-double');
-    expect(ids).not.toContain('state-off');
-    const off: FinanceLevers = { ...base, baselineScale: [{ pool, from: D1, scale: 0 }] };
-    expect(addedPresets(off, presets).map((p) => p.id)).toEqual(['state-off']);
   });
 });
 
@@ -956,7 +979,6 @@ describe('summaryRows: a given measure', () => {
       'Public bank (housing share): $8.67 million in October 2026, $11.3 million in October 2027, $10 million in October 2028, $26.7 million in October 2029, $13.3 million in October 2030',
       `  Loan to affordable homes of ${min} homes or more: 10% (custom, not sourced) of the building cost at 6.13%`
     ]);
-    expect(rowsOf('state-off')).toEqual(['State money: switched off from October 2026']);
     expect(rowsOf('state-double')).toEqual([
       "State money: 200% of today's from October 2026",
       'State money: as today from October 2036'
@@ -978,7 +1000,6 @@ describe('summaryRows: a given measure', () => {
       'general-revenue',
       'revolving-fund',
       'public-bank',
-      'state-off',
       'state-double',
       'federal-support',
       'federal-credits-off'

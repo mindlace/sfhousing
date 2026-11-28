@@ -265,8 +265,8 @@ describe('the funding line', () => {
       const sh = seedHash(seed);
       for (let m = 1; m <= 48; m++) {
         const ctx = () => ctxs.find((c) => c.month === m)!;
-        // Rows on the line before the step: a row of month m among them is an expired row's
-        // re-application (P4), joined at the end of month m - 1, not one `apply` made.
+        // Rows on the line before the step: a row of month m among them is not one `apply`
+        // made.
         const had = new Set(rowsOf(world).map((r) => r.seq));
         core.step(world, due, statics, timeline, seed, NOWHERE);
         const rows = rowsOf(world).filter((r) => r.month === m && !had.has(r.seq));

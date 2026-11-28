@@ -2,7 +2,13 @@
 // each application tested against the pools as they stand, an award starting its funded project.
 import { projectDollars, type Prototype } from '$lib/sim/finance';
 import { pathwayFrom } from '$lib/sim/world/rules/stages';
-import { awardPasses, awardSet, coverageLevel, type Award } from '$lib/sim/world/rules/funding';
+import {
+  awardPasses,
+  awardSet,
+  coverageLevel,
+  holdOf,
+  type Award
+} from '$lib/sim/world/rules/funding';
 import { seedHash, streamOf } from '$lib/sim/world/rules/rng';
 import type { Day } from '$lib/timelapse/time';
 import type { Pathway, ProjectKind } from '$lib/timelapse/types';
@@ -52,7 +58,17 @@ export function servingMoney(ctx: StepCtx): ServingMoney {
 
 /**
  * System 5 (rule 10): one scan in line order (rows 0..n-1, skipping `gone`), each against the
- * pools as they stand. An award's chain may take a later lot's rows off the line (an ordinary
+ * pools as they stand.
+ *
+ * City money comes last (sec-design-city-last). A waiting affordable row holds when `holdOf`
+ * says so against the pools less what earlier holders in this scan took: its federal ask and its
+ * state award then come out of what every later row is offered, whether or not it is awarded. A
+ * holder is awarded by the award rule on the money the awards before it have left, its own
+ * holding counted as its (`serveHolder`); the City tier, never held, thus pays holders in line
+ * order, each whose whole gap it covers. A holder not awarded commits nothing and is read in its
+ * place again next month, when its holding is taken anew; money held that no award spent stays in
+ * its pool and lapses with it. An affordable row that does not hold is not awarded. A market row
+ * is served as before, in its place. An award's chain may take a later lot's rows off the line (an ordinary
  * start marks them `gone`); they are skipped. Money that moves after the scan waits for next
  * month's: there is no second scan. So does money an award's chain returns during the scan (a
  * release or repayment): it is held out of the scan's available money (`holdingReturns`), while
@@ -88,7 +104,11 @@ export function serveLine(ctx: StepCtx, opts: ServeOpts = {}): void {
 /** `serveLine`'s scan, with money returned during it held (`holdingReturns`). */
 function scanLine(ctx: StepCtx, opts: ServeOpts): void {
   const { line } = fundOf(ctx.world);
-  const { fm, rowOf, avail } = servingMoney(ctx);
+  const { fm, rowOf, avail: standing } = servingMoney(ctx);
+  /** By frame pool index: what holders in this scan took and no award has committed. */
+  const held = new Float64Array(fm.fin.pools.length);
+  /** What a later row is offered: the pools as they stand, less the holders' money. */
+  const avail = (q: number): number => standing(q) - held[q];
   if (opts.grouped === false) {
     const n = line.n;
     for (let i = 0; i < n; i++) {
@@ -97,6 +117,11 @@ function scanLine(ctx: StepCtx, opts: ServeOpts): void {
       const kind = kindOf(line, i);
       const units = line.units[i];
       const proto = linePrototype(ctx.timeline, line, i);
+      if (kind === 'affordable') {
+        const takes = holdOf(bundle, kind, proto, units, avail, fm.index);
+        if (takes !== null) serveHolder(ctx, fm, line, i, bundle, proto, takes, held, avail, rowOf);
+        continue;
+      }
       if (!awardPasses(bundle, kind, proto, units, avail, fm.index)) continue;
       serveRow(ctx, fm, line, i, bundle, proto, avail, rowOf);
     }
@@ -117,7 +142,12 @@ function scanLine(ctx: StepCtx, opts: ServeOpts): void {
       const r = g.rep;
       const choice = ctx.timeline.frameAt(r.viewMonth).view.pre.choice;
       const proto = sizedPrototype(choice, r.btype, r.stories, r.units, r.cstep);
-      h = threshold(g, (u) => awardPasses(bundle, kind, proto, u, avail, fm.index));
+      // An affordable row is read when it holds (`holdOf` is monotone in the size); a market
+      // row when the award rule passes.
+      h =
+        kind === 'affordable'
+          ? threshold(g, (u) => holdOf(bundle, kind, proto, u, avail, fm.index) !== null)
+          : threshold(g, (u) => awardPasses(bundle, kind, proto, u, avail, fm.index));
       hs.set(g, h);
     }
     return h;
@@ -144,9 +174,51 @@ function scanLine(ctx: StepCtx, opts: ServeOpts): void {
       throw new Error(`serveLine: the line index names row seq ${bestSeq}, not waiting`);
     const bundle = offeredBundle(fm, line, i);
     const proto = linePrototype(ctx.timeline, line, i);
-    if (!awardPasses(bundle, kindOf(line, i), proto, line.units[i], avail, fm.index)) continue;
+    const kind = kindOf(line, i);
+    if (kind === 'affordable') {
+      // A hold moves what later rows are offered, as an award does: every H is dropped.
+      const takes = holdOf(bundle, kind, proto, line.units[i], avail, fm.index);
+      if (takes === null) continue;
+      if (serveHolder(ctx, fm, line, i, bundle, proto, takes, held, avail, rowOf)) hs.clear();
+      continue;
+    }
+    if (!awardPasses(bundle, kind, proto, line.units[i], avail, fm.index)) continue;
     if (serveRow(ctx, fm, line, i, bundle, proto, avail, rowOf)) hs.clear();
   }
+}
+
+/**
+ * Affordable line row `i`, which holds `takes` (sec-design-city-last): rule 8's lazy guard (a lot
+ * no longer free takes its rows off the line and holds nothing), else its holding is added to
+ * `held` and the award rule is asked on what later rows are offered plus its own holding. When it
+ * passes, the award commits its money and its holding leaves `held`; when not, the holding stays
+ * for the rest of the scan and nothing is committed. True when it held.
+ */
+function serveHolder(
+  ctx: StepCtx,
+  fm: FrameMoney,
+  line: FundLine,
+  i: number,
+  bundle: readonly number[],
+  proto: Prototype,
+  takes: ReadonlyMap<number, number>,
+  held: Float64Array,
+  avail: (q: number) => number,
+  rowOf: readonly number[]
+): boolean {
+  const li = lotRow(ctx.world.lots, line.lot[i]);
+  if (li >= 0 && ctx.world.lots.state[li] !== LOT_FREE) {
+    leaveLine(line, line.lot[i]);
+    return false;
+  }
+  for (const [q, d] of takes) held[q] += d;
+  const own = (q: number): number => avail(q) + (takes.get(q) ?? 0);
+  if (!awardPasses(bundle, 'affordable', proto, line.units[i], own, fm.index)) return true;
+  // An affordable award is always made (`awardRow` refuses only a market one); its commit
+  // replaces the holding.
+  awardRow(ctx, fm, line, i, bundle, proto, own, rowOf);
+  for (const [q, d] of takes) held[q] -= d;
+  return true;
 }
 
 /**

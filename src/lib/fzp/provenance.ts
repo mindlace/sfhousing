@@ -343,7 +343,10 @@ function moneySection(cal: Calibration, terms: ResolvedTerms): ProvSection | nul
   const entries: ProvEntry[] = funding.provenance.map((p, i) =>
     entry(
       `src-money-baseline-${i}`,
-      `Today's funding: ${funding.pools[i]?.label ?? 'income levels and sizes'}`,
+      `Today's funding: ${
+        funding.pools[i]?.label ??
+        (i === funding.pools.length ? 'income levels and sizes' : 'state money')
+      }`,
       p
     )
   );
