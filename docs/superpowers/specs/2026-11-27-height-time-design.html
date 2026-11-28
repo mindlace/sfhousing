@@ -60,7 +60,10 @@
         <li>Within that selection each side's median is the Kaplan-Meier median of <a href="#sec-design-median">the median of a band</a>, taken over its own window. A spell still under way at the end of that window is unfinished at its observed length: on the records' side the dataset date, on the simulation's side the end of its ten-year window. Reason: the two windows leave different shares of spells unfinished, so medians of completed spells alone are not like for like, and a short simulated window biases its completed median short.</li>
         <li>This holds for each stage line, issued to construction and construction to completion, and for the simulation's issued to completion, whose spell is the project's from issue, unfinished at its observed length while it has not completed.</li>
         <li>A band whose estimate never reaches 0.5 on a side prints that side as "no median", and the line is a report.</li>
-        <li>The tolerances keep their present rule. The record targets' stage entries and the record check's simulated stage months are this unit's to compute this way.</li>
+        <li>The tolerances keep their present rule: the standard error is 1.25 times the interquartile range over 1.35 times the root of the count, both over the band's completed lengths, and the line prints that completed count as its n. Reason: the rule describes the spread of the lengths the records observed; an unfinished spell has no length to place in that spread.</li>
+        <li>One records-side stage target serves both readers. <code>pipeline/lib/building-records.ts</code> exports the band target beside <code>medianTarget</code>: the Kaplan-Meier median of the band's spells, with the tolerance above. The shipped targets' <code>stageMonths</code> and the record check's own records side, <code>stageMonthTargets</code> in <code>scripts/record-check.ts</code>, both call it, so the checked records side is the Kaplan-Meier median.</li>
+        <li>A stage band target with spells but no median has <code>stat</code> null and <code>checked</code> false. The stage entries of <code>RecordTargets.stageMonths</code> are typed with <code>stat: number | null</code>, in <code>record-targets.json</code> and wherever it is read; no other target's <code>stat</code> is nullable. The record check prints a null side as "no median", and the line is a report.</li>
+        <li>The record targets' stage entries, the record check's records-side stage targets and its simulated stage months are this unit's to compute this way.</li>
       </ul>
     </section>
     <section id="sec-design-report">
@@ -79,8 +82,8 @@
     <h2>Files</h2>
     <ul>
       <li><code>pipeline/lib/fzp-cal/height-time.ts</code>, with its report hook, and its test. It exports the Kaplan-Meier median that the stage targets and the record check both call.</li>
-      <li>The <code>stageMonths</code> targets in <code>pipeline/lib/building-records.ts</code>, and nothing else in that file, which <code>bonus-fit</code> also writes.</li>
-      <li>The simulated <code>stageMonths</code> in <code>scripts/record-check.ts</code>, and nothing else in that file, on top of the other units' work there.</li>
+      <li>The <code>stageMonths</code> targets in <code>pipeline/lib/building-records.ts</code>, their band target and the nullable <code>stat</code> of their type, and nothing else in that file, which <code>bonus-fit</code> also writes.</li>
+      <li>In <code>scripts/record-check.ts</code>, the records-side <code>stageMonthTargets</code>, the simulated <code>stageMonths</code> and the "no median" printing of the stage lines, and nothing else in that file, on top of the other units' work there.</li>
       <li>Generated: <code>fixture-0</code> and the goldens, if the fixture's medians move.</li>
     </ul>
   </section>
@@ -97,7 +100,7 @@
       <li>An exit at 5 months counts as unfinished at 5 months, not as a completion.</li>
       <li>The merging rule and the fallback with no completed spell behave as before.</li>
       <li>The hook: on a calibration output whose <code>heightTime</code> is the model <code>fitHeightTime</code> returned, its lines carry each band's counts and both medians; on a model built by hand, its lines carry the merged bands and the one line saying the figures are not available.</li>
-      <li>The record check's stage lines: a band of ten spells completed at 20 months and ten still open at 30 at the end of the window gives 20 on either side; six completed at 20, six at 40 and eight open at 30 give 40 where the completed-only median is 30; a side that never reaches 0.5 prints "no median" and its line is a report.</li>
+      <li>The record check's stage lines: a band of ten spells completed at 20 months and ten still open at 30 at the end of the window gives 20 on either side; six completed at 20, six at 40 and eight open at 30 give 40 where the completed-only median is 30; a side that never reaches 0.5 prints "no median" and its line is a report; a records band with no median is written to the targets with <code>stat</code> null and <code>checked</code> false; the shipped targets and <code>stageMonthTargets</code> give the same records-side stat and tolerance on one selection; a band's n and tolerance come from its completed spells alone.</li>
     </ul>
   </section>
 
