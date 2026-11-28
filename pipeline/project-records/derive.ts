@@ -38,7 +38,7 @@ import {
   shareExisting,
   type PermitOut
 } from './assemble';
-import { REFERRAL_TOLERANCE_DAYS, pathwayOf } from './classify';
+import { REFERRAL_TOLERANCE_DAYS, isNewConstructionPermit, pathwayOf } from './classify';
 import { endOf } from './ends';
 import {
   applyCapacity,
@@ -77,7 +77,7 @@ import {
   reportedRecord,
   unreviewedLine
 } from './refile';
-import { supersessions } from './supersede';
+import { normalisedAddress, supersessions } from './supersede';
 import { fillPlaceholderValuations } from './valuation';
 import {
   activityIndex,
@@ -332,6 +332,29 @@ function statusOf(
   return inFlightStatus(proj, { ...a, pipelineCutoff });
 }
 
+/**
+ * Refile-links spec, In flight (`pr.units.site-part`): where a project's new-construction permits
+ * stand against its primary Planning record's address, compared by supersede.ts's key
+ * (`normalisedAddress`). `other` when a permit with an address has none of its address rows at
+ * the Planning address; `same` when every permit with an address has one there; `none` when either
+ * side has no usable address.
+ */
+function permitSite(proj: LinkedProject): 'none' | 'same' | 'other' {
+  const planning = normalisedAddress(proj.primary?.address ?? null);
+  if (planning === null) return 'none';
+  let compared = false;
+  for (const permit of proj.permits) {
+    if (!isNewConstructionPermit(permit)) continue;
+    const keys = permit.rows
+      .map((r) => normalisedAddress([r.streetNumber, r.streetName, r.streetSuffix].join(' ')))
+      .filter((k): k is string => k !== null);
+    if (keys.length === 0) continue;
+    if (!keys.includes(planning)) return 'other';
+    compared = true;
+  }
+  return compared ? 'same' : 'none';
+}
+
 function assess(
   cap: Capacity,
   input: ProjectRecordsInput,
@@ -400,6 +423,9 @@ function assess(
   // Refile-links spec, Several Planning records: the history's `unitsAt.filed` is its earliest
   // opened Planning record's count above 0 (T4d only). Neither carry rule above fires with it.
   else if (firstFiledUnits(proj).earliest) quality.add(PR.unitsFiledEarliest);
+  // Refile-links spec, In flight: a permit at another address is one building of a larger site,
+  // so the project gets no `resized` entry and the resize fit leaves its first pair out (T4d only).
+  if (permitSite(proj) === 'other') quality.add(PR.unitsSitePart);
   return {
     proj,
     capacity: {
@@ -669,7 +695,8 @@ function sizesOf(a: Assessed): RecordedSize[] | undefined {
   const presentRecord = presentFiledRecord(a);
   const permitUnits = unitsAt(a.proj).permitFiled;
   const permitDay = a.entered.permitFiled;
-  const noResize = a.multiPhase || carried(a) || (a.ownFiled?.carried ?? false);
+  const noResize =
+    a.multiPhase || carried(a) || (a.ownFiled?.carried ?? false) || a.quality.has(PR.unitsSitePart);
   const resized =
     !noResize &&
     present !== undefined &&
@@ -941,6 +968,14 @@ const PR_TALLIES: Record<PrRuleId, (t: TallyInput) => Tally> = {
       .filter((a) => a.quality.has(PR.unitsFiledEarliest))
       .map((a) => a.proj.id);
     return { fired: sample.length, of: sourced.length, sample };
+  },
+  // Refile-links spec, In flight: of the histories whose Planning record and new-construction
+  // permits both give an address; the ones with a permit at another address (they carry the id);
+  // their ids.
+  [PR.unitsSitePart]: ({ withHistory }) => {
+    const compared = withHistory.filter((a) => permitSite(a.proj) !== 'none');
+    const sample = compared.filter((a) => a.quality.has(PR.unitsSitePart)).map((a) => a.proj.id);
+    return { fired: sample.length, of: compared.length, sample };
   },
   // Spec 4.2 step 10: no-date rows linked to the Planning record on their lot, those whose
   // project has no units included. Of pipeline rows, weighted by new units; the sample is the
