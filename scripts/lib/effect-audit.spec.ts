@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, dayOf, firstOfMonth } from '../../src/lib/sim/world/dates';
+import { addMonths, dayOf, firstOfMonth, isoOf } from '../../src/lib/sim/world/dates';
 import type { Day } from '../../src/lib/timelapse/time';
 import { VERDICTS } from '../effect-audit-verdicts';
 import {
@@ -7,15 +7,23 @@ import {
   auditExit,
   auditOf,
   classOf,
+  CONTROLLER_2045,
+  flagDetailLines,
   horizonsOf,
   LOT_CLASSES,
   partAt,
+  OUTSIDE_BOUNDS,
   partsSeries,
+  reportLines,
   seriesMonths,
+  unmatchedVerdicts,
+  worstProjects,
   type AuditProject,
   type AuditRun,
   type AuditRuns,
-  type LotClass
+  type Flag,
+  type LotClass,
+  type Verdict
 } from './effect-audit';
 
 const AS_OF = dayOf(2026, 1, 15);
@@ -315,5 +323,130 @@ describe('effect audit', () => {
     expect(auditExit([flag], [verdict], 'd')).toBe(0);
     expect(auditExit([flag], [verdict], 'other')).toBe(1);
     expect(auditExit([], [], 'd')).toBe(0);
+  });
+});
+
+describe('effect audit flag detail and report lines', () => {
+  const DAY = mid(2040, 12);
+  const lots = (n: number, over: Partial<AuditProject> = {}) =>
+    Array.from({ length: n }, (_, i) =>
+      project({ id: `lot:${String(i).padStart(2, '0')}`, ...over })
+    );
+
+  it('lists at most 10 negative projects, most negative first, ties by id', () => {
+    const cmp = runOf([
+      ...lots(12),
+      project({ id: 'lot:big', homes: 40 }),
+      project({ id: 'lot:gain', homes: 1 })
+    ]);
+    const plan = runOf([
+      ...lots(12, { homes: 4 }),
+      project({ id: 'lot:big', homes: 10 }),
+      project({ id: 'lot:gain', homes: 50 })
+    ]);
+    const w = worstProjects(cmp, plan, DAY);
+    expect(w.length).toBe(10);
+    expect(w[0]).toMatchObject({ id: 'lot:big', difference: -30, lotClass: 'resized' });
+    expect(w.slice(1).map((x) => x.id)).toEqual(
+      Array.from({ length: 9 }, (_, i) => `lot:${String(i).padStart(2, '0')}`)
+    );
+    expect(w.every((x) => x.difference < 0)).toBe(true);
+    expect(worstProjects(cmp, plan, DAY, 2).length).toBe(2);
+    expect(worstProjects(cmp, cmp, DAY)).toEqual([]);
+  });
+
+  it('gives the class line, type line and worst lines for a below-comparison flag', () => {
+    const cmp = runOf([project({ id: 'a', homes: 16 }), project({ id: 'b' })]);
+    const plan = runOf([project({ id: 'a', homes: 4, completed: null, construction: null })]);
+    const runs = runsOf(cmp, [{ subject: 'p', run: plan }]);
+    const { rows, flags } = auditOf(runs);
+    const f = flags.find((x) => x.kind === 'below-comparison' && x.horizon === '2040-12')!;
+    const lines = flagDetailLines(runs, rows, f);
+    expect(lines[0]).toBe(
+      '  classes: same 0 lots 0 homes; retimed 0 lots 0 homes; earlier 0 lots 0 homes; ' +
+        'later 0 lots 0 homes; planOnly 0 lots 0 homes; comparisonOnly 1 lots -10 homes; ' +
+        'resized 1 lots -16 homes'
+    );
+    expect(lines[1]).toBe('  types: V 0; III -26; I 0');
+    expect(lines[2]).toBe(
+      `  a resized -16: plan first ${isoOf(mid(2027, 1))} construction - completed - homes 4 | ` +
+        `comparison first ${isoOf(mid(2027, 1))} construction ${isoOf(mid(2028, 1))} ` +
+        `completed ${isoOf(mid(2029, 6))} homes 16`
+    );
+    expect(lines[3]).toBe(
+      `  b comparisonOnly -10: plan - | comparison first ${isoOf(mid(2027, 1))} ` +
+        `construction ${isoOf(mid(2028, 1))} completed ${isoOf(mid(2029, 6))} homes 10`
+    );
+    expect(lines.length).toBe(4);
+  });
+
+  it('gives no detail for money, kept-fall or rowless flags', () => {
+    const runs = runsOf(runOf([]), [{ subject: 'p', run: runOf([]) }]);
+    const { rows } = auditOf(runs);
+    const mk = (kind: Flag['kind'], subject: string, horizon: string): Flag => ({
+      key: `${subject}:${kind}:${horizon}`,
+      subject,
+      kind,
+      horizon,
+      homes: -9
+    });
+    expect(flagDetailLines(runs, rows, mk('money-drop', 'money:a>b', 'x 2040'))).toEqual([]);
+    expect(flagDetailLines(runs, rows, mk('kept-fall', 'start-model', 'f 3'))).toEqual([]);
+    expect(flagDetailLines(runs, rows, mk('below-comparison', 'nobody', '2040-12'))).toEqual([]);
+  });
+
+  it('returns this dataset verdicts whose key is no flag, never another dataset', () => {
+    const flag: Flag = {
+      key: 'p:no-effect:2061-12',
+      subject: 'p',
+      kind: 'no-effect',
+      horizon: '2061-12',
+      homes: 0
+    };
+    const v = (key: string, dataset: string, tier: Verdict['tier'] = 3): Verdict => ({
+      key,
+      mechanism: 'm',
+      evidence: 'e',
+      tier,
+      ruled: 'r',
+      dataset
+    });
+    const stale = v('gone:no-effect:2061-12', 'test-0');
+    const list = [v(flag.key, 'test-0'), stale, v('other:no-effect:2061-12', 'older-0')];
+    expect(unmatchedVerdicts([flag], list, 'test-0')).toEqual([stale]);
+    expect(unmatchedVerdicts([], [], 'test-0')).toEqual([]);
+  });
+
+  it('prints the four kinds of report line and the four bounds', () => {
+    expect(CONTROLLER_2045).toEqual({ low: 8504, high: 14646 });
+    expect(OUTSIDE_BOUNDS.map((b) => b.place)).toEqual([
+      'Auckland',
+      'Urban Institute panel',
+      'Houston',
+      'SB 9'
+    ]);
+    const lines = reportLines({
+      planEffect2045: 9876,
+      zoning: [
+        { subject: 'rail-rule', horizon: '2061-12', effect: 1234, law: 38500 },
+        { subject: 'dead-rule', horizon: '2061-12', effect: -5, law: 0 }
+      ],
+      money: [{ subject: 'housing-bond', horizon: '2061-12', funded: 120, net: 95 }],
+      longest: { subject: 'every-policy', secs: 12.34 }
+    });
+    expect(lines).toEqual([
+      "Plan effect Dec 2045: 9,876 homes, beside the Controller's 8,504 to 14,646 units by 2045 (the Controller's own two scenarios)",
+      "Zoning rail-rule at 2061-12: +1,234 homes, 3.2% of current law's 38,500",
+      "Zoning dead-rule at 2061-12: -5 homes, n/a of current law's 0",
+      'Outside bound, Auckland: Broad upzoning ~doubled construction, ~5% of stock (Greenaway-McGrevy; landscape survey)',
+      'Outside bound, Urban Institute panel: +0.8% supply over 3–9 yrs vs 1–2.5%/yr for by-right (Urban Institute panel vs AEI critique; landscape survey)',
+      'Outside bound, Houston: 34k townhouses 2007–2020, ~0.5% of SFH parcels redeveloped (Houston lot-size reform; landscape survey)',
+      'Outside bound, SB 9: Near-zero uptake vs 700k "feasible" (Terner "SB 9 Turns One"; landscape survey)',
+      'Money housing-bond at 2061-12: +120 funded homes, +95 homes',
+      'Longest run: every-policy, 12.3 s'
+    ]);
+    expect(reportLines({ planEffect2045: -3, zoning: [], money: [], longest: null })[0]).toMatch(
+      /^Plan effect Dec 2045: -3 homes/
+    );
   });
 });
