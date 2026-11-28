@@ -9,8 +9,21 @@ import { choiceCtxOf, type ChoiceCtx } from '../../../src/lib/sim/choice/choose'
 import type { ChoiceModel, HeightTimeModel, PriceStep } from '../../../src/lib/sim/choice/types';
 import { log } from '../../../src/lib/timelapse/math';
 import { initiationHazard } from '../../../src/lib/timelapse/model';
-import type { FeatureId, InitiationModel, Provenance } from '../../../src/lib/timelapse/types';
-import { compareCells, fitLogit, linearPredictor, logistic, type LogitFit } from './irls';
+import type {
+  FeatureId,
+  InitiationModel,
+  KeptFall,
+  Provenance
+} from '../../../src/lib/timelapse/types';
+import {
+  binColumn,
+  compareCells,
+  fallStandardError,
+  fitLogit,
+  linearPredictor,
+  logistic,
+  type LogitFit
+} from './irls';
 import {
   PANEL_FEATURES,
   aggregatePanel,
@@ -54,6 +67,24 @@ export const TERM_ORDER: FeatureId[] = [
   'valueOverCost'
 ];
 
+/** The features whose falls are examined, in scan order (start-response §sec-design-pooling). */
+export const POOLED_FEATURES: readonly FeatureId[] = [
+  'potentialRatio',
+  'storiesGap',
+  'valueOverCost'
+];
+/** A fall at most this many standard errors of the difference is pooled (tier 4). */
+export const POOL_STANDARD_ERRORS = 2;
+
+/** Two neighbouring bins pooled: `lo` and `hi` are their lower edges, the fall and its error. */
+export interface Pooling {
+  feature: FeatureId;
+  lo: number;
+  hi: number;
+  fall: number;
+  standardError: number;
+}
+
 /** Features that never merge: a binary flag and a category index. */
 const CATEGORICAL: ReadonlySet<FeatureId> = new Set(['rentControlLikely', 'landUseClass']);
 
@@ -86,15 +117,17 @@ export interface InitiationBinReport {
   predicted: number;
   /** published coefficient; null in fixture mode (no fit) */
   coef: number | null;
+  /** √V of the bin's coefficient in the shipped fit; null in fixture mode or for a dropped bin */
+  standardError: number | null;
 }
 
 export interface InitiationTermReport {
   feature: FeatureId;
   categorical: boolean;
   initialEdges: number[];
-  /** the merged (published) edges */
+  /** the merged and pooled (published) edges */
   edges: number[];
-  /** initial bin → merged bin */
+  /** initial bin → published bin */
   map: number[];
   bins: InitiationBinReport[];
 }
@@ -132,6 +165,10 @@ export interface InitiationReport {
   /** the measurement-basis coefficient (6 significant digits), never shipped; null in fixture mode */
   basis: number | null;
   iterations: number | null;
+  /** the shipped fit's unpenalised log-likelihood; null in fixture mode */
+  logLik: number | null;
+  /** every pooling, in the order made; empty in fixture mode */
+  poolings: Pooling[];
   /** with each cell's own basis: per year and basis (cells with exposure), and per basis */
   backcast: {
     byYear: BackcastRow[];
@@ -246,6 +283,89 @@ function collapse(cells: YearCell[]): FitCell[] {
   return [...by.values()].sort(compareCells);
 }
 
+/**
+ * Fits the ridge logit, pooling falls the records do not support (start-response
+ * §sec-design-pooling): for `POOLED_FEATURES` in order, bins from lowest, a neighbouring pair whose
+ * higher bin's coefficient is below the lower's is pooled and refitted when the fall is at most
+ * `POOL_STANDARD_ERRORS` standard errors of the difference (or that error is not finite), and the
+ * scan restarts; a larger fall is kept and the scan moves on. It ends when a full pass pools
+ * nothing; `keptFalls` are that pass's, on the returned bins. `cells`' bins index `edges`;
+ * `map[t][i]` is input bin i's pooled bin. Features not in `POOLED_FEATURES` are never touched.
+ */
+export function fitPooled(
+  cells: FitCell[],
+  terms: readonly FeatureId[],
+  edges: number[][],
+  lambda: number
+): {
+  fit: LogitFit;
+  edges: number[][];
+  map: number[][];
+  keptFalls: KeptFall[];
+  poolings: Pooling[];
+} {
+  if (terms.length !== edges.length) {
+    throw new CalibrationError('fitPooled: one edge list per term expected');
+  }
+  const current = edges.map((e) => [...e]);
+  const map = edges.map((e) => e.map((_, i) => i));
+  const poolings: Pooling[] = [];
+  for (;;) {
+    const nBins = current.map((e) => e.length);
+    const fit = fitLogit(cellsAt(cells, map), nBins, lambda);
+    const kept: KeptFall[] = [];
+    let pooled = false;
+    scan: for (const feature of POOLED_FEATURES) {
+      const t = terms.indexOf(feature);
+      if (t < 0) continue;
+      for (let i = 0; i + 1 < current[t].length; i++) {
+        const fall = fit.coef[t][i] - fit.coef[t][i + 1];
+        if (!(fall > 0)) continue;
+        const standardError = fallStandardError(fit, nBins, t, i);
+        if (!Number.isFinite(standardError) || fall <= POOL_STANDARD_ERRORS * standardError) {
+          poolings.push({ feature, lo: current[t][i], hi: current[t][i + 1], fall, standardError });
+          current[t].splice(i + 1, 1);
+          map[t] = map[t].map((b) => (b > i ? b - 1 : b));
+          pooled = true;
+          break scan;
+        }
+        kept.push({ feature, atBin: i, fall, standardError });
+      }
+    }
+    if (!pooled) return { fit, edges: current, map, keptFalls: kept, poolings };
+  }
+}
+
+/** `cells` with each term's bin through `map`, summed per (bins, basis), sorted. */
+function cellsAt(cells: FitCell[], map: number[][]): FitCell[] {
+  return collapse(
+    cells.map((cell) => ({
+      year: 0,
+      cell: { ...cell, bins: cell.bins.map((b, t) => map[t][b]) }
+    }))
+  );
+}
+
+/** The raw panel cells summed into published bins (`map[t]`: initial bin → published), per year. */
+function yearCellsAt(raw: YearCell[], map: number[][]): YearCell[] {
+  const byYear = new Map<string, YearCell>();
+  for (const { year, cell } of raw) {
+    const bins = cell.bins.map((b, t) => map[t][b]);
+    const key = `${year}|${bins.join(',')}|${cell.basis}`;
+    const c = byYear.get(key);
+    if (c) {
+      c.cell.exposure += cell.exposure;
+      c.cell.events += cell.events;
+    } else {
+      byYear.set(key, {
+        year,
+        cell: { bins, basis: cell.basis, exposure: cell.exposure, events: cell.events }
+      });
+    }
+  }
+  return [...byYear.values()].sort(compareYearCells);
+}
+
 /** The panel's cells with years, in (year, bins, basis) order. */
 function panelCells(panel: PanelResult): YearCell[] {
   const out: YearCell[] = [];
@@ -323,25 +443,12 @@ export function fitInitiation(
     }
     return mergeBins(INITIAL_EDGES[f], ev, cal.minBinEvents, CATEGORICAL.has(f));
   });
-  const nBins = merges.map((m) => m.edges.length);
 
   // 2. Raw cells into merged cells, per year.
-  const byYear = new Map<string, YearCell>();
-  for (const { year, cell } of raw) {
-    const bins = cell.bins.map((b, t) => merges[t].map[b]);
-    const key = `${year}|${bins.join(',')}|${cell.basis}`;
-    const c = byYear.get(key);
-    if (c) {
-      c.cell.exposure += cell.exposure;
-      c.cell.events += cell.events;
-    } else {
-      byYear.set(key, {
-        year,
-        cell: { bins, basis: cell.basis, exposure: cell.exposure, events: cell.events }
-      });
-    }
-  }
-  const cells = [...byYear.values()].sort(compareYearCells);
+  let cells = yearCellsAt(
+    raw,
+    merges.map((m) => m.map)
+  );
   if (cal.backcastGate) {
     const exposure = [0, 0];
     const events = [0, 0];
@@ -354,8 +461,11 @@ export function fitInitiation(
     }
   }
 
-  // 3. The fit (live) or the fixed model (fixture).
+  // 3. The fit (live) or the fixed model (fixture). Live, the falls the records do not support
+  // are pooled; `bins` are then the published bins (initial → merged → pooled).
   let fit: LogitFit | null = null;
+  let bins: { edges: number[]; map: number[] }[] = merges;
+  let poolings: Pooling[] = [];
   let model: InitiationModel;
   if (fixture) {
     model = {
@@ -372,22 +482,44 @@ export function fitInitiation(
       }
     };
   } else {
-    const f = fitLogit(collapse(cells), nBins, cal.ridgeLambda);
+    const pooled = fitPooled(
+      collapse(cells),
+      TERM_ORDER,
+      merges.map((m) => m.edges),
+      cal.ridgeLambda
+    );
+    const f = pooled.fit;
     fit = f;
+    poolings = pooled.poolings;
+    bins = merges.map((m, t) => ({
+      edges: pooled.edges[t],
+      map: m.map.map((b) => pooled.map[t][b])
+    }));
+    if (poolings.length > 0)
+      cells = yearCellsAt(
+        raw,
+        bins.map((b) => b.map)
+      );
     model = {
       kind: 'logit-monthly',
       intercept: sig6(f.intercept),
       terms: TERM_ORDER.map((feature, t) => ({
         feature,
-        bins: [...merges[t].edges],
+        bins: [...bins[t].edges],
         coef: f.coef[t].map(sig6)
       })),
       valueLagMonths: 0,
-      keptFalls: [],
+      keptFalls: pooled.keptFalls.map((k) => ({
+        feature: k.feature,
+        atBin: k.atBin,
+        fall: sig6(k.fall),
+        standardError: sig6(k.standardError)
+      })),
       // set below from the report (basis coefficient, extrapolation share)
       provenance: { tier: 2, label: '', sources: [], method: '' }
     };
   }
+  const nBins = bins.map((b) => b.edges.length);
 
   // A merged cell's hazard: published (basis 0), and fitted (the fit with the cell's own basis;
   // the fixed model in fixture mode).
@@ -396,7 +528,7 @@ export function fitInitiation(
     fit ? logistic(linearPredictor(fit, c.bins, c.basis)) : pub(c);
 
   // 4. Back-cast, per-bin observed/predicted and implied per-year totals.
-  const binRep = merges.map((m) => m.edges.map(() => ({ exposure: 0, events: 0, predicted: 0 })));
+  const binRep = bins.map((m) => m.edges.map(() => ({ exposure: 0, events: 0, predicted: 0 })));
   const byBasis = [
     { basis: 0 as const, observed: 0, predicted: 0 },
     { basis: 1 as const, observed: 0, predicted: 0 }
@@ -441,7 +573,7 @@ export function fitInitiation(
   const impliedSteadyState =
     lastYear !== null && lastYear in impliedPerYear ? impliedPerYear[lastYear] : 0;
 
-  // 5. Hold-out: refit on 2007–2022, predict 2023–2025 (report only).
+  // 5. Hold-out: refit on 2007–2022 on the published bins, predict 2023–2025 (report only).
   let holdOut: InitiationReport['holdOut'] = null;
   if (!fixture) {
     try {
@@ -503,12 +635,13 @@ export function fitInitiation(
     feature,
     categorical: CATEGORICAL.has(feature),
     initialEdges: [...INITIAL_EDGES[feature]],
-    edges: [...merges[t].edges],
-    map: [...merges[t].map],
-    bins: merges[t].edges.map((lo, b) => ({
+    edges: [...bins[t].edges],
+    map: [...bins[t].map],
+    bins: bins[t].edges.map((lo, b) => ({
       lo,
       ...binRep[t][b],
-      coef: fixture ? null : model.terms[t].coef[b]
+      coef: fixture ? null : model.terms[t].coef[b],
+      standardError: fit ? binStandardError(fit, nBins, t, b) : null
     }))
   }));
   const topEffects = model.terms
@@ -533,6 +666,8 @@ export function fitInitiation(
     intercept: model.intercept,
     basis,
     iterations: fit ? fit.iterations : null,
+    logLik: fit ? fit.logLik : null,
+    poolings,
     backcast: { byYear: backcastRows, byBasis },
     holdOut,
     impliedPerYear,
@@ -555,8 +690,15 @@ export function fitInitiation(
     },
     topEffects
   };
-  if (fit) model.provenance = fittedProvenance(report, total, cal, ctx);
+  if (fit) model.provenance = fittedProvenance(report, total, cal, ctx, model.keptFalls.length);
   return { model, report };
+}
+
+/** √V of term `t`'s bin `b` in `fit`; null when the column was dropped. */
+function binStandardError(fit: LogitFit, nBins: number[], t: number, b: number): number | null {
+  const c = binColumn(nBins, t, b);
+  const se = Math.sqrt(fit.covariance[c][c]);
+  return Number.isFinite(se) ? se : null;
 }
 
 /** The fitted model's provenance (spec §4.6, §4.10): tier 2 over 2007–2025. */
@@ -564,7 +706,8 @@ function fittedProvenance(
   r: InitiationReport,
   n: number,
   cal: CalProfile,
-  ctx: InitiationContext
+  ctx: InitiationContext,
+  keptFalls: number
 ): Provenance {
   const x = r.extrapolation;
   const prEdges = r.terms.find((t) => t.feature === 'potentialRatio')?.edges ?? [0];
@@ -583,6 +726,7 @@ function fittedProvenance(
     ],
     method:
       `discrete-time hazard: binomial logit on hostable parcel-months 2007-01 to 2025-12 (one trial per parcel-month), ridge IRLS with RIDGE_LAMBDA = ${cal.ridgeLambda} (tier 4) on the bin coefficients, bins merged to at least MIN_BIN_EVENTS = ${cal.minBinEvents} (tier 4) events (binning tier 4); ` +
+      `a fall between neighbouring ${POOLED_FEATURES.join(', ')} bins at most POOL_STANDARD_ERRORS = ${POOL_STANDARD_ERRORS} (tier 4) standard errors of the difference, or with no finite standard error, is pooled and refitted, a larger one kept: ${r.poolings.length} falls pooled, ${keptFalls} kept; ` +
       `events ${r.events.record} by first Planning record (2015 on, tier 0 dates) and ${r.events.permit} by first permit filing (before 2015); ` +
       `pre-2015 events detected by first new-construction permit filing (tier 2 proxy); a measurement-definition term (permit-filing proxy vs first Planning record) is fitted and not shipped, so the published level is set by 2015+ first-record events: it is the average market of the panel years. Today's market is a separate shift, \`calibration.market.today\`, which the simulation adds to every lot's log-odds; basis coefficient = ${fin(r.basis)}; ` +
       'the event is a tier 2 proxy for project initiation (it misses projects that died before filing and dates the rest later); the panel base heights are the tier-3 pre-FZP heights proxy; ' +
