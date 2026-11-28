@@ -318,7 +318,7 @@ describe('re-file links in deriveProjects', () => {
     expect(projectOf(r, L)!.history).toEqual(projectOf(plain, L)!.history);
   });
 
-  it('a refile whose later writes no history is not applied', () => {
+  it('a refile review of a later that writes no history applies to nothing', () => {
     const raw = rawOf({
       edit: (x) => {
         // Twenty homes proposed, but not new construction: the later is outside the population.
@@ -331,14 +331,16 @@ describe('re-file links in deriveProjects', () => {
       }
     });
     const plain = run(raw);
-    // Precondition: the later is a candidate but writes no history of its own.
-    expect(plain.counts['refiles.candidates']).toBe(1);
+    // Precondition: the later writes no history, so the pair is no candidate (refile-links-10).
     expect(historyOf(plain, L)).toBeUndefined();
+    expect(plain.counts['refiles.candidates']).toBe(0);
     const r = run(raw, [review(raw, EARLIER, LATER, 'refile')]);
+    // The earlier stands, nothing is tied, and no line names the pair.
     expect(historyOf(r, E)).toEqual(historyOf(plain, E));
     expect(r.counts['refiles.tied']).toBe(0);
-    const warned = r.warnings.filter((w) => w.includes(E) && w.includes(L));
-    expect(warned).toHaveLength(1);
+    expect(r.warnings.filter((w) => w.includes(E) && w.includes(L))).toEqual([]);
+    expect(serializeProjects(r.file)).toBe(serializeProjects(plain.file));
+    expect(r.histories).toEqual(plain.histories);
   });
 
   it('tallies', () => {
@@ -386,6 +388,63 @@ function sameAddressRaw(earlier: number, later: number): Raw {
     }
   });
 }
+
+describe('a pair where either project writes no history is no candidate', () => {
+  const pairLines = (r: DeriveResult) =>
+    r.warnings.filter((w) => {
+      const c = parseUnreviewedLine(w);
+      return c !== null && OURS.includes(c.earlier.project) && OURS.includes(c.later.project);
+    });
+  /** The lot-008 assessor count: `from` homes on and after roll year `year`, else none. */
+  const runWithExisting = (raw: Raw, existing: number, year: number) =>
+    deriveProjects(
+      {
+        ...baseInput(raw),
+        assessorUnits: (id, rollYear) =>
+          id === '3512008' && rollYear >= year ? existing : id === '3512002' ? 1 : null
+      },
+      { counts: {} }
+    );
+
+  it('control: the pair is a candidate and both write a history', () => {
+    const r = run(rawOf());
+    expect(r.counts['refiles.candidates']).toBe(1);
+    expect(pairLines(r)).toHaveLength(1);
+    expect(historyOf(r, E)).toBeDefined();
+    expect(historyOf(r, L)).toBeDefined();
+  });
+
+  for (const [side, id, key] of [
+    ['earlier', EARLIER, E],
+    ['later', LATER, L]
+  ] as const) {
+    it(`the ${side} is an alteration, not new construction`, () => {
+      const r = run(rawOf({ edit: (x) => void (rowOf(x, id).new_construction = '') }));
+      // Precondition: that project still proposes homes but writes no history.
+      expect(historyOf(r, key)).toBeUndefined();
+      expect(r.counts['refiles.candidates']).toBe(0);
+      expect(pairLines(r)).toEqual([]);
+    });
+  }
+
+  it('the earlier is new construction adding no home at filing', () => {
+    // 13 homes on the lot from 2019: the earlier's 13 add none, the later's 20 add 7.
+    const r = runWithExisting(rawOf(), 13, 2019);
+    expect(historyOf(r, E)).toBeUndefined();
+    expect(historyOf(r, L)).toBeDefined();
+    expect(r.counts['refiles.candidates']).toBe(0);
+    expect(pairLines(r)).toEqual([]);
+  });
+
+  it('the later is new construction adding no home at filing', () => {
+    // 20 homes on the lot from 2021 only: the earlier (2019) adds 13, the later's 20 add none.
+    const r = runWithExisting(rawOf(), 20, 2021);
+    expect(historyOf(r, E)).toBeDefined();
+    expect(historyOf(r, L)).toBeUndefined();
+    expect(r.counts['refiles.candidates']).toBe(0);
+    expect(pairLines(r)).toEqual([]);
+  });
+});
 
 describe('re-file links in flight', () => {
   it('a refile pair of 13 then 20 homes leaves one project in flight', () => {
