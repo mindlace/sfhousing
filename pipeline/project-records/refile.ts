@@ -53,8 +53,11 @@ function proposesHome(proj: LinkedProject): boolean {
   );
 }
 
-/** The earliest day of any of the project's records; null when none carries a day. */
-function firstRecordedDay(proj: LinkedProject): Day | null {
+/**
+ * A project's first recorded day (refile-links spec, Candidates and Tying): the earliest day of
+ * any of its records; null when none carries a day.
+ */
+export function firstRecordedDay(proj: LinkedProject): Day | null {
   const days: (Day | null)[] = [];
   for (const p of [...proj.anchors, ...proj.satellites]) {
     days.push(p.openDay, p.closeDay, p.decisionDay);

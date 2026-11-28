@@ -323,6 +323,48 @@ describe('refileCandidates', () => {
     expect(refileCandidates(ps)).toEqual([]);
   });
 
+  it('a day on a non-stage record can make the later project the earlier', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-planning-records'].push({
+      record_id: '2018-000102SHD',
+      record_type: 'SHD',
+      record_status: 'Closed',
+      block: '3512',
+      lot: '008',
+      parent_id: LATER,
+      open_date: ts('2018-06-01')
+    });
+    const ps = linkedOf(raw);
+    // Precondition: by stage days the later project is still the later.
+    const later = byPrimary(ps, LATER);
+    expect(clampStages(rawStages(later, pathwayOf(later))).entered.filed).toBe(day('2021-05-01'));
+    expect(refileCandidates(ps).map((x) => [x.earlier, x.later])).toEqual([
+      [`PRJ:${LATER}`, `PRJ:${EARLIER}`]
+    ]);
+  });
+
+  it('a day on a non-stage record that ties the first days drops the pair', () => {
+    const raw = baseRaw();
+    raw['datasf-planning-projects'].push(
+      prj(EARLIER, '008', '2019-03-01', 13),
+      prj(LATER, '008', '2021-05-01', 20)
+    );
+    raw['datasf-planning-records'].push({
+      record_id: '2019-000102SHD',
+      record_type: 'SHD',
+      record_status: 'Closed',
+      block: '3512',
+      lot: '008',
+      parent_id: LATER,
+      open_date: ts('2019-03-01')
+    });
+    expect(refileCandidates(linkedOf(raw))).toEqual([]);
+  });
+
   it('pathway and stages are read as the derivation reads them', () => {
     const ps = scenario();
     for (const p of ps) expect(clampStages(rawStages(p, pathwayOf(p))).entered).toBeDefined();

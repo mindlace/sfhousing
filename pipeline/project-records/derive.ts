@@ -69,6 +69,7 @@ import { resolveParcels } from './parcels';
 import {
   currentReviews,
   lowConfidenceLine,
+  firstRecordedDay,
   recordedSizes,
   refileCandidates,
   refileChains,
@@ -1107,13 +1108,13 @@ function writesHistory(a: Assessed): boolean {
 
 /**
  * Refile-links spec, Tying: one chain's stage map, folded from the oldest filing. For each stage,
- * the earlier link's day when it entered that stage before the next link's first day, else the
- * next's; then `clampStages`, so the days rise in `STAGE_ORDER`.
+ * the earlier link's day when it entered that stage before the next link's first recorded day
+ * (`firstRecordedDay`, the day `refileCandidates` orders by), else the next's; then `clampStages`, so the days rise in `STAGE_ORDER`.
  */
 function tiedStages(chain: readonly Assessed[]): { entered: Entered; clamped: Stage[] } {
   let acc: Entered = { ...chain[0].histEntered };
   for (const next of chain.slice(1)) {
-    const nextFirst = firstDay(next.histEntered);
+    const nextFirst = firstRecordedDay(next.proj);
     if (nextFirst === null) continue;
     const merged: Entered = {};
     for (const s of STAGE_ORDER) {
