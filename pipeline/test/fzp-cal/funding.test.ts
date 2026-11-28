@@ -736,6 +736,45 @@ describe('inflows on arrival dates', () => {
     expect(bf.pools[7].inflows[0]).toEqual({ kind: 'once', day: AS_OF, dollars: 2e6 });
   });
 
+  it('an end between the dataset date and the first arrival states no yearly inflow', () => {
+    const b = ends('2027-03-31');
+    const none0 = boundInflows(b, 1e6, NOV27, JULY, 0);
+    expect(boundSentence(b, none0, NOV27, JULY, 0)).toContain(
+      'Ends on 2027-03-31, before the first arrival on 2027-07-01: no yearly inflow arrives.'
+    );
+    expect(boundSentence(b, none0, NOV27, JULY, 0)).not.toContain('last inflow');
+    const f: FundingFile = structuredClone(live);
+    f.state.bound = b;
+    const dates = (opening: number) => ({
+      [f.state.id]: {
+        arrives: { month: 7, day: 1, cite: { ...cite } },
+        opening:
+          opening > 0
+            ? { dollars: opening, method: 'm', tier: 2 as const, cite: { ...cite } }
+            : null,
+        ends: { basis: 'date' as const, cite: { ...cite } }
+      }
+    });
+    const AS = day('2026-11-27');
+    const withOpening = baselineFunding(f, PER_BAND, AS, LIVE_CAL, dates(2e6)).baselineFunding;
+    const m = withOpening.provenance[7].method;
+    expect(m).toContain('An opening amount of $2,000,000 arrives on the dataset date, 2026-11-27.');
+    expect(m).not.toContain('The first inflow is on');
+    expect(m).not.toContain('then yearly');
+    const without = baselineFunding(f, PER_BAND, AS, LIVE_CAL, dates(0)).baselineFunding;
+    expect(without.pools[7].inflows).toEqual([]);
+    expect(without.provenance[7].method).not.toContain('The first inflow is on');
+  });
+
+  it('a fractional total with an opening lists only the paid inflows', () => {
+    const total = 25e6 + 0.1 + 0.2;
+    const b = remaining(total);
+    const inflows = boundInflows(b, 10e6, NOV27, JULY, 3e6);
+    const text = boundSentence(b, inflows, NOV27, JULY, 3e6);
+    expect(text).toContain('3 inflows, the last');
+    expect(text).toContain('on 2029-07-01');
+  });
+
   it("fundingBoundsOf gives each source's bound by id", () => {
     const b = fundingBoundsOf(live);
     expect(b[live.federal.id]).toBe(live.federal.bound);

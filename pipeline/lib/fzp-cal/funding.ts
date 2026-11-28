@@ -307,7 +307,8 @@ export function boundSentence(
   bound: Bound,
   inflows: readonly Inflow[],
   asOf: Day,
-  arrives: { month: number; day: number }
+  arrives: { month: number; day: number },
+  opening = 0
 ): string {
   if (bound.kind === 'none') {
     return (
@@ -324,6 +325,12 @@ export function boundSentence(
       );
     }
     const a0 = firstArrival(asOf, arrives);
+    if (on < a0) {
+      return (
+        `Ends on ${bound.on}, before the first arrival on ${isoOf(a0)}: no yearly inflow ` +
+        `arrives. ${bound.method} ${cited(bound)}.`
+      );
+    }
     let last = a0;
     for (let k = 1; anniversary(a0, k) <= on; k++) last = anniversary(a0, k);
     return (
@@ -338,9 +345,8 @@ export function boundSentence(
     );
   }
   const all = inflows.filter((f): f is Extract<Inflow, { kind: 'once' }> => f.kind === 'once');
-  // an opening amount is the first inflow and leaves the total whole: the paid inflows sum to it
-  const paid = all.reduce((a, f) => a + f.dollars, 0);
-  const once = paid > bound.dollars ? all.slice(1) : all;
+  // an opening amount is the first inflow and is not part of the total paid
+  const once = opening > 0 ? all.slice(1) : all;
   const final = once[once.length - 1];
   return (
     `Remaining: ${money(bound.dollars)}, paid at the yearly amount from the first inflow until ` +
@@ -483,13 +489,17 @@ export function baselineFunding(
   const arrivalText = (s: PoolSpec): string => {
     const a0 = firstArrival(asOf, s.arrives);
     const monthDay = `${s.arrives.day} ${MONTH_NAMES[s.arrives.month - 1]}`;
-    return (
-      `The first inflow is on ${isoOf(a0)}, the first ${monthDay} on or after the dataset date, ` +
-      'then yearly on that date.' +
-      (s.opening > 0
-        ? ` An opening amount of ${money(s.opening)} arrives on the dataset date, ${isoOf(asOf)}.`
-        : '')
-    );
+    const arrivals = s.pool.inflows.length - (s.opening > 0 ? 1 : 0);
+    const rule =
+      arrivals > 0
+        ? `The first inflow is on ${isoOf(a0)}, the first ${monthDay} on or after the dataset ` +
+          'date, then yearly on that date.'
+        : '';
+    const open =
+      s.opening > 0
+        ? `An opening amount of ${money(s.opening)} arrives on the dataset date, ${isoOf(asOf)}.`
+        : '';
+    return [rule, open].filter((t) => t !== '').join(' ');
   };
   const shareText = (i: number, dollarsPerHome: string) =>
     `Share: ${dollarsPerHome} a home ÷ ${money(uncovered)} uncovered (Exhibit F: cost ` +
@@ -510,7 +520,7 @@ export function baselineFunding(
   const tierOfBound = (b: Bound): 2 | 3 => (b.tier === 3 ? 3 : 2);
 
   const poolProvenance: Provenance[] = specs.map((s, i) => {
-    const sentence = boundSentence(s.bound, s.pool.inflows, asOf, s.arrives);
+    const sentence = boundSentence(s.bound, s.pool.inflows, asOf, s.arrives, s.opening);
     const end = boundEnd(s.bound, asOf);
     const inflow = s.pool.inflows.length > 0 ? ` ${arrivalText(s)}` : '';
     if (i < city.sources.length) {
