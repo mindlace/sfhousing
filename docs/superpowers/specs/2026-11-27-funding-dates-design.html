@@ -102,7 +102,7 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
       <li>On the merged tree the pipeline fails when an entry is missing or its <code>ends</code> disagrees with the bound. While <code>funding-dates</code> is building, a disagreement is a warning line of <code>fundingDatesReport</code>; the unit makes <code>fundingDatesProblems</code> fail on one together with its corrections.</li>
       <li>A budget is the first fiscal year of its government that begins at least six months after the dataset date: 1 July for the City and the state, 1 October for the federal government.</li>
       <li>An election is the first of <code>ELECTION_DAYS</code> at least six months after the dataset date.</li>
-      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>.</li>
+      <li><code>presetStartMonth</code> is the model month holding the event's day plus the lag, at least 1 and at most <code>windowMonths</code>. The lag counts calendar months: the day of month is kept, held to the month's last day. The add menu's earliest month is the calendar month holding that same day, so the span and the line never disagree.</li>
       <li>The game adds a money policy with its span starting in <code>presetStartMonth</code>. The money inside it is dated from that month by the existing rule.</li>
       <li>Adding a preset by hand on the page keeps the month the player chose.</li>
     </ul>
@@ -255,7 +255,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
           <tr><th scope="row">Revolving fund</th><td>city-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
           <tr><th scope="row">Federal support</th><td>federal-year</td><td>0</td><td>The appropriation is the fiscal year's.</td></tr>
           <tr><th scope="row">State money doubled</th><td>state-budget</td><td>0</td><td>The appropriation is the budget's.</td></tr>
-          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's own public bank plan if it gives one; else 36, tier 4, labelled invented.</td></tr>
+          <tr><th scope="row">Public bank</th><td>city-budget</td><td>Months from a city's decision to a public bank's first loan.</td><td>The City's public bank plan the preset's pool comes from, the Municipal Finance Corporation plan: its organizational phase after the City's approval, before the corporation lends, at that plan's tier. If that plan gives no such phase, 36, tier 4, labelled invented.</td></tr>
         </tbody>
       </table>
       <ul>
@@ -264,7 +264,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
         <li><code>ELECTION_DAYS</code> holds the scheduled statewide election days from the dataset year through 2040, read from the Elections Code sections that set them and cited. The unit reads the code; it does not compute a day from a rule of its own.</li>
         <li>The six months before a budget or an election can count is tier 4, labelled invented, unless the unit cites the City's budget calendar for it. Each <code>EARLIEST</code> entry whose <code>after</code> is not <code>now</code> folds this rule into its one <code>provenance</code>: the label names both the lag's source and the six-month rule's, and the tier is the worse of the two.</li>
         <li>Every preset with no entry, the free measures included, starts at once.</li>
-        <li><code>presetStartMonth</code> is in place from <code>contracts</code> and reads these two values.</li>
+        <li><code>presetStartMonth</code> reads these two values. It and the add menu's line take the event's day plus the lag in calendar months from one shared helper, so they name the same month on every dataset date.</li>
       </ul>
     </section>
 
@@ -295,7 +295,9 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>The <code>schedule</code> field of a City source: its validation and the City total's sum over the sources without a schedule in <code>pipeline/enrichment/funding-schema.ts</code>, and its compile into inflows beside <code>boundInflows</code>' caller, the City weights over every City source and the implied check's pools in <code>pipeline/lib/fzp-cal/funding.ts</code>; the <code>htf-2026</code> preset's unavailable reason and description in <code>src/lib/sim-page/funding-presets.ts</code>; the twin of <code>city-housing-trust-fund-2026</code> in <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>. Both files are written first by <code>money-limited</code>, and this unit's lines go on top.</li>
       <li><code>pipeline/lib/fzp-cal/funding-dates.ts</code>, with its reader, its report hook and its problems hook, and its test.</li>
       <li><code>src/lib/sim-page/funding-sources.ts</code> (<code>EARLIEST</code>, <code>ELECTION_DAYS</code>) and its spec, where this unit's tests of start months go.</li>
+      <li>In <code>src/lib/sim-page/preset-start.spec.ts</code>, the one expectation that every preset starts in month 1: it holds for the presets with no <code>EARLIEST</code> entry, and its loop runs over those; nothing else in that file changes. The dated presets' months are asserted in <code>funding-sources</code>' spec.</li>
       <li><code>src/lib/game/offer.ts</code>; <code>src/lib/timeline/AddMenu.svelte</code> for the one line.</li>
+      <li><code>presetStartMonth</code> in <code>src/lib/sim-page/funding-presets.ts</code>, that function only, and the expectations of its spec that pin its months.</li>
       <li>Generated: <code>fixture-0</code> and the goldens.</li>
     </ul>
   </section>
@@ -308,6 +310,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>A corrected bound: the live funding data's bound for each corrected source matches its entry's <code>ends</code> and carries the law's cite; every other field of <code>funding.json</code> is byte-identical to before.</li>
       <li>With the file, a City source of the fixture first arrives on 2027-07-01 for a dataset date of 2026-11-27 and has no inflow before it; the City debt source has its opening inflow on the dataset date.</li>
       <li>With the shipped <code>EARLIEST</code> and election list and a dataset date of 2026-11-27: general revenue starts in the month holding 2027-07-01, federal support in the month holding 2027-10-01, and the housing bond in the month holding its election day plus its lag.</li>
+      <li>For every dataset date of a whole year, each preset's span starts in the model month holding the day whose calendar month the add menu's line names.</li>
       <li>Proposition C: the Housing Trust Fund's bound ends on the measure's extended date; the new source pays the schedule's amounts on its dates and nothing outside them; a schedule out of order or overlapping fails the schema; the new source's grant share is <code>perHome.city</code> times its largest run over the sum of every City source's amount, the City shares sum to <code>perHome.city</code>, and the implied homes a year leaves its pool out; the <code>htf-2026</code> preset is unavailable with its reason.</li>
       <li>The game: a round's money policy has its span starting in that month and its money dated from it; a saved policy keeps its span; zoning and permitting start in month 1.</li>
       <li>The fixture: the game's fixture journeys still pass at their fixture amount, or the unit reports which need <code>closing</code>'s attention.</li>

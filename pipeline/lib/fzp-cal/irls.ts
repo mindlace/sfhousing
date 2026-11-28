@@ -35,6 +35,29 @@ export interface LogitFit {
   coef: number[][];
   basis: number;
   iterations: number;
+  /** p × p, design column order (intercept, each term's bins, basis): the inverse of the
+   *  penalised information at the solution; a dropped (aliased) column's row and column are NaN */
+  covariance: number[][];
+  /** unpenalised: Σ events·z − exposure·log(1 + e^z) over the cells, at the solution */
+  logLik: number;
+}
+
+/** The design column of term `term`'s bin `bin` under `nBins`. */
+export function binColumn(nBins: number[], term: number, bin: number): number {
+  return layout(nBins).offset[term] + bin;
+}
+
+/** √(V[a][a] + V[b][b] − 2V[a][b]) for bins `lower` and `lower + 1` of `term`; NaN when either is dropped. */
+export function fallStandardError(
+  fit: LogitFit,
+  nBins: number[],
+  term: number,
+  lower: number
+): number {
+  const a = binColumn(nBins, term, lower);
+  const b = a + 1;
+  const v = fit.covariance;
+  return Math.sqrt(v[a][a] + v[b][b] - 2 * v[a][b]);
 }
 
 /** The documented cell order: bin tuple lexicographically, then basis, exposure, events. */
@@ -201,6 +224,67 @@ function choleskySolve(
   return { x, dropped };
 }
 
+/** The penalised information matrix (lower triangle) at `beta`, built as the Newton loop does. */
+function information(
+  sorted: FitCell[],
+  nBins: number[],
+  offset: number[],
+  basisCol: number,
+  beta: Float64Array,
+  lambda: number
+): Float64Array[] {
+  const p = beta.length;
+  const h = Array.from({ length: p }, () => new Float64Array(p));
+  const idx = new Array<number>(nBins.length + 2);
+  for (const c of sorted) {
+    let m = 0;
+    idx[m++] = 0;
+    for (let t = 0; t < nBins.length; t++) idx[m++] = offset[t] + c.bins[t];
+    if (c.basis === 1) idx[m++] = basisCol;
+    let z = 0;
+    for (let a = 0; a < m; a++) z += beta[idx[a]];
+    const mu = logistic(z);
+    const w = c.exposure * mu * (1 - mu);
+    for (let a = 0; a < m; a++) {
+      const row = h[idx[a]];
+      for (let b = 0; b <= a; b++) row[idx[b]] += w;
+    }
+  }
+  for (let j = 1; j < basisCol; j++) h[j][j] += lambda;
+  return h;
+}
+
+/** The inverse of the information at `beta`, column by column; dropped columns are NaN. */
+function covarianceAt(
+  sorted: FitCell[],
+  nBins: number[],
+  offset: number[],
+  basisCol: number,
+  beta: Float64Array,
+  lambda: number
+): number[][] {
+  const p = beta.length;
+  const h = information(sorted, nBins, offset, basisCol, beta, lambda);
+  const v = Array.from({ length: p }, () => new Array<number>(p).fill(NaN));
+  for (let j = 0; j < p; j++) {
+    const unit = new Float64Array(p);
+    unit[j] = 1;
+    const solved = choleskySolve(h, unit);
+    const { x, dropped } = solved;
+    if (dropped[j]) continue;
+    for (let i = 0; i < p; i++) if (!dropped[i]) v[i][j] = x[i];
+  }
+  // symmetrise: the column solves agree to rounding, the contract is exact symmetry
+  for (let i = 0; i < p; i++) {
+    for (let j = 0; j < i; j++) {
+      const mean = 0.5 * (v[i][j] + v[j][i]);
+      v[i][j] = mean;
+      v[j][i] = mean;
+    }
+  }
+  return v;
+}
+
 /**
  * Fits the ridge logit. `cells[c].bins[t]` indexes term t's `nBins[t]` bins. The cells are sorted
  * by `compareCells` (a copy is sorted here as well, so every input order gives the same bits).
@@ -288,7 +372,9 @@ export function fitLogit(cells: FitCell[], nBins: number[], lambda: number): Log
         intercept: beta[0],
         coef: nBins.map((n, t) => Array.from(beta.subarray(offset[t], offset[t] + n))),
         basis: beta[basisCol],
-        iterations: iter
+        iterations: iter,
+        covariance: covarianceAt(sorted, nBins, offset, basisCol, beta, lambda),
+        logLik: objective(sorted, offset, basisCol, beta, 0)
       };
       checkLogitFit(sorted, nBins, lambda, fit);
       return fit;

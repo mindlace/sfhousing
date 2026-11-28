@@ -3,6 +3,7 @@
  * homes as pools and grant programmes, from the hand-transcribed `funding.json` (spec 4.5) and the
  * MOHCD affordable pipeline's income bands and sizes. A pure function of its inputs.
  */
+import { readFileSync } from 'node:fs';
 import { fiscalYearWindow, type Bound, type FundingFile } from '../../enrichment/funding-schema';
 import { isoOf, num } from '../../project-records/parse';
 import type { RawRow } from '../../project-records/types';
@@ -19,6 +20,9 @@ import {
   type Programme,
   type Provenance
 } from '../../../src/lib/timelapse/types';
+import type { SourceDates } from '../../enrichment/funding-dates-schema';
+import { CTCAC_AWARDS_CSV, parseCtcacCsv } from '../../sources/ctcac';
+import { RECORD_YEARS, WAITING_REPORT, federalFigures } from './ctcac';
 import { datasf } from './provenance';
 import { roundShares } from './round';
 import { CalibrationError, type CalProfile, type RuleTally } from './types';
@@ -180,6 +184,22 @@ const DAY_MS = 86_400_000;
 const halfUp = (x: number): number => Math.floor(x + 0.5);
 /** Whole dollars with thousands separators, without Intl (deterministic across runtimes). */
 const count = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+];
+const utcMonth = (d: Day): number => new Date(d * DAY_MS).getUTCMonth() + 1;
+const utcDate = (d: Day): number => new Date(d * DAY_MS).getUTCDate();
 const money = (d: number): string => `$${count(d)}`;
 const millions = (d: number): string => `$${(d / 1e6).toFixed(1)} million`;
 /** A schema-checked 'YYYY-MM-DD' as its UTC day. */
@@ -198,23 +218,61 @@ export function anniversary(asOf: Day, k: number): Day {
   return Date.UTC(y, m, m === 1 && d === 29 && !leap ? 28 : d) / DAY_MS;
 }
 
-/** The pool's inflows for a source of `dollarsPerYear` under `bound` (finite-funding spec). */
-export function boundInflows(bound: Bound, dollarsPerYear: number, asOf: Day): Inflow[] {
-  if (bound.kind === 'none') return [{ kind: 'yearly', from: asOf, to: null, dollarsPerYear }];
+/**
+ * The first day on or after asOf whose UTC month and day are `arrives`' (29 February is 28
+ * February in a common year).
+ */
+export function firstArrival(asOf: Day, arrives: { month: number; day: number }): Day {
+  const year = new Date(asOf * DAY_MS).getUTCFullYear();
+  const on = (y: number): Day => {
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const day = arrives.month === 2 && arrives.day === 29 && !leap ? 28 : arrives.day;
+    return Date.UTC(y, arrives.month - 1, day) / DAY_MS;
+  };
+  const here = on(year);
+  return here >= asOf ? here : on(year + 1);
+}
+
+/**
+ * The pool's inflows for a source of `dollarsPerYear` under `bound` (finite-funding spec), arriving
+ * on `arrives` each year from its first arrival on or after asOf; an `opening` amount above 0 is one
+ * inflow on asOf and leaves a remaining total whole.
+ */
+export function boundInflows(
+  bound: Bound,
+  dollarsPerYear: number,
+  asOf: Day,
+  arrives: { month: number; day: number },
+  opening: number
+): Inflow[] {
+  const a0 = firstArrival(asOf, arrives);
+  const open: Inflow[] = opening > 0 ? [{ kind: 'once', day: asOf, dollars: opening }] : [];
+  if (bound.kind === 'none') {
+    return [...open, { kind: 'yearly', from: a0, to: null, dollarsPerYear }];
+  }
   if (bound.kind === 'ends') {
     const on = dayOfIso(bound.on);
-    return on < asOf ? [] : [{ kind: 'yearly', from: asOf, to: on, dollarsPerYear }];
+    return on < a0 ? open : [...open, { kind: 'yearly', from: a0, to: on, dollarsPerYear }];
   }
   if (bound.dollars > 0 && !(dollarsPerYear > 0)) {
     throw new CalibrationError('funding: a source with money remaining needs a yearly amount');
   }
-  const out: Inflow[] = [];
+  const out: Inflow[] = [...open];
   let left = bound.dollars;
   for (let k = 0; left > 0; k++) {
     const dollars = Math.min(dollarsPerYear, left);
-    out.push({ kind: 'once', day: anniversary(asOf, k), dollars });
+    out.push({ kind: 'once', day: anniversary(a0, k), dollars });
     left -= dollars;
   }
+  return out;
+}
+
+/** Each source's bound as the funding data gives it, by source id. */
+export function fundingBoundsOf(file: FundingFile): Record<string, Bound> {
+  const out: Record<string, Bound> = {};
+  for (const s of file.city.sources) out[s.id] = s.bound;
+  out[file.state.id] = file.state.bound;
+  out[file.federal.id] = file.federal.bound;
   return out;
 }
 
@@ -248,7 +306,13 @@ export function boundEnd(bound: Bound, asOf: Day): string {
 const cited = (b: Bound): string => `(tier ${b.tier}; ${b.cite.label}, ${b.cite.page})`;
 
 /** The bound's sentence in a provenance method: the five templates of the finite-funding spec. */
-export function boundSentence(bound: Bound, inflows: readonly Inflow[], asOf: Day): string {
+export function boundSentence(
+  bound: Bound,
+  inflows: readonly Inflow[],
+  asOf: Day,
+  arrives: { month: number; day: number },
+  opening = 0
+): string {
   if (bound.kind === 'none') {
     return (
       `No end: ${bound.reason} ${cited(bound)}. The amount is held level from the first inflow ` +
@@ -263,8 +327,15 @@ export function boundSentence(bound: Bound, inflows: readonly Inflow[], asOf: Da
         `baseline. ${bound.method} ${cited(bound)}.`
       );
     }
-    let last = asOf;
-    for (let k = 1; anniversary(asOf, k) <= on; k++) last = anniversary(asOf, k);
+    const a0 = firstArrival(asOf, arrives);
+    if (on < a0) {
+      return (
+        `Ends on ${bound.on}, before the first arrival on ${isoOf(a0)}: no yearly inflow ` +
+        `arrives. ${bound.method} ${cited(bound)}.`
+      );
+    }
+    let last = a0;
+    for (let k = 1; anniversary(a0, k) <= on; k++) last = anniversary(a0, k);
     return (
       `Ends: the amount is held level from the first inflow to ${bound.on}; the last inflow is ` +
       `on ${isoOf(last)}. ${bound.method} ${cited(bound)}.`
@@ -276,7 +347,9 @@ export function boundSentence(bound: Bound, inflows: readonly Inflow[], asOf: Da
       `${bound.method} ${cited(bound)}.`
     );
   }
-  const once = inflows.filter((f): f is Extract<Inflow, { kind: 'once' }> => f.kind === 'once');
+  const all = inflows.filter((f): f is Extract<Inflow, { kind: 'once' }> => f.kind === 'once');
+  // an opening amount is the first inflow and is not part of the total paid
+  const once = opening > 0 ? all.slice(1) : all;
   const final = once[once.length - 1];
   return (
     `Remaining: ${money(bound.dollars)}, paid at the yearly amount from the first inflow until ` +
@@ -290,6 +363,8 @@ interface PoolSpec {
   pool: Pool;
   perHome: number;
   bound: Bound;
+  arrives: { month: number; day: number };
+  opening: number;
   /** dollars arriving in the first year */
   firstYear: number;
 }
@@ -298,7 +373,8 @@ export function baselineFunding(
   file: FundingFile,
   mohcd: RawRow[],
   asOf: Day,
-  profile: CalProfile
+  profile: CalProfile,
+  dates: Record<string, SourceDates> = {}
 ): {
   baselineFunding: NonNullable<Calibration['baselineFunding']>;
   report: FundingReport;
@@ -319,10 +395,12 @@ export function baselineFunding(
   }
   const spec = (
     pool: Omit<Pool, 'inflows'>,
-    source: { dollarsPerYear: number; bound: Bound },
+    source: { dollarsPerYear: number; bound: Bound; lapse?: 'yearly' },
     perHomeOf: number
   ): PoolSpec => {
-    const inflows = boundInflows(source.bound, source.dollarsPerYear, asOf);
+    const arrives = dates[pool.id]?.arrives ?? { month: utcMonth(asOf), day: utcDate(asOf) };
+    const opening = dates[pool.id]?.opening?.dollars ?? 0;
+    const inflows = boundInflows(source.bound, source.dollarsPerYear, asOf, arrives, opening);
     return {
       pool: {
         id: pool.id,
@@ -330,10 +408,13 @@ export function baselineFunding(
         label: pool.label,
         inflows,
         debt: pool.debt,
-        leverage: pool.leverage
+        leverage: pool.leverage,
+        ...(source.lapse === undefined ? {} : { lapse: source.lapse })
       },
       perHome: perHomeOf,
       bound: source.bound,
+      arrives,
+      opening,
       firstYear: firstYearDollars(inflows, asOf)
     };
   };
@@ -408,7 +489,22 @@ export function baselineFunding(
     fixture ? { ...p, tier: 4, label: `${FIXTURE_PREFIX}${p.label}` } : p;
 
   const fy = city.fiscalYear;
-  const inflowText = `First inflow on asOf (${isoOf(asOf)}), then each anniversary.`;
+  /** The arrival rule, written after a pool's bound sentence. */
+  const arrivalText = (s: PoolSpec): string => {
+    const a0 = firstArrival(asOf, s.arrives);
+    const monthDay = `${s.arrives.day} ${MONTH_NAMES[s.arrives.month - 1]}`;
+    const arrivals = s.pool.inflows.length - (s.opening > 0 ? 1 : 0);
+    const rule =
+      arrivals > 0
+        ? `The first inflow is on ${isoOf(a0)}, the first ${monthDay} on or after the dataset ` +
+          'date, then yearly on that date.'
+        : '';
+    const open =
+      s.opening > 0
+        ? `An opening amount of ${money(s.opening)} arrives on the dataset date, ${isoOf(asOf)}.`
+        : '';
+    return [rule, open].filter((t) => t !== '').join(' ');
+  };
   const shareText = (i: number, dollarsPerHome: string) =>
     `Share: ${dollarsPerHome} a home ÷ ${money(uncovered)} uncovered (Exhibit F: cost ` +
     `${money(perHome.total)} less permanent loans and other ${money(perHome.permanentLoans + perHome.other)}) = ${shares[i]}.`;
@@ -428,9 +524,9 @@ export function baselineFunding(
   const tierOfBound = (b: Bound): 2 | 3 => (b.tier === 3 ? 3 : 2);
 
   const poolProvenance: Provenance[] = specs.map((s, i) => {
-    const sentence = boundSentence(s.bound, s.pool.inflows, asOf);
+    const sentence = boundSentence(s.bound, s.pool.inflows, asOf, s.arrives, s.opening);
     const end = boundEnd(s.bound, asOf);
-    const inflow = s.pool.inflows.length > 0 ? ` ${inflowText}` : '';
+    const inflow = s.pool.inflows.length > 0 ? ` ${arrivalText(s)}` : '';
     if (i < city.sources.length) {
       const src = city.sources[i];
       const debt = src.debt;
@@ -470,7 +566,7 @@ export function baselineFunding(
           `${file.state.label}: ${millions(file.state.dollarsPerYear)} a year ` +
           `(a lower bound; ${end})`,
         sources: withBoundCite([{ label: `${sc.label}, ${sc.page}`, url: sc.url }], s.bound),
-        method: `${file.state.method} ${shareText(i, money(perHome.state))}${inflow} ${sentence}`,
+        method: `${file.state.method} ${shareText(i, money(perHome.state))} ${sentence}${inflow}`,
         n: 8,
         window: ['2018-01-01', '2025-12-31']
       });
@@ -479,12 +575,12 @@ export function baselineFunding(
     return mark({
       tier: tierOfBound(s.bound),
       label:
-        `${file.federal.label}: at most ${millions(file.federal.dollarsPerYear)} a year ` +
-        `(${end})`,
+        `${file.federal.label}: ${millions(file.federal.dollarsPerYear)} a year` +
+        `${file.federal.lapse === undefined ? '' : ', lapsing yearly'} (${end})`,
       sources: withBoundCite([{ label: `${fc.label}, ${fc.page}`, url: fc.url }], s.bound),
       method:
         `${file.federal.method} ${awardText} ${shareText(i, money(perHome.federal))} ` +
-        `${sentence} ${fy} dollars, not adjusted.`,
+        `${sentence}${inflow} ${fy} dollars, not adjusted.`,
       n: newRows.length,
       window: awardWindow
     });
@@ -528,9 +624,8 @@ export function baselineFunding(
       `year's dollars ÷ (share × ${money(uncovered)}), rounded half up: ${impliedHomesPerYear}. ` +
       'Observed: the ' +
       `homes of the ${newRows.length} new-construction rows among the ${file.awards.rows.length} ` +
-      `bond and tax-credit award rows of ${years.join(', ')}, divided by the ${years.length} ` +
-      `years, rounded half up: ${observedHomesPerYear}. Award homes are total units (managers' ` +
-      'homes included).',
+      `CTCAC new-construction award rows of ${years.join(', ')}, divided by the ${years.length} ` +
+      `years, rounded half up: ${observedHomesPerYear}. Award homes are low-income units.`,
     n: newRows.length,
     window: awardWindow
   });
@@ -573,6 +668,39 @@ export function baselineFunding(
   };
 }
 
-export function fundingReportExtra(_out: CalOutput): string[] {
-  return [];
+/** The live record's award count and low-income homes, from the committed transcription. */
+function awardTotals(): { awards: number; homes: number } {
+  const f = federalFigures(parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8')), RECORD_YEARS);
+  return { awards: f.awards, homes: f.homes };
+}
+
+/** The report's funding lines: the record, the waiting stocks and the federal pool's lapse. */
+export function fundingReportExtra(out: CalOutput): string[] {
+  const bf = out.calibration?.baselineFunding;
+  if (bf === undefined) return [];
+  const record = bf.check.record;
+  if (record === undefined) return ['Funding record: absent (no transcription).'];
+  const lines: string[] = [];
+  const totals = out.profile === 'live' ? awardTotals() : null;
+  const counted =
+    totals === null
+      ? ''
+      : `${count(totals.awards)} awards, ${count(totals.homes)} low-income homes, `;
+  lines.push(
+    `Funding record: ${counted}${count(record.federalHomesPerYear)} a year (least and ` +
+      `greatest three-year mean: ${record.federalHomesThreeYearRange.map((x) => count(x)).join(' to ')}).`
+  );
+  for (const w of record.waitingHomes) {
+    lines.push(
+      `Waiting for funds: ${count(w.homes)} homes in ${count(w.projects)} developments on ${w.asOf}.`
+    );
+  }
+  const reportDate = WAITING_REPORT?.asOf;
+  if (!record.waitingHomes.some((w) => w.asOf === reportDate)) {
+    lines.push('December 2025 count: left out (it could not be read).');
+  }
+  for (const p of bf.pools.filter((x) => x.lapse === 'yearly')) {
+    lines.push(`${p.label} lapses: money unspent at a yearly arrival is lost.`);
+  }
+  return lines;
 }

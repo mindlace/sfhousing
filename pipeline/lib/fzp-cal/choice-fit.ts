@@ -11,12 +11,9 @@ import {
   allowedCount,
   choiceCtxOf,
   choiceRow,
-  expectations,
   optionHomes,
   type ChoiceCtx
 } from '../../../src/lib/sim/choice/choose';
-import { optionPrototype } from '../../../src/lib/sim/choice/pricing';
-import { uncoveredPerHome } from '../../../src/lib/sim/finance/prototypes';
 import {
   BUILDING_FORMS,
   BUILDING_TYPES,
@@ -362,72 +359,4 @@ export async function choiceRecords(
     }
   }
   return { records, measured, noPanelRow: measured - found };
-}
-
-/**
- * A running Pearson correlation, across panel rows, between choiceMargin and the market slope's
- * cost share of the row's best option: uncoveredPerHome ÷ costPerHome of the prototype it prices
- * as (market.ts typicalUncoveredShare's per-project share). How much the margin feature and the
- * slope measure the same thing (spec: "Its overlap with the market slope is measured").
- */
-export function marginOverlap(ctx: ChoiceCtx) {
-  let n = 0;
-  let sx = 0;
-  let sy = 0;
-  let sxx = 0;
-  let syy = 0;
-  let sxy = 0;
-  const prices = ctx.m.prices[0].value;
-  const o: Pick<Option, 'type' | 'stories' | 'homes'> = { type: 'V', stories: 0, homes: 0 };
-  return {
-    /** Adds a row: its option row in the context's table and its choice inputs. */
-    add(lot: number, nAllowed: number, cap: number | null, existing: number): void {
-      const e = expectations(ctx, 0, lot, nAllowed, cap, existing);
-      if (!e.gains) return;
-      const j = ctx.t.offset[lot] + e.best;
-      o.type = BUILDING_TYPES[ctx.t.type[j]];
-      o.stories = ctx.t.stories[j];
-      o.homes = ctx.t.homes[j];
-      const p = optionPrototype(o, prices);
-      const y = uncoveredPerHome('market', p) / p.costPerHome;
-      const x = e.margin;
-      n++;
-      sx += x;
-      sy += y;
-      sxx += x * x;
-      syy += y * y;
-      sxy += x * y;
-    },
-    /** The correlation and its n; NaN under 2 rows or with no spread. */
-    result(): { r: number; n: number } {
-      const cov = sxy - (sx * sy) / n;
-      const vx = sxx - (sx * sx) / n;
-      const vy = syy - (sy * sy) / n;
-      return { r: n > 1 && vx > 0 && vy > 0 ? cov / Math.sqrt(vx * vy) : NaN, n };
-    }
-  };
-}
-
-/**
- * The margin's overlap with the market slope over a panel, as its own pass: every hostable row
- * with choice inputs, every year read once.
- */
-export async function measureOverlap(
-  panel: PanelSource,
-  ctx: ChoiceCtx
-): Promise<{ r: number; n: number }> {
-  const overlap = marginOverlap(ctx);
-  for (const y of panel.years) {
-    for (const row of await panel.read(y)) {
-      const c = row.choice;
-      if (!c || !row.hostableBase) continue;
-      overlap.add(
-        c.optionRow,
-        allowedCount(ctx.t, c.optionRow, c.baseStories),
-        c.baseCap,
-        c.existingUnits
-      );
-    }
-  }
-  return overlap.result();
 }

@@ -25,7 +25,11 @@ export function sizedPrototype(
   cstep: number
 ): PricedPrototype {
   const step = choice.m.prices[priceStepOf(choice, cstep)].value;
-  return optionPrototype({ type: BUILDING_TYPES[btype], stories, homes }, step);
+  return optionPrototype(
+    { type: BUILDING_TYPES[btype], stories, homes },
+    step,
+    choice.m.prices[0].value
+  );
 }
 
 /**

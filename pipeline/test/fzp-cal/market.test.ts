@@ -6,7 +6,20 @@ import type { StartCohort } from '../../lib/affordable-cohort';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { logistic } from '../../lib/fzp-cal/irls';
 import type { StartResponseFit } from '../../lib/fzp-cal/initiation';
-import { marketModel, marketToday, type MarketInput } from '../../lib/fzp-cal/market';
+import {
+  marketDiagnostics,
+  marketModel,
+  marketReportExtra,
+  marketToday,
+  persistenceOf,
+  slopeOf,
+  yearlyResiduals,
+  type MarketInput,
+  type MarketReport
+} from '../../lib/fzp-cal/market';
+import type { CalOutput } from '../../lib/fzp-cal/calibrate';
+import { parseCalibration } from '../../../src/lib/timelapse/model';
+import type { InitiationModel, MarketModel } from '../../../src/lib/timelapse/types';
 import { LAND_PER_HOME, PROTOTYPES, type Prototype } from '../../../src/lib/sim/finance/prototypes';
 import type { MarketFile } from '../../enrichment/market-schema';
 import type { PanelStart } from '../../lib/fzp-cal/panel';
@@ -14,7 +27,6 @@ import type { BuildingType } from '../../../src/lib/sim/choice/types';
 import { datasf } from '../../lib/fzp-cal/provenance';
 import { sig6 } from '../../lib/fzp-cal/tail';
 import { CalibrationError } from '../../lib/fzp-cal/types';
-import { PERSISTENCE_HELD } from '../../../src/lib/timelapse/types';
 
 const MARKET_JSON_PATH = resolve(__dirname, '../../enrichment/market.json');
 const marketFile = parseMarketFile(
@@ -22,11 +34,63 @@ const marketFile = parseMarketFile(
   'market.json'
 );
 
+const fixtureCalibration = JSON.parse(
+  readFileSync(
+    resolve(__dirname, '../../../e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json'),
+    'utf8'
+  )
+);
+
+/** The start model's valueOverCost edges (Task 2). */
+const VALUE_OVER_COST_EDGES = [0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25];
+const RISING = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+const FALLING = [0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0];
+
+/** A start model with one term, valueOverCost, at `coef`. */
+function modelOf(coef: number[], keptFalls: InitiationModel['keptFalls'] = []): InitiationModel {
+  return {
+    kind: 'logit-monthly',
+    intercept: -9,
+    terms: [{ feature: 'valueOverCost', bins: VALUE_OVER_COST_EDGES, coef }],
+    valueLagMonths: 0,
+    keptFalls,
+    provenance: { tier: 2, label: 'a start model', sources: [], method: 'test' }
+  };
+}
+
+/** A start-response fit of `model`: its report's valueOverCost bins carry standard error 0.05. */
+function fitOf(model: InitiationModel): StartResponseFit {
+  const term = model.terms.find((t) => t.feature === 'valueOverCost');
+  const bins = (term?.bins ?? []).map((lo, i) => ({
+    lo,
+    exposure: 100,
+    events: 2,
+    predicted: 2,
+    coef: term!.coef[i],
+    standardError: 0.05
+  }));
+  return {
+    model,
+    report: { mode: 'fit', terms: [{ feature: 'valueOverCost', bins }] }
+  } as unknown as StartResponseFit;
+}
+
+/** The calibration output the report hook reads: the market, the start model and its fit. */
+function outOf(
+  m: { market: MarketModel; report: MarketReport },
+  fit: StartResponseFit = fitOf(modelOf(RISING))
+): CalOutput {
+  return {
+    calibration: { market: m.market, initiation: fit.model },
+    startResponse: fit
+  } as unknown as CalOutput;
+}
+
 const RECENT = [2023, 2025] as const;
 const logit = (p: number) => Math.log(p / (1 - p));
 
-function start(year: number, cohort: StartCohort = 'private'): PanelStart {
-  return { year, basis: 0, cohort, homes: 10, stories: 4, type: null };
+function start(year: number, cohort: StartCohort = 'private', valueOverCost = 0.95): PanelStart {
+  return { year, basis: 0, cohort, homes: 10, stories: 4, type: null, valueOverCost };
 }
 
 /** `counts[y]` starts in year y, the first `affordable[y]` of them in the affordable cohort. */
@@ -93,8 +157,7 @@ function input(o: Opts = {}, over: Partial<MarketInput> = {}): MarketInput {
     aboveTopCostRatio: 1.21,
     enrichment: { file: marketFile, path: 'market.json' },
     initiationSources: [datasf('planningProjects'), datasf('permits')],
-    // marketModel reads nothing of the start-response fit yet
-    startResponse: {} as StartResponseFit,
+    startResponse: fitOf(modelOf(RISING)),
     ...over
   };
 }
@@ -322,9 +385,10 @@ function at(
   stories: number | null,
   homes: number | null,
   cohort: StartCohort = 'private',
-  type: BuildingType | null = null
+  type: BuildingType | null = null,
+  valueOverCost = 0.95
 ): PanelStart {
-  return { year, basis: 0, cohort, homes, stories, type };
+  return { year, basis: 0, cohort, homes, stories, type, valueOverCost };
 }
 
 /** The weights input: every recent start hand-placed, one start before the weight years. */
@@ -416,15 +480,12 @@ describe('marketModel: the weights and the slope', () => {
       12
     );
     expect(market.slope.perCostShare).toBe(
+      sig6(slopeOf(modelOf(RISING), [0.95, 0.95, 0.95, 0.95], report.typicalUncoveredShare))
+    );
+    expect(market.persistence.provenance.tier).toBe(2);
+    expect(market.slope.crossChecks.fromResidual).toBe(
       sig6(-market.today.private / report.typicalUncoveredShare)
     );
-    expect(market.persistence).toEqual({
-      yearly: 1,
-      standardError: 0,
-      years: 0,
-      provenance: PERSISTENCE_HELD
-    });
-    expect(market.slope.crossChecks.fromResidual).toBe(market.slope.perCostShare);
     const [A, B] = PROTOTYPES;
     const value = (p: Prototype) => p.costPerHome / (p.costPerHome - p.shortfallPerHome);
     expect(report.typicalCostOverValue).toBeCloseTo(
@@ -468,7 +529,7 @@ describe('marketModel: the weights and the slope', () => {
       12
     );
     expect(market.slope.perCostShare).toBe(
-      sig6(-market.today.private / report.typicalUncoveredShare)
+      sig6(slopeOf(modelOf(RISING), Array(5).fill(0.95), report.typicalUncoveredShare))
     );
     expect(report.counts['calibration.market.typedStarts']).toBe(4);
     expect(report.counts['calibration.market.binnedStarts']).toBe(1);
@@ -489,7 +550,7 @@ describe('marketModel: the weights and the slope', () => {
     const p = marketModel(weightInput()).market.slope.provenance;
     expect(p.tier).toBe(2);
     expect(p.label).toBe(
-      "Odds shift for public money: closing a typical private project's uncovered cost returns its odds to the 2007-2025 average (tier 2)"
+      "Odds shift for public money: the start model's valueOverCost term over 4 priced private starts of 2021-2025 (tier 2)"
     );
     expect(p.n).toBe(4);
     expect(p.window).toEqual(['2021-01-01', '2025-12-31']);
@@ -543,6 +604,208 @@ describe('marketModel: the weights and the slope', () => {
     const x = weightInput({ prototypes });
     expect(() => marketModel(x)).toThrow(CalibrationError);
     expect(() => marketModel(x)).toThrow('market: typicalUncoveredShare 0 is not positive');
+  });
+});
+
+describe('marketModel: the slope from the start model', () => {
+  it('is positive on a model whose valueOverCost coefficients rise', () => {
+    const m = marketModel(weightInput({ startResponse: fitOf(modelOf(RISING)) }));
+    expect(m.market.slope.perCostShare).toBeGreaterThan(0);
+  });
+
+  it('is 0 on flat coefficients, builds, and prints the report line', () => {
+    const flat = fitOf(modelOf(Array(8).fill(0.2)));
+    const m = marketModel(weightInput({ startResponse: flat }));
+    expect(m.market.slope.perCostShare).toBe(0);
+    const lines = marketReportExtra(outOf(m, flat));
+    const line = lines.filter((l) => l.includes('perCostShare 0'));
+    expect(line).toHaveLength(1);
+    expect(line[0]).toBe(
+      `Slope perCostShare 0 (0 or less), shipped as fitted: valueOverCost bins [${VALUE_OVER_COST_EDGES.join(', ')}], coefficients [${Array(8).fill(0.2).join(', ')}], standard errors [${Array(8).fill(0.05).join(', ')}]; the Controller's cost coefficient ${m.market.slope.crossChecks.costCoefficient}.`
+    );
+    expect(() => parseCalibration({ ...fixtureCalibration, market: m.market })).not.toThrow();
+  });
+
+  it('is negative on a model with a kept fall, and builds', () => {
+    // the starts sit in the 0.9 bin and move into the 1.25 bin, across a kept fall
+    const kept = modelOf(FALLING, [
+      { feature: 'valueOverCost', atBin: 4, fall: 0.1, standardError: 0.01 }
+    ]);
+    const m = marketModel(weightInput({ startResponse: fitOf(kept) }));
+    expect(m.market.slope.perCostShare).toBeLessThan(0);
+    expect(() => parseCalibration({ ...fixtureCalibration, market: m.market })).not.toThrow();
+    expect(marketReportExtra(outOf(m, fitOf(kept))).filter((l) => l.startsWith('Slope '))).toEqual([
+      expect.stringContaining('(0 or less), shipped as fitted')
+    ]);
+  });
+
+  it('a start with no gaining option gains nothing', () => {
+    expect(slopeOf(modelOf(RISING), [0, 0, 0], 0.3)).toBe(0);
+  });
+
+  it('is the mean log-odds gain over the share', () => {
+    // 0.95 sits in the 0.9 bin (0.4); 0.95 ÷ 0.7 in the 1.25 bin (0.7): a gain of 0.3
+    expect(slopeOf(modelOf(RISING), [0.95], 0.3)).toBeCloseTo(1, 12);
+    // 1.2 ÷ 0.7 stays in the 1.25 bin... from 1.1 (0.6): 0.1; with the first, a mean of 0.2
+    expect(slopeOf(modelOf(RISING), [0.95, 1.2], 0.3)).toBeCloseTo(0.2 / 0.3, 12);
+    expect(slopeOf(modelOf(RISING), [], 0.3)).toBe(0);
+  });
+
+  it('is 0 for every start when the model has no valueOverCost term', () => {
+    const none = { ...modelOf(RISING), terms: [] };
+    expect(slopeOf(none, [0.5, 0.95], 0.3)).toBe(0);
+    expect(marketModel(weightInput({ startResponse: fitOf(none) })).market.slope.perCostShare).toBe(
+      0
+    );
+  });
+
+  it("fromResidual is minus today's private level over the typical share", () => {
+    const m = marketModel(weightInput());
+    expect(m.market.slope.crossChecks.fromResidual).toBe(
+      sig6(-m.market.today.private / m.report.typicalUncoveredShare)
+    );
+    expect(m.market.slope.crossChecks.provenance.method).toContain('fromResidual');
+  });
+
+  it('states s, the start count, the mean gain and the formula in its method', () => {
+    const m = marketModel(weightInput());
+    const s = m.report.typicalUncoveredShare;
+    expect(m.report.meanGain).toBeCloseTo(0.3, 12);
+    const method = m.market.slope.provenance.method;
+    expect(method).toContain(
+      `typicalUncoveredShare = Σ w_p × uncoveredPerHome ÷ costPerHome = ${sig6(s)}`
+    );
+    expect(method).toContain('4 priced private starts');
+    expect(method).toContain(`mean gain ${sig6(m.report.meanGain)}`);
+    expect(method).toContain(
+      `perCostShare = ${sig6(m.report.meanGain)} ÷ ${sig6(s)} = ${m.market.slope.perCostShare}`
+    );
+  });
+
+  it('the Controller cross-checks keep their values', () => {
+    const { market, report } = marketModel(weightInput());
+    const bc = marketFile.coefficients.cost.value;
+    const bp = marketFile.coefficients.price.value;
+    expect(market.slope.crossChecks.costCoefficient).toBe(sig6(-bc * report.means.costRecent));
+    expect(market.slope.crossChecks.priceCoefficient).toBe(
+      sig6(bp * report.means.priceRecent * report.typicalCostOverValue)
+    );
+  });
+
+  it('fails on a typical uncovered share of 1 or more', () => {
+    const allUncovered = PROTOTYPES.map((p) => ({ ...p, shortfallPerHome: p.costPerHome - 1 }));
+    const x = weightInput({ prototypes: allUncovered });
+    expect(() => marketModel(x)).toThrow(CalibrationError);
+    expect(() => marketModel(x)).toThrow(/^market: typicalUncoveredShare [\d.]+ is 1 or more$/);
+  });
+
+  it("the fixture's slope is minus today's private level over the typical share, tier 4", () => {
+    const f = marketModel(input({}, { fixture: true, holdOut: null }));
+    const expected = sig6(-f.market.today.private / f.report.typicalUncoveredShare);
+    expect(f.market.slope.perCostShare).toBe(expected);
+    expect(f.market.slope.crossChecks.fromResidual).toBe(expected);
+    expect(f.market.slope.provenance.tier).toBe(4);
+    expect(f.market.slope.provenance.label).toMatch(/^fixture/);
+  });
+
+  it('the correlation of valueOverCost with the cost share runs over the priced starts', () => {
+    // A (5 stories, 45 homes), E (13 homes), B (8 stories, 130 homes) twice; the start of 2020,
+    // the unbinned ones and the affordable one are left out
+    const list = [
+      at(2020, 5, 45, 'private', null, 3),
+      at(2023, 5, 45, 'private', null, 0.8),
+      at(2023, 8, 130, 'noRecord', null, 1.1),
+      at(2024, 8, 130, 'unknown', null, 1.2),
+      at(2024, null, 13, 'private', null, 0.7),
+      at(2025, 7, null, 'private', null, 3),
+      at(2025, null, 40, 'private', null, 3),
+      at(2025, 10, 100, 'affordable', null, 3)
+    ];
+    const { report } = marketModel(input({ observed: [2, 2, 3] }, { starts: list }));
+    const y = (id: string) => report.weights.find((w) => w.id === id)!.uncoveredShare;
+    const xs = [0.8, 1.1, 1.2, 0.7];
+    const ys = [y('A'), y('B'), y('B'), y('E')];
+    const mx = xs.reduce((a, v) => a + v, 0) / 4;
+    const my = ys.reduce((a, v) => a + v, 0) / 4;
+    let sxy = 0;
+    let sxx = 0;
+    let syy = 0;
+    for (let i = 0; i < 4; i++) {
+      sxy += (xs[i] - mx) * (ys[i] - my);
+      sxx += (xs[i] - mx) ** 2;
+      syy += (ys[i] - my) ** 2;
+    }
+    expect(report.valueOverCostVsShare.n).toBe(4);
+    expect(report.valueOverCostVsShare.r).toBeCloseTo(sxy / Math.sqrt(sxx * syy), 10);
+  });
+
+  it('the correlation is NaN with no spread', () => {
+    const { report } = marketModel(weightInput());
+    expect(report.valueOverCostVsShare.n).toBe(4);
+    expect(report.valueOverCostVsShare.r).toBeNaN();
+  });
+
+  it('marketReportExtra prints the correlation and the persistence', () => {
+    const m = marketModel(weightInput());
+    const lines = marketReportExtra(outOf(m));
+    const r = lines.filter((l) => l.includes('valueOverCost') && l.includes('r = '));
+    expect(r).toHaveLength(1);
+    expect(r[0]).toContain(String(m.market.slope.perCostShare));
+    const p = m.market.persistence;
+    expect(lines).toContain(
+      `Persistence ${p.yearly}, standard error ${p.standardError}, ${p.years} year pairs: ${p.provenance.label}`
+    );
+    expect(lines.some((l) => l.includes('(0 or less)'))).toBe(false);
+    const held = marketModel(input({}, { fixture: true, holdOut: null }));
+    expect(
+      marketReportExtra(outOf(held)).some((l) => l.includes('held') || l.includes('fixture'))
+    ).toBe(true);
+  });
+
+  it('marketDiagnostics returns the figures recorded for the model object marketModel returned', () => {
+    const m = marketModel(weightInput());
+    expect(marketDiagnostics(m.market)).toEqual({
+      correlation: m.report.valueOverCostVsShare.r,
+      meanGain: m.report.meanGain,
+      typicalUncoveredShare: m.report.typicalUncoveredShare,
+      pricedStarts: m.report.valueOverCostVsShare.n
+    });
+    expect(marketDiagnostics(JSON.parse(JSON.stringify(m.market)))).toBeUndefined();
+    expect(marketDiagnostics({ ...m.market })).toBeUndefined();
+  });
+
+  it('marketReportExtra reads the figures recorded for the model, with no report', () => {
+    const m = marketModel(weightInput());
+    const d = marketDiagnostics(m.market)!;
+    const lines = marketReportExtra(outOf(m));
+    expect(lines[0]).toBe(
+      `The slope ${m.market.slope.perCostShare}, read from the valueOverCost term (mean gain ${sig6(d.meanGain)} over typical uncovered share ${sig6(d.typicalUncoveredShare)}); correlation of valueOverCost with the slope's cost share over ${d.pricedStarts} priced private starts: r = not finite.`
+    );
+  });
+
+  it('marketReportExtra prints the model alone and says the correlation is not available', () => {
+    const m = marketModel(weightInput());
+    const parsed: MarketModel = JSON.parse(JSON.stringify(m.market));
+    const lines = marketReportExtra(outOf({ market: parsed, report: m.report }));
+    const s = parsed.slope;
+    const p = parsed.persistence;
+    expect(lines).toEqual([
+      `The slope ${s.perCostShare}: ${s.provenance.label}. Cross-checks: costCoefficient ${s.crossChecks.costCoefficient}, priceCoefficient ${s.crossChecks.priceCoefficient}, fromResidual ${s.crossChecks.fromResidual}.`,
+      "The correlation of valueOverCost with the slope's cost share is not available: no figures were recorded for this model.",
+      `Persistence ${p.yearly}, standard error ${p.standardError}, ${p.years} year pairs: ${p.provenance.label}`
+    ]);
+  });
+
+  it('marketReportExtra keeps the 0-or-less line for a model with no recorded figures', () => {
+    const flat = fitOf(modelOf(Array(8).fill(0.2)));
+    const m = marketModel(weightInput({ startResponse: flat }));
+    const parsed: MarketModel = JSON.parse(JSON.stringify(m.market));
+    const lines = marketReportExtra(outOf({ market: parsed, report: m.report }, flat));
+    expect(lines.filter((l) => l.includes('(0 or less)'))).toHaveLength(1);
+  });
+
+  it('marketReportExtra prints nothing without the market', () => {
+    expect(marketReportExtra({ calibration: {} } as unknown as CalOutput)).toEqual([]);
   });
 });
 
@@ -647,5 +910,172 @@ describe('marketModel: shapes, tiers and counts', () => {
     const counts = marketModel(weightInput({ fixture: true, holdOut: null })).report.counts;
     expect(counts['calibration.market.recentStarts']).toBe(7);
     expect(counts['calibration.market.weightStarts']).toBe(4);
+  });
+});
+
+describe('persistenceOf', () => {
+  const src = [{ label: 'a source', url: 'https://example.org/a' }];
+  const series = (f: (k: number) => number, n = 10): Record<number, number> =>
+    Object.fromEntries(Array.from({ length: n }, (_, k) => [2010 + k, f(k)]));
+  it('a series that halves each year gives 0.5', () => {
+    expect(
+      persistenceOf(
+        series((k) => 2 ** -k),
+        src
+      ).yearly
+    ).toBeCloseTo(0.5, 6);
+  });
+  it('a constant series gives 1', () => {
+    expect(
+      persistenceOf(
+        series(() => -0.4),
+        src
+      ).yearly
+    ).toBe(1);
+  });
+  it('a series that alternates in sign gives 0', () => {
+    expect(
+      persistenceOf(
+        series((k) => (k % 2 ? -0.3 : 0.3)),
+        src
+      ).yearly
+    ).toBe(0);
+  });
+  it('four year pairs give 1 at tier 4', () => {
+    const p = persistenceOf(
+      series((k) => 2 ** -k, 5),
+      src
+    );
+    expect(p).toMatchObject({ yearly: 1, standardError: 0, years: 4 });
+    expect(p.provenance).toMatchObject({ tier: 4, label: 'held: too few years (invented)' });
+  });
+  it('every earlier residual 0 gives 1 at tier 4', () => {
+    const p = persistenceOf(
+      series(() => 0),
+      src
+    );
+    expect(p).toMatchObject({ yearly: 1, standardError: 0 });
+    expect(p.provenance.tier).toBe(4);
+  });
+  it('a fitted persistence is tier 2 and states its pairs', () => {
+    const p = persistenceOf(
+      series((k) => 2 ** -k),
+      src
+    );
+    expect(p.provenance.tier).toBe(2);
+    expect(p.provenance.n).toBe(9);
+    expect(p.provenance.sources).toEqual(src);
+    expect(p.years).toBe(9);
+  });
+  it('holds the slope to 1 but reports the standard error of the unheld one', () => {
+    const p = persistenceOf(
+      series((k) => 1.5 ** k),
+      src
+    );
+    expect(p.yearly).toBe(1);
+    expect(p.standardError).toBeGreaterThanOrEqual(0);
+  });
+  it('pairs only consecutive years across a gap', () => {
+    const gap = Object.fromEntries(
+      Object.entries(series((k) => 2 ** -k, 11)).filter(([y]) => y !== '2015')
+    );
+    const p = persistenceOf(gap, src);
+    expect(p.years).toBe(8);
+    expect(p.yearly).toBeCloseTo(0.5, 6);
+  });
+  it('computes the standard error of the slope', () => {
+    // r = [1, 1, 3, 1, 1, 3]: pairs (1,1) (1,3) (3,1) (1,1) (1,3)
+    const r = { 2010: 1, 2011: 1, 2012: 3, 2013: 1, 2014: 1, 2015: 3 };
+    const sxx = 1 + 1 + 9 + 1 + 1;
+    const slope = (1 + 3 + 3 + 1 + 3) / sxx;
+    const rss = [1, 3, 1, 1, 3].reduce((a, y, i) => a + (y - slope * [1, 1, 3, 1, 1][i]) ** 2, 0);
+    const p = persistenceOf(r, src);
+    expect(p.standardError).toBeCloseTo(Math.sqrt(rss / 4 / sxx), 5);
+    expect(p.yearly).toBeCloseTo(slope, 5);
+  });
+});
+
+describe('yearlyResiduals', () => {
+  it('leaves out a year with no observed start', () => {
+    expect(yearlyResiduals({ 2010: 0, 2011: 4 }, { 2010: 2, 2011: 2 })).toEqual({
+      2011: Math.log(2)
+    });
+  });
+  it('leaves out a year with no implied start', () => {
+    expect(yearlyResiduals({ 2010: 3, 2011: 4 }, { 2011: 2 })).toEqual({
+      2011: Math.log(2)
+    });
+  });
+});
+
+describe('marketModel: persistence', () => {
+  it('ships the fitted persistence over the panel years', () => {
+    const { market } = marketModel(input());
+    expect(market.persistence.years).toBeGreaterThan(0);
+    expect(market.persistence.provenance.tier).toBe(2);
+  });
+  it("ships the fixture's 1", () => {
+    const { market } = marketModel(input({}, { fixture: true, holdOut: null }));
+    expect(market.persistence).toMatchObject({ yearly: 1, standardError: 0, years: 0 });
+    expect(market.persistence.provenance).toMatchObject({
+      tier: 4,
+      label: "fixture: today's market held (the fixture's)"
+    });
+  });
+  it('leaves today to its present rule', () => {
+    const x = input();
+    expect(marketModel(x).market.today).toEqual(marketToday(x).today);
+  });
+
+  it("reads each year's residual at its cells' own basis, so a permit basis offset is not market", () => {
+    // 2007-2014 are counted from permits: the back-cast's basis 1 rows carry a constant offset in
+    // their implied starts; the published (basis 0) implied starts do not
+    const basisOffset = 0.8;
+    const x = input();
+    const market: Record<number, number> = {};
+    const backcastByYear: NonNullable<MarketInput['backcastByYear']> = [];
+    for (let y = 2007; y <= 2025; y++) {
+      const permitYear = y <= 2014;
+      const published = x.impliedPerYear[y];
+      // half the year's implied starts on each basis; the permit half carries the offset
+      const own = permitYear ? published / 2 + (published / 2) * Math.exp(basisOffset) : published;
+      if (y < 2023) {
+        market[y] = 0.4 * 0.7 ** (y - 2007) * (y % 3 === 0 ? 1.1 : 1);
+        x.observedPerYear[y] = own * Math.exp(market[y]);
+      } else {
+        market[y] = Math.log(x.observedPerYear[y] / own);
+      }
+      backcastByYear.push({
+        year: y,
+        basis: 0,
+        exposure: 1,
+        observed: x.observedPerYear[y] / 2,
+        predicted: published / 2
+      });
+      if (permitYear) {
+        backcastByYear.push({
+          year: y,
+          basis: 1,
+          exposure: 1,
+          observed: x.observedPerYear[y] / 2,
+          predicted: (published / 2) * Math.exp(basisOffset)
+        });
+      } else {
+        backcastByYear[backcastByYear.length - 1].predicted = published;
+      }
+    }
+    const { market: m } = marketModel({ ...x, backcastByYear });
+    const expected = persistenceOf(market, x.initiationSources);
+    expect(m.persistence.yearly).toBeCloseTo(expected.yearly, 5);
+    expect(m.persistence.standardError).toBeCloseTo(expected.standardError, 5);
+    expect(m.persistence.years).toBe(18);
+    // read at basis 0, the permit years' residuals carry the offset and the persistence moves
+    const published = persistenceOf(
+      yearlyResiduals(x.observedPerYear, x.impliedPerYear),
+      x.initiationSources
+    );
+    expect(Math.abs(published.yearly - expected.yearly)).toBeGreaterThan(0.01);
+    // today keeps its present rule
+    expect(m.today).toEqual(marketToday(x).today);
   });
 });

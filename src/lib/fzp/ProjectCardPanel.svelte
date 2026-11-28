@@ -20,6 +20,7 @@
     massingNote,
     phaseLine,
     revisionLines,
+    sizeChangeLines,
     sizeLine,
     sourceLinks,
     statusText,
@@ -178,6 +179,21 @@
           <p class="mt-1">100% affordable homes.</p>
         {/if}
       {/if}
+      {#each sizeChangeLines(card) as line, i (i)}
+        <p class="text-ink-muted dark:text-ink-dark-muted" data-testid="card-size-change">
+          {#if line.href}
+            <a
+              href={line.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-6 min-w-6 items-center underline"
+              >{line.text}<span class="sr-only"> (opens in a new tab)</span></a
+            >
+          {:else}
+            {line.text}
+          {/if}
+        </p>
+      {/each}
       {#each revisionLines(card, day, asOf) as line, i (i)}
         <p class="text-ink-muted dark:text-ink-dark-muted">{line}</p>
       {/each}

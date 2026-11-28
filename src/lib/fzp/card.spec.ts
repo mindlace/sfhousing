@@ -18,6 +18,7 @@ import {
   massingNote,
   phaseLine,
   revisionLines,
+  sizeChangeLines,
   sizeLine,
   sourceLinks,
   statusText,
@@ -698,5 +699,92 @@ describe('the "Funded by" line (funding-ui 4.13)', () => {
     expect(fundingName(levers, undefined)(card(['city-tax-grant'], true))).toBe(
       'Funded by: public money · fully funded'
     );
+  });
+});
+
+describe('sizeChangeLines', () => {
+  const rec = (change: 'refiled' | 'resized', units: number, until: number) => ({
+    units,
+    stories: 5,
+    until,
+    change,
+    source: { dataset: 'qvu5-m3a2', id: '2023-001234PRJ' }
+  });
+
+  it('says the bonus size against the first revision', () => {
+    const card: ProjectCard = {
+      ...SIMULATED,
+      units: 60,
+      stories: 7,
+      revisions: [{ day: 1, units: 60, stories: 7 }],
+      bonus: { within: { units: 45, stories: 5 } }
+    };
+    expect(sizeChangeLines(card).map((l) => l.text)).toEqual([
+      'Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories'
+    ]);
+    expect(sizeChangeLines(card)[0].href).toBeNull();
+  });
+
+  it('reads the card when it has no revision, and singulars', () => {
+    const card: ProjectCard = {
+      ...SIMULATED,
+      units: 2,
+      stories: 2,
+      revisions: [],
+      bonus: { within: { units: 1, stories: 1 } }
+    };
+    expect(sizeChangeLines(card).map((l) => l.text)).toEqual([
+      'Upsized with the density bonus: 1 home, 1 story to 2 homes, 2 stories'
+    ]);
+  });
+
+  it('lists each re-file with the next size, oldest first', () => {
+    const card: ProjectCard = {
+      ...SIMULATED,
+      units: 89,
+      revisions: [{ day: 1, units: 89, stories: 9 }],
+      sizes: [
+        rec('refiled', 40, dayFromUtc(2024, 1, 15)),
+        rec('refiled', 62, dayFromUtc(2026, 8, 3))
+      ]
+    };
+    expect(sizeChangeLines(card).map((l) => l.text)).toEqual([
+      'Re-filed: 40 → 62 homes, Jan 2024',
+      'Re-filed: 62 → 89 homes, Aug 2026'
+    ]);
+  });
+
+  it('says a recorded resize and links its record', () => {
+    const card: ProjectCard = {
+      ...SIMULATED,
+      units: 30,
+      revisions: [{ day: 1, units: 30, stories: 8 }],
+      sizes: [rec('resized', 24, dayFromUtc(2025, 3, 10))]
+    };
+    expect(sizeChangeLines(card)).toEqual([
+      {
+        text: 'Resized: 24 → 30 homes, Mar 2025, recorded',
+        href: 'https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2023-001234PRJ'
+      }
+    ]);
+  });
+
+  it('ends the bonus line at its homes when the first size has no stories', () => {
+    const bonus = { within: { units: 45, stories: 5 } };
+    const expected = ['Upsized with the density bonus: 45 homes, 5 stories to 60 homes'];
+    const revised: ProjectCard = {
+      ...SIMULATED,
+      units: 60,
+      stories: null,
+      revisions: [{ day: 1, units: 60, stories: null }],
+      bonus
+    };
+    expect(sizeChangeLines(revised).map((l) => l.text)).toEqual(expected);
+    const bare: ProjectCard = { ...revised, revisions: [] };
+    expect(sizeChangeLines(bare).map((l) => l.text)).toEqual(expected);
+  });
+
+  it('has none for a plain card', () => {
+    expect(sizeChangeLines(SIMULATED)).toEqual([]);
   });
 });

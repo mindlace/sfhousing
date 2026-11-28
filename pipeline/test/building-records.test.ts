@@ -3,7 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import { MONTH_DAYS } from '../../src/lib/timelapse/time';
 import type { ProjectHistory } from '../../src/lib/timelapse/types';
-import { aboveTopCostRatio, recordTargets, type ParcelsForRecords } from '../lib/building-records';
+import {
+  LIMIT_BUCKETS,
+  aboveTopCostRatio,
+  medianTarget,
+  overLimitTargets,
+  recordTargets,
+  type ParcelsForRecords
+} from '../lib/building-records';
+import type { ChoiceRecord } from '../lib/fzp-cal/choice-fit';
 import type { PermitRow } from '../lib/fzp-cal/types';
 import { isoToDay } from '../project-records/multiphase';
 
@@ -291,5 +299,62 @@ describe('aboveTopCostRatio', () => {
     expect(r.n[0]).toBe(0);
     expect(r.provenance.tier).toBe(4);
     expect(r.provenance.label).toContain('invented');
+  });
+});
+
+function choiceRec(stories: number, existing = 1, above = true): ChoiceRecord {
+  return {
+    options: [
+      { type: 'V', form: 'walkup', stories: 5, homes: 10, plates: 1 },
+      ...(above
+        ? [{ type: 'III' as const, form: 'podium' as const, stories: 9, homes: 30, plates: 1 }]
+        : [])
+    ],
+    locationValue: 1,
+    limit: 5,
+    stories,
+    existing,
+    cap: null,
+    year: 2020
+  };
+}
+const overStories = [6, 7, 8, 9];
+const forty: ChoiceRecord[] = [
+  ...Array.from({ length: 24 }, () => choiceRec(5)),
+  ...Array.from({ length: 16 }, (_, i) => choiceRec(overStories[i % 4]))
+];
+const sixteenRatios = Array.from({ length: 16 }, (_, i) => overStories[i % 4] / 5);
+
+describe('overLimitTargets', () => {
+  it('40 counted records, 16 over: share 0.4 within two binomial errors', () => {
+    const t = overLimitTargets(forty, ASOF).find((b) => b.upTo === 6)!;
+    expect(t.share.stat).toBeCloseTo(0.4, 12);
+    expect(t.share.n).toBe(40);
+    expect(t.share.tol).toBeCloseTo(2 * Math.sqrt((0.4 * 0.6) / 40), 12);
+    expect(t.share.checked).toBe(true);
+  });
+  it('the ratio is the median of the 16 over records, unchecked', () => {
+    const t = overLimitTargets(forty, ASOF).find((b) => b.upTo === 6)!;
+    expect(t.ratio.stat).toBeCloseTo(medianTarget(sixteenRatios).stat, 12);
+    expect(t.ratio.n).toBe(16);
+    expect(t.ratio.tol).toBeCloseTo(medianTarget(sixteenRatios).tol, 12);
+    expect(t.ratio.checked).toBe(false);
+  });
+  it('a bucket of 20 has an unchecked share', () => {
+    expect(
+      overLimitTargets(forty.slice(0, 20), ASOF).find((b) => b.upTo === 6)!.share.checked
+    ).toBe(false);
+  });
+  it('records that do not count toward the take-up are not counted', () => {
+    const t = overLimitTargets([...forty, choiceRec(5, 1, false), choiceRec(9, 10)], ASOF);
+    expect(t.find((b) => b.upTo === 6)!.share.n).toBe(40);
+  });
+  it('one entry per limit bucket, an empty one neutral', () => {
+    const t = overLimitTargets([], ASOF);
+    expect(t.map((b) => b.upTo)).toEqual([...LIMIT_BUCKETS]);
+    expect(t.every((b) => b.share.n === 0 && !b.share.checked && b.ratio.n === 0)).toBe(true);
+  });
+  it('recordTargets leaves overLimit empty', () => {
+    expect(recordTargets([], [], NO_PARCELS, ASOF).overLimit).toEqual([]);
   });
 });
