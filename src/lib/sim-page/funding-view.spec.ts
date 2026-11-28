@@ -468,13 +468,15 @@ describe('coverageSteps', () => {
   });
 
   it("prices the first offered state stream's award, and the next when it is off", () => {
-    // Two state streams: the baseline's `state` pool, then `state-b` with one grant of its own.
-    const stateB: Pool = { ...baseline.pools.find((p) => p.id === 'state')!, id: 'state-b' };
+    // Two state streams, `state-a` then `state-b` with one grant of its own. The pool name `state`
+    // is the group, so the first stream is switched off by naming it.
+    const stateA: Pool = { ...baseline.pools.find((p) => p.id === 'state')!, id: 'state-a' };
+    const stateB: Pool = { ...stateA, id: 'state-b' };
     const twoStreams = {
       ...baseline,
-      pools: [...baseline.pools, stateB],
+      pools: [...baseline.pools.filter((p) => p.id !== 'state'), stateA, stateB],
       programmes: [
-        ...baseline.programmes,
+        ...baseline.programmes.map((g) => (g.pool === 'state' ? { ...g, pool: 'state-a' } : g)),
         { ...grantOn('state-b-grant', 'state-b', 0.05), minHomes: 20 }
       ]
     };
@@ -483,8 +485,12 @@ describe('coverageSteps', () => {
     expect(ids).toContain('state-grant');
     expect(ids).not.toContain('state-b-grant');
     expect(view.funding.items).toEqual(price(DEFAULT, baseline.programmes).items);
-    const off = policyWith({ baselineScale: [{ pool: 'state', from: asOf, scale: 0 }] }).funding;
+    const off = policyWith({ baselineScale: [{ pool: 'state-a', from: asOf, scale: 0 }] }).funding;
     const next = priceOn(off, twoStreams, asOf);
+    const group = policyWith({ baselineScale: [{ pool: 'state', from: asOf, scale: 0 }] }).funding;
+    expect(priceOn(group, twoStreams, asOf).programmes.map((g) => g.id)).not.toContain(
+      'state-b-grant'
+    );
     expect(next.programmes.map((g) => g.id)).toContain('state-b-grant');
     expect(next.programmes.map((g) => g.id)).not.toContain('state-grant');
     expect(next.funding.certain).toBe(true);

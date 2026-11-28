@@ -283,6 +283,8 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     then?: { years: number; scale: number }
   ): Unplaced => {
     const target = kind === 'state' ? statePool : federalPool;
+    // `state` names the group: every state stream's pool, however many the data has.
+    const entryPool = kind === 'state' ? 'state' : (target?.id ?? '');
     return mk(
       id,
       label,
@@ -291,10 +293,10 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       () => needsModel() ?? (target === undefined ? `This data has no ${kind} pool.` : null),
       () => ({
         baselineScale: [
-          { pool: target!.id, from, scale },
+          { pool: entryPool, from, scale },
           ...(then === undefined
             ? []
-            : [{ pool: target!.id, from: yearsAfter(from, then.years), scale: then.scale }])
+            : [{ pool: entryPool, from: yearsAfter(from, then.years), scale: then.scale }])
         ],
         pools: [],
         programmes: [],

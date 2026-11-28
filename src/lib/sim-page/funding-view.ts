@@ -137,17 +137,19 @@ export function poolsOf(f: FinanceLevers, baseline: Baseline | undefined): Pool[
 }
 
 /** The latest `baselineScale` entry for `pool` at or before `day`, or undefined. */
-function entryAt(f: FinanceLevers, pool: string, day: Day) {
+function entryAt(f: FinanceLevers, pool: string, day: Day, kind?: Pool['kind']) {
   let best: FinanceLevers['baselineScale'][number] | undefined;
   for (const e of f.baselineScale) {
-    if (e.pool === pool && e.from <= day && (best === undefined || e.from >= best.from)) best = e;
+    // An entry naming `state` is the state group: it holds for every state-kind pool.
+    const names = e.pool === pool || (kind === 'state' && e.pool === 'state');
+    if (names && e.from <= day && (best === undefined || e.from >= best.from)) best = e;
   }
   return best;
 }
 
 /** A pool is off on `day` when its latest entry at or before `day` has scale 0 (F7). */
-export function isOff(f: FinanceLevers, pool: string, day: Day): boolean {
-  return entryAt(f, pool, day)?.scale === 0;
+export function isOff(f: FinanceLevers, pool: string, day: Day, kind?: Pool['kind']): boolean {
+  return entryAt(f, pool, day, kind)?.scale === 0;
 }
 
 const termsOf = (f: FinanceLevers) => resolveTerms(MARKET_TERMS, f.terms);
@@ -170,7 +172,7 @@ export function bundleOn(
   for (const g of [...(baseline?.programmes ?? []), ...f.programmes]) {
     if (g.reach !== 'affordable' || g.from > day || (g.to !== null && g.to < day)) continue;
     const pool = pools.get(g.pool);
-    if (pool === undefined || isOff(f, pool.id, day)) continue;
+    if (pool === undefined || isOff(f, pool.id, day, pool.kind)) continue;
     const missing = missingTerms(g.instrument, terms);
     if (missing.length > 0) {
       needsTerm.push({ id: g.id, term: missing[0] });
@@ -337,14 +339,16 @@ export function baselineGroups(f: FinanceLevers, baseline: Baseline, asOf: Day):
     const ids = new Set(pools.map((p) => p.id));
     const amounts = pools.map((p) => poolYearAmount(f, p, asOf));
     const sums = groupSums(f, baseline, priced, group);
-    const dates = f.baselineScale.filter((e) => ids.has(e.pool)).map((e) => e.from);
+    const dates = f.baselineScale
+      .filter((e) => ids.has(e.pool) || (group === 'state' && e.pool === 'state'))
+      .map((e) => e.from);
     out.push({
       group,
       name: GROUP_NAME[group],
       pools,
       perYear: amounts.reduce<number>((s, a) => s + (a ?? 0), 0),
       noCeiling: amounts.every((a) => a === null),
-      off: pools.every((p) => isOff(f, p.id, asOf)),
+      off: pools.every((p) => isOff(f, p.id, asOf, p.kind)),
       perHome: Math.round(sums.perHome),
       lentPerHome: Math.round(sums.lent),
       changesFrom: dates.length === 0 ? null : Math.min(...dates),
@@ -375,7 +379,11 @@ export function scaleLines(f: FinanceLevers, baseline: Baseline, group: GroupId)
   const pools = baseline.pools.filter((p) => groupOf(p.kind) === group);
   const order = new Map(pools.map((p, i) => [p.id, i]));
   const byId = new Map(pools.map((p) => [p.id, p]));
-  const entries = f.baselineScale.filter((e) => order.has(e.pool));
+  // An entry naming `state` is the one "State money" row, whatever the number of streams.
+  // A pool literally named `state` (today's single stream) keeps its own label.
+  const stateGroup = (e: { pool: string }) =>
+    group === 'state' && e.pool === 'state' && !order.has('state');
+  const entries = f.baselineScale.filter((e) => order.has(e.pool) || stateGroup(e));
   const used = new Set<(typeof entries)[number]>();
   const raw: Omit<ScaleLine, 'text' | 'backOn'>[] = [];
   if (group === 'city') {
@@ -398,18 +406,21 @@ export function scaleLines(f: FinanceLevers, baseline: Baseline, group: GroupId)
   }
   for (const e of entries) {
     if (used.has(e)) continue;
+    const whole = stateGroup(e);
     raw.push({
       group,
       pools: [e.pool],
-      name: byId.get(e.pool)!.label,
+      name: whole ? 'State money' : byId.get(e.pool)!.label,
       from: e.from,
       scale: e.scale
     });
   }
-  raw.sort((a, b) => a.from - b.from || order.get(a.pools[0])! - order.get(b.pools[0])!);
+  const rank = (l: { pools: string[] }) => order.get(l.pools[0]) ?? -1;
+  raw.sort((a, b) => a.from - b.from || rank(a) - rank(b));
   return raw.map((l) => {
     const when = `From ${formatMonthYear(l.from)}`;
-    const prevZero = l.pools.every((id) => entryAt(f, id, l.from - 1)?.scale === 0);
+    const kind = group === 'state' ? 'state' : undefined;
+    const prevZero = l.pools.every((id) => entryAt(f, id, l.from - 1, kind)?.scale === 0);
     const text =
       l.scale === 0
         ? `${when}: switched off`

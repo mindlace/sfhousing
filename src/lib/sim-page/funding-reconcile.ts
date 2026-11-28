@@ -35,6 +35,8 @@ export function reconcileFunding(
   cal: Calibration
 ): { funding: FinanceLevers; report: Omit<FundingLoadReport, 'upgradedFrom'> } {
   const baseline = new Set((cal.baselineFunding?.pools ?? []).map((p) => p.id));
+  // In a policy the pool name `state` is the state group: kept while the data has any state pool.
+  if ((cal.baselineFunding?.pools ?? []).some((p) => p.kind === 'state')) baseline.add('state');
   const terms = resolveTerms(MARKET_TERMS, f.terms);
 
   const droppedScales: FundingLoadReport['droppedScales'] = [];
