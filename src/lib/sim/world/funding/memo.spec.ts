@@ -59,10 +59,10 @@ const CHANGE = 120;
  * fewer lots start (counts about 30% lower).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': '3dc29666/29453',
-  'synthCity baseline 2': '7895fcef/29257',
-  'synthCity bench 1': '687a83c1/30129',
-  'synthCity bench 2': '07457eee/30028',
+  'synthCity baseline 1': 'f5046d42/29393',
+  'synthCity baseline 2': 'e6b436f8/29465',
+  'synthCity bench 1': '0ba036c1/30110',
+  'synthCity bench 2': 'aefbd707/30213',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'

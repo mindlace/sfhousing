@@ -706,10 +706,10 @@ describe('closeSpent: a spent pool closes', () => {
     expect(pools.closedDay[pools.id.indexOf(CLOSE_POOL)]).toBe(D);
   });
 
-  it('poolClosing false: no shut row; an application waits on a spent pool to the horizon', () => {
+  it('poolClosing false: no shut row; an application waits on a spent pool until it expires', () => {
     const r = closing(closingDocA, 48, { poolClosing: false, seed: WAITING_SEED });
     expect(fundOf(r.world).pools.shutN).toBe(0);
-    expect(r.waitingWith(48, CLOSE_GRANT)).toBeGreaterThan(0);
+    expect(r.waitingWith(41, CLOSE_GRANT)).toBeGreaterThan(0);
     // With closing on, the same document has no application on it by then.
     expect(closing(closingDocA, 48, { seed: WAITING_SEED }).waitingWith(48, CLOSE_GRANT)).toBe(0);
   });

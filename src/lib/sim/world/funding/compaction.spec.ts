@@ -69,7 +69,9 @@ describe('amortized compaction on the bench city (synthCity, bench baseline mone
     bench,
     withFederalYearly(bench.finance!, bench.asOf, 300_000_000)
   );
-  const core = withFunding(createFundingSystem());
+  // Expiry off: under it the bench line stays near 800 rows (at most 24 months of applications),
+  // below COMPACT_MIN, and the amortized path is never taken.
+  const core = withFunding(createFundingSystem({ expiry: false }));
   // The line first holds an eighth of gone rows in month 415 (seed 1, on the option rows, under
   // the money-limited award rule; the next time is after month 480).
   const SPLIT = 400;
