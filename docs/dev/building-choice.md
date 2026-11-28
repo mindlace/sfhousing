@@ -1,6 +1,6 @@
 # Building choice
 
-A lot no longer has one building per height. The pipeline lists the buildings the lot could hold,
+A lot has a list of buildings, not one per height. The pipeline lists the buildings the lot could hold,
 each a construction type, a form, a story count and the homes the generator masses for it, and a
 developer's choice picks one at run time from those the cap allows. This page covers the option
 set, the pruning the dataset bakes, the tiers of the choice's parameters and the `sfh-options/1`
@@ -106,13 +106,13 @@ not constants read at run time; the Controller's figures stay sourced in
 | Type III stories                           | 4 to 8                                                                                                                                                                                                                        | DBI: Type III maximum 8, p95 7 (n = 77)                                                                                                                                                      | 0                                              |
 | Type I stories                             | 1 to the physical maximum                                                                                                                                                                                                     | DBI: every building of 13 stories or more is Type I (n = 105); Type I also at 5 to 12 (267 of 427)                                                                                           | 0                                              |
 | Type I tower                               | 13 and above                                                                                                                                                                                                                  | as Type I                                                                                                                                                                                    | 0                                              |
-| Cost per home, Type V                      | 729,700 (A, 5 stories, 45 homes); 929,700 under 25 homes (E)                                                                                                                                                                  | Controller, Triennial Review of Economic Feasibility 2026 (`PROTOTYPES`)                                                                                                                     | 1                                              |
+| Cost per home, Type V                      | 729,700 (A, 5 stories, 45 homes); 959,700 under 25 homes (E, its three cost rows; [outlook.md](outlook.md))                                                                                                                   | Controller, Triennial Review of Economic Feasibility 2026 (`PROTOTYPES`)                                                                                                                     | 1                                              |
 | Cost per home, Type III                    | 736,700 (B, 8 stories)                                                                                                                                                                                                        | Controller 2026                                                                                                                                                                              | 1                                              |
 | Cost per home, Type I at 13 and 24 stories | 857,700 (C), 918,700 (D)                                                                                                                                                                                                      | Controller 2026                                                                                                                                                                              | 1                                              |
 | Cost per home, Type I below 13 stories     | C's value                                                                                                                                                                                                                     | same construction type as C; cross-check Terner Center, The Hard Costs of Construction (2020), Table 3                                                                                       | 2 (3 for the cross-check)                      |
 | Cost per home, Type I, 13 to 24 stories    | linear from C to D                                                                                                                                                                                                            | interpolation                                                                                                                                                                                | 2                                              |
 | Cost per home, Type I above 24 stories     | D × `aboveTopCostRatio`, the ratio of median permit valuation per home above 24 stories to 13 to 24, fitted in the pipeline                                                                                                   | DBI permit valuation (only the ratio is used)                                                                                                                                                | 2, weak: flagged                               |
-| Value per home                             | cost − shortfall: A 552,700; B 584,700; C 651,700; D 626,700; E 576,700; interpolated by stories as cost                                                                                                                      | Controller 2026 residual land value (`shortfallPerHome`)                                                                                                                                     | 1                                              |
+| Value per home                             | cost − shortfall: A 552,700; B 584,700; C 651,700; D 626,700; E 606,700; interpolated by stories as cost                                                                                                                      | Controller 2026 residual land value (`shortfallPerHome`)                                                                                                                                     | 1                                              |
 | `locationValue` per lot                    | the neighbourhood median of assessed value per m² of buildings of 5 or more homes completed 2015 on, each ÷ its roll year's median (3-year window under 10 buildings), shrunk to 1 by n ÷ (n + 10); 1 without a neighbourhood | Assessor roll (wv5m-vpq2), Analysis Neighborhoods (j2bu-swwd); `pipeline/lib/location-value.ts`                                                                                              | 0 data, 2 index, 4 (invented) the shrinkage 10 |
 | Construction time by height band           | per stage interval, refitted; raw pull, first construction document to completion: 26.2 (≤ 4 stories), 29.3 (5 to 7), 28.6 (8 to 12), 27.4 (13 to 20), 34.7 (21+) months                                                      | DBI permits (n = 705, censored); the pipeline refits with `completed_date`                                                                                                                   | 0                                              |
 | Carrying cost of time                      | `constructionRate` 0.085 on `AVERAGE_DRAWN` 0.55 of cost, for the months beyond the anchor's own band                                                                                                                         | `MARKET_TERMS` (`terms.ts`); `AVERAGE_DRAWN` is the partner's assumption R11                                                                                                                 | as sourced there (R11 is 4)                    |
@@ -179,8 +179,8 @@ The calibration step (`pipeline/lib/fzp-cal/calibrate.ts`) writes `calibration.c
 `shipped-step.ts`, the same one the options step's cost-pruned report prices on). It reads
 `scenarios/fzp/options.bin`, `<derivedDir>/panel-options.bin` and the location value's
 provenance; `scenario_panel.option_row` points each panel parcel-year into panel-options.bin.
-The fill-level size model (`calibration.size`, `size.ts`) is retired (Task 9b): the calibration
-no longer writes it and `parseCalibration` ignores a `size` key an older file carries.
+The calibration writes no fill-level size model (`calibration.size`); `parseCalibration` ignores
+a `size` key.
 `calibration.method.sizeOverEnvelope` counts the choice records over their limit.
 
 **Choice spread** (`fitChoiceSpread`, `pipeline/lib/fzp-cal/choice-fit.ts`, tier 2). Maximum
@@ -232,13 +232,32 @@ records) it is 'market' at tier 4.
 
 **Start features** (`choiceFeatures` in `choose.ts`, one function for the panel, the fits and the
 run time): `potentialRatio` = expected homes ÷ max(existing, 1), `storiesGap` =
-expected stories − existing stories, and the new `choiceMargin` = the best allowed option's
-residual land value at choiceValue ÷ (meanOptionHomes × meanOptionCost). The panel takes them at
-each row's base stories and base cap (`withChoiceFeatures`, `panel.ts`); the FZP application at
-the envelope, with no cap on Local Program parcels and the base cap elsewhere. With no gaining
-option all three come from empty expectations: ratio 0, gap −existing stories, margin 0.
-`choiceMargin` bins start `[-100, 0, 0.001, 0.02, 0.05, 0.1, 0.2, 0.5]` (tier 4): a lot at
-break-even whose best-per-dollar option is allowed has margin exactly 0.
+expected stories − existing stories, and `valueOverCost` (`valueOverCostOf`) = the lot's
+`locationValue` over the least (costPerHome + carryPerHome) ÷ valuePerHome among the allowed
+options that gain a home after the cap: 1 is break-even, and a higher cap never lowers it. The
+panel takes them at each row's base stories and base cap (`withChoiceFeatures`, `panel.ts`); the
+FZP application at the envelope, with no cap on Local Program parcels and the base cap elsewhere.
+With no gaining option all three come from empty expectations: ratio 0, gap −existing stories,
+value over cost 0. `valueOverCost` bins start `[0, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25]` (tier 4).
+The start model has no `choiceMargin` term: `choiceFeatures` still returns the margin, the
+calibration check names a model that carries the term (`initiation: the start model has a
+choiceMargin term`), and `parseCalibration` still reads one.
+
+**The price lag** (`fitStartResponse`, `initiation.ts`). The panel prices `valueOverCost` at each
+record year's market (`yearPricesContext`, `eraPrices`) taken `L` months before the roll year;
+the fit runs at each lag of `VALUE_LAGS` (0, 12 and 24 months) and the lag with the highest
+log-likelihood of the panel's cells ships as `initiation.valueLagMonths`, the shorter on a tie
+within `LAG_TIE` 0.5 (tier 4). At run time a frame's start odds read the cost step in force
+`valueLagMonths` before its month (`oddsStep`, read through `oddsStepOf` in `rates.ts`; step 0 at
+the earliest), and sizes and prices read `choiceStep`. A calibration with no lag reads 0.
+
+**Kept falls** (`fitPooled`, `initiation.ts`). For `potentialRatio`, `storiesGap` and
+`valueOverCost` in that order (`POOLED_FEATURES`), from the lowest bin, a neighbouring pair whose
+higher bin's coefficient is below the lower's is pooled and refitted when the fall is at most
+`POOL_STANDARD_ERRORS` 2 standard errors of the difference (or has none finite); a larger fall is
+kept. The scan restarts after each pooling and ends on a pass that pools nothing. The kept falls,
+with their standard errors, ship as `initiation.keptFalls`; the report lists every pooling and
+every kept fall.
 
 ## The run time
 
@@ -250,20 +269,23 @@ table's cap.
 
 - **Precompute** (`precomputeOf`, `world/input/build.ts`). The choice context is
   `choiceCtxOf(options, choice, heightTime)`; its steps are the union of the price and
-  height-time `from` days. Per step (`byStep`, the memo keyed by (lot, step)), every hosting lot
-  keeps `expectations` at its envelope and cap against its existing homes (`expHomes`,
-  `expStories`, `margin`, `gains`, `best`) and its initiation logit on `featuresOf` those
-  expectations. A lot no allowed option gains on has no logit. `logit` is the step in force at
-  the dataset date; later cost-step days join `segments.days`, each segment reading its own
-  step's rates (`stepRates`). Frames carry `choiceStep` (the compiler's step on the month's first
-  day), and start odds read that step's logits (`rates.ts` `logitsAt`); a change of step replans
-  every free lot, as a market change does.
+  height-time `from` days. Per step (`columns(step)`, built for the step in force at the dataset
+  date with the precompute and for any other on its first call), every hosting lot keeps
+  `expectations` at its envelope and cap against its existing homes (`expHomes`, `expStories`,
+  `valueOverCost`, `gains`, `best`) and its initiation logit on `featuresOf` those expectations. A
+  lot no allowed option gains on has no logit. `logit` is the step in force at the dataset date;
+  later cost-step days join `segments.days`, each segment reading its own step's rates
+  (`stepRates`). Frames carry `choiceStep` (the compiler's step on the month's first day) and,
+  where it differs, `oddsStep`; start odds read that step's logits (`rates.ts` `logitsAt`,
+  `oddsStepOf`); a change of step replans every free lot, as a market change does.
 - **A start** (`world.ts`) builds the market choice row for the cost step of the frame of its
   lot-month's first day (`choiceStep`, the step the funded clocks and the shadows read) against
   the homes there now (0 once demolished), draws `u = drawOn(stream, P.SIZE, 0)` and starts
-  `pickOption`'s option: units its clipped homes, stories and type its own. The row keeps the
-  option index (`level`, Uint16), `btype` and `optCap`; `top` is the most homes an allowed
-  option holds. No gaining option makes the lot `LOT_DONE`.
+  `pickOption`'s option: units its clipped homes, stories and type its own. Where the density
+  bonus is open (`bonusOpenOn`) it then draws `P.BONUS` and may take a bonus row instead
+  ([world-core.md](world-core.md), [bonus.md](bonus.md)). The row keeps the option index (`level`,
+  Uint16), `btype` and `optCap`; `top` is the most homes an allowed option holds. No gaining
+  option makes the lot `LOT_DONE`.
 - **Revisions** (`stage.ts`) keep the ratio draw: units = clamp(round(ratio × units), existing +
   1, most homes of the row's type among the allowed options); the row moves to the same-type
   option with the fewest homes that holds them.
@@ -278,11 +300,12 @@ table's cap.
   the compiler's `YieldSource` are gone; a lever envelope reads the same option rows.
 - **Funded sizes, prices and parking**: a funded market latent's size is the market choice row's
   pick at the frame's step (`funding/clocks.ts` `sizeIn`); an affordable one's follows
-  `affordableRule` ('most-homes': `mostHomes`). The largest a funded lot can take is `topHomes`
-  (`funding/apply.ts`). A line row is priced by its option on the price step of the cost step
+  `affordableRule` ('most-homes': `mostHomes`); either may take the bonus. The largest a funded
+  lot can take is `largestFundedSize` (`funding/clocks.ts`): the bonus envelope's cap where the
+  bonus can be taken, else `topHomes`. A line row is priced by its option on the price step of the cost step
   its size was drawn at (`funding/line-price.ts`, [world-funding.md](world-funding.md)), and
-  parking reads the priced prototype of the lot's most likely option (`byStep[choiceStep].best`,
-  [cars.md](cars.md)). Only recorded projects with no type keep `prototypeFor`'s binning; the
+  parking reads the priced prototype of the lot's most likely option at the frame's cost step
+  (`columns(choiceStep).best`, [cars.md](cars.md)). Only recorded projects with no type keep `prototypeFor`'s binning; the
   build counts them as `projects.no_type`.
 
 **The formats** (Task 9b). parcels.bin (`sfh-scenario/2`) carries `fzpCap` and no fill-level
@@ -301,28 +324,32 @@ ratio draw can leave a project fewer homes than its option holds; the building d
 the option's. Recorded projects keep `generateForUnits` at their stories. The paint preview draws
 each lot's `mostHomes` option at the painted stories.
 
-**The margin and the market slope.** Both read cost against value, so they can count one change
-twice once costs move over time (spec, Non-goals). The report (section 16) gives the Pearson
-correlation, over the at-risk panel parcel-years, of `choiceMargin` with the slope's cost share
-of the row's best option (`uncoveredPerHome ÷ costPerHome` of the prototype it prices as, the
-per-project share behind `typicalUncoveredShare`). `calibration.market` is recomputed from the
-refitted model by the unchanged `market.ts`.
+**Value over cost and the market slope.** Both read cost against value, so they can count one
+change twice once costs move over time. The slope is read from the `valueOverCost` term itself
+([market.md](market.md)), and report section 11 gives the Pearson correlation, over the priced
+private starts of the slope's weight years, of `valueOverCost` with the slope's cost share of the
+start's prototype (`uncoveredPerHome ÷ costPerHome`).
 
-**Live figures** (build `2026-11-27-247eaa0b`, Task 13a, not uploaded):
+**Live figures** (dataset `2026-11-28-31c227cb`, calibration report sections 5, 11 and 16):
 
-- choiceSpread 0.1036, tier 2, fitted inside the search, from 556 records (817 measured, 2
-  without a panel row, 201 over their limit, 58 with no gaining option; the affordable rule is
+- choiceSpread 0.0906154, tier 2, fitted inside the search, from 528 records (778 measured, 2
+  without a panel row, 191 over their limit, 57 with no gaining option; the affordable rule is
   'market', so no cohort record is left out), each at its own year's market. Log-likelihood
-  -1698.9 at 0.01, -732.0 at 0.1, -744.3 at 1, -745.5 at 10, -745.6 at 100. At today's one step
-  the same fit runs to the search's upper bound (log-likelihood -745.7): at 2026 prices 508 of the
-  556 records' lots sit at break-even, against 186 at their own year's prices.
-- Affordable rule 'market': affordable mean 1.234 (n = 38), private 1.087 (n = 481), difference
-  0.148 against 2 SE = 0.198.
-- `choiceMargin` bins merge to `[-100, 0, 0.001, 0.02]`, coefficients 0.909, -1.981, 0.780,
-  0.293. Its correlation with the slope's cost share is r = -0.857 (it was -0.005 with the spread
-  at its bound): the margin and the market slope now measure much the same thing.
-- Height bands merge to ≤ 4, 5 to 7 and 8+; construction months 23.6, 25.8, 23.6.
-- `today.all` -0.60289, `today.private` -0.691301 (docs/dev/market.md).
+  -1480.16 at 0.01, -692.109 at 0.1, -706.701 at 1, -708.217 at 10, -708.361 at 100; -691.869 at
+  the fit.
+- Affordable rule 'market': affordable mean 1.24753 (n = 37), private 1.07355 (n = 446),
+  difference 0.17398 against 2 SE = 0.198144.
+- Price lag 0 months, shipped. Log-likelihood -11950.293 at lag 0, -12022.259 at 12 and -12055.553
+  at 24.
+- Kept falls (feature, bin, fall, standard error): `potentialRatio` bin 1, 0.657149, 0.129829;
+  bin 3, 0.281461, 0.110573; bin 5, 0.480803, 0.143812; `storiesGap` bin 1, 0.444606, 0.0868605.
+  Pooled: `storiesGap` from -100 and 0 (fall 0.170475, SE 0.110523); `valueOverCost` from 0.6 and
+  0.7 (0.0970298, SE 0.146951) and from 1 and 1.1 (0.101153, SE 0.0981607). `valueOverCost` ships
+  on edges 0, 0.6, 0.8, 0.9, 1, 1.25, coefficients -1.94262, -0.293278, 0.157999, 0.411165,
+  0.799932, 0.866806.
+- `valueOverCost` against the slope's cost share: r = -0.1205 over 201 priced private starts.
+- Height bands merge to ≤ 4, 5 to 7 and 8+; construction months 25.9225, 26.1853, 23.6884.
+- `today.all` -0.217045, `today.private` -0.291769 ([market.md](market.md)).
 
 **V25** (`choiceOutcomes`, `invariants.ts`) checks both keys: one step each from `asOf`, a
 spread above 0, a known affordable rule, positive anchors and cost ratio, carrying in [0, 1],
@@ -340,80 +367,82 @@ stories its start was allowed (`env`), its type (`btype`), its lot's area, its c
 the days it entered `permitIssued`, `construction` and `complete`. `simStats` then computes each
 statistic over the window of those 120 months as `recordTargets` computes it over the records:
 
-| Check                    | Simulated population                                                                                                                                                                                                                                                                                                                                                                                | Status                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Height ÷ limit by bucket | starts in the window: stories ÷ `env` (uncapped, as Task 5's records), by `LIMIT_BUCKETS`; mean (± 0.10) and share ≥ 0.9 (2 SE) against the records built at or under their limit only (`inLimitHeightRatio`, owner ruling 2026-11-27: the density bonus is a later spec); a report line per bucket gives the share of all its records built over their limit                                       | checked where the in-limit records' n ≥ 30 |
-| Code limits              | starts in the window: Type V above 6, Type III above 8                                                                                                                                                                                                                                                                                                                                              | exact: any one misses                      |
-| Type I at 8 to 12        | permits issued in the window (entered `permitIssued`) at 8 to 12 stories                                                                                                                                                                                                                                                                                                                            | checked (2 SE)                             |
-| Type shares by band      | the same permits by `HEIGHT_BANDS` and type                                                                                                                                                                                                                                                                                                                                                         | report                                     |
-| Stage medians by band    | `permitIssued` (issued to construction) and `construction` (construction to completion): spells entered in the window and completed by its end (ruling F8), against targets on the spells the height-time fit uses (`stageMonthTargets`: entered 2015 on, purge-censored, both ends recorded; the spec's Call, fits and checks on the same intervals), not `record-targets.json`'s latest ten years | checked (2 SE)                             |
-| Issued to completion     | the two stages summed per project, beside the raw pull's 28.4, 36.8, 36.5, 33.7 and 40.1 months                                                                                                                                                                                                                                                                                                     | report                                     |
-| Homes per project        | permits issued in the window for 10 or more homes, median by band                                                                                                                                                                                                                                                                                                                                   | checked (2 SE)                             |
-| Large lots               | permits issued on lots of 1,500 m² or more with `env` ≥ 13: Type I at 13 or more stories                                                                                                                                                                                                                                                                                                            | checked (2 SE) where n ≥ 30; report here   |
-| Cohorts                  | height ÷ limit, affordable (`kind` 1) and private, and their difference                                                                                                                                                                                                                                                                                                                             | report                                     |
+| Check                    | Simulated population                                                                                                                                                                                                                                                                                                                                                                                | Status                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Height ÷ limit by bucket | starts in the window: stories ÷ `env` (uncapped, as Task 5's records), by `LIMIT_BUCKETS`; mean (± 0.10) and share ≥ 0.9 (2 SE) against every record of the bucket; a report line per bucket gives the share of its records built over their limit, and two more give the same mean and share against the records built at or under their limit (`inLimitHeightRatio`)                              | checked where the records' n ≥ 30        |
+| Code limits              | starts in the window: Type V above 6, Type III above 8                                                                                                                                                                                                                                                                                                                                              | exact: any one misses                    |
+| Type I at 8 to 12        | permits issued in the window (entered `permitIssued`) at 8 to 12 stories                                                                                                                                                                                                                                                                                                                            | checked (2 SE)                           |
+| Type shares by band      | the same permits by `HEIGHT_BANDS` and type                                                                                                                                                                                                                                                                                                                                                         | report                                   |
+| Stage medians by band    | `permitIssued` (issued to construction) and `construction` (construction to completion): spells entered in the window and completed by its end (ruling F8), against targets on the spells the height-time fit uses (`stageMonthTargets`: entered 2015 on, purge-censored, both ends recorded; the spec's Call, fits and checks on the same intervals), not `record-targets.json`'s latest ten years | checked (2 SE)                           |
+| Issued to completion     | the two stages summed per project, beside the raw pull's 28.4, 36.8, 36.5, 33.7 and 40.1 months                                                                                                                                                                                                                                                                                                     | report                                   |
+| Homes per project        | permits issued in the window for 10 or more homes, median by band                                                                                                                                                                                                                                                                                                                                   | checked (2 SE)                           |
+| Large lots               | permits issued on lots of 1,500 m² or more with `env` ≥ 13: Type I at 13 or more stories                                                                                                                                                                                                                                                                                                            | checked (2 SE) where n ≥ 30; report here |
+| Cohorts                  | height ÷ limit, affordable (`kind` 1) and private, and their difference                                                                                                                                                                                                                                                                                                                             | report                                   |
+| Over the limit by bucket | starts with bonus room: the share built over their limit and their median stories ÷ limit, against `overLimitTargets` ([bonus.md](bonus.md))                                                                                                                                                                                                                                                        | checked where the records' n ≥ 30        |
+| Funding                  | current law's funded affordable awards in the first three calendar years after `asOf` (`fundingCheckLines`, `scripts/lib/funding-checks.ts`; [finance-engine.md](finance-engine.md))                                                                                                                                                                                                                | two checked, the rest report             |
 
-The in-limit targets are `recordTargets` run on the histories whose proposed stories are at most
-their base stories at filing, read from `pipeline/.cache/derived/<v>/project-histories.json`
-(`--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). A
-checked target that the simulation has no project for misses. A miss listed in `scripts/record-check-accepted.ts` (the owner-accepted lines below, by line key, with
-the ruling's date and dataset) prints as `accepted` and does not fail the check; any other miss
-exits 1, and a listed line that passes again is printed so it can be dropped. `checkLines(targets,
-sim, inLimit)`, `stageMonthTargets`, `acceptMisses` and `recordExit(lines)` are the pure parts its
-spec tests.
+The in-limit report lines are `recordTargets` run on the histories whose proposed stories are at
+most their base stories at filing, read from `pipeline/.cache/derived/<v>/project-histories.json`
+(`--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
+is on the dataset's default outlook ([outlook.md](outlook.md)). A checked target that the
+simulation has no project for misses. A miss listed in `scripts/record-check-accepted.ts` (the
+owner-accepted lines below, by line key, with the ruling's date and dataset) prints as `accepted`
+and does not fail the check; any other miss exits 1, and a listed line that passes again is
+printed so it can be dropped. `checkLines(targets, sim, inLimit)`, `stageMonthTargets`,
+`acceptMisses` and `recordExit(lines)` are the pure parts its spec tests. The record check is the
+first of the three upload checks ([pipeline.md](pipeline.md)).
 
 `cap-measure` runs the same runner over the whole window (480 months) with the score series fed
 as the ensemble's plain loop feeds it, so `rows[i].completedNet` is the view's row for row (its spec
 checks this against `openEngine` on fixture-0; on `2026-11-27-3abc9cb0` the 480 current-law rows
 agree exactly). The transit rule is one policy (`TRANSIT_RULE_ID`) with all four stop types at
 805 m; "Every policy" is `catalogueDoc(cal, POLICY_KEYS)`, the game's twelve policies on, with every
-band of its transit policies set to the cap. The old figures (`OLD_FIGURES`) are the taller-caps
-report's engine runs on `2026-11-25-76c90397`. The "Full tree" row below was measured before the
-policy rounds replaced the points game's tree, so it is that tree's, not the catalogue's.
+band of its transit policies set to the cap, on the default outlook or `--outlook <id>`. The old
+figures (`OLD_FIGURES`) are the taller-caps report's engine runs on `2026-11-25-76c90397`, whose
+third row was the points game's full tree, not the catalogue.
 
-**Live figures** (build `2026-11-27-247eaa0b`, not uploaded; records 2016-11-27 to 2026-11-27).
-Record check: 6 pass, 0 miss, 10 accepted, 41 report, exit 0 (stage targets on the fit's spells;
-against the latest-ten-years targets it was 6 pass, 10 miss). With only the records at or under their limit,
-the records' height ÷ limit means are 0.903 (n 323), 0.839 (n 52), 0.753 (n 28), 0.568 (n 8) and
-0.548 (n 26) for ≤ 4, ≤ 6, ≤ 8, ≤ 12 and above 12, against sim 0.747, 0.695, 0.665, 0.675 and
-0.420; the share of all records built over their limit is 0.193, 0.485, 0.364, 0.273 and 0.316. ≤ 8,
-≤ 12 and above 12 have fewer than 30 in-limit records and are report lines. The code limits pass
-(no V above 6, no III above 8 among 426 starts). Permit-issued medians pass at ≤ 7, construction at
-≤ 4 (sim 22.7 against 23.6 ± 1.351, n 342; it missed 26.2 on the latest ten years) and ≤ 7, and
-homes per project at ≤ 4. Permit issued to construction at ≤ 4 now misses (sim 7.852 against
-6.900 ± 0.943, n 424; it passed the latest-ten-years target 6.571 ± 1.687, n 246). The ten accepted misses, with their figures and reasons, are in "Known misses" below. Large lots are report only (records n 28).
+**Live figures** (dataset `2026-11-28-31c227cb`; records 2016-11-27 to 2026-11-27). Record check:
+11 pass, 9 miss, 7 accepted, 65 report, exit 1. Against every record the height ÷ limit means are
+1.027 (n 378), 1.239 (n 90), 1.159 (n 40), 1.103 (n 11) and 0.914 (n 37) for ≤ 4, ≤ 6, ≤ 8, ≤ 12
+and above 12, against sim 1.190, 1.067, 1.249, 1.001 and 0.546; the share of records built over
+their limit is 0.193, 0.500, 0.350, 0.273 and 0.324. The code limits pass (no V above 6, no III
+above 8 among 552 starts), as do Type I at 8 to 12 stories (sim 1, n 25), permit issued to
+construction at ≤ 4, ≤ 7 and ≤ 12 stories, construction to completion at ≤ 4, height ÷ limit ≤ 8
+(mean), over limit ≤ 8 (share of starts) and both checked funding lines.
 
-Cap report on `2026-11-27-247eaa0b` (`completedNet` 2040 / 2066, old figures from `2026-11-25-76c90397` in brackets; share of starts V / III / I in percent), from `npx tsx scripts/cap-measure.ts pipeline/out/2026-11-27-247eaa0b`:
+Cap report on `2026-11-28-31c227cb`: <!-- closing-figure: cap report rows (transit rule and every policy at 12 to 80 stories, current law), 2040 / 2066 with starts by type -->
 
-| Run          | 12 stories                                    | 13                                            | 16                                            | 20                                            | 40                                            | 80                                            |
-| ------------ | --------------------------------------------- | --------------------------------------------- | --------------------------------------------- | --------------------------------------------- | --------------------------------------------- | --------------------------------------------- |
-| Transit rule | 57,152 / 112,531 (63,092 / 138,298); 35/39/26 | 57,371 / 118,616 (60,832 / 126,709); 34/39/27 | 62,582 / 135,429 (61,648 / 135,976); 32/36/32 | 65,291 / 144,423 (63,950 / 140,339); 30/34/35 | 71,526 / 172,953 (68,106 / 156,754); 29/32/39 | 75,962 / 195,880 (73,248 / 182,282); 28/32/40 |
-| Full tree    | 69,977 / 134,776 (80,685 / 165,058); 35/39/27 | 71,344 / 142,592 (75,920 / 157,445); 33/39/28 | 78,706 / 158,744 (79,489 / 167,549); 31/35/34 | 84,459 / 176,500 (83,391 / 171,072); 30/34/37 | 90,773 / 213,396 (89,249 / 197,592); 28/32/40 | 98,626 / 242,764 (97,777 / 222,488); 28/31/41 |
+## Known misses
 
-Current law: 46,058 / 75,289 (47,502 / 79,338); starts 66% V, 25% III, 9% I (n 1,625).
+The owner accepted these lines on 2026-11-27 (dataset `2026-11-27-247eaa0b`); they are listed in
+`scripts/record-check-accepted.ts`, and the record check prints them as `accepted`. Figures are on
+`2026-11-28-31c227cb`.
 
-Every step up in the cap builds more homes in both years, in both rows: no cap builds fewer than a lower one, so nothing here needs a reason beyond the records'. The report is not a gate. Against the old tables the full tree's 12-story figures are lower (69,977 against 80,685 by 2040) and its 40- and 80-story 2066 figures higher (213,396 against 197,592; 242,764 against 222,488); against the old dataset, starts moved from Type V toward Type III and Type I. The records do not support that shift: on lots limited to 6 stories or fewer the simulation builds further below the limit than the records do, and at 7 stories or fewer it builds far fewer Type I projects (see "Known misses").
+| Line                                    | Sim                | Records               | Reason the records support                                                                                                                            |
+| --------------------------------------- | ------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| height ÷ limit ≤ 4: mean                | 1.190 (n 343)      | 1.027 ± 0.100 (n 378) | <!-- closing-figure: known misses after closing-13..17 -->                                                                                            |
+| height ÷ limit ≤ 4: share ≥ 0.9         | 0.513 (n 343)      | 0.759 ± 0.044 (n 378) | <!-- closing-figure: known misses after closing-13..17 -->                                                                                            |
+| height ÷ limit ≤ 6: mean                | 1.067 (n 94)       | 1.239 ± 0.100 (n 90)  | <!-- closing-figure: known misses after closing-13..17 -->                                                                                            |
+| height ÷ limit ≤ 6: share ≥ 0.9         | 0.426 (n 94)       | 0.733 ± 0.093 (n 90)  | <!-- closing-figure: known misses after closing-13..17 -->                                                                                            |
+| construction to completion ≤ 12 stories | 16.5 months (n 13) | 23.3 ± 2.458 (n 46)   | <!-- closing-figure: known misses after closing-13..17 -->                                                                                            |
+| homes per project ≤ 7 stories           | 30 (n 35)          | 57 ± 16.9 (n 100)     | today's market: smaller Type III and Type V buildings chosen at break-even; the records' Type I share at ≤ 7 stories is 0.511 against the sim's 0.065 |
+| homes per project ≤ 12 stories          | 79 (n 24)          | 102 ± 18.0 (n 55)     | small sim n                                                                                                                                           |
 
-## Known misses (owner ruling 2026-11-27)
+These lines miss and are not listed, so the check exits 1:
 
-The record check on `2026-11-27-247eaa0b` (6 pass, 10 miss, 41 report, on the latest-ten-years stage
-targets) missed ten lines. The owner ruled on 2026-11-27 that they are accepted for this dataset.
-With the stage targets on the fit's own spells, construction to completion at ≤ 4 stories passes
-(sim 22.7 months against 23.6 ± 1.351, n 342), so nine of the ten stay accepted. The corrected targets add one miss, permit issued to construction at ≤ 4 stories, accepted under the same ruling (controller, 2026-11-27). The ten are listed in
-`scripts/record-check-accepted.ts`, and the record check prints them as `accepted`. The follow-up is the density-bonus
-spec, which lets a project build over its limit.
+| Line                                   | Sim                | Records               |
+| -------------------------------------- | ------------------ | --------------------- |
+| height ÷ limit ≤ 8: share ≥ 0.9        | 0.326 (n 43)       | 0.575 ± 0.156 (n 40)  |
+| height ÷ limit above 12: mean          | 0.546 (n 58)       | 0.914 ± 0.100 (n 37)  |
+| height ÷ limit above 12: share ≥ 0.9   | 0.172 (n 58)       | 0.432 ± 0.163 (n 37)  |
+| over limit ≤ 4: share of starts        | 0.131 (n 343)      | 0.198 ± 0.045 (n 318) |
+| over limit ≤ 4: median stories ÷ limit | 1.750 (n 45)       | 1.500 ± 0.097 (n 63)  |
+| over limit ≤ 6: share of starts        | 0.288 (n 73)       | 0.543 ± 0.119 (n 70)  |
+| over limit ≤ 6: median stories ÷ limit | 1.833 (n 21)       | 1.500 ± 0.075 (n 38)  |
+| construction to completion ≤ 7 stories | 23.4 months (n 24) | 25.8 ± 2.064 (n 101)  |
+| homes per project ≤ 4 stories          | 15.5 (n 60)        | 24 ± 7.766 (n 43)     |
 
-| Line                                       | Sim                  | Records               | Reason the records support                                                                                                                                                                                                                                                           |
-| ------------------------------------------ | -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| height ÷ limit ≤ 4: mean                   | 0.747 (n 264)        | 0.903 ± 0.100 (n 323) | today's market: at 2026 prices 508 of the 556 fit records' lots sit at break-even (186 at their own year's prices), where the choice ranks by price and favours small B-priced Type III; even era-priced, the fit's own expected mean is 0.717 against 0.883 in its in-limit records |
-| height ÷ limit ≤ 4: share ≥ 0.9            | 0.436 (n 264)        | 0.703 ± 0.051 (n 323) | as above                                                                                                                                                                                                                                                                             |
-| height ÷ limit ≤ 6: mean                   | 0.695 (n 67)         | 0.839 ± 0.100 (n 52)  | as above; the fit's era-priced expected mean is 0.731                                                                                                                                                                                                                                |
-| height ÷ limit ≤ 6: share ≥ 0.9            | 0.194 (n 67)         | 0.442 ± 0.138 (n 52)  | as above                                                                                                                                                                                                                                                                             |
-| Type I share 8 to 12 stories               | 0.923 (n 13)         | 0.984 ± 0.032 (n 62)  | small sim n: one Type III start among 13                                                                                                                                                                                                                                             |
-| permit issued to construction ≤ 4 stories  | 7.852 months (n 153) | 6.900 ± 0.943 (n 424) | the fit's spells (2015 on) outnumber the latest ten years', so the tolerance narrows from 1.687 to 0.943; the sim misses by 0.009 months (it passed the latest-ten-years target, 6.571 ± 1.687, n 246). Accepted by the controller under the owner's 2026-11-27 ruling               |
-| permit issued to construction ≤ 12 stories | 1.166 months (n 12)  | 6.735 ± 2.298 (n 53)  | small sim n (passed at n 9 on `2026-11-27-3abc9cb0`)                                                                                                                                                                                                                                 |
-| construction to completion ≤ 12 stories    | 18.2 months (n 6)    | 23.3 ± 2.458 (n 46)   | small sim n (passed at n 4 on `2026-11-27-3abc9cb0`)                                                                                                                                                                                                                                 |
-| homes per project ≤ 7 stories              | 30.5 (n 34)          | 57 ± 16.9 (n 100)     | today's market: smaller Type III and Type V buildings chosen at break-even; the records' Type I share at ≤ 7 stories is 0.511 against the sim's 0.077                                                                                                                                |
-| homes per project ≤ 12 stories             | 66 (n 13)            | 102 ± 18.0 (n 55)     | small sim n (passed at n 11 on `2026-11-27-3abc9cb0`)                                                                                                                                                                                                                                |
+<!-- closing-figure: known misses after closing-13..17 -->
 
 Open notes:
 
@@ -422,9 +451,8 @@ Open notes:
   cache and pinned in the lock (`dgs-ccci`), never committed or shipped. Ruling: the CSV may be
   archived in R2 under `sources/`, a private cache copy that is not served (only `data/` is
   public); its values are never shipped.
-- **The margin and the market slope overlap.** With the fitted spread, `choiceMargin` correlates
-  r = -0.857 with the slope's cost share (calibration report section 16), so the start odds may
-  count one change in cost against value twice (spec, Non-goals).
+- **Value over cost and the market slope.** `valueOverCost` correlates r = -0.1205 with the
+  slope's cost share over 201 priced private starts (calibration report section 11).
 
 ## Location value (`pipeline/lib/location-value.ts`, `86_location_value.sql`)
 
