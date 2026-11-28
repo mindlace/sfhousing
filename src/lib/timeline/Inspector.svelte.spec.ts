@@ -10,7 +10,7 @@ import { formatMonthYear } from '$lib/fzp/format';
 import { FREE_MEASURES, OPEN_LIMITS, type Limits } from '$lib/game/limits';
 import { DRAFT_DISCARDED, limitAlert } from '$lib/sim-page/funding-copy';
 import { FINANCE_LIMITS } from '$lib/sim/levers/finance';
-import { fundingPresets } from '$lib/sim-page/funding-presets';
+import { fundingPresets, offeredPresets } from '$lib/sim-page/funding-presets';
 import { DEFAULT_BANDS } from '$lib/sim-page/policy';
 import type { FundingDrafts } from '$lib/sim-page/funding-drafts.svelte';
 import type { PolicyStore } from '$lib/sim-page/policy-store.svelte';
@@ -684,8 +684,9 @@ describe('Inspector with given measures', () => {
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
     const group = page.getByRole('group', { name: 'Add to Public money' });
     await expect.element(group).toBeVisible();
-    const free = fundingPresets(cal)
-      .filter((p) => p.available && FREE_MEASURES.includes(p.id))
+    // Offered presets only: state-off stays a free measure a game runs, but no game adds it.
+    const free = offeredPresets(fundingPresets(cal))
+      .filter((p) => FREE_MEASURES.includes(p.id))
       .map((p) => p.label);
     expect(free.length).toBeGreaterThan(0);
     const names = menuNames();

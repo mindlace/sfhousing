@@ -1,6 +1,6 @@
 // The money monotonicity check on the fixture: the sets, the edges, the readings, the offenders.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fundingPresets } from '../src/lib/sim-page/funding-presets';
+import { fundingPresets, offeredPresets as menuPresets } from '../src/lib/sim-page/funding-presets';
 import { monthFirstDay } from '../src/lib/sim/world/months';
 import { openEngine, type Engine } from './lib/engine-runner';
 import {
@@ -76,11 +76,15 @@ describe('offeredPresets', () => {
       expect(p.available).toBe(true);
       expect(p.baselineScale.every((s) => s.scale >= 1)).toBe(true);
     }
+    // The offered presets only: a retired one (state-off, state-double) is never run.
+    expect(ids).not.toContain('state-double');
     expect(all.filter((p) => p.available && !ids.includes(p.id)).map((p) => p.id)).toEqual(
-      ['state-off', 'federal-credits-off'].filter((id) =>
+      ['state-off', 'state-double', 'federal-credits-off'].filter((id) =>
         all.some((p) => p.id === id && p.available)
       )
     );
+    const offered = menuPresets(all).map((p) => p.id);
+    for (const id of ids) expect(offered).toContain(id);
   });
 });
 

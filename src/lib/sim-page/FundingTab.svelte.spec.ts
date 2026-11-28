@@ -35,6 +35,7 @@ import {
   YOUR_VALUE_LINE,
   addProgrammeName,
   clearTermName,
+  coverageSummaryText,
   limitAlert,
   removeChangeName,
   scaleLimitDesc,
@@ -163,6 +164,54 @@ describe('FundingTab', () => {
     (add.element() as HTMLElement).click();
     await tick();
     expect(page.getByRole('button', { name: 'Apply change' }).elements()).toHaveLength(0);
+  });
+
+  it('state switch-off: coverage text and announcement', async () => {
+    const { store, calibration } = setup();
+    await row(/^State ·/).click();
+    await page.getByRole('button', { name: 'Change from a date', exact: true }).click();
+    // The entry opens on its "From" month, July of the next year, at 0%.
+    await expect.element(page.getByRole('combobox', { name: /^Month/ })).toHaveFocus();
+    await expect.element(page.getByRole('combobox', { name: /^Month/ })).toHaveValue('7');
+    await expect.element(page.getByRole('spinbutton', { name: /^Year/ })).toHaveValue(YEAR);
+    await expect
+      .element(page.getByRole('spinbutton', { name: /^Amount, % of today's/ }))
+      .toHaveValue(0);
+    await page.getByRole('button', { name: 'Apply change' }).click();
+
+    expect(store.undoLabel).toBe(`Today's funding: state switched off from July ${YEAR}`);
+    // The change is what the retired state-off preset, resolved by id, holds: a stored
+    // "No state money" policy reads the same.
+    const stateOff = presetById('state-off');
+    expect(stateOff).toMatchObject({ available: true, retired: true });
+    expect(store.policy.funding.baselineScale).toEqual(stateOff.baselineScale);
+    const steps = coverageSteps(
+      store.policy.funding,
+      calibration.baselineFunding!,
+      FUND_ASOF,
+      windowEnd(FUND_ASOF)
+    );
+    const summary = coverageSummaryText(steps);
+    // sec-files: it reads fully funded now that the City pays the state part.
+    expect(summary).toBe(`Affordable homes: fully funded today; from July ${YEAR}, fully funded.`);
+    const said = announced();
+    expect(said).toHaveLength(1);
+    expect(said[0]!.startsWith(`Today's funding: state switched off from July ${YEAR}.`)).toBe(
+      true
+    );
+    expect(said[0]).toContain(summary);
+
+    const disclosure = page.getByRole('button', { name: 'Coverage over time' });
+    await disclosure.click();
+    await expect.element(disclosure).toHaveAttribute('aria-expanded', 'true');
+    await expect
+      .element(
+        page.getByText(
+          new RegExp(`^From July ${YEAR}: fully funded; the City pays \\$418,417 of each home`)
+        )
+      )
+      .toBeVisible();
+    await expect.element(row(/^State ·/)).toHaveTextContent(`Changes from July ${YEAR}`);
   });
 
   it('the coverage disclosure carries the R22 and R24 caveats', async () => {

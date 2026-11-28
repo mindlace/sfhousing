@@ -559,6 +559,18 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     ),
     {
       ...scalePreset(
+        'state-off',
+        'No state money from a date',
+        'No state money from a date you choose.',
+        'state',
+        'state',
+        fiscal,
+        0
+      ),
+      retired: true
+    },
+    {
+      ...scalePreset(
         'state-double',
         'State money doubled from a date',
         "Twice today's state money for ten years.",

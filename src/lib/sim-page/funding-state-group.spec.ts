@@ -84,6 +84,19 @@ describe('the state group on a dataset with two state streams', () => {
     expect(reconcileFunding(f, calOf(b)).report.droppedScales).toEqual([{ pool: 'state', from }]);
   });
 
+  it('state-off, retired, resolves by id, names `state` and switches every stream off', () => {
+    const preset = fundingPresets(calTwo).find((p) => p.id === 'state-off')!;
+    expect(preset).toMatchObject({ available: true, retired: true });
+    expect(preset.baselineScale.every((e) => e.pool === 'state' && e.scale === 0)).toBe(true);
+    const built = buildFinance(two.finance, withScale(preset.baselineScale), FIXTURE_AS_OF)!;
+    const from = preset.baselineScale[0].from;
+    expect(built.off).toEqual([
+      ...two.finance.off,
+      { pool: 'state-a', from, to: null },
+      { pool: 'state-b', from, to: null }
+    ]);
+  });
+
   it('state-double names `state` and buildFinance applies it to both', () => {
     const preset = fundingPresets(calTwo).find((p) => p.id === 'state-double')!;
     expect(preset.available).toBe(true);

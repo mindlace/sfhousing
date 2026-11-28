@@ -83,6 +83,7 @@ const ids = [
   'public-bank',
   'state-bond-2026',
   'state-bond-next',
+  'state-off',
   'state-double',
   'federal-support',
   'federal-credits-off',
@@ -120,6 +121,7 @@ const TABLE: Record<string, [label: string, group: string, description: string]>
     'state',
     'The state housing bond passed in November 2026; to try an amount of your own, add a state source yourself.'
   ],
+  'state-off': ['No state money from a date', 'state', 'No state money from a date you choose.'],
   'state-bond-next': [
     'Second state housing bond',
     'state',
@@ -170,6 +172,7 @@ describe('the list', () => {
       'public-bank': [true, undefined],
       'state-bond-2026': [false, 'In current law (Proposition 1, 2026)'],
       'state-bond-next': [false, 'This dataset has no state bond to copy'],
+      'state-off': [true, undefined],
       'state-double': [true, undefined],
       'federal-support': [true, undefined],
       'federal-credits-off': [true, undefined],
@@ -318,7 +321,8 @@ describe('available presets', () => {
     });
   });
 
-  it('state-double and federal-credits-off scale a baseline pool', () => {
+  it('state-off, state-double and federal-credits-off scale a baseline pool', () => {
+    expect(get('state-off').baselineScale).toEqual([{ pool: 'state', from: jul(2027), scale: 0 }]);
     expect(get('state-double').baselineScale).toEqual([
       { pool: 'state', from: jul(2027), scale: 2 },
       { pool: 'state', from: jul(2037), scale: 1 }
@@ -326,7 +330,7 @@ describe('available presets', () => {
     expect(get('federal-credits-off').baselineScale).toEqual([
       { pool: 'federal', from: dayOf(2027, 1, 1), scale: 0 }
     ]);
-    for (const id of ['state-double', 'federal-credits-off']) {
+    for (const id of ['state-off', 'state-double', 'federal-credits-off']) {
       expect(get(id).pools).toEqual([]);
       expect(get(id).programmes).toEqual([]);
     }
@@ -468,6 +472,7 @@ describe('every preset ends', () => {
     expect(first('general-revenue')).toMatchObject({ from: fiscal });
     expect(first('revolving-fund')).toMatchObject({ day: fiscal });
     expect(first('public-bank')).toMatchObject({ day: fiscal });
+    expect(get('state-off').baselineScale[0].from).toBe(fiscal);
     expect(get('state-double').baselineScale[0].from).toBe(fiscal);
     expect(get('federal-credits-off').baselineScale[0].from).toBe(nextCalendar(cal.asOf));
     expect(first('federal-support')).toMatchObject({
@@ -535,13 +540,13 @@ describe('unavailable presets', () => {
     expect(fundingPresets(none as Calibration).every((p) => !p.available)).toBe(true);
   });
 
-  it('state-double and federal-support say there is no state pool', () => {
+  it('state-off, state-double and federal-support say there is no state pool', () => {
     const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
     const c = {
       ...cal,
       baselineFunding: { ...bf, pools: bf.pools.filter((p) => p.kind !== 'state') }
     };
-    for (const id of ['state-double', 'federal-support']) {
+    for (const id of ['state-off', 'state-double', 'federal-support']) {
       expect(get(id, c)).toMatchObject({
         available: false,
         reason: 'This data has no state pool.'
@@ -1213,10 +1218,27 @@ describe('the second state housing bond', () => {
       )
       .sort((a, b) => a[0] - b[0]);
 
-  it('the list holds state-bond-next and no state-off', () => {
-    const list = fundingPresets(cal).map((p) => p.id);
-    expect(list).toContain('state-bond-next');
-    expect(list).not.toContain('state-off');
+  it('the offered presets hold state-bond-next and neither state-off nor state-double', () => {
+    const offered = offeredPresets(fundingPresets(withProp1())).map((p) => p.id);
+    expect(offered).toContain('state-bond-next');
+    expect(offered).not.toContain('state-off');
+    expect(offered).not.toContain('state-double');
+  });
+
+  it('state-off is retired: it resolves by id and switches state money off, and no menu offers it', () => {
+    const off = get('state-off');
+    expect(off).toMatchObject({
+      label: 'No state money from a date',
+      description: 'No state money from a date you choose.',
+      group: 'state',
+      available: true,
+      retired: true,
+      pools: [],
+      programmes: []
+    });
+    // It names the `state` group: every state stream's pool.
+    expect(off.baselineScale).toEqual([{ pool: 'state', from: nextFiscal(cal.asOf), scale: 0 }]);
+    expect(offeredPresets(fundingPresets(cal)).map((p) => p.id)).not.toContain('state-off');
   });
 
   it('state-double is retired: it resolves by id and runs, and no menu offers it', () => {
@@ -1235,7 +1257,7 @@ describe('the second state housing bond', () => {
       fundingPresets(cal)
         .filter((p) => p.retired)
         .map((p) => p.id)
-    ).toEqual(['state-double']);
+    ).toEqual(['state-off', 'state-double']);
   });
 
   it('adds a state pool with the stream’s runs from the first month, yearly, at its share', () => {
