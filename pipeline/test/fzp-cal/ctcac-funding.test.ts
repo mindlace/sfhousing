@@ -117,14 +117,17 @@ describe('the federal level, the award rows and the lapse', () => {
   it('the baseline state and federal pools lapse yearly, and only they', () => {
     const bf = baselineFunding(load(LIVE), PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
     expect(bf.pools.filter((p) => p.lapse === 'yearly').map((p) => p.id)).toEqual([
-      'state',
+      'state-ahsc',
+      'state-prop-1-2026',
+      'state-mhp-general-fund-2026',
+      'state-tax-credits',
       'federal-tax-credits'
     ]);
   });
   it('a funding file without lapse gives pools with no lapse key', () => {
     const f = load(LIVE);
     delete f.federal.lapse;
-    delete f.state.lapse;
+    delete (f.state as { lapse?: 'yearly' }).lapse;
     const bf = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
     for (const p of bf.pools) expect('lapse' in p).toBe(false);
   });
