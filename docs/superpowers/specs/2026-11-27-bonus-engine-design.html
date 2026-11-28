@@ -358,7 +358,7 @@ sizes?: RecordedSize[];
       <h3>The card</h3>
       <ul>
         <li>The card of a bonus project carries <code>bonus.within</code>, from its schedule. The card of a recorded project carries its <code>sizes</code>, which the card builder copies from the project's seeded <code>InFlightProject</code>; <code>Schedule</code> has no <code>sizes</code>.</li>
-        <li>A bonus line reads "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories", ending with the project's first size.</li>
+        <li>A bonus line reads "Upsized with the density bonus: 45 homes, 5 stories to 60 homes, 7 stories", ending with the project's first size. Only a simulated start carries <code>bonus</code>, and its first revision is a picked option, so its first size has stories; where a card's first size has none, the line ends at its homes: "Upsized with the density bonus: 45 homes, 5 stories to 60 homes".</li>
         <li>A <code>refiled</code> entry reads "Re-filed: 62 → 89 homes, Aug 2026": its units, the units of the next entry or of the project's first revision, and the month of its <code>until</code>.</li>
         <li>A <code>resized</code> entry reads "Resized: 24 → 30 homes, Mar 2025, recorded", by the same rule.</li>
         <li>Each entry's line links its record as the card's other sources are linked.</li>
