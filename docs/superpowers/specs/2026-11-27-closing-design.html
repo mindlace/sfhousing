@@ -993,7 +993,7 @@ editable: boolean
           <ul>
             <li><strong>Beyond the bonus envelope.</strong> Records built over their limit by height waivers beyond the Controller's prototypes, by special use districts, or by the near-transit increase stand taller than any bonus envelope. Every bucket's lines may be accepted on this reason.</li>
             <li><strong>No room above the limit.</strong> On lots with a tall limit, a lot's options end at its physical maximum, often at or below the limit. Only the lines above 12 stories may be accepted on this reason.</li>
-            <li><strong>Today's market.</strong> Ordinary starts build lower against their limit than the records built within theirs. Only the lines of four stories or fewer may be accepted on this reason.</li>
+            <li><strong>Today's market.</strong> Ordinary starts build lower against their limit than the records built within theirs. A bucket's line may be accepted on this reason only when the same line, taken over starts within their limit against records within theirs, also misses short on the built dataset.</li>
           </ul>
         </li>
         <li>Each such entry names its reason and the ruling closing-21. It stays accepted only while two things hold on the built dataset: the bucket's share of starts over the limit, among starts on lots that could take the bonus, passes or is a report line, and no bonus start stands above its envelope's stories. The unit writes into its report each accepted line's figures, and the same line over starts within their limit against records within theirs.</li>
@@ -1073,6 +1073,7 @@ editable: boolean
     <ul>
       <li><code>docs/dev/</code>, <code>CLAUDE.md</code>.</li>
       <li><code>scripts/effect-audit-verdicts.ts</code>; <code>scripts/record-check-accepted.ts</code>; <code>pipeline/enrichment/refiles.json</code> (the reviews).</li>
+      <li>In <code>scripts/record-check.spec.ts</code>, only the fixture of the test that checks each accepted line against a key the check gives: it gains a target for each kind of line the accepted list names, so that every accepted entry has a key to match. The test's assertions and every other test in the file stay as they are.</li>
       <li><code>e2e/</code> and the fixture amount where a journey moved.</li>
       <li>Generated: <code>fixture-0</code>, the mini golden, every golden named in the design's write-set rules (the funded golden among them), and the end-to-end map snapshots.</li>
       <li>The dataset under <code>pipeline/out/</code>, uploaded, never committed.</li>
