@@ -11,6 +11,8 @@ import type {
 } from '../../src/lib/sim/timeline-protocol';
 import { createTimelineHost, type TimelineHostDeps } from '../../src/lib/sim/world/host';
 import type { ScoreStatics, SeriesChunk } from '../../src/lib/sim/world/score/types';
+import { monthFirstDay } from '../../src/lib/sim/world/months';
+import type { WorldSetting } from '../../src/lib/timeline/world-setting';
 import { addPolicy, type AddChoice } from '../../src/lib/timeline/add';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../../src/lib/timeline/policy4';
 import {
@@ -84,6 +86,91 @@ describe('openEngine on the fixture', () => {
     expect(other.filledThrough).toBe(other.lastIndex);
     expect(sentOf('setPolicy')).toBe(before + 1);
   });
+});
+
+/** A soft-costs change from the third model month, a world no dataset names. */
+const custom = (asOf: number): WorldSetting => ({
+  kind: 'custom',
+  changes: [{ what: 'soft-costs', from: monthFirstDay(asOf, 3), to: 1.5 }]
+});
+
+/** Hands `createTimelineHost` each request, keeping them. */
+function recordingHost(requests: TimelineHostRequest[]): typeof createTimelineHost {
+  return (deps) => {
+    const host = createTimelineHost(deps);
+    return {
+      handle(req: TimelineHostRequest) {
+        requests.push(req);
+        host.handle(req);
+      },
+      dispose: () => host.dispose()
+    };
+  };
+}
+
+describe('a world setting', () => {
+  it(
+    'rides openTimeline and every setPolicy, and is left out without one',
+    async () => {
+      const W = custom(engine.asOf);
+      const withW: TimelineHostRequest[] = [];
+      const e = await openEngine({ dir: FIXTURE }, { world: W, createHost: recordingHost(withW) });
+      try {
+        expect(e.outlook).toBe('custom');
+        await e.view(twoDocs(e)[1]);
+        const open = withW.find((r) => r.type === 'openTimeline');
+        const set = withW.filter((r) => r.type === 'setPolicy');
+        expect(open).toHaveProperty('world', W);
+        expect(set).toHaveLength(1);
+        expect(set[0]).toHaveProperty('world', W);
+      } finally {
+        e.close();
+      }
+      const without: TimelineHostRequest[] = [];
+      const d = await openEngine({ dir: FIXTURE }, { createHost: recordingHost(without) });
+      try {
+        expect(d.outlook).toBe('today-holds');
+        await d.view(twoDocs(d)[1]);
+        const msgs = without.filter((r) => r.type === 'openTimeline' || r.type === 'setPolicy');
+        expect(msgs.length).toBe(2);
+        for (const m of msgs) expect(m).not.toHaveProperty('world');
+      } finally {
+        d.close();
+      }
+    },
+    FILL_HOOK_MS * 2
+  );
+
+  it('an unknown outlook rejects at once with the ids, sending nothing', async () => {
+    const requests: TimelineHostRequest[] = [];
+    await expect(
+      openEngine(
+        { dir: FIXTURE },
+        { world: { kind: 'named', outlook: 'nope' }, createHost: recordingHost(requests) }
+      )
+    ).rejects.toThrow(/world\.outlook.*today-holds/);
+    expect(requests).toEqual([]);
+  });
+
+  it(
+    "a plan's effect is its rows less current law's on the same engine",
+    async () => {
+      const e = await openEngine({ dir: FIXTURE }, { world: custom(engine.asOf) });
+      try {
+        const v = await e.view(twoDocs(e)[1]);
+        const law = await e.view(DEFAULT_POLICY4);
+        expect(v.planEffect.length).toBe(v.rows.length);
+        v.rows.forEach((row, i) => {
+          expect(v.planEffect[i].completedNetNew).toBe(
+            row.completedNetNew - law.rows[i].completedNetNew
+          );
+        });
+      } finally {
+        e.close();
+      }
+    },
+    FILL_HOOK_MS * 2
+  );
 });
 
 /** A one-month window's statics and its chunk: enough for `viewOf`. */
