@@ -119,7 +119,7 @@ or `every` for "Every policy", which takes the accent) and `data-face`.
 
 - **Two faces.** Face up shows the card. Face down shows the back (`reward-back`, hidden from
   assistive tech): the accent, two crossed stripe patterns and the gift; the face is then hidden
-  and inert.
+  and inert, and the article has no name (the title would spoil the turn).
 - **Two layouts.** From md it stands upright, the art on top; below md it lies flat, the art at
   the left, so three stack on a phone. The card fills the size its parent gives it.
 - **Colours.** The kind tokens in `layout.css` (`--color-kind-zoning`, `-permitting`, `-money`,

@@ -3,7 +3,7 @@
   colour and icon art, the kind's name, the policy's name (its heading), one figure and one line.
   From md it stands upright (art on top); below md it lies flat (art at the left). Face down it
   shows the back (the accent, crossed stripes, the gift) and its face is hidden from assistive
-  tech. `shown` draws the figure at a counted value; it defaults to the figure's amount. The
+  tech, the article unnamed. `shown` draws the figure at a counted value; it defaults to the figure's amount. The
   title and figure use the two Barlow faces (`loadRewardFonts` before the card shows).
 -->
 <script lang="ts">
@@ -28,7 +28,7 @@
   data-testid="reward-card"
   data-kind={card.kind ?? 'every'}
   data-face={face}
-  aria-labelledby={headingId}
+  aria-labelledby={face === 'up' ? headingId : undefined}
   class="reward-card relative flex h-full flex-row overflow-hidden rounded-lg bg-surface text-ink shadow-xl ring-1 ring-line md:flex-col dark:bg-surface-dark dark:text-ink-dark dark:ring-line-dark"
 >
   <div

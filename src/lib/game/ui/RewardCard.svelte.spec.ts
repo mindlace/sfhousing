@@ -101,6 +101,7 @@ describe('RewardCard', () => {
     await expect.element(back).toBeVisible();
     await expect.element(back).toHaveAttribute('aria-hidden', 'true');
     expect(page.getByRole('heading').all()).toHaveLength(0);
+    expect(page.getByRole('article', { name: RAIL_CARD.title }).all()).toHaveLength(0);
     await expect.element(page.getByText('Walking distance to a station.')).not.toBeVisible();
   });
 
