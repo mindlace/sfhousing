@@ -2,7 +2,7 @@ import type { Dollars } from '$lib/timelapse/types';
 import type { Day } from '$lib/timelapse/time';
 import type { PolicyFrame } from '../policy/frame';
 import type { Statics } from '../statics';
-import type { PoolColumns, StepCtx, World, WorldEvent } from '../types';
+import type { PoolColumns, StepCtx, StepSink, World, WorldEvent } from '../types';
 
 /** `World.pools` under the money system: the balance pools and every row's bookings. */
 export interface MoneyPools extends PoolColumns {
@@ -46,9 +46,9 @@ export function moneyOf(world: World): MoneyPools {
   throw new Error('not implemented: moneyOf');
 }
 
-/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them. */
-export function initPools(world: World, statics: Statics, frame: PolicyFrame): void {
-  void [world, statics, frame];
+/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them; its ledger events go to `out`. */
+export function initPools(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void {
+  void [world, statics, frame, out];
   throw new Error('not implemented: initPools');
 }
 

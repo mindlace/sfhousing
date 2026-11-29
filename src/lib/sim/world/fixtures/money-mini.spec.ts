@@ -11,6 +11,7 @@ describe('money-mini', () => {
   it('the mini models hold the values the spec gives', () => {
     const a = miniAffordableModel();
     expect(Object.keys(a.transitions).sort()).toEqual(['entitled', 'permitFiled']);
+    expect(Object.keys(a.transitions)).not.toContain('permitIssued');
     expect(a.closingDays.days).toHaveLength(3);
     expect(a.siteDraw).toBeNull();
     expect(a.own.perYear).toBe(1.5);
@@ -45,10 +46,21 @@ describe('money-mini', () => {
       rides: { on: 'federal-tax-credits', how: 'with' },
       odds: { awarded: 1, decided: 4 }
     });
-    expect(by.get('state-mhp-general-fund-2026')!.rides).toEqual({
-      on: 'state-prop-1-2026',
-      how: 'behind'
+    expect(by.get('state-mhp-general-fund-2026')).toMatchObject({
+      closes: false,
+      rides: { on: 'state-prop-1-2026', how: 'behind' },
+      odds: { awarded: 0, decided: 0 }
     });
+    for (const id of ['state-tax-credits', 'state-mhp-general-fund-2026']) {
+      expect(by.get(id)).toMatchObject({
+        closes: false,
+        recorded: [],
+        yearly: [],
+        caps: [],
+        leadDays: 0,
+        startWithin: null
+      });
+    }
     expect(r.addedState).toBe('state-prop-1-2026');
     expect(r.settings.default).toBe('today-holds');
     expect(r.settings.list.map((s) => [s.id, s.multiples])).toEqual([
