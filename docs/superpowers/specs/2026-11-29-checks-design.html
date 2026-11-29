@@ -45,7 +45,7 @@ export type WorldEvent =
 //     applications: number[];   // per month, for a round pool
 //     awards: number[];         // per month, for a round pool
 //   waiting: number[];          // homes ready and not yet awarded, at the month's end
-//   pipeline: number[];         // affordable homes not yet in construction, at the month's end
+//   pipeline: number[];         // the City's pipeline: homes of City-backed rows not yet in construction, at the month's end
 
 // src/lib/sim/world/score/finance.ts
 /** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
@@ -70,6 +70,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
         <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
         <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
         <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
         <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
@@ -86,9 +87,9 @@ export interface FundingRecord {
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
-  /** Of homes awarded, those with no City capital. */
+  /** Of homes awarded, those of records whose origin is `own`. */
   ownShare: { homes: number; own: number };
-  /** Of City-backed awards, those holding State housing money. */
+  /** Of City-backed awards, those holding State housing money: an award of any State programme but the State's tax credits. */
   stateMoneyShare: { awards: number; withState: number };
   /** The City's count of its pre-construction pipeline, new construction only. */
   pipelineHomes: { homes: number; asOf: string }[];
@@ -121,8 +122,8 @@ export interface FundingRecord {
           <tr><th scope="row">Homes awarded a year</th><td>Homes of rows with an <code>'award'</code>, by the award's year, over the first three whole calendar years.</td><td><code>awardedHomesThreeYearRange</code></td><td>Yes</td></tr>
           <tr><th scope="row">First-try share</th><td>Of rows awarded, those with no bond round lost.</td><td><code>firstTryShare</code></td><td>No</td></tr>
           <tr><th scope="row">Own share</th><td>Of homes awarded, those of sponsors' own rows.</td><td><code>ownShare</code></td><td>No</td></tr>
-          <tr><th scope="row">State money share</th><td>Of City-backed rows awarded, those holding a State housing programme.</td><td><code>stateMoneyShare</code></td><td>No</td></tr>
-          <tr><th scope="row">Pipeline</th><td><code>pipeline</code> at the third December.</td><td><code>pipelineHomes</code></td><td>No</td></tr>
+          <tr><th scope="row">State money share</th><td>Of City-backed rows awarded, those holding a booking of a State pool other than one riding with the bond and credit round. State tax credits are not State housing money, in the run or in the record.</td><td><code>stateMoneyShare</code></td><td>No</td></tr>
+          <tr><th scope="row">Pipeline</th><td><code>pipeline</code>, the City's pipeline, at the third December.</td><td><code>pipelineHomes</code></td><td>No</td></tr>
           <tr><th scope="row">Site to construction</th><td>Months from <code>'start'</code> to construction, for rows started in the window.</td><td><code>monthsSiteToConstruction</code></td><td>No</td></tr>
           <tr><th scope="row">Award to construction</th><td>Days from <code>'award'</code> to construction, the longest and the median.</td><td>The programme's <code>startWithin</code></td><td>No</td></tr>
           <tr><th scope="row">Round dollars a year</th><td>Each round pool's committed dollars by year.</td><td>The pool's recorded yearly inflow</td><td>No</td></tr>
@@ -130,6 +131,7 @@ export interface FundingRecord {
       </table>
       <ul>
         <li><code>scripts/lib/funding-checks.ts</code> computes the lines from a run's events and score, keeping its signature for the record check's caller.</li>
+        <li>For a recorded row, the pools its record's <code>awarded</code> names count as held.</li>
         <li>The gated line fails when the run's three-year sum is outside the range. Every other line prints its two values and never fails.</li>
         <li>A line whose record field is absent from the dataset prints "no record" and does not fail.</li>
         <li>The lines the check prints today about the line of applications, waits, lapses and pools in awards are removed.</li>
@@ -151,7 +153,7 @@ export interface FundingRecord {
       <h3>Speed</h3>
       <ul>
         <li>The bar is the design's M9: no more than 1.5 times <code>main</code> at <code>50601298</code> on the whole-window fill, the first filled cells, and an edit settling.</li>
-        <li>The funded-month speed test is rewritten for the money system: a month with rounds, commitments and a site call, on a world made from the mini fixture's affordable rows repeated until it holds 400 of them, against the same bar it holds today.</li>
+        <li>The funded-month speed test is rewritten for the money system: a month with rounds, commitments, a site call and a sponsor's arrival, on a world made from the mini fixture's affordable rows repeated until it holds 400 of them, against the same bar it holds today.</li>
         <li>The live bars in <code>host.perf.spec.ts</code> keep their numbers.</li>
         <li>A test asserts the property the speed rests on: in a month where only money changed, the due list is not replanned.</li>
         <li>This unit runs no timing as evidence. <code>closing</code> measures on a quiet machine.</li>

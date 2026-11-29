@@ -153,7 +153,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
-        <li>A row whose ask of the programme is over the cap in force does not apply.</li>
+        <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
         <li>A bond and credit award is booked the same way.</li>
@@ -335,7 +335,7 @@ export type WorldEvent =
 //     applications: number[];   // per month, for a round pool
 //     awards: number[];         // per month, for a round pool
 //   waiting: number[];          // homes ready and not yet awarded, at the month's end
-//   pipeline: number[];         // affordable homes not yet in construction, at the month's end
+//   pipeline: number[];         // the City's pipeline: homes of City-backed rows not yet in construction, at the month's end
 
 // src/lib/sim/world/score/finance.ts
 /** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
@@ -360,6 +360,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
         <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
         <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
         <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
         <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
@@ -376,7 +377,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <ul>
         <li>The series (<code>src/lib/sim/world/score/series.ts</code>) files the three new events and keeps, per row, what it needs for the two new series.</li>
         <li><code>waiting[i]</code> is the homes of affordable rows that are ready, hold no bond and credit award, and are not complete, at the end of month i.</li>
-        <li><code>pipeline[i]</code> is the homes of affordable rows that have started and have not entered construction, at the end of month i. Rows already there at the dataset date count from month 0.</li>
+        <li><code>pipeline[i]</code> is the homes of City-backed affordable rows that have started and have not entered construction, at the end of month i. A sponsor's own row is never in it. Rows already there at the dataset date count from month 0.</li>
         <li>A row's homes in both are its homes on that day, a revision included. An affordable row is never revised, so they are its starting homes.</li>
         <li>How the series learns that a row is affordable and how many homes it has is the series' own: it reads what it reads today at a row's <code>'start'</code>. The unit states the mechanism it found in its report.</li>
         <li><code>fundedHomes</code> counts a row's net homes at its completion when it holds a bond and credit award, as today's rule counts a funded row.</li>
@@ -440,7 +441,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li><code>waiting</code> and <code>pipeline</code> on a hand-made run of events: a row that starts, becomes ready, is awarded, builds and completes moves through both at the right months.</li>
+      <li><code>waiting</code> and <code>pipeline</code> on a hand-made run of events: a row that starts, becomes ready, is awarded, builds and completes moves through both at the right months; a sponsor's own row moves through <code>waiting</code> and never <code>pipeline</code>.</li>
       <li>A recorded row waiting at the dataset date is in both from month 0.</li>
       <li><code>applications</code> and <code>awards</code>: two rounds in a month; a round with no San Francisco application; a balance pool has neither.</li>
       <li>A round pool's <code>received</code> is 0 throughout, and its committed equals its awards less its spent in every month.</li>

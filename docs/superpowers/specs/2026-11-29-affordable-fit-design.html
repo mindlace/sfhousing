@@ -132,7 +132,7 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
 };</code></pre>
       <dl>
         <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
-        <dt><code>origin</code></dt><dd><code>call</code> for a named funding call, <code>site</code> for a development agreement, public land or a dedicated site, <code>own</code> when <code>cityCapital</code> is false; null when the sources do not say.</dd>
+        <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
         <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
         <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
@@ -261,8 +261,9 @@ export function fitAffordable(
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
-        <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
+        <li>The compile stops writing <code>affordableRoutes</code>: every simulated affordable project is on the ministerial route, and a recorded one keeps its record's. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
+        <li><code>affordable</code> and <code>rounds</code> (C2) are present together or absent together. The calibration's parser refuses one without the other, so the engine never runs rounds without a closing lag.</li>
       </ul>
     </section>
 
@@ -275,9 +276,9 @@ export interface FundingRecord {
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
-  /** Of homes awarded, those with no City capital. */
+  /** Of homes awarded, those of records whose origin is `own`. */
   ownShare: { homes: number; own: number };
-  /** Of City-backed awards, those holding State housing money. */
+  /** Of City-backed awards, those holding State housing money: an award of any State programme but the State's tax credits. */
   stateMoneyShare: { awards: number; withState: number };
   /** The City's count of its pre-construction pipeline, new construction only. */
   pipelineHomes: { homes: number; asOf: string }[];
@@ -310,7 +311,7 @@ export interface FundingRecord {
         <li><code>gapPerHome</code>: the City's whole part per home, over the records whose latest gap loan was approved in the five years to the dataset date. The unit reads three projects' loan evaluations to learn whether a gap loan's printed amount includes the predevelopment and acquisition loans before it. Where it does, the part is the gap loans' dollars; where it does not, those loans are added. The provenance says which, with the three projects.</li>
         <li>Each of the three is total dollars over total homes, in the dollars of the year approved. Its provenance gives the records counted and the window.</li>
         <li><code>yearsToConstruction</code>, <code>call</code>, <code>own</code> and <code>siteDraw</code> follow C1.</li>
-        <li><code>own.homes</code> is the homes of each new building awarded since 2018 whose record has <code>cityCapital</code> false.</li>
+        <li><code>own.homes</code> is the homes of each new building awarded since 2018 whose record's <code>origin</code> is <code>own</code>; <code>own.perYear</code> and <code>ownShare</code> count the same records.</li>
         <li><code>phaseGap.days</code>: for records sharing a <code>site</code>, ordered by <code>constructionStart</code>, the days from one start to the next. Records with no start are left out.</li>
       </ul>
     </section>

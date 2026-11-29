@@ -133,7 +133,7 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
 };</code></pre>
       <dl>
         <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
-        <dt><code>origin</code></dt><dd><code>call</code> for a named funding call, <code>site</code> for a development agreement, public land or a dedicated site, <code>own</code> when <code>cityCapital</code> is false; null when the sources do not say.</dd>
+        <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
         <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
         <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
@@ -229,7 +229,7 @@ export interface AffordableInFlight {
   awarded: string[];
   /** The day of its bond and credit award; null when it has none. */
   bondAward: Day | null;
-  /** Bond and credit rounds it applied to and lost, on record. */
+  /** Bond and credit rounds it applied to and is recorded as not awarded; an application of unknown outcome is not counted. */
   lost: number;
   /** The multi-phase site's name; null when it is on none. */
   site: string | null;
@@ -275,7 +275,8 @@ export interface InFlightProject {
         <li><code>pipeline/enrichment/staff-reports.json</code>, with <code>staff-reports-schema.ts</code>: one entry per application, its permanent and construction sources as printed, each a name and dollars.</li>
         <li><code>pipeline/enrichment/affordable-links.json</code>, with <code>affordable-links-schema.ts</code>: the joins no rule makes.</li>
         <li>A table that a script can read from the document's text is read by a script kept in <code>pipeline/lib/affordable-records/</code>. A table read by hand is entered as printed. Either way the entry carries its page.</li>
-        <li>A staff report's source counts as City capital when its printed name is MOHCD, OCII, the City and County, or a City fund by name. The list of names counted is in the schema file, each with the report it was first seen in. A lease the City pays, as at 833 Bryant, is not capital and is noted in <code>quality</code>.</li>
+        <li>A staff report's source counts as City capital when its printed name is MOHCD, OCII, the City and County, or a City fund by name. The list of names counted is in the schema file, each with the report it was first seen in. A lease the City pays, as at 833 Bryant, is not capital.</li>
+        <li>The staff reports' transcription marks an application whose report shows a lease or other payment by the City behind the project's debt, with the page. Such a record is noted in <code>quality</code> and is never <code>own</code> (R1).</li>
         <li>A programme of a State application is written as its pool id when R2 lists it (<code>federal-tax-credits</code>, <code>state-tax-credits</code>, <code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-mhp-general-fund-2026</code>), and as <code>other:</code> with the printed name otherwise.</li>
         <li>An application to the Multifamily Housing Program or a combined housing notice is written as <code>state-prop-1-2026</code>, the stream that pays that programme today.</li>
       </ul>
@@ -303,7 +304,7 @@ export interface InFlightProject {
         <li>A record whose <code>origin</code> is null and whose <code>cityCapital</code> is not false loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise. The report counts these as "origin not stated".</li>
         <li><code>awarded</code> holds the pool id of each application awarded whose programme R2 lists.</li>
         <li><code>bondAward</code> is the <code>day</code> of the awarded <code>federal-tax-credits</code> application.</li>
-        <li><code>lost</code> is the count of the record's <code>federal-tax-credits</code> applications not awarded.</li>
+        <li><code>lost</code> is the count of the record's <code>federal-tax-credits</code> applications whose outcome is <code>notAwarded</code>. One whose outcome is <code>unknown</code> is not counted, here or in any odds.</li>
         <li><code>cityCommitted</code> follows D1. "Spent" is the report's drawn or disbursed column; where a report prints none, nothing is taken as spent before construction.</li>
         <li><code>cityPaid</code> is the record's acquisition and predevelopment loans approved on or before the dataset date.</li>
         <li>The multi-phase schedules D1 asks for are transcribed into <code>multiphase.json</code> from each site's own plan, every phase row citing its document and page.</li>
@@ -317,7 +318,7 @@ export interface InFlightProject {
       <ul>
         <li>The City's list: its rows, its new 100% affordable projects and their homes, those with a block and lot, and the rows and sites that are multi-phase.</li>
         <li>Records by <code>origin</code>, and by printed procurement source.</li>
-        <li>Records with no City capital, with their homes.</li>
+        <li>Records with no City capital, with their homes; of those, the records whose origin is <code>own</code>.</li>
         <li>Loans kept from an earlier report.</li>
         <li>Records with no lot, with their homes; records whose origin is not stated; reports and staff reports not found.</li>
         <li>Records by how many bond and credit applications they made before an award.</li>

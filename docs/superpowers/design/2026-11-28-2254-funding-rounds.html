@@ -202,7 +202,7 @@
     <section id="sec-model-project">
       <h3>M1. An affordable project exists from the day its site is secured</h3>
       <ul>
-        <li>The unit is the project: a row in the world with its site held, an origin, and whether the City backs it.</li>
+        <li>The unit is the project: a row in the world with its site held and whether the City backs it. A recorded project's origin is in the dataset (D1); the world keeps the backing it implies and nothing else of it.</li>
         <li>Three origins, as the City's reports print them: a site bought through a City call; a City site (public land, a dedicated site, or a parcel of a development agreement, HOPE SF or a former redevelopment area); a sponsor's own project.</li>
         <li>A held site is not free: no market start can take it.</li>
         <li>Nothing is kept of the market start the lot might have had, and no homes are counted for it (ruling 9).</li>
@@ -216,7 +216,7 @@
         <li>The project's approval and permit stages run from the day it exists, whatever its money.</li>
         <li>Stage times come from affordable projects' own records: the planning and permit records of the pipeline's affordable cohort. Tier 0 where a stage has enough records, else the market table, labelled.</li>
         <li>The permit dates of MOHCD's reports are printed beside the fitted times as a check. They are not fitted: a report gives a project's dates and no account of the projects that stalled.</li>
-        <li>A 100% affordable project takes the ministerial route. Source: the Planning Director's Bulletin 5 and the nine-site call's "All sites are anticipated to qualify for ministerial approvals" (tier 1).</li>
+        <li>A new 100% affordable project takes the ministerial route; a recorded one keeps the pathway its record gives. Source: the Planning Director's Bulletin 5 and the nine-site call's "All sites are anticipated to qualify for ministerial approvals" (tier 1).</li>
         <li>An affordable project does not drop out. The reports give one cancellation among about sixty projects and no rate; the City "acquires and holds sites until projects secure full financing" (the sites report, p. 4). A stated limit.</li>
       </ul>
     </section>
@@ -243,7 +243,7 @@
         <li>An application wins with the programme's odds for San Francisco applications, drawn on the project's own seeded stream like every other draw in the engine.</li>
         <li>The default odds are the record since the State's present rules took effect: 32 of 43 for bonds. The odds are a visible setting (ruling 6).</li>
         <li>No city pool of State or federal money exists. Nothing arrives, lapses, is held or runs out.</li>
-        <li>An application is bounded by the cap in force at its round.</li>
+        <li>An application is bounded by the cap in force at its round: a project whose ask is over it does not apply to that round.</li>
         <li>A policy that scales a programme's money scales its odds in proportion, never above 1. An inference, tier 2: more money makes more awards among the same applicants.</li>
         <li>A policy that adds State money adds to a State programme's money, and the programme's odds rise in the same proportion. A project still wins at most one award from the programme.</li>
         <li>What a programme pays a project is what today's data gives: the credits' share of cost and each State stream's award. Each stream's yearly dollars to San Francisco become a check on the result, not a balance.</li>
@@ -257,8 +257,8 @@
         <li>Each fiscal year the City counts the homes its money funds a year: its arrivals over the coming years, divided by what it has been committing per home.</li>
         <li>It buys sites when its pipeline of homes not yet in construction is below that yearly number times the years from a site to construction. Source: the sites report, p. 42, and p. 41: "scaling new site acquisitions to align with funding levels" (tier 1, the City's stated rule; the years are the record's).</li>
         <li>A site costs the City its recorded acquisition and predevelopment dollars per home, paid when it is bought (tier 0).</li>
-        <li>A call's sites are drawn among the lots its printed terms admit: a building of at least the calls' smallest and at most the largest City-backed building on record. The terms are the record's (tier 0). The draw among admitted lots is fitted from the sites the City and its sponsors have bought where enough exist, else even, labelled.</li>
-        <li>City sites come only from the record: the remaining parcels of named development agreements, HOPE SF and the former redevelopment areas. The model invents no public land.</li>
+        <li>A call's sites are drawn among the lots its printed terms admit: a building of at least the calls' smallest and at most the largest City-backed building on record. The terms are the record's (tier 0). The draw among admitted lots is fitted from the sites bought through the City's calls where enough exist, else even, labelled.</li>
+        <li>City sites come only from the record: the City's listed projects, and the affordable phases of the recorded multi-phase sites (named development agreements, HOPE SF, the former redevelopment areas). A parcel of such a site with no phase on record is not in the model, and the model invents no public land. A stated limit.</li>
       </ul>
     </section>
 
@@ -269,14 +269,16 @@
         <li>A phase's size and the gap to the next come from the site's own plan where one is on record (Sunnydale's eleven phases; the Mission Bay block's "one year apart"). Tier 0 and 1.</li>
         <li>With no plan on record, a phase's size is the dataset's fallback of today, and the gap to the next is drawn from the recorded gaps between affordable phases of other sites.</li>
         <li>A call admits no lot whose building is larger than the largest City-backed building on record, so no simulated application is larger than any award the record holds.</li>
-        <li>This answers ruling 3: a site's ask is cut to what a round funds, and a round's unawarded money goes to the next applicant, as the State's rules say.</li>
+        <li>This answers ruling 3: a large site is cut into projects of a size a round funds, by its phases or by the largest building a call admits, and a round's unawarded money goes to the next applicant, as the State's rules say.</li>
+        <li>A dollar cap on record is a second bound. A project over one programme's cap applies to the others; one the City's ceiling leaves short and every State programme's cap shuts out would wait without end. The live run counts such projects, and one of them under current law is a defect to rule on, not a limit to state.</li>
       </ul>
     </section>
 
     <section id="sec-model-pipeline">
       <h3>M7. The existing pipeline is in the world on day one</h3>
       <ul>
-        <li>Each new 100% affordable project on the City's list loads as a project at its recorded status, with its lot, homes, sponsor and site name.</li>
+        <li>Each new 100% affordable project on the City's list that has a block and lot loads as a project at its recorded status, with its lot, homes and site name. Its sponsor stays in the record (R1): the model has no sponsors.</li>
+        <li>A listed project with no block and lot cannot be placed and is not loaded: 11 of the 57. They are listed with their homes in the build report and stated as a limit.</li>
         <li>Its loans, State awards and bond status load from MOHCD's reports, and whether it has City capital from the State's staff report.</li>
         <li>A project that is also in the planning and permit records is one project, not two.</li>
         <li>Money the City has committed to it and not yet spent is committed in the pools at the start.</li>
@@ -296,7 +298,8 @@
     <section id="sec-model-speed">
       <h3>M9. Speed</h3>
       <ul>
-        <li>No free lot has a funding clock. The money step's work follows the number of affordable projects, a few hundred over the window, not the number of lots.</li>
+        <li>No free lot has a funding clock. The money step's monthly work follows the number of affordable projects, a few hundred over the window, not the number of lots.</li>
+        <li>Two events look over the free lots: the City's site call, once a year, and a sponsor's arrival, a few times a year.</li>
         <li>A change in money no longer replans the city.</li>
         <li>The bar is the last package's own rule, which it did not meet: no more than 1.5 times <code>main</code> at <code>50601298</code>, on the whole-window fill, the first filled cells and an edit settling, measured on a quiet machine.</li>
         <li>The live speed tests in the repo pass again.</li>
@@ -509,7 +512,7 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
 };</code></pre>
       <dl>
         <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
-        <dt><code>origin</code></dt><dd><code>call</code> for a named funding call, <code>site</code> for a development agreement, public land or a dedicated site, <code>own</code> when <code>cityCapital</code> is false; null when the sources do not say.</dd>
+        <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
         <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
         <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
@@ -605,7 +608,7 @@ export interface AffordableInFlight {
   awarded: string[];
   /** The day of its bond and credit award; null when it has none. */
   bondAward: Day | null;
-  /** Bond and credit rounds it applied to and lost, on record. */
+  /** Bond and credit rounds it applied to and is recorded as not awarded; an application of unknown outcome is not counted. */
   lost: number;
   /** The multi-phase site's name; null when it is on none. */
   site: string | null;
@@ -678,8 +681,9 @@ export function fitAffordable(
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
-        <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
+        <li>The compile stops writing <code>affordableRoutes</code>: every simulated affordable project is on the ministerial route, and a recorded one keeps its record's. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
+        <li><code>affordable</code> and <code>rounds</code> (C2) are present together or absent together. The calibration's parser refuses one without the other, so the engine never runs rounds without a closing lag.</li>
       </ul>
     </section>
 
@@ -864,10 +868,11 @@ export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
         <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
         <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
-        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
+        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
-        <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, no row is awarded or released, and an affordable row waits at its permit.</li>
+        <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
         <li><code>structuredClone(world)</code> is a full copy, and a restored world steps identically.</li>
@@ -895,7 +900,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
-        <li>A row whose ask of the programme is over the cap in force does not apply.</li>
+        <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
         <li>A bond and credit award is booked the same way.</li>
@@ -1212,7 +1217,7 @@ export type WorldEvent =
 //     applications: number[];   // per month, for a round pool
 //     awards: number[];         // per month, for a round pool
 //   waiting: number[];          // homes ready and not yet awarded, at the month's end
-//   pipeline: number[];         // affordable homes not yet in construction, at the month's end
+//   pipeline: number[];         // the City's pipeline: homes of City-backed rows not yet in construction, at the month's end
 
 // src/lib/sim/world/score/finance.ts
 /** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
@@ -1237,6 +1242,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
         <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
         <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
         <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
         <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
@@ -1291,9 +1297,9 @@ export interface FundingRecord {
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
-  /** Of homes awarded, those with no City capital. */
+  /** Of homes awarded, those of records whose origin is `own`. */
   ownShare: { homes: number; own: number };
-  /** Of City-backed awards, those holding State housing money. */
+  /** Of City-backed awards, those holding State housing money: an award of any State programme but the State's tax credits. */
   stateMoneyShare: { awards: number; withState: number };
   /** The City's count of its pre-construction pipeline, new construction only. */
   pipelineHomes: { homes: number; asOf: string }[];
@@ -1413,7 +1419,7 @@ export interface FundingRecord {
         <tr><th scope="row">A State award is never required</th><td>Last package's ruling 23</td><td><a href="#sec-if-e4">E4</a> (the gap priced with the awards it holds; only a row the ceiling leaves short waits for one)</td></tr>
         <tr><th scope="row">The yearly lapse, <code>holdYears</code>, the roster cap, the size rule, the City's stop, pool closing</th><td>Last package, each labelled a stand-in</td><td>Dropped: replaced by M3 to M5; removed in <a href="#sec-if-c2">C2</a>, <a href="#sec-if-e2">E2</a>, <a href="#sec-if-e6">E6</a></td></tr>
         <tr><th scope="row">Recorded pipeline projects taken as funded outside the pools</th><td><code>rules/funding.ts:62-71</code>, tier 4</td><td>Dropped: replaced by M7</td></tr>
-        <tr><th scope="row">The pathway mix of affordable projects (<code>affordableRoutes</code>)</th><td>Sim-financing F12</td><td>Dropped: every affordable project is ministerial (M2)</td></tr>
+        <tr><th scope="row">The pathway mix of affordable projects (<code>affordableRoutes</code>)</th><td>Sim-financing F12</td><td>Dropped: every simulated affordable project is ministerial, and a recorded one keeps its record's pathway (M2)</td></tr>
         <tr><th scope="row">The private homes a funded project took the place of on its lot; "added homes"; public money per added home; the studies' range beside them</th><td>Sim-financing F14; world-score rules 2 and 12; <code>funding/shadow.ts</code></td><td>Dropped (ruling 9): removed in <a href="#sec-if-e1">E1</a>, <a href="#sec-if-s1">S1</a>, <a href="#sec-if-u1">U1</a>; public money per funded home in <a href="#sec-if-s1">S1</a></td></tr>
         <tr><th scope="row">Phases for simulated market-rate sites</th><td>Ruling 7</td><td>Deferred: <a href="#sec-out-of-scope">out of scope</a></td></tr>
         <tr><th scope="row">A revolving fund as lending to mixed-income projects</th><td>Ruling 4</td><td>Deferred: <a href="#sec-out-of-scope">out of scope</a></td></tr>
