@@ -230,6 +230,19 @@ describe('the City split', () => {
   });
 });
 
+describe('no City grant programme on offer', () => {
+  it('commitCity throws and payCity returns false, changing nothing', () => {
+    const offered = new Uint8Array(PROGRAMMES.length).fill(1);
+    for (const g of [0, 2, 3, 7]) offered[g] = 0;
+    const { world, ctx, row, events } = booked({ arrivals: ARRIVALS, offered });
+    const before = structuredClone(world);
+    expect(() => commitCity(ctx, row, DAY, 1_000)).toThrow(/commitCity/);
+    expect(payCity(ctx, row, DAY, 1_000)).toBe(false);
+    expect(world).toEqual(before);
+    expect(events).toEqual([]);
+  });
+});
+
 describe('commitCity', () => {
   it('moves the counters, held, the bookings, the events and the gap counters', () => {
     const { world, m, ctx, row, events } = booked();
@@ -374,6 +387,15 @@ describe('bookPart and bookRound', () => {
     expect(() => bookPart(ctx, row, DAY, part(4, { lent: 8_000_001 }))).toThrow(/bookPart/);
     expect(() => bookPart(ctx, row, DAY, part(0, { granted: 1 }))).toThrow(/bookPart/);
     expect(() => bookPart(ctx, row, DAY, part(6, { granted: 1 }))).toThrow(/bookPart/);
+  });
+  it('bookPart of 0 dollars is a no-op when its pool is below 0 free', () => {
+    const { world, m, ctx, row, events } = booked();
+    m.committed[2] = 9_000_000;
+    const before = structuredClone(world);
+    bookPart(ctx, row, DAY, part(4));
+    bookPart(ctx, row, DAY, part(5));
+    expect(world).toEqual(before);
+    expect(events).toEqual([]);
   });
   it('bookRound makes a booking and a commit event and moves no counter', () => {
     const { world, m, ctx, row, events } = booked();

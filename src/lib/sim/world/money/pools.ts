@@ -242,6 +242,12 @@ function splitCity(
       if (d > 0) out.push({ prog: w.progs[i], pool: w.pool, dollars: d });
     });
   });
+  if (capped) {
+    // No City grant programme on offer gives an empty split: the pot holds nothing for it.
+    let sum = 0;
+    for (const o of out) sum += o.dollars;
+    if (sum !== dollars) return null;
+  }
   return out.sort((a, b) => a.prog - b.prog);
 }
 
@@ -472,8 +478,9 @@ export function bookPart(ctx: StepCtx, row: number, day: Day, part: Part): void 
   if (isCityTier(fin.pools[p].kind)) {
     throw new Error(`bookPart: ${prog.id} is the City tier's (commitCity books it)`);
   }
+  if (part.granted === 0 && part.lent === 0 && part.reserve === 0 && part.guaranteed === 0) return;
   const commit = commitOf(instrOf(fin, part.programme), part);
-  if (commit > availableOf(ctx, p)) {
+  if (commit > 0 && commit > availableOf(ctx, p)) {
     throw new Error(`bookPart: pool ${prog.pool} holds less than ${commit} for ${prog.id}`);
   }
   book(ctx, row, day, part.programme, part, rowOfPool(moneyOf(ctx.world), prog.pool));
