@@ -96,6 +96,54 @@ export interface AffordableRecord {
   quality: string[];
 }
 
+export interface BuildCtx {
+  /** The dataset date. */
+  asOf: Day;
+  /** True for the fixture's synthetic sources. */
+  fixture: boolean;
+}
+
+export interface AffordableRaw {
+  /** The City's pipeline list (aaxw-2cb8), its rows as fetched. */
+  cityPipeline: RawRow[];
+  /** The City's portfolio list (pyxv-n29e), its rows as fetched. */
+  cityPortfolio: RawRow[];
+  /** The State's workbook: the text of the locked extract ctcac-sf-awards.csv. */
+  stateWorkbook: string;
+  /** mohcd-reports.json as read; the build checks it with its schema file. */
+  mohcdReports: unknown;
+  /** staff-reports.json as read; the build checks it with its schema file. */
+  staffReports: unknown;
+  /** affordable-links.json as read; the build checks it with its schema file. */
+  links: unknown;
+  /** The derived project records, for `inFlightId` and a construction start. */
+  projects: InFlightProject[];
+}
+
+export interface AffordableRecordsReport {
+  /** The City's pipeline list: rows, new 100% affordable projects, their homes, those with a block and lot, multi-phase rows and sites. */
+  cityList: {
+    rows: number;
+    projects: number;
+    homes: number;
+    withLot: number;
+    multiPhaseRows: number;
+    multiPhaseSites: number;
+  };
+  /** Records by origin; `notStated` for a null origin. */
+  byOrigin: { call: number; site: number; own: number; notStated: number };
+  /** Records by printed procurement source. */
+  byProcurement: Record&lt;string, number&gt;;
+  noCityCapital: { records: number; homes: number };
+  /** Loans kept from an earlier report. */
+  loansKept: number;
+  noLot: { records: number; homes: number };
+  /** Reports and staff reports looked for and not found, each by name. */
+  notFound: { mohcdReports: string[]; staffReports: string[] };
+  /** Records by bond and credit applications lost before an award: entry n counts those with n. */
+  lostBeforeAward: number[];
+}
+
 // pipeline/lib/affordable-records/build.ts
 export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
   records: AffordableRecord[];
@@ -104,7 +152,8 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
       <dl>
         <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
         <dt><code>origin</code></dt><dd><code>call</code> for a named funding call, <code>site</code> for a development agreement, public land or a dedicated site, <code>own</code> when <code>cityCapital</code> is false; null when the sources do not say.</dd>
-        <dt><code>AffordableRaw</code></dt><dd>The locked sources: the City's pipeline and portfolio lists, the State's workbook, and the two transcriptions below.</dd>
+        <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
+        <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
       <ul>
         <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
@@ -234,7 +283,7 @@ export interface InFlightProject {
       <pre><code data-lang="ts">// src/lib/timelapse/types.ts
 export interface AffordableModel {
   /** Stage tables of affordable projects on the ministerial route. A stage absent reads the market's. */
-  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete'&gt;, Transition&gt;&gt;;
+  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete' | 'permitIssued'&gt;, Transition&gt;&gt;;
   /** Days from a bond award to construction start, as recorded. */
   closingDays: { days: number[]; provenance: Provenance };
   predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
@@ -332,12 +381,14 @@ export interface Calibration {
         <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
         <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme.</li>
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
+        <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
         <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
-        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
+        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds: its own <code>odds</code> are 0 of 0. One application wins at most one award from the two.</li>
         <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
         <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the programme's money under the policy (E6), never above 1.</li>
         <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
         <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
+        <li>Every programme but one riding behind has <code>odds.decided</code> of at least 1, and <code>odds.awarded</code> from 0 to <code>decided</code>.</li>
         <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
       </ul>
     </section>
@@ -1083,19 +1134,20 @@ git commit -m "feat(sim): affordable model, rounds model and recorded affordable
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: <code>AffordableModel</code> (Task 1); <code>Spell</code> (<code>pipeline/lib/fzp-cal/types.ts:50</code>); <code>Day</code>, <code>Dollars</code> from <code>src/lib/timelapse/types</code> and <code>ParcelId</code> from <code>src/lib/data/parcel</code>, by relative path (pipeline code has no <code>$lib</code>).</li>
-      <li>Produces: the blocks of §sec-if-r1 and §sec-if-r2 in their files; <code>fitAffordable(records: AffordableRecord[], spells: Spell[], rounds: RoundsFile, ctx: { asOf: Day; fixture: boolean }): AffordableModel</code>; <code>buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): { records: AffordableRecord[]; report: AffordableRecordsReport }</code>; <code>miniRoundsFile(): RoundsFile</code> and <code>miniAffordableRecords(): AffordableRecord[]</code> from <code>affordable-mini.ts</code>.</li>
-      <li>Placeholders (builder's call, open question 3): R1 names <code>AffordableRaw</code>, <code>BuildCtx</code> and <code>AffordableRecordsReport</code> without defining them. Declare them in <code>pipeline/lib/affordable-records/types.ts</code> as <code>interface BuildCtx { asOf: Day; fixture: boolean }</code>, <code>interface AffordableRaw { cityPipeline: unknown[]; cityPortfolio: unknown[]; stateWorkbook: unknown; mohcdReports: unknown; staffReports: unknown; links: unknown }</code> (the dl's five sources and the links file) and <code>interface AffordableRecordsReport { counts: Record&lt;string, number&gt; }</code>, each with a doc comment that <code>project-records</code> sets its shape.</li>
+      <li>Consumes: <code>AffordableModel</code> and <code>InFlightProject</code> (Task 1); <code>RawRow</code> (<code>pipeline/project-records/types.ts:43</code>); <code>Spell</code> (<code>pipeline/lib/fzp-cal/types.ts:50</code>); <code>Day</code>, <code>Dollars</code> from <code>src/lib/timelapse/types</code> and <code>ParcelId</code> from <code>src/lib/data/parcel</code>, by relative path (pipeline code has no <code>$lib</code>).</li>
+      <li>Produces: the blocks of §sec-if-r1 (including <code>BuildCtx</code>, <code>AffordableRaw</code> and <code>AffordableRecordsReport</code>) and §sec-if-r2 in their files; <code>fitAffordable(records: AffordableRecord[], spells: Spell[], rounds: RoundsFile, ctx: { asOf: Day; fixture: boolean }): AffordableModel</code>; <code>buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): { records: AffordableRecord[]; report: AffordableRecordsReport }</code>; <code>miniRoundsFile(): RoundsFile</code> and <code>miniAffordableRecords(): AffordableRecord[]</code> from <code>affordable-mini.ts</code>.</li>
+      <li>R1's block also gives <code>BuildCtx</code>, <code>AffordableRaw</code> and <code>AffordableRecordsReport</code> (ruling contracts-2): write them into <code>pipeline/lib/affordable-records/types.ts</code> exactly as §sec-if-r1 states them, with <code>RawRow</code> imported from <code>pipeline/project-records/types.ts:43</code> (<code>Record&lt;string, unknown&gt;</code>) and <code>InFlightProject</code> from <code>src/lib/timelapse/projects</code> by relative path.</li>
     </ul>
     <ol>
-      <li id="t2-s1"><input type="checkbox"> Write <code>affordable-contracts.test.ts</code>: type rows restating §sec-if-r1's and §sec-if-r2's blocks and C1's <code>fitAffordable</code> signature (<code>Equals&lt;typeof fitAffordable, RowFitAffordable&gt;</code>); test <code>'the stubs throw'</code>:
+      <li id="t2-s1"><input type="checkbox"> Write <code>affordable-contracts.test.ts</code>: type rows restating §sec-if-r1's block (every type in it: <code>LoanKind</code>, <code>RecordedApplication</code>, <code>AffordableRecord</code>, <code>BuildCtx</code>, <code>AffordableRaw</code>, <code>AffordableRecordsReport</code>, and <code>buildAffordableRecords</code>' signature), §sec-if-r2's block and C1's <code>fitAffordable</code> signature (<code>Equals&lt;typeof fitAffordable, RowFitAffordable&gt;</code>); test <code>'the stubs throw'</code>:
         <pre><code data-lang="ts">expect(() =&gt; fitAffordable(miniAffordableRecords(), [], miniRoundsFile(), { asOf: 20742, fixture: true })).toThrow('not implemented: fitAffordable');
-expect(() =&gt; buildAffordableRecords({} as AffordableRaw, { asOf: 20742, fixture: true })).toThrow('not implemented: buildAffordableRecords');</code></pre>
+const raw: AffordableRaw = { cityPipeline: [], cityPortfolio: [], stateWorkbook: '', mohcdReports: null, staffReports: null, links: null, projects: [] };
+expect(() =&gt; buildAffordableRecords(raw, { asOf: 20742, fixture: true })).toThrow('not implemented: buildAffordableRecords');</code></pre>
         test <code>'the mini rounds file holds five programmes, two riders and one City call'</code>: five programmes with the pool ids of Task 1's <code>miniRoundsModel</code>; <code>id === pool</code> for each; <code>state-tax-credits</code> rides <code>with</code> <code>federal-tax-credits</code> and <code>state-mhp-general-fund-2026</code> rides <code>behind</code> <code>state-prop-1-2026</code>, each with <code>rounds</code> empty; every round id matches <code>/^[a-z0-9-]+-\d{4}-r\d+$/</code> and starts with its programme's id; <code>cityCalls</code> has length 1; <code>schema</code> is 1; <code>settings</code> ids are <code>['today-holds', 'crunch-2021']</code>. Test <code>'the six mini records cover each case'</code>: six records; <code>origin</code> values include <code>call</code>, <code>site</code> and <code>own</code>; one has <code>status</code> <code>'construction'</code>; one has <code>status</code> <code>'complete'</code> and all five <code>days</code> non-null; one has <code>lots</code> empty; every id starts <code>AFF:</code>; every application's <code>programme</code> is a pool of the rounds file and its <code>round</code> a round of that programme.</li>
       <li id="t2-s2"><input type="checkbox"> Run and see it fail (modules missing).
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-contracts.test.ts</code></pre>
       </li>
-      <li id="t2-s3"><input type="checkbox"> Write the blocks of §sec-if-r1 and §sec-if-r2 and the three placeholders into their files; write <code>buildAffordableRecords</code> and <code>fitAffordable</code> as throwing stubs; write <code>affordable-mini.ts</code> with returned fresh copies, every <code>source</code> a <code>https://example.org/…</code> URL labelled <code>Fixture</code>. Nothing imports these from a pipeline step: they are not wired.</li>
+      <li id="t2-s3"><input type="checkbox"> Write the blocks of §sec-if-r1 (its three context, input and report types as stated there) and §sec-if-r2 into their files; write <code>buildAffordableRecords</code> and <code>fitAffordable</code> as throwing stubs; write <code>affordable-mini.ts</code> with returned fresh copies, every <code>source</code> a <code>https://example.org/…</code> URL labelled <code>Fixture</code>. Nothing imports these from a pipeline step: they are not wired.</li>
       <li id="t2-s4"><input type="checkbox"> Run it again and the type check.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-contracts.test.ts
 npm run check</code></pre>
@@ -1358,7 +1410,7 @@ git diff --stat main...HEAD -- '*.spec.ts' '*.test.ts'</code></pre>
     <ol>
       <li><strong>An exact-keys test meets the new context members.</strong> <code>funding-hook.spec.ts:291</code> asserts the hooks' context has exactly twelve keys; §sec-design-types gives the world's context two more. The spec also says no test changes. Recommendation: add the two keys to that list (Task 3 does), counted as a type fix.</li>
       <li><strong>Type-row restatements meet the new optional fields.</strong> <code>types.test.ts</code> (<code>RowCalibration</code>), <code>projects.test.ts</code> (<code>RowInFlightProject</code>) and <code>input/types.spec.ts</code> (<code>RowSimInput</code>, <code>RowTimelineScore</code>) assert exact equality and fail <code>npm run check</code> once the fields exist. Recommendation: extend the rows (Tasks 1 and 4), counted as type fixes; likewise the two throwing members on each hand-made <code>StepCtx</code>.</li>
-      <li><strong><code>AffordableRaw</code>, <code>BuildCtx</code>, <code>AffordableRecordsReport</code> have no shape in the spec.</strong> R1's signature names them. Recommendation: the placeholders of Task 2, which <code>project-records</code> replaces.</li>
+      <li><strong><code>AffordableRaw</code>, <code>BuildCtx</code>, <code>AffordableRecordsReport</code>.</strong> Ruled (contracts-2): §sec-if-r1 states the three shapes, and Task 2 writes them as stated.</li>
       <li><strong><code>AFF:</code> ids and the projects parser.</strong> D1 makes in-flight projects with id <code>AFF:…</code>; <code>PROJECT_ID_RE</code> (<code>projects.ts:129</code>) refuses them. The spec does not say who widens it. Recommendation: <code>project-records</code>, with the build that first writes one; this plan leaves the pattern alone.</li>
       <li><strong>K1's fields in the calibration parser.</strong> §sec-design-parsers names <code>affordable</code> and <code>rounds</code> only; <code>checkFundingRecord</code> (<code>model.ts:1067</code>) does not refuse unknown keys, so K1's new fields pass unchecked. Recommendation: <code>affordable-fit</code>, which writes them, adds their checks.</li>
       <li><strong>The regional bond's entry.</strong> The list already holds an unavailable <code>regional-bond</code>. Task 7 makes the line <code>REGIONAL_BOND ?? unavailable(…)</code>; the list's closing map still overwrites <code>earliest</code> from <code>EARLIEST['regional-bond']</code>. Recommendation: accept; <code>game-policies</code> sets the earliest start in <code>EARLIEST</code>.</li>
