@@ -71,6 +71,8 @@ export interface FrameRound {
   /** The pool that pays its award: `pool`, else the first pool riding behind it that pays, else the first added State pool that funds the round. */
   pays: number;
   day: Day;
+  /** The days before `day` by which a row must be ready, and a City-backed row committed. */
+  leadDays: number;
   closes: boolean;
   /** The odds of one application to this round, at the programme's money on its day. */
   odds: number;
@@ -103,6 +105,8 @@ export interface FinanceFrame {
    * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
    */
   programmePool?: Int32Array;
+  /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
+  closing?: number[];
   /**
    * The days of this month on which a pool lapses (frame pool index), ascending by day then pool:
    * each arrival day of a yearly inflow of a baseline pool with `lapse: 'yearly'`, as the dataset

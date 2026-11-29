@@ -8,7 +8,7 @@ export function offeredOf(frame: FinanceFrame, pool: number): number[] {
   throw new Error('not implemented: offeredOf');
 }
 
-/** The closing programmes: those on offer from the pool that pays each programme whose rounds close. */
+/** The closing programmes: those on offer from each pool of the frame's `closing`. */
 export function closingOf(frame: FinanceFrame): number[] {
   void frame;
   throw new Error('not implemented: closingOf');
