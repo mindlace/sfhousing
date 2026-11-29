@@ -140,6 +140,15 @@ held to 1. A baseline `bank` pool **waits on a grant** (`POOL_WAITS_ON_GRANT`). 
 pool, every state stream's pool and every added pool, whatever its kind, is **dropped** when short
 (`POOL_DROPS`).
 
+**The City tier is one pot** (`potOf`, `splitPot`, `rules/funding.ts`; ruling closing-38). It covers
+its grants' gap when its pools together hold it, each pool able to pay what it holds beyond its
+other asks. The gap is split by the pools' weights; a pool that holds less than its part pays all it
+has, and the pools that hold more pay the rest in proportion to their weights, the step repeated
+until the gap is paid. No City pool is left out for holding less than its part; the City tier's
+pools are short together, when the pot is. The bundle's price does not change; the split among the
+pools is settled at the award from the balances then. MOHCD's Allocations Tool shows projects paid
+from differing mixes of its funds.
+
 **The state award** (`chooseStream`, `funding.ts`). Each state stream is a pool of its own with one
 grant programme ([finance-data.md](finance-data.md)). An affordable application takes at most one
 state award, and it is whole: the first state award programme, by pool index then programme index
@@ -227,13 +236,16 @@ floating point a difference of one ulp could move a rounded dollar; the confirmi
 The line is served once a month, in key order within the month's order: each application is tested by the award rule against the money available at that moment. One that passes is awarded and its asks reduce the pools before the next is tested. One that fails stays in line; a later, smaller application, or one whose bundle leans on other pools, may be awarded in the same scan. Serving is grouped by default: per award group the largest passing size H is found by bisection, which relies on the monotonicity above, and every member is confirmed with `awardPasses` at its own size. Money returned during a scan waits for the next month's scan ([world-funding.md](world-funding.md), rule 10).
 
 **Joining: the roster and the size rule** (`admit`, `world/funding/roster.ts`; ruling
-conductor-17). A month's applications join in key order. A market application always joins. An
-affordable one joins only while the affordable homes already waiting, with the month's earlier
-joiners, are fewer than `rosterHomes`, and never when it asks the baseline federal pool more than
-that pool's largest arrival under the policy in force that month (`overSize`, `federalLimits`,
-`largestArrival`; the size rule). Waiting rows over the size rule this month are left out of the
-count (`homesWaiting`). One turned away has spent its chance: no retry in that attempt and no second
-list. A re-make keeps its place whatever the cap and the size rule say of it (`remakeRow`); the
+conductor-17, closing-37, closing-38). A month's applications join in key order. A market
+application always joins. An affordable one joins only while the affordable homes already waiting,
+with the month's earlier joiners, are fewer than `rosterHomes`, and never when it asks the baseline
+federal pool more than that pool can hold under the policy in force that month: `holdYears` times
+its largest arrival (`overSize`, `federalLimits`, `holdOf`, `largestArrival`; the size rule), the
+money for 1,261 homes on the live data. Waiting rows over the size rule this month are left out of
+the count (`homesWaiting`). One turned away is not lost: its kind starts a new spell on the first
+day of the next month, on the same draws, and the lot applies again when that spell's month comes;
+it holds no place meanwhile (`applyLots`, `apply.ts`; ruling money-limited-engine-19). A re-make
+keeps its place whatever the cap and the size rule say of it (`remakeRow`); the
 size rule acts on a waiting row only when serving, which passes it over. With no roster in the data
 there is no cap. `rosterHomes` is 9,421, tier 1: the City's 100% affordable developments in
 pre-construction, July 2025, less rehabilitation (12,616 homes in 59 less 3,195 in 21: 38
@@ -245,12 +257,10 @@ Figure 2, p. 23; [finance-data.md](finance-data.md)).
   until projects secure full financing and permits" (p. 4); it paces "new site acquisitions
   proportional to available funding" (p. 7); MOHCD issues a funding notice "When funding is
   available for acquisition" (the Analyst's report of 2026-06-05, p. 45).
-- No retry, no second list: a site the City does not take is not held for it, and no source
-  describes a second list behind the pipeline. Each State bond and credit round closes; of 58
-  decided San Francisco projects in the CTCAC and CDLAC rounds of 2021 to 2026, 43 were awarded
-  within two applications.
-- The size rule: the federal pool lapses at each arrival, so it never holds more than one; an
-  application that asks more can never be awarded.
+- Applying again: the site is still there, and the City can take it when it next has room. The
+  mechanism is the model's own, tier 4, until the City's funding calls replace it (next package).
+- The size rule: the federal pool never holds more than `holdYears` arrivals (The federal lapse, below),
+  so an application that asks more can never be awarded.
 
 **City money comes last** (`serveLine`, `world/funding/serve.ts`). Sources: the Budget and
 Legislative Analyst's report of 2026-06-05, p. 46: "Once the project secures all state and federal
@@ -282,8 +292,12 @@ that loses a round keeps its City commitment and applies again (loan committee m
 Keeping City money for the earliest uncovered application is the model's reading of MOHCD's
 allocation plan, tier 4. MOHCD assigns its money to named projects by fiscal year (the Allocations
 Tool, MOHCD quarterly report for Q3 2024), and its pipeline "must balance new opportunities with
-large, long-term commitments" (sites report p. 18). The grouped line gives the same awards as the
-direct scan. Out of scope: rounds of state and federal awards within a year, a City commitment made
+large, long-term commitments" (sites report p. 18). So a small project can wait behind a larger
+one the City cannot yet cover, though the City's pools could have paid the small one alone: under
+current law on `2026-11-28-ecffeb9a` the 1,014-home project on lot 4175028 heads the affordable line
+from July 2035 to June 2038, the City's commitments end at it each month until it is covered, and
+52 later rows (10,079 homes) are awarded a mean 31.0 months later than without it. The grouped line
+gives the same awards as the direct scan. Out of scope: rounds of state and federal awards within a year, a City commitment made
 before the federal award with a deadline to start, layering cost, and more than one state award for
 a project.
 
@@ -292,11 +306,14 @@ ordinary start); lapsed; or the horizon. No application expires.
 
 ### A short pool
 
-A City-tier or added pool that is short for an application, a spent pool with no later inflow
-included, is left out of its award: a market application is awarded at once on the pools that can
+A short pool outside the City tier, or the City tier when its pot is short, a spent pool with no
+later inflow included, is left out of the award: a market application is awarded at once on the pools that can
 pay, at their level; an affordable one only when what is left still covers its whole uncovered
 cost. A short required pool, or a short baseline bank pool holding one of the set's grants, keeps
-the application waiting, in its place, for as long as it takes (Waiting, below).
+the application waiting, in its place, for as long as it takes (Waiting, below). A City pool that
+has ended stays open while it holds a dollar; if every City pool has ended and together they cannot
+cover any waiting gap, that remainder is never spent (under current law two City pools have no
+end, so an ending pool's leftover drains into the next award).
 
 ### Monotonicity check
 
@@ -320,7 +337,7 @@ it in its caveats (`MONTH_OFFER_CAVEAT`, `funding-copy.ts`).
 
 ## Re-making, lapse, reservations, regimes
 
-A policy change that alters a waiting application's money or view re-makes it in the month of the change, and a lapsed kind's spell starts again on the month's first day (rules 17 to 19, [world-funding.md](world-funding.md)). A market step changes no bundle and no size, so it re-makes nothing. A re-made application has its view of that month, its size the attempt's size draw in that view, and its bundle B' the programmes of its kind offered then whose `minHomes` it meets. Unless it lapses it **keeps its place in line** (`keyDay` unchanged) and B' becomes its bundle.
+A policy change that alters a waiting application's money or view re-makes it in the month of the change, and a lapsed kind's spell starts again on the month's first day (rules 17 to 19, [world-funding.md](world-funding.md)). A market step changes no bundle and no size, so it re-makes nothing. A re-made application has its view of that month and **keeps its building** (ruling closing-38): its option, type, stories, homes and the cost step it was drawn at, while the lot's options in that view hold it (`holdsBuilding`, `apply.ts`); only when they no longer do is its size the attempt's size draw in that view, at the month's cost step. Its bundle B' is the programmes of its kind offered then whose `minHomes` it meets. No record shows a waiting project re-sized because a funding source ran out or a policy took effect on a date. Unless it lapses it **keeps its place in line** (`keyDay` unchanged) and B' becomes its bundle.
 
 **Lapse.** An application lapses when any of these holds:
 
@@ -349,37 +366,78 @@ p. 18). No money is committed while a row waits, so no ledger identity changes.
 
 **Known limit: the waiting stock.** The homes waiting are affordable homes proposed that the money
 does not reach. No sourced rate exists at which an unfunded affordable site gives up, so none is
-modelled; the roster caps who joins. Current law on `2026-11-28-f5e0c65e`:
+modelled; the roster caps who joins. Current law on `2026-11-28-ecffeb9a`:
 
 | Month   | Homes waiting | Rows |
 | ------- | ------------- | ---- |
-| 2028-12 | 366           | 1    |
-| 2030-12 | 1,037         | 4    |
-| 2035-12 | 6,427         | 36   |
-| 2040-12 | 9,475         | 48   |
-| 2050-12 | 9,656         | 52   |
-| 2066-11 | 10,244        | 47   |
+| 2028-12 | 0             | 0    |
+| 2029-12 | 808           | 3    |
+| 2030-12 | 632           | 3    |
+| 2035-12 | 6,340         | 31   |
+| 2040-12 | 9,565         | 48   |
+| 2050-12 | 9,679         | 53   |
+| 2066-11 | 9,447         | 50   |
 
-The stock peaks at 10,503 in October 2065 (month 467). In November 2066 one row of 734 homes is
-over the size rule. Counted against the cap the peak is 10,058: a joiner enters while the count is
-under 9,421, so the stock can pass the cap by one application. Of 309 applications that reached the
-roster, 158 joined (31,527 homes) and 151 were turned away: 145 by the cap (45,317 homes, from
-January 2039) and 6 by the size rule (9,138 homes, from October 2032). The 91 awards (17,604 homes)
-came 117.9 months after applying on average, at most 255.1. These are the model's queue times, a
-measure of the money limit, never a forecast of a real project's wait.
+The stock peaks at 10,430 in December 2052 (month 313) and no row is over the size rule in any
+month. A joiner enters while the count is under 9,421, so the stock can pass the cap by one
+application. 162 applications joined (32,645 homes, applications made again included); 223 were
+turned away, 220 by the cap (63,461 homes, from July 2037) and 3 by the size rule (7,688 homes, from
+October 2047), on 167 lots, of which 52 applied again, 21 joined later and 2 were awarded later (300
+homes). The 93 awards (19,068 homes) came 117.3 months after applying on average (median 130.8), at
+most 247.7. These are the model's queue times, a measure of the money limit, never a forecast of a
+real project's wait.
 
 **Known limit: approvals while waiting, and awards at readiness** (next package). A real project
 gets its approvals and permits while it waits, an award is held to readiness, and pipeline projects
 join the line; the model has none of these. An awarded project runs every stage from its award. On
-`2026-11-28-f5e0c65e`, 85 of 91 awards reached construction, a median 36.1 months after the award
-(p10 11.7, p90 81.6); 3, 7, 9 and 30 within 6, 10, 12 and 24 months; 6 had not started at the run's
-end, none dropped out. Committed and not yet spent: $1,465.5 million in December 2030 (federal
-753.7, state 255.6, City 456.1) and $2,099.5 million in December 2040 (federal 1,079.9, state
-216.5, City 803.2).
+`2026-11-28-ecffeb9a`, 86 of 93 awards reached construction, a median 35.7 months after the award
+(p10 13.1, p90 78.3); 3, 7, 8 and 30 within 6, 10, 12 and 24 months; 7 had not started at the run's
+end, none dropped out. Committed and not yet spent: $1,656.7 million in December 2030 (federal
+852.1, state 380.4, City 424.2) and $1,065.7 million in December 2040 (federal 548.1, state 224.4,
+City 293.2).
 
 **Known limit: no affordable home without City money** (next package). Every funded affordable
 home in the model takes City money. In the record 4 of the 46 credit awards of 2018–2025 had none
-(815 of 5,835 homes, all in 2024–2025). The project type is the next package's.
+(815 of 5,835 homes, all in 2024–2025); two more, with 241 homes, take only the City's operating
+subsidy. So when City money is short the model leaves federal money unused that such projects would
+take. The project type is the next package's.
+
+**The City is the binding pool.** Under current law on `2026-11-28-ecffeb9a` the City commits
+99.7% of the $5,667.5 million it receives over the run (15.8 million left, none lapsed), while
+$4,046.3 million of the federal pool's $12,921.0 million (31.3%) and $1,025.7 million of the state
+streams' $3,390.5 million (30.3%) lapse. Two limits bear on that share: no affordable home is funded
+without City money (above), and current law's City money falls as its pools end
+(the bond proceeds by 2030, both Housing Trust Fund pools in 2058).
+
+**Known limit: a single project as large as the federal pool can hold** (ruling closing-40). One
+application may ask as much as `holdYears` times the federal pool's largest arrival, the money for
+1,261 homes on the live data, where the largest single award of the 2018 to 2025 record is 421
+homes. Sites that large are built in phases, which the model does not have. On
+`2026-11-28-ecffeb9a` the 1,014-home project on lot 4175028 (federal ask $449.3 million) heads the
+line for 18 to 204 months, depending on the money in force: it can be awarded only when an arrival
+meets a full year's carried remainder, and while it waits the smaller rows behind it spend each
+arrival. With general revenue added to current law the City awards nothing for about three years while it keeps its
+money for it. 108 of the effect audit's 188 flags are its award moving
+([policy-effects.md](policy-effects.md)).
+
+**Known limit: the City pays the state's part without waiting for a state arrival** (ruling
+closing-39). With no state award the City tier pays that part at once (The state award, above);
+MOHCD asks developers "to seek additional funding sources to reduce city costs" (sites report p. 18) and coordinates "project timelines against the state's funding calendar" (the Analyst's report
+of 2026-06-05, p. 46), so waiting for a state round is the sourced behaviour, which the next
+package's state rounds replace. On `2026-11-28-ecffeb9a` it decides one award in the money subsets
+(lot 1118005, 108 homes, December 2026, before any state stream has had an arrival); through the
+line's order it moves goal months by a month or two, and by a year in round 1 under `today-holds`
+([policy-effects.md](policy-effects.md)).
+
+**Next package** (rulings closing-37a, closing-37b). Rounds at both levels: the City keeps its pool,
+issues funding calls sized to its money and its roster, and selects among the sites proposed and
+the public sites it originates, by a rule fitted from its pipeline list (MOHCD's 2024-25 allocation
+table: 565 million carried over, 317 million new; for a site bought on the market the City issues a
+call "when funding is available" and proposals are "scored by an independent panel", the Analyst's
+report of 2026-06-05, p. 45). The selected projects apply to state and federal rounds and win or
+lose each at the rates the round lists give, with no city pool of federal or state money. With
+these: approvals while a project waits and awards at readiness, the City's existing pipeline
+joining the line, and an affordable project type with no City money.
 
 **Reservations** (`reservedFrom`). No application is made on or after the reservation day while it is kept, no award happens on or after it, and on that day every waiting application of the lot lapses for good (no new spell). An award before it voids the reservation unless the project exits before it, as an ordinary start does.
 
@@ -421,11 +479,21 @@ programmes of the awarded set are in the ledger.
 and `programme: null`, and adds to `received`. Zero-dollar arrivals emit nothing.
 
 **The federal lapse.** A baseline pool with `lapse: 'yearly'` (the dataset's `federal-tax-credits`
-and each state stream's pool) loses its unspent, uncommitted money on each arrival day of its yearly
-inflow, never on the dataset date: system 2 books the pool's available dollars, when above 0, as
-`lapsed` with a `lapse` event (`programme: null`) before any arrival of that day (`moneyIn`,
-`funding/pools.ts`). The lapse days are the dataset's own inflow dates, unscaled and whatever is
-switched off (`FinanceFrame.lapses`, `policy/money.ts`); a lapse does not set the pool's money day.
+and each state stream's pool) loses its unspent, uncommitted money above what it may keep on each
+arrival day of its yearly inflow, never on the dataset date (ruling closing-37). It keeps at most
+`holdYears − 1` times that day's arrival as the policy in force scales it (`keptOnLapse`; absent
+`holdYears` is 1, keeping nothing; an arrival of 0, as on a switched-off pool or a closing run,
+keeps nothing); system 2 books the rest, when above 0, as `lapsed` with a `lapse` event
+(`programme: null`) before any arrival of that day (`moneyIn`, `funding/pools.ts`). So a pool never
+holds more than `holdYears` arrivals. `holdYears` is computed in the pipeline: the largest year's
+take in the pool's record over the mean year's, to four places, never under 1 (federal 1.7289,
+1,261 homes over 729.375; `state-ahsc` 1.3309; `state-prop-1-2026` and
+`state-mhp-general-fund-2026` 1.7472; `state-tax-credits` 3.0257; [finance-data.md](finance-data.md)).
+The two figures are the record's; the clause on what a pool may hold is the model's own mechanism,
+tier 4, its stand-in for statewide rounds (ruling closing-37a): San Francisco has no pool of federal
+or state money, its projects apply to statewide rounds. The lapse days are the dataset's own inflow
+dates, unscaled and whatever is switched off (`FinanceFrame.lapses`, `policy/money.ts`); a lapse
+does not set the pool's money day.
 `poolSeries` keeps lapsed dollars apart from the other deltas (`MoneyRow.pools[].lapsed`), and I4
 subtracts them.
 
@@ -602,7 +670,17 @@ Homes waiting are the line's waiting homes at the third December plus awarded ho
 construction or ended. The federal-backed line is the one check. The state line reads the
 ledger the record check's current-law run keeps (`ledger: true`); a run with no ledger prints it
 with no figure.
-<!-- closing-figure: funding lines on the final dataset (federal-backed homes a year, longest and mean wait, homes waiting at the third December, state money per home) -->
+On `2026-11-28-ecffeb9a` (the record check's current-law run, model months 1 to 120):
+
+| Line                                                            | Model       | Record               |
+| --------------------------------------------------------------- | ----------- | -------------------- |
+| `funding: federal-backed homes a year` (pass)                   | 703 (n 10)  | 654.7 ± 181.3 (n 46) |
+| `funding: longest wait, months`                                 | 4.5 (n 10)  | none                 |
+| `funding: mean wait, months`                                    | 0.48 (n 10) | 17                   |
+| `funding: homes waiting, third December`                        | 2,408 (n 7) | 3,883 (n 26)         |
+| `funding: homes waiting, third December, against December 2025` | 2,408 (n 7) | 12,600 (n 59)        |
+| `funding: state money per home`                                 | 128,762     | 118,390              |
+| `funding: awarded homes with federal-tax-credits`               | 1 (n 10)    | 1.020                |
 
 ## Tests and fixtures
 

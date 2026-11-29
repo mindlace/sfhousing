@@ -163,9 +163,9 @@ type WorldSetting =
 
 ## Current law under each outlook
 
-On dataset <!-- closing-figure: dataset version on the final dataset -->:
+On dataset `2026-11-28-ecffeb9a` (the reach check's `--outlook` and one current-law view, cars on):
 
-| Outlook                    | Net homes at the window's end                                                   | Goal month                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `controller-low` (default) | <!-- closing-figure: current law homes, controller-low on the final dataset --> | <!-- closing-figure: current law goal month, controller-low on the final dataset --> |
-| `today-holds`              | <!-- closing-figure: current law homes, today-holds on the final dataset -->    | <!-- closing-figure: current law goal month, today-holds on the final dataset -->    |
+| Outlook                    | Net homes, December 2040 | Net homes, October 2066 | Goal month  |
+| -------------------------- | ------------------------ | ----------------------- | ----------- |
+| `controller-low` (default) | 49,198                   | 107,199                 | August 2051 |
+| `today-holds`              | 47,210                   | 75,890                  | March 2065  |

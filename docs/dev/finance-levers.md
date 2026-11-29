@@ -59,14 +59,15 @@ The test that pins it is `'scale 0 then 1 on a pool: one off span, no arrival in
   grants, never above `CITY_GAP_CEILING` a home, and the City tier never pays the part of a
   baseline required grant the set lacks ([finance-engine.md](finance-engine.md), "The award rule").
 - **Only the dataset's pools lapse.** An added pool takes no `lapse` key (the parser rejects it). A
-  baseline pool with `lapse: 'yearly'` loses its unspent money on the dataset's own yearly arrival
-  days, unscaled and whatever `baselineScale` or an off span does to its inflows
+  baseline pool with `lapse: 'yearly'` loses its unspent money above `holdYears − 1` times the
+  arrival on the dataset's own yearly arrival days, unscaled and whatever `baselineScale` or an off
+  span does to its inflows; what it keeps scales with the arrival as the policy in force scales it
   ([finance-engine.md](finance-engine.md), "The federal lapse").
 - **No expiry.** A waiting application keeps its place for as long as it waits, whatever money it
   waits for ([finance-engine.md](finance-engine.md), Waiting).
 - **The roster is the dataset's.** `rosterHomes` reaches every frame from the input's baseline
-  (`policy/money.ts`); no lever sets it. The size rule reads the federal pool's largest arrival
-  under the month's policy, so scaling the federal pool moves it
+  (`policy/money.ts`); no lever sets it. The size rule reads what the federal pool can hold under
+  the month's policy, `holdYears` times its largest arrival, so scaling the federal pool moves it
   ([finance-engine.md](finance-engine.md), Joining).
 - **The state group.** A `baselineScale` entry whose `pool` is `state` applies to every state
   stream's pool, and so does the off span a scale of 0 makes, so a policy or a game that holds a
