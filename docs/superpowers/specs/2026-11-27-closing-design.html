@@ -871,7 +871,8 @@ export interface Verdict {
 key: string;
 mechanism: string;
 evidence: string;
-tier: 0 | 1 | 2 | 3;
+tier: 0 | 1 | 2 | 3 | 4;
+limit?: true;
 ruled: string;
 dataset: string;
 }
@@ -930,9 +931,11 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <li><code>kept-fall</code>: each entry of the start model's <code>keptFalls</code>.</li>
       <li><code>off-differs</code>: a round's document with every policy off whose series differs from current law's in any month.</li>
       <li>A verdict says a flagged effect is real. Its evidence is tier 3 or better.</li>
+        <li>A stated limit is an entry with <code>limit</code> true and tier 4: a flagged effect the owner has ruled a known limit of the model. Its <code>evidence</code> names the owner's ruling. An entry at tier 4 without <code>limit</code>, and one with <code>limit</code> at any other tier, is refused when the list is loaded.</li>
+        <li>A flag is answered by a verdict or by a stated limit for the dataset. The report prints the stated limits apart from the verdicts, with their count.</li>
       <li>A flagged effect with no such evidence is an artifact. An artifact is a defect: it is fixed in the unit that owns its mechanism, and no verdict is written for it.</li>
       <li><code>off-differs</code> is always a defect and takes no verdict.</li>
-      <li>The command exits 1 when a flag has no verdict for the dataset, and prints each verdict that matches no flag so it can be removed.</li>
+      <li>The command exits 1 when a flag has neither a verdict nor a stated limit for the dataset, and prints each entry that matches no flag so it can be removed.</li>
       <li>It prints the plan's effect at December 2045 beside 8,504 to 14,646, and each zoning subject beside the outside bounds, as report lines.</li>
       <li>It runs before every dataset upload, after the record check and before the reach check.</li>
       <li><code>docs/dev/policy-effects.md</code> holds the verdicts for a reader, one row a flag.</li>
@@ -1058,7 +1061,7 @@ editable: boolean
         <li>A verdict needs evidence at tier 3 or better that the mechanism exists outside the model. The engine doing what its code says is not evidence.</li>
         <li>A flag with no such evidence is an artifact. This unit writes no verdict for it: it reports the flag, the mechanism it traced and the unit that owns that mechanism, and the artifact is fixed there in a fix round before the upload.</li>
         <li>A stated limit is the third outcome, and only the owner makes one. The owner's rule of 2026-11-28: a money drop whose traced mechanism is the yearly arrival of federal or state money (a pool short after a large award, or money above what a pool may hold being lost) or the order of the line takes no fix and no evidence verdict. It is recorded as a stated effect with its figures. So are the limits the owner has named: the revolving fund lending to projects that start anyway, a single project as large as the federal pool can hold, and the City paying the state's part without waiting for a state arrival. A flag of any other kind is an artifact, as above, and comes back as a question.</li>
-        <li>The verdicts file holds each stated limit as a group, as it holds a verdict's: the mechanism sentence, the owner's ruling as its citation, tier 4, the day and the dataset, and the exact keys. <code>policy-effects.md</code> has a row for each, marked as a limit of the model and not as an effect found outside it.</li>
+        <li>The verdicts file holds each stated limit as a group, as it holds a verdict's: the mechanism sentence, the owner's ruling as its citation, tier 4 with <code>limit</code> true, the day and the dataset, and the exact keys. This unit gives the audit that entry: <code>limit</code> and tier 4 on <code>Verdict</code>, the matcher answering a key for a verdict or a limit, and the report's separate lines, in <code>scripts/lib/effect-audit.ts</code>; the loader's check in <code>scripts/effect-audit-verdicts.ts</code>; and the tests of both, where the two that hold the shipped list empty hold it to its entries' rules. <code>policy-effects.md</code> has a row for each, marked as a limit of the model and not as an effect found outside it.</li>
         <li>After a fix round the dataset is rebuilt and the three checks run again.</li>
         <li>An <code>off-differs</code> flag stops the work: it is a defect, reported to the unit that owns the policy's kind.</li>
         <li>Known candidates to look at first, from the measurement on the earlier dataset: state money doubled, the revolving fund, the public bank, the small negatives of 2030, and each money drop.</li>
