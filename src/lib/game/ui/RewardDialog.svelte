@@ -2,7 +2,8 @@
   The gift opens (docs/dev/game.md): a native modal over the whole viewport with a transparent
   surface. The box arrives, shakes and opens with confetti ('box'); the cards fly out of it face
   down ('deal'); they turn over, each icon drawing, a shine crossing, the figure counting ('turn');
-  one Accept shows and takes focus ('accept'). Accept clears the backdrop and flies each card to
+  one Accept shows and takes focus ('accept'). From md they centre in the room above the page's
+  dock (`bottomInset`) when they fit there, else in the viewport. Accept clears the backdrop and flies each card to
   the target the page spots for it ('land'), then asks the page to settle; when the reveal is
   'settled' the dialog closes and calls `onclose`, and its parent unmounts it.
 
@@ -65,6 +66,9 @@
     reveal: GiftReveal;
     /** (min-width: 768px), live. */
     wide: boolean;
+    /** From md, the viewport's bottom the page takes (its dock), in px: the cards and Accept
+     *  centre in the room above it when they fit there, else in the viewport. */
+    bottomInset?: number;
     spot: (target: LandingTarget) => Promise<HTMLElement | null>;
     landed: (landing: Landing) => Promise<void>;
     /** The page settles the reveal; the dialog closes on 'settled'. */
@@ -73,7 +77,15 @@
     onclose: () => void;
   }
 
-  let { reveal, wide, spot, landed, onsettle, onclose }: RewardDialogProps = $props();
+  let {
+    reveal,
+    wide,
+    bottomInset = 0,
+    spot,
+    landed,
+    onsettle,
+    onclose
+  }: RewardDialogProps = $props();
 
   const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
   const reduced = () => reducedMotion.current;
@@ -99,6 +111,21 @@
   let lid = $state<SVGGElement | null>(null);
   let row = $state<HTMLElement | null>(null);
   let acceptButton = $state<HTMLButtonElement | null>(null);
+  /** The viewport's height, and the cards with Accept: what decides whether they fit above the
+   *  page's dock. */
+  let viewportHeight = $state(0);
+  let contentHeight = $state(0);
+  let content = $state<HTMLElement | null>(null);
+  /** The dialog's own padding (p-3). */
+  const EDGE = 12;
+  const lift = $derived(
+    wide &&
+      bottomInset > 0 &&
+      contentHeight > 0 &&
+      contentHeight + 2 * EDGE <= viewportHeight - bottomInset
+      ? bottomInset
+      : 0
+  );
   const slots = $state<HTMLElement[]>([]);
   const confetti = $state<HTMLElement[]>([]);
   const CONFETTI_KINDS = ['zoning', 'permitting', 'money'] as const;
@@ -398,6 +425,9 @@
       await loadRewardFonts();
       if (destroyed || dialog === null || reveal.phase === 'settled') return;
       dialog.showModal();
+      // Measured now, not on the resize observer's later turn: the room is set before Accept's
+      // focus could scroll the dialog.
+      if (content !== null) contentHeight = content.offsetHeight;
       if (reveal.phase === 'accept') {
         await showAccept();
         return;
@@ -415,6 +445,8 @@
   });
 </script>
 
+<svelte:window bind:innerHeight={viewportHeight} />
+
 <dialog
   bind:this={dialog}
   data-testid="reward-dialog"
@@ -424,6 +456,7 @@
   onpointerdown={skip}
   {onmousedown}
   {oncancel}
+  style:padding-bottom={lift > 0 ? `${lift + EDGE}px` : undefined}
   style:--backdrop-ms="{BACKDROP_MS}ms"
   style:--backdrop-ease={EASE_OUT}
   class="reward-dialog fixed inset-0 m-0 size-full max-h-none max-w-none overflow-x-hidden overflow-y-auto overscroll-contain border-0 bg-transparent p-3 outline-none"
@@ -468,7 +501,11 @@
       </div>
     {/if}
 
-    <div class="grid w-full justify-items-center gap-4">
+    <div
+      bind:this={content}
+      class="grid w-full justify-items-center gap-4"
+      bind:offsetHeight={contentHeight}
+    >
       <div
         bind:this={row}
         data-testid="reward-cards"

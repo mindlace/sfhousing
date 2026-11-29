@@ -170,6 +170,7 @@ async function mount(
     landings?: Landing[];
     wide?: boolean;
     viewport?: [number, number];
+    bottomInset?: number;
   } = fullMotion
 ) {
   const wide = o.wide ?? true;
@@ -201,7 +202,7 @@ async function mount(
   const gone = new Promise<void>((resolve) => (closed = resolve));
   const onclose = vi.fn(() => closed());
   const view = await render(RewardDialogHost, {
-    props: { reveal, wide, spot, landed, onsettle, onclose }
+    props: { reveal, wide, spot, landed, onsettle, onclose, bottomInset: o.bottomInset }
   });
   return {
     reveal,
@@ -406,6 +407,30 @@ describe('RewardDialog', () => {
     expect(seen[0]).toBe('accept');
     expect(onsettle).toHaveBeenCalledExactlyOnceWith('skipped');
     expect(landed).not.toHaveBeenCalled();
+  });
+
+  describe('the bottom the page takes (its dock)', () => {
+    const rowBox = () => page.getByTestId('reward-cards').element().getBoundingClientRect();
+    const acceptBox = () => accept().element().getBoundingClientRect();
+    /** The middle of the cards and Accept together. */
+    const middle = () => (rowBox().top + acceptBox().bottom) / 2;
+
+    it('from md the cards and Accept centre in the room above it', async () => {
+      await atAccept({ ...reducedMotion, bottomInset: 300 });
+      expect(rowBox().bottom).toBeLessThanOrEqual(800 - 300);
+      expect(acceptBox().bottom).toBeLessThanOrEqual(800 - 300);
+      expect(Math.abs(middle() - (800 - 300) / 2)).toBeLessThanOrEqual(12);
+    });
+
+    it('from md with too little room above it, they centre in the viewport', async () => {
+      await atAccept({ ...reducedMotion, bottomInset: 650 });
+      expect(Math.abs(middle() - 800 / 2)).toBeLessThanOrEqual(12);
+    });
+
+    it('below md it is not used: they centre in the viewport', async () => {
+      await atAccept({ ...reducedMotion, wide: false, bottomInset: 300 });
+      expect(Math.abs(middle() - 667 / 2)).toBeLessThanOrEqual(12);
+    });
   });
 
   it('Escape at accept presses Accept; Tab stays on Accept', async () => {

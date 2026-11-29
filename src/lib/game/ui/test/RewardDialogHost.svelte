@@ -11,6 +11,7 @@
   interface RewardDialogHostProps {
     reveal: GiftReveal;
     wide: boolean;
+    bottomInset?: number;
     spot: (target: LandingTarget) => void;
     landed: (landing: Landing) => void;
     onsettle: (how: 'landed' | 'skipped') => void;
@@ -59,5 +60,13 @@
 </div>
 
 {#if dialogOpen}
-  <RewardDialog reveal={props.reveal} wide={props.wide} {spot} {landed} {onsettle} {onclose} />
+  <RewardDialog
+    reveal={props.reveal}
+    wide={props.wide}
+    bottomInset={props.bottomInset}
+    {spot}
+    {landed}
+    {onsettle}
+    {onclose}
+  />
 {/if}

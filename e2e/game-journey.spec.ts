@@ -297,12 +297,12 @@ test.describe('by keyboard only', () => {
     await waitSim(page);
     await waitFilled(page);
 
-    // 2. The ruler's End: current law's win; the gift by keys, then focus on the rail rule's New.
+    // 2. The ruler's End: current law's win; the gift by keys, then focus on the last landed New.
     await tabTo(page, slider(page));
     await page.keyboard.press('End');
     await waitResult(page, 'win');
     expect(await takeGift(page, 'keys')).toEqual(ROUND_1);
-    await expect(policyRow(page, RAIL).getByTestId('tl-policy-new')).toBeFocused();
+    await expect(policyRow(page, 'housing-bond').getByTestId('tl-policy-new')).toBeFocused();
     const one = await waitSaved(page, (s) => s.state.round === 1);
     expect(one.state.target).toBe(FIXTURE_LAW_MONTH);
   });

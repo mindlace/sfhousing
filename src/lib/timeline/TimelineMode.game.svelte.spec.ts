@@ -544,8 +544,12 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     expect(state()).toBe('win');
     expect(flag().element().textContent).toBe(before);
     expect(before).not.toBe(`Target ${fmt(M[K])}`);
+    // The gift stays drawn while it is opened, disabled, still named.
+    await expect.element(gift()).toBeDisabled();
+    await expect.element(gift()).toHaveAccessibleName('Open the gift: 3 new policies');
     gift0.settle();
     await expect.poll(state).toBe('pending');
+    await expect.element(gift()).not.toBeInTheDocument();
     await expect.element(flag()).toHaveTextContent(`Target ${fmt(M[K])}`);
     await expect.element(timeline()).toHaveAttribute('data-phase', 'settled');
   });

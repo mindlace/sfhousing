@@ -86,14 +86,16 @@ describe('focusAfter', () => {
   const landings = landingsOf(cards, before, after);
   const everyPolicy = rewardCards(at(4), at(4, true), cal)[0];
 
-  it('from md the first landed New, below md its kind, else the goal', () => {
-    expect(focusAfter(landings, true)).toEqual({
+  it('from md the last landed New (where the eye is), below md the first landed kind, else the goal', () => {
+    const rowless = { card: everyPolicy, target: null };
+    expect(focusAfter([...landings, rowless], true)).toEqual({
       tag: 'new',
-      kind: 'zoning',
-      policyId: 'transit-bus'
+      kind: 'money',
+      policyId: 'federal-support'
     });
-    expect(focusAfter(landings, false)).toEqual({ tag: 'kind', kind: 'zoning' });
-    expect(focusAfter([{ card: everyPolicy, target: null }], true)).toEqual({ tag: 'goal' });
+    expect(focusAfter([...landings, rowless], false)).toEqual({ tag: 'kind', kind: 'zoning' });
+    expect(focusAfter([rowless], true)).toEqual({ tag: 'goal' });
+    expect(focusAfter([rowless], false)).toEqual({ tag: 'goal' });
   });
 });
 

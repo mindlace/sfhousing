@@ -290,6 +290,18 @@
   let reveal = $state.raw<GiftReveal | null>(null);
   /** The reward dialog is on the page; its close clears it (the reveal stays). */
   let dialogOpen = $state(false);
+  /** The viewport's bottom the dock takes while the dialog is up: the cards centre above it. */
+  let dockInset = $state(0);
+  $effect(() => {
+    if (!dialogOpen) return;
+    const measure = () => {
+      const dock = document.querySelector('[data-testid="tl-dock"]');
+      dockInset = dock ? Math.max(0, window.innerHeight - dock.getBoundingClientRect().top) : 0;
+    };
+    untrack(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  });
 
   /**
    * The gift: game.takeWin with the keys whose policies are on, then the store reset to
@@ -1449,6 +1461,7 @@
   <RewardDialog
     {reveal}
     wide={wide.current}
+    bottomInset={dockInset}
     spot={spotRow}
     landed={landedRow}
     onsettle={(how) => void giftSettled(how)}

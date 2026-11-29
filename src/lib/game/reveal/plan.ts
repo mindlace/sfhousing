@@ -71,13 +71,14 @@ export type FocusTarget =
   | { tag: 'kind'; kind: PolicyKind }
   | { tag: 'goal' };
 
-/** From md the first landed New row, below md its kind, with nothing landed the goal. */
+/** Where the eye is: from md the last landed New row, below md the first landed kind, with
+ *  nothing landed the goal. */
 export function focusAfter(landings: readonly Landing[], wide: boolean): FocusTarget {
-  const first = landings.find((l) => l.target !== null)?.target;
-  if (first === undefined || first === null) return { tag: 'goal' };
-  return wide
-    ? { tag: 'new', kind: first.kind, policyId: first.policyIds[0] }
-    : { tag: 'kind', kind: first.kind };
+  const targets = landings.flatMap((l) => (l.target === null ? [] : [l.target]));
+  if (targets.length === 0) return { tag: 'goal' };
+  if (!wide) return { tag: 'kind', kind: targets[0].kind };
+  const last = targets[targets.length - 1];
+  return { tag: 'new', kind: last.kind, policyId: last.policyIds[0] };
 }
 
 export interface LandingDeps {

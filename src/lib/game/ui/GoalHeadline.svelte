@@ -10,6 +10,7 @@
   `panel` the lines are a button that opens it under the goal; without, plain text. The panel is a
   header overlay (`headerOverlay`): opening it closes the Menu and the reverse. It is not modal and
   holds nothing focusable. Escape and a press outside close it, and focus ends on the button.
+  While the gift is being opened (`giftOpening`) it stays, disabled, with no jiggle or ring.
 -->
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
@@ -33,11 +34,20 @@
     /** 0..1: homes at the playhead's month over the amount; clamped. */
     fill: number;
     ongift?: () => void;
+    /** The gift is being opened (its reveal runs): drawn, but disabled and still. */
+    giftOpening?: boolean;
     panel?: Snippet;
   }
 
   // `state` is the prop's name; `$state` is the rune, so it is read as `result`.
-  let { state: result, words, fill, ongift, panel }: GoalHeadlineProps = $props();
+  let {
+    state: result,
+    words,
+    fill,
+    ongift,
+    giftOpening = false,
+    panel
+  }: GoalHeadlineProps = $props();
 
   const game = useGame();
   const uid = $props.id();
@@ -270,9 +280,10 @@
           bind:this={giftButton}
           type="button"
           data-testid="goal-gift"
-          class="goal-gift relative inline-flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent dark:bg-accent-dark dark:text-on-accent-dark dark:hover:bg-accent-dark-hover dark:focus-visible:outline-accent-dark"
+          class="goal-gift relative inline-flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent enabled:hover:bg-accent-hover dark:bg-accent-dark dark:text-on-accent-dark dark:focus-visible:outline-accent-dark dark:enabled:hover:bg-accent-dark-hover"
           aria-label={gift}
           title={gift}
+          disabled={giftOpening}
           style:animation-duration="{JIGGLE_MS}ms"
           style:--gift-period="{JIGGLE_MS}ms"
           onclick={() => ongift?.()}
@@ -343,6 +354,15 @@
     animation-name: goal-jiggle;
     animation-iteration-count: infinite;
     animation-timing-function: ease-in-out;
+  }
+  /* Being opened: still, no ring. */
+  .goal-gift:disabled {
+    animation: none;
+    cursor: default;
+  }
+  .goal-gift:disabled::after {
+    animation: none;
+    opacity: 0;
   }
   @keyframes goal-jiggle {
     0%,

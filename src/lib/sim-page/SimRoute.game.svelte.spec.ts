@@ -581,8 +581,8 @@ describe('SimRoute in a game: taking a win', () => {
   }
 
   /** Mounted, opened, compiled and filled through the whole window at rev 1. */
-  async function openedLong(game: GameStore, mem: Storage) {
-    const r = mount(game, mem, fcal);
+  async function openedLong(game: GameStore, mem: Storage, siteHeader = false) {
+    const r = mount(game, mem, fcal, siteHeader);
     await expect.poll(() => w()?.lastOf('openTimeline')).toBeTruthy();
     w().emit(compiledMsg(1, LONG));
     w().emit(filledMsg(1, 0, WINDOW_MONTHS + 1, {}));
@@ -680,27 +680,36 @@ describe('SimRoute in a game: taking a win', () => {
   it('the gift takes the win before the dialog; the rows exist but are withheld', async () => {
     const mem = new MemoryStorage();
     const game = seed(mem, 0);
-    await openedLong(game, mem);
+    await openedLong(game, mem, true);
     await openToggles();
     await seeWin();
     const flagBefore = rulerFlag().element().textContent;
+    const roundLabel = page.getByTestId('round-label');
+    await expect.element(roundLabel).toHaveTextContent('Current law');
     await gift().click();
     await expect.poll(() => game.state.round).toBe(1);
     await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
     for (const id of ['transit-rail', 'sb423-clock', 'housing-bond'])
       expect(row(id).getAttribute('data-withheld')).not.toBeNull();
     expect(goalHeadline().element().getAttribute('data-state')).toBe('win');
-    // The target before the win, unchanged.
+    // The target before the win, and the round, unchanged.
     expect(rulerFlag().element().textContent).toBe(flagBefore);
+    expect(roundLabel.element().textContent).toBe('Current law');
+    // The gift stays drawn, disabled, until the settle.
+    expect((gift().element() as HTMLButtonElement).disabled).toBe(true);
+    await accept().click();
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    await expect.element(roundLabel).toHaveTextContent('Round 1');
+    await expect.element(gift()).not.toBeInTheDocument();
   });
 
-  it('Accept (reduced): every kind with a row opens from md, the first new row shows, focus on its New', async () => {
+  it('Accept (reduced): every kind with a row opens from md, the first new row shows, focus on the last New', async () => {
     const mem = new MemoryStorage();
     const game = seed(mem, 0);
     await openedLong(game, mem);
     await seeWin();
     await takeGift();
-    await expect.element(newButton('transit-rail')).toHaveFocus();
+    await expect.element(newButton('housing-bond')).toHaveFocus();
     for (const kind of ['zoning', 'permitting', 'money'])
       expect(
         document
@@ -713,6 +722,22 @@ describe('SimRoute in a game: taking a win', () => {
     await expect
       .element(status())
       .toHaveTextContent('3 new policies in the timeline, switched off.');
+  });
+
+  it('from md the cards and Accept sit above the dock', async () => {
+    await page.viewport(1280, 800);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await expect.element(accept()).toHaveFocus();
+    expect(dialog().element().querySelectorAll('article')).toHaveLength(3);
+    const dockTop = page.getByTestId('tl-dock').element().getBoundingClientRect().top;
+    const bottomOf = (el: Element) => el.getBoundingClientRect().bottom;
+    expect(bottomOf(page.getByTestId('reward-cards').element())).toBeLessThanOrEqual(dockTop);
+    expect(bottomOf(accept().element())).toBeLessThanOrEqual(dockTop);
   });
 
   it('below md (reduced): the kind lines are scrolled to, each says 1 new, focus on Zoning', async () => {
@@ -771,7 +796,7 @@ describe('SimRoute in a game: taking a win', () => {
     expect(dialog().element().querySelectorAll('article')).toHaveLength(3);
     await accept().click();
     await expect.element(dialog()).not.toBeInTheDocument();
-    await expect.element(newButton('transit-rail')).toHaveFocus();
+    await expect.element(newButton('sb423-clock')).toHaveFocus();
     await expect
       .element(status())
       .toHaveTextContent('2 new policies in the timeline, switched off.');
@@ -830,18 +855,25 @@ describe('SimRoute in a game: taking a win', () => {
     expect(timelineEl().element().hasAttribute('data-phase')).toBe(false);
   });
 
-  it('full motion: Accept lands each card, then settles with focus on the first New', async () => {
+  it('full motion: Accept lands each card, then settles with focus on the last New', async () => {
     await media('no-preference');
     const mem = new MemoryStorage();
     const game = seed(mem, 0);
     await openedLong(game, mem);
     await seeWin();
     await gift().click();
+    // The opening is the dialog's own spec's; a press skips it to Accept, and the landing runs
+    // in full.
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
     await accept().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
     await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
     await expect.element(dialog()).not.toBeInTheDocument();
-    await expect.element(newButton('transit-rail')).toHaveFocus();
+    await expect.element(newButton('housing-bond')).toHaveFocus();
     for (const id of ['transit-rail', 'sb423-clock', 'housing-bond'])
       expect(row(id).hasAttribute('data-withheld')).toBe(false);
     await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');

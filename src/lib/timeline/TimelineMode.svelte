@@ -111,7 +111,7 @@
   import type { HeightCity } from '$lib/map/height/types';
   import SimMap from '$lib/map/SimMap.svelte';
   import type { ChunkStatus, TimelinePick, TimelineUpdate } from '$lib/map/types';
-  import { useHeaderActions } from '$lib/shell/header-actions.svelte';
+  import { useHeaderActions, useHeldRound } from '$lib/shell/header-actions.svelte';
   import NoticePills from '$lib/shell/NoticePills.svelte';
   import Message from '$lib/shell/Message.svelte';
   import { BUTTON_QUIET } from '$lib/shell/ui';
@@ -174,7 +174,7 @@
   import { roundPanel } from '$lib/game/round-panel';
   import GoalHeadline from '$lib/game/ui/GoalHeadline.svelte';
   import RoundPanel from '$lib/game/ui/RoundPanel.svelte';
-  import { pinnedWords } from '$lib/game/ui/round-words';
+  import { pinnedWords, roundName } from '$lib/game/ui/round-words';
   import type { CameraFrame } from '$lib/map/types';
 
   interface Props {
@@ -778,10 +778,24 @@
   );
   /** The goal as it read when the gift was taken; the header and the ruler show it while `gift`
    *  holds the goal. */
-  type GoalHold = { props: typeof goalProps; deadline: Day | null; label: string | undefined };
+  type GoalHold = {
+    props: typeof goalProps;
+    deadline: Day | null;
+    label: string | undefined;
+    /** The header's round, by its words. */
+    round: string | null;
+  };
   let goalHold = $state.raw<GoalHold | null>(null);
   const holding = $derived(goalHold !== null && gift !== null && gift.holdsGoal ? goalHold : null);
-  const shownGoalProps = $derived(holding ? holding.props : goalProps);
+  // Held, the gift stays drawn but is disabled and still: it is being opened.
+  const shownGoalProps = $derived(
+    holding ? holding.props && { ...holding.props, giftOpening: true } : goalProps
+  );
+  const holdRound = useHeldRound();
+  $effect(() => {
+    const words = holding?.round ?? null;
+    untrack(() => holdRound(words));
+  });
   const shownGoalDeadline = $derived(holding ? holding.deadline : goalDeadline);
   const shownGoalLabel = $derived(holding ? holding.label : goalLabel);
   const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
@@ -1420,7 +1434,12 @@
   function takeGift(): void {
     const v = verdict;
     if (v.tag !== 'win' || !ongift) return;
-    const hold: GoalHold = { props: goalProps, deadline: goalDeadline, label: goalLabel };
+    const hold: GoalHold = {
+      props: goalProps,
+      deadline: goalDeadline,
+      label: goalLabel,
+      round: g ? roundName(g.state.round, g.state.finished) : null
+    };
     if (!ongift({ goalMonth: v.goalMonth, name: goalProps?.words.gift ?? '' })) return;
     held = 'taken';
     if (gift?.holdsGoal) goalHold = hold;

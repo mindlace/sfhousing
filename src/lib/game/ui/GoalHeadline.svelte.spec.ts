@@ -220,6 +220,23 @@ describe('GoalHeadline', () => {
     await expect.poll(colour).not.toBe(pending);
   });
 
+  it('while the gift opens it stays, disabled and still, with its name; a press does nothing', async () => {
+    await page.viewport(1280, 800);
+    const ongift = vi.fn();
+    await mount(win({ ongift, giftOpening: true }));
+    await expect.element(giftEl()).toBeVisible();
+    await expect.element(giftEl()).toBeDisabled();
+    await expect.element(giftEl()).toHaveAccessibleName(WIN_WORDS.gift!);
+    const el = giftEl().element() as HTMLElement;
+    expect(getComputedStyle(el).animationName).toBe('none');
+    expect(getComputedStyle(el, '::after').animationName).toBe('none');
+    expect(getComputedStyle(el, '::after').opacity).toBe('0');
+    el.focus();
+    expect(document.activeElement).not.toBe(el);
+    el.click();
+    expect(ongift).not.toHaveBeenCalled();
+  });
+
   it('the gift jiggles every 4 s, and is still under reduced motion', async () => {
     await page.viewport(1280, 800);
     await mount(win({ ongift: () => {} }));
