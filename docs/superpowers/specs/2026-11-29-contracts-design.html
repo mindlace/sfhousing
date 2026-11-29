@@ -981,7 +981,8 @@ export interface FundingRecord {
       <ul>
         <li><code>FinanceFrame</code> keeps <code>slope</code>, <code>lapses</code> and <code>rosterHomes</code>, and <code>Calibration</code> keeps <code>affordableRoutes</code>.</li>
         <li><code>LedgerEventKind</code> keeps <code>lapse</code>.</li>
-        <li><code>WorldEvent</code> gains <code>'ready'</code>, <code>'round'</code> and <code>'committed'</code>, and keeps <code>'displaced'</code>. Where a switch over the event kinds stops compiling, this unit adds a case that does nothing for the three.</li>
+        <li><code>WorldEvent</code> gains <code>'ready'</code>, <code>'round'</code> and <code>'committed'</code>, and keeps <code>'displaced'</code>. Where a switch over the event kinds stops compiling, or would throw at run time on one of the three, this unit adds a case that does nothing for them.</li>
+        <li>The score's series is one such place: <code>fileEvent</code> in <code>src/lib/sim/world/score/series.ts</code> sends an unknown kind to a branch that throws for a row that is not a master. It gets a case that returns for the three, and nothing else in that file changes. <code>money-results</code> files the three properly later.</li>
         <li><code>ProjectCard.funding</code> keeps today's shape here. S1's shape replaces it in <code>money-results</code>, which follows the cut-over.</li>
         <li><code>StepCtx</code> gains <code>startAffordable</code> and <code>release</code>. The world's own context and every hand-made <code>StepCtx</code> in the tests get the two as functions that throw.</li>
         <li><code>MoneySystem</code> is declared beside <code>FundingSystem</code>.</li>
@@ -1078,6 +1079,7 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
       <li>Type files: <code>src/lib/timelapse/types.ts</code>, <code>src/lib/timelapse/projects.ts</code>, <code>src/lib/sim/world/types.ts</code>, <code>src/lib/sim/world/policy/frame.ts</code>, <code>src/lib/sim/world/input/types.ts</code>, <code>src/lib/sim/world/score/types.ts</code>, <code>src/lib/timeline/sim-doc4.ts</code>, <code>pipeline/lib/affordable-records/types.ts</code>, <code>pipeline/enrichment/rounds-schema.ts</code>.</li>
       <li>Stub files: <code>pipeline/lib/affordable-records/build.ts</code>, <code>pipeline/lib/fzp-cal/affordable-fit.ts</code>, <code>src/lib/sim/world/affordable.ts</code>, <code>src/lib/sim/world/policy/round-days.ts</code>, <code>src/lib/sim/world/rules/rounds.ts</code>, <code>src/lib/sim/world/rules/city.ts</code>, <code>src/lib/sim/world/money/</code> (<code>pools.ts</code>, <code>price.ts</code>, <code>rounds.ts</code>, <code>city.ts</code>, <code>own.ts</code>, <code>system.ts</code>), <code>src/lib/timeline/round-setting.ts</code>, <code>src/lib/sim-page/funding-renewals.ts</code>.</li>
       <li>Touched for a stub or a column: <code>src/lib/sim/world/world.ts</code>, <code>columns.ts</code>, <code>due.ts</code>, <code>src/lib/sim/world/score/finance.ts</code>, <code>src/lib/sim/world/rules/rng.ts</code>, <code>src/lib/sim-page/funding-presets.ts</code>.</li>
+      <li>Touched for a do-nothing case: <code>src/lib/sim/world/score/series.ts</code>, and any other switch over event kinds that would throw on the three.</li>
       <li>Parsers: <code>src/lib/timelapse/model.ts</code>, the projects parser, the document's parse and the server's schema 4 codec.</li>
       <li>The two fixture files.</li>
     </ul>
@@ -1094,6 +1096,7 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
       <li>K1's fields: a funding record with them parses; one with a share whose part exceeds its whole, or a range out of order, is refused with its path; one without them parses as today.</li>
       <li>The document: one with <code>rounds</code> round-trips through parse, serialise and the server's codec; one without is byte-identical to today's.</li>
       <li>A new world's new columns hold their neutral values, and survive <code>structuredClone</code>.</li>
+      <li>The score's series takes a <code>'ready'</code>, a <code>'round'</code> and a <code>'committed'</code> event of a row that is not a master without throwing, and its series are unchanged by them.</li>
       <li>The whole unit suite and <code>npm run check</code> pass.</li>
       <li>No existing test's behaviour or expectation changes. The edits the new types force are allowed and are these: the exact list of the hooks' context keys gains <code>startAffordable</code> and <code>release</code>; a test that restates a type field by field gains the new optional fields; every hand-made <code>StepCtx</code> gains the two throwing members; a golden that prints every column gains the new ones.</li>
     </ul>
