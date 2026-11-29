@@ -1,0 +1,279 @@
+import { describe, expect, it } from 'vitest';
+import type { Day } from '$lib/timelapse/time';
+import type { AffordableModel } from '$lib/timelapse/types';
+import { affordableUpTo, type AffordableBuilding } from '../affordable';
+import { lotRow } from '../columns';
+import { dayOf } from '../dates';
+import { oddsStepOf, rateOf } from '../rates';
+import { BACKING_OWN, LOT_FREE, type StepCtx } from '../types';
+import { ownArrivals, startOwn } from './own';
+import { cityCtx, cityWorld, withModel } from './test/city';
+import { STEPPED, asOf, handFinance } from './test/hand';
+import {
+  closeAllBut,
+  monthArrivals,
+  monthWithArrival,
+  ownModel,
+  yearOf,
+  zeroExcept
+} from './test/own';
+
+const provenance: AffordableModel['own']['provenance'] = {
+  tier: 4,
+  label: 'test',
+  sources: [],
+  method: 'test'
+};
+const own: AffordableModel['own'] = { perYear: 1.5, homes: [40, 90, 150], provenance };
+const early: Day = dayOf(2000, 1, 1);
+
+describe('ownArrivals', () => {
+  it('is the same for the same seed and year, and differs across years', () => {
+    expect(ownArrivals(7, 2030, own, early)).toEqual(ownArrivals(7, 2030, own, early));
+    const base = ownArrivals(7, 2030, own, early);
+    let differs = false;
+    for (let year = 2031; year <= 2039; year++) {
+      if (JSON.stringify(ownArrivals(7, year, own, early)) !== JSON.stringify(base)) differs = true;
+    }
+    expect(differs).toBe(true);
+  });
+
+  it('counts the whole part plus one on the fraction', () => {
+    let sum = 0;
+    for (let seed = 1; seed <= 4000; seed++) {
+      const n = ownArrivals(seed, 2030, own, early).length;
+      expect([1, 2]).toContain(n);
+      sum += n;
+    }
+    expect(Math.abs(sum / 4000 - 1.5)).toBeLessThan(0.03);
+    const two = { ...own, perYear: 2 };
+    for (let seed = 1; seed <= 4000; seed++) {
+      expect(ownArrivals(seed, 2030, two, early)).toHaveLength(2);
+    }
+  });
+
+  it('falls on days of its year and draws each size about equally', () => {
+    const lo = dayOf(2030, 1, 1);
+    const hi = dayOf(2030, 12, 31);
+    const counts = new Map<number, number>();
+    let total = 0;
+    for (let seed = 1; seed <= 3000; seed++) {
+      const list = ownArrivals(seed, 2030, own, early);
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        expect(a.day).toBeGreaterThanOrEqual(lo);
+        expect(a.day).toBeLessThanOrEqual(hi);
+        expect(own.homes).toContain(a.homes);
+        counts.set(a.homes, (counts.get(a.homes) ?? 0) + 1);
+        total++;
+        if (i > 0) {
+          const p = list[i - 1];
+          expect(p.day < a.day || (p.day === a.day && p.j < a.j)).toBe(true);
+        }
+      }
+    }
+    for (const h of own.homes) {
+      expect(Math.abs((counts.get(h) ?? 0) / (total / 3) - 1)).toBeLessThan(0.1);
+    }
+  });
+
+  it('leaves out the dataset year’s arrivals on or before the dataset date', () => {
+    const year = yearOf(asOf);
+    const before = dayOf(year - 1, 12, 31);
+    for (let seed = 1; seed <= 500; seed++) {
+      const got = ownArrivals(seed, year, own, asOf);
+      for (const a of got) expect(a.day).toBeGreaterThan(asOf);
+      const all = ownArrivals(seed, year, own, before).filter((a) => a.day > asOf);
+      expect(got).toEqual(all);
+    }
+  });
+
+  it('throws naming own.homes when a count is drawn from none', () => {
+    expect(() => ownArrivals(1, 2030, { ...own, homes: [], perYear: 1 }, early)).toThrow(
+      /own\.homes/
+    );
+    expect(ownArrivals(1, 2030, { ...own, homes: [], perYear: 0 }, early)).toEqual([]);
+  });
+});
+
+/** The market start rate of `lot` in the ctx's frame, as a rate of starting: `-rateOf(...)`. */
+function startRate(ctx: StepCtx, lot: number): number {
+  const f = ctx.frame;
+  return -rateOf(f.view, f.market, f.parking, lot, oddsStepOf(f));
+}
+
+/** Per lot, `affordableUpTo(ctx, lot, homes)` now. */
+function upToAll(ctx: StepCtx, homes: number): (AffordableBuilding | null)[] {
+  return Array.from({ length: ctx.statics.parcelId.length }, (_, lot) =>
+    affordableUpTo(ctx, lot, homes)
+  );
+}
+
+describe('startOwn', () => {
+  const small = ownModel({ perYear: 6, homes: [9, 13] });
+  const busy = ownModel({ perYear: 400, homes: [9] });
+
+  it('starts each arrival of the month on its day with BACKING_OWN', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { month, arrivals } = monthWithArrival(seed, small.own);
+      const { ctx, bought } = cityWorld(handFinance(), { model: small, month, seed });
+      const before = new Map(small.own.homes.map((h) => [h, upToAll(ctx, h)]));
+      startOwn(ctx);
+      expect(bought).toHaveLength(arrivals.length);
+      bought.forEach((b, i) => {
+        const a = arrivals[i];
+        expect(b.day).toBe(a.day);
+        expect(b.start.backing).toBe(BACKING_OWN);
+        expect(b.start.units).toBeLessThanOrEqual(a.homes);
+        const want = before.get(a.homes)![b.lot]!;
+        expect(b.start).toEqual({ ...want, backing: BACKING_OWN, view: ctx.frame.view });
+      });
+    }
+  });
+
+  it('draws a free lot that holds the homes and has a start rate above 0', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const { ctx, world, bought } = cityWorld(handFinance(), { model: busy, seed });
+      closeAllBut(world, [6, 9, 10, 14, 19, 22, 33, 39, 46, 48, 50]);
+      const free = Array.from(
+        { length: ctx.statics.parcelId.length },
+        (_, lot) =>
+          lotRow(world.lots, lot) < 0 || world.lots.state[lotRow(world.lots, lot)] === LOT_FREE
+      );
+      const most = upToAll(ctx, Infinity);
+      startOwn(ctx);
+      for (const b of bought) {
+        expect(free[b.lot]).toBe(true);
+        expect(most[b.lot]!.units).toBeGreaterThanOrEqual(9);
+        expect(startRate(ctx, b.lot)).toBeGreaterThan(0);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it('follows the weights (lots 48 and 9, rates about 3 to 1)', () => {
+    const seeds = 2000;
+    let first48 = 0;
+    let rate48 = 0;
+    let rate9 = 0;
+    for (let seed = 1; seed <= seeds; seed++) {
+      const { ctx, world, bought } = cityWorld(handFinance(), { model: busy, seed });
+      closeAllBut(world, [9, 48]);
+      if (seed === 1) {
+        rate48 = startRate(ctx, 48);
+        rate9 = startRate(ctx, 9);
+      }
+      startOwn(ctx);
+      expect(bought.length).toBeGreaterThan(0);
+      if (bought[0].lot === 48) first48++;
+      else expect(bought[0].lot).toBe(9);
+    }
+    expect(rate48 / rate9).toBeGreaterThan(2.9); // guard: the fixture's ratio
+    expect(rate48 / rate9).toBeLessThan(3.1);
+    expect(Math.abs(first48 / seeds - rate48 / (rate48 + rate9))).toBeLessThan(0.04);
+  });
+
+  it('never draws a lot of rate 0', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { ctx, bought } = cityWorld(handFinance(), {
+        model: busy,
+        seed,
+        edit: (f) => ({ ...f, parking: zeroExcept([9]) })
+      });
+      for (let lot = 0; lot < ctx.statics.parcelId.length; lot++) {
+        if (lot !== 9) expect(Math.abs(startRate(ctx, lot))).toBe(0);
+      }
+      startOwn(ctx);
+      expect(bought.map((b) => b.lot)).toEqual([9]);
+    }
+    const { ctx, world, bought } = cityWorld(handFinance(), {
+      model: busy,
+      edit: (f) => ({ ...f, market: -Infinity })
+    });
+    const before = structuredClone(world);
+    expect(() => startOwn(ctx)).not.toThrow();
+    expect(bought).toEqual([]);
+    expect(world).toEqual(before);
+  });
+
+  it('drops an arrival with no open lot', () => {
+    const huge = ownModel({ perYear: 400, homes: [1_000_000] });
+    const { ctx, world, bought, events, ledger } = cityWorld(handFinance(), { model: huge });
+    expect(monthArrivals(1, huge.own, ctx.month).length).toBeGreaterThan(0); // guard
+    const before = structuredClone(world);
+    expect(() => startOwn(ctx)).not.toThrow();
+    expect([bought, events, ledger]).toEqual([[], [], []]);
+    expect(world).toEqual(before);
+  });
+
+  it('never puts two arrivals of a month on one lot', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { ctx, bought } = cityWorld(handFinance(), { model: busy, seed });
+      startOwn(ctx);
+      expect(bought.length).toBeGreaterThan(1);
+      expect(new Set(bought.map((b) => b.lot)).size).toBe(bought.length);
+    }
+  });
+
+  it('is the same under any policy', () => {
+    const own = ownModel({ perYear: 24, homes: [9] });
+    for (let seed = 1; seed <= 10; seed++) {
+      const { month, arrivals } = monthWithArrival(seed, own.own);
+      const a = cityWorld(handFinance(), { model: own, month, seed });
+      const b = cityWorld(handFinance({ slope: 0.5 }), {
+        model: own,
+        month,
+        seed,
+        base: STEPPED,
+        step: 1,
+        edit: (f) => ({ ...f, market: 1 })
+      });
+      expect(b.frame.view).not.toBe(a.frame.view); // guard: another view
+      startOwn(a.ctx);
+      startOwn(b.ctx);
+      const days = arrivals.map((x) => x.day);
+      expect(a.bought.map((x) => x.day)).toEqual(days);
+      expect(b.bought.map((x) => x.day)).toEqual(days);
+      for (const x of [...a.bought, ...b.bought]) expect(x.start.units).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('does nothing with no affordable model or no finance', () => {
+    const { world, frame } = cityWorld(handFinance(), { model: busy });
+    for (const f of [withModel(frame, null), { ...frame, finance: null }]) {
+      const before = structuredClone(world);
+      const c = cityCtx(world, f);
+      startOwn(c.ctx);
+      expect([c.bought, c.events, c.ledger]).toEqual([[], [], []]);
+      expect(world).toEqual(before);
+    }
+  });
+
+  it('a cloned world starts the same projects', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const { world, frame } = cityWorld(handFinance(), { model: busy, seed });
+      const twin = structuredClone(world);
+      const a = cityCtx(world, frame, { seed });
+      const b = cityCtx(twin, frame, { seed });
+      startOwn(a.ctx);
+      startOwn(b.ctx);
+      const strip = (r: typeof a.bought) =>
+        r.map(({ lot, day, start }) => ({ lot, day, start: { ...start, view: null } }));
+      expect(a.bought.length).toBeGreaterThan(0);
+      expect(strip(b.bought)).toEqual(strip(a.bought));
+      expect(twin.projects).toEqual(world.projects);
+    }
+  });
+
+  it('starts nothing dated on or before the dataset date', () => {
+    expect(yearOf(asOf)).toBeGreaterThan(2000);
+    for (let seed = 1; seed <= 10; seed++) {
+      const { ctx, bought } = cityWorld(handFinance(), { model: busy, month: 1, seed });
+      startOwn(ctx);
+      expect(bought.length).toBeGreaterThan(0);
+      for (const b of bought) expect(b.day).toBeGreaterThan(asOf);
+    }
+  });
+});

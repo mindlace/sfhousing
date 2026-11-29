@@ -74,7 +74,7 @@ export interface Calibration {
   rounds?: RoundsModel;
 }</code></pre>
       <ul>
-        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
+        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year. They say when the programme has money and are the measure of added money (E6); beyond that only checks and the page read them.</li>
         <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme, and every programme names such a pool. The calibration's parser refuses a calibration where either fails.</li>
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
         <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
@@ -166,12 +166,15 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>Several added federal pools move the odds once: by 1 plus their money at the round together over the recorded yearly inflow. Two pools of a size move a round's odds as one pool of twice the size does, as added State pools do.</li>
         <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
         <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
-        <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
+        <li>A baseline round pool's money at a round is its inflows in the frame dated in the twelve months ending on the round's day, as an added pool's is.</li>
+        <li>In the twelve months from the dataset date, a baseline round pool whose first inflow is dated in them has money from the dataset date: the arrival of its year before is not in the dataset. A pool whose first inflow is dated later has none before that day.</li>
+        <li>A pool pays a round when, in the round's month, it has a programme on offer, is not switched off and is not scaled to 0, and its money at the round is above 0.</li>
+        <li>So a source that ends holds its last round within twelve months of its last arrival above 0, and a source that begins in a later year holds none before it. A renewal dated a year after the last arrival (G1) takes the rounds on with no gap and no overlap. An inference from the data's own dates, tier 2.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
-        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays. Added State money of a rider's programme raises the rider's odds while it is listed and funds nothing in its place.</li>
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
-        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held, and on the month's first day in a month with none.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -238,6 +241,7 @@ export function reconcileRoundSetting(
         <li><code>arrivals</code> hold balance pools only. A round pool's inflows reach no balance.</li>
         <li>The frame's <code>pools</code> are <code>buildFinance</code>'s, as today: a scaled baseline pool's inflows are rewritten under its runs, and its arrivals come from them. <code>scale</code> sits beside them for the odds of round pools and scales no money.</li>
         <li><code>rounds</code> holds one entry per round day of the month, for each baseline round pool E6 holds a round for.</li>
+        <li>Whether a baseline round pool pays is read at each round's day: the month's offer, off-switch and scale, and the pool's inflows of the twelve months ending on that day, with the dataset's first twelve months as E6 says. The first inflow is the pool's first above 0 in the dataset, before any scale.</li>
         <li>An entry's <code>odds</code> is <code>oddsOf</code> with the multiple: the setting's for the pool times the programme's money at the round.</li>
         <li>The programme's money at a round is the <code>scale</code> of the baseline pool that pays, 0 when none pays, plus each funding added State pool's inflows dated in the twelve months ending on the round's day over the round's pool's recorded yearly inflow.</li>
         <li>A pool's recorded yearly inflow is read from the dataset's baseline pool, before the policy's <code>scales</code> are applied: the mean of the yearly dollars of its inflows above 0, counted as E6 says, one for each inflow.</li>
@@ -297,6 +301,8 @@ export function reconcileRoundSetting(
     <ul>
       <li><code>roundDays</code>: recorded days; yearly days after them; none before the dataset date; the leap day.</li>
       <li><code>oddsOf</code> and <code>capOn</code> at their edges.</li>
+      <li>A source that ends: <code>state-prop-1-2026</code>'s shape, five yearly runs, holds no round before its first run, holds each round to twelve months after its last, and none after; with a pool behind that still has money the round is held and <code>pays</code> is that pool; a renewal dated a year after the last run holds the next round at the same odds, with no round lost and none at doubled odds.</li>
+      <li>A source with no end whose first inflow falls within twelve months of the dataset date holds its rounds from the dataset date.</li>
       <li>The frame: a round pool has rounds and no arrivals; a balance pool the reverse; a pool switched off, or scaled to 0, holds no round; a scale of 2 on odds of 0.6 gives 1.</li>
       <li>An added State pool has no round entry. One with a yearly inflow the size of <code>state-prop-1-2026</code>'s recorded yearly inflow doubles the odds of that pool's rounds, never above 1; one a tenth the size raises them by a tenth.</li>
       <li>A round before an added State pool's first inflow, or more than twelve months after its last, is not moved by it.</li>
