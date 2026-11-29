@@ -201,7 +201,7 @@ export function withMoney(
         <dt><code>kind</code></dt><dd>1 on an affordable row, simulated or recorded. Until the cut-over the funding line's funded affordable starts carry 1 too, with <code>fin</code> <code>FIN_NONE</code>.</dd>
         <dt>An affordable row</dt><dd>In this row and in E2 to E7, a row whose <code>fin</code> is not <code>FIN_NONE</code>. The wait at the permit, the affordable stage tables, <code>ready</code> and the events passed to <code>onProjectEvent</code> are all keyed on <code>fin</code>, never on <code>kind</code>.</dd>
         <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
-        <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
+        <dt><code>applied</code></dt><dd>The day of its first bond and credit application; <code>NO_DAY</code> before it. A new row takes <code>NO_DAY</code> by default, as it does for <code>awarded</code> and <code>closing</code>; the funding line's funded start sets its own value as today.</dd>
       </dl>
       <ul>
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
@@ -325,6 +325,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>startAffordable</code> makes the row as <code>startRow</code> makes a simulated one: the lot's attempt and stream, <code>ORIGIN_SIM</code>, the option's type, its bonus columns, a base revision entry, the lot <code>LOT_LIVE</code> with this row as its project.</li>
         <li>Its first stage is drawn as today on the <code>streamlined</code> pathway.</li>
         <li>It sets <code>kind</code> 1, <code>backing</code> from the start, <code>fin</code> <code>FIN_SEEKING</code>, <code>certain</code> 1 and <code>rule</code> <code>RULE_NONE</code>. <code>funded</code> stays 0.</li>
+        <li><code>addProject</code> (<code>columns.ts</code>) gives every new row <code>applied</code> <code>NO_DAY</code>, beside the defaults it gives <code>awarded</code> and <code>closing</code>. Nothing reads <code>applied</code> on a row that is not funded, and a funded start of the funding line sets it after, so no other row's behaviour changes.</li>
         <li>It sends <code>'start'</code> and the first <code>'enter'</code>, then follows the row to the month's end, as a start does today.</li>
         <li>The lot is never freed: the row never exits, and a completed row leaves its lot done.</li>
       </ul>
@@ -422,7 +423,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li><code>startAffordable</code>: the row's columns; the lot held; the throw on a lot that is not free and on a day outside the month; a second start on the lot the same month is refused.</li>
+      <li><code>startAffordable</code>: the row's columns, <code>applied</code> <code>NO_DAY</code> among them; the lot held; the throw on a lot that is not free and on a day outside the month; a second start on the lot the same month is refused.</li>
       <li>A market start never takes a lot an affordable row holds, over a run of the whole window.</li>
       <li>An affordable row draws no exit and no revision over 1,000 seeds.</li>
       <li>Stage tables: a stage with an affordable table reads it; one without reads the market's; a calibration with no <code>affordable</code> reads the market's throughout.</li>

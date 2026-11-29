@@ -158,7 +158,7 @@ export function withMoney(
         <dt><code>kind</code></dt><dd>1 on an affordable row, simulated or recorded. Until the cut-over the funding line's funded affordable starts carry 1 too, with <code>fin</code> <code>FIN_NONE</code>.</dd>
         <dt>An affordable row</dt><dd>In this row and in E2 to E7, a row whose <code>fin</code> is not <code>FIN_NONE</code>. The wait at the permit, the affordable stage tables, <code>ready</code> and the events passed to <code>onProjectEvent</code> are all keyed on <code>fin</code>, never on <code>kind</code>.</dd>
         <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
-        <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
+        <dt><code>applied</code></dt><dd>The day of its first bond and credit application; <code>NO_DAY</code> before it. A new row takes <code>NO_DAY</code> by default, as it does for <code>awarded</code> and <code>closing</code>; the funding line's funded start sets its own value as today.</dd>
       </dl>
       <ul>
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
@@ -211,6 +211,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
+        <li>The cap is held against the most the row could be booked from the paying pool: its part priced with no pool riding with the round, which is what it is booked when every rider loses its draw. So no booking of a round is ever above its cap.</li>
         <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
@@ -218,7 +219,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
         <li>It sets <code>closing</code> to the award day plus a draw from <code>closingDays</code> on the row's stream.</li>
         <li>A City commitment is spent as today, at construction.</li>
-        <li>A row's first bond and credit application sets <code>applied</code> to that round's day.</li>
+        <li>A row's first bond and credit application sets <code>applied</code> to that round's day: the application of a row whose <code>applied</code> is <code>NO_DAY</code>. A later one leaves it.</li>
         <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
         <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
         <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
@@ -505,9 +506,11 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <ul>
         <li>The round's paying pool is the entry's <code>pays</code>.</li>
         <li>The bundle priced is: the closing programmes (<code>closingOf</code>), the programmes the row holds, the programmes on offer from this round's paying pool, and those of each pool in the entry's <code>riders</code>, each once, in the frame's order.</li>
-        <li>The ask is the sum over the paying pool's programmes of the dollars their parts would book: a grant's, a loan's, or a guarantee's reserve. A pool riding with the round is not in the ask the cap is compared with.</li>
+        <li>The ask is the sum over the paying pool's programmes of the dollars their parts would book: a grant's, a loan's, or a guarantee's reserve. A pool riding with the round is not in the ask.</li>
+        <li>The capped ask is the same sum priced over the bundle without the entry's <code>riders</code>. It is priced only for an entry that has both a cap and riders; for any other entry it is the ask.</li>
         <li>A round whose ask is 0 is not applied to.</li>
-        <li>The ask is compared with the entry's <code>cap</code>; null is no cap. A row over it sends no event for that round and is taken again at the next.</li>
+        <li>The capped ask is compared with the entry's <code>cap</code>, once, before any draw; null is no cap. A row over it sends no event for that round and is taken again at the next.</li>
+        <li>After the draws nothing is checked again: the paying pool's parts with a losing rider priced out are at most the capped ask.</li>
       </ul>
     </section>
 
@@ -546,10 +549,12 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <li>The end-to-end cases run on the mini model's five pools, riders included.</li>
       <li>Riders: a pool riding behind pays when the round's own pool has nothing on offer, and never when it has; a pool riding with is booked only on a win of the round and of its own draw; a row holding the behind pool's booking does not apply to the round again.</li>
       <li>The ask equals the programme's part of the stated bundle; a row over the cap does not apply and sends no event.</li>
+      <li>With a cap and a rider: a row whose part with the rider is under the cap and without it over the cap does not apply; a row that applies, wins and loses the rider's draw is booked no more than the cap.</li>
       <li><code>wins</code>: the same inputs give the same answer; over many streams the share won matches the odds; odds 1 and 0.</li>
       <li>One row's outcome is the same whatever other rows apply to the round.</li>
       <li>A State win books the award, leaves <code>fin</code>, and lowers the City gap <code>priceRow</code> then gives.</li>
-      <li>A bond win sets <code>awarded</code>, <code>funded</code>, <code>fin</code>, <code>applied</code> and <code>closing</code>, and sends <code>'round'</code> then <code>'award'</code>.</li>
+      <li>A bond win sets <code>awarded</code>, <code>funded</code>, <code>fin</code> and <code>closing</code>, and sends <code>'round'</code> then <code>'award'</code>.</li>
+      <li><code>applied</code>: a simulated row's first bond application sets it from <code>NO_DAY</code> to the round's day, won or lost; its second leaves it; a recorded row loaded with its <code>bondAward</code> as <code>applied</code> keeps it.</li>
       <li>A bond loss adds to <code>lost</code>, never past 255; the row applies to the next round and can win it.</li>
       <li>Two rounds in one month are held in day order.</li>
       <li>A cloned world holds the next month's rounds identically.</li>
