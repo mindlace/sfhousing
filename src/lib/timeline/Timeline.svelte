@@ -13,7 +13,7 @@
   import { isFixed, OPEN_LIMITS, within, type Limits } from '$lib/game/limits';
   import type { RevealPhase } from '$lib/game/reveal/plan';
   import { EASE_OUT_BACK, PILL_POP_MS, ROW_FLASH_MS } from '$lib/game/ui/motion';
-  import { nearestTop, scrollSettled } from '$lib/shell/scroll-settle';
+  import { nearestTop, scrollerOf, scrollSettled } from '$lib/shell/scroll-settle';
   import { marketLevel } from '$lib/sim/world/input/market';
   import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
   import { monthLastDay } from '$lib/sim/world/months';
@@ -252,24 +252,6 @@
       part?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 
-  /** The box `el` scrolls in: its nearest ancestor that scrolls, else the window. */
-  function scrollerOf(el: HTMLElement): HTMLElement | Window {
-    for (let at = el.parentElement; at; at = at.parentElement) {
-      const { overflowY } = getComputedStyle(at);
-      if (/auto|scroll|overlay/.test(overflowY) && at.scrollHeight > at.clientHeight) return at;
-    }
-    return window;
-  }
-
-  /** nearestTop for the window: the `scrollY` that just shows `el` with 8 px around it. */
-  function nearestWindowTop(el: HTMLElement, pad = 8): number {
-    const { top, bottom } = el.getBoundingClientRect();
-    if (top - pad < 0) return window.scrollY + top - pad;
-    if (bottom + pad > window.innerHeight)
-      return window.scrollY + bottom + pad - window.innerHeight;
-    return window.scrollY;
-  }
-
   /** From md, a closed kind opens; below md, or with it open, nothing happens. */
   export function openKind(kind: PolicyKind): void {
     if (phone || opened[kind]) return;
@@ -296,9 +278,7 @@
       if (!label) return null;
       // Pinned, the rows box scrolls; unpinned, the box the timeline scrolls in as one piece.
       const scroller = scrollerOf(label);
-      const top =
-        scroller instanceof Window ? nearestWindowTop(label) : nearestTop(scroller, label);
-      await scrollSettled(scroller, top, behavior);
+      await scrollSettled(scroller, nearestTop(scroller, label), behavior);
       return label;
     }
     const line = kindLineOf(kind);

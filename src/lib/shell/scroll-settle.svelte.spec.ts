@@ -1,6 +1,6 @@
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, describe, expect, it } from 'vitest';
-import { nearestTop, scrollSettled } from './scroll-settle';
+import { nearestTop, scrollerOf, scrollSettled } from './scroll-settle';
 
 /** A 100 px box holding a 1000 px column, with a 20 px child at `childTop`. */
 function boxWith(childTop: number) {
@@ -42,6 +42,59 @@ describe('nearestTop', () => {
     box.scrollTop = 260;
     await scrolled(box);
     expect(nearestTop(box, child)).toBe(260);
+  });
+});
+
+describe('nearestTop for the window', () => {
+  /** A page 3000 px tall with a 20 px child at `childTop`. */
+  function pageWith(childTop: number) {
+    const column = document.createElement('div');
+    column.style.cssText = 'height: 3000px; position: relative';
+    const child = document.createElement('div');
+    child.style.cssText = `position: absolute; top: ${childTop}px; height: 20px; width: 10px`;
+    column.appendChild(child);
+    document.body.appendChild(column);
+    return child;
+  }
+  const columnTop = () => document.body.firstElementChild!.getBoundingClientRect().top;
+  const windowScrolled = () =>
+    new Promise((resolve) => window.addEventListener('scroll', resolve, { once: true }));
+  afterEach(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+
+  it('a child below the viewport: its bottom and the pad at the viewport bottom', () => {
+    const child = pageWith(2000);
+    const pageTop = columnTop() + window.scrollY;
+    expect(nearestTop(window, child)).toBe(
+      Math.round(pageTop + 2000 + 20 + 8 - window.innerHeight)
+    );
+  });
+
+  it('a child above the viewport: its top less the pad at the viewport top', async () => {
+    const child = pageWith(1000);
+    const pageTop = columnTop() + window.scrollY;
+    window.scrollTo({ top: 1500, behavior: 'instant' });
+    await windowScrolled();
+    expect(nearestTop(window, child)).toBe(Math.round(pageTop + 1000 - 8));
+  });
+
+  it('a child in view: the window stays where it is', async () => {
+    const child = pageWith(1000);
+    window.scrollTo({ top: 900, behavior: 'instant' });
+    await windowScrolled();
+    expect(nearestTop(window, child)).toBe(900);
+  });
+});
+
+describe('scrollerOf', () => {
+  it('a box that scrolls is the scroller; a box that cannot, or none, leaves the window', () => {
+    // The child at the column's top: a 50 px column leaves the box nothing to scroll.
+    const { box, child } = boxWith(0);
+    expect(scrollerOf(child)).toBe(box);
+    box.style.overflowY = 'hidden';
+    expect(scrollerOf(child)).toBe(window);
+    box.style.overflowY = 'auto';
+    box.firstElementChild!.setAttribute('style', 'height: 50px; position: relative');
+    expect(scrollerOf(child)).toBe(window);
   });
 });
 
