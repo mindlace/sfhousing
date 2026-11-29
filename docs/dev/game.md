@@ -260,8 +260,8 @@ All in `src/lib/game/ui/`; none renders for the open game.
   state needs nothing new).
 - **`RewardDialog`** (`reward-dialog` with `data-phase`: `box`, `deal`, `turn`, `accept`, `land`
   or `settled`; `reward-cards`, `reward-accept`): the gift as a native modal `<dialog>` (the page
-  is inert behind it) with a transparent surface over a `GiftReveal`; props `{ reveal, wide,
-bottomInset, spot, landed, onsettle, onclose }`. It runs the beats of "Taking a win" (`choreo.ts`
+  is inert behind it) with a transparent surface over a `GiftReveal`; props `reveal`, `wide`,
+  `bottomInset`, `spot`, `landed`, `onsettle` and `onclose`. It runs the beats of "Taking a win" (`choreo.ts`
   makes each step an animation whose end is a promise; `motion.ts` holds the timings). From md the
   cards and Accept are centred in the room above the page's dock (`bottomInset`), and in the
   viewport's centre when there is too little room; the dialog scrolls when its content is taller
