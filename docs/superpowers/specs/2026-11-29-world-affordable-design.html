@@ -197,12 +197,15 @@ export function withMoney(
   cars?: CarSystem | null
 ): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };</code></pre>
       <dl>
-        <dt><code>kind</code></dt><dd>As today: 1 on an affordable row, simulated or recorded.</dd>
+        <dt><code>kind</code></dt><dd>1 on an affordable row, simulated or recorded. Until the cut-over the funding line's funded affordable starts carry 1 too, with <code>fin</code> <code>FIN_NONE</code>.</dd>
+        <dt>An affordable row</dt><dd>In this row and in E2 to E7, a row whose <code>fin</code> is not <code>FIN_NONE</code>. The wait at the permit, the affordable stage tables, <code>ready</code> and the events passed to <code>onProjectEvent</code> are all keyed on <code>fin</code>, never on <code>kind</code>.</dd>
         <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
         <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
       </dl>
       <ul>
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
+        <li>Affordable rows exist only in a money world: one made and stepped under <code>withMoney</code> with a money system, on a timeline whose frames have <code>finance</code>. There a recorded project with <code>affordable</code>, and an affordable phase when it files, take this row's columns.</li>
+        <li>In any other world (the unfunded world, <code>withFunding</code>, <code>withMoney</code> with no money system, a timeline with no finance) no row is an affordable row. A recorded project with <code>affordable</code> and an affordable phase load and run exactly as they do today, with <code>fin</code> <code>FIN_NONE</code>. So no row waits at a permit where nothing can release it.</li>
         <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
         <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
         <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
@@ -251,7 +254,7 @@ export function createMoneySystem(): MoneySystem;</code></pre>
         <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
-        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, no row is awarded or released, and an affordable row waits at its permit.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, and no row is an affordable row (E1): a recorded affordable project runs as it does today.</li>
         <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
@@ -351,7 +354,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>When an affordable row enters <code>permitIssued</code>, no stage time is drawn for it: the day its permit was issued is its <code>leave</code>. The row stays in that stage, is put on no due list, and sends no event until <code>release</code>.</li>
         <li>A speed change or a timer policy does not move an affordable row at <code>permitIssued</code>: its wait there is for money, not for a permit.</li>
         <li><code>release</code> is the only way into construction. It demolishes the lot's existing homes and draws the construction stage as a stage entry does today.</li>
-        <li>A market row is untouched by any of this: a row with <code>kind</code> 0 leaves <code>permitIssued</code> as today.</li>
+        <li>Every other row is untouched by any of this: a row whose <code>fin</code> is <code>FIN_NONE</code>, the funding line's funded starts among them, leaves <code>permitIssued</code> as today.</li>
         <li>An affordable row loaded already in construction is <code>FIN_BUILDING</code> and never waits.</li>
       </ul>
     </section>
@@ -359,7 +362,9 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
     <section id="sec-design-recorded">
       <h3>Recorded projects and phases</h3>
       <ul>
-        <li>A recorded project with <code>affordable</code> loads as today, then takes <code>kind</code> 1, <code>certain</code> 1, <code>rule</code> <code>RULE_NONE</code>, and the columns E1 lists from D1.</li>
+        <li>In any world that is not a money world (E1) a recorded project with <code>affordable</code> loads as today and takes nothing more, and an affordable phase files as today.</li>
+        <li>The core knows a money world from what it is called with: a money system that is not null and a frame with <code>finance</code>, at <code>createWorld</code> and at each step. Nothing is stored for it.</li>
+        <li>In a money world a recorded project with <code>affordable</code> loads as today, then takes <code>kind</code> 1, <code>certain</code> 1, <code>rule</code> <code>RULE_NONE</code>, and the columns E1 lists from D1.</li>
         <li><code>backing</code> is <code>BACKING_CITY</code> when <code>cityBacked</code>, else <code>BACKING_OWN</code>.</li>
         <li><code>fin</code> is <code>FIN_BUILDING</code> in construction; else <code>FIN_AWARDED</code> with a <code>bondAward</code>; else <code>FIN_COMMITTED</code> with <code>cityCommitted</code> above 0, its <code>committedOn</code> the dataset date; else <code>FIN_SEEKING</code>.</li>
         <li>A row loaded <code>FIN_AWARDED</code> has <code>awarded</code> its <code>bondAward</code>, <code>funded</code> 1, and <code>closing</code> that day plus a draw from <code>closingDays</code>, never before the dataset date. The draw is <code>P.CLOSING</code> at index 0 on the row's stream, the one a row awarded in the run uses.</li>
@@ -369,7 +374,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>applied</code> loads as E1 says: the <code>bondAward</code> where there is one, else <code>NO_DAY</code>.</li>
         <li>The bookings of a recorded row's awards are <code>money-core</code>'s, made when the pools are set up.</li>
         <li>The stage draws of a recorded affordable row are those of a certain row: time only, no exit.</li>
-        <li>A master's phase with <code>affordable</code> true, when it files, takes <code>kind</code> 1, <code>BACKING_CITY</code>, <code>FIN_SEEKING</code>, <code>certain</code> 1 and <code>RULE_NONE</code>.</li>
+        <li>In a money world a master's phase with <code>affordable</code> true, when it files, takes <code>kind</code> 1, <code>BACKING_CITY</code>, <code>FIN_SEEKING</code>, <code>certain</code> 1 and <code>RULE_NONE</code>.</li>
         <li>The gap from an affordable phase to the next, on a site with no schedule, is drawn as E1 says from <code>affordable.phaseGap.days</code>.</li>
       </ul>
     </section>
@@ -391,7 +396,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         </li>
         <li><code>startAffordable</code> and <code>release</code> may be called only from <code>month</code>. Called from another hook they throw.</li>
         <li>Each event of an affordable row, from systems 3, 5 and 6 and from a chain <code>month</code> started, goes to <code>onProjectEvent</code> just after it is sent, the <code>'start'</code> of a row included.</li>
-        <li>A timeline has <code>finance</code> in every month or in none (E2). With none, no hook is called in any month and <code>create</code> is not called.</li>
+        <li>A timeline has <code>finance</code> in every month or in none (E2). With none, no hook is called in any month, <code>create</code> is not called, and the loader makes no affordable row.</li>
         <li><code>planDue</code> under <code>withMoney</code> plans as the unfunded world does.</li>
         <li>The car system sees every event, as today.</li>
       </ul>
@@ -421,6 +426,8 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <li>With a <code>MoneySystem</code> that does nothing, a run under <code>withMoney</code> gives every market row the same events as the unfunded world, on the golden cases.</li>
       <li>A frame change under <code>withMoney</code> replans the same lots as the unfunded world.</li>
       <li>A world cloned mid-run, with a row waiting, steps identically to the original.</li>
+      <li>Under <code>withFunding</code> and in the unfunded world, the mini dataset with D1's <code>affordable</code> projects and an affordable phase gives the same events as the same dataset without the key.</li>
+      <li>A funded affordable start of the funding line, <code>kind</code> 1 with <code>fin</code> <code>FIN_NONE</code>, leaves its permit and reads the market's stage tables as today.</li>
       <li>Every existing test passes unchanged.</li>
     </ul>
   </section>
