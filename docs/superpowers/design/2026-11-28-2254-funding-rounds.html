@@ -454,6 +454,54 @@ export interface AffordableRecord {
   quality: string[];
 }
 
+export interface BuildCtx {
+  /** The dataset date. */
+  asOf: Day;
+  /** True for the fixture's synthetic sources. */
+  fixture: boolean;
+}
+
+export interface AffordableRaw {
+  /** The City's pipeline list (aaxw-2cb8), its rows as fetched. */
+  cityPipeline: RawRow[];
+  /** The City's portfolio list (pyxv-n29e), its rows as fetched. */
+  cityPortfolio: RawRow[];
+  /** The State's workbook: the text of the locked extract ctcac-sf-awards.csv. */
+  stateWorkbook: string;
+  /** mohcd-reports.json as read; the build checks it with its schema file. */
+  mohcdReports: unknown;
+  /** staff-reports.json as read; the build checks it with its schema file. */
+  staffReports: unknown;
+  /** affordable-links.json as read; the build checks it with its schema file. */
+  links: unknown;
+  /** The derived project records, for `inFlightId` and a construction start. */
+  projects: InFlightProject[];
+}
+
+export interface AffordableRecordsReport {
+  /** The City's pipeline list: rows, new 100% affordable projects, their homes, those with a block and lot, multi-phase rows and sites. */
+  cityList: {
+    rows: number;
+    projects: number;
+    homes: number;
+    withLot: number;
+    multiPhaseRows: number;
+    multiPhaseSites: number;
+  };
+  /** Records by origin; `notStated` for a null origin. */
+  byOrigin: { call: number; site: number; own: number; notStated: number };
+  /** Records by printed procurement source. */
+  byProcurement: Record&lt;string, number&gt;;
+  noCityCapital: { records: number; homes: number };
+  /** Loans kept from an earlier report. */
+  loansKept: number;
+  noLot: { records: number; homes: number };
+  /** Reports and staff reports looked for and not found, each by name. */
+  notFound: { mohcdReports: string[]; staffReports: string[] };
+  /** Records by bond and credit applications lost before an award: entry n counts those with n. */
+  lostBeforeAward: number[];
+}
+
 // pipeline/lib/affordable-records/build.ts
 export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
   records: AffordableRecord[];
@@ -462,7 +510,8 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
       <dl>
         <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
         <dt><code>origin</code></dt><dd><code>call</code> for a named funding call, <code>site</code> for a development agreement, public land or a dedicated site, <code>own</code> when <code>cityCapital</code> is false; null when the sources do not say.</dd>
-        <dt><code>AffordableRaw</code></dt><dd>The locked sources: the City's pipeline and portfolio lists, the State's workbook, and the two transcriptions below.</dd>
+        <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
+        <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
       <ul>
         <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
