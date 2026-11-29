@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { allowedCount, capFrom, mostHomes, optionHomes } from '$lib/sim/choice/choose';
 import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import { asksOf, awardSet, chooseStream, lineKey, type Award } from '$lib/sim/world/rules/funding';
+import { seedHash } from '$lib/sim/world/rules/rng';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Day } from '$lib/timelapse/time';
@@ -20,8 +21,9 @@ import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf } from '../statics';
 import { ORIGIN_SIM, type FundedStart, type StepCtx, type StepSink, type World } from '../types';
 import { withFunding } from '../world';
-import { applyLots, joinLine, type Application } from './apply';
-import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, type FundLine } from './columns';
+import { applyLots, joinLine, planLotMonth, spellsOf, type Application } from './apply';
+import { kindClock } from './clocks';
+import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, spellOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
 import { linePrototype, priceTag, sizedPrototype } from './line-price';
 import { policyChanged } from './policy';
@@ -74,12 +76,20 @@ const grant = (id: string, p: string, share: number): Programme => ({
  * serving tests set the pools' money by hand).
  */
 function twoStreams(
-  o: { fed?: number; sa?: number; sb?: number; lapse?: boolean; fedPerYear?: number } = {}
+  o: {
+    fed?: number;
+    sa?: number;
+    sb?: number;
+    lapse?: boolean;
+    fedPerYear?: number;
+    holdYears?: number;
+  } = {}
 ): Finance {
   const fedPool = pool('federal', 'federal', [
     { kind: 'yearly', from: asOf, to: null, dollarsPerYear: o.fedPerYear ?? 1e13 }
   ]);
   if (o.lapse) fedPool.lapse = 'yearly';
+  if (o.holdYears !== undefined) fedPool.holdYears = o.holdYears;
   return {
     pools: [
       fedPool,
@@ -852,6 +862,24 @@ describe('The roster', () => {
     }
   });
 
+  it('one asking more of the federal pool than holdYears times its largest arrival does not join; one asking exactly that does', () => {
+    const HOLD = 2;
+    const probe = setup(roster(), 0);
+    const a = app(big, 'affordable', day(1, 2), FULL, probe.t);
+    const ask = fedAsk(probe.t, a);
+    expect(ask).toBeGreaterThan(0);
+    for (const [perYear, joins] of [
+      [ask / HOLD, true],
+      [(ask - 1) / HOLD, false],
+      [ask - 1, true]
+    ] as const) {
+      const { line, ctx, fm } = setup(twoStreams({ fedPerYear: perYear, holdYears: HOLD }), 0);
+      const q = fm.pool.get('federal')!;
+      expect(federalLimits(fm, ctx.frame.finance!, ctx.firstDay).get(q)).toBe(HOLD * perYear);
+      expect(admit(ctx, fm, line, [a]).length, `${perYear}`).toBe(joins ? 1 : 0);
+    }
+  });
+
   it('under a policy that halves the federal pool the limit halves from the policy month', () => {
     const PER_YEAR = 600_000_000;
     // The market guarantee is left out: the lever build asks a term the fixture does not source.
@@ -919,7 +947,14 @@ describe('The roster', () => {
     }
   });
 
-  it('one turned away has spent its chance: the lot makes no later affordable application in that attempt', () => {
+  /**
+   * A lot whose affordable application joins in month m0 without a roster and whose new spell from
+   * the next month's first day applies in month `again` with `pick(m0, again)`; then, on a roster
+   * held full by another row, it is turned away in m0 and applies again in `again` once room is
+   * made. Checks the spell, that no row appears before `again`, and that the plan after the turn
+   * away is `again` (no pass lost to the month's applications having been made).
+   */
+  function turnedAway(pick: (m0: number, again: number) => boolean) {
     // Without a roster: the month its affordable application joins.
     const fin = roster();
     const t = oneMoneyTimeline(fundedMini(fin), fin);
@@ -932,36 +967,118 @@ describe('The roster', () => {
       }
       return 0;
     };
+    const capped: Finance = { ...fin, rosterHomes: 10 };
+    const tc = oneMoneyTimeline(fundedMini(capped), capped);
+    /** The month the new spell from month m0 + 1's first day applies in (clock read through 240). */
+    const respellMonth = (w: World, lot: number, m0: number): number => {
+      const ctx = harness(w, m0, tc).ctx;
+      const spell = { ...spellsOf(ctx, lot).affordable, r: monthLastDay(asOf, m0) };
+      const c = kindClock(statics, tc, 240, seedHash(SEED), spell, 'affordable');
+      return c.day === null ? 0 : c.month;
+    };
     let lot = -1;
     let m0 = 0;
+    let again = 0;
     for (const l of LOTS) {
-      m0 = joinedAt(worldWith(t, {}), l, 1, 240);
-      if (m0 > 0) {
+      const m = joinedAt(worldWith(t, {}), l, 1, 240);
+      if (m === 0) continue;
+      const r = respellMonth(worldWith(tc, {}), l, m);
+      if (r > 0 && pick(m, r)) {
         lot = l;
+        m0 = m;
+        again = r;
         break;
       }
     }
     expect(lot).toBeGreaterThanOrEqual(0);
-    // With the roster full, it is turned away in that month; room made later brings no retry.
-    const capped: Finance = { ...fin, rosterHomes: 10 };
-    const tc = oneMoneyTimeline(fundedMini(capped), capped);
+    // With the roster full, it is turned away in month m0, and its kind starts a new spell on
+    // the next month's first day; it holds no place meanwhile.
     const w = worldWith(tc, {});
     const { line } = fundOf(w);
     const other = LOTS.find((l) => l !== lot)!;
     joinLine(line, 1, [{ ...app(other, 'affordable', day(1, 1), FULL, tc), units: 10 }]);
     const tAt = (m: number) => harness(w, m, tc).ctx;
-    const affordableOf = (l: number) => {
-      let n = 0;
+    const rowsOf = (l: number) => {
+      const out: number[] = [];
       for (let i = 0; i < line.n; i++)
-        if (line.lot[i] === l && line.kind[i] === KIND_AFFORDABLE) n++;
-      return n;
+        if (line.lot[i] === l && line.kind[i] === KIND_AFFORDABLE) out.push(i);
+      return out;
     };
     for (let m = 1; m <= m0; m++) applyLots(tAt(m), Int32Array.of(lot));
-    expect(affordableOf(lot)).toBe(0);
+    expect(rowsOf(lot)).toEqual([]);
+    expect(spellOf(line, lot, KIND_AFFORDABLE, 0)).toBe(monthLastDay(asOf, m0));
+    // Planned again after the turn away: the new spell's month, never lost to month m0.
     line.gone[0] = 1;
     line.version++;
-    for (let m = m0 + 1; m <= 240; m++) applyLots(tAt(m), Int32Array.of(lot));
-    expect(affordableOf(lot)).toBe(0);
+    expect(planLotMonth(tAt(m0), lot)).toBe(again);
+    // Room made: it applies again when the new spell's month comes, and joins then.
+    for (let m = m0 + 1; m <= 240; m++) {
+      applyLots(tAt(m), Int32Array.of(lot));
+      if (m < again) expect(rowsOf(lot), `month ${m}`).toEqual([]);
+    }
+    const rows = rowsOf(lot);
+    expect(rows.length).toBe(1);
+    expect(line.month[rows[0]]).toBe(again);
+  }
+
+  it('one turned away starts a new spell on the next month first day and applies again when that spell comes', () => {
+    turnedAway((m0, again) => again > m0 + 1);
+  });
+
+  it('one turned away whose new spell would pass at once applies in the next month and is not lost', () => {
+    turnedAway((m0, again) => again === m0 + 1);
+  });
+
+  it('one the size rule turns away starts a new spell on the next month first day', () => {
+    const fin = roster();
+    const t = oneMoneyTimeline(fundedMini(fin), fin);
+    // The federal pool too small for any application: the size rule turns every one away.
+    const small = twoStreams({ fedPerYear: 1 });
+    const ts = oneMoneyTimeline(fundedMini(small), small);
+    let checked = 0;
+    for (const lot of LOTS.slice(0, 8)) {
+      const w = worldWith(t, {});
+      const ws = worldWith(ts, {});
+      for (let m = 1; m <= 240; m++) {
+        const { line } = fundOf(w);
+        const before = line.n;
+        applyLots(harness(w, m, t).ctx, Int32Array.of(lot));
+        applyLots(harness(ws, m, ts).ctx, Int32Array.of(lot));
+        let joined = false;
+        for (let i = before; i < line.n; i++) if (line.kind[i] === KIND_AFFORDABLE) joined = true;
+        if (!joined) continue;
+        const lineS = fundOf(ws).line;
+        for (let i = 0; i < lineS.n; i++)
+          expect(lineS.lot[i] === lot && lineS.kind[i] === KIND_AFFORDABLE).toBe(false);
+        expect(spellOf(lineS, lot, KIND_AFFORDABLE, 0)).toBe(monthLastDay(asOf, m));
+        checked++;
+        break;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('one turned away again while the roster stays full starts another spell each time', () => {
+    const fin: Finance = { ...roster(), rosterHomes: 10 };
+    const tc = oneMoneyTimeline(fundedMini(fin), fin);
+    const w = worldWith(tc, {});
+    const { line } = fundOf(w);
+    const [big] = bigSmall();
+    const lot = LOTS.find((l) => l !== big)!;
+    joinLine(line, 1, [{ ...app(big, 'affordable', day(1, 1), FULL, tc), units: 10 }]);
+    const spells: number[] = [];
+    for (let m = 1; m <= 240; m++) {
+      const before = spellOf(line, lot, KIND_AFFORDABLE, 0);
+      applyLots(harness(w, m, tc).ctx, Int32Array.of(lot));
+      const after = spellOf(line, lot, KIND_AFFORDABLE, 0);
+      if (after !== before) {
+        expect(after).toBe(monthLastDay(asOf, m));
+        spells.push(m);
+      }
+    }
+    for (let i = 0; i < line.n; i++)
+      expect(line.lot[i] === lot && line.kind[i] === KIND_AFFORDABLE).toBe(false);
+    expect(spells.length).toBeGreaterThan(1);
   });
 
   it('with federal credits withdrawn the line fills to the roster and stays there', () => {
@@ -1159,5 +1276,149 @@ describe('A waiting application over the size rule', () => {
       // Restored: read in its place again.
       expect(served(25).starts).toEqual([]);
     });
+  });
+});
+
+describe.each(SCANS)('The City tier is one pot in serving (%s scan)', (_name, scan) => {
+  /** `twoStreams` with the City grant split over two City pools of equal weight. */
+  const twoCities = (): Finance => {
+    const base = twoStreams();
+    return {
+      ...base,
+      pools: [...base.pools, pool('city-2', 'goBond')],
+      programmes: [
+        ...base.programmes.map((g) =>
+          g.id === 'city-grant' ? { ...g, instrument: { kind: 'grant' as const, share: 0.25 } } : g
+        ),
+        grant('city-2-grant', 'city-2', 0.25)
+      ]
+    };
+  };
+  const BOTH = `${FULL},city-2-grant`;
+  const [big] = bigSmall();
+
+  /** The one row served with the City pools holding `held(pot)` of the pot `pot`. */
+  function serveHeld(held: (pot: number) => [number, number]) {
+    let pot = 0;
+    const r = serveOnce(
+      twoCities(),
+      [{ lot: big, bundle: BOTH }],
+      (line, t) => {
+        pot = askOf(t, line, 0, 'city', 2) + askOf(t, line, 0, 'city-2', 2);
+        const [a, b] = held(pot);
+        return { federal: AMPLE, 'state-a': AMPLE, 'state-b': AMPLE, city: a, 'city-2': b };
+      },
+      scan
+    );
+    // The ledger identities, pool by pool: the money set by hand enters as 'in' events.
+    const ins: LedgerEvent[] = [];
+    for (let q = 0; q < r.pools.n; q++)
+      if (r.pools.received[q] > 0)
+        ins.push({
+          day: monthFirstDay(asOf, 2),
+          pool: r.pools.id[q],
+          programme: null,
+          kind: 'in',
+          dollars: r.pools.received[q]
+        });
+    checkStep([...ins, ...r.ledger], r.world, r.t.frameAt(2).finance!, null);
+    // The ledger's commits are each pool's committed money, and no pool pays more than it holds.
+    for (const id of ['federal', 'state-a', 'state-b', 'city', 'city-2']) {
+      const q = poolRowOf(r.pools, id);
+      const commits = r.ledger
+        .filter((e) => e.kind === 'commit' && e.pool === id)
+        .reduce((s, e) => s + e.dollars, 0);
+      expect(r.pools.committed[q], id).toBe(commits);
+      expect(r.pools.received[q] - r.pools.committed[q], id).toBeGreaterThanOrEqual(0);
+    }
+    return { r, pot };
+  }
+
+  it('pools holding 30 and 100 of a pot of 100 pay 30 and 70', () => {
+    const { r, pot } = serveHeld((p) => [Math.round(0.3 * p), p]);
+    expect(r.starts.map((s) => s.lot)).toEqual([big]);
+    expect(committedOf(r, 'city')).toBe(Math.round(0.3 * pot));
+    expect(committedOf(r, 'city-2')).toBe(pot - Math.round(0.3 * pot));
+  });
+
+  it('pools holding 30 and 60 of a pot of 100: no award, nothing committed', () => {
+    const { r } = serveHeld((p) => [Math.round(0.3 * p), Math.round(0.6 * p)]);
+    expect(r.starts).toEqual([]);
+    expect(r.ledger.filter((e) => e.kind === 'commit')).toEqual([]);
+  });
+});
+
+describe('Pool closing reads the one pot', () => {
+  /** `twoStreams` with a second City pool whose one arrival was on the dataset date. */
+  const withOld = (): Finance => {
+    const base = twoStreams();
+    return {
+      ...base,
+      pools: [
+        ...base.pools,
+        pool('city-old', 'generalRevenue', [{ kind: 'once', day: asOf, dollars: 1 }])
+      ],
+      programmes: [
+        ...base.programmes.map((g) =>
+          g.id === 'city-grant' ? { ...g, instrument: { kind: 'grant' as const, share: 0.25 } } : g
+        ),
+        grant('city-old-grant', 'city-old', 0.25)
+      ]
+    };
+  };
+  const BOTH = `${FULL},city-old-grant`;
+  const [big, small] = bigSmall();
+  const shutOf = (w: World, id: string): boolean => {
+    const { pools } = fundOf(w);
+    for (let k = 0; k < pools.shutN; k++) if (pools.id[pools.shutRow[k]] === id) return true;
+    return false;
+  };
+
+  it('a City pool past its last arrival holding less than its part of every gap stays open, pays what it holds, and closes under a dollar', () => {
+    const fin = withOld();
+    const t = oneMoneyTimeline(fundedMini(fin), fin);
+    const w = worldWith(t, {});
+    const { line, pools } = fundOf(w);
+    joinLine(line, 1, [
+      app(big, 'affordable', day(1, 1), BOTH, t),
+      app(small, 'affordable', day(1, 2), BOTH, t)
+    ]);
+    const part = Math.min(askOf(t, line, 0, 'city-old', 2), askOf(t, line, 1, 'city-old', 2));
+    expect(part).toBeGreaterThan(2);
+    const held = Math.floor(part / 2);
+    const set = (id: string, dollars: number) => {
+      const q = poolRowOf(pools, id);
+      pools.received[q] = pools.committed[q] + dollars;
+    };
+    for (const id of ['federal', 'state-a', 'state-b']) set(id, AMPLE);
+    set('city', 0);
+    set('city-old', held);
+    // Month 2: past city-old's last arrival, it holds less than its part of every waiting gap,
+    // and the City cannot cover either gap: nothing is awarded, and city-old stays open.
+    const m2 = harness(w, 2, t);
+    serveLine(m2.ctx, { closing: true });
+    expect(m2.starts).toEqual([]);
+    expect(shutOf(w, 'city-old')).toBe(false);
+    // Month 3: the other City pool has money; the first row is awarded, city-old paying all it
+    // holds.
+    set('city', AMPLE);
+    const m3 = harness(w, 3, t);
+    serveLine(m3.ctx, { closing: true });
+    expect(m3.starts.length).toBeGreaterThan(0);
+    expect(
+      m3.ledger
+        .filter((e) => e.kind === 'commit' && e.pool === 'city-old')
+        .reduce((x, e) => x + e.dollars, 0)
+    ).toBe(held);
+    expect(shutOf(w, 'city-old')).toBe(false);
+    // Holding less than a dollar with a row still asking it, it closes.
+    set('city', 0);
+    const third = LOTS.find((l) => l !== big && l !== small)!;
+    joinLine(line, 3, [app(third, 'affordable', day(3, 1), BOTH, t)]);
+    const q = poolRowOf(pools, 'city-old');
+    expect(pools.received[q] - pools.committed[q] - pools.spentGrant[q]).toBeLessThan(1);
+    expect(line.gone.subarray(0, line.n).some((g) => g === 0)).toBe(true);
+    serveLine(harness(w, 4, t).ctx, { closing: true });
+    expect(shutOf(w, 'city-old')).toBe(true);
   });
 });

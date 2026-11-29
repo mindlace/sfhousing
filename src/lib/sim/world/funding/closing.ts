@@ -1,8 +1,9 @@
 // Closing a spent pool: when a pool last receives money, and the timeline view in which the
 // programmes of the world's closed pools are not offered.
+import { projectDollars, type Prototype } from '$lib/sim/finance';
 import { asksOf, inflowArrivals } from '$lib/sim/world/rules/funding';
 import type { Day } from '$lib/timelapse/time';
-import type { Pool } from '$lib/timelapse/types';
+import type { Pool, ProjectKind } from '$lib/timelapse/types';
 import { lotRow } from '../columns';
 import { monthFirstDay, monthOfDay } from '../months';
 import type { PolicyFrame, PolicyTimeline } from '../policy/frame';
@@ -28,6 +29,7 @@ import { kindOf, servingMoney } from './serve';
  * no loan out and no guarantee reserve held, and some waiting application of a free lot whose
  * bundle holds a programme of it asks it more than 0, and no such application asks it for
  * serving's available money or less (the whole bundle's ask; one that fits holds the pool open).
+ * The City tier is one pot (`closingAsks`): a City pool's part of a gap asks it at most a dollar.
  * A pool none of whose programmes the frame offers is never asked (`bundleIds` refuses a bundle
  * holding one), so it is no candidate. The candidates are found first, the cheap conditions
  * first; one pass over the line then finds those no ask can pay, and they close in world
@@ -124,10 +126,43 @@ function askedPast(ctx: StepCtx, fm: FrameMoney, money: Map<number, number>): Se
       }
       if (bundle === null) continue;
       const units = line.units[i];
-      yield asksOf(fm.index, kindOf(line, i), bundle, linePrototype(ctx.timeline, line, i), units);
+      yield closingAsks(fm, kindOf(line, i), bundle, linePrototype(ctx.timeline, line, i), units);
     }
   }
   return spentAmong(rows(), money);
+}
+
+/**
+ * A waiting row's asks as the closing check reads them (money-limited P1, ruling 19): `asksOf`,
+ * but the City tier is one pot. A City pool can pay any part of a gap it holds, so its City-tier
+ * grants ask it at most a dollar: such a pool past its last arrival is unable to pay only when it
+ * holds less than a dollar beyond its other asks.
+ */
+function closingAsks(
+  fm: FrameMoney,
+  kind: ProjectKind,
+  bundle: readonly number[],
+  proto: Prototype,
+  units: number
+): Map<number, number> {
+  const f = fm.index;
+  const asks = asksOf(f, kind, bundle, proto, units);
+  let tiered = false;
+  for (const g of bundle) if (f.cityGrant[g] === 1) tiered = true;
+  if (!tiered) return asks;
+  const priced = f.price(kind, bundle, proto);
+  const part = new Map<number, number>();
+  bundle.forEach((g, i) => {
+    if (f.cityGrant[g] !== 1) return;
+    const it = priced.items[i];
+    const d =
+      projectDollars(it.granted, units) +
+      projectDollars(it.lent, units) +
+      projectDollars(it.reserve, units);
+    if (d > 0) part.set(f.progPool[g], (part.get(f.progPool[g]) ?? 0) + d);
+  });
+  for (const [q, d] of part) asks.set(q, asks.get(q)! - d + Math.min(d, 1));
+  return asks;
 }
 
 /**

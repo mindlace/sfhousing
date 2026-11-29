@@ -248,6 +248,8 @@ export interface FinanceIndex {
   streamPool: Int32Array;
   /** by pool index: 1 when it is a state stream's pool */
   isStream: Uint8Array;
+  /** by programme index: 1 for a City-tier grant (a grant on a pool `isCityTier`), the one pot of P1 */
+  cityGrant: Uint8Array;
 }
 
 const indexes = new WeakMap<Finance, FinanceIndex>();
@@ -303,6 +305,9 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
   };
   const streamPool = streamPoolsOf(finance.pools, finance.programmes);
   const isStream = Uint8Array.from(finance.pools, (p) => (isStreamPool(p) ? 1 : 0));
+  const cityGrant = Uint8Array.from(finance.programmes, (g, i) =>
+    g.instrument.kind === 'grant' && isCityTier(progPoolKind[i]) ? 1 : 0
+  );
 
   const memo = new Map<string, BundleFunding>();
   const byArray = new WeakMap<readonly number[], Map<string, BundleFunding>>();
@@ -317,6 +322,7 @@ export function financeIndexOf(finance: Finance): FinanceIndex {
     requiredGrants,
     streamPool,
     isStream,
+    cityGrant,
     price(kind, set, proto) {
       // first by the array itself (the engine passes the same bundle arrays again and again),
       // then by its contents
@@ -384,6 +390,87 @@ export interface Award {
   priced: BundleFunding;
   /** whole dollars asked of each pool, by pool index; a pool asked 0 is absent */
   asks: Map<number, number>;
+  /**
+   * By position in `set`: the whole dollars a grant gives, a City-tier grant's part of the one pot
+   * as the award splits it (`splitPot`). Absent (a hand-made award): `projectDollars(granted, units)`.
+   */
+  granted?: number[];
+}
+
+/**
+ * The City tier's one pot (P1): `parts` (whole dollars, by City pool, in proportion to the pools'
+ * weights) summing to the pot's ask, each pool holding at most `caps` (whole dollars). A pool
+ * holding less than its part pays all it has and the pools that hold more pay what is left by
+ * their weights, the step repeated until the pot is paid. The rest of a split is in whole
+ * dollars, the remainder to the largest fractions, ties to the earlier pool. Null when the pools
+ * together hold less than the pot.
+ */
+export function splitPot(parts: readonly number[], caps: readonly number[]): number[] | null {
+  const n = parts.length;
+  let total = 0;
+  let held = 0;
+  for (let k = 0; k < n; k++) {
+    total += parts[k];
+    held += caps[k];
+  }
+  if (held < total) return null;
+  const pay: number[] = new Array(n).fill(0);
+  const fixed: boolean[] = new Array(n).fill(false);
+  let rest = total;
+  for (;;) {
+    let weight = 0;
+    for (let k = 0; k < n; k++) if (!fixed[k]) weight += parts[k];
+    if (weight === 0) break;
+    let any = false;
+    for (let k = 0; k < n; k++) {
+      if (fixed[k] || !(caps[k] < (rest * parts[k]) / weight)) continue;
+      pay[k] = caps[k];
+      fixed[k] = true;
+      any = true;
+    }
+    if (!any) break;
+    rest = total;
+    for (let k = 0; k < n; k++) if (fixed[k]) rest -= pay[k];
+  }
+  let weight = 0;
+  for (let k = 0; k < n; k++) if (!fixed[k]) weight += parts[k];
+  if (weight === 0) return rest === 0 ? pay : null;
+  const frac: number[] = new Array(n).fill(-1);
+  let paid = 0;
+  for (let k = 0; k < n; k++) {
+    if (fixed[k]) continue;
+    const x = (rest * parts[k]) / weight;
+    pay[k] = Math.min(caps[k], Math.floor(x));
+    frac[k] = x - pay[k];
+    paid += pay[k];
+  }
+  for (let left = rest - paid; left > 0; left--) {
+    let best = -1;
+    for (let k = 0; k < n; k++)
+      if (frac[k] >= 0 && pay[k] < caps[k] && (best < 0 || frac[k] > frac[best])) best = k;
+    if (best < 0) return null;
+    pay[best]++;
+    frac[best] = -1;
+  }
+  return pay;
+}
+
+/** Splits whole `dollars` over `weights` in proportion, the remainder to the largest fractions. */
+function splitWhole(dollars: number, weights: readonly number[]): number[] {
+  let sum = 0;
+  for (const w of weights) sum += w;
+  if (sum === 0) return weights.map(() => 0);
+  const out = weights.map((w) => Math.floor((dollars * w) / sum));
+  const frac = weights.map((w, k) => (dollars * w) / sum - out[k]);
+  let left = dollars - out.reduce((a, b) => a + b, 0);
+  while (left > 0) {
+    let best = 0;
+    for (let k = 1; k < out.length; k++) if (frac[k] > frac[best]) best = k;
+    out[best]++;
+    frac[best] = -1;
+    left--;
+  }
+  return out;
 }
 
 /** True when `avail(q)` is less than `ask`. */
@@ -413,12 +500,76 @@ export function asksOf(
   return asks;
 }
 
+/** `potOf`'s reading of a set on the pools as they stand. */
+interface Pot {
+  /** The pools short, null when none is. */
+  short: Set<number> | null;
+  /** By pool: whole dollars of the set's programmes but its City-tier grants. */
+  other: Map<number, number>;
+  /** By pool: whole dollars of its City-tier grants at their parts (the price's split by weight). */
+  part: Map<number, number>;
+  /** By position in the set: whole dollars asked (granted + lent + reserve). */
+  dollars: number[];
+  /** The City pools of the set, in order of first appearance, and what each can pay of the pot. */
+  cityPools: number[];
+  caps: number[];
+}
+
 /**
- * Rounds of leaving out every programme of every short pool (a pool is short when
- * `avail(pool) < ask`), until none is short or the set is empty. `rounds` counts the rounds that
- * removed pools. Pools are never added back. A round whose short pools include a required pool,
- * or a pool that waits on a grant holding a grant of the set, stops there with `waits` (P2): the
- * set is the one that round priced.
+ * The set's asks on the pools as `avail` gives them (P1, P2): a pool outside the City tier is
+ * short when it holds less than it is asked. The City tier is one pot: it covers its grants' ask
+ * when its pools together hold it, each pool able to pay what it holds beyond its other asks,
+ * rounded down to whole dollars. A City pool is short when the pot is, or when it holds less than
+ * its other asks; none is short for holding less than its part.
+ */
+function potOf(
+  f: FinanceIndex,
+  kind: ProjectKind,
+  set: readonly number[],
+  proto: Prototype,
+  units: number,
+  avail: (pool: number) => number
+): Pot {
+  const priced = f.price(kind, set, proto);
+  const other = new Map<number, number>();
+  const part = new Map<number, number>();
+  const dollars: number[] = new Array(set.length);
+  set.forEach((g, i) => {
+    const q = f.progPool[g];
+    const it = priced.items[i];
+    const d =
+      projectDollars(it.granted, units) +
+      projectDollars(it.lent, units) +
+      projectDollars(it.reserve, units);
+    dollars[i] = d;
+    if (d <= 0) return;
+    const m = f.cityGrant[g] === 1 ? part : other;
+    m.set(q, (m.get(q) ?? 0) + d);
+  });
+  const cityPools: number[] = [];
+  const caps: number[] = [];
+  let pot = 0;
+  let held = 0;
+  for (const [q, d] of part) {
+    cityPools.push(q);
+    const cap = Math.max(0, Math.floor(avail(q) - (other.get(q) ?? 0)));
+    caps.push(cap);
+    pot += d;
+    held += cap;
+  }
+  const potShort = held < pot;
+  let short: Set<number> | null = null;
+  for (const [q, d] of other) if (isShort(avail, q, d)) (short ??= new Set()).add(q);
+  if (potShort) for (const q of cityPools) (short ??= new Set()).add(q);
+  return { short, other, part, dollars, cityPools, caps };
+}
+
+/**
+ * Rounds of leaving out every programme of every short pool (`potOf`: outside the City tier a
+ * pool is short when `avail(pool) < ask`; the City tier is one pot), until none is short or the
+ * set is empty. `rounds` counts the rounds that removed pools. Pools are never added back. A
+ * round whose short pools include a required pool, or a pool that waits on a grant holding a
+ * grant of the set, stops there with `waits` (P2): the set is the one that round priced.
  */
 export function leaveOut(
   bundle: readonly number[],
@@ -432,11 +583,7 @@ export function leaveOut(
   let set = bundle as number[];
   let rounds = 0;
   while (set.length > 0) {
-    const asks = asksOf(f, kind, set, proto, units);
-    let short: Set<number> | null = null;
-    for (const [q, ask] of asks) {
-      if (isShort(avail, q, ask)) (short ??= new Set()).add(q);
-    }
+    const short = potOf(f, kind, set, proto, units, avail).short;
     if (!short) break;
     for (const q of short) {
       const rule = f.poolRule[q];
@@ -587,12 +734,67 @@ export function awardSet(
   if (waits || set.length === 0) return null;
   const priced = f.price(kind, set, proto);
   if (!passesAward(kind, priced.coverage)) return null;
-  return { set, priced, asks: asksOf(f, kind, set, proto, units) };
+  return { set, priced, ...potSplit(f, kind, set, proto, units, avail) };
 }
 
-/** `awardPasses` scratch, by pool: the summed ask, and a short pool's mark (0 between calls). */
+/**
+ * The asks and grants of kept `set`, none of its pools short (P1): each pool's asks as `asksOf`
+ * sums them, but the City tier's, which is one pot split among its pools by `splitPot` on what
+ * they hold now; a City pool's part goes to its City grants in proportion to their parts.
+ */
+function potSplit(
+  f: FinanceIndex,
+  kind: ProjectKind,
+  set: readonly number[],
+  proto: Prototype,
+  units: number,
+  avail: (pool: number) => number
+): { asks: Map<number, number>; granted: number[] } {
+  const pot = potOf(f, kind, set, proto, units, avail);
+  const priced = f.price(kind, set, proto);
+  const granted = set.map((_, i) => projectDollars(priced.items[i].granted, units));
+  const pays = new Map<number, number>();
+  if (pot.cityPools.length > 0) {
+    const pay = splitPot(
+      pot.cityPools.map((q) => pot.part.get(q)!),
+      pot.caps
+    );
+    if (pay === null) throw new Error('awardSet: the City tier is short of a kept set');
+    pot.cityPools.forEach((q, k) => {
+      pays.set(q, pay[k]);
+      const at: number[] = [];
+      set.forEach((g, i) => {
+        if (f.cityGrant[g] === 1 && f.progPool[g] === q && pot.dollars[i] > 0) at.push(i);
+      });
+      const split = splitWhole(
+        pay[k],
+        at.map((i) => pot.dollars[i])
+      );
+      at.forEach((i, j) => (granted[i] = split[j]));
+    });
+  }
+  // A City grant priced at 0 grants 0; one whose pool pays nothing of the pot grants 0 too.
+  set.forEach((g, i) => {
+    if (f.cityGrant[g] === 1 && !(pot.dollars[i] > 0)) granted[i] = 0;
+  });
+  const asks = new Map<number, number>();
+  set.forEach((g) => {
+    const q = f.progPool[g];
+    if (asks.has(q)) return;
+    const d = (pot.other.get(q) ?? 0) + (pays.get(q) ?? 0);
+    if (d > 0) asks.set(q, d);
+  });
+  return { asks, granted };
+}
+
+/**
+ * `awardPasses` scratch, by pool: the summed ask outside the City tier, the summed City-tier ask,
+ * a short pool's mark and a pool met mark (0 between calls).
+ */
 let passAsk = new Float64Array(16);
+let passTier = new Float64Array(16);
 let passShort = new Uint8Array(16);
+let passSeen = new Uint8Array(16);
 /** The kept subsets of a bundle array, by the bit mask of kept positions (bundles never mutate). */
 const subsets = new WeakMap<readonly number[], Map<number, number[]>>();
 
@@ -635,30 +837,56 @@ export function awardPasses(
   const P = f.finance.pools.length;
   if (passAsk.length < P) {
     passAsk = new Float64Array(P);
+    passTier = new Float64Array(P);
     passShort = new Uint8Array(P);
+    passSeen = new Uint8Array(P);
   }
+  const cityGrant = f.cityGrant;
   let mask = (1 << n) - 1;
   let set = bundle;
   for (;;) {
     const priced = f.price(kind, set, proto);
-    // sum each pool's positive asks, in set order
+    // sum each pool's positive asks, in set order, the City tier's apart
+    let tiered = false;
     for (let j = 0; j < set.length; j++) {
-      const q = f.progPool[set[j]];
+      const g = set[j];
+      const q = f.progPool[g];
       const it = priced.items[j];
       const dollars =
         projectDollars(it.granted, units) +
         projectDollars(it.lent, units) +
         projectDollars(it.reserve, units);
-      if (dollars > 0) passAsk[q] += dollars;
+      if (dollars <= 0) continue;
+      if (cityGrant[g] === 1) {
+        passTier[q] += dollars;
+        tiered = true;
+      } else passAsk[q] += dollars;
+    }
+    // the City tier is one pot: short when its pools together hold less than it (`potOf`)
+    let potShort = false;
+    if (tiered) {
+      let pot = 0;
+      let held = 0;
+      for (let j = 0; j < set.length; j++) {
+        const q = f.progPool[set[j]];
+        if (passSeen[q] === 1 || passTier[q] === 0) continue;
+        passSeen[q] = 1;
+        pot += passTier[q];
+        held += Math.max(0, Math.floor(avail(q) - passAsk[q]));
+      }
+      for (let j = 0; j < set.length; j++) passSeen[f.progPool[set[j]]] = 0;
+      potShort = held < pot;
     }
     // mark the short pools (a pool asked nothing is never short), clearing the sums
     let anyShort = false;
     for (let j = 0; j < set.length; j++) {
       const q = f.progPool[set[j]];
-      const ask = passAsk[q];
-      if (ask === 0) continue;
+      const other = passAsk[q];
+      const tier = passTier[q];
+      if (other === 0 && tier === 0) continue;
       passAsk[q] = 0;
-      if (isShort(avail, q, ask)) {
+      passTier[q] = 0;
+      if ((tier > 0 && potShort) || (other > 0 && isShort(avail, q, other))) {
         passShort[q] = 1;
         anyShort = true;
       }
