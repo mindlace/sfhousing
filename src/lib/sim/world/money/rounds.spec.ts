@@ -696,6 +696,8 @@ describe('end to end on the mini model', () => {
     const w2 = structuredClone(w.world);
     const a = run(w.world);
     const b = run(w2);
+    expect(a.events.filter((e) => e.kind === 'round').length).toBeGreaterThan(0);
+    expect(a.ledger.length).toBeGreaterThan(0);
     expect(b.events).toEqual(a.events);
     expect(b.ledger).toEqual(a.ledger);
     expect(w2.projects).toEqual(w.world.projects);
