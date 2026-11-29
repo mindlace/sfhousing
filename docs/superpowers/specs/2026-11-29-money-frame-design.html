@@ -315,6 +315,7 @@ export function reconcileRoundSetting(
       <li>A document with a <code>market</code> programme reconciles without it and gives the notice, with the programme's own line and not the line of a missing term.</li>
       <li>A fund policy of <code>market</code> programmes only is gone from the reconciled document, its pool with it; one with an affordable programme beside keeps that programme and its pool.</li>
       <li>The Add money menu's offers (<code>src/lib/timeline/add.spec.ts</code>): every offer but one of <code>market</code> programmes gives a document that reconciles to itself; <code>revolving-fund</code>, on the menu until <code>money-page</code> retires it, is dropped on reconcile with its line.</li>
+      <li>The game's third round (<code>src/lib/game/offer.spec.ts</code>): the runnable document of a game past round 3 reconciles to itself less its <code>revolving-fund</code> policy, which the catalogue offers until <code>game-policies</code> puts <code>regional-bond</code> in its place (G1). This unit changes no file of the game but that assertion.</li>
       <li>Every document in the published-document test set still parses, loads and builds.</li>
     </ul>
   </section>
