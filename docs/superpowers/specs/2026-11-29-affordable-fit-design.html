@@ -321,6 +321,7 @@ export interface FundingRecord {
       <ul>
         <li>The lots a call admits are the lots whose affordable building under current law holds from <code>call.minHomes</code> to <code>call.maxHomes</code> homes. In the pipeline that building is the lot's largest option within its limit.</li>
         <li>The fit is a logistic regression of "a call bought this lot" over the admitted lots, on the features the start model uses, by the pipeline's own fitting code.</li>
+        <li>Its constant is not kept. C1 carries the terms, and the call's draw reads the exponential of their sum as one lot's weight against another's (E4).</li>
         <li>Under 30 bought lots it is null, as C1 says. The report prints the count either way.</li>
       </ul>
     </section>

@@ -228,7 +228,7 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>The loans due this month are those <code>lendPredevelopment</code> will pay: the City-backed phases filed this month and the sites the call has bought. So every site a call buys gets its loan: a site's predevelopment is paid when it is bought (M5).</li>
         <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in a window of whole years from <code>day</code>, per year of the window, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), <code>gapPerHome</code> before any.</li>
         <li>The window is <code>years</code> rounded to a whole number of years, at least 1. It runs from <code>day</code> to the day before the same month and day that many years later. So a source that arrives once a year counts once for each year of the window, whatever <code>years</code> is and whatever day it arrives: the City's sources arrive on 1 July, the day of the call.</li>
-        <li><code>callHomes</code> is the target less the City's pipeline, rounded to whole homes, never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has bought 255 sites.</li>
+        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has bought 255 sites.</li>
         <li>A call admits a free lot whose affordable building in the month's view has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes.</li>
         <li>Sites are drawn one at a time without replacement on the City's own seeded stream, weighted by <code>siteDraw</code>, evenly when it is null.</li>
         <li>Each site bought starts an affordable row that day (<code>startAffordable</code>, <code>BACKING_CITY</code>) and spends its acquisition money.</li>
@@ -548,14 +548,18 @@ return dollars / n / gapPerHome;</code></pre>
         <li><code>holdSiteCall</code> calls it with 1 July as <code>day</code> and <code>yearsToConstruction</code> as <code>years</code>. The target multiplies the result by <code>yearsToConstruction</code> itself, not by the whole years of the window.</li>
         <li>The City's pipeline is the homes of rows with <code>BACKING_CITY</code> and <code>fin</code> below <code>FIN_BUILDING</code>, recorded rows and phases included.</li>
         <li>The lots a call admits are found once per call, in lot order: free, and <code>affordableBuilding</code> gives from <code>call.minHomes</code> to <code>call.maxHomes</code> homes.</li>
-        <li>A site's weight is the logistic of <code>siteDraw</code>'s terms on the lot's features, read as the start model reads them; 1 for every lot when <code>siteDraw</code> is null.</li>
+        <li>A site's weight is the exponential of the sum of <code>siteDraw</code>'s terms at the lot's features; 1 for every lot when <code>siteDraw</code> is null. A term gives the coefficient of the bin its feature's value falls in, as a term of the start model does.</li>
+        <li>C1 keeps no constant of the fit and the draw needs none: a constant would multiply every lot's weight alike.</li>
+        <li>A feature's value is read as the start model reads it, at the cost step the month's start odds read (<code>oddsStepOf</code>).</li>
+        <li>A lot whose weight is not a finite number above 0 is not admitted, as the start model gives no start odds to a lot with a feature that is not finite.</li>
         <li>The City's stream is <code>streamOf</code> of <code>seedHash</code> of the run's seed, <code>CITY_ENTITY</code> and the call's year. The k-th site of a call is the draw <code>P.SITE</code> at index k.</li>
         <li>A call buys at most 255 sites. What it could not buy is bought by a later year's call, since the pipeline is then still below target.</li>
         <li>A site drawn costs its acquisition payment plus its predevelopment loan: its homes times <code>acquisitionPerHome</code>, and its homes times <code>predevelopmentPerHome</code>, each rounded as <code>projectDollars</code> rounds.</li>
         <li>The call keeps the predevelopment loans due this month. At its start they are the loans of the rows <code>lendPredevelopment</code> would then visit, the City-backed phases filed this month. Each site it buys adds its loan.</li>
         <li>When <code>cityPot</code> less those loans holds less than the site drawn costs, the call ends.</li>
         <li>A site bought starts its row on 1 July with <code>startAffordable</code> and the building <code>affordableBuilding</code> gave, and pays its acquisition with <code>payCity</code>. Its predevelopment loan is <code>lendPredevelopment</code>'s, later in the same month's step.</li>
-        <li>With no <code>affordable</code> model in the frame's calibration, none of the three functions does anything.</li>
+        <li>With no <code>affordable</code> model in the frame's calibration, or no <code>finance</code> in the frame, none of this unit's four functions does anything.</li>
+        <li>The frame's <code>round</code>, <code>scale</code> and <code>closing</code> are optional until the cut-over (<code>contracts</code>). This unit reads an absent <code>round</code> as no round pool and an absent <code>scale</code> as 1, as E7's code reads them; <code>closingOf</code> reads an absent <code>closing</code> as none.</li>
       </ul>
     </section>
   </section>
@@ -585,6 +589,10 @@ return dollars / n / gapPerHome;</code></pre>
       <li>The same seed buys the same sites; another seed buys others.</li>
       <li>With more City money the target and the sites bought do not fall, on the mini fixture.</li>
       <li>A cloned world calls and commits identically.</li>
+      <li>The site weight: with terms, a lot of twice the weight is drawn about twice as often over many seeds; a lot with a feature that is not finite is never bought.</li>
+      <li>With no <code>affordable</code> model, and with no <code>finance</code>, each of the four functions leaves the world and the sink untouched.</li>
+      <li>Every frame a test steps is made by hand, with <code>round</code>, <code>scale</code>, <code>programmePool</code> and <code>closing</code> set as E6 says: <code>handFinance</code> of <code>src/lib/sim/world/money/test/hand.ts</code>, or a helper of this unit's own beside it. No test waits for E6's builder. The first runs of these functions on frames that builder makes are <code>money-system</code>'s.</li>
+      <li>A recorded row and a phase are tested on rows made by hand, with their <code>origin</code>, <code>backing</code>, <code>fin</code> and days set as E1 says the world sets them.</li>
     </ul>
   </section>
 
