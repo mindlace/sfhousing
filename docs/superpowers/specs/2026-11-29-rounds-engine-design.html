@@ -230,6 +230,8 @@ export interface FrameRound {
   /** The pool that pays its award: `pool`, else the first pool riding behind it that pays, else the first added State pool that funds the round. */
   pays: number;
   day: Day;
+  /** The days before `day` by which a row must be ready, and a City-backed row committed. */
+  leadDays: number;
   closes: boolean;
   /** The odds of one application to this round, at the programme's money on its day. */
   odds: number;
@@ -259,6 +261,8 @@ export interface FinanceFrame {
    * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
    */
   programmePool: Int32Array;
+  /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
+  closing: number[];
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -292,6 +296,9 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
         <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A round's <code>leadDays</code> are its pool's programme's.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>.</li>
+        <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>So a policy that scales a pool riding behind moves the odds of the rounds it pays, and a policy that adds State money moves a programme's odds by its dollars: a source the size of the recorded yearly inflow doubles them while a baseline pool pays, and carries them alone once none does.</li>
@@ -368,7 +375,7 @@ export function moneyOnEvent(ctx: StepCtx, e: WorldEvent): void;
 // src/lib/sim/world/money/price.ts
 /** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
 export function offeredOf(frame: FinanceFrame, pool: number): number[];
-/** The closing programmes: those on offer from the pool that pays each programme whose rounds close. */
+/** The closing programmes: those on offer from each pool of the frame's `closing`. */
 export function closingOf(frame: FinanceFrame): number[];
 /** The frame programmes `row` holds a booking of. */
 export function heldOf(ctx: StepCtx, row: number): number[];
@@ -401,7 +408,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
-        <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: a closing programme's paying pool is the one E6 names, read from what is on offer.</li>
+        <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: it lists <code>offeredOf</code> for each pool of the frame's <code>closing</code> (E6), in the frame's programme order.</li>
         <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
       </ul>
     </section>
@@ -469,7 +476,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>A recorded row is also awarded by each pool its project's <code>affordable.awarded</code> names, read from the statics, with or without a booking.</li>
         <li>For a rider's draw the test is the same over the pools whose <code>programmePool</code> is the rider's pool.</li>
         <li>A row whose <code>fin</code> is <code>FIN_AWARDED</code> or above is skipped before anything else is asked.</li>
-        <li>"Ready at least <code>leadDays</code> before" compares the row's <code>ready</code> day with the round's day less the pool's programme's <code>leadDays</code>, read from the input's rounds model. It applies to every row, a sponsor's own included.</li>
+        <li>"Ready at least <code>leadDays</code> before" compares the row's <code>ready</code> day with the round's day less the entry's <code>leadDays</code>. It applies to every row, a sponsor's own included.</li>
         <li>For a City-backed row and a closing round, the row's <code>committedOn</code> is compared with the same day: a row committed later than the round's day less its <code>leadDays</code> does not apply to that round, and applies to the first later round whose lead its commitment meets.</li>
         <li>An added State pool has no round: a row applies to its programme's round once, and is paid by the entry's <code>pays</code>.</li>
       </ul>
