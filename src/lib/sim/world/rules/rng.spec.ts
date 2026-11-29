@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { draw, drawOn, fmix32, jobEntity, P, seedHash, simEntity, streamOf } from './rng';
+import { fnv1a32 } from '../../../generator/seed';
+import { CAR_P } from '../../cars/types';
+import {
+  CITY_ENTITY,
+  OWN_ENTITY,
+  draw,
+  drawOn,
+  fmix32,
+  jobEntity,
+  P,
+  roundEntity,
+  seedHash,
+  simEntity,
+  streamOf
+} from './rng';
 
 describe('counter-based draws', () => {
   it('derives entity ids from FNV-1a', () => {
@@ -110,4 +124,15 @@ describe('counter-based draws', () => {
     }
     expect(drawOn(streamOf(seedHash(1), 3371792748, 0), 1, 0)).toBe(0.6643216036027297);
   });
+});
+
+it('adds the money purposes from 30 and the money stream entities', () => {
+  expect([P.ROUND, P.CLOSING, P.SITE, P.OWN_COUNT, P.OWN_DAY, P.OWN_HOMES, P.OWN_LOT]).toEqual([
+    30, 31, 32, 33, 34, 35, 36
+  ]);
+  const ids: number[] = [...Object.values(P), ...Object.values(CAR_P)];
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(CITY_ENTITY).toBe(fnv1a32('city'));
+  expect(OWN_ENTITY).toBe(fnv1a32('own'));
+  expect(roundEntity('state-ahsc')).toBe(fnv1a32('r:state-ahsc'));
 });

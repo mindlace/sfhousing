@@ -57,6 +57,12 @@ function ctxOf(
     },
     displace() {
       throw new Error('no displacement here');
+    },
+    startAffordable() {
+      throw new Error('not implemented: startAffordable');
+    },
+    release() {
+      throw new Error('not implemented: release');
     }
   };
 }

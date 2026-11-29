@@ -110,6 +110,15 @@ function emptyProjects(): ProjectColumns {
     lent: new Float64Array(0),
     guaranteed: new Float64Array(0),
     programmes: [],
+    backing: new Uint8Array(0),
+    fin: new Uint8Array(0),
+    ready: new Int32Array(0),
+    awarded: new Int32Array(0),
+    closing: new Int32Array(0),
+    lost: new Uint8Array(0),
+    held: new Float64Array(0),
+    paid: new Float64Array(0),
+    committedOn: new Int32Array(0),
     revLast: new Int32Array(0),
     revN: 0,
     revDay: new Int32Array(0),
@@ -158,6 +167,10 @@ export function addProject(p: ProjectColumns): number {
   p.optCap[row] = NULL_CAP;
   p.revLast[row] = -1;
   p.programmes[row] = '';
+  p.ready[row] = NO_DAY;
+  p.awarded[row] = NO_DAY;
+  p.closing[row] = NO_DAY;
+  p.committedOn[row] = NO_DAY;
   return row;
 }
 

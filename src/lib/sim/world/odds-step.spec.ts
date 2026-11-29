@@ -325,6 +325,12 @@ describe('the odds step in the clocks', () => {
       },
       displace() {
         throw new Error('no displacement here');
+      },
+      startAffordable() {
+        throw new Error('not implemented: startAffordable');
+      },
+      release() {
+        throw new Error('not implemented: release');
       }
     };
   }

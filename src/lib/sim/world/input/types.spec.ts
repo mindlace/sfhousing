@@ -18,11 +18,17 @@ import type {
   Programme,
   Provenance,
   ResolvedTerms,
+  RoundsModel,
   Stage,
   TierUnits
 } from '$lib/timelapse/types';
 import type { StageScale } from '../../levers/timers';
 import type * as Protocol from '../../protocol';
+import type { FinanceFrame, FrameRound } from '../policy/frame';
+import type { capOn, oddsOf, roundDays } from '../policy/round-days';
+import type { MoneyView } from '../score/types';
+import type { perFundedHome } from '../score/finance';
+import type { RoundProgramme } from '$lib/timelapse/types';
 import type { ParcelSummary, SimRequest } from '../../protocol';
 import type * as Scenario from './types';
 
@@ -87,6 +93,8 @@ type RowSimInput = {
     off: { pool: string; from: Day; to: Day | null }[];
     slope: number;
     terms: ResolvedTerms;
+    rounds?: RoundsModel;
+    roundSetting?: string;
     rosterHomes?: number;
   };
 };
@@ -169,10 +177,15 @@ interface RowTimelineScore {
       lost: number[];
       lostCredit: number[];
       lapsed: number[];
+      round?: boolean;
+      applications?: number[];
+      awards?: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];
     publicSpent: number[];
+    waiting?: number[];
+    pipeline?: number[];
     owed: { pool: string; principal: Dollars; repayment: number; nominal: true }[];
     limits: LimitStatement[];
   };
@@ -259,5 +272,76 @@ describe('reappraisal 1 members', () => {
   });
   it('unenriched entries carry drawn', () => {
     expect(drawnShape).toBe(true);
+  });
+});
+
+describe('funding-rounds rows', () => {
+  it('the frame, the input, the score and the stubs carry the rows of E6 and S1', () => {
+    type Round = {
+      pool: number;
+      pays: number;
+      day: Day;
+      closes: boolean;
+      odds: number;
+      cap: Dollars | null;
+      riders: { pool: number; odds: number }[];
+    };
+    type Fin = NonNullable<Scenario.SimInput['finance']>;
+    type Money = NonNullable<Scenario.TimelineScore['money']>;
+    const checks: Assert<
+      Equals<FrameRound, Round> extends true
+        ? Equals<
+            Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool'>,
+            {
+              round?: Uint8Array;
+              rounds?: FrameRound[];
+              scale?: Float64Array;
+              programmePool?: Int32Array;
+            }
+          > extends true
+          ? Equals<
+              Pick<Fin, 'rounds' | 'roundSetting'>,
+              { rounds?: RoundsModel; roundSetting?: string }
+            > extends true
+            ? Equals<
+                Pick<Money['pools'][number], 'round' | 'applications' | 'awards'>,
+                { round?: boolean; applications?: number[]; awards?: number[] }
+              > extends true
+              ? Equals<
+                  Pick<Money, 'waiting' | 'pipeline'>,
+                  { waiting?: number[]; pipeline?: number[] }
+                > extends true
+                ? Equals<
+                    Pick<MoneyView, 'perFundedHome' | 'perFundedHomeByMonth'>,
+                    {
+                      perFundedHome?: { all: number | null; city: number | null };
+                      perFundedHomeByMonth?: {
+                        all: (number | null)[];
+                        city: (number | null)[];
+                      };
+                    }
+                  >
+                : false
+              : false
+            : false
+          : false
+        : false
+    > = true;
+    const sigs: Assert<
+      Equals<
+        typeof perFundedHome,
+        (money: Money, i: number, scope: 'all' | 'city') => number | null
+      > extends true
+        ? Equals<
+            typeof roundDays,
+            (p: RoundProgramme, asOf: Day, month: number) => Day[]
+          > extends true
+          ? Equals<typeof oddsOf, (p: RoundProgramme, multiple: number) => number> extends true
+            ? Equals<typeof capOn, (p: RoundProgramme, day: Day) => Dollars | null>
+            : false
+          : false
+        : false
+    > = true;
+    expect([checks, sigs]).toEqual([true, true]);
   });
 });

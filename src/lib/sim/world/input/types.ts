@@ -19,6 +19,7 @@ import type {
   Programme,
   Provenance,
   ResolvedTerms,
+  RoundsModel,
   Stage,
   TierUnits
 } from '$lib/timelapse/types';
@@ -122,6 +123,9 @@ export type SimInput = {
     off: { pool: string; from: Day; to: Day | null }[];
     slope: number;
     terms: ResolvedTerms;
+    rounds?: RoundsModel;
+    /** The round setting's id. */
+    roundSetting?: string;
     // The City's roster (money-limited sec-design-p4): an affordable application joins the funding
     // line only while the affordable homes waiting are fewer than this. Absent: no cap.
     rosterHomes?: number;
@@ -217,10 +221,19 @@ export interface TimelineScore {
       lostCredit: number[]; // the part of `lost` that is loan principal and guarantee reserves
       /** Dollars lapsed in each month (not cumulative). */
       lapsed: number[];
+      round?: boolean;
+      /** Per month, for a round pool. */
+      applications?: number[];
+      /** Per month, for a round pool. */
+      awards?: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];
     publicSpent: number[];
+    /** Homes ready and not yet awarded, at the month's end. */
+    waiting?: number[];
+    /** Affordable homes not yet in construction, at the month's end. */
+    pipeline?: number[];
     owed: { pool: string; principal: Dollars; repayment: number; nominal: true }[];
     limits: LimitStatement[];
   };
