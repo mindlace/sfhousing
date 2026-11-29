@@ -863,7 +863,8 @@ export function reconcileRoundSetting(
         <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds money to a State programme, whose odds rise in proportion to its dollars (E6). It holds no balance and no round of its own.</li>
         <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds in proportion to its dollars (E6). It pays no project itself.</li>
         <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
-        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset. The notice the page gives today for changes to public money its data cannot run lists it on a line of its own: "&lt;label&gt;: removed (public money funds affordable homes only)".</li>
+        <li>A fund policy that drop leaves with no programme in any of its spans is dropped from the document, and the pool it added goes with it.</li>
         <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
         <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
       </ul>

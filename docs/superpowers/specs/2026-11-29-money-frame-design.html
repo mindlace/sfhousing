@@ -204,7 +204,8 @@ export function reconcileRoundSetting(
         <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds money to a State programme, whose odds rise in proportion to its dollars (E6). It holds no balance and no round of its own.</li>
         <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds in proportion to its dollars (E6). It pays no project itself.</li>
         <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
-        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset. The notice the page gives today for changes to public money its data cannot run lists it on a line of its own: "&lt;label&gt;: removed (public money funds affordable homes only)".</li>
+        <li>A fund policy that drop leaves with no programme in any of its spans is dropped from the document, and the pool it added goes with it.</li>
         <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
         <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
       </ul>
@@ -266,7 +267,9 @@ export function reconcileRoundSetting(
       <ul>
         <li><code>reconcileRoundSetting</code> returns the id when the calibration's settings list has it, and absent with <code>dropped: true</code> when it does not. An absent id, or a calibration with no <code>rounds</code>, returns absent and <code>dropped: false</code>.</li>
         <li>A dropped setting gives the open's notice <code>'rounds-reset'</code>, in the live region the Outlook's reset uses (<code>docs/dev/outlook.md</code>). Its text is "Rounds reset: this data has no such setting."</li>
-        <li>Reconciling a document drops a programme whose <code>reach</code> is <code>market</code> and a pool it leaves empty, with the notice the page gives today for a programme its data cannot run.</li>
+        <li><code>reconcileFunding</code> (<code>src/lib/sim-page/funding-reconcile.ts</code>) drops a programme whose <code>reach</code> is <code>market</code> and reports it with the reason <code>'market'</code>.</li>
+        <li>The document's reconcile (<code>src/lib/timeline/reconcile4.ts</code>) then drops a fund policy left with no programme in any of its spans, whether it added a pool or paid from a baseline one. A span left with none beside a span that keeps one stays.</li>
+        <li><code>fundingNotices</code> (<code>src/lib/sim-page/funding-copy.ts</code>) gives that reason its own line in the <code>funding-dropped</code> notice: "&lt;label&gt;: removed (public money funds affordable homes only)". The other reasons' lines are unchanged.</li>
         <li>A changed setting in the input changes the id of every frame in which it changes a round pool's multiple.</li>
         <li>The size limit counts <code>rounds</code>.</li>
       </ul>
@@ -278,7 +281,7 @@ export function reconcileRoundSetting(
     <ul>
       <li><code>src/lib/sim/world/policy/money.ts</code>, <code>src/lib/sim/world/policy/round-days.ts</code>.</li>
       <li><code>src/lib/sim/levers/finance.ts</code>; <code>src/lib/sim/world/input/</code> for finance.</li>
-      <li><code>src/lib/timeline/round-setting.ts</code>; the document's reconcile and its open notices.</li>
+      <li><code>src/lib/timeline/round-setting.ts</code>; the document's reconcile, <code>src/lib/timeline/reconcile4.ts</code> and <code>src/lib/sim-page/funding-reconcile.ts</code>, and its open notices, with the dropped programme's line in <code>src/lib/sim-page/funding-copy.ts</code>.</li>
     </ul>
   </section>
 
@@ -300,7 +303,8 @@ export function reconcileRoundSetting(
       <li>A round entry's <code>leadDays</code> equals its programme's.</li>
       <li>With no <code>rounds</code> in the input, the track's frames equal today's on the golden policies.</li>
       <li><code>reconcileRoundSetting</code>: kept, dropped, absent, no rounds.</li>
-      <li>A document with a <code>market</code> programme reconciles without it and gives the notice.</li>
+      <li>A document with a <code>market</code> programme reconciles without it and gives the notice, with the programme's own line and not the line of a missing term.</li>
+      <li>A fund policy of <code>market</code> programmes only is gone from the reconciled document, its pool with it; one with an affordable programme beside keeps that programme and its pool.</li>
       <li>Every document in the published-document test set still parses, loads and builds.</li>
     </ul>
   </section>
