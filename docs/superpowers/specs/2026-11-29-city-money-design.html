@@ -73,11 +73,12 @@ export function fitAffordable(
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
-        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
         <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
+        <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
         <li>The compile stops writing <code>affordableRoutes</code>: every simulated affordable project is on the ministerial route, and a recorded one keeps its record's. The key leaves the types in <code>closing</code>.</li>
@@ -165,7 +166,8 @@ export function withMoney(
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
         <li>Affordable rows exist only in a money world: one made and stepped under <code>withMoney</code> with a money system, on a timeline whose frames have <code>finance</code>. There a recorded project with <code>affordable</code>, and an affordable phase when it files, take this row's columns.</li>
         <li>In any other world (the unfunded world, <code>withFunding</code>, <code>withMoney</code> with no money system, a timeline with no finance) no row is an affordable row. A recorded project with <code>affordable</code> and an affordable phase load and run exactly as they do today, with <code>fin</code> <code>FIN_NONE</code>. So no row waits at a permit where nothing can release it.</li>
-        <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
+        <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. An affordable row on the <code>streamlined</code> pathway reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table otherwise.</li>
+        <li>An affordable row on another pathway, a recorded project or a phase, reads the market's tables for its pathway at every stage: the affordable tables are the ministerial route's.</li>
         <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
         <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
         <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
@@ -333,7 +335,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A rider's odds are its own programme's, by the same rule: the rider's scale, plus the money of each added State pool of the rider's programme over the rider's recorded yearly inflow.</li>
         <li>One application wins at most one award from a programme, whichever of its pools pays.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days, an added pool's money at a round and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
-        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes. From the cut-over it builds no frame for such an input, and the run has no public money (E2).</li>
+        <li>That is every run on a dataset built before this package, the live fixture among them, until <code>closing</code> rebuilds it.</li>
         <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
       </ul>
     </section>
@@ -486,10 +489,16 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
 //   funding: {
 //     programmes: string[];
 //     backing: 'city' | 'own';
+//     /** Where the row stands on the card's day. */
+//     standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+//     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
+//     lost: number;
 //     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
 //   } | null;</code></pre>
       <ul>
         <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
+        <li>The card's <code>standing</code> and <code>lost</code> are read from the row's columns on the card's day, never counted from its steps: a recorded row's commitment, award and lost rounds from before the dataset date are in its columns and may have no step.</li>
+        <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
         <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
         <li><code>fundedHomes</code> counts homes from the bond and credit award, as today. A row loaded in construction is not counted: its public money was spent before the dataset date and is in no ledger event. It is the funded row whose <code>closing</code> is <code>NO_DAY</code> (E1).</li>
         <li><code>perFundedHome</code> is <code>publicSpent</code>, or the City's part of it, over <code>fundedHomes</code>, rounded to whole dollars; null when no funded home is complete. The <code>ByMonth</code> series read it at each month, and entry <code>filledThrough</code> equals <code>perFundedHome</code>.</li>

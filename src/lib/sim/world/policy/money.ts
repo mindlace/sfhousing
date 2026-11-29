@@ -130,6 +130,16 @@ function yearWindowFrom(day: Day): Day {
   return Date.UTC(y, m - 1, d) / 86_400_000 + 1;
 }
 
+/** The day of a pool's first inflow above 0; Infinity with none. */
+function firstInflowDay(pool: Pool): number {
+  let first = Infinity;
+  for (const fl of pool.inflows) {
+    const dollars = fl.kind === 'once' ? fl.dollars : fl.dollarsPerYear;
+    if (dollars > 0) first = Math.min(first, fl.kind === 'once' ? fl.day : fl.from);
+  }
+  return first;
+}
+
 /** What the rounds frame (money-frame E6) reads every month, built once per track. */
 interface RoundTables {
   /** 1 for a round pool, by frame pool index. */
@@ -142,6 +152,12 @@ interface RoundTables {
    * for others.
    */
   recorded: Float64Array;
+  /**
+   * For a baseline round pool whose first inflow above 0 in the input's pools is dated in the
+   * twelve months from the dataset date, that day: the pool has money from the dataset date until
+   * then. -Infinity for every other pool.
+   */
+  moneyUntil: Float64Array;
   /** The baseline pools riding behind each pool, ascending, by frame pool index. */
   behind: number[][];
   /** The baseline round programmes, by frame pool index. */
@@ -170,6 +186,7 @@ interface RoundTables {
  */
 function roundTables(
   rounds: RoundsModel,
+  asOf: Day,
   setting: string,
   order: { pools: string[] },
   basePools: Pool[],
@@ -185,6 +202,7 @@ function roundTables(
   const programmePool = new Int32Array(n).fill(-1);
   const multiple = Float64Array.from(order.pools, (id) => multiples[id] ?? 1);
   const recorded = new Float64Array(n);
+  const moneyUntil = new Float64Array(n).fill(-Infinity);
   const behind: number[][] = order.pools.map(() => []);
   const progs: RoundTables['progs'] = order.pools.map((id, q) =>
     q < baseline ? progOf.get(id) : undefined
@@ -198,6 +216,8 @@ function roundTables(
     if (prog === undefined) continue;
     round[q] = 1;
     recorded[q] = recordedYearly(basePools[q]);
+    const first = firstInflowDay(basePools[q]);
+    if (first >= asOf && yearWindowFrom(first) <= asOf) moneyUntil[q] = first;
     const on = prog.rides?.how === 'behind' ? at.get(prog.rides.on) : undefined;
     programmePool[q] = on !== undefined && on < baseline ? on : q;
     if (on !== undefined && on < baseline) behind[on].push(q);
@@ -243,6 +263,7 @@ function roundTables(
     programmePool,
     multiple,
     recorded,
+    moneyUntil,
     behind,
     progs,
     holders,
@@ -273,18 +294,18 @@ function roundParts(
   const scale = new Float64Array(n).fill(1);
   for (let q = 0; q < t.baseline; q++)
     scale[q] = scaleOn(levers.baselineScale, pools[q], when.asOf, when.first);
-  // A pool pays when some programme on it is on offer and its scale is above 0. An added pool's
-  // scale is 1, so for one this is "has a programme on offer": it is in force and not off.
+  // A pool is open in the month when some programme on it is on offer and its scale is above 0.
+  // An added pool's scale is 1, so for one this is "has a programme on offer": it is in force and
+  // not off.
   const at = new Map(pools.map((p, q) => [p.id, q]));
-  const pays = new Uint8Array(n);
+  const open = new Uint8Array(n);
   programmes.forEach((g, i) => {
     const q = at.get(g.pool)!;
-    if (offered[i] === 1 && scale[q] > 0) pays[q] = 1;
+    if (offered[i] === 1 && scale[q] > 0) open[q] = 1;
   });
 
-  /** An added pool's in-force inflows arriving in the twelve months ending on `day`. */
-  const addedMoney = (q: number, day: Day): number => {
-    if (pays[q] !== 1) return 0;
+  /** A pool's inflows in the frame arriving in the twelve months ending on `day`. */
+  const yearMoney = (q: number, day: Day): number => {
     const from = yearWindowFrom(day);
     let sum = 0;
     for (const fl of pools[q].inflows) {
@@ -293,6 +314,15 @@ function roundParts(
     }
     return sum;
   };
+  /** An added pool's money at a round on `day`: 0 while it is not open. */
+  const addedMoney = (q: number, day: Day): number => (open[q] === 1 ? yearMoney(q, day) : 0);
+  /**
+   * Whether baseline round pool `q` pays a round on `day`: open in the month, with money in the
+   * twelve months ending on the day, or before a first inflow dated in the dataset's first
+   * twelve months.
+   */
+  const pays = (q: number, day: Day): boolean =>
+    open[q] === 1 && (day < t.moneyUntil[q] || yearMoney(q, day) > 0);
   /** Dollars over a pool's recorded yearly inflow; 0 when that is 0. */
   const share = (dollars: number, q: number) => (t.recorded[q] > 0 ? dollars / t.recorded[q] : 0);
   /**
@@ -309,7 +339,7 @@ function roundParts(
   // else the first added State pool that funds it; -1 for none. With the programme's money.
   const payerOf = (q: number, day: Day): { payer: number; money: number } => {
     const funders = fundersOf(q, day);
-    const own = pays[q] === 1 ? q : (t.behind[q].find((r) => pays[r] === 1) ?? -1);
+    const own = pays(q, day) ? q : (t.behind[q].find((r) => pays(r, day)) ?? -1);
     const payer = own >= 0 ? own : (funders[0]?.[0] ?? -1);
     let money = own >= 0 ? scale[own] : 0;
     for (const [, dollars] of funders) money += share(dollars, q);
@@ -331,10 +361,10 @@ function roundParts(
       let boost = 1;
       if (h.prog.closes) for (const f of t.addedFederal) boost += share(addedMoney(f, day), h.pool);
       const riders: FrameRound['riders'] = [];
-      // A rider is listed only while it pays itself; its money then adds its programme's added
-      // State pools' share.
+      // A rider is listed only while it pays itself on the round's day; its money then adds its
+      // programme's added State pools' share.
       for (const r of h.with) {
-        if (pays[r] !== 1) continue;
+        if (!pays(r, day)) continue;
         const { money: riderMoney } = payerOf(r, day);
         riders.push({ pool: r, odds: oddsOf(t.progs[r]!, t.multiple[r] * riderMoney) });
       }
@@ -352,7 +382,8 @@ function roundParts(
   }
   rounds.sort((a, b) => a.day - b.day || a.pool - b.pool);
   // A closing programme's payer at its first round this month that has one, read on the round's
-  // day; in a month that holds none of its rounds, on the month's first day.
+  // day; on the month's first day when the programme has no round day this month. A programme
+  // with round days this month of which none is held is left out.
   const closing = t.closers
     .map((q) => {
       const days = daysOf.get(q) ?? [];
@@ -407,7 +438,7 @@ export function createMoneyTrack(
   const tables =
     base.rounds === undefined
       ? null
-      : roundTables(base.rounds, base.roundSetting!, order, base.pools, added.pools);
+      : roundTables(base.rounds, asOf, base.roundSetting!, order, base.pools, added.pools);
   // The dataset's own lapsing pools and their yearly inflows, unscaled and whatever is off; none
   // under rounds.
   const lapsing = (tables === null ? base.pools : []).flatMap((p) =>
