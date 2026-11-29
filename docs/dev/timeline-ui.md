@@ -131,6 +131,6 @@ Apple M5 Pro, 2026-11-14, quiet (lock held, load about 1.6). Live city is datase
 | Live city, empty document: first results / whole window                                                   | 1.83 s / 3.21 s                   |
 | Live city, painted document: first results (stripped open) / full document first results and whole window | 1.96 s / 3.66 s                   |
 
-Fill and heap on the merged model (the final dataset) beside `main`'s are in [ensemble-runner.md](ensemble-runner.md), "On the merged model": <!-- closing-figure: fill and heap beside main's (ensemble-runner.md) -->
+Fill and heap on the merged model (the final dataset) beside `main`'s are in [ensemble-runner.md](ensemble-runner.md), "On the merged model": a whole-window fill of 12.6 s against `main`'s 3.5 s, a known cost of this package (ruling closing-41).
 
 Apply-cost runs headless SwiftShader with synthetic cells (500 projects a cell), so it is relative, not a GPU figure. The painted (provisional) open reaches the full document's first results at 3.66 s on the live city, against 1.83 s for an empty document (reported to main). No ENOENT on `parcels/42_21.json` was seen.
