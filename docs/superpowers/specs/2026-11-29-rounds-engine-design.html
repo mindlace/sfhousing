@@ -113,6 +113,8 @@ export interface ProjectColumns {
   held: Float64Array;
   /** City dollars already paid to it: its site and its predevelopment loan. */
   paid: Float64Array;
+  /** The day the City committed its gap; NO_DAY before, and on a row the City never commits. */
+  committedOn: Int32Array;
 }
 
 /** A start the money side decides. */
@@ -174,7 +176,7 @@ export function withMoney(
         <li><code>startAffordable</code> throws unless the lot has no row or is free and <code>day</code> falls in this month.</li>
         <li><code>StepCtx.displace</code> and the world's side table of displaced homes (<code>dispN</code> and its columns) are removed with the cut-over (ruling 9). No shadow of a lot's market start is kept.</li>
         <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
-        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
+        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
         <li>Where a site has no schedule, the days from an affordable phase to the next are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today. With no affordable model they are today's.</li>
         <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
@@ -194,7 +196,8 @@ export function wins(stream: number, pool: string, day: Day, odds: number): bool
 /** Holds the frame's rounds of this month whose programme has `closes` equal to `closes`. */
 export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
       <ul>
-        <li>A row applies to a round when it is affordable, not yet awarded by that programme, and was ready at least <code>leadDays</code> before the round's day.</li>
+        <li>A row applies to a round when it is affordable, not yet awarded by that programme, and was ready at least <code>leadDays</code> before the round's day. The lead applies to every row, a sponsor's own included.</li>
+        <li>A City-backed row applies to a bond and credit round only when its <code>committedOn</code> is also at least <code>leadDays</code> before the round's day: the State requires its subsidies committed at application (bond regulations, §5105(h)).</li>
         <li>A row applies only while its <code>fin</code> is below <code>FIN_AWARDED</code>. A row awarded, building or complete applies to nothing.</li>
         <li>A row is awarded by a programme when it holds a booking of the round's pool or of a pool riding behind it.</li>
         <li>A recorded row is also awarded by every pool its record's <code>awarded</code> names (D1), whether or not a booking was made for it.</li>
@@ -452,7 +455,8 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>A recorded row is also awarded by each pool its project's <code>affordable.awarded</code> names, read from the statics, with or without a booking.</li>
         <li>A pool and its <code>renew-</code> pool count as one programme in this test, each way.</li>
         <li>A row whose <code>fin</code> is <code>FIN_AWARDED</code> or above is skipped before anything else is asked.</li>
-        <li>"Ready at least <code>leadDays</code> before" compares the row's <code>ready</code> day with the round's day less the pool's programme's <code>leadDays</code>, read from the input's rounds model.</li>
+        <li>"Ready at least <code>leadDays</code> before" compares the row's <code>ready</code> day with the round's day less the pool's programme's <code>leadDays</code>, read from the input's rounds model. It applies to every row, a sponsor's own included.</li>
+        <li>For a City-backed row and a closing round, the row's <code>committedOn</code> is compared with the same day: a row committed later than the round's day less its <code>leadDays</code> does not apply to that round, and applies to the first later round whose lead its commitment meets.</li>
         <li>An added State pool is a State housing round of its own: a row applies to it under the same conditions as to any other.</li>
       </ul>
     </section>
@@ -480,7 +484,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>Every application sends <code>'round'</code> with the pool's id and the outcome, after the booking on a win.</li>
         <li>A bond and credit win then sets the row's columns as E3 says and sends <code>'award'</code>.</li>
         <li>The closing draw is <code>P.CLOSING</code> at index 0 on the row's stream, and picks one of <code>closingDays.days</code> evenly.</li>
-        <li>A sponsor's own row has no City commitment; it applies to closing rounds from the day it is ready.</li>
+        <li>A sponsor's own row has no City commitment; it applies to each closing round whose day less its <code>leadDays</code> is on or after its ready day.</li>
       </ul>
     </section>
   </section>
@@ -495,7 +499,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>Who applies: not ready; ready too late for the lead; City-backed and uncommitted (State yes, bonds no); committed (State no, bonds yes); a sponsor's own (bonds only); already awarded by the programme.</li>
+      <li>Who applies: not ready; ready too late for the lead; City-backed and uncommitted (State yes, bonds no); committed (State no, bonds yes); committed too late for a bond round's lead, then applying to the next round its commitment meets; a sponsor's own (bonds only, and only rounds its ready day meets the lead of); already awarded by the programme.</li>
       <li>A row awarded, building or complete applies to no round, a recorded one included; <code>'award'</code> is sent once per row over a whole run.</li>
       <li>A recorded row whose record names a State award with no booking does not apply to that programme; a row awarded by <code>state-ahsc</code> does not apply to <code>renew-state-ahsc</code>.</li>
       <li>A recorded row that already holds State credits gets no second booking of them on its bond win.</li>
