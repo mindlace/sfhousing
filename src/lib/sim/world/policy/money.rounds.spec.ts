@@ -626,5 +626,20 @@ describe('the money frame under rounds', () => {
       expect(frameOn(miniDoc(), dayOf(2028, 3, 15), f).frame.rounds).toEqual([]);
       expect(frameOn(miniDoc(), dayOf(2028, 3, 15), f).frame.closing).toEqual([]);
     });
+
+    it('closing leaves out a programme whose round days this month hold no round', () => {
+      // the bond round moved to 1 April, after the month's first day (15 March 2028); its only
+      // money arrives on 20 March 2027, after the dataset's first twelve months: in the twelve
+      // months ending on the month's first day, not in those ending on the round's day
+      const f = withProgramme('federal-tax-credits', { yearly: [{ month: 4, day: 1 }] });
+      f.pools.find((p) => p.id === 'federal-tax-credits')!.inflows = [
+        once(dayOf(2027, 3, 20), 20_000_000)
+      ];
+      const roundDay = dayOf(2028, 4, 1);
+      expect(monthFirstDay(AS_OF, monthOfDay(AS_OF, roundDay))).toBe(dayOf(2028, 3, 15));
+      const { frame } = frameOn(miniDoc(), roundDay, f);
+      expect(frame.rounds.filter((r) => r.pool === FED)).toEqual([]);
+      expect(frame.closing).toEqual([]);
+    });
   });
 });

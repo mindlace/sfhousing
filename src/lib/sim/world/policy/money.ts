@@ -382,7 +382,8 @@ function roundParts(
   }
   rounds.sort((a, b) => a.day - b.day || a.pool - b.pool);
   // A closing programme's payer at its first round this month that has one, read on the round's
-  // day; in a month that holds none of its rounds, on the month's first day.
+  // day; on the month's first day when the programme has no round day this month. A programme
+  // with round days this month of which none is held is left out.
   const closing = t.closers
     .map((q) => {
       const days = daysOf.get(q) ?? [];
