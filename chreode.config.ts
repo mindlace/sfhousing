@@ -196,6 +196,13 @@ export default defineConfig({
         rule: 'retries-raise',
         pattern: /\bretry: '(open|restart|chunks)'/,
         reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"
+      },
+      // The same session, in the spec for its world setting: the same field and method.
+      {
+        path: 'src/lib/timeline/session.world.svelte.spec.ts',
+        rule: 'retries-raise',
+        pattern: /\bretry: '(open|restart|chunks)'/,
+        reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"
       }
     ]
   },
