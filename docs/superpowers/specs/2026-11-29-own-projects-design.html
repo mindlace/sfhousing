@@ -223,7 +223,8 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
       <h3>The lot</h3>
       <ul>
         <li>The lots open to an arrival are the free lots where <code>affordableUpTo(ctx, lot, homes)</code> gives a building and the lot's largest affordable building holds at least the arrival's homes.</li>
-        <li>A lot's weight is its market start rate in the month's frame, as <code>rates.ts</code> gives it. A lot of rate 0 is never drawn.</li>
+        <li>A lot's weight is its market start hazard in the month's frame: the negation of the log-survival rate <code>rateOf</code> gives (<code>src/lib/sim/world/rates.ts</code>), with the frame's view, market and parking, at the cost step the month's start odds read (<code>oddsStepOf</code>). <code>rateOf</code> gives <code>log(1 - h)</code> for a month's start probability <code>h</code>, never above 0; its negation is the figure the start model's own draw works with.</li>
+        <li>A lot of weight 0, one with no chance of a market start, is never drawn.</li>
         <li>The lot is the one the draw <code>P.OWN_LOT</code> at index j picks from the cumulative weights, in lot order.</li>
         <li>The row is started on the arrival's day with <code>startAffordable</code>, <code>BACKING_OWN</code> and the building <code>affordableUpTo</code> gave.</li>
         <li>An arrival with no open lot, or whose month's frame has no <code>finance</code>, is dropped.</li>
