@@ -44,7 +44,7 @@ import {
   type MoneyPools,
   type Part
 } from './pools';
-import { heldOf } from './price';
+import { closingOf, heldOf, priceRow } from './price';
 
 describe('initPools and moneyOf', () => {
   it('makes one row per balance pool, in the frame order, every counter 0', () => {
@@ -942,5 +942,98 @@ describe('initPools with recorded rows', () => {
     expect(committed.reduce((a, b) => a + b, 0)).toBe(900_000);
     expect(s.events.map((e) => e.kind)).toEqual(['release', 'release', 'release', 'release']);
     expect(s.events.reduce((a, e) => a + e.dollars, 0)).toBe(100_000);
+  });
+});
+
+describe('a recorded award priced as in the run (money-core-11)', () => {
+  /** The booking `m` holds of `row` and programme `id`, its grant, or undefined. */
+  const grantOf = (m: MoneyPools, row: number, id: string) => {
+    for (let k = 0; k < m.mN; k++) if (m.mRow[k] === row && m.mProg[k] === id) return m.mGrant[k];
+    return undefined;
+  };
+  it('prices a State award on a row with no bond award with the closing programmes in the set', () => {
+    // Federal 0.9 of the uncovered cost leaves 0.1 for the State grant of 0.2: the closing
+    // programme scales it, which the hand shares (0.5 and 0.2, under 1) never show.
+    const richFed = {
+      programmes: PROGRAMMES.map((g) =>
+        g.id === 'fed-credits-grant'
+          ? { ...g, instrument: { kind: 'grant' as const, share: 0.9 } }
+          : g
+      )
+    };
+    const s = sink();
+    const { world, frame, r1, m } = recorded(s.out, richFed);
+    const ctx = ctxOf(world, frame, s.out);
+    expect(closingOf(frame.finance!)).toEqual([6]);
+    const partOf = (set: number[]) => priceRow(ctx, r1, set).parts.find((q) => q.programme === 1)!;
+    const withClosing = partOf([0, 1, 2, 3, 6, 7]);
+    expect(withClosing.granted).toBe(3_446_100);
+    expect(partOf([0, 1, 2, 3, 7]).granted).toBe(6_892_200);
+    expect(grantOf(m, r1, 'st-ahsc-grant')).toBe(withClosing.granted);
+    expect(grantOf(m, r1, 'fed-credits-grant')).toBeUndefined();
+    expect(s.events.filter((e) => e.programme === 'st-ahsc-grant')).toEqual([
+      {
+        day: statics.asOf,
+        pool: 'st-ahsc',
+        programme: 'st-ahsc-grant',
+        kind: 'commit',
+        dollars: 3_446_100
+      }
+    ]);
+    expect(world.projects.granted[r1]).toBe(1_000_000 + 3_446_100 + 200_000);
+  });
+  it('a programme whose to is the dataset date is in force; one from the day after is not', () => {
+    const ending = (ids: string[], to: number) => ({
+      programmes: PROGRAMMES.map((g) => (ids.includes(g.id) ? { ...g, to } : g))
+    });
+    const s = sink();
+    const { r1, m } = recorded(s.out, ending(['c-tax-grant', 'st-ahsc-grant'], statics.asOf));
+    expect(grantOf(m, r1, 'c-tax-grant')).toBe(142_857);
+    expect(grantOf(m, r1, 'st-ahsc-grant')).toBe(6_892_200);
+    expect(Array.from(m.committed.subarray(0, m.n))).toEqual([428_571, 428_572, 0, 142_857]);
+    const ended = recorded(sink().out, ending(['c-tax-grant'], statics.asOf - 1));
+    expect(grantOf(ended.m, ended.r1, 'c-tax-grant')).toBeUndefined();
+    const later = recorded(sink().out, {
+      programmes: PROGRAMMES.map((g) =>
+        g.id === 'st-ahsc-grant' ? { ...g, from: statics.asOf + 1 } : g
+      )
+    });
+    expect(grantOf(later.m, later.r1, 'st-ahsc-grant')).toBeUndefined();
+  });
+  it('leaves a market-reach programme out of the City split and an awarded pool', () => {
+    const withMarket = [
+      ...PROGRAMMES,
+      prog('st-ahsc-market', 'st-ahsc', { kind: 'grant', share: 0.3 }, 'market')
+    ];
+    const s = sink();
+    const { world, r1, r2, m } = recorded(s.out, {
+      programmes: withMarket,
+      offered: new Uint8Array(withMarket.length).fill(1)
+    });
+    expect(grantOf(m, r1, 'c-bond-market')).toBeUndefined();
+    expect(grantOf(m, r1, 'st-ahsc-market')).toBeUndefined();
+    expect(grantOf(m, r1, 'c-bond-grant')).toBe(428_571);
+    expect(grantOf(m, r1, 'st-ahsc-grant')).toBe(6_892_200);
+    expect(s.events.map((e) => e.programme)).not.toContain('st-ahsc-market');
+    expect(s.events.map((e) => e.programme)).not.toContain('c-bond-market');
+    const p = world.projects;
+    expect(p.programmes[r1].split(',')).not.toContain('st-ahsc-market');
+    expect(p.programmes[r2]).toBe(
+      'c-bond-grant,st-ahsc-grant,c-gr-grant-a,c-gr-grant-b,fed-credits-grant,c-tax-grant'
+    );
+  });
+  it('a row in construction gets no booking and no ledger event; its paid goes to granted', () => {
+    const world = emptyWorld(0);
+    const r2 = recordedRow(world, 1, BACKING_CITY, FIN_BUILDING, 0, 300_000);
+    const s = sink();
+    initPools(world, RECORDED, frameWith(handFinance()), s.out);
+    const m = moneyOf(world);
+    expect(m.mN).toBe(0);
+    expect(s.events).toEqual([]);
+    expect(Array.from(m.committed.subarray(0, m.n))).toEqual([0, 0, 0, 0]);
+    expect(world.projects.granted[r2]).toBe(300_000);
+    expect(world.projects.programmes[r2]).toBe(
+      'c-bond-grant,st-ahsc-grant,c-gr-grant-a,c-gr-grant-b,fed-credits-grant,c-tax-grant'
+    );
   });
 });

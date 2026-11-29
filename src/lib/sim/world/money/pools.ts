@@ -15,7 +15,7 @@ import {
   type WorldEvent
 } from '../types';
 import { splitPot } from '../rules/funding';
-import { heldOf, offeredOf, priceRow } from './price';
+import { closingOf, heldOf, offeredOf, priceRow } from './price';
 
 /** `World.pools` under the money system: the balance pools and every row's bookings. */
 export interface MoneyPools extends PoolColumns {
@@ -191,7 +191,7 @@ function recordedCityWeights(fin: FinanceFrame, day: Day): CityWeight[] {
 
 /**
  * Each recorded affordable row, ascending (rows of origin `ORIGIN_PIPELINE` whose project has
- * `affordable`), money-core-2, -3, -9 and -10:
+ * `affordable`), money-core-2, -3, -9, -10 and -11:
  * - its loaded `held` and `paid` must be whole dollars (a throw otherwise), and `paid` is added to
  *   `granted` with no booking and no event, even when the frame has no finance; the rest needs
  *   finance;
@@ -199,7 +199,8 @@ function recordedCityWeights(fin: FinanceFrame, day: Day): CityWeight[] {
  * - before construction, its loaded `held` is split, uncapped, over the City tier's grant
  *   programmes in force on the dataset date, leaving `held` and the gap counters as they are (a
  *   throw when there are none), then the programmes in force of its awarded pools are booked at
- *   their `priceRow` part over those and the programmes it holds;
+ *   their `priceRow` part over the closing programmes (`closingOf`), those it then holds and
+ *   those awarded, the set an application in the run is priced over (money-core-11);
  * - in construction, no booking: its programmes are those in force of its awarded pools and,
  *   City-backed, of the City tier's balance pools.
  * All on the dataset date, whether or not a policy has switched a pool off; a row's ledger events
@@ -226,6 +227,7 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
     ledger: out.ledger ? (e) => made.push(e) : undefined
   });
   const weights = recordedCityWeights(fin, day);
+  const closing = closingOf(fin);
   const progIndex = new Map(fin.programmes.map((g, i) => [g.id, i]));
   const poolIndex = new Map(fin.pools.map((d, i) => [d.id, i]));
   const awardedProgs = (row: number, pools: readonly string[]): number[] => {
@@ -268,7 +270,8 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
       }
     }
     if (awarded.length > 0) {
-      const set = [...new Set([...heldOf(ctx, row), ...awarded])].sort((a, b) => a - b);
+      // E3: the set an application in the run is priced over.
+      const set = [...new Set([...closing, ...heldOf(ctx, row), ...awarded])].sort((a, b) => a - b);
       const { parts } = priceRow(ctx, row, set);
       const want = new Set(awarded);
       // An awarded pool is a round pool: no balance row, no second booking over the City split.
