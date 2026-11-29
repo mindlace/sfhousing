@@ -1,5 +1,6 @@
 // The effect audit (A1): which policy effects the model gives, and which of them a verdict says
-// are real: the runs' rows by subject and horizon, the flags, their keys and the verdict rules.
+// are real or the owner has ruled a stated limit: the runs' rows by subject and horizon, the
+// flags, their keys and the rules that answer them.
 import type { Offender } from '../money-monotone';
 import type { BuildingType } from '../../src/lib/sim/choice/types';
 import { utcParts } from '../../src/lib/fzp/time';
@@ -36,7 +37,9 @@ export interface Verdict {
   key: string;
   mechanism: string;
   evidence: string;
-  tier: 0 | 1 | 2 | 3;
+  tier: 0 | 1 | 2 | 3 | 4;
+  /** A stated limit: a flagged effect the owner has ruled a known limit of the model, tier 4. */
+  limit?: true;
   ruled: string;
   dataset: string;
 }
@@ -272,13 +275,70 @@ function flagsOf(runs: AuditRuns, rows: readonly EffectRow[], horizonNames: stri
   );
 }
 
-/** A verdict answers a key for a dataset when the key and the dataset are the same, tier 3 or better. */
+/** A stated limit: `limit` true at tier 4. */
+export function isStatedLimit(v: Verdict): boolean {
+  return v.limit === true && v.tier === 4;
+}
+
+/**
+ * An entry answers a key for a dataset when the key and the dataset are the same and it is a
+ * verdict at tier 3 or better or a stated limit.
+ */
 export function verdictMatches(v: Verdict, key: string, dataset: string): boolean {
-  return v.key === key && v.dataset === dataset && v.tier <= 3;
+  if (v.key !== key || v.dataset !== dataset) return false;
+  return isStatedLimit(v) || (v.limit === undefined && v.tier <= 3);
+}
+
+/** The entry that answers a key for the dataset, if any. */
+export function answerOf(
+  key: string,
+  verdicts: readonly Verdict[],
+  dataset: string
+): Verdict | undefined {
+  return verdicts.find((v) => verdictMatches(v, key, dataset));
 }
 
 export function auditExit(flags: Flag[], verdicts: readonly Verdict[], dataset: string): 0 | 1 {
-  return flags.every((f) => verdicts.some((v) => verdictMatches(v, f.key, dataset))) ? 0 : 1;
+  return flags.every((f) => answerOf(f.key, verdicts, dataset)) ? 0 : 1;
+}
+
+const flagsText = (n: number) => `${n} flag${n === 1 ? '' : 's'}`;
+
+/**
+ * The flags' answers: the verdicts, then the stated limits apart, each with its count of flags
+ * and one line per mechanism and citation; then the count of flags with neither.
+ */
+export function answerLines(
+  flags: readonly Flag[],
+  verdicts: readonly Verdict[],
+  dataset: string
+): string[] {
+  const verdictGroups = new Map<string, number>();
+  const limitGroups = new Map<string, number>();
+  let byVerdict = 0;
+  let byLimit = 0;
+  let none = 0;
+  for (const f of flags) {
+    const v = answerOf(f.key, verdicts, dataset);
+    if (!v) {
+      none += 1;
+    } else if (isStatedLimit(v)) {
+      byLimit += 1;
+      const g = `${v.mechanism} (${v.evidence})`;
+      limitGroups.set(g, (limitGroups.get(g) ?? 0) + 1);
+    } else {
+      byVerdict += 1;
+      const g = `tier ${v.tier}: ${v.mechanism} (${v.evidence})`;
+      verdictGroups.set(g, (verdictGroups.get(g) ?? 0) + 1);
+    }
+  }
+  return [
+    `Verdicts: ${flagsText(byVerdict)}`,
+    ...[...verdictGroups].map(([g, n]) => `  ${flagsText(n)}, ${g}`),
+    `Stated limits: ${flagsText(byLimit)}`,
+    ...[...limitGroups].map(([g, n]) => `  ${flagsText(n)}: ${g}`),
+    `Unanswered: ${flagsText(none)}`
+  ];
 }
 
 export interface WorstProject {
@@ -343,7 +403,7 @@ export function flagDetailLines(runs: AuditRuns, rows: readonly EffectRow[], fla
   return [`  classes: ${classes}`, `  types: ${types}`, ...worst];
 }
 
-/** This dataset's verdicts that answer no flag; reuses the one matching helper. */
+/** This dataset's verdicts and limits that answer no flag; reuses the one matching helper. */
 export function unmatchedVerdicts(
   flags: readonly Flag[],
   verdicts: readonly Verdict[],

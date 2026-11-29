@@ -251,22 +251,58 @@ describe('main', () => {
       ).toHaveLength(1);
 
       const { flags } = auditOf(gathered.runs);
-      const verdicts: Verdict[] = [...flags.map((f) => f.key), 'nothing:no-effect:2030-12'].map(
-        (key) => ({
-          key,
-          mechanism: 'fixture',
-          evidence: 'fixture',
-          tier: 3,
-          ruled: '2026-11-27',
-          dataset: 'fixture-0'
-        })
-      );
+      const entryOf = (key: string, limit: boolean): Verdict =>
+        limit
+          ? {
+              key,
+              mechanism: 'fixture limit',
+              evidence: "the owner's ruling fixture",
+              tier: 4,
+              limit: true,
+              ruled: '2026-11-28',
+              dataset: 'fixture-0'
+            }
+          : {
+              key,
+              mechanism: 'fixture',
+              evidence: 'fixture',
+              tier: 3,
+              ruled: '2026-11-27',
+              dataset: 'fixture-0'
+            };
+      const [first, ...rest] = flags.map((f) => f.key);
+      const limits = first === undefined ? 0 : 1;
+      const verdicts: Verdict[] = [
+        ...(first === undefined ? [] : [entryOf(first, true)]),
+        ...rest.map((k) => entryOf(k, false)),
+        entryOf('nothing:no-effect:2030-12', false),
+        entryOf('gone:no-effect:2030-12', true)
+      ];
       const t = recorder();
       expect(await main([FIXTURE], t.io, { verdicts, gather })).toBe(0);
       expect(t.out[0]).toBe('Dataset fixture-0');
       expect(t.out).toContain('Verdict matches no flag: nothing:no-effect:2030-12');
+      expect(t.out).toContain('Stated limit matches no flag: gone:no-effect:2030-12');
+      expect(t.out).toContain(`Stated limits: ${limits} flag${limits === 1 ? '' : 's'}`);
+      if (first !== undefined) {
+        expect(t.out).toContain(
+          `Flag ${first}: ${flags[0].homes.toLocaleString('en-US')} homes, stated limit`
+        );
+      }
       expect(t.out.some((l) => /^Longest run: .+, \d+\.\d s$/.test(l))).toBe(true);
-      expect(t.out[t.out.length - 1]).toBe(`${flags.length} flags, 0 without a verdict`);
+      expect(t.out[t.out.length - 1]).toBe(
+        `${flags.length} flags: ${flags.length - limits} by a verdict, ${limits} by a stated ` +
+          'limit, 0 without either'
+      );
+
+      const u = recorder();
+      const code1 = await main([FIXTURE], u.io, { verdicts: verdicts.slice(limits), gather });
+      expect(code1).toBe(limits === 1 ? 1 : 0);
+      if (first !== undefined) {
+        expect(u.out).toContain(
+          `Flag ${first}: ${flags[0].homes.toLocaleString('en-US')} homes, no verdict or limit`
+        );
+      }
     },
     FILL_HOOK_MS
   );
