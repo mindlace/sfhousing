@@ -297,7 +297,10 @@ it('holds nothing with no finance or no rounds', ...)
   //   .granted; expect(expected).toBe(10_338_300);
   // cap expected: one 'round'; cap expected - 1: no 'round', no event at all
 it('leaves a rider out of the ask', ...)
-  // riders [{ pool: STC, odds: 1 }], cap = the FED part priced over the set with STC: one 'round'
+  // riders [{ pool: STC, odds: 1 }], cap = the FED part priced over the set without STC: one 'round'
+it('holds the cap against the part priced without the riders', ...)
+  // riders [{ pool: STC, odds: 1 }], cap between the FED part with STC and the FED part without it:
+  // no 'round', no event
 it('reads a null cap as no cap', ...)                    // cap null: one 'round'
 it('over the cap, the row still applies to other programmes and later rounds', ...)
   // rounds [FED cap expected - 1 day RDAY, FED cap null day RDAY + 10]: one 'round' at RDAY + 10;
@@ -319,7 +322,7 @@ function applicationSet(ctx: StepCtx, fin: FinanceFrame, row: number, r: FrameRo
 /** The paying pool's dollars of `parts`: grant, loan or reserve by instrument. */
 function askOf(fin: FinanceFrame, parts: Part[], paying: readonly number[]): Dollars;</code></pre>
         <p>The checks of <code>applies</code>, in this order: <code>fin</code> is <code>FIN_NONE</code> or at least <code>FIN_AWARDED</code>: no. <code>ready === NO_DAY</code> or <code>ready &gt; r.day - r.leadDays</code>: no. City-backed: a State round needs <code>committedOn === NO_DAY</code>; a bond round needs <code>committedOn !== NO_DAY &amp;&amp; committedOn &lt;= r.day - r.leadDays</code>. Own: bond rounds only. Any other backing: no. Then <code>!awardedBy(…, r.pool)</code>. <code>awardedBy</code> maps each booking's <code>mPool</code> id, and each id of a recorded row's <code>statics.projects[src].affordable.awarded</code> (origin <code>ORIGIN_PIPELINE</code> only, as <code>pools.ts:213</code>), to its frame index, skipping an id the frame lacks, and compares <code>programmePool</code> of that index with <code>pool</code>.</p>
-        <p>The loop: for each entry of <code>fin.rounds</code> with <code>closes === closes</code>, in order, collect the rows that apply, sort by <code>ready</code> then row, and for each compute the set, <code>priceRow</code>, the ask; skip when the ask is 0 or <code>cap !== null &amp;&amp; ask &gt; cap</code>; else draw <code>wins(p.stream[row], fin.pools[r.pool].id, r.day, r.odds)</code> and send <code>{ kind: 'round', row, day: r.day, pool: fin.pools[r.pool].id, won }</code>. Collect a round's rows before any outcome so a booking made in this round never changes who applies to it.</p>
+        <p>The loop: for each entry of <code>fin.rounds</code> with <code>closes === closes</code>, in order, collect the rows that apply, sort by <code>ready</code> then row, and for each compute the set, <code>priceRow</code>, the ask; the capped ask (the same sum priced over the set without the entry's riders' programmes, priced only when the entry has both a cap and riders, else the ask); skip when the ask is 0 or <code>cap !== null &amp;&amp; cappedAsk &gt; cap</code>; else draw <code>wins(p.stream[row], fin.pools[r.pool].id, r.day, r.odds)</code> and send <code>{ kind: 'round', row, day: r.day, pool: fin.pools[r.pool].id, won }</code>. Collect a round's rows before any outcome so a booking made in this round never changes who applies to it.</p>
       </li>
       <li id="t2-s7"><input type="checkbox"> In <code>stubs.spec.ts</code> delete the line <code>['holdRounds', () =&gt; holdRounds(x, true)],</code> only.</li>
       <li id="t2-s8"><input type="checkbox"> Run the rounds and stubs specs and see them pass.
@@ -345,7 +348,7 @@ git commit -m "feat(rounds): decide who applies to a round and what it asks"</co
       <li>Consumes: everything Task 2 produces; <code>bookRound(ctx: StepCtx, row: number, day: Day, part: Part): void</code>; <code>drawOn</code>, <code>P.CLOSING</code> from <code>../rules/rng</code>; <code>ctx.frame.calibration.affordable.closingDays.days</code>.</li>
       <li>Produces: <code>holdRounds(ctx: StepCtx, closes: boolean): void</code> complete to E3.</li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's calls</strong> (1) <code>closingDays</code> is read from <code>ctx.frame.calibration</code>, which serves rows in flight (<code>frame.ts:19</code>); absent, a bond win throws <code>holdRounds: the calibration has no affordable.closingDays</code>. (2) The closing pick is <code>days[Math.floor(drawOn(p.stream[row], P.CLOSING, 0) * days.length)]</code>: even over the list. (3) The cap is compared once, with the ask over the full set before any rider's draw (spec, The ask); a rider priced out after can raise the paying parts booked. See Open questions.</aside>
+    <aside data-kind="decision"><strong>Builder's calls</strong> (1) <code>closingDays</code> is read from <code>ctx.frame.calibration</code>, which serves rows in flight (<code>frame.ts:19</code>); absent, a bond win throws <code>holdRounds: the calibration has no affordable.closingDays</code>. (2) The closing pick is <code>days[Math.floor(drawOn(p.stream[row], P.CLOSING, 0) * days.length)]</code>: even over the list. (3) The cap is compared once, before any draw, with the capped ask: the paying pool's part priced without the riders (Task 2). Nothing is re-checked after a rider loses; the re-priced parts are booked as they are, and they are at most the capped ask.</aside>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests <code>describe('a State win')</code>:
         <pre><code data-lang="ts">it('books the award, leaves fin, and lowers the City gap', ...)
@@ -373,6 +376,11 @@ it('a row that lost applies to the next round and can win it', ...)
   // rounds [FED day RDAY odds 0, FED day RDAY + 10 odds 1]: 'round' false then 'round' true,
   // 'award' on RDAY + 10, lost 1, applied RDAY (the first application's day)
 it('a first application keeps its day', ...)              // applied already RDAY - 30: stays RDAY - 30
+it('a recorded row keeps its loaded applied', ...)
+  // recorded(...) row with applied set to its bondAward day (RDAY - 400), committed, odds 0: stays RDAY - 400
+it('a losing rider leaves the booking within the cap', ...)
+  // riders [{ pool: STC, odds: 0 }], round odds 1, cap = the FED part priced without STC: applies,
+  // wins, the FED booking's dollars <= cap
 it('holds two rounds of a month in day order', ...)
   // two rows, rounds [FED day RDAY, FED day RDAY + 10], odds 0 then 1:
   // every 'round' event's day is non-decreasing
@@ -435,10 +443,8 @@ git commit -m "feat(rounds): book round awards, riders and the bond award's colu
   </section>
 
   <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <aside data-kind="question"><strong>Question 1: <code>applied</code> on a new row</strong> E1 says a row's first bond and credit application sets <code>applied</code>, and a recorded row with no <code>bondAward</code> loads <code>applied</code> <code>NO_DAY</code>. But <code>addProject</code> (<code>columns.ts:157-174</code>) defaults <code>ready</code>, <code>awarded</code>, <code>closing</code> and <code>committedOn</code> to <code>NO_DAY</code> and leaves <code>applied</code> 0. This plan sets <code>applied</code> only when it is <code>NO_DAY</code>, and its fixture sets <code>NO_DAY</code> by hand. A row made by <code>addProject</code> and never touched would keep <code>applied</code> 0 for ever. Recommendation: <code>world-affordable</code> (or <code>addProject</code>) sets <code>applied</code> to <code>NO_DAY</code> on every new row; this unit does not read 0 as "never applied".</aside>
-    <aside data-kind="question"><strong>Question 2: the cap after a rider is priced out</strong> The ask compared with the cap is the paying pool's part of the full set, riders included (The ask). A rider that then loses its draw is priced out, and the paying pool's parts rise with the gap it left. The booked award can then exceed the cap the ask passed. Recommendation: keep the spec's literal reading (cap once, before the draws); a cap is on the application, and the State's cap rules do not re-test after a companion award fails. Flag it if the cap must hold on what is booked.</aside>
-    <aside data-kind="note"><strong>For <code>money-system</code></strong> <code>holdRounds</code> sends <code>'round'</code> and <code>'award'</code> to <code>ctx.out.event</code> only. E1's "each event of an affordable row… is passed to <code>onProjectEvent</code>" is <code>withMoney</code>'s to honour (still a stub, <code>world.ts:89-99</code>), not this unit's.</aside>
+    <h2>Rulings</h2>
+    <aside data-kind="decision"><strong>Rounds-engine-1 and -2, ruled</strong> The spec now says: <code>applied</code> is <code>NO_DAY</code> before a row's first bond application (world-affordable sets that default in <code>addProject</code>; until it merges the fixtures set <code>NO_DAY</code> by hand), and this unit sets it only when it is <code>NO_DAY</code>, won or lost. The cap is held once, before the draws, against the paying pool's part priced without the riders, so no booking is above the cap.</aside>
   </section>
 
   <section id="sec-self-review">
