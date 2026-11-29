@@ -208,7 +208,7 @@ export function commitGaps(ctx: StepCtx): void;
 export function settleGaps(ctx: StepCtx): void;
 export function holdSiteCall(ctx: StepCtx): void;</code></pre>
       <dl>
-        <dt><code>finance</code></dt><dd>The month's frame. The City looks ahead through it: the dated inflows of its City-tier pools on offer, at the scale in force this month (E6). A change of policy still to come is not seen.</dd>
+        <dt><code>finance</code></dt><dd>The month's frame. The City looks ahead through it: the dated inflows of its City-tier pools on offer, as the policies in force this month leave them (E6). A dated change inside a policy in force is seen, as law already passed is; a policy that begins later is not.</dd>
         <dt>The City's pipeline</dt><dd>The homes of City-backed rows that have not entered construction.</dd>
       </dl>
       <ul>
@@ -314,6 +314,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
+        <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
@@ -347,7 +349,7 @@ export interface MoneyPools extends PoolColumns {
   outLoan: Float64Array;
   lostLoan: Float64Array;
   lostGuarantee: Float64Array;
-  /** The City's gap commitments made in the run: their dollars and their rows' homes. */
+  /** The City's gap commitments made in the run, less what settling has released: their dollars and their rows' homes. */
   gapDollars: number;
   gapHomes: number;
   /** Bookings: one per programme booked to a project row with events still to come, in booking order. */
@@ -441,6 +443,8 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li><code>initPools</code> writes its ledger events to <code>out</code>'s <code>ledger</code>, dated the dataset date, in row order and within a row in the frame's programme order. It sends no world event.</li>
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes in force on the dataset date of its <code>awarded</code> pools and, when City-backed, of the City tier, those that reach affordable homes. Its <code>held</code> is 0 (D1), and the money it took before the dataset date is in no ledger event.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and <code>granted</code>, off its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each booking it lowers. So a row's <code>granted</code> stays the sum of its grants booked and paid.</li>
+        <li><code>releaseCity</code> also takes the dollars off <code>gapDollars</code>, and leaves <code>gapHomes</code> as it is. So the two counters hold the City's part of each project it has committed to as it then stands: the preliminary commitment until the award settles it, the final gap after.</li>
+        <li>That is what C1's <code>gapPerHome</code> records, a project's latest gap loan with the loans before it, so the site call divides by the same quantity before and after the run's first commitment. Money released returns to the pot and funds other homes.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
         <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: it lists <code>offeredOf</code> for each pool of the frame's <code>closing</code> (E6), in the frame's programme order.</li>
         <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
@@ -547,11 +551,12 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
           <pre><code data-lang="ts">// n: `years` rounded to a whole number, at least 1
 // inflows(pool): the pool's inflows dated on or after `day` and before the same month and day n years later
 //   (from 29 February: before 28 February when that year has no 29 February)
-const dollars = sum over pools of (sum of inflows(pool)) * pool.leverage * finance.scale[pool];
+const dollars = sum over pools of (sum of inflows(pool)) * pool.leverage;
 return dollars / n / gapPerHome;</code></pre>
         </li>
         <li>The inflows are the pool's own, read from the frame's <code>pools</code> as <code>inflowArrivals</code> dates them (<code>src/lib/sim/world/rules/funding.ts</code>): a yearly inflow counts its dollars a year on each arrival, a single one its dollars on its day. The frame's <code>arrivals</code> hold one month and are not read.</li>
-        <li>A pool counts when it is a balance pool of the City tier with a programme on offer this month. One switched off this month counts nothing, and one a later policy switches off counts in full: a change still to come is not seen.</li>
+        <li>Those inflows already carry the scale of the policies in force (E6), so the frame's <code>scale</code> is not applied: the sum is what will arrive while those policies stand.</li>
+        <li>A pool counts when it is a balance pool of the City tier with a programme on offer this month; one switched off this month counts nothing. A policy that begins later is not seen: a pool it will switch off counts in full.</li>
         <li><code>holdSiteCall</code> calls it with 1 July as <code>day</code> and <code>yearsToConstruction</code> as <code>years</code>. The target multiplies the result by <code>yearsToConstruction</code> itself, not by the whole years of the window.</li>
         <li>The gap per home it passes is <code>gapDollars</code> over <code>gapHomes</code> while <code>gapDollars</code> is above 0, else <code>affordable.gapPerHome</code>. The run's commitments say what the City commits per home only once one of them carries dollars, so the target is never infinite.</li>
         <li>The City's pipeline is the homes of rows with <code>BACKING_CITY</code> and <code>fin</code> below <code>FIN_BUILDING</code>, recorded rows and phases included.</li>
@@ -567,7 +572,7 @@ return dollars / n / gapPerHome;</code></pre>
         <li>When <code>cityPot</code> less those loans holds less than the site drawn costs, the call ends.</li>
         <li>A site bought starts its row on 1 July with <code>startAffordable</code> and the building <code>affordableBuilding</code> gave, and pays its acquisition with <code>payCity</code>. Its predevelopment loan is <code>lendPredevelopment</code>'s, later in the same month's step.</li>
         <li>With no <code>affordable</code> model in the frame's calibration, or no <code>finance</code> in the frame, none of this unit's four functions does anything.</li>
-        <li>The frame's <code>round</code>, <code>scale</code> and <code>closing</code> are optional until the cut-over (<code>contracts</code>). This unit reads an absent <code>round</code> as no round pool and an absent <code>scale</code> as 1, as E7's code reads them; <code>closingOf</code> reads an absent <code>closing</code> as none.</li>
+        <li>The frame's <code>round</code>, <code>scale</code> and <code>closing</code> are optional until the cut-over (<code>contracts</code>). This unit reads an absent <code>round</code> as no round pool, as E7's code reads it, and does not read <code>scale</code>; <code>closingOf</code> reads an absent <code>closing</code> as none.</li>
       </ul>
     </section>
   </section>
@@ -582,7 +587,7 @@ return dollars / n / gapPerHome;</code></pre>
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li><code>fundedPerYear</code>: a yearly source; a bond with dated issuances; a pool switched off; a scale of 2; inflows past the window left out.</li>
+      <li><code>fundedPerYear</code>: a yearly source; a bond with dated issuances; a pool switched off; a pool whose inflows a policy has doubled counts double, once, whatever the frame's <code>scale</code> says; inflows past the window left out.</li>
       <li>A yearly source that arrives on <code>day</code> counts once a year, with <code>years</code> of 6 and of 5.4, seen from 1 July of each of four years running: the arrival on <code>day</code> is in, the one on the window's last anniversary is out.</li>
       <li>Seen from a 29 February with a window ending in a common year, a yearly source dated from that 29 February counts once for each year of the window: its arrival on 28 February of the last year is out.</li>
       <li><code>callHomes</code>: below, at and above target.</li>
