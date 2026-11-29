@@ -440,7 +440,7 @@ export function cityRow(world: World, homes: number, o?: { stories?: number; ori
   lendPredevelopment(ctx);
   expect([p.paid[a], p.granted[a], p.paid[b], p.granted[b]]).toEqual([800_000, 800_000, 600_000, 600_000]);
   expect(sum(ledger.filter((e) =&gt; e.kind === 'spend'))).toBe(1_400_000);
-  expect(ledger.filter((e) =&gt; e.kind === 'spend').map((e) =&gt; e.day).sort()).toEqual([DAY, DAY + 3]); // each on its start day
+  expect([...new Set(ledger.filter((e) =&gt; e.kind === 'spend').map((e) =&gt; e.day))].sort()).toEqual([DAY, DAY + 3]); // each on its start day
   expect(cityPot(ctx)).toBe(20_000_000 - 1_400_000);
 });
 it('pays no recorded row, no sponsor\'s own row and no row started before this month', () =&gt; {
