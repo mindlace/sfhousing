@@ -1480,6 +1480,36 @@ git diff --stat main...HEAD -- '*.spec.ts' '*.test.ts'</code></pre>
     </ol>
   </section>
 
+  <section id="sec-task-10">
+    <h2>Task 10: The frame follows ruling money-core-1</h2>
+    <p>Delivers row E6</p>
+    <p>Ruling money-core-1 changed §sec-if-e6, §sec-if-e7 and tbl-optional after Task 4 and Task 5 were built. <code>FinanceFrame</code> gains <code>closing: number[]</code> (optional until the cut-over, tbl-optional). <code>FrameRound</code> gains <code>leadDays: number</code>; <code>FrameRound</code> is a new type no code builds today, so the field is required, as the block gives it. The doc comment of <code>closingOf</code> changes (§sec-if-e7).</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/policy/frame.ts</code> (<code>FrameRound.leadDays</code> after <code>day</code>, <code>FinanceFrame.closing?</code> after <code>programmePool?</code>, each with its doc comment from §sec-if-e6)</li>
+      <li>Modify: <code>src/lib/sim/world/money/price.ts</code> (<code>closingOf</code>'s doc comment as §sec-if-e7 now gives it)</li>
+      <li>Test: <code>src/lib/sim/world/input/types.spec.ts</code> (the <code>funding-rounds rows</code> describe Task 4 added: its restated <code>FrameRound</code> row and the <code>Pick&lt;FinanceFrame, …&gt;</code> row)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>FrameRound</code>, <code>FinanceFrame</code> (Task 4).</li>
+      <li>Produces: <code>FrameRound.leadDays: number</code>; <code>FinanceFrame.closing?: number[]</code>.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> In the <code>funding-rounds rows</code> describe, add <code>leadDays: number</code> after <code>day</code> in the restated <code>FrameRound</code> row, and extend the <code>Pick&lt;FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing'&gt;</code> row with <code>closing?: number[]</code>.</li>
+      <li id="t10-s2"><input type="checkbox"> Run the type check and see it fail on the two rows.
+        <pre><code data-lang="sh">npm run check</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Write the two fields and the <code>closingOf</code> comment as the spec gives them.</li>
+      <li id="t10-s4"><input type="checkbox"> Run the type check and the frame, input and money suites.
+        <pre><code data-lang="sh">npm run check
+npx vitest run --project server src/lib/sim/world/policy src/lib/sim/world/input src/lib/sim/world/money</code></pre>
+        Expected: 0 errors; PASS.</li>
+      <li id="t10-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -m "feat(sim): the frame's closing pools and a round's lead" -- src/lib/sim/world/policy/frame.ts src/lib/sim/world/money/price.ts src/lib/sim/world/input/types.spec.ts</code></pre>
+      </li>
+    </ol>
+  </section>
+
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <ol>
