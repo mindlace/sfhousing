@@ -252,6 +252,7 @@ export function reconcileRoundSetting(
       <ul>
         <li><code>buildFinance</code> (<code>src/lib/sim/levers/finance.ts</code>) adds <code>rounds</code> from the calibration and <code>roundSetting</code> from the document's <code>rounds</code>, the dataset's default when absent.</li>
         <li>With a calibration that has no <code>rounds</code> it builds today's input.</li>
+        <li>The track gives every month of a timeline a money frame or gives none a frame: it never mixes them.</li>
         <li>A programme whose <code>reach</code> is <code>market</code> is left out of the input, and a pool left with no programme with it.</li>
         <li>A setting id the calibration lacks throws in <code>buildFinance</code>; the page reconciles before it builds.</li>
         <li>The worker's guard (<code>docs/dev/finance-levers.md</code>) accepts the two new keys.</li>

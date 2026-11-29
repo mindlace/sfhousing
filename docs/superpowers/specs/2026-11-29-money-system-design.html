@@ -154,10 +154,11 @@ export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
         <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
         <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
-        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
+        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
-        <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, no row is awarded or released, and an affordable row waits at its permit.</li>
+        <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
         <li><code>structuredClone(world)</code> is a full copy, and a restored world steps identically.</li>
@@ -185,7 +186,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
-        <li>A row whose ask of the programme is over the cap in force does not apply.</li>
+        <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
         <li>A bond and credit award is booked the same way.</li>
@@ -482,7 +483,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <h3>Wiring</h3>
       <ul>
         <li>Every caller of <code>withFunding</code> calls <code>withMoney(createMoneySystem(), cars)</code>: the worker's host, the ensemble runner, the scripts' engine runner, the benches and the tests' helpers.</li>
-        <li>A run whose input has no <code>finance</code>, or whose <code>finance</code> has no <code>rounds</code>, runs with no public money.</li>
+        <li>A run whose input has no <code>finance</code>, or whose <code>finance</code> has no <code>rounds</code>, runs with no public money: every frame of its timeline has <code>finance</code> null.</li>
         <li>Anything in the runners that only served the line's memos is removed.</li>
       </ul>
     </section>
@@ -529,7 +530,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li>A City-backed project end to end on the mini fixture: a site bought in July, its predevelopment loan, ready, a State award, the City's commitment, a bond round lost, the next won, the closing lag, construction, completion, with the ledger's events in order.</li>
       <li>A sponsor's own project end to end: it arises, becomes ready, wins a bond round, builds, and takes no City money.</li>
       <li>A recorded project loaded committed applies, without a new commitment, to the first bond round whose day is at least its <code>leadDays</code> after the dataset date; a row the City commits applies to no bond round whose day is less than its <code>leadDays</code> after the commitment.</li>
-      <li>Release: on the closing day when the permit was issued earlier; on the permit's day when it is later; with no time drawn at <code>permitIssued</code>; never before the month's first day; not in a month with no <code>finance</code>.</li>
+      <li>Release: on the closing day when the permit was issued earlier; on the permit's day when it is later; with no time drawn at <code>permitIssued</code>; never before the month's first day; never on a run with no <code>finance</code>.</li>
       <li>A policy that switches every source off: no row is committed or awarded, rows wait at their permits, and nothing throws.</li>
       <li>A world cloned at any month steps identically, over the whole window.</li>
       <li>The same seed, document and dataset give the same events twice.</li>

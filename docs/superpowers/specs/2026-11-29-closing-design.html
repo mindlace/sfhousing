@@ -316,6 +316,7 @@ export function fitAffordable(
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
         <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
+        <li><code>affordable</code> and <code>rounds</code> (C2) are present together or absent together. The calibration's parser refuses one without the other, so the engine never runs rounds without a closing lag.</li>
       </ul>
     </section>
 
@@ -500,10 +501,11 @@ export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
         <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
         <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
-        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
+        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
-        <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, no row is awarded or released, and an affordable row waits at its permit.</li>
+        <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
         <li><code>structuredClone(world)</code> is a full copy, and a restored world steps identically.</li>
@@ -531,7 +533,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
-        <li>A row whose ask of the programme is over the cap in force does not apply.</li>
+        <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
         <li>A bond and credit award is booked the same way.</li>
@@ -995,7 +997,8 @@ export interface FundingRecord {
         <li>Speed, on a quiet machine only: the whole-window fill, the first filled cells, and an edit settling, with money on, beside <code>main</code> at <code>50601298</code>. The bar is 1.5 times. When the machine is not quiet the measurement is put off, said so, and done before the upload.</li>
         <li>The live speed tests in the repo pass.</li>
         <li><code>npm run bench:map</code> is run here, locally, and its result recorded.</li>
-        <li>Counts from the live run of current law, each by a script kept in <code>scripts/</code>: sponsors' arrivals dropped for want of a lot; City-backed awards holding State money, beside the record's; sites bought by year; the pipeline by year beside its target; applications and awards by programme and year; the longest wait from ready to award.</li>
+        <li>Counts from the live run of current law, each by a script kept in <code>scripts/</code>: sponsors' arrivals dropped for want of a lot; City-backed awards holding State money, beside the record's; sites bought by year; the pipeline by year beside its target; applications and awards by programme and year; the longest wait from ready to award; City-backed rows ready at the window's end with no commitment, and of those the rows over the cap of every State programme then holding rounds.</li>
+        <li>A row of that last count under current law is not written up as a limit: the unit files a question with the row, its ask and the caps (ruling 3).</li>
         <li>What the first ten years' affordable completions are, beside the last dataset's.</li>
       </ul>
     </section>

@@ -243,7 +243,7 @@
         <li>An application wins with the programme's odds for San Francisco applications, drawn on the project's own seeded stream like every other draw in the engine.</li>
         <li>The default odds are the record since the State's present rules took effect: 32 of 43 for bonds. The odds are a visible setting (ruling 6).</li>
         <li>No city pool of State or federal money exists. Nothing arrives, lapses, is held or runs out.</li>
-        <li>An application is bounded by the cap in force at its round.</li>
+        <li>An application is bounded by the cap in force at its round: a project whose ask is over it does not apply to that round.</li>
         <li>A policy that scales a programme's money scales its odds in proportion, never above 1. An inference, tier 2: more money makes more awards among the same applicants.</li>
         <li>A policy that adds State money adds to a State programme's money, and the programme's odds rise in the same proportion. A project still wins at most one award from the programme.</li>
         <li>What a programme pays a project is what today's data gives: the credits' share of cost and each State stream's award. Each stream's yearly dollars to San Francisco become a check on the result, not a balance.</li>
@@ -269,7 +269,8 @@
         <li>A phase's size and the gap to the next come from the site's own plan where one is on record (Sunnydale's eleven phases; the Mission Bay block's "one year apart"). Tier 0 and 1.</li>
         <li>With no plan on record, a phase's size is the dataset's fallback of today, and the gap to the next is drawn from the recorded gaps between affordable phases of other sites.</li>
         <li>A call admits no lot whose building is larger than the largest City-backed building on record, so no simulated application is larger than any award the record holds.</li>
-        <li>This answers ruling 3: a site's ask is cut to what a round funds, and a round's unawarded money goes to the next applicant, as the State's rules say.</li>
+        <li>This answers ruling 3: a large site is cut into projects of a size a round funds, by its phases or by the largest building a call admits, and a round's unawarded money goes to the next applicant, as the State's rules say.</li>
+        <li>A dollar cap on record is a second bound. A project over one programme's cap applies to the others; one the City's ceiling leaves short and every State programme's cap shuts out would wait without end. The live run counts such projects, and one of them under current law is a defect to rule on, not a limit to state.</li>
       </ul>
     </section>
 
@@ -680,6 +681,7 @@ export function fitAffordable(
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
         <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
+        <li><code>affordable</code> and <code>rounds</code> (C2) are present together or absent together. The calibration's parser refuses one without the other, so the engine never runs rounds without a closing lag.</li>
       </ul>
     </section>
 
@@ -864,10 +866,11 @@ export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
         <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
         <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
-        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
+        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
-        <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, no row is awarded or released, and an affordable row waits at its permit.</li>
+        <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
         <li><code>structuredClone(world)</code> is a full copy, and a restored world steps identically.</li>
@@ -895,7 +898,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
-        <li>A row whose ask of the programme is over the cap in force does not apply.</li>
+        <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
         <li>A bond and credit award is booked the same way.</li>
