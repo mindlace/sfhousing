@@ -68,10 +68,32 @@ export function heldOf(pools: FundPools, q: number): number {
 }
 
 /**
+ * The money pool `pool` (frame index) may keep on lapse day `day` (sec-design-p3): `holdYears`
+ * less 1 (absent, 1: nothing kept) times that day's arrival as the policy in force scales it, the
+ * frame's arrivals to the pool on that day at the pool's leverage, rounded down to whole dollars.
+ * An arrival of 0, as on a pool switched off or a closing run, keeps nothing.
+ */
+export function keptOnLapse(
+  fin: NonNullable<StepCtx['frame']['finance']>,
+  pool: number,
+  day: Day
+): number {
+  const def = fin.pools[pool];
+  const hold = (def.holdYears ?? 1) - 1;
+  if (!(hold > 0)) return 0;
+  let arrived = 0;
+  for (const a of fin.arrivals) {
+    if (a.day > day) break;
+    if (a.day === day && a.pool === pool) arrived += a.dollars;
+  }
+  return arrived > 0 ? Math.floor(hold * def.leverage * arrived) : 0;
+}
+
+/**
  * System 2 (rule 12): every entry of frame.finance.arrivals, in list order; 0 dollars skipped. On
- * each of the frame's lapse days (`finance.lapses`, in day order) the pool's available money, if
- * above 0, is booked as lapsed with a 'lapse' event, before any arrival of that day; a lapse does
- * not set the pool's money day.
+ * each of the frame's lapse days (`finance.lapses`, in day order) the pool's available money above
+ * what it may keep (`keptOnLapse`) is booked as lapsed with a 'lapse' event, before any arrival of
+ * that day; a lapse does not set the pool's money day.
  */
 export function moneyIn(ctx: StepCtx): void {
   const fin = ctx.frame.finance!;
@@ -84,7 +106,7 @@ export function moneyIn(ctx: StepCtx): void {
       const l = lapses[next];
       const def = fin.pools[l.pool];
       const q = poolRowOf(pools, def.id);
-      const dollars = Math.max(0, availableOf(pools, q, def));
+      const dollars = Math.max(0, availableOf(pools, q, def) - keptOnLapse(fin, l.pool, l.day));
       if (dollars > 0) {
         pools.lapsed[q] += dollars;
         if (ledger) ledger({ day: l.day, pool: def.id, programme: null, kind: 'lapse', dollars });

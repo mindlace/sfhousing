@@ -74,12 +74,20 @@ const grant = (id: string, p: string, share: number): Programme => ({
  * serving tests set the pools' money by hand).
  */
 function twoStreams(
-  o: { fed?: number; sa?: number; sb?: number; lapse?: boolean; fedPerYear?: number } = {}
+  o: {
+    fed?: number;
+    sa?: number;
+    sb?: number;
+    lapse?: boolean;
+    fedPerYear?: number;
+    holdYears?: number;
+  } = {}
 ): Finance {
   const fedPool = pool('federal', 'federal', [
     { kind: 'yearly', from: asOf, to: null, dollarsPerYear: o.fedPerYear ?? 1e13 }
   ]);
   if (o.lapse) fedPool.lapse = 'yearly';
+  if (o.holdYears !== undefined) fedPool.holdYears = o.holdYears;
   return {
     pools: [
       fedPool,
@@ -848,6 +856,24 @@ describe('The roster', () => {
       [ask - 1, false]
     ] as const) {
       const { line, ctx, fm } = setup(twoStreams({ fedPerYear: perYear }), 0);
+      expect(admit(ctx, fm, line, [a]).length, `${perYear}`).toBe(joins ? 1 : 0);
+    }
+  });
+
+  it('one asking more of the federal pool than holdYears times its largest arrival does not join; one asking exactly that does', () => {
+    const HOLD = 2;
+    const probe = setup(roster(), 0);
+    const a = app(big, 'affordable', day(1, 2), FULL, probe.t);
+    const ask = fedAsk(probe.t, a);
+    expect(ask).toBeGreaterThan(0);
+    for (const [perYear, joins] of [
+      [ask / HOLD, true],
+      [(ask - 1) / HOLD, false],
+      [ask - 1, true]
+    ] as const) {
+      const { line, ctx, fm } = setup(twoStreams({ fedPerYear: perYear, holdYears: HOLD }), 0);
+      const q = fm.pool.get('federal')!;
+      expect(federalLimits(fm, ctx.frame.finance!, ctx.firstDay).get(q)).toBe(HOLD * perYear);
       expect(admit(ctx, fm, line, [a]).length, `${perYear}`).toBe(joins ? 1 : 0);
     }
   });

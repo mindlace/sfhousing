@@ -67,7 +67,7 @@ export function servingMoney(ctx: StepCtx): ServingMoney {
  * (sec-design-city-last). Each waiting affordable application is read in its place:
  * - one that could not be awarded whatever the pools held (`payable`: the City ceiling caps it, its
  *   required federal programme is not offered, or it asks the baseline federal pool more than its
- *   largest arrival this month, sec-design-p4) is passed over;
+ *   holdYears times its largest arrival this month, sec-design-p4) is passed over;
  * - the City commits to it when the award rule passes with every required (federal) pool taken as
  *   full and the City tier at what it holds less what its earlier commitments in this serving
  *   withheld (`Serving.commit`); the first it cannot commit to ends its commitments: from then on
