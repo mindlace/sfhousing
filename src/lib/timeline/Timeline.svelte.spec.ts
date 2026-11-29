@@ -1587,6 +1587,30 @@ describe('the reveal interface', () => {
     expect(inside(label!.getBoundingClientRect(), rowsBox().getBoundingClientRect())).toBe(true);
   });
 
+  it('revealRow unpinned from md scrolls the window just far enough to show the row', async () => {
+    const { view } = await setup({ policy: revealDoc, pinned: false });
+    onTestFinished(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    expect(window.scrollY).toBe(0);
+    const label = await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(window.scrollY).toBeGreaterThan(0);
+    const viewport = new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+    expect(inside(label!.getBoundingClientRect(), viewport)).toBe(true);
+    // Already in view: a second call leaves the window where it is.
+    const at = window.scrollY;
+    await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(window.scrollY).toBe(at);
+  });
+
+  it('revealRow unpinned from md scrolls the box the timeline scrolls in', async () => {
+    const { view } = await setup({ policy: revealDoc, pinned: false, height: 400 });
+    const box = page.getByTestId('host-pin').element() as HTMLElement;
+    box.style.overflowY = 'auto';
+    const label = await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(rowsBox().scrollTop).toBe(0);
+    expect(box.scrollTop).toBeGreaterThan(0);
+    expect(inside(label!.getBoundingClientRect(), box.getBoundingClientRect())).toBe(true);
+  });
+
   it('revealRow keeps kinds the player had open', async () => {
     const { view } = await setup({ policy: revealDoc, height: 400 });
     await toggle('Zoning').click();

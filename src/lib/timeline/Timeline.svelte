@@ -261,6 +261,15 @@
     return window;
   }
 
+  /** nearestTop for the window: the `scrollY` that just shows `el` with 8 px around it. */
+  function nearestWindowTop(el: HTMLElement, pad = 8): number {
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top - pad < 0) return window.scrollY + top - pad;
+    if (bottom + pad > window.innerHeight)
+      return window.scrollY + bottom + pad - window.innerHeight;
+    return window.scrollY;
+  }
+
   /** From md, a closed kind opens; below md, or with it open, nothing happens. */
   export function openKind(kind: PolicyKind): void {
     if (phone || opened[kind]) return;
@@ -268,7 +277,8 @@
   }
 
   /**
-   * Brings a policy's row into view. From md: opens its kind and scrolls the rows box just enough
+   * Brings a policy's row into view. From md: opens its kind and scrolls the box the row scrolls
+   * in (the rows box while pinned, else its nearest scrolling ancestor or the window) just enough
    * to show it; resolves with its label cell. Below md: scrolls the rows box to the viewport's top
    * and the kind's line into it, and remembers the row for the kind's sheet; resolves with the
    * kind line's label cell. Null when the kind or the row is not in the document.
@@ -283,8 +293,12 @@
       openKind(kind);
       await tick();
       const label = rowIn(rowsEl, kind, policyId)?.querySelector<HTMLElement>(':scope > .lab');
-      if (!rowsEl || !label) return null;
-      await scrollSettled(rowsEl, nearestTop(rowsEl, label), behavior);
+      if (!label) return null;
+      // Pinned, the rows box scrolls; unpinned, the box the timeline scrolls in as one piece.
+      const scroller = scrollerOf(label);
+      const top =
+        scroller instanceof Window ? nearestWindowTop(label) : nearestTop(scroller, label);
+      await scrollSettled(scroller, top, behavior);
       return label;
     }
     const line = kindLineOf(kind);
