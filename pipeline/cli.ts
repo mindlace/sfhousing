@@ -19,6 +19,9 @@ import { fixture } from './steps/fixture';
 import { upload } from './steps/upload';
 import { verify } from './steps/verify';
 import { readLock } from './lib/lock';
+import { parseRefiles, REFILES_JSON } from './enrichment/refiles-schema';
+import { refilesListing } from './project-records/refile';
+import { treeDatasetVersion } from './lib/version';
 import { LIDAR_LOCK, parseTiles, readLidarLock } from './sources/lidar';
 import { readFreewayLandSet } from './lib/freeway-land';
 import { replaceQualityDocSection } from './lib/quality';
@@ -124,6 +127,27 @@ const steps: Record<string, { help: string; run: Step }> = {
         indexDir: fixture ? null : sharedCache().boxesIndex,
         force: args.flags.force === true
       });
+    }
+  },
+  refiles: {
+    help: "print the re-file candidates with no current review, from the build report of this tree's dataset version; changes nothing",
+    run: async () => {
+      if (!existsSync(LOCK)) {
+        console.error(`no ${LOCK}: run \`npm run pipeline -- fetch\` first`);
+        return 1;
+      }
+      const v = await treeDatasetVersion(ROOT);
+      const reportPath = join(OUT, v, 'report.json');
+      if (!existsSync(reportPath)) {
+        console.error(`no build report for ${v}: run \`npm run pipeline -- build\` first`);
+        return 2;
+      }
+      const report = JSON.parse(readFileSync(reportPath, 'utf8')) as { warnings?: string[] };
+      const reviews = parseRefiles(JSON.parse(readFileSync(join(ROOT, REFILES_JSON), 'utf8')));
+      for (const line of refilesListing({ warnings: report.warnings ?? [], reviews })) {
+        console.log(line);
+      }
+      return 0;
     }
   },
   build: {

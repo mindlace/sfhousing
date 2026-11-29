@@ -11,6 +11,8 @@ import { monthIndexer, monthsOf } from '$lib/sim/world/score/targets';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
 import { miniFinance, withFederalYearly } from '$lib/sim/world/fixtures/mini-finance';
+import { checkMoneyIdentities } from './test/money-identities';
+import { lapsingMini } from '../funding/test/lapse-money';
 import { benchFunded } from '../funding/test/cities.node';
 import { fundOf, waitingAt } from '../funding/columns';
 import {
@@ -159,6 +161,7 @@ function checkPools(c: City, r: Run): void {
         repaid: q.repaid[i],
         lost: q.lost[i],
         lostCredit: q.lostCredit[i],
+        lapsed: q.lapsed[i],
         ...shutAt(r.world, c.input.asOf, q.id, i)
       }))
     );
@@ -435,13 +438,24 @@ const TERMS: Policy = {
 };
 
 /**
- * The mini city with its federal pool at 20,000,000 a year: every pool of an affordable bundle runs
- * short at times, so applications wait on CLOSE_POOL (rule 16 as amended awards on whatever pool
- * can pay, so a short CLOSE_POOL alone keeps no one waiting and never closes).
+ * `closingPolicy` with CLOSE_POOL a bank pool: a City pool is one pot with the others and closes
+ * only under a dollar (ruling 19), so these cases take a pool that closes on its own asks.
+ */
+const bankClosing = (...args: Parameters<typeof closingPolicy>): Policy => {
+  const p = closingPolicy(...args);
+  for (const s of p.spans) if (s.what.tag === 'fund') s.what.pool!.kind = 'bank';
+  return p;
+};
+
+/**
+ * The mini city with its federal pool at 200,000,000 a year: every pool of an affordable bundle
+ * runs short at times, so applications wait on CLOSE_POOL (rule 16 as amended awards on whatever
+ * pool can pay, so a short CLOSE_POOL alone keeps no one waiting and never closes). The arrival is
+ * above every mini application's federal ask, so the roster's size rule turns none away.
  */
 const cappedMini = (): SimInput => {
   const asOf = fundedMini().asOf;
-  return fundedMini(withFederalYearly(miniFinance(asOf), asOf, 20_000_000));
+  return fundedMini(withFederalYearly(miniFinance(asOf), asOf, 200_000_000));
 };
 
 describe('plan world money, capped mini', () => {
@@ -494,15 +508,15 @@ describe('plan world money, a pool that closes and opens', () => {
     const input = cappedMini();
     const once = (m: number, d: number) => ({ kind: 'once' as const, day: m, dollars: d });
     const doc = miniDoc(
-      closingPolicy(input.asOf, [
+      bankClosing(input.asOf, [
         { from: 1, to: S2 - 1, inflows: [once(monthFirstDay(input.asOf, 2), ONE_PROJECT)] },
         { from: S2, to: null, inflows: [once(monthFirstDay(input.asOf, S2) + 3, ONE_PROJECT)] }
       ]),
       TERMS
     );
     const c = cityOf(input, 150, doc);
-    // seed 2 closes CLOSE_POOL twice within the window on the option rows
-    const r = run(c, 2);
+    // seed 3 closes CLOSE_POOL twice within the window on the option rows
+    const r = run(c, 3);
     const through = r.series.finalThrough();
     const rows = moneyRowsOf(r.feed, extrasOf(r.series), 0, through);
     const p = fundOf(r.world).pools;
@@ -546,10 +560,10 @@ describe('plan world money, a pool that closes and opens', () => {
       return out;
     };
     // The month m whose step finds CLOSE_POOL spent under one span.
-    const one = miniDoc(closingPolicy(asOf, [{ from: 1, to: null, inflows: first }]), TERMS);
+    const one = miniDoc(bankClosing(asOf, [{ from: 1, to: null, inflows: first }]), TERMS);
     const m = monthOfDay(asOf, mineOf(run(cityOf(input, 120, one), 1).world)[0].from - 1);
     const doc = miniDoc(
-      closingPolicy(asOf, [
+      bankClosing(asOf, [
         { from: 1, to: m, inflows: first },
         { from: m + 1, to: null, inflows: [once(monthFirstDay(asOf, m + 1), ONE_PROJECT)] }
       ]),
@@ -584,6 +598,58 @@ describe('plan world money, a pool that closes and opens', () => {
     const again = mineOf(r.world)[1]?.from ?? Infinity;
     for (let i = 0; i <= last && lastDay(asOf, i) < again - 1; i++)
       expect(money.shut[CLOSE_POOL][i]).toBe(i === spent && ends);
+  });
+});
+
+describe('plan world money, a lapsing federal pool', () => {
+  const months = 120;
+  let c: City;
+  let r: Run;
+  beforeAll(() => {
+    const m = lapsingMini();
+    c = {
+      input: m.input,
+      fin: m.input.finance!,
+      statics: m.statics,
+      timeline: m.timeline,
+      score: timelineStatics(m.input, m.timeline, months),
+      months
+    };
+    r = run(c, 1);
+  }, 120_000);
+
+  it("each pool row's lapsed is the sum of its lapse events in that calendar month", () => {
+    const through = r.series.finalThrough();
+    const got = moneyRowsOf(r.feed, extrasOf(r.series), 0, through);
+    const horizon = lastDay(c.input.asOf, through);
+    const ms = monthsOf(c.input.asOf, horizon);
+    const idx = monthIndexer(ms, horizon);
+    const want = new Map<string, number[]>();
+    for (const e of r.ledger) {
+      if (e.kind !== 'lapse' || e.day > horizon) continue;
+      const a = want.get(e.pool) ?? new Array<number>(through + 1).fill(0);
+      a[e.day < ms[0] ? 0 : idx(e.day)] += e.dollars;
+      want.set(e.pool, a);
+    }
+    const total = [...want.values()].reduce((t, a) => t + a.reduce((x, y) => x + y, 0), 0);
+    expect(total).toBeGreaterThan(0);
+    for (const q of c.fin.pools) {
+      const lapsed = got.map((row) => row.pools.find((p) => p.id === q.id)!.lapsed);
+      expect(lapsed).toEqual(want.get(q.id) ?? new Array<number>(through + 1).fill(0));
+    }
+  });
+
+  it('the money identities hold with the lapse in the ledger', () => {
+    const horizon = lastDay(c.input.asOf, r.series.finalThrough());
+    const ms = monthsOf(c.input.asOf, horizon);
+    const pools = poolSeries(r.ledger, c.fin, ms, horizon);
+    checkMoneyIdentities({ pools }, c.fin.pools, {
+      events: r.ledger,
+      finance: c.fin,
+      months: ms,
+      horizon
+    });
+    expect(pools.some((p) => p.lapsed.some((x) => x > 0))).toBe(true);
   });
 });
 

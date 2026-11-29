@@ -23,6 +23,7 @@
   import type { ChartLens } from './chart-lens';
   import { kindOpen } from './add';
   import FixedRow from './FixedRow.svelte';
+  import { outlookMarks, type OutlookView } from './outlook-view';
   import KindRow from './KindRow.svelte';
   import Lane from './Lane.svelte';
   import type { Policy, PolicyKind, SimPolicy4 } from './policy4';
@@ -33,6 +34,9 @@
     KIND_LABEL,
     MARKET_LABEL,
     isFixedRef,
+    isOutlookRef,
+    OUTLOOK_LABEL,
+    outlookRef,
     marketRef,
     marketText,
     MARKET_ID
@@ -86,6 +90,8 @@
     withheld?: ReadonlySet<string>;
     /** The reveal's beat, as `data-phase` on the root; null while no reveal runs. */
     phase?: RevealPhase | null;
+    /** What the Outlook row shows: the outlook in play. */
+    outlook: OutlookView;
   }
 
   const NONE: ReadonlySet<string> = new Set();
@@ -114,7 +120,8 @@
     limits = OPEN_LIMITS,
     paneId = undefined,
     withheld = NONE,
-    phase = null
+    phase = null,
+    outlook
   }: Props = $props();
 
   const lockedIn = (kind: PolicyKind) => (p: Policy) => !within(kind, p, limits);
@@ -125,6 +132,7 @@
   const kinds = $derived<PolicyKind[]>(
     hasMoney(calibration) ? ['zoning', 'permitting', 'money'] : ['zoning', 'permitting']
   );
+  const outlookSelected = $derived(isOutlookRef(selected));
   const marketSelected = $derived(
     selected !== null && isFixedRef(selected) && selected.id === MARKET_ID
   );
@@ -406,6 +414,21 @@
   <!-- The rows' scroll box while pinned (else it grows with them); its one child is the grid. -->
   <div bind:this={rowsEl} class="rows" data-testid="tl-rows" inert={sheeting}>
     <div class="rows-grid grid">
+      <div class="contents" data-testid="tl-outlook">
+        <FixedRow
+          label={OUTLOOK_LABEL}
+          text={outlook.label}
+          color="world"
+          spanRef={outlookRef()}
+          selected={outlookSelected}
+          {onselect}
+          child={false}
+          marks={outlookMarks(outlook)}
+          {asOf}
+          {windowEnd}
+        />
+      </div>
+
       {#each kinds as kind (kind)}
         <KindRow
           {kind}

@@ -25,6 +25,8 @@ export default defineConfig({
         'src/lib/plan/types.ts',
         'src/lib/plan/geometry.ts',
         'src/lib/sim/finance/**',
+        'src/lib/sim/world/dates.ts',
+        'src/lib/sim/world/months.ts',
         'src/lib/sim/world/rules/rng.ts',
         'src/lib/sim/cars/**',
         'src/lib/transit/**'
@@ -191,6 +193,13 @@ export default defineConfig({
       // This file and this rule only; the pattern takes only lines naming one of those values.
       {
         path: 'src/lib/timeline/session.svelte.spec.ts',
+        rule: 'retries-raise',
+        pattern: /\bretry: '(open|restart|chunks)'/,
+        reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"
+      },
+      // The same session, in the spec for its world setting: the same field and method.
+      {
+        path: 'src/lib/timeline/session.world.svelte.spec.ts',
         rule: 'retries-raise',
         pattern: /\bretry: '(open|restart|chunks)'/,
         reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"

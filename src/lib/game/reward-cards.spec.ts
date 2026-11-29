@@ -1,9 +1,8 @@
 // The reward cards' data: each catalogue entry's figure and line, and the cards a win gives.
 import { describe, expect, it } from 'vitest';
-import { baselineFixture, FIXTURE_AS_OF } from '$lib/sim/levers/fixtures/finance';
+import { baselineFixture, FIXTURE_AS_OF, withStateBond } from '$lib/sim/levers/fixtures/finance';
 import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
 import { miniMarket } from '$lib/sim/world/fixtures/mini-market';
-import { nextFiscal, stateYearlyFrom } from '$lib/sim-page/funding-presets';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration } from '$lib/timelapse/types';
 import { CATALOGUE, entryOf, type PolicyKey } from './catalogue/rounds';
@@ -15,7 +14,7 @@ const cal: Calibration = {
   ...miniCal,
   asOf: FIXTURE_AS_OF,
   market: miniMarket(),
-  baselineFunding: baselineFixture(FIXTURE_AS_OF).baselineFunding
+  baselineFunding: withStateBond(baselineFixture(FIXTURE_AS_OF).baselineFunding)
 };
 const at = (round: number, finished = false): GameState => ({
   ...NEW_GAME,
@@ -44,23 +43,17 @@ describe('the card figures', () => {
     expect(text('public-bank')).toBe('$70 million');
   });
 
-  it('state money doubled adds the state pool, yearly, rounded to two figures', () => {
-    const yearly = stateYearlyFrom(cal, nextFiscal(cal.asOf))!;
-    const f = figureOf(entryOf('state-double')!, cal)!;
-    expect(f).toEqual({ amount: yearly, unit: 'dollars', added: true, perYear: true });
-    const millions = Number(yearly.toPrecision(2)) / 1e6;
-    expect(figureText(f)).toBe(`+$${millions} million a year`);
+  it("the second state bond is the dataset stream's runs, summed, rounded to two figures", () => {
+    // withStateBond: five paying runs of 80,773,858, then a closing run of 0.
+    const f = figureOf(entryOf('state-bond-next')!, cal)!;
+    expect(f).toEqual({ amount: 5 * 80_773_858, unit: 'dollars', added: false, perYear: false });
+    expect(figureText(f)).toBe('$400 million');
   });
 
-  it('a missing source gives no figure', () => {
-    const noState = {
-      ...cal,
-      baselineFunding: {
-        ...cal.baselineFunding!,
-        pools: cal.baselineFunding!.pools.filter((p) => p.kind !== 'state')
-      }
-    };
-    expect(figureOf(entryOf('state-double')!, noState)).toBeNull();
+  it('a missing source gives no figure; the retired entry has none', () => {
+    const noBond = { ...cal, baselineFunding: baselineFixture(FIXTURE_AS_OF).baselineFunding };
+    expect(figureOf(entryOf('state-bond-next')!, noBond)).toBeNull();
+    expect(figureOf(entryOf('state-double')!, cal)).toBeNull();
   });
 
   it('formats amounts and counts in one formatter, singular at one', () => {
@@ -80,7 +73,6 @@ describe('the card figures', () => {
         expect(e.cardLine).not.toContain(numeral);
       }
     }
-    const state = figureText(figureOf(entryOf('state-double')!, cal)!).match(/\d+/)![0];
     expect(checked).toEqual(
       expect.arrayContaining([
         '7',
@@ -94,7 +86,7 @@ describe('the card figures', () => {
         '10',
         '0',
         '70',
-        state
+        '400'
       ])
     );
   });

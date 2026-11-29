@@ -217,7 +217,8 @@ const FEATURE_LABEL: Record<FeatureId, string> = {
   improvementShare: 'Share of assessed value in the building',
   rentControlLikely: 'Likely rent-controlled (2 or more homes, built before 1979)',
   landUseClass: 'Land use',
-  choiceMargin: 'Profit margin of the best building'
+  choiceMargin: 'Profit margin of the best building',
+  valueOverCost: 'Value over cost of the best building'
 };
 
 const CATEGORIES: Partial<Record<FeatureId, string[]>> = {
@@ -342,7 +343,10 @@ function moneySection(cal: Calibration, terms: ResolvedTerms): ProvSection | nul
   const entries: ProvEntry[] = funding.provenance.map((p, i) =>
     entry(
       `src-money-baseline-${i}`,
-      `Today's funding: ${funding.pools[i]?.label ?? 'income levels and sizes'}`,
+      `Today's funding: ${
+        funding.pools[i]?.label ??
+        (i === funding.pools.length ? 'income levels and sizes' : 'state money')
+      }`,
       p
     )
   );

@@ -2,12 +2,20 @@
 // each application tested against the pools as they stand, an award starting its funded project.
 import { projectDollars, type Prototype } from '$lib/sim/finance';
 import { pathwayFrom } from '$lib/sim/world/rules/stages';
-import { awardPasses, awardSet, coverageLevel, type Award } from '$lib/sim/world/rules/funding';
+import { isCityTier } from '$lib/sim/finance/instruments';
+import {
+  POOL_REQUIRED,
+  awardPasses,
+  awardSet,
+  coverageLevel,
+  everAwardable,
+  type Award
+} from '$lib/sim/world/rules/funding';
 import { seedHash, streamOf } from '$lib/sim/world/rules/rng';
 import type { Day } from '$lib/timelapse/time';
 import type { Pathway, ProjectKind } from '$lib/timelapse/types';
 import { lotRow } from '../columns';
-import { lotEntity } from '../rates';
+import { lotEntity, ordinaryStart } from '../rates';
 import { LOT_FREE, type FundedStart, type StepCtx } from '../types';
 import { leaveLine } from './apply';
 import { closeSpent } from './closing';
@@ -16,6 +24,7 @@ import { frameMoney, type FrameMoney } from './frame-money';
 import { firstAtMost, lineIndex, rowOfSeq, startAfter, type Group } from './line-index';
 import { linePrototype, sizedPrototype } from './line-price';
 import { availableOf, commitAward, heldOf, holdingReturns } from './pools';
+import { federalLimits, overSize } from './roster';
 import { shadowAward } from './shadow';
 
 /** Line row `i`'s kind as the award rule reads it. */
@@ -52,26 +61,50 @@ export function servingMoney(ctx: StepCtx): ServingMoney {
 
 /**
  * System 5 (rule 10): one scan in line order (rows 0..n-1, skipping `gone`), each against the
- * pools as they stand. An award's chain may take a later lot's rows off the line (an ordinary
- * start marks them `gone`); they are skipped. Money that moves after the scan waits for next
- * month's: there is no second scan. So does money an award's chain returns during the scan (a
- * release or repayment): it is held out of the scan's available money (`holdingReturns`), while
- * commits and losses apply at once.
+ * pools as they stand.
+ *
+ * The City commits in line order, and federal money moves only at an award
+ * (sec-design-city-last). Each waiting affordable application is read in its place:
+ * - one that could not be awarded whatever the pools held (`payable`: the City ceiling caps it, its
+ *   required federal programme is not offered, or it asks the baseline federal pool more than its
+ *   holdYears times its largest arrival this month, sec-design-p4) is passed over;
+ * - the City commits to it when the award rule passes with every required (federal) pool taken as
+ *   full and the City tier at what it holds less what its earlier commitments in this serving
+ *   withheld (`Serving.commit`); the first it cannot commit to ends its commitments: from then on
+ *   every later affordable application is offered the City tier at 0 (`Serving.afford`), so only
+ *   one whose gap asks nothing of it can be awarded;
+ * - one it commits to is awarded when the award rule passes on the pools as the awards before it
+ *   left them (the federal pool now as it stands); only then is anything committed;
+ * - one it commits to that the federal pool cannot pay is not awarded and commits nothing: its
+ *   City asks are withheld from every later application in this serving (`Serving.withheld`),
+ *   market ones included, and it is read in its place again next month. One whose gap asks
+ *   nothing of the City tier withholds nothing.
+ * A market row is served as before, in its place, on the pools less the City money withheld
+ * (`Serving.market`); the end of the City's commitments does not bind it. P2 still holds: a
+ * market award never delays a start (`awardRow`).
+ *
+ * An award's chain may take a later lot's rows off the line (an ordinary start marks them
+ * `gone`); they are skipped. Money that moves after the scan waits for next month's: there is no
+ * second scan. So does money an award's chain returns during the scan (a release or repayment):
+ * it is held out of the scan's available money (`holdingReturns`), while commits and losses apply
+ * at once.
  *
  * Rule 8's guard is lazy: a row whose lot is no longer free (its ordinary clock fired, also when
- * that start gained no home, which the core does without a 'start') is found when it would be
- * awarded, and then its lot's rows leave the line and the scan goes on. Awards, days, events and
- * ledger are those of a guard on every row; only the month a dead row leaves differs (it waits
- * until it would pass, or until Task 9 lapses it). Task 9's lapse and replan must therefore never
- * `due.put` a lot that is not free.
+ * that start gained no home, which the core does without a 'start') is found when it would move
+ * money or end the City's commitments (an award, a withholding, an end), and then its lot's rows
+ * leave the line and the scan goes on. Awards, days, events and ledger are those of a guard on
+ * every row; only the month a dead row leaves differs.
  *
  * Grouped serving (the rule 1 decision; groups as `line.ts:194-415` makes them, kept in
  * `line-index.ts` across months): applications with one award rule (kind, joined bundle ids and,
- * for market, prototype) share a group, and in a group the rule is monotone in the size, so it
- * passes for exactly the members of size at most the group's threshold H. A pass takes the
- * earliest member, after the last row decided, among the groups' members at most H; confirms it
- * with the rule at its own size; and drops every H after an award (its commit and its chain's
- * money events move money). The rows awarded, their order and their days are the direct scan's
+ * for market, prototype) share a group, and in a group each test read here is monotone in the
+ * size, so it passes for exactly the members of size at most the group's threshold H. A market
+ * group's H is the award rule's on `Serving.market`; an affordable group's is `payable`'s before
+ * the City's end (it reads no money) and, after it, `payable` and the award rule on
+ * `Serving.afford`. A
+ * pass takes the earliest member, after the last row decided, among the groups' members at most
+ * H, and decides it as the direct scan does; every H is found again after an award, a withholding
+ * or the end. The rows awarded, their order and their days are the direct scan's
  * (`opts.grouped === false`, a test seam).
  *
  * With `opts.closing`, the spent pools close after the scan's last row (`closeSpent`), against
@@ -85,39 +118,153 @@ export function serveLine(ctx: StepCtx, opts: ServeOpts = {}): void {
   });
 }
 
+/** One serving's state: the money each kind of row is offered, and the City's commitments. */
+interface Serving {
+  fm: FrameMoney;
+  rowOf: number[];
+  /** By frame pool index: City money committed to an application the federal pool could not pay. */
+  withheld: Float64Array;
+  /** By frame pool index: 1 for a City-tier pool (`isCityTier`). */
+  isCity: Uint8Array;
+  /** True once the City could not commit to an application in this serving. */
+  ended: boolean;
+  /** What a market row is offered: the pools as they stand, less the City money withheld. */
+  market: (q: number) => number;
+  /** What an affordable row is offered: as `market`, the City tier at 0 after the end. */
+  afford: (q: number) => number;
+  /** The City's test: as `afford`, every required (federal) pool taken as full. */
+  commit: (q: number) => number;
+  /** The size rule's limit this month, from the month's own money frame (`federalLimits`). */
+  limit: ReadonlyMap<number, number>;
+}
+
+function servingOf(ctx: StepCtx): Serving {
+  const { fm, rowOf, avail } = servingMoney(ctx);
+  const P = fm.fin.pools.length;
+  const withheld = new Float64Array(P);
+  const isCity = Uint8Array.from(fm.fin.pools, (p) => (isCityTier(p.kind) ? 1 : 0));
+  const required = fm.index.poolRule;
+  const s: Serving = {
+    fm,
+    rowOf,
+    withheld,
+    isCity,
+    ended: false,
+    market: (q) => avail(q) - withheld[q],
+    afford: (q) => (s.ended && isCity[q] === 1 ? 0 : avail(q) - withheld[q]),
+    commit: (q) => (required[q] === POOL_REQUIRED ? Infinity : s.afford(q)),
+    limit: federalLimits(fm, ctx.frame.finance!, ctx.firstDay)
+  };
+  return s;
+}
+
+/** `decideAffordable`'s outcomes. */
+const NONE = 0;
+const AWARDED = 1;
+const WITHHELD = 2;
+const ENDED = 3;
+const LEFT = 4;
+type Outcome = typeof NONE | typeof AWARDED | typeof WITHHELD | typeof ENDED | typeof LEFT;
+
+/** True when line row `i`'s lot is free; otherwise its lot's rows leave the line (rule 8). */
+function guard(ctx: StepCtx, line: FundLine, i: number): boolean {
+  const li = lotRow(ctx.world.lots, line.lot[i]);
+  if (li >= 0 && ctx.world.lots.state[li] !== LOT_FREE) {
+    leaveLine(line, line.lot[i]);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Whether an affordable application could be awarded whatever the pools held: `everAwardable`
+ * (not capped by the City ceiling, its federal programme offered) and not over the size rule this
+ * month (sec-design-p4). One that is not is passed over: no commitment, no end. Monotone in `units`.
+ */
+function payable(s: Serving, bundle: readonly number[], proto: Prototype, units: number): boolean {
+  const f = s.fm.index;
+  return (
+    everAwardable(bundle, 'affordable', proto, units, f) &&
+    !overSize(f, bundle, proto, units, s.limit)
+  );
+}
+
+/** Waiting affordable line row `i` read in its place (sec-design-city-last, `serveLine`). */
+function decideAffordable(
+  ctx: StepCtx,
+  s: Serving,
+  line: FundLine,
+  i: number,
+  bundle: readonly number[],
+  proto: Prototype
+): Outcome {
+  const f = s.fm.index;
+  const units = line.units[i];
+  if (!payable(s, bundle, proto, units)) return NONE;
+  if (s.ended) {
+    if (!awardPasses(bundle, 'affordable', proto, units, s.afford, f)) return NONE;
+    return serveRow(ctx, s.fm, line, i, bundle, proto, s.afford, s.rowOf) ? AWARDED : LEFT;
+  }
+  const c = awardSet(bundle, 'affordable', proto, units, s.commit, f);
+  if (c === null) {
+    if (!guard(ctx, line, i)) return LEFT;
+    s.ended = true;
+    return ENDED;
+  }
+  if (awardPasses(bundle, 'affordable', proto, units, s.afford, f))
+    return serveRow(ctx, s.fm, line, i, bundle, proto, s.afford, s.rowOf) ? AWARDED : LEFT;
+  let city = false;
+  for (const [q, d] of c.asks) if (s.isCity[q] === 1 && d > 0) city = true;
+  if (!city) return NONE;
+  if (!guard(ctx, line, i)) return LEFT;
+  for (const [q, d] of c.asks) if (s.isCity[q] === 1) s.withheld[q] += d;
+  return WITHHELD;
+}
+
 /** `serveLine`'s scan, with money returned during it held (`holdingReturns`). */
 function scanLine(ctx: StepCtx, opts: ServeOpts): void {
   const { line } = fundOf(ctx.world);
-  const { fm, rowOf, avail } = servingMoney(ctx);
+  const s = servingOf(ctx);
+  const { fm } = s;
   if (opts.grouped === false) {
     const n = line.n;
     for (let i = 0; i < n; i++) {
       if (line.gone[i] === 1) continue;
       const bundle = offeredBundle(fm, line, i);
-      const kind = kindOf(line, i);
-      const units = line.units[i];
       const proto = linePrototype(ctx.timeline, line, i);
-      if (!awardPasses(bundle, kind, proto, units, avail, fm.index)) continue;
-      serveRow(ctx, fm, line, i, bundle, proto, avail, rowOf);
+      if (kindOf(line, i) === 'affordable') {
+        decideAffordable(ctx, s, line, i, bundle, proto);
+        continue;
+      }
+      if (!awardPasses(bundle, 'market', proto, line.units[i], s.market, fm.index)) continue;
+      serveRow(ctx, fm, line, i, bundle, proto, s.market, s.rowOf);
     }
     return;
   }
 
   const idx = lineIndex(line);
-  /** Each group's H for the pools as they stand. */
+  /** Each group's H for the money and the City's end as they stand. */
   const hs = new Map<Group, number>();
   const hOf = (g: Group): number => {
     let h = hs.get(g);
     if (h === undefined) {
       const bundle = fm.bundleIds(g.bundle);
       if (bundle === null) throw notOffered(g.bundle);
-      const kind: ProjectKind = g.kind === KIND_AFFORDABLE ? 'affordable' : 'market';
-      // Every member of a group's price tag is priced alike, so its first member prices it;
-      // affordable pricing ignores the prototype (`funding.ts` price).
+      // Every member of a group shares one price tag (an affordable row's tag is its cost
+      // multiple), so the first member prices the group.
       const r = g.rep;
       const choice = ctx.timeline.frameAt(r.viewMonth).view.pre.choice;
       const proto = sizedPrototype(choice, r.btype, r.stories, r.units, r.cstep);
-      h = threshold(g, (u) => awardPasses(bundle, kind, proto, u, avail, fm.index));
+      const f = fm.index;
+      if (g.kind !== KIND_AFFORDABLE)
+        h = threshold(g, (u) => awardPasses(bundle, 'market', proto, u, s.market, f));
+      else if (!s.ended) h = threshold(g, (u) => payable(s, bundle, proto, u));
+      else
+        h = threshold(
+          g,
+          (u) =>
+            payable(s, bundle, proto, u) && awardPasses(bundle, 'affordable', proto, u, s.afford, f)
+        );
       hs.set(g, h);
     }
     return h;
@@ -144,8 +291,14 @@ function scanLine(ctx: StepCtx, opts: ServeOpts): void {
       throw new Error(`serveLine: the line index names row seq ${bestSeq}, not waiting`);
     const bundle = offeredBundle(fm, line, i);
     const proto = linePrototype(ctx.timeline, line, i);
-    if (!awardPasses(bundle, kindOf(line, i), proto, line.units[i], avail, fm.index)) continue;
-    if (serveRow(ctx, fm, line, i, bundle, proto, avail, rowOf)) hs.clear();
+    if (best.kind === KIND_AFFORDABLE) {
+      const o = decideAffordable(ctx, s, line, i, bundle, proto);
+      // An award, a withholding or the end moves what some group is offered.
+      if (o === AWARDED || o === WITHHELD || o === ENDED) hs.clear();
+      continue;
+    }
+    if (!awardPasses(bundle, 'market', proto, line.units[i], s.market, fm.index)) continue;
+    if (serveRow(ctx, fm, line, i, bundle, proto, s.market, s.rowOf)) hs.clear();
   }
 }
 
@@ -188,7 +341,8 @@ function threshold(g: Group, passes: (units: number) => boolean): number {
 
 /**
  * Line row `i`, which the award rule passes: rule 8's lazy guard (a lot no longer free takes its
- * rows off the line; same test as startRow's), else its award. True when it was awarded.
+ * rows off the line; same test as startRow's), else its award (which P2 may refuse to a market
+ * row, `awardRow`). True when it was awarded.
  */
 function serveRow(
   ctx: StepCtx,
@@ -200,20 +354,32 @@ function serveRow(
   avail: (q: number) => number,
   rowOf: readonly number[]
 ): boolean {
-  const li = lotRow(ctx.world.lots, line.lot[i]);
-  if (li >= 0 && ctx.world.lots.state[li] !== LOT_FREE) {
-    leaveLine(line, line.lot[i]);
-    return false;
-  }
-  awardRow(ctx, fm, line, i, bundle, proto, avail, rowOf);
-  return true;
+  if (!guard(ctx, line, i)) return false;
+  return awardRow(ctx, fm, line, i, bundle, proto, avail, rowOf);
+}
+
+/**
+ * P2: true when free `lot`'s ordinary start, the attempt an award would pre-empt, falls in this
+ * month on a day before `day`. Read as system 6 reads it (`world.ts` startOf): the lot's attempt
+ * and the day it became free, frames through `ctx.month`. Such a lot is in this month's ordinary
+ * starts, which make it after the scan.
+ */
+function startsBefore(ctx: StepCtx, lot: number, day: Day): boolean {
+  const l = ctx.world.lots;
+  const li = lotRow(l, lot);
+  const r = li < 0 ? ctx.statics.asOf : l.r[li];
+  const k = li < 0 ? 0 : l.k[li];
+  const s = ordinaryStart(ctx.statics, ctx.timeline, ctx.month, seedHash(ctx.seed), lot, r, k);
+  return s !== null && s.month === ctx.month && s.day < day;
 }
 
 /**
  * The award of line row `i` (rule 11), which the award rule passes against the pools as they
  * stand: its set, day and `FundedStart`, the commit, the row leaving the line, the shadow of the
  * ordinary start it pre-empts (rule 20), the funded start and the `'award'` event. Both scans
- * award through this one function.
+ * award through this one function. P2: a market award never delays a start. When the lot's
+ * ordinary start falls this month before the award day, no award is made and nothing moves: the
+ * lot's rows leave the line (it starts on its ordinary day, unfunded, in system 6). False then.
  */
 function awardRow(
   ctx: StepCtx,
@@ -224,15 +390,20 @@ function awardRow(
   proto: Prototype,
   avail: (q: number) => number,
   rowOf: readonly number[]
-): void {
+): boolean {
   const { pools } = fundOf(ctx.world);
   const units = line.units[i];
-  const award = awardSet(bundle, kindOf(line, i), proto, units, avail, fm.index);
+  const kind = kindOf(line, i);
+  const award = awardSet(bundle, kind, proto, units, avail, fm.index);
   if (award === null) throw new Error('serveLine: awardPasses and awardSet disagree');
   const asked: number[] = [];
   for (const q of award.asks.keys()) asked.push(rowOf[q]);
   const day = awardDay(ctx, line, i, pools, asked);
   const lot = line.lot[i];
+  if (kind === 'market' && startsBefore(ctx, lot, day)) {
+    leaveLine(line, lot);
+    return false;
+  }
   const funded = fundedStartOf(ctx, fm, line, i, award);
   // A funded start appends exactly one row first (`world.ts` startRow); its chain may append
   // more, so the row is read before the call and checked against what it returns.
@@ -248,6 +419,7 @@ function awardRow(
   if (got !== row)
     throw new Error(`serveLine: startProject made row ${got}, not the predicted row ${row}`);
   ctx.out.event({ kind: 'award', row, day });
+  return true;
 }
 
 /**
@@ -290,9 +462,9 @@ export function fundedStartOf(
   let guaranteed = 0;
   award.set.forEach((g, n) => {
     const it = award.priced.items[n];
-    if (it.granted > 0 || it.lent > 0 || it.guaranteed > 0)
-      programmes.push(fm.fin.programmes[g].id);
-    granted += projectDollars(it.granted, units);
+    const grant = award.granted?.[n] ?? projectDollars(it.granted, units);
+    if (grant > 0 || it.lent > 0 || it.guaranteed > 0) programmes.push(fm.fin.programmes[g].id);
+    granted += grant;
     lent += projectDollars(it.lent, units);
     guaranteed += projectDollars(it.guaranteed, units);
   });

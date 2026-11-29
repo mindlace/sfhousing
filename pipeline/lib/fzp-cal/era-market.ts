@@ -17,6 +17,8 @@ import { DGS_CCCI_URL } from '../../sources/dgs';
  */
 export const ERA_VALUE_INDEX: Sourced<Record<number, number>> = {
   value: {
+    2005: 1625.29,
+    2006: 1735.61,
     2007: 1734.37,
     2008: 1637.48,
     2009: 1496.69,
@@ -47,14 +49,14 @@ export const ERA_VALUE_INDEX: Sourced<Record<number, number>> = {
       }
     ],
     method:
-      'Column F (HPI, base 100 when first recorded) for San Francisco, 06075, 2007 to 2025, ' +
+      'Column F (HPI, base 100 when first recorded) for San Francisco, 06075, 2005 to 2025, ' +
       'read 2026-11-26. A U.S. government work (public domain). Used as the value of new homes by ' +
       'year (an inference: the index follows homes sold with Fannie Mae and Freddie Mac loans, not ' +
       'new apartments). The assessor roll was tried first and rejected: the median value per ' +
       'square foot of new buildings of 5 or more homes on their first roll after completion rises ' +
       'about fourfold from roll year 2015 to 2025, on 5 to 37 buildings a year, which no sales ' +
       'series shows.',
-    window: ['2007-01-01', '2025-12-31']
+    window: ['2005-01-01', '2025-12-31']
   }
 };
 

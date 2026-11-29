@@ -109,76 +109,104 @@ true)`.
 
 ## `calibration.baselineFunding`
 
-Nine pools: seven City pools, one `state` pool and one `federal` pool, built by `baselineFunding`
-(`pipeline/lib/fzp-cal/funding.ts`) one per source of `funding.json`. Each pool's inflows follow its
-source's `bound` (below). Every pool with at least one inflow has one grant programme
-`baseline-<pool id>`, in pool order; a pool with no inflow has none. Every programme is
-`reach: 'affordable'`, `from` the build's `asOf` and `to` null, under every bound: ending a programme
-on its pool's last inflow would strand the last year's money. Dollars are FY2024-25 dollars, not
-adjusted. The federal pool is built like the state pool (`kind: 'federal'`, `debt: null`,
-`leverage: 1`) with one yearly inflow of its ceiling.
+Thirteen pools: eight City pools, four state stream pools (one per stream of `funding.json`'s
+`state` group) and one `federal` pool, built by `baselineFunding`
+(`pipeline/lib/fzp-cal/funding.ts`) one per source or stream of `funding.json`. Each pool's inflows
+follow its source's `bound`, or its `schedule` (below), on the arrival dates of `funding-dates.json`
+([funding-dates.md](funding-dates.md)). Every pool with at least one inflow has one grant programme
+`baseline-<pool id>`, in pool order; a pool with no inflow has none. Every programme is `reach:
+'affordable'`, `from` the build's `asOf` and `to` null, under every bound: ending a programme on its
+pool's last inflow would strand the last year's money. Dollars are FY2024-25 dollars, not adjusted.
+The federal pool is built like a state stream's pool (`kind: 'federal'`, `debt: null`, `leverage:
+1`) with one yearly inflow of its level, and lapses yearly above what it may hold (`holdYears`,
+below).
 
-Shares are in millionths, computed with `roundShares` over all nine sources (those with no programme
-included), so they sum to exactly 1,000,000 over the nine. A programme's share is
-`perHome.<source> ÷ 861,525`, the uncovered cost of an affordable home,
-`uncoveredPerHome('affordable')`. A pool with no programme takes its share out of every bundle, so
+City and federal shares are in millionths, computed with `roundShares` over the eight City sources
+(those with no programme included), `perHome.state` and `perHome.federal`, so they sum to exactly
+1,000,000 over those ten. The state slot prices nothing: no programme takes it. Each stream's share
+is its award per home ÷ 861,525, to six places (The state streams, below). A City or federal
+programme's share is `perHome.<source> ÷ 861,525`, the uncovered cost of an affordable home,
+`uncoveredPerHome('affordable')`. A City source's `perHome` is `perHome.city` × its `dollarsPerYear`
+÷ the sum of every City source's `dollarsPerYear` (live $294,000,000: `city.total` $234,000,000 plus
+the Proposition C increase's largest run, $60,000,000), so the City shares still sum to
+`perHome.city`'s. A pool with no programme takes its share out of every bundle, so
 projects go ahead on what is left at lower odds, as when a source is switched off.
 
-**Inflows from a bound.** Anniversary k is the k-th arrival of a yearly inflow from `asOf` (k from
-0), `inflowArrivals`' rule: the same UTC month and day k years later, 29 February becoming 28
-February in a common year (`anniversary(asOf, k)`; a pipeline test checks it against
-`inflowArrivals`). The first year is the days from `asOf` to the day before anniversary 1.
-`boundInflows(bound, dollarsPerYear, asOf)` gives:
+**Inflows from a bound.** A source's money arrives on its `arrives` month and day each year, from
+its first arrival a0, the first such day on or after `asOf` (`firstArrival`). Anniversary k of a0
+follows `inflowArrivals`' rule: the same UTC month and day k years later, 29 February becoming 28
+February in a common year (`anniversary(a0, k)`; a pipeline test checks it against
+`inflowArrivals`). The first year is the days from `asOf` to the day before `asOf`'s anniversary 1.
+`boundInflows(bound, dollarsPerYear, asOf, arrives, opening)` gives an `opening` above 0 as one
+`once` inflow on `asOf` (it leaves a remaining total whole), then:
 
-- `none`: `[{ kind: 'yearly', from: asOf, to: null, dollarsPerYear }]`.
-- `ends` with `on` on or after `asOf`: `[{ kind: 'yearly', from: asOf, to: day(on), dollarsPerYear }]`
-  (an `on` equal to `asOf` gives one arrival).
-- `ends` with `on` before `asOf`: `[]`.
-- `remaining` with `dollars` above 0: one `once` inflow on each anniversary of
+- `none`: `{ kind: 'yearly', from: a0, to: null, dollarsPerYear }`.
+- `ends` with `on` on or after a0: `{ kind: 'yearly', from: a0, to: day(on), dollarsPerYear }`.
+- `ends` with `on` before a0: nothing.
+- `remaining` with `dollars` above 0: one `once` inflow on each anniversary of a0 of
   `min(dollarsPerYear, left)` until nothing is left (an exact multiple gives no trailing 0-dollar
   inflow; less than a year's amount gives one inflow of what is left).
-- `remaining` with `dollars` 0: `[]`.
+- `remaining` with `dollars` 0: nothing.
 
-A yearly inflow of 0 dollars (a `none` or `ends` source of 0 a year) stays; it makes no arrival.
-One example per kind, live, `asOf` 2026-11-10:
+A source with a `schedule` takes `scheduleInflows(schedule, asOf)` instead: one yearly inflow per
+run whose `to` is on or after `asOf`, no opening. A source with no `funding-dates.json` entry, as on
+a build without the file, arrives on `asOf`'s month and day with no opening. A yearly inflow of 0
+dollars (a `none` or `ends` source of 0 a year) stays; it makes no arrival. One example per kind,
+live, `asOf` 2026-11-27:
 
 ```ts
 // none: city-ocoh
-inflows: [{ kind: 'yearly', from: day('2026-11-10'), to: null, dollarsPerYear: 48_600_000 }];
-// ends: city-housing-trust-fund, on 2043-06-30 (17 arrivals, 2026-11-10 to 2042-11-10)
+inflows: [{ kind: 'yearly', from: day('2027-07-01'), to: null, dollarsPerYear: 48_600_000 }];
+// ends: city-housing-trust-fund, on 2058-06-30 (31 arrivals, 2027-07-01 to 2057-07-01)
 inflows: [
-  { kind: 'yearly', from: day('2026-11-10'), to: day('2043-06-30'), dollarsPerYear: 27_400_000 }
+  { kind: 'yearly', from: day('2027-07-01'), to: day('2058-06-30'), dollarsPerYear: 27_400_000 }
 ];
-// remaining 260,310,000 at 80,500,000 a year: city-debt
+// remaining 260,310,000 at 80,500,000 a year, opening 95,623,147: city-debt
 inflows: [
-  { kind: 'once', day: day('2026-11-10'), dollars: 80_500_000 },
-  { kind: 'once', day: day('2027-11-10'), dollars: 80_500_000 },
-  { kind: 'once', day: day('2028-11-10'), dollars: 80_500_000 },
-  { kind: 'once', day: day('2029-11-10'), dollars: 18_810_000 }
+  { kind: 'once', day: day('2026-11-27'), dollars: 95_623_147 },
+  { kind: 'once', day: day('2027-07-01'), dollars: 80_500_000 },
+  { kind: 'once', day: day('2028-07-01'), dollars: 80_500_000 },
+  { kind: 'once', day: day('2029-07-01'), dollars: 80_500_000 },
+  { kind: 'once', day: day('2030-07-01'), dollars: 18_810_000 }
+];
+// schedule: city-housing-trust-fund-2026, six one-day runs then $60 million a year
+inflows: [
+  { kind: 'yearly', from: day('2028-07-01'), to: day('2028-07-01'), dollarsPerYear: 6_000_000 },
+  // … 13, 22, 31, 40 and 49 million on 1 July 2029 to 2033
+  { kind: 'yearly', from: day('2034-07-01'), to: day('2058-06-30'), dollarsPerYear: 60_000_000 }
 ];
 // remaining 0: city-housing-stability-fund, city-redevelopment
 inflows: []; // no programme
 ```
 
-| Pool id                       | Programme id                       | Pool kind        | Fill tier  | Dollars a year        | End                 | Live share |
-| ----------------------------- | ---------------------------------- | ---------------- | ---------- | --------------------- | ------------------- | ---------- |
-| `federal-tax-credits`         | `baseline-federal-tax-credits`     | `federal`        | 1, federal | 564,519,592 (ceiling) | no end              | 0.51433    |
-| `state`                       | `baseline-state`                   | `state`          | 2, state   | 150,000,000           | no end              | 0.137419   |
-| `city-debt`                   | `baseline-city-debt`               | `goBond`         | 3, City    | 80,500,000            | $260.3 million left | 0.119804   |
-| `city-ocoh`                   | `baseline-city-ocoh`               | `dedicatedTax`   | 3, City    | 48,600,000            | no end              | 0.072329   |
-| `city-general-fund`           | `baseline-city-general-fund`       | `generalRevenue` | 3, City    | 21,800,000            | no end              | 0.032444   |
-| `city-housing-stability-fund` | none                               | `generalRevenue` | 3, City    | 14,900,000            | spent               | 0.022175   |
-| `city-impact-fees`            | `baseline-city-impact-fees`        | `dedicatedTax`   | 3, City    | 34,800,000            | $45.2 million left  | 0.051791   |
-| `city-housing-trust-fund`     | `baseline-city-housing-trust-fund` | `generalRevenue` | 3, City    | 27,400,000            | ends 2043-06-30     | 0.040778   |
-| `city-redevelopment`          | none                               | `dedicatedTax`   | 3, City    | 6,000,000             | spent               | 0.00893    |
+| Pool id                        | Programme id                            | Pool kind        | Fill tier  | Dollars a year        | End                 | Live share |
+| ------------------------------ | --------------------------------------- | ---------------- | ---------- | --------------------- | ------------------- | ---------- |
+| `federal-tax-credits`          | `baseline-federal-tax-credits`          | `federal`        | 1, federal | 323,025,732 (lapses)  | no end              | 0.51433    |
+| `state-ahsc`                   | `baseline-state-ahsc`                   | `state`          | 2, state   | 65,964,133 (lapses)   | no end              | 0.229443   |
+| `state-prop-1-2026`            | `baseline-state-prop-1-2026`            | `state`          | 2, state   | 80,773,858, 2028–2032 | ends 2032-07-01     | 0.229756   |
+| `state-mhp-general-fund-2026`  | `baseline-state-mhp-general-fund-2026`  | `state`          | 2, state   | 12,401,263 in 2028    | ends 2028-07-01     | 0.229756   |
+| `state-tax-credits`            | `baseline-state-tax-credits`            | `state`          | 2, state   | 8,392,421 (lapses)    | no end              | 0.129885   |
+| `city-debt`                    | `baseline-city-debt`                    | `goBond`         | 3, City    | 80,500,000            | $260.3 million left | 0.095354   |
+| `city-ocoh`                    | `baseline-city-ocoh`                    | `dedicatedTax`   | 3, City    | 48,600,000            | no end              | 0.057568   |
+| `city-general-fund`            | `baseline-city-general-fund`            | `generalRevenue` | 3, City    | 21,800,000            | no end              | 0.025823   |
+| `city-housing-stability-fund`  | none                                    | `generalRevenue` | 3, City    | 14,900,000            | spent               | 0.017649   |
+| `city-impact-fees`             | `baseline-city-impact-fees`             | `dedicatedTax`   | 3, City    | 34,800,000            | $45.2 million left  | 0.041222   |
+| `city-housing-trust-fund`      | `baseline-city-housing-trust-fund`      | `generalRevenue` | 3, City    | 27,400,000            | ends 2058-06-30     | 0.032456   |
+| `city-redevelopment`           | none                                    | `dedicatedTax`   | 3, City    | 6,000,000             | spent               | 0.007107   |
+| `city-housing-trust-fund-2026` | `baseline-city-housing-trust-fund-2026` | `generalRevenue` | 3, City    | 60,000,000 (schedule) | ends 2058-06-30     | 0.071072   |
 
-The pools in `calibration.json` run in the City sources' Exhibit E order, then `state`, then
-`federal-tax-credits`; the table lists them by fill tier. Impact fees are classed `dedicatedTax`
+The pools in `calibration.json` run in the City sources' Exhibit E order, then the state streams
+in the group's order, then `federal-tax-credits`; the table lists them by fill tier. Every state
+pool lapses yearly above what it may hold. The federal pool first pays on 2027-01-01 and the state streams from
+2027-07-01. Only the federal grant is required ([finance-engine.md](finance-engine.md)), so an
+affordable application made from the dataset date waits for the federal pool's first arrival; with
+no state award the City pays that part. Impact fees are classed `dedicatedTax`
 because `PoolKind` has no fee kind; the pool's `note` says it is a fee.
 
 **Provenance of a bound.** Each pool's entry states its end with the bound's citation. A City label
-reads "{label}: $X.X million a year, FY2024-25 ({end})", the state's "{label}: $X.X million a year
-(a lower bound; {end})", the federal "{label}: at most $X.X million a year ({end})", where `end` is
+reads "{label}: $X.X million a year, FY2024-25 ({end})", a yearly stream's "{label}: $X.X million a
+year, at most N.N years held ({end})", a scheduled stream's "{label}: dated, N runs of $X, at most
+N.N years held ({end})" (`holdYears` to one place; "lapsing yearly" at a ratio of 1), the federal "{label}: $X.X million a year, at most N.N years held ({end})", where `end` is
 "ends {on}", "ended {on}", "$X.X million left", "spent" or "no end" (`boundEnd`). The method carries
 `boundSentence`, one of five templates (ends, ended, remaining, spent, no end), each ending with
 "(tier {t}; {cite label}, {page})"; the inflow sentence is left out for a pool with no inflow. The
@@ -190,7 +218,8 @@ one tier, the tier of the weakest number it states. The dollars behind a share a
 Budget Analyst's Exhibits E and F), but the share itself is an inference: it applies Exhibit F's
 average over the tax-credit projects of 2024 to each funded home of the run, and a City share also
 rests on a split the report does not give (Exhibit F has one figure for the City, $300,027 a home,
-and the share takes each source to pay in proportion to its FY2024-25 spending in Exhibit E). So a
+and the share takes each source to pay in proportion to its FY2024-25 spending in Exhibit E, the
+Proposition C increase at its largest run). So a
 City entry's method has two marked parts, in this order: `Recorded (tier 1): ` (this source's
 dollars and the City's total, Exhibit E; the City's dollars a home, Exhibit F), then
 `Inferred (tier 2): ` (the slice and share arithmetic), followed by the bound's sentence, the inflow
@@ -198,30 +227,123 @@ dates (when the pool has an inflow), "FY2024-25 dollars, not adjusted", the sour
 for `city-debt`, the debt sentence. No entry is tier 1. A City entry's `window` is `city.fiscalYear` (`FYyyyy-yy`, two
 consecutive years; the schema rejects any other form) read as July to June, and its `n` is 1.
 
-### The federal ceiling
+### The federal level and its lapse
 
-The federal pool receives one yearly inflow of `federal.dollarsPerYear`, its ceiling, with no end
-(its bound is `none`: California sets both credits' ceilings every calendar year). The ceiling is
-read from the award rows: the most new-construction homes San Francisco won in one year of
-`awards.years` (1,274 in 2024), times `perHome.federal` ($443,108): $564,519,592 a year. Its label is
-`Federal: low-income housing tax credits: at most $564.5 million a year (no end)`, tier 2.
+The federal pool receives one yearly inflow of `federal.dollarsPerYear` from 1 January (its
+`funding-dates.json` entry), with no end (its bound is `none`: California sets both credits'
+ceilings every calendar year), and `lapse: 'yearly'`: money unspent and uncommitted at a yearly
+arrival is lost above `holdYears − 1` times that arrival ([finance-engine.md](finance-engine.md),
+"The federal lapse"). The level is read
+from the award rows: the mean new-construction low-income homes San Francisco won a year over
+`awards.years` (2018 to 2025: 46 awards, 5,835 homes, 729 a year), times `perHome.federal`
+($443,108): $323,025,732 a year. Its label is `Federal: low-income housing tax credits: $323.0
+million a year, at most 1.7 years held (no end)`, tier 2 (the awards tier 0; all federal money
+taken as credits, tier 2).
 
-**Why the best year.** The award rows give two readings, the average year (980 homes, $434,245,840)
-and the best year (1,274 homes, $564,519,592). A ceiling below a year the records show was reached
-would contradict per-record data, so the best year is the ceiling. Like every pool, it pays from
-all it has received less what is committed, so credits not awarded in their year stay in the pool.
+**`holdYears`** (ruling closing-37; `pipeline/lib/fzp-cal/funding.ts`). Each lapsing pool's
+`holdYears` is the largest year's take in its record over the mean year's, on the years its level
+is the mean or the share of (a year in that span with no award counting 0), half up to four places
+and never under 1. Its method gives the ratio and its two figures, then "A pool that fills at the
+mean year and holds at most the best one is the model's stand-in for statewide rounds, which it
+does not yet model." The figures are the record's; the clause on what a pool may hold is the
+model's own mechanism, tier 4 (ruling closing-37a). The pool's own tier, for its level, is as
+above. Live:
+
+| Pool                                               | Largest year       | Mean year                 | `holdYears` |
+| -------------------------------------------------- | ------------------ | ------------------------- | ----------- |
+| `federal-tax-credits`                              | 1,261 homes (2024) | 729.375 homes (2018–2025) | 1.7289      |
+| `state-ahsc`                                       | $83,000,000 (2023) | $62,365,101 (2022–2025)   | 1.3309      |
+| `state-prop-1-2026`, `state-mhp-general-fund-2026` | $43,236,497 (2019) | $24,746,476 (2019–2026)   | 1.7472      |
+| `state-tax-credits`                                | $25,393,178 (2025) | $8,392,421 (2018–2025)    | 3.0257      |
 
 **Its check in the schema.** `parseFundingFile` refuses a file whose `federal.dollarsPerYear` is not
-the largest, over `awards.years`, of that year's new-construction award homes times
-`perHome.federal`: "federal.dollarsPerYear must be the most new-construction homes awarded in one
-year times perHome.federal". A new award year that beats the best moves the ceiling, and the file
-must be edited to match.
+the mean new-construction homes awarded a year, rounded half up, times `perHome.federal`:
+"federal.dollarsPerYear must be the mean new-construction homes awarded a year, rounded half up,
+times perHome.federal". A new award year moves the level, and the file must be edited to match.
 
-The entry's `n` is the number of new-construction award rows (live 15) and its `window` the award
-window, 1 January of the first award year to 31 December of the last. Its method is
-`federal.method`, then a sentence computed from the award rows (live: 14 of the 15 new-construction
-awards of 2024–2025 used the 4% credit, 1,925 of 1,960 homes), the share sentence, the bound's
-sentence and "FY2024-25 dollars, not adjusted."
+The entry's `n` is the number of new-construction award rows (live 46) and its `window` the award
+window, 1 January of the first award year to 31 December of the last (live 2018-01-01 to
+2025-12-31). Its method is `federal.method`, then a sentence computed from the award rows (live: 42
+of the 46 new-construction awards of 2018–2025 used the 4% credit, 5,660 of 5,835 homes), the share
+sentence, the bound's sentence and "FY2024-25 dollars, not adjusted."
+
+### The state streams
+
+`funding.json`'s `state` is a group (money-limited spec, §sec-design-state): `id` `state`, a label,
+`lapse: 'yearly'`, `streams`, `ended` and `acquisitions`. A stream is one state programme or measure
+that pays for building affordable homes in San Francisco after the dataset date. Its money is
+`dollarsPerYear` or a dated `schedule`; the schema recomputes either from the stream's award rows
+and the law amounts it states, and refuses a difference of a dollar. Each stream compiles to a pool
+of its own, kind `state`, with one grant programme.
+
+| Stream                        | Money                                                                                                    | Award per home | Homes a year at it | Tier | Bound           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- | -------------- | ------------------ | ---- | --------------- |
+| `state-ahsc`                  | AHSC housing allocation, 560,000,000 a year (H&S Code §39719.4(c)(1)(A)(i)) × SF's share of rounds 6–9   | 197,671        | 334                | 2    | none            |
+| `state-prop-1-2026`           | State Proposition 1 (2026), MHP and supportive housing at SF's share: five runs of 80,773,858, 2028–2032 | 197,941        | 408                | 2    | ends 2032-07-01 |
+| `state-mhp-general-fund-2026` | 2026-27 Budget Act MHP General Fund, 180,000,000 at the MHP share: one run on 2028-07-01                 | 197,941        | 63                 | 2    | ends 2028-07-01 |
+| `state-tax-credits`           | Mean yearly state credit dollars of SF's new-construction awards, 2018–2025 (CTCAC workbook)             | 111,899        | 75                 | 2    | none            |
+
+A stream's award per home is the dollars of its award rows with a home count over those homes; its
+share is that ÷ 861,525. A scheduled stream ends with a run of 0 a year after its last paying run,
+so what is unawarded lapses. The order of the streams is the order an application tries them in:
+tier 4, labelled so in the group's method. Figures from `2026-11-28-ecffeb9a`'s calibration report.
+
+- **One award, none required.** An application takes at most one state award, whole, from the first
+  stream's pool that can pay it ([finance-engine.md](finance-engine.md), The state award). Of 23 San
+  Francisco projects with an award in the MHP, Super NOFA and AHSC rounds read, 22 hold one
+  programme's award. The State allows up to four sources since 2021 (HCD Administrative Notice
+  21-06); more than one award a project is out of scope. `perHome.state` (118,390) stays as the
+  Analyst's average; nothing prices from it, and the record check prints the model's state money per
+  home beside it.
+- **Ended.** `ended` lists programmes that awarded San Francisco building money since 2018 and have
+  none left; they pay nothing. Live: the 2018 bonds (255,761,707, last award 2024-04-15), Super NOFA
+  round 3 of 2025 (33,514,730) and the 2026 MHP Gap NOFA (0 to San Francisco).
+- **Acquisitions.** Homekey awards bought existing buildings; they are listed for the cross-check
+  only (5 awards, 101,471,853; Homekey rounds 1 and 2 not read, left out).
+- **Cross-check.** The report prints the award rows' total for 2018 to 2025, 605,876,207, beside the
+  Analyst's "more than $1.2 billion" since 2018 (p. 42), and the state pools' total in each year.
+- **Out of scope.** Proposition 1's 950,000,000 for reinvesting in or buying existing homes, and its
+  homeownership, infrastructure, farmworker, student and tribal money. Separate 9% and 4% federal
+  pools.
+
+**Known limits of the streams.**
+
+- Proposition 1 (2026) and Proposition C (2026) are read from counts not yet certified, at tier 2.
+  Certification is due 2026-12-11 for Proposition 1 and 2026-12-03 for Proposition C; issue 170
+  re-reads the certified results and moves the two bounds and the stream to tier 1. Nothing in the
+  build forces the revisit.
+- An award row's homes mix total and assisted units across rows, and the infill-only Hunters Point
+  award is left out. This moves an award per home by a few percent, not the money awarded; each
+  stream's method says which count each row uses.
+- The homes-weighted fallback, for a stream with no row that gives homes, would double-count the
+  rows `state-prop-1-2026` and `state-mhp-general-fund-2026` share. No live stream uses it.
+- Four MHP round 1 workbook rows (39,485,380) are explained by neither source and are not counted.
+  Counting them would lower San Francisco's MHP share from about 6.89% to about 6.8%, about 5
+  million of the Proposition 1 stream's 404 million.
+- The report's "N rows" for a stream counts only its rows with a home count.
+
+### The funding record (`check.record`)
+
+`ctcac.ts` (`pipeline/lib/fzp-cal/`) builds `baselineFunding.check.record` (`FundingRecord`), which
+the record check's funding lines read ([finance-engine.md](finance-engine.md)):
+
+- `federalHomesPerYear`: the record's new-construction low-income homes over 2018 to 2025
+  (`RECORD_YEARS`) from the committed CTCAC transcription
+  (`pipeline/enrichment/ctcac-sf-awards.csv`), ÷ 8, rounded half up (live 729, tier 0).
+- `federalHomesThreeYearRange`: the least and greatest mean of three consecutive years (live 473.3
+  to 836).
+- `waitingHomes`: the MOHCD pipeline's 100% affordable new developments in pre-construction on
+  2023-09-30 (`waitingSnapshot`; live 3,883 homes in 26, tier 0) and the Planning Department's
+  December 2025 count (`WAITING_REPORT`, _Affordable Housing Sites Analysis and Strategies_, p. 4:
+  12,600 homes in 59, tier 1). A count that could not be read is left out, and the report says so.
+
+Report section 12 prints the record, the waiting stocks and a line per lapsing pool
+(`fundingReportExtra`).
+
+**Known limit: the waiting stock.** The homes waiting are affordable homes proposed that the money
+does not reach. No application expires; the City's roster (below) caps who joins. On
+`2026-11-28-ecffeb9a` the stock is 9,565 homes at December 2040 and 9,447 at November 2066 (peak
+10,430, December 2052), beside December 2025's 12,600 ([finance-engine.md](finance-engine.md), Waiting).
 
 **What the $443,108 is.** Exhibit F's slice is "Federal", not tax credits alone: the Analyst says
 federal funding "includes the Low-Income Housing Tax Credit" (p. 6) and gives no split. The pool
@@ -229,14 +351,29 @@ keeps its id and label and treats the whole amount as money that follows the pro
 does; its method says so.
 
 **Fill tiers.** The tier table above is the order in which `fundBundle` spends the pools: federal,
-then state, then the City's pools pro rata. With the whole baseline on and nothing added, every grant
-pays its full share, so the tiers change no dollar. The arithmetic is in
+then the one state award an application takes, if any, then the City tier, whose grants share-fill
+the gap left, never above `CITY_GAP_CEILING` a home and never paying an absent required grant's part
+([finance-engine.md](finance-engine.md), "The award rule"). With the whole baseline on and nothing
+added, every grant pays its full share, so the tiers change no dollar. The arithmetic is in
 [finance-model.md](finance-model.md).
 
 `debt` is set exactly for `goBond` and `cop`: `city-debt` carries rate 0.06 and term 20 years (the
 Analyst's assumption, tier 2). `leverage` is 1 on every pool. A pool with debt has its terms in its
 provenance: the method ends "Debt terms: rate 6.0%, 20 years (p. 106, Exhibit 40: '…'), the
 Analyst's assumption (tier 2); repayment is nominal.", and the debt cite is added to its `sources`.
+
+### The City's roster (`baselineFunding.roster`)
+
+`funding.json`'s `roster` (`RosterTable`, `funding-schema.ts`) is the City's 100% affordable
+developments in pre-construction by project type, from SF Planning, _Affordable Housing Sites
+Analysis and Strategies_, December 2025, Figure 2, p. 23 (MOHCD pipeline data, July 2025). The build
+writes `baselineFunding.roster` as `{ homes, developments, asOf, provenance }`; `rosterSums` counts
+the rows that are not rehabilitation. Live: 9,421 homes in 38 developments (12,616 in 59 less the
+Rehabilitation and Preservation row's 3,195 in 21), dated 2025-07-01, tier 1. The engine reads it as
+`rosterHomes`, the cap on who joins the line ([finance-engine.md](finance-engine.md), Joining).
+Absent, the line has no cap. The same report's p. 4 gives the 12,600 homes and says that at about
+650 homes a year the pipeline "could take over ten years" to build; p. 18: "A project enters the
+pipeline when the site is acquired".
 
 ### Older datasets
 
@@ -310,63 +447,52 @@ can reach them.
 - `impliedHomesPerYear`: over the pools with a programme and a share above 0, the least of their
   first year's dollars `÷ (share × 861,525)`, rounded half up (`firstYearDollars`: the dollars
   arriving from `asOf` to the day before anniversary 1). The federal pool counts like any other. The
-  City pools all give about the same quotient by construction, and they bind (the state and the
-  federal ceiling give more). A `remaining` under one year's amount makes its pool's first year, and
-  so possibly the least, smaller.
+  City pools whose first year is one yearly amount all give about the same quotient by construction,
+  raised by the City weight's ratio to `city.total` (live 980); the federal pool binds live (729)
+  and City debt, with its opening, gives 2,144. A state stream's pool is left out, since no home
+  requires it; the report prints the homes a year each stream's money awards at its award per home.
+  A `remaining` under one year's amount makes its pool's first year, and so possibly the least,
+  smaller. A pool whose first money arrives after the first year (a dated `schedule` that starts
+  later) is left out, and the method then names it: "a pool whose first money arrives after the
+  first year is left out (<ids>)".
 - `observedHomesPerYear`: the sum of `homes` over the award rows with `newConstruction: true`,
-  divided by the number of `awards.years`, rounded half up. Award homes are total units, managers'
-  homes included.
+  divided by the number of `awards.years`, rounded half up. Award homes are low-income units.
 
 **The warning** `baselineFunding: the baseline pools fully fund <i> affordable homes a year; the
 <y0>–<y1> bond and tax-credit awards show <o> (new construction); they differ by more than half`
 fires when `|implied − observed| > 0.5 × observed`. It goes into `CalOutput.warnings` and the
-report. It is never a failure. It means the shares and dollars in `funding.json` no longer agree
-with the award records: either a source's dollars or the award list was transcribed wrongly, or the
+report. It is never a failure. It means the shares and dollars in `funding.json` disagree with the
+award records: either a source's dollars or the award list was transcribed wrongly, or the
 programme really changed. Re-read the primary sources before trusting a rebuilt baseline.
 
-|                                           | implied | observed | warning           |
-| ----------------------------------------- | ------- | -------- | ----------------- |
-| Fixture                                   | 20      | 25       | none              |
-| Live (`2026-11-10-3532a348`; as expected) | 780     | 980      | none (ratio 0.80) |
+|                              | implied | observed | warning |
+| ---------------------------- | ------- | -------- | ------- |
+| Fixture                      | 22      | 25       | none    |
+| Live (`2026-11-28-ecffeb9a`) | 729     | 729      | none    |
 
 ### What current law builds against the check
 
-The model's own affordable output, beside the 780 implied and 980 observed homes a year. Measured
-2026-11-25 on dataset `2026-11-25-76c90397` (cars on), current law (`docFor([], cal, asOf)`, the
-empty document), one `engine.view` through `scripts/lib/engine-runner.ts`. Affordable homes are
-very low, low and moderate income homes (`view.tiers`); funded homes are `view.money.fundedHomes`.
-The award rule is the fallback award with full-coverage odds and the closing fix (spec
-[funding award rule](../superpowers/specs/2026-11-25-funding-award-rule-design.html), R3 with M4).
+The model's own affordable output, beside the 729 implied and 729 observed homes a year: current law
+(the empty document), one `engine.view` through `scripts/lib/engine-runner.ts`. Affordable homes
+are very low, low and moderate income homes (`view.tiers`); funded homes are
+`view.money.fundedHomes`. On `2026-11-28-ecffeb9a` (cars on, `controller-low`):
 
-|                                        | Before the rule (d0aebfb6) | Fallback award (R3)      |
-| -------------------------------------- | -------------------------- | ------------------------ |
-| Affordable completions a year, 2031-40 | 626                        | 687                      |
-| Dec 2035: net / funded / affordable    | 30,715 / 1,891 / 2,204     | 31,553 / 2,729 / 3,037   |
-| Dec 2060: net / funded / affordable    | 68,665 / 12,989 / 15,604   | 72,058 / 16,262 / 19,245 |
-| Goal (82,069) reached                  | Jun 2065                   | Oct 2061                 |
+|                                        | Current law              |
+| -------------------------------------- | ------------------------ |
+| Affordable completions a year, 2031-40 | 596                      |
+| Dec 2035: net / funded / affordable    | 31,852 / 1,909 / 2,331   |
+| Dec 2060: net / funded / affordable    | 93,591 / 14,645 / 21,095 |
+| Goal (82,069) reached                  | Aug 2051                 |
 
-Affordable homes a year are (Dec 2040 − Dec 2030) ÷ 10: 32 at Dec 2030, 6,903 at Dec 2040. The spec
-measured about 560 a year under the old rule on the pre-cars dataset `2026-11-14-09ca30c8`. The
-model stays below the 780 implied and 980 observed homes a year; per the owner's ruling the gap is
-recorded, not refitted.
+Affordable homes a year are (Dec 2040 − Dec 2030) ÷ 10: 35 at Dec 2030, 5,997 at Dec 2040.
 
-**Money monotonicity, not yet met.** `npx tsx scripts/money-monotone.ts --version 2026-11-25-76c90397`
-on the same code: `Not monotone: 132 drops on 44 edges` (60 net, 40 funded, 32 affordable), the
-worst `net Dec 2040, [housing-bond, federal-support] + general-revenue: 49890 -> 49815 (-75)`
-(64 sets in 74 s). Before the rule it was 568 drops on 64 edges, the worst −11,796. The remaining
-drops have one cause, R6's all-or-nothing certainty: an award whose set reaches level 1 never exits
-and takes no size revision, any other can. A preset added to a set moves the point where a yearly
-or one-off pool's last dollars run out by $0.1 to $1 million, which decides which single project
-is certain; one project is worth 30 to 790 homes, far above the 5-home tolerance. Until
-[money-limited affordable production](../superpowers/specs/2026-11-25-money-limited-funding-design.html)
-(spec 2) is measured and lands with the check as its acceptance gate, `money-monotone` is a
-report: it is run and its last line recorded, and its exit 1 blocks nothing.
+The record check's funding lines hold the first three years' federal-backed awards to the record
+([finance-engine.md](finance-engine.md), "The record check's funding lines").
 
-On the building-choice build `2026-11-27-247eaa0b` (cars on, 64 sets in 79.0 s, exit 1) the last
-line is `Not monotone: 200 drops on 64 edges`; the last drop printed is `net Dec 2060,
-[general-revenue, revolving-fund, public-bank, state-double, federal-support] + housing-bond: 72107
--> 71709 (-398)`. Report only: it does not stop the upload, and realism, not monotonicity, is the
-bar for levers.
+**Money monotonicity, a report.** `npx tsx scripts/money-monotone.ts <datasetDir>` is run and its
+last line recorded; its exit 1 blocks nothing, the effect audit lists each drop as a `money-drop`
+flag ([policy-effects.md](policy-effects.md)), and realism, not monotonicity, is the bar for levers.
+On `2026-11-28-ecffeb9a`: `Not monotone: 184 drops on 84 edges` (64 sets, cars on).
 
 ### Fixture mode
 
@@ -374,21 +500,27 @@ On a `fixture-<n>` build `funding.json` is the twin
 `pipeline/test/fixtures/mini/enrichment/funding.json`: the live `perHome` (so `AFFORDABLE` agrees),
 the live ids, kinds and order, two invented award rows (`FIXTURE-1`, 20 homes in 2024; `FIXTURE-2`,
 30 homes in 2025), every bound tier 2 with a method or reason beginning "Fixture: invented", and
-every `cite.label` beginning "Fixture:". Its values and bounds:
+every `cite.label` beginning "Fixture:". The federal source lapses yearly, as live. Its values and
+bounds:
 
-| Source                        | Dollars a year | Bound               | Inflows (`asOf` A)                 |
-| ----------------------------- | -------------- | ------------------- | ---------------------------------- |
-| `city-debt`                   | 1,500,000      | remaining 3,500,000 | once 1,500,000, 1,500,000, 500,000 |
-| `city-ocoh`                   | 1,200,000      | none                | yearly, no end                     |
-| `city-general-fund`           | 600,000        | none                | yearly, no end                     |
-| `city-housing-stability-fund` | 400,000        | remaining 0         | none (no programme)                |
-| `city-impact-fees`            | 1,000,000      | remaining 2,000,000 | once 1,000,000, 1,000,000          |
-| `city-housing-trust-fund`     | 800,000        | ends 2043-06-30     | yearly to 2043-06-30               |
-| `city-redevelopment`          | 500,000        | remaining 0         | none (no programme)                |
-| `state`                       | 3,000,000      | none                | yearly, no end                     |
-| `federal-tax-credits`         | 13,293,240     | none (30 × 443,108) | yearly, no end                     |
+| Source                         | Dollars a year | Bound               | Inflows                                                 |
+| ------------------------------ | -------------- | ------------------- | ------------------------------------------------------- |
+| `city-debt`                    | 1,500,000      | remaining 3,500,000 | opening 95,623,147; once 1,500,000, 1,500,000, 500,000  |
+| `city-ocoh`                    | 1,200,000      | none                | yearly, no end                                          |
+| `city-general-fund`            | 600,000        | none                | yearly, no end                                          |
+| `city-housing-stability-fund`  | 400,000        | remaining 0         | none (no programme)                                     |
+| `city-impact-fees`             | 1,000,000      | remaining 2,000,000 | once 1,000,000, 1,000,000                               |
+| `city-housing-trust-fund`      | 800,000        | ends 2043-06-30     | yearly to 2043-06-30                                    |
+| `city-redevelopment`           | 500,000        | remaining 0         | none (no programme)                                     |
+| `city-housing-trust-fund-2026` | 600,000        | ends 2043-06-30     | schedule: 300,000 on 2028-07-01, then 600,000 a year    |
+| `state-ahsc`                   | 3,000,000      | none                | yearly, no end, lapsing                                 |
+| `state-prop-1-2026`            | schedule       | ends 2029-07-01     | 5,000,000 on 2028-07-01 and 2029-07-01; 0 on 2030-07-01 |
+| `federal-tax-credits`          | 11,077,700     | none (25 × 443,108) | yearly, no end, lapsing                                 |
 
-The City sources total 6,000,000. The `once` inflows fall on A and its anniversaries. The MOHCD rows
+The fixture's state group also holds one ended programme, `state-2018-bonds`. The City sources
+without a schedule total 6,000,000. The fixture build reads the live
+`funding-dates.json`, so every inflow falls on 1 July (federal 1 January) from its first arrival on
+or after `asOf`, and City debt carries the live opening on `asOf`. The MOHCD rows
 come from the mini raw page. Every provenance entry of `baselineFunding`, and `check.provenance`, is tier
 4, labelled with the prefix `Fixture (tier 4): `. Stored fixture policies therefore name the same
 pool ids as the live site.
@@ -400,13 +532,16 @@ dataset-version hash because it sits under `pipeline/`. The pipeline's other enr
 style is `multiphase.json` ([pipeline.md](pipeline.md#funding-enrichment)).
 
 Schema 2 (`pipeline/enrichment/funding-schema.ts`). Contents: `perHome` (Exhibit F, average funding
-per home), `city` (Exhibit E, seven sources with `kind`, `dollarsPerYear`, `debt`, `note`, `cite`,
-`bound`), `state` and `federal` (each with `dollarsPerYear`, `tier`, `method`, `cite`, `bound`;
-federal's `dollarsPerYear` is its ceiling), `awards` (`years` and `rows`) and `retiredIds`. Every
-number carries a citation with a page. A schema-1 file is refused: "funding.json is schema 1: every
-source needs a bound (schema 2)".
+per home), `city` (Exhibit E's seven sources, then the Proposition C increase, each with `kind`,
+`dollarsPerYear`, `debt`, `note`, `cite`, `bound`, and an optional `schedule`; see
+[funding-dates.md](funding-dates.md#the-schedule-field)), `state` (the group of streams, above; each
+stream with `dollarsPerYear` or `schedule`, `parts`, `awards`, `tier`, `method`, `cite`, `bound`)
+and `federal` (`dollarsPerYear`, its yearly level, `tier`, `method`, `cite`, `bound`, and `lapse:
+'yearly'`), `awards` (`years` and `rows`) and `retiredIds`. Every number carries a citation with a
+page. A schema-1 file is refused: "funding.json is schema 1: every source needs a bound (schema 2)".
 
-**Bounds.** Every City source, `state` and `federal` has a `bound`, which says when its money ends:
+**Bounds.** Every City source, every state stream and `federal` has a `bound`, which says when its
+money ends:
 
 - `{ kind: 'ends', on, method, tier, cite }`: `on` is a real ISO date; the source's last yearly
   arrival is the last one on or before it.
@@ -418,7 +553,7 @@ source needs a bound (schema 2)".
 
 Each kind is a strict object holding exactly its own keys; a missing bound, an unknown kind or an
 extra key is refused at the bound's path. **No bound has tier 4**: the tier is 1, 2 or 3, else "a
-bound's tier is 1, 2 or 3: an end nobody has read in a source is not written". `state.tier` and
+bound's tier is 1, 2 or 3: an end nobody has read in a source is not written". A stream's `tier` and
 `federal.tier` are 1, 2 or 3 too. **A source whose money has
 ended stays in the file with its bound** (`remaining` 0, or an `ends` in the past), so stored
 policies that name its pool keep loading; its pool has no inflow and no programme.
@@ -437,9 +572,10 @@ stable across dataset versions:
 - Ids match `^[a-z0-9][a-z0-9-]{0,30}$` and do not start `u-` (the 31-character bound plus
   `baseline-` stays within F12's 40; `u-` is the prefix of ids the user adds).
 
-A pipeline test pins the live file's ids to the nine above (`city-housing-stability-fund`, after
-`city-general-fund`, is the ninth), so a rename fails a test and is reviewed. A stored policy that
-names a retired id loads with that entry dropped and a notice (`finance-levers`' job).
+A pipeline test pins the live file's ids to the thirteen above (`city-housing-trust-fund-2026`,
+after `city-redevelopment`, is the last City source), so a rename fails a test and is reviewed. A
+stored policy that names a retired id loads with that entry dropped and a notice (`finance-levers`'
+job).
 
 **A `baselineScale` of 0 switches a pool off in the levers** (F7), the federal pool included, from
 its day. That is applied by the levers and the engine; it changes nothing in the data
@@ -462,34 +598,30 @@ When the Budget Analyst, CDLAC or CTCAC publish new figures:
    `dollars`, `reason`, the cite and its retrieval date): the City's bond summary for `city-debt`'s
    unissued authorisation, the Charter and the Controller for the Housing Trust Fund's last year,
    and the impact-fee balance from MOHCD's yearly annual report (Table 2, Affordable Housing Fund
-   Summary). Recompute the federal ceiling from the new award year (the most new-construction
-   homes in one year times `perHome.federal`) and rewrite its figures in `federal.method`; the
-   schema refuses a ceiling that disagrees with the award rows.
+   Summary). Recompute the federal level from the award rows (the mean new-construction homes a
+   year, rounded half up, times `perHome.federal`) and rewrite its figures in `federal.method`; the
+   schema refuses a level that disagrees with the award rows.
 5. Run `npx prettier --write pipeline/enrichment/funding.json`, then the pipeline funding tests, then
    rebuild the dataset and read report section 12 (below), especially the check and its warning.
 6. A change here changes the dataset version, so the branch follows "Finishing a branch that changes
    the dataset" in [pipeline.md](pipeline.md).
 
-**Award rows.** `awards.rows` is every San Francisco row of the five CDLAC _Qualified Residential
-Rental Projects_ final lists of awards (2024 rounds 1 and 2; 2025 rounds 1, 2 and 3), plus every
-San Francisco 9% row of the CTCAC _List of Projects_ workbook (sheet "San Francisco") whose
-application number begins `CA-2024-` or `CA-2025-`. The six lists are listed with their URLs in the
-`cite` of each row. For a new year, add that year's lists on the same pattern. The fields, so that no
-row needs a judgement:
+**Award rows.** `awards.rows` is every new-construction San Francisco row of the CTCAC _List of
+Projects_ workbook (sheet "San Francisco") whose application year is in `awards.years` (2018 to
+2025). `scripts/ctcac-extract.ts` transcribes the whole sheet to
+`pipeline/enrichment/ctcac-sf-awards.csv` (its first line records the workbook's sha256, URL and
+retrieval day), and `--awards` prints funding.json's `awards` block from that file. For a new year,
+transcribe again and add that year to `awards.years`. The fields, so that no row needs a judgement:
 
-- County filter: only rows whose County column is "San Francisco".
-- `year`: the CDLAC list's programme year; for a 9% row, the year in its CTCAC application number.
-- `application`: the CDLAC application number as printed (`CA-24-535`, `24-737`); for a 9% row the
-  CTCAC number (`CA-2024-003`).
-- `credit`: `'4%'` for a CDLAC row, `'9%'` for a CTCAC 9% row.
-- `homes`: the CDLAC list's "Total Units". The 2024 round 1 list prints no unit column, so its rows,
-  and the 9% rows, take "Total Units" from the CTCAC workbook's row for the same project.
-- `newConstruction`: true exactly when the CTCAC workbook's "Construction Type" is "New
-  Construction" (the CDLAC lists do not print it).
-- `cite`: the list's URL; `page` is the application number (the lists have no page numbers).
+- County filter: only rows of the "San Francisco" sheet.
+- `year`: the year in the CTCAC application number.
+- `application`: the CTCAC number (`CA-2018-602`).
+- `credit`: `'4%'` or `'9%'`, as the workbook gives it.
+- `homes`: the workbook's low-income units.
+- `newConstruction`: true exactly when the workbook's "Construction Type" is "New Construction".
+- `cite`: the workbook's URL; `page` is the application number.
 
-Live rows today: 19 (2024 new construction 1,274 homes, 2025 new construction 686, four
-rehabilitation rows with `newConstruction: false`), giving `observedHomesPerYear` 980.
+Live rows today: 46, all new construction, 5,835 homes, giving `observedHomesPerYear` 729.
 
 ### Level sources (OD-F3)
 
@@ -533,7 +665,7 @@ bottom:
    first year, share, implied homes a year, end (a pool with no programme prints "none" for its
    programme and implied homes); the fill-tier sentence; then `tiers`, `minHomes`, MOHCD
    rows used, homes by AMI band, undeclared homes, the check, and the check warning ("none" when it
-   does not fire).
+   does not fire); then the funding record, the waiting stocks and a line per lapsing pool.
 
 **Section 13, "Where publicly funded housing starts" (OD-F9b).** It tests the draw of F9 (d): that
 funded projects start on lots like those private projects chose. For the cohort and for the private

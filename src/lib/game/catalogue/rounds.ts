@@ -24,6 +24,7 @@ export type PolicyKey =
   | 'revolving-fund'
   | 'federal-support'
   | 'public-bank'
+  | 'state-bond-next'
   | 'state-double';
 
 export const ROUNDS = 4;
@@ -40,7 +41,7 @@ export type RewardIcon =
   | 'revolving'
   | 'federal'
   | 'bank'
-  | 'state-doubled'
+  | 'state-money'
   | 'every-policy';
 
 /** Where a reward card's figure comes from (read by `figureOf` in reward-cards.ts). */
@@ -54,12 +55,13 @@ export type FigureRule =
   | { tag: 'federal-support-term-years' }
   | { tag: 'discretionary-share' }
   | { tag: 'public-bank-five-years' }
-  | { tag: 'state-double-yearly' };
+  | { tag: 'state-bond-total' };
 
 /** What the reward card shows beside the entry's label. */
 interface CardCopy {
   icon: RewardIcon;
-  figure: FigureRule;
+  /** Null: no figure (a retired entry, never dealt). */
+  figure: FigureRule | null;
   /** One short sentence that never repeats the figure. */
   cardLine: string;
 }
@@ -77,7 +79,7 @@ interface EntryBase {
   /** One line: what the policy is (the explainer's first paragraph). */
   line: string;
   icon: RewardIcon;
-  figure: FigureRule;
+  figure: FigureRule | null;
   cardLine: string;
   source: { text: string; href: string | null } | null;
 }
@@ -86,6 +88,12 @@ export type RoundEntry =
   | (EntryBase & { kind: 'zoning'; stopTypes: StopType[]; bands: FixedBand[] })
   | (EntryBase & { kind: 'permitting'; preset: PresetId })
   | (EntryBase & { kind: 'money'; preset: string });
+
+/** The measure's text: the source of the second state housing bond, a measure of its size. */
+const PROP_1_2026_TEXT: EntryBase['source'] = {
+  text: 'Proposition 1 (2026), Text of Proposed Laws, Official Voter Information Guide',
+  href: 'https://vig.cdn.sos.ca.gov/2026/general/pdf/prop1-text-proposed-laws.pdf'
+};
 
 const SB79_URL =
   'https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260SB79';
@@ -142,12 +150,12 @@ function money(
   line: string,
   card: CardCopy,
   preset: string,
-  p: Provenance
+  src: EntryBase['source']
 ): RoundEntry {
-  return { key, round, kind: 'money', label, line, ...card, preset, source: source(p) };
+  return { key, round, kind: 'money', label, line, ...card, preset, source: src };
 }
 
-/** The twelve, by round, then zoning, permitting, money. */
+/** The twelve offered, by round, then zoning, permitting, money. */
 export const CATALOGUE: readonly RoundEntry[] = [
   zoning(
     'transit-rail',
@@ -190,7 +198,7 @@ export const CATALOGUE: readonly RoundEntry[] = [
       cardLine: 'Borrow now, build affordable homes.'
     },
     'housing-bond',
-    BOND_PRINCIPAL.provenance
+    source(BOND_PRINCIPAL.provenance)
   ),
   zoning(
     'transit-metro',
@@ -233,7 +241,7 @@ export const CATALOGUE: readonly RoundEntry[] = [
       cardLine: 'City money for affordable homes, every year.'
     },
     'general-revenue',
-    GENERAL_FUND_FY25.provenance
+    source(GENERAL_FUND_FY25.provenance)
   ),
   zoning(
     'transit-bus',
@@ -263,7 +271,7 @@ export const CATALOGUE: readonly RoundEntry[] = [
       cardLine: 'Lend it, get it back, lend it again.'
     },
     'revolving-fund',
-    REVOLVING_FUND_SIZE.provenance
+    source(REVOLVING_FUND_SIZE.provenance)
   ),
   money(
     'federal-support',
@@ -276,7 +284,7 @@ export const CATALOGUE: readonly RoundEntry[] = [
       cardLine: 'A federal grant, every year.'
     },
     'federal-support',
-    FEDERAL_SUPPORT_AMOUNT_PROVENANCE
+    source(FEDERAL_SUPPORT_AMOUNT_PROVENANCE)
   ),
   permitting(
     'no-discretionary',
@@ -302,35 +310,65 @@ export const CATALOGUE: readonly RoundEntry[] = [
       cardLine: 'City money for housing loans, over five years.'
     },
     'public-bank',
-    PUBLIC_BANK_HOUSING.provenance
+    source(PUBLIC_BANK_HOUSING.provenance)
   ),
+  money(
+    'state-bond-next',
+    4,
+    'Second state housing bond',
+    'A second state bond the size of Proposition 1 (2026).',
+    {
+      icon: 'state-money',
+      figure: { tag: 'state-bond-total' },
+      cardLine: 'Another state bond for affordable homes.'
+    },
+    'state-bond-next',
+    PROP_1_2026_TEXT
+  )
+];
+
+/**
+ * Entries in no round's offer that the game still knows: a saved game that opened their round
+ * with one loads, shows and runs it (limitsOf), and the version 2 upgrade reads their keys.
+ * `state-double` stood where `state-bond-next` stands in round 4.
+ */
+export const RETIRED: readonly RoundEntry[] = [
   money(
     'state-double',
     4,
     'State money doubled',
     "Twice today's state money for ten years.",
     {
-      icon: 'state-doubled',
-      figure: { tag: 'state-double-yearly' },
+      icon: 'state-money',
+      figure: null,
       cardLine: "Twice the state's money, for ten years."
     },
     'state-double',
-    STATE_DOUBLE_TERM_YEARS.provenance
+    source(STATE_DOUBLE_TERM_YEARS.provenance)
   )
 ];
 
+/** Every entry the game knows: the offered catalogue, then the retired. */
+export const KNOWN: readonly RoundEntry[] = [...CATALOGUE, ...RETIRED];
+
+/** The twelve offered policies' keys, in catalogue order. */
 export const POLICY_KEYS: readonly PolicyKey[] = CATALOGUE.map((e) => e.key);
 
+const KNOWN_KEYS: readonly string[] = KNOWN.map((e) => e.key);
+
+/** A key the game knows, offered or retired. */
 export function isPolicyKey(x: string): x is PolicyKey {
-  return (POLICY_KEYS as readonly string[]).includes(x);
+  return KNOWN_KEYS.includes(x);
 }
 
+/** Round `round`'s offer (retired entries are in none). */
 export function roundEntries(round: number): RoundEntry[] {
   return CATALOGUE.filter((e) => e.round === round);
 }
 
+/** The entry of a known key, offered or retired. */
 export function entryOf(key: string): RoundEntry | undefined {
-  return CATALOGUE.find((e) => e.key === key);
+  return KNOWN.find((e) => e.key === key);
 }
 
 /** The catalogue kind a policy's selector belongs to; null: none (painted, category). */
@@ -363,7 +401,7 @@ export function keyOf(p: Policy): PolicyKey | null {
   if (byId !== null) return byId;
   const kind = entryKind(p.where.tag);
   if (kind === null || kind === 'zoning' || p.preset === null) return null;
-  const e = CATALOGUE.find((x) => x.kind === kind && 'preset' in x && x.preset === p.preset);
+  const e = KNOWN.find((x) => x.kind === kind && 'preset' in x && x.preset === p.preset);
   return e === undefined ? null : e.key;
 }
 

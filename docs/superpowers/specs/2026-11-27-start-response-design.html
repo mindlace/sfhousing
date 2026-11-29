@@ -1,0 +1,345 @@
+<article>
+  <header>
+    <h1>How starts respond to cost against value</h1>
+    <p>The start model learns its response from each year's own prices, with a lag, and what it cannot explain becomes a residual that fades.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <ul>
+      <li>Make <code>valueOverCost</code>, which has no floor at break-even, the start model's cost term, and fit no <code>choiceMargin</code> term.</li>
+      <li>Fit it on the panel with each year's features at that year's prices, at three lags, and ship the best.</li>
+      <li>Pool every fall in odds across neighbouring bins of the three features a policy or an outlook moves.</li>
+      <li>Make today's market shift a residual with a fitted persistence, and derive the funding slope from the same fit.</li>
+      <li>Ship the fitted lag, which the frames already read their start odds by.</li>
+    </ul>
+    <p>Reason for all of it: fitted at 2026 prices, the cost term says which lots are dear today, not how starts answer a change in cost. With an outlook moving cost and value, that response is the forecast.</p>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: S1.</li>
+      <li>Builds against the contracts of: no other row.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">S1</th><td><code>start-response</code></td><td>Model commitment</td><td>The value-over-cost start term, its lag, the fading residual and the slope.</td><td><a href="#sec-if-s1">S1</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-s1">
+    <h3>S1 How starts respond</h3>
+    <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export type FeatureId =
+| 'potentialRatio'
+| 'existingUnits'
+| 'lotAreaM2'
+| 'yearBuilt'
+| 'storiesGap'
+| 'improvementShare'
+| 'rentControlLikely'
+| 'landUseClass'
+| 'choiceMargin'
+| 'valueOverCost';
+
+export interface KeptFall {
+feature: FeatureId;
+atBin: number;
+fall: number;
+standardError: number;
+}
+
+export interface InitiationModel {
+kind: 'logit-monthly';
+intercept: number;
+terms: { feature: FeatureId; bins: number[]; coef: number[] }[];
+valueLagMonths: 0 | 12 | 24;
+keptFalls: KeptFall[];
+provenance: Provenance;
+}
+
+export interface MarketPersistence {
+yearly: number;
+standardError: number;
+years: number;
+provenance: Provenance;
+}
+
+export interface MarketModel {
+// today and crossCheck as they are, then:
+persistence: MarketPersistence;
+slope: {
+  perCostShare: number;
+  provenance: Provenance;
+  crossChecks: {
+    costCoefficient: number;
+    priceCoefficient: number;
+    fromResidual: number;
+    provenance: Provenance;
+  };
+};
+}
+
+// src/lib/sim/choice/choose.ts
+export function choiceFeatures(
+ctx: ChoiceCtx,
+step: number,
+lot: number,
+n: number,
+cap: number | null,
+existing: number,
+existingStories: number
+): { potentialRatio: number; storiesGap: number; choiceMargin: number; valueOverCost: number };
+
+// pipeline/lib/fzp-cal/initiation.ts
+export interface StartResponseInput {
+panel: PanelSource;
+panelOptions: OptionTable;
+choice: ChoiceModel;
+heightTime: HeightTimeModel;
+events: InitiationEvents;
+fzp(ctx: ChoiceCtx): FzpApplication;
+pricesOfYear(year: number): PriceStep;
+shipYear: number;
+cal: CalProfile;
+context: InitiationContext;
+}
+
+export interface StartResponseFit {
+model: InitiationModel;
+report: InitiationReport;
+panel: PanelResult;
+filled: PanelSource;
+ctx: ChoiceCtx;
+}
+
+export function fitStartResponse(x: StartResponseInput): Promise&lt;StartResponseFit&gt;;
+
+// pipeline/lib/fzp-cal/market.ts
+export interface MarketInput {
+// every field it has today, then:
+startResponse: StartResponseFit;
+}
+
+// pipeline/lib/fzp-cal/panel.ts
+export function withChoiceFeatures(
+src: PanelSource,
+ctx: ChoiceCtx,
+stepOfYear: (rollYear: number) =&gt; number
+): PanelSource;
+
+// src/lib/sim/world/policy/frame.ts
+export interface PolicyFrame {
+// every field it has today, then:
+oddsStep?: number;
+}
+
+// src/lib/sim/world/rates.ts
+export function oddsStepOf(frame: PolicyFrame): number | undefined;
+
+// src/lib/sim/world/input/market.ts
+export function residualPath(m: MarketModel, asOf: Day, level: 'all' | 'private'): MarketStep[];</code></pre>
+    <dl>
+      <dt><code>valueOverCost</code></dt><dd>The lot's location value over the least cost-with-carrying per value among its allowed options that gain a home, at the step. Above 1 is above break-even. 0 when no option gains.</dd>
+      <dt><code>valueLagMonths</code></dt><dd>How far back the start odds read prices.</dd>
+      <dt><code>keptFalls</code></dt><dd>Each place where odds fall as one of the three pooled features rises. Empty on every model this fit writes, since every such fall is pooled; an entry on a model built otherwise is a flag of the effect audit.</dd>
+      <dt><code>persistence.yearly</code></dt><dd>The least-squares slope through the origin of each panel year's residual on the year before's, held to 0 to 1.</dd>
+      <dt><code>fromResidual</code></dt><dd>Minus today's private residual over the typical uncovered share. Reported, never applied.</dd>
+      <dt><code>stepOfYear</code></dt><dd>The price step of the panel's choice context a roll year's features are computed at.</dd>
+      <dt><code>fitStartResponse</code></dt><dd>Everything from the panel's choice features to the shipped start model: the calibration step calls it once.</dd>
+      <dt><code>pricesOfYear</code></dt><dd>The shipped price step scaled to a year's value and cost.</dd>
+      <dt><code>filled</code>, <code>ctx</code></dt><dd>The panel with the shipped fit's choice features, and the choice context they were computed on, for the fits that read them afterwards.</dd>
+      <dt><code>oddsStep</code></dt><dd>The cost step in force <code>valueLagMonths</code> before the month's first day. Absent means the frame's own cost step.</dd>
+      <dt><code>oddsStepOf</code></dt><dd>The frame's <code>oddsStep</code>, else its cost step.</dd>
+    </dl>
+    <ul>
+      <li>The calibration fits no <code>choiceMargin</code> term. The engine still computes the feature, so a dataset built before this package runs.</li>
+      <li>The per-step columns hold <code>valueOverCost</code>.</li>
+      <li><code>marketModel</code> computes <code>persistence</code> and the slope from its input, which carries the start-response fit.</li>
+      <li>The panel computes a roll year's choice features at that year's prices less the lag. A year outside an index takes its nearest covered year.</li>
+      <li>The calibration fits at each lag and ships the fit with the highest likelihood. The report prints all three.</li>
+      <li>After the usual merging, two neighbouring bins of <code>potentialRatio</code>, <code>storiesGap</code> or <code>valueOverCost</code> whose coefficients fall as the feature rises are pooled, whatever the size of the fall, and the model is refitted, until no coefficient of the three falls. <code>keptFalls</code> is empty.</li>
+      <li>No other feature is pooled this way: a policy or an outlook moves only these three.</li>
+      <li><code>today</code> is computed by its present rule, against the shipped fit.</li>
+      <li><code>residualPath</code> starts with today's level on the dataset date, then multiplies it by <code>persistence.yearly</code> each year, on at most ten evenly spaced steps on model months' first days, ending at 0 once its size is below a tenth of today's.</li>
+      <li><code>slope.perCostShare</code> is the mean, over the priced private starts of the weight years, of the fitted gain in log-odds when cost falls by the typical uncovered share, divided by that share.</li>
+      <li>The slope ships as fitted, at any finite value. A slope of 0 or less is a report line, printed with the <code>valueOverCost</code> bins and the cost cross-check, and never a calibration error.</li>
+      <li>Every read of a lot's start odds reads the columns of <code>oddsStepOf(frame)</code>. The building choice, funded sizes and prices read the frame's own cost step.</li>
+      <li><code>oddsStep</code> is part of the frame's identity, and a change of <code>oddsStepOf</code> between two frames replans every free lot.</li>
+      <li>The pipeline's invariants fail a build whose start model has a <code>choiceMargin</code> term.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-feature">
+      <h3>The feature</h3>
+      <ul>
+        <li>For a lot, a step, an allowed prefix and a cap: among the allowed options that gain a home over the existing ones after the cap, take the least of cost per home plus carrying, over value per home. <code>valueOverCost</code> is the lot's location value over that.</li>
+        <li>With no gaining option it is 0.</li>
+        <li>A higher story limit or cap can only add options, so it never lowers the feature.</li>
+        <li>Its starting bin edges are 0, 0.6, 0.7, 0.8, 0.9, 1, 1.1 and 1.25, a tier 4 choice, merged by events as every numeric feature is.</li>
+        <li>The fit's term list holds <code>valueOverCost</code> and no <code>choiceMargin</code>.</li>
+        <li>The engine still computes <code>choiceMargin</code>, in place from <code>contracts</code>, so a dataset built before this package runs. This unit changes no engine code but <code>residualPath</code>.</li>
+        <li><code>initiationProblems</code> returns a sentence for a built start model with a <code>choiceMargin</code> term.</li>
+        <li>The choice among a lot's options is unchanged: it still reads the larger of location value and break-even.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-panel">
+      <h3>The panel at each year's prices</h3>
+      <ul>
+        <li><code>fitStartResponse</code> builds the panel's choice context with one price step per panel year, each from <code>pricesOfYear</code>: the shipped step scaled by that year's value and cost ratios, as the choice-spread fit does.</li>
+        <li>For a lag of <em>L</em> months a roll year <em>y</em>'s features are computed at the step of year <em>y</em> − <em>L</em>/12.</li>
+        <li>A year outside an index's years takes its nearest covered year's value, before the first and after the last alike. Likewise a roll year less the lag that falls outside the context's price steps reads the nearest end step.</li>
+        <li>The value index is read back to 2005 for the lagged years; the unit extends <code>ERA_VALUE_INDEX</code> from the same public source and cites it.</li>
+        <li>It passes <code>withChoiceFeatures</code> a <code>stepOfYear</code> that returns the step of the roll year less the lag.</li>
+        <li><code>potentialRatio</code> and <code>storiesGap</code> are computed at the same step as <code>valueOverCost</code>.</li>
+        <li>Step 0 of the fit's choice context is the shipped year's prices, so a reader of step 0 sees today's prices.</li>
+        <li>Only the fit reads these prices. No index value is written to the dataset.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-fit">
+      <h3>The three fits</h3>
+      <ol>
+        <li>For each lag in 0, 12 and 24, <code>fitStartResponse</code> builds the panel, merges thin bins, fits, then applies the pooling rule until nothing pools.</li>
+        <li>It returns the fit with the highest log-likelihood of the panel's cells, with that fit's filled panel and context. On a tie within 0.5 it returns the shorter lag.</li>
+        <li>A fit at 12 or 24 months that cannot be made, such as one with a lagged year holding no data, is left out and its reason reported; a fit at 0 months that cannot be made fails the build.</li>
+        <li>The fixture build fits at lag 0 only, its start model being fixed, and prints no lag table.</li>
+        <li><code>initiationReportExtra</code> prints, for each lag, the log-likelihood, the <code>valueOverCost</code> bins with their exposure, events, coefficients and standard errors, and which fit shipped.</li>
+      </ol>
+    </section>
+
+    <section id="sec-design-pooling">
+      <h3>The pooling rule</h3>
+      <ul>
+        <li><code>fitLogit</code> returns the covariance of the bin coefficients: the inverse of the penalised information matrix at the solution. The report prints the standard errors it gives.</li>
+        <li>For <code>potentialRatio</code>, <code>storiesGap</code> and <code>valueOverCost</code>, in that order, and bins from lowest to highest: the first neighbouring pair where the higher bin's coefficient is below the lower's is merged into one bin, whatever the size of the fall, the model is refitted, and the scan starts again.</li>
+        <li>The scan ends when a full pass finds no fall in any of the three, so each of their coefficient curves never falls as its feature rises. <code>keptFalls</code> is empty.</li>
+        <li>The report lists every pooling with its fall and the standard error of the difference before it was pooled.</li>
+        <li>A feature whose fitted curve falls across all its bins pools to one bin. One bin is a constant the intercept absorbs, so the feature then has no part in start odds, the same as dropping it and refitting. That is the rule's result, not a failed fit: the build goes on, and the docs name the feature, its poolings and the features that still carry a policy's change of room or stories (<code>storiesGap</code> and <code>valueOverCost</code>, since a higher limit only adds options).</li>
+        <li>Reason: no outside source shows start odds falling as a lot's room, stories or value over cost rise, and the outside bounds on upzoning run from near zero to a doubling of construction. A fall in one bin of a ridge-penalised binned fit whose features are correlated (existing homes, lot area, improvement share and land use move with room and stories) is a dip conditional on the others, not a mechanism, and the records the fit reads are its input, not evidence of one. Through such a dip a rezoning that lifts a lot across a bin edge would lower its start odds, which no source records.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-residual">
+      <h3>The residual and its persistence</h3>
+      <ul>
+        <li><code>today</code> is computed by its present rule, against the shipped fit: the last three panel years' observed starts over the starts the model implies, with each of those years' features at its own lagged prices.</li>
+        <li>The yearly residual of year <em>y</em>, 2007 to 2025, is the log of observed over implied starts of that year, the implied starts being the shipped fit's prediction for each of the year's cells at that cell's own basis, as the back-cast by year sums them. The years whose starts are counted from permits carry their fitted basis offset in their implied starts, so the offset is not read as market. A year with no observed start is left out.</li>
+        <li><code>persistence.yearly</code> is the least-squares slope through the origin of each year's residual on the year before's: the sum of the products over the sum of the squared earlier residuals, held to 0 to 1.</li>
+        <li><code>standardError</code> is that slope's, and <code>years</code> the number of year pairs.</li>
+        <li>With fewer than five year pairs, or every earlier residual 0, the persistence is 1 at tier 4, labelled "held: too few years (invented)". A held persistence is not estimated, so its <code>standardError</code> is 0, and <code>years</code> is the number of year pairs found. The fixture's held persistence is written the same way.</li>
+        <li>Its provenance is tier 2 and states the number of pairs.</li>
+        <li><code>residualPath</code>: with <em>p</em> the persistence and <em>r</em> today's level, the level <em>k</em> years after the dataset date is <em>r</em> × <em>p</em><sup><em>k</em></sup>. Let <em>n</em> be the first whole year <em>k</em> at which <em>p</em><sup><em>k</em></sup> is below 0.1, so the level's size is below a tenth of today's whatever the sign of <em>r</em>, capped at 40.</li>
+        <li>The first step is today's level on the dataset date itself, as the start rates read it. After it come <em>c</em> = min(<em>n</em>, 10) fade steps: fade step <em>j</em>, for <em>j</em> from 1 to <em>c</em>, sits on the first day of model month 1 + round(12 × <em>n</em> × <em>j</em> ÷ <em>c</em>), at the level <em>r</em> × <em>p</em><sup><em>y</em></sup>, <em>y</em> being that month's whole years after the dataset date, floor((month − 1) ÷ 12). The last fade step, on year <em>n</em>'s month, is 0.</li>
+        <li>So with <em>n</em> at most 10 there is one fade step a year, on months 13, 25 and so on to year <em>n</em>; with <em>n</em> above 10 there are ten fade steps evenly spaced over <em>n</em> years.</li>
+        <li>A persistence of 1 gives one held step on the dataset date. A persistence of 0 gives today's level for the first year and 0 from month 13. A level <em>r</em> of 0 gives one step on the dataset date at 0.</li>
+        <li>The fixture's persistence is 1, labelled the fixture's, so its market is held as today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-slope">
+      <h3>The slope</h3>
+      <ul>
+        <li>Take the priced private starts of the weight years and their typical uncovered share, as the market fit computes them today.</li>
+        <li>For each, the fitted gain is the model's log-odds with its cost lowered by that share, less its log-odds as it is. Lowering cost by a share <em>s</em> multiplies <code>valueOverCost</code> by 1 ÷ (1 − <em>s</em>).</li>
+        <li><code>slope.perCostShare</code> is the mean gain over the typical uncovered share.</li>
+        <li>A typical uncovered share of 1 or more is a calibration error that names it.</li>
+        <li><code>crossChecks.fromResidual</code> is minus today's private level over the typical uncovered share. The two Controller cross-checks keep their formulas.</li>
+        <li>The fixture build's slope is the exception, as <a href="#sec-design-engine">The engine</a> states: its fixed start model has no term to fit it from.</li>
+        <li>The slope ships as fitted. Reason: the pooling rule removes every fall in <code>valueOverCost</code>, so the slope is never negative, and a slope of 0 is a response the records cannot tell from flat.</li>
+        <li>For a slope of 0 or less, <code>marketReportExtra</code> prints one line saying so, with the <code>valueOverCost</code> bins, their coefficients and standard errors, and the Controller's cost coefficient beside it. The build goes on.</li>
+        <li><code>marketReportExtra</code> gives the correlation of <code>valueOverCost</code> with the slope's cost share, over the same priced private starts the slope averages, says the slope is read from that term, and prints the persistence with its standard error.</li>
+        <li>The hook reads these from the model it reports on. <code>market.ts</code> exports <code>marketDiagnostics(model: MarketModel): MarketDiagnostics | undefined</code>, a <code>WeakMap</code> lookup keyed by the model object: <code>marketModel</code> records there, for the <code>MarketModel</code> it returns, the correlation, the mean gain, the typical uncovered share and the count of priced private starts. The calibration writes that same object as <code>market</code>, never a copy, so the hook calls <code>marketDiagnostics(out.calibration.market)</code>, and reads the bins from <code>out.startResponse</code>. <code>CalOutput</code> gains no field, and no file outside <code>market.ts</code> changes for it.</li>
+        <li>For a model with no recorded figures, such as one parsed from JSON, the hook prints the slope, its cross-checks and the persistence from the model itself and one line saying the correlation is not available.</li>
+        <li>The report's lines on the margin's correlation with the slope are removed with the margin feature.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-engine">
+      <h3>The engine</h3>
+      <ul>
+        <li>The frames' odds step, the reads of start odds through <code>oddsStepOf</code> and the replan on its change are in place from <code>contracts</code>. With a shipped lag above 0 they take effect; this unit changes none of them.</li>
+        <li><code>residualPath</code> returns the fitted fade, by the rule above.</li>
+        <li>The fixture's start model has no term, a lag of 0 and a persistence of 1. With no <code>valueOverCost</code> term a fitted slope would be 0, so the fixture's <code>slope.perCostShare</code> is minus today's private level over the typical uncovered share, the value of <code>crossChecks.fromResidual</code>, at tier 4 labelled the fixture's. Its forecasts are what they were.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>pipeline/lib/fzp-cal/panel.ts</code>, <code>initiation.ts</code>, <code>irls.ts</code>, <code>market.ts</code>, <code>era-market.ts</code>, with the report and problems hooks in <code>initiation.ts</code> and the report hook in <code>market.ts</code>.</li>
+      <li><code>src/lib/sim/world/input/market.ts</code>.</li>
+      <li><code>src/lib/sim/choice/choose.ts</code>, the <code>valueOverCost</code> formula only, and only to correct it against this spec's definition.</li>
+      <li>The report lines on the margin's correlation with the slope, and the code that computes them only for those lines, in <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>report.ts</code> and <code>choice-fit.ts</code>: deleted, and nothing else in those files changed.</li>
+      <li>Generated: <code>fixture-0</code> and the goldens.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>The feature, through the fit: a lot whose location value is 1.25 times its best allowed break-even falls in the bin holding 1.25, and in a lower bin at a step with higher costs.</li>
+      <li>The panel: a roll year's feature at lag 12 equals the same row's at lag 0 one year earlier; a year before the index holds the first year's prices.</li>
+      <li>Pooling: a synthetic panel with a fall of one standard error pools the two bins, and so does one with a fall of five; after pooling no coefficient of the three features falls and <code>keptFalls</code> is empty; no feature but the three is touched.</li>
+      <li>Lags: on a synthetic panel generated with a 12-month lag, the fit at 12 ships.</li>
+      <li>Persistence: a residual series that halves each year gives 0.5; a constant one gives 1; one that alternates in sign gives 0; four year pairs give 1 at tier 4.</li>
+      <li><code>residualPath</code>: persistence 0.5 gives today's step and yearly steps reaching 0 in year 4, on month 49; 0.9 gives today's step and ten steps over 22 years, the last 0 on month 265; 1 gives one step; a negative level fades by the same months as a positive one; the first step is on the dataset date, every later step is a model month's first day, and the steps ascend.</li>
+      <li>The slope: positive on a model whose <code>valueOverCost</code> coefficients rise; 0 on one whose coefficients are flat, which builds and prints the report line; never negative on a panel whose <code>valueOverCost</code> bins fall before pooling.</li>
+      <li><code>initiationProblems</code> returns a sentence for a start model with a <code>choiceMargin</code> term and none for the shipped fit.</li>
+      <li>A calibration with a <code>choiceMargin</code> term and no lag still parses and runs.</li>
+      <li>The panel: a roll year after the index's last year holds the last year's prices.</li>
+      <li>With one cost step and persistence 1, every start, size and day of the world golden is what it was before this unit, apart from the refit's own coefficients on a live build.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>The developer's choice among a lot's options, and its spread.</li>
+      <li>Any new feature, and any change to the six features that are not the choice's.</li>
+      <li>Any change to the engine's feature code beyond a correction of <code>valueOverCost</code>.</li>
+      <li>Shipping a cost or value history.</li>
+      <li>A funded project's odds through anything but the slope.</li>
+      <li>Tuning the pooling threshold, the lags or the bins to move current law.</li>
+    </ul>
+  </section>
+</article>

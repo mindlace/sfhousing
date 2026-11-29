@@ -1,7 +1,7 @@
 // Every edit a catalogue policy's editors can write keeps it keyed to its entry (final review C1):
 // lens + rounds + limits + offer together.
 import { describe, expect, it } from 'vitest';
-import { baselineFixture } from '$lib/sim/levers/fixtures/finance';
+import { baselineFixture, withStateBond } from '$lib/sim/levers/fixtures/finance';
 import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
 import { miniMarket } from '$lib/sim/world/fixtures/mini-market';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
@@ -13,17 +13,17 @@ import { project, tryWriteBack } from '$lib/timeline/lens';
 import { parsePolicy4 } from '$lib/timeline/parse4';
 import { DEFAULT_POLICY4, type Policy, type SimPolicy4 } from '$lib/timeline/policy4';
 import { moveSpan, setFrom, setOn, type SpanRef } from '$lib/timeline/spans';
-import { CATALOGUE, POLICY_KEYS, keyOf, keyOfId, type RoundEntry } from './catalogue/rounds';
+import { CATALOGUE, KNOWN, POLICY_KEYS, keyOf, keyOfId, type RoundEntry } from './catalogue/rounds';
 import { isFixed, limitsOf, runnable, whatFixed, within, canRemove } from './limits';
 import { offerThrough } from './offer';
 import { NEW_GAME, type GameState } from './state';
-import { upgradeV2 } from './upgrade';
+import { V2_KEYS, upgradeV2 } from './upgrade';
 
 const miniCal = parseCalibration(structuredClone(miniCalibrationJson) as unknown);
 const cal: Calibration = {
   ...miniCal,
   market: miniMarket(),
-  baselineFunding: baselineFixture().baselineFunding
+  baselineFunding: withStateBond(baselineFixture().baselineFunding)
 };
 const w = { asOf: cal.asOf, months: WINDOW_MONTHS };
 
@@ -200,8 +200,12 @@ describe('a catalogue policy keeps its key through every edit', () => {
 
 describe('a version 2 game keeps its bought policies keyed through edits', () => {
   // A version 2 game bought nodes and added their presets with "+": addPolicy's ids
-  // ("fund-u-pool-1", "timing", ...), the preset naming the entry.
-  const bought = CATALOGUE.filter((e) => e.kind !== 'zoning');
+  // ("fund-u-pool-1", "timing", ...), the preset naming the entry. Version 2's nodes: the retired
+  // state-double among them, and not state-bond-next, which came after.
+  const bought = KNOWN.filter(
+    (e): e is Exclude<RoundEntry, { kind: 'zoning' }> =>
+      e.kind !== 'zoning' && V2_KEYS.includes(e.key)
+  );
   let v2doc: SimPolicy4 = DEFAULT_POLICY4;
   for (const e of bought) {
     v2doc = addPolicy(

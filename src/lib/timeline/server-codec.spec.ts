@@ -1,5 +1,6 @@
 // The server's schema 4 policy codec (timeline-ui Task 15, R-4): publish takes schema 4 only;
 // stored rows of schema 2, 3 and 4 load as validated text, never upgraded or reconciled.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FUTURE_SCHEMA_MESSAGE } from '$lib/plan';
@@ -176,5 +177,46 @@ describe('SIM_SERVER_CODEC4 description', () => {
     expect(JSON.parse(C.serialize(C.rebase(legacy.value, 'fixture-3'))).datasetVersion).toBe(
       'fixture-3'
     );
+  });
+
+  it('publish, load, rebase and retitle keep the world setting', () => {
+    const world = { kind: 'named', outlook: 'controller-low' } as const;
+    const text = painted4Text({ world });
+    expect(JSON.parse(text).world).toEqual(world);
+    const r = C.parse(text);
+    if (!r.ok) throw new Error('fixture');
+    expect(r.value.world).toEqual(world);
+    expect(C.serialize(r.value)).toBe(text);
+
+    const loaded = C.load(C.serialize(r.value));
+    if (!loaded.ok) throw new Error('load');
+    expect(loaded.value.world).toEqual(world);
+
+    for (const d of [C.rebase(r.value, 'fixture-3'), C.withTitle(r.value, 'Hi')]) {
+      expect(d.world).toEqual(world);
+      expect(JSON.parse(C.serialize(d)).world).toEqual(world);
+    }
+    expect(C.serialize(C.rebase(r.value, 'fixture-3'))).toBe(
+      painted4Text({ world, datasetVersion: 'fixture-3' })
+    );
+    expect(C.serialize(C.withTitle(r.value, 'Hi'))).toBe(painted4Text({ world, title: 'Hi' }));
+  });
+
+  it('a document without world gives the same text as before world existed', () => {
+    const r = C.parse(painted4Text({ title: 'Mission' }));
+    if (!r.ok) throw new Error('fixture');
+    expect('world' in r.value).toBe(false);
+    const sha = (d: Parameters<typeof C.serialize>[0]) =>
+      createHash('sha256').update(C.serialize(d)).digest('hex');
+    // Pinned on the codec before it carried world (outlook-ui fix round, ruling closing-8).
+    expect(sha(r.value)).toBe('5a73b08118eb601f2b1e805ac14c0ebe07edba8fda5cea5e997e2db7444dace9');
+    expect(sha(C.rebase(r.value, 'fixture-3'))).toBe(
+      '1647360d10f412ae1a6deb53ce26f2d78f6666ec11474547ff43960aca6789e6'
+    );
+    expect(sha(C.withTitle(r.value, 'Hi'))).toBe(
+      'f84554d1e7e6d5a77c23ff6ba73e97413ec5f4627b79aabfb8dded96990040c0'
+    );
+    for (const d of [C.rebase(r.value, 'fixture-3'), C.withTitle(r.value, 'Hi')])
+      expect('world' in JSON.parse(C.serialize(d))).toBe(false);
   });
 });

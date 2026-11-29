@@ -1,0 +1,325 @@
+<article>
+  <header>
+    <h1>Cost parts and named outlooks</h1>
+    <p>The dataset says what a home's cost is made of and ships the dated outlooks a forecast can run on, each change with its sources.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <ul>
+      <li>Write the four cost parts and their shares per prototype from the Controller's table.</li>
+      <li>Correct prototype E's cost to the sum of its rows.</li>
+      <li>Write the named outlooks, with the low-growth scenario as the live default.</li>
+      <li>Report what was looked for and has no source.</li>
+    </ul>
+    <p>Pipeline and data only. Nothing here changes a forecast until <code>outlook-engine</code> applies an outlook.</p>
+    <p>This spec is one serial lane: the parts first, then the outlooks. An outlook names cost parts, and the build refuses one that names a part the calibration lacks.</p>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>The rows below and their contracts are copied from the design as they stand there.</p>
+    <ul>
+      <li>Produces: K1, K2.</li>
+      <li>Builds against the contracts of: no other row.</li>
+      <li>Waits for the units that produce: no row; it starts when the contracts unit has landed.</li>
+    </ul>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">K1</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Cost per home as sourced parts with shares per prototype.</td><td><a href="#sec-if-k1">K1</a></td></tr>
+        <tr><th scope="row">K2</th><td><code>cost-parts</code></td><td>Model commitment</td><td>Named outlooks in the dataset and the world setting that picks one.</td><td><a href="#sec-if-k2">K2</a></td></tr>
+      </tbody>
+    </table>
+  <section id="sec-if-k1">
+    <h3>K1 Cost parts</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface CostPart {
+id: string;
+label: string;
+provenance: Provenance;
+}
+
+export interface CostParts {
+parts: CostPart[];
+shares: Record&lt;PrototypeId, number[]&gt;;
+}
+
+export interface ChoiceModel {
+prices: DatedStep&lt;PriceStep&gt;[];
+parts: CostParts;
+choiceSpread: number;
+affordableRule: 'most-homes' | 'market';
+provenance: Record&lt;
+  'anchors' | 'aboveTopCostRatio' | 'carrying' | 'choiceSpread' | 'affordableRule' | 'locationValue',
+  Provenance
+&gt;;
+}
+
+// pipeline/lib/fzp-cal/cost-parts.ts
+export function fitCostParts(raw: unknown): CostParts;</code></pre>
+    <dl>
+      <dt><code>CostPart.id</code></dt><dd>Lower-case letters and hyphens, at most 24 characters.</dd>
+      <dt><code>shares</code></dt><dd>Per prototype, each part's share of cost per home on the dataset date, in <code>parts</code> order.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/cost-parts.json</code>, or undefined when the file is absent.</dd>
+    </dl>
+    <ul>
+      <li><code>parts</code> holds <code>materials</code>, <code>labour</code>, <code>city-fees</code> and <code>soft-costs</code>, in that order, and at most four more.</li>
+      <li>A prototype's shares are each at least 0 and sum to 1 within 1e-9.</li>
+      <li>A prototype's <code>city-fees</code> and <code>soft-costs</code> shares are its rows of the Controller's table over the sum of its three rows. Its hard-cost share is split 0.6 to <code>materials</code> and 0.4 to <code>labour</code>.</li>
+      <li>A further part is present only when an official San Francisco figure, tier 0 or 1, gives its amount for the prototypes in the cost table the shares come from; its share is taken out of the part that held it. A share that is inferred or taken from research, tier 2 to 4, never makes a further part.</li>
+      <li><code>soft-costs</code>' provenance says which elements it holds.</li>
+      <li>Prototype E's cost per home is the sum of its three rows, and its provenance says the printed total differs.</li>
+      <li>A calibration without <code>parts</code>, and <code>fitCostParts(undefined)</code>, read as one part, <code>soft-costs</code>, with share 1.</li>
+      <li>The pipeline's invariant on the choice model checks all of the above.</li>
+    </ul>
+  </section>
+  <section id="sec-if-k2">
+    <h3>K2 Outlooks and the world setting</h3>
+    <pre><code data-lang="ts">// src/lib/sim/choice/types.ts
+export interface OutlookChange {
+what: string;
+from: Day;
+to: number;
+size: Provenance;
+date: Provenance;
+}
+
+export interface Outlook {
+id: string;
+label: string;
+line: string;
+changes: OutlookChange[];
+}
+
+export interface OutlookSet {
+default: string;
+outlooks: Outlook[];
+}
+
+// src/lib/timelapse/types.ts
+export interface Calibration {
+// every key it has today, then:
+outlooks?: OutlookSet;
+}
+
+// pipeline/lib/fzp-cal/outlooks.ts
+export function buildOutlooks(
+raw: unknown,
+ctx: { asOf: Day; parts: CostParts; fixture: boolean }
+): OutlookSet;
+
+// src/lib/timeline/world-setting.ts
+export type CustomChange = { what: string; from: Day; to: number };
+
+export type WorldSetting =
+| { kind: 'named'; outlook: string }
+| { kind: 'custom'; changes: CustomChange[] };
+
+export function parseWorldSetting(v: unknown, path: string): WorldSetting;
+export function reconcileWorldSetting(
+w: WorldSetting | undefined,
+cal: Calibration,
+asOf: Day
+): { world: WorldSetting | undefined; dropped: string[] };
+
+// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+schema: 4;
+kind: 'sim';
+datasetVersion: string;
+title?: string;
+world?: WorldSetting;
+policy: SimPolicy4;
+}</code></pre>
+    <dl>
+      <dt><code>what</code></dt><dd>A cost part's id, <code>value</code> for home value, or <code>residual</code> for the start-odds residual.</dd>
+      <dt><code>to</code></dt><dd>The multiple in force from <code>from</code> on: of the dataset-date level for a part or <code>value</code>, and of today's residual for <code>residual</code>.</dd>
+      <dt><code>size</code>, <code>date</code></dt><dd>The source of the amount and the source of the day. An owner's assumption is tier 4 and its label says "owner's assumption".</dd>
+      <dt><code>line</code></dt><dd>One sentence shown on demand.</dd>
+      <dt><code>raw</code></dt><dd>The parsed JSON of <code>pipeline/enrichment/outlooks.json</code>, or undefined when the file is absent.</dd>
+      <dt><code>dropped</code></dt><dd>What reconciling removed, for the page's notice.</dd>
+    </dl>
+    <ul>
+      <li>A part's or the value's multiple is from 0.25 to 4. A residual's is from 0 to 2.</li>
+      <li><code>from</code> is the first day of a model month after the dataset date. Reconciling snaps it as it snaps a span.</li>
+      <li>An outlook has at most 24 changes on at most 12 distinct days, ascending by <code>from</code>, with no two changes of one <code>what</code> on one day.</li>
+      <li>The latest change of a <code>what</code> at or before a day is in force. Before its first change a part and the value are at 1.</li>
+      <li>A named outlook's <code>size</code> is tier 3 or better for every part and value change.</li>
+      <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after that date.</li>
+      <li>A yearly rate is written as one change every 48 model months, the first on month 25's first day, each at the path's value 24 months after its own day.</li>
+      <li>The set holds an outlook with id <code>today-holds</code>: no part or value change, and one <code>residual</code> change to 1 in month 1, which holds today's residual for the whole window.</li>
+      <li>An outlook with no <code>residual</code> change takes the fitted fade (S1). From its first <code>residual</code> change on, the stated multiples hold and the fade does not resume.</li>
+      <li>A live dataset's set also holds <code>controller-low</code>, <code>tariffs-end</code>, and <code>controller-high</code> when its chart can be read, and its default is <code>controller-low</code>.</li>
+      <li>No named outlook changes <code>labour</code>, and no outlook's id is <code>custom</code>.</li>
+      <li>An absent <code>world</code>, and a calibration with no <code>outlooks</code>, mean the default outlook, or no change when there is none. <code>buildOutlooks(undefined, …)</code> returns only <code>today-holds</code>.</li>
+      <li>Reconciling turns a named id the dataset lacks into absent, and drops a custom change whose <code>what</code> the dataset lacks.</li>
+      <li><code>parseWorldSetting</code> rejects an unknown key, as the policy parser does. The strict document parse and the lenient load both call it.</li>
+      <li>A stored document with no <code>world</code> key stays valid.</li>
+    </ul>
+  </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-parts-file">
+      <h3>The cost table as data</h3>
+      <p><code>pipeline/enrichment/cost-parts.json</code> holds, for each prototype, the three rows of the Controller's 2026 review, page 11, base programme, per home, and the printed total.</p>
+      <table id="tbl-rows">
+        <caption>The Controller's cost rows per home</caption>
+        <thead>
+          <tr><th scope="col">Prototype</th><th scope="col">Hard costs</th><th scope="col">Impact fees</th><th scope="col">Other soft costs</th><th scope="col">Printed total</th><th scope="col">Sum of rows</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>600,200</td><td>18,900</td><td>110,800</td><td>729,700</td><td>729,900</td></tr>
+          <tr><th scope="row">B</th><td>613,200</td><td>18,400</td><td>105,300</td><td>736,700</td><td>736,900</td></tr>
+          <tr><th scope="row">C</th><td>716,800</td><td>18,700</td><td>122,300</td><td>857,700</td><td>857,800</td></tr>
+          <tr><th scope="row">D</th><td>771,500</td><td>18,800</td><td>128,300</td><td>918,700</td><td>918,600</td></tr>
+          <tr><th scope="row">E</th><td>754,600</td><td>28,600</td><td>176,500</td><td>929,700</td><td>959,700</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>The file cites the report's URL, page and the day it was read, and holds the split of hard cost, 0.6 materials and 0.4 labour, with its two cites: the Controller's Family Zoning Plan report, slide 30, and the 1971 federal bulletin as a cross-check.</li>
+        <li>Its schema requires every row positive, and the rows to sum to the printed total within 200 for A to D.</li>
+        <li>For E the schema requires the stated difference of 30,000 and a note naming it. A re-read that finds E's total matching its rows fails the schema, so the correction is removed by hand, not silently.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-shares">
+      <h3>Shares</h3>
+      <ul>
+        <li><code>fitCostParts</code> returns the parts in K1's order. For a prototype with rows <em>h</em>, <em>f</em>, <em>s</em> and sum <em>t</em>, the shares are 0.6<em>h</em>/<em>t</em>, 0.4<em>h</em>/<em>t</em>, <em>f</em>/<em>t</em> and <em>s</em>/<em>t</em>.</li>
+        <li><code>materials</code> and <code>labour</code> are tier 2: an inference from the Controller's blend, labelled so. <code>city-fees</code> and <code>soft-costs</code> are tier 1.</li>
+        <li><code>soft-costs</code>' provenance names what it holds: design and consultants, financing during construction, insurance and the developer's fee, none separated by the source.</li>
+        <li>No further part is written: none has an official San Francisco figure in the 2026 table, K1's test. The report lists the three candidates and why each fails: financing has only a share of 5% to 6% inferred from two studies of California prototypes; contractor overhead and profit has only the national split of 1971; insurance has an official figure, 5,000 a home, only in the Controller's 2023 review.</li>
+        <li>The fixture build uses the same file and the same function.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-e">
+      <h3>Prototype E</h3>
+      <ul>
+        <li><code>PROTOTYPES</code>' E has cost per home 959,700 and its published shortfall unchanged, so its value is 606,700.</li>
+        <li>Its provenance says the printed total is 929,700, that the rows and the cost per square foot give 959,700, and that this is the composer's correction approved by the owner on 2026-11-27.</li>
+        <li>Cross-check, recorded in the provenance: the report's net operating income for E over its 6% return gives about 618,700 a home, against 576,700 with the printed cost.</li>
+        <li>Every figure derived from E moves with it: the shipped price step's anchor, the fixture and the goldens. The tests that read E's figures read them from <code>PROTOTYPES</code>, in place from <code>contracts</code>.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-outlooks">
+      <h3>The named outlooks</h3>
+      <p><code>pipeline/enrichment/outlooks.json</code> defines each outlook as rates and dated amounts with cites. <code>buildOutlooks</code> turns them into K2's changes for the dataset date.</p>
+      <table id="tbl-outlook-defs">
+        <caption>What each outlook's file entry holds</caption>
+        <thead>
+          <tr><th scope="col">Id</th><th scope="col">Label</th><th scope="col">Definition</th><th scope="col">Sources</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>today-holds</code></th><td>Today's costs hold</td><td>One residual change to 1 in month 1.</td><td>Tier 4, labelled "2026 costs, values and market held".</td></tr>
+          <tr><th scope="row"><code>controller-low</code></th><td>Controller, low growth</td><td>Value rises 1.8% a year.</td><td>The Controller's Family Zoning Plan report, slides 15 and 16.</td></tr>
+          <tr><th scope="row"><code>controller-high</code></th><td>Controller, high growth</td><td>Value follows the report's high-growth chart to the line's last point, 2043.</td><td>The same report, slides 12, 15 and 16, at tier 3.</td></tr>
+          <tr><th scope="row"><code>tariffs-end</code></th><td>Tariffs end</td><td><code>controller-low</code>'s value changes, and <code>materials</code> to 1 ÷ 1.06 from January 2028.</td><td>The industry study of April 2026 rates, at tier 3, for the size.</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>No named outlook has a part change other than <code>tariffs-end</code>'s, and none but <code>today-holds</code> has a residual change.</li>
+        <li>A yearly rate becomes changes by K2's rule: the first on month 25's first day, then every 48 model months, each at the path's value 24 months after its own day. Over the 480-month window that is ten changes, on the first days of months 25, 73 and so on to 457.</li>
+        <li>A change dated to a calendar date sits on the first day of the first model month that starts on or after it.</li>
+        <li><code>tariffs-end</code>'s date provenance is tier 4 and reads "owner's assumption: tariffs end in 2027 or 2028, read as January 2028".</li>
+        <li>A value change's size is the path's value on its read day, 24 months after its own day. A change whose read day is in 2045 or earlier takes the report as its <code>size</code>, at tier 3.</li>
+        <li>One whose read day is after 2045 is tier 3 too, and its label says the rate is continued past the report's 2045, whatever the change's own day.</li>
+        <li><code>controller-high</code>: the high-growth line's index value at each year the line shows, from 2025, its first point, to its last point, is measured on the chart of slide 15, by its height against the chart's axis, to one decimal, as the cost index in <code>market.json</code> was read. The line ends at 2043, short of the axis's 2045. The values, the last year the line shows and the method are written into the file.</li>
+        <li>The values are accepted only if they show growth above 10% a year from 2025 to 2030, the chart's first point to the slide text's "to 2030". Otherwise the outlook is left out and the report says so.</li>
+        <li>After the line's last point <code>controller-high</code> continues at the rate of the line's last five measured years, at tier 3, and a change whose read day is after that point is labelled as continued past the chart.</li>
+        <li>A change whose multiple on the path would exceed 4, K2's limit, is written at 4, and its size label says the path was held at that limit.</li>
+        <li>The Controller report's cite is the label, URL and retrieved day of <code>pipeline/enrichment/market.json</code>'s <code>source</code>. The tariff study's cite is "Cushman &amp; Wakefield: The Impact of Tariffs on U.S. CRE Construction Costs (rates as of 2026-04-07)", <code>https://www.cushmanwakefield.com/en/united-states/insights/the-impact-of-tariffs-on-cre-construction-costs</code>, retrieved 2026-11-27. The About page credits both under the same label and URL.</li>
+        <li>Each yearly chart value stands on 1 July of its year. Between two such days the path grows at a constant rate, so its log is linear in days; after 1 July of the line's last year it continues at the line's last five years' rate. A change's multiple is the path's value on its read day over its value on the dataset date, both taken by this rule.</li>
+        <li><code>tariffs-end</code> has eleven distinct days. Its <code>line</code> says that it moves materials only, because no source gives a size for labour.</li>
+        <li>The live build's default is <code>controller-low</code>. The fixture build writes the same outlooks with <code>today-holds</code> as the default, so the fixture's forecasts stay as they are.</li>
+        <li>Each outlook's <code>line</code> is one plain sentence of at most 120 characters.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-report">
+      <h3>The report and the invariant</h3>
+      <ul>
+        <li>The calibration report has two sections for this unit, "Cost parts" and "Outlooks". <code>report.ts</code> writes their headings; each hook returns only the lines under its own heading.</li>
+        <li><code>costPartsReport</code> gives the shares per prototype, prototype E's correction, and the further parts looked for with why each has no part of its own.</li>
+        <li><code>outlooksReport</code> gives each outlook's changes with both sources, and the list of what has no source (a labour size, a tariff end date, a split by building type, financing as a line). On the neutral set, the one <code>buildOutlooks(undefined, …)</code> returns (only <code>today-holds</code>, its default), it returns no line, so a calibration built without <code>outlooks.json</code> has no "Outlooks" section.</li>
+        <li><code>costPartsProblems</code> and <code>outlooksProblems</code> check K1's and K2's rules on the written calibration, and that the live default is <code>controller-low</code>.</li>
+        <li>On a live build the neutral reading, one part <code>soft-costs</code> with share 1, is a problem: a live build always reads <code>cost-parts.json</code>, so the neutral reading there means the file was not read. On any other build the neutral reading is accepted, and K1's rules on the four named parts apply only when the calibration holds more than one part.</li>
+        <li>Both problems hooks tell a live build by <code>out.profile</code>, the name of the profile the calibration ran with: <code>'live'</code> is a live build, <code>'fixture'</code> the fixture or the mini test build. This unit adds that field to <code>CalOutput</code> in <code>pipeline/lib/fzp-cal/calibrate.ts</code> and sets it from the profile <code>calibrate</code> receives, and changes nothing else in that file.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>pipeline/enrichment/cost-parts.json</code>, <code>cost-parts-schema.ts</code>, <code>outlooks.json</code>, <code>outlooks-schema.ts</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/cost-parts.ts</code> and <code>outlooks.ts</code>, each with its fit, its report hook and its problems hook, and their tests.</li>
+      <li>Prototype E in <code>src/lib/sim/finance/prototypes.ts</code>.</li>
+      <li>The <code>profile</code> field of <code>CalOutput</code> and its one assignment in <code>pipeline/lib/fzp-cal/calibrate.ts</code>.</li>
+      <li>Generated: <code>fixture-0</code> and the goldens that hold prices or the calibration.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>The schema: a row changed by 300 fails for A to D; E's difference other than 30,000 fails.</li>
+      <li>Shares: each prototype's sum to 1; A's are 0.4934, 0.3289, 0.0259 and 0.1518 to four places.</li>
+      <li>Prototype E: cost 959,700, value 606,700, and the shipped step's E anchor equal to them.</li>
+      <li><code>buildOutlooks</code> for a dataset date of 2026-11-27: <code>controller-low</code> has ten value changes, the first on month 25's first day at 1.018 to the fourth power, the last on month 457's at 1.018 to the fortieth; no part and no residual change.</li>
+      <li><code>tariffs-end</code>: those ten changes and one <code>materials</code> change to 0.943396 on 2028-01-28, the first model month's start on or after 2028-01-01; eleven distinct days.</li>
+      <li><code>today-holds</code>: one residual change to 1 on month 1's first day.</li>
+      <li>Every change day is a model month's first day after the dataset date; every named <code>size</code> for a part or the value is tier 3 or better; no named outlook changes <code>labour</code>.</li>
+      <li>The live profile's default is <code>controller-low</code> and the fixture's is <code>today-holds</code>.</li>
+      <li>The problems hooks each return a sentence for a share row that sums to 0.99, for a thirteenth distinct day, and for a named labour change; <code>costPartsProblems</code> returns a sentence for the neutral reading on a live build and none for it on a fixture or test build.</li>
+        <li>The report hooks return lines with no heading.</li>
+      <li><code>fitCostParts(undefined)</code> and <code>buildOutlooks(undefined, …)</code> give the neutral values.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Copied from the design.</p>
+    <ul>
+      <li>Every rule is implemented in the world engine. Nothing revives a second engine.</li>
+      <li>Every new parameter carries a provenance with its tier, and a tier 4 value is labelled invented or owner's assumption.</li>
+      <li>No parameter is tuned so that current law, a policy or the game lands on a target. The game's tuning follows the model.</li>
+      <li>No cost, value or duration is fitted to the model's own output.</li>
+      <li>The simulation shows one future. Nothing adds a seed, a band or a random outlook.</li>
+      <li>A licensed series is never committed or shipped. The state's cost index stays fetched and fit-only.</li>
+      <li>The package ships one new dataset. Published datasets are immutable. Only <code>closing</code> uploads it, and no other unit uploads a dataset.</li>
+      <li>A dataset is uploaded only after the record check, the effect audit and the reach check each exit 0, in that order.</li>
+      <li>Under <code>src/lib/sim/world/</code> no <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>log1p</code>, <code>expm1</code> or <code>**</code>: the functions of <code>$lib/timelapse/math</code> are used.</li>
+      <li>A stored or published document that parsed before this package still parses and runs.</li>
+      <li>A dataset built before this package still loads: every new calibration key is optional and has a neutral reading, and a start model with a <code>choiceMargin</code> term still runs.</li>
+      <li>No slice of a compile grows with the number of an outlook's steps.</li>
+      <li>Names are descriptive words. No Greek letters in specs, plans or code.</li>
+      <li>Page text is terse, and never says what a thing is not. Details sit behind a tap.</li>
+      <li>Pages meet WCAG 2.2 AA; a touch target is at least 24 pixels.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Commits are Conventional Commits and carry no assistant attribution.</li>
+      <li>All work happens in git worktrees under <code>.claude/worktrees/</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: wait for it, never kill it.</li>
+      <li>Timings are taken on a quiet machine, the branch and <code>main</code> one after the other in one session; otherwise they are reported as ballpark.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Applying an outlook: <code>outlook-engine</code>.</li>
+      <li>Showing or choosing one: <code>outlook-ui</code>.</li>
+      <li>A labour change in any named outlook.</li>
+      <li>The history of costs and values. Only the fit reads it, and <code>start-response</code> owns that.</li>
+      <li>A split of hard cost by building type.</li>
+    </ul>
+  </section>
+</article>

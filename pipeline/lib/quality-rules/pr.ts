@@ -15,11 +15,15 @@ export const PR = {
   stagesStreamlinedExpiry: 'pr.stages.streamlined-expiry',
   permitsPlaceholderValuation: 'pr.permits.placeholder-valuation',
   projectsSuperseded: 'pr.projects.superseded',
+  historyRefiled: 'pr.history.refiled',
+  unitsAddition: 'pr.units.addition',
   unitsCapacity: 'pr.units.capacity',
   unitsCapacityCap: 'pr.units.capacity-cap',
   unitsCapacityUnmapped: 'pr.units.capacity-unmapped',
   unitsSplitFiled: 'pr.units.split-filed',
   unitsFiledZero: 'pr.units.filed-zero',
+  unitsFiledEarliest: 'pr.units.filed-earliest',
+  unitsSitePart: 'pr.units.site-part',
   pipelineStatusDateLinked: 'pr.pipeline.status-date-linked',
   pipelineNoStatusDate: 'pr.pipeline.no-status-date',
   pipelineRecordsWin: 'pr.pipeline.records-win',
@@ -285,6 +289,48 @@ export const PR_RULES: readonly QualityRule[] = [
     unitsWeighted: false
   },
   {
+    id: PR.historyRefiled,
+    owner: OWNER,
+    source: 'pipeline/enrichment/refiles.json, datasf-planning-projects',
+    field: 'histories',
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    maskBit: null,
+    label: 'A project filed again as a new Planning record is one history from its first filing',
+    denominator: 'histories',
+    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts): reviewed
+    // re-files are an expected outcome at about one history in a hundred (live 48 / 4,674), so the
+    // bound catches a labelling run that ties far more.
+    warnShare: 0.03,
+    failShare: 0.1,
+    unitsWeighted: false
+  },
+  {
+    // Ruling refile-links-16: a later record reviewed as an addition to an earlier project's
+    // building stays a project; in flight beside its in-flight earlier, with more units, its
+    // existing homes are at least the earlier's units. It gets no `resized` entry and the resize
+    // fit leaves its first pair out.
+    id: PR.unitsAddition,
+    owner: OWNER,
+    source: 'pipeline/enrichment/refiles.json, datasf-planning-projects',
+    field: 'existingUnits',
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    maskBit: null,
+    label:
+      "A record that adds homes to an earlier project's building; in flight beside it, it counts only the homes beyond it",
+    denominator: 'histories',
+    // Override (tier-4 check bound, owner's assumption; spec §sec-design-counts, ruling
+    // refile-links-16): the shape of pr.history.refiled's bound.
+    warnShare: 0.03,
+    failShare: 0.1,
+    unitsWeighted: false
+  },
+  {
     id: PR.unitsCapacity,
     owner: OWNER,
     source: 'datasf-permits-newcon',
@@ -381,6 +427,51 @@ export const PR_RULES: readonly QualityRule[] = [
     // backwards. Live 48 / 2,569 = 1.9%.
     warnShare: 0.4,
     failShare: 0.5,
+    unitsWeighted: false
+  },
+  {
+    // Refile-links spec, Several Planning records: T4d only. A project linked to several Planning
+    // records takes its unitsAt.filed from the earliest opened one stating a count above 0,
+    // whatever the primary states (a smaller count, a larger one or none). A split part or a
+    // primary count of 0 keeps pr.units.split-filed / pr.units.filed-zero.
+    id: PR.unitsFiledEarliest,
+    owner: OWNER,
+    source: 'datasf-planning-projects',
+    field: 'unitsAt.filed',
+    kind: 'shape',
+    action: 'replace',
+    tier: 2,
+    valueTier: 2,
+    maskBit: null,
+    label: "A project's home count at first filing is its earliest Planning record's",
+    denominator: 'histories of projects with a Planning record that states a home count above 0',
+    warnShare: 0.01,
+    failShare: 0.1,
+    unitsWeighted: false
+  },
+  {
+    // Refile-links spec, In flight: T4d only. A project one of whose new-construction permits
+    // stands on another site than its primary Planning record (another address by derive.ts's site
+    // key, and a block-lot other than the record's), or with fewer homes at permit filing than its
+    // present filing proposed and on one of whose parcels another project holds a
+    // new-construction permit filed on or after its first recorded day (owner's ruling 18, ruling
+    // refile-links-15), is one building of a site the Planning record counts whole: it gets no `resized` entry
+    // and the resize fit leaves its first pair out.
+    id: PR.unitsSitePart,
+    owner: OWNER,
+    source: 'datasf-planning-projects, datasf-permits-newcon',
+    field: 'sizes',
+    kind: 'shape',
+    action: 'drop',
+    tier: 3,
+    valueTier: null,
+    maskBit: null,
+    label:
+      "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size",
+    denominator:
+      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot, together with the histories of projects with a new-construction permit of their own',
+    warnShare: 0.01,
+    failShare: 0.1,
     unitsWeighted: false
   },
   {

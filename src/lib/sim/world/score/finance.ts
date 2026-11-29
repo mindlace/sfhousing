@@ -221,7 +221,8 @@ export function tiersOf(sc: Schedule, ctx: TierCtx): TierUnits {
     return splitByShares(u, affordableShares(sc, ids, ctx));
   }
   if (sc.origin === 'simulated') {
-    const inc = inclusionaryUnits(u);
+    // A bonus project's on-site homes follow its base (the most it could build within the limit).
+    const inc = inclusionaryUnits(sc.bonus ? Math.min(u, sc.bonus.base) : u);
     const onSite = inc.veryLow + inc.low + inc.moderate + inc.aboveModerate;
     return { ...inc, aboveModerate: inc.aboveModerate + u - onSite, unrecorded: 0 };
   }
@@ -256,7 +257,7 @@ export function tierBaselineLabel(since: Day): string {
 }
 
 /**
- * The sources of "Homes by income level" (spec 4.3), in the spec's order. Entry 6 is constant:
+ * The sources of "Homes by income level" (spec 4.3), in the spec's order. Entry 7 is constant:
  * the dataset's own `rhnaCompletedNet.provenance` is run data, shown beside it with
  * `tierBaselineLabel`.
  */
@@ -288,6 +289,16 @@ export const TIER_SOURCES: readonly Provenance[] = [
     label: 'Private projects',
     sources: [...INCLUSIONARY.provenance.sources, ...ASSUMED_TENURE.provenance.sources],
     method: `${INCLUSIONARY.provenance.method} ${ASSUMED_TENURE.provenance.method}`
+  },
+  {
+    tier: 4,
+    label: 'Density-bonus projects (invented)',
+    sources: [],
+    method:
+      'A private project built over its limit with the density bonus counts the on-site ' +
+      'affordable homes of its base, the most homes it could build within the limit; its other ' +
+      'homes count as above moderate. This is our reading, labelled invented until the Planning ' +
+      'Code confirms it.'
   },
   {
     tier: 0,
@@ -347,9 +358,14 @@ export function poolSeries(
   const poolIx = new Map(finance.pools.map((p, q) => [p.id, q]));
   const instr = new Map(finance.programmes.map((g) => [g.id, g.instrument.kind]));
   const delta = finance.pools.map(() => Array.from({ length: DELTAS }, () => new Float64Array(n)));
+  const lapsedBy = finance.pools.map(() => new Float64Array(n));
   for (const e of ledger) {
     const q = poolIx.get(e.pool);
     if (q === undefined) throw new Error(`moneyOf: unknown pool ${e.pool}`);
+    if (e.kind === 'lapse') {
+      if (e.day <= horizon) lapsedBy[q][e.day < m0 ? 0 : idx(e.day)] += e.dollars;
+      continue;
+    }
     let k: number;
     if (e.kind === 'in') k = IN;
     else {
@@ -386,7 +402,8 @@ export function poolSeries(
       spent: new Array<number>(n),
       repaid: new Array<number>(n),
       lost: new Array<number>(n),
-      lostCredit: new Array<number>(n)
+      lostCredit: new Array<number>(n),
+      lapsed: Array.from(lapsedBy[q])
     };
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < DELTAS; k++) run[k] += d[k][i];

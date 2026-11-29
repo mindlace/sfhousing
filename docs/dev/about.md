@@ -60,10 +60,10 @@ from `/about`.
 ## The assumptions
 
 `AboutAssumptions.svelte` (`{ level; live?; datasetVersion?; manifest?; fetchFn? }`) renders
-`ProvenanceBody` ([fzp-mode.md](fzp-mode.md)), the sections and strings the simulation has always shown,
-unchanged, one heading level under the part.
+`ProvenanceBody` ([fzp-mode.md](fzp-mode.md)), the simulation's sections and strings, one heading
+level under the part, after "Costs and values over time" (below).
 
-- `live` (`{ sections, projectsUrl }`, the dialog on the simulation): the run's sections at once, no
+- `live` (`{ sections, projectsUrl, calibration? }`, the dialog on the simulation): the run's sections at once, no
   disclosure, no fetch of the calibration. The part exports `loadChecks()`, which passes through
   to the body's: the dialog calls it on every open (it loads once, and retries after a failure).
 - On the page: a `<details>` "Show the assumptions" (`ASSUMPTIONS_SHOW`). Its first open fetches
@@ -95,6 +95,20 @@ The data checks have one way in: `loadChecks()`. `ProvenanceBody` exports it (it
 is a no-op in flight or once loaded, and retries after a failure) and returns a promise that
 resolves once the attempt has settled and is drawn; `AboutAssumptions` passes it through, calls it
 on each open of the page's disclosure, and the dialog calls it on each open.
+
+## Costs and values over time
+
+With outlooks in the calibration, the assumptions show `AboutOutlooks.svelte` (`OUTLOOK_HEADING`
+"Costs and values over time", id `about-outlooks`, one level under the part) before
+`ProvenanceBody`: on the page once the disclosure's calibration has loaded, and live from the
+dialog's `calibration` (the run's). It holds `OUTLOOK_ABOUT`'s four sentences (`copy.ts`) around
+two lists from `src/lib/about/outlooks.ts`: the cost parts with each part's share, the range over
+the prototypes when they differ (`partShares`), and a table of the outlooks, one row each, the
+default marked "(default)", with what changes (the outlook's `line`) and the sources of its sizes
+and dates, each once, with its tier (`outlookRows`). Without outlooks it shows nothing. The parts,
+outlooks and their sources are [outlook.md](outlook.md)'s. Data and licences lists the reports the
+costs and values cite under "Reports" (`CITED_REPORTS`, `src/lib/attribution.ts`), leaving out any
+whose URL the sources table already shows (`withReports`).
 
 ## Cars
 
@@ -149,7 +163,7 @@ rendered classes; `AboutDialog.svelte.spec.ts` the computed colours in light and
 
 On the simulation (`/` once the game has runs) and `/s/<id>` leaving the page would drop the playhead, the furthest date reached and
 the live assumptions, so About opens over the map instead. `src/lib/about/AboutDialog.svelte`
-(props `{ manifest; datasetVersion; sections; projectsUrl; fetchFn?; onopen? }`) is a native modal
+(props `{ manifest; datasetVersion; sections; projectsUrl; calibration?; fetchFn?; onopen? }`) is a native modal
 `<dialog>` on the shared surface (`SURFACE_DIALOG_FLUSH`) headed "About this model" (h2), with
 Close (`BUTTON_QUIET`), then the four parts at heading level 3, part 2 live (`sections` is the run's
 `provenanceSections(calibration, score, terms)`). `TimelineMode` mounts it while it has a

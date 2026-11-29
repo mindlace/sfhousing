@@ -374,9 +374,10 @@ describe('pools, arrivals and money events', () => {
     expect(moneyRowsOf(pools, second)).toEqual([0, 1]);
   });
 
-  it('nothing reads pools[q].inflows but the closing check', () => {
-    // Serving and arrivals read `frame.finance.arrivals` only. The one read allowed is the
-    // closing check's last arrival of the frame's definition (`lastArrivalOf` in `closeSpent`).
+  it('nothing reads pools[q].inflows but the closing check and the size rule', () => {
+    // Serving and arrivals read `frame.finance.arrivals` only. The reads allowed are the closing
+    // check's last arrival of the frame's definition (`lastArrivalOf` in `closeSpent`) and the
+    // roster's size rule, the largest arrival of the definition in force (`largestArrival`).
     let allowed = 0;
     const frames = new Map<number, PolicyFrame>();
     const guarded: PolicyTimeline = {
@@ -391,7 +392,10 @@ describe('pools, arrivals and money events', () => {
               enumerable: false,
               get() {
                 const stack = new Error().stack ?? '';
-                if (/\blastArrivalOf\b/.test(stack) && /\bcloseSpent\b/.test(stack)) {
+                if (
+                  (/\blastArrivalOf\b/.test(stack) && /\bcloseSpent\b/.test(stack)) ||
+                  /\blargestArrival\b/.test(stack)
+                ) {
                   allowed++;
                   return p.inflows;
                 }

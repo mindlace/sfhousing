@@ -170,7 +170,7 @@
         "kind": "generalRevenue",
         "dollarsPerYear": 27400000,
         "debt": null,
-        "note": "Housing Trust Fund, a charter baseline approved in 2012 (Proposition C) and running to 2043, about $52 million a year in all, of which $27.4 million went to multifamily housing in FY2024-25 (p. 44).",
+        "note": "Housing Trust Fund, a charter baseline approved in 2012 (Proposition C) and extended to 2058 by Proposition C (2026), about $52 million a year in all, of which $27.4 million went to multifamily housing in FY2024-25 (p. 44).",
         "cite": {
           "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
           "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
@@ -179,15 +179,14 @@
         },
         "bound": {
           "kind": "ends",
-          "on": "2043-06-30",
-          "method": "The Charter's Housing Trust Fund runs to 2043; the Controller's statement on the 2026 measure extends it 'from 2043 to 2058'. Read as the end of fiscal year 2042-43, 30 June 2043. The 2026 extension (Proposition C) was not certified when this was read and is a measure a player adds.",
+          "on": "2058-06-30",
+          "method": "Charter section 16.110(h), as Proposition C (November 2026) amends it: 'This Section shall become inoperative on July 1, 2058'. Proposition C was approved by the Department of Elections' latest published result, Summary Report 13 of 23 November 2026, p. 16 (Measure C 81.80% yes, all precincts). The count is preliminary; certification is due by 3 December 2026. Inoperative on 1 July 2058 is read as the end of fiscal year 2057-58, 30 June 2058.",
           "tier": 2,
           "cite": {
-            "label": "Controller, Proposition C: Contributions to the Housing Fund, statement of 2026-08-10",
-            "url": "https://media.api.sf.gov/documents/Proposition_C__Contributions_to_the_Housing_Fund_-_Signed.pdf",
-            "page": "p. 1",
-            "retrieved": "2026-11-22",
-            "quote": "from 2043 to 2058"
+            "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+            "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+            "page": "p. 10 of the amendment (PDF p. 13)",
+            "retrieved": "2026-11-27"
           }
         }
       },
@@ -217,41 +216,1122 @@
             "quote": "that source has now been spent down"
           }
         }
+      },
+      {
+        "id": "city-housing-trust-fund-2026",
+        "label": "City: Housing Trust Fund increase (Proposition C, 2026)",
+        "kind": "generalRevenue",
+        "dollarsPerYear": 60000000,
+        "debt": null,
+        "note": "The increase in the City's Housing Trust Fund contributions under Proposition C (November 2026), which amends Charter section 16.110 and extends the fund from 2043 to 2058. The amounts are the Controller's projections: about $6 million in FY2028-29 and $13 million in FY2029-30, then $9 million more each year, reaching about $60 million from FY2034-35. FY2030-31 to FY2033-34 ($22, $31, $40 and $49 million) follow from the statement's 'additional $9 million annually'. The measure's legal text gives a formula; the dollars are the Controller's. The full increase is counted, an upper bound on what goes to building: the Fund also pays for down-payment loans and infrastructure (the statement, p. 2). Each run is paid on 1 July, the start of the City's fiscal year; the largest run, $60 million, weighs the City split.",
+        "cite": {
+          "label": "Controller, Proposition C: Contributions to the Housing Fund, statement of 2026-08-10",
+          "url": "https://media.api.sf.gov/documents/Proposition_C__Contributions_to_the_Housing_Fund_-_Signed.pdf",
+          "page": "p. 1",
+          "retrieved": "2026-11-27",
+          "quote": "increase contributions to the fund by approximately $6 million in FY2028-29 and $13 million in FY2029-30. In subsequent years, the General Fund cost of the proposal is projected to grow by an additional $9 million annually, reaching approximately $60 million in additional growth by FY2034-35"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2058-06-30",
+          "method": "Charter section 16.110(h), as Proposition C amends it: 'This Section shall become inoperative on July 1, 2058'; the last fiscal year is FY2057-58, ending 30 June 2058, so the last payment is on 1 July 2057. Proposition C was approved by the Department of Elections' latest published result, Summary Report 13 of 23 November 2026, p. 16 (Measure C 81.80% yes, all 514 precincts). The count is preliminary; certification is due by 3 December 2026.",
+          "tier": 2,
+          "cite": {
+            "label": "Board of Supervisors, Charter Amendment - Housing Trust Fund (File No. 260537, Proposition C, November 2026), Charter Section 16.110(h) Term: inoperative on July 1, 2058",
+            "url": "https://media.api.sf.gov/documents/Legal_Text_-_Contributions_to_the_Housing_Fund.pdf",
+            "page": "p. 10 of the amendment (PDF p. 13)",
+            "retrieved": "2026-11-27"
+          }
+        },
+        "schedule": [
+          { "from": "2028-07-01", "to": "2028-07-01", "dollarsPerYear": 6000000 },
+          { "from": "2029-07-01", "to": "2029-07-01", "dollarsPerYear": 13000000 },
+          { "from": "2030-07-01", "to": "2030-07-01", "dollarsPerYear": 22000000 },
+          { "from": "2031-07-01", "to": "2031-07-01", "dollarsPerYear": 31000000 },
+          { "from": "2032-07-01", "to": "2032-07-01", "dollarsPerYear": 40000000 },
+          { "from": "2033-07-01", "to": "2033-07-01", "dollarsPerYear": 49000000 },
+          { "from": "2034-07-01", "to": "2058-06-30", "dollarsPerYear": 60000000 }
+        ]
       }
     ]
   },
   "state": {
     "id": "state",
     "label": "State of California: housing programmes",
-    "dollarsPerYear": 150000000,
-    "tier": 2,
-    "method": "HCD and CalHFA programmes 'have provided more than $1.2 billion in funding for affordable housing in San Francisco since 2018, according to MOHCD staff' (p. 42). Spread over the eight calendar years 2018 to 2025: $150 million a year. 'More than' makes this a lower bound. FY2024-25 dollars, not adjusted.",
-    "cite": {
-      "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
-      "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
-      "page": "p. 42",
-      "retrieved": "2026-11-09",
-      "quote": "have provided more than $1.2 billion in funding for affordable housing in San Francisco since 2018, according to MOHCD staff"
-    },
-    "bound": {
-      "kind": "none",
-      "reason": "Could not be settled. Whether the 2018 state housing bonds (Propositions 1 and 2) are spent was not found in a primary, and the state's housing programmes are funded every year. A source with no end found keeps paying at its yearly amount.",
-      "tier": 2,
-      "cite": {
+    "lapse": "yearly",
+    "method": "State money is a group of dated streams, each paid from its own pool. The streams are listed, and an application tries them, in the order state-ahsc, state-prop-1-2026, state-mhp-general-fund-2026, state-tax-credits. That order has no source (tier 4, owner's assumption): it decides which programme pays a project, not how much state money is awarded, since each pool pays until it cannot pay another award. An application takes at most one state award, whole. One award a project is the record's usual case, not the law's limit: of the 23 San Francisco projects with an award in Multifamily Housing Program rounds 1 to 4, Super NOFA rounds 1 to 3 and AHSC rounds 5 to 9, 22 hold one programme's award, and the other, 2550 Irving, holds a Multifamily Housing Program loan and an infill grant in one Super NOFA award; three of the 23 also hold state tax credits. HCD Administrative Notice 21-06 allows up to four of the Department's funding sources on a project, two loans and two housing-related infrastructure grants (2023 Super NOFA, pp. 10-11), and state tax credits are outside that count. No Place Like Home is awarded to the City and names no project, so it is in no count. Each stream's unspent money lapses at its yearly arrival (tier 2, an inference from the programmes' own rules): San Francisco holds no state account, its projects win awards in statewide competitive rounds, the Super NOFA's geographic targets name no city (2023 NOFA §II.F.2, p. 12), and AHSC Round 9 re-awarded money disencumbered from earlier rounds statewide (Strategic Growth Council staff report, 10 December 2025, p. 5). Cross-check: HCD and CalHFA programmes \"have provided more than $1.2 billion in funding for affordable housing in San Francisco since 2018, according to MOHCD staff\" (Budget and Legislative Analyst, p. 42); the report prints the award rows of 2018 to 2025 beside it, each round once, with the Homekey acquisitions. ended holds the 2018 bonds (255,761,707 to San Francisco) and the Super NOFA round of 2025, which the Legislative Analyst reads as awarded, apart from 120 million of 2025-26 General Fund for the Multifamily Housing Program (March 2026), and the MHP Gap round of 2026, spent because its award list of 21 August 2026 shows it awarded; acquisitions holds the Homekey awards read (Round 3 and Homekey+), which buy existing buildings and build no home. Left out, not read: Homekey Rounds 1 and 2 (no list found; Round 2 is shown only in HCD's dashboard) and Tribal Homekey+; the Supportive Housing Multifamily Housing Program round of 17 July 2019 (128 million, which HCD called the \"First Awards from Voter-Approved, Proposition 1\"), a programme distinct from the Multifamily Housing Program rounds, left out of the 2018 bonds' ended entry because its list was not read, so that entry may under-count San Francisco; AHSC Rounds 3 and 4 (2018 and 2019). AHSC Round 5 (2020) is read but is not one of the share rounds. Awards outside these lists (the Infill Infrastructure Grant's Catalytic rounds, the Housing Accelerator, CalHFA's programmes) are in no row. The Permanent Local Housing Allocation is paid to the City by formula and is no stream.",
+    "cites": [
+      {
         "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
         "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
         "page": "p. 42",
         "retrieved": "2026-11-09",
         "quote": "have provided more than $1.2 billion in funding for affordable housing in San Francisco since 2018, according to MOHCD staff"
+      },
+      {
+        "label": "Legislative Analyst's Office, \"The 2026-27 Budget: Streamlining California's Affordable Housing Funding System\", March 6, 2026",
+        "url": "https://lao.ca.gov/Publications/Report/5154",
+        "page": "Department of Housing and Community Development (HCD)",
+        "retrieved": "2026-11-28",
+        "quote": "with the exception of $120 million one‑time General Fund provided for MHP in the 2025‑26 budget, all bond funds and prior General Fund appropriations have been awarded for HCD’s multifamily rental housing programs"
+      },
+      {
+        "label": "HCD, 2023 Multifamily Finance Super NOFA",
+        "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2023-mfsn-nofa.pdf",
+        "page": "p. 12, §II.F.2",
+        "retrieved": "2026-11-28",
+        "quote": "Ten percent shall not be subject to a specific geographic distribution."
+      },
+      {
+        "label": "HCD, 2023 Multifamily Finance Super NOFA",
+        "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2023-mfsn-nofa.pdf",
+        "page": "pp. 10-11",
+        "retrieved": "2026-11-28",
+        "quote": "A maximum of four HCD funding sources comprised of no more than two development loans and two housing-related infrastructure grants may be used on a single Project"
+      },
+      {
+        "label": "Strategic Growth Council, Staff Report, AHSC Round 9 awards, Dec. 10, 2025",
+        "url": "https://sgc.ca.gov/wp-content/uploads/SGC_20251210_Item9_SR_v2_ADA.pdf",
+        "page": "p. 5",
+        "retrieved": "2026-11-28",
+        "quote": "an additional $60 million is included from projects that were disencumbered"
+      },
+      {
+        "label": "Public Resources Code §75212, as amended by AB 179 (Stats. 2026, Ch. 68)",
+        "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PRC&sectionNum=75212",
+        "page": "§75212(b)(1)",
+        "retrieved": "2026-11-28",
+        "quote": "For the AHSC Housing Allocation, either of the following:"
+      },
+      {
+        "label": "Department of Finance, California State Budget 2026-27, Enacted Budget Summary, Housing and Homelessness",
+        "url": "https://ebudget.ca.gov/2026-27/pdf/Enacted/BudgetSummary/HousingandHomelessness.pdf",
+        "page": "p. 114",
+        "retrieved": "2026-11-28",
+        "quote": "moves AHSC housing capital funding into HDFC's one-stop shop"
+      },
+      {
+        "label": "Legislative Analyst's Office, Proposition 1 (November 2026)",
+        "url": "https://lao.ca.gov/BallotAnalysis/Proposition?number=1&year=2026",
+        "page": "Overview",
+        "retrieved": "2026-11-28",
+        "quote": "The funds would be allocated over a number of years."
+      },
+      {
+        "label": "HCD, Homekey awards",
+        "url": "https://www.hcd.ca.gov/funding/homekey/awards",
+        "page": "Round 3 and Round 2 tabs (dashboard)",
+        "retrieved": "2026-11-28"
       }
-    }
+    ],
+    "streams": [
+      {
+        "id": "state-ahsc",
+        "label": "State: Affordable Housing and Sustainable Communities, housing allocation",
+        "dollarsPerYear": 65964133,
+        "parts": [
+          {
+            "label": "AHSC housing allocation, §39719.4(c)(1)(A)(i)",
+            "lawDollars": 560000000,
+            "rounds": ["AHSC Round 6", "AHSC Round 7", "AHSC Round 8", "AHSC Round 9"],
+            "over": null,
+            "cite": {
+              "label": "Health and Safety Code §39719.4, as amended by SB 193 (Stats. 2026, Ch. 259)",
+              "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=39719.4",
+              "page": "§39719.4(c)(1)(A)(i), the version operative 1 July 2027 (Sec. 6); the 2026-27 version (Sec. 5) reads the same",
+              "retrieved": "2026-11-28",
+              "quote": "The sum of five hundred sixty million dollars ($560,000,000) to the Housing Development and Finance Committee for purposes of paragraph (1) of subdivision (b) of Section 75212 of the Public Resources Code."
+            }
+          }
+        ],
+        "awards": [
+          {
+            "round": "AHSC Round 6",
+            "year": 2022,
+            "projects": [
+              "Balboa Reservoir - Building E",
+              "Sunnydale HOPE SF Block 3A",
+              "The Kelsey Civic Center"
+            ],
+            "dollars": 50460404,
+            "statewideDollars": 506300299,
+            "homes": 320,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Affordable Housing and Sustainable Communities, Round 6 Awardee List",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/ahsc/ahsc-award-list-round-6.pdf",
+              "page": "p. 1: AHD Loan and HRI Grant of the three San Francisco rows (19,610,404, 10,850,000, 20,000,000) and of the Total row (491,472,294 and 14,828,005); Total Units 128, 80, 112",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "AHSC Round 7",
+            "year": 2023,
+            "projects": ["850 Turk Street", "Balboa Building A", "Transbay Block 2 Family"],
+            "dollars": 83000000,
+            "statewideDollars": 495434676,
+            "homes": 431,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2024-653", "CA-2025-600", "CA-2023-638"],
+            "cite": {
+              "label": "HCD, Affordable Housing and Sustainable Communities, Round 7 Awardee List",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/ahsc/ahsc-award-list-round-7.pdf",
+              "page": "p. 1: AHD Loan and HRI Grant of the three San Francisco rows (22,000,000, 33,000,000, 28,000,000; no HRI) and of the Total row (479,863,156 and 15,571,520); the list gives no unit counts",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "AHSC Round 8",
+            "year": 2024,
+            "projects": ["160 Freelon", "Sunnydale Block 7"],
+            "dollars": 47500000,
+            "statewideDollars": 544825869,
+            "homes": 174,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Affordable Housing and Sustainable Communities, Round 8 Awardee List",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/ahsc/ahsc-award-list-round-8.pdf",
+              "page": "AHD Loan and HRI Grant of the two San Francisco rows (29,000,000, 18,500,000; no HRI) and of the Total row (534,335,896 and 10,489,973); Total Units 85, 89",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "AHSC Round 9",
+            "year": 2025,
+            "projects": ["1939 Market", "Treasure Island IC 4.3"],
+            "dollars": 68500000,
+            "statewideDollars": 571223786,
+            "homes": 337,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Affordable Housing and Sustainable Communities, Round 9 Awardee List",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/ahsc/ahsc-award-list-round-9.pdf",
+              "page": "AHD Loan and HRI Grant of the two San Francisco rows (35,000,000; 30,000,000 and 3,500,000) and of the Total row (561,088,877 and 10,134,909); Total Units 187, 150",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "Affordable Housing and Sustainable Communities, paid from the State's Greenhouse Gas Reduction Fund: its housing allocation of Health and Safety Code §39719.4(c)(1)(A)(i), as amended by SB 193 (Stats. 2026, Ch. 259), 560,000,000 a year from 2026-27 to the Housing Development and Finance Committee for Public Resources Code §75212(b)(1). The stream reads §75212(b)(1) as the programme's housing capital: it reads \"For the AHSC Housing Allocation, either of the following: (A) Affordable rental and owner-occupied housing projects that support infill and compact development … (B) Activities that support the development or implementation of projects described in subparagraph (A)\" (AB 179, Stats. 2026, Ch. 68), and the enacted 2026-27 budget summary says the budget \"moves AHSC housing capital funding into HDFC's one-stop shop\" (p. 114). The 240,000,000 a year to the Strategic Growth Council (§39719.4(c)(1)(A)(ii), for transport and community infrastructure) is outside the stream. The allocation is third in the fund's order of payment and is reduced in proportion when the fund is short (§39719.4(c)(3)). The money is the law's 560,000,000 times San Francisco's share of the housing dollars of rounds 6 to 9, the housing loan and housing-related infrastructure grant of each award, never its transport or programme grants: 249,460,404 of the rounds' 2,117,784,630, so 65,964,133 a year (tier 2, an inference from the award rows and the statute's amount). Its bound is none: §39719.4 as operative from 1 July 2027 allocates \"Beginning with the 2027–28 fiscal year and annually thereafter\", with no end, and the 2026-27 version beside it, inoperative 1 July 2027, gives the same 560,000,000. A row's homes are the units the AHSC list gives, else the CTCAC transcription's low-income homes (Round 7).",
+        "cite": {
+          "label": "Health and Safety Code §39719.4, as amended by SB 193 (Stats. 2026, Ch. 259)",
+          "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=39719.4",
+          "page": "§39719.4(c)(1)(A)(i), the version operative 1 July 2027 (Sec. 6); the 2026-27 version (Sec. 5) reads the same",
+          "retrieved": "2026-11-28",
+          "quote": "The sum of five hundred sixty million dollars ($560,000,000) to the Housing Development and Finance Committee for purposes of paragraph (1) of subdivision (b) of Section 75212 of the Public Resources Code."
+        },
+        "bound": {
+          "kind": "none",
+          "reason": "§39719.4 as operative from 1 July 2027 allocates the fund \"Beginning with the 2027–28 fiscal year and annually thereafter\" and states no end; the 2026-27 version (inoperative 1 July 2027) carries the same 560,000,000.",
+          "tier": 1,
+          "cite": {
+            "label": "Health and Safety Code §39719.4, as amended by SB 193 (Stats. 2026, Ch. 259)",
+            "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=39719.4",
+            "page": "§39719.4, the version operative 1 July 2027 (Sec. 6), opening sentence and (e)",
+            "retrieved": "2026-11-28",
+            "quote": "Beginning with the 2027–28 fiscal year and annually thereafter"
+          }
+        }
+      },
+      {
+        "id": "state-prop-1-2026",
+        "label": "State Proposition 1 (2026): Multifamily Housing Program and supportive housing",
+        "schedule": [
+          {
+            "from": "2028-07-01",
+            "to": "2028-07-01",
+            "dollarsPerYear": 80773858
+          },
+          {
+            "from": "2029-07-01",
+            "to": "2029-07-01",
+            "dollarsPerYear": 80773858
+          },
+          {
+            "from": "2030-07-01",
+            "to": "2030-07-01",
+            "dollarsPerYear": 80773858
+          },
+          {
+            "from": "2031-07-01",
+            "to": "2031-07-01",
+            "dollarsPerYear": 80773858
+          },
+          {
+            "from": "2032-07-01",
+            "to": "2032-07-01",
+            "dollarsPerYear": 80773858
+          },
+          {
+            "from": "2033-07-01",
+            "to": "2033-07-01",
+            "dollarsPerYear": 0
+          }
+        ],
+        "parts": [
+          {
+            "label": "Multifamily Housing Program, §54054(b)(1)",
+            "lawDollars": 5100000000,
+            "rounds": [
+              "MHP Round 1",
+              "MHP Round 2",
+              "MHP Round 3",
+              "MHP Round 4",
+              "Multifamily Super NOFA Round 1",
+              "Multifamily Super NOFA Round 2",
+              "Multifamily Super NOFA Round 3",
+              "MHP Gap NOFA 2026"
+            ],
+            "over": null,
+            "cite": {
+              "label": "Proposition 1 (2026), Text of Proposed Laws, Official Voter Information Guide, November 3, 2026 General Election",
+              "url": "https://vig.cdn.sos.ca.gov/2026/general/pdf/prop1-text-proposed-laws.pdf",
+              "page": "p. 100, §54054(b)(1)",
+              "retrieved": "2026-11-28",
+              "quote": "Five billion one hundred million dollars ($5,100,000,000)"
+            }
+          },
+          {
+            "label": "Supportive housing, §54054(b)(2), at the No Place Like Home share",
+            "lawDollars": 1150000000,
+            "rounds": [
+              "No Place Like Home Round 1 (Alternative Process County)",
+              "No Place Like Home Round 2 (Alternative Process County)",
+              "No Place Like Home Round 3 (Alternative Process County)",
+              "No Place Like Home Round 4 (Alternative Process County)"
+            ],
+            "over": 2000000000,
+            "cite": {
+              "label": "Proposition 1 (2026), Text of Proposed Laws, Official Voter Information Guide, November 3, 2026 General Election",
+              "url": "https://vig.cdn.sos.ca.gov/2026/general/pdf/prop1-text-proposed-laws.pdf",
+              "page": "p. 100, §54054(b)(2)",
+              "retrieved": "2026-11-28",
+              "quote": "One billion one hundred fifty million dollars ($1,150,000,000)"
+            }
+          }
+        ],
+        "awards": [
+          {
+            "round": "MHP Round 1",
+            "year": 2019,
+            "projects": ["Mission Bay South Block 9", "53 Colton", "681 Florida Street"],
+            "dollars": 43236497,
+            "statewideDollars": 262489424,
+            "homes": 365,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2020-432", "CA-2020-530", "CA-2020-552"],
+            "cite": {
+              "label": "HCD, \"California Department of Housing and Community Development Announces $262 Million in Awards for Affordable Multifamily Housing Developments\", 2019-12-20, Multifamily Housing Program Awardee List",
+              "url": "https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments",
+              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424 (24 awards); the list gives no unit counts. The other record of this round, sheet \"Sheet1\" of the Round 2 workbook (cited on MHP Round 2), lists 31 rows whose amounts sum to 346,899,804, with a TOTAL cell of 318,681,159 that equals neither that sum nor this list. The release is used: it is HCD's dated announcement of the awards made, and three of the workbook's seven rows beyond it (Bell Street Gardens, Ventana al Sur, Ramona Metro Point) are awarded in Round 2's Awardee List, so counting them here would count them twice. The other four (The New Clark Residence, Foon Lok West, Madison Place/The Haven, Legacy Square; 39,485,380) are explained by neither source, and Sun King Apartments is 3,317,727 here and 3,642,727 there",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 2",
+            "year": 2020,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": 310411171,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Housing Program, January 2020 (Round 2) Final Point Score and Awardee List",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
+              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0. Read from a local copy of an HCD MHP workbook; that it is this file at this URL is inferred from its contents (Round 1's below-the-line projects funded in its Awardee List)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 3",
+            "year": 2020,
+            "projects": ["180 Jones Street", "78 Haight Street"],
+            "dollars": 21013262,
+            "statewideDollars": 205676118,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Housing Program Round 3, Final Point Score and Awardee List",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/MHP_Rd_3_Final_Point_Score_and_Awardee_List_(FINAL%201.7.2021).pdf",
+              "page": "the two San Francisco rows awarded (15,395,000, 5,618,262) and the Total row (205,676,118 awarded); no unit counts, and 180 Jones Street is not in the CTCAC transcription",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 4",
+            "year": 2021,
+            "projects": ["4200 Geary Boulevard"],
+            "dollars": 20000000,
+            "statewideDollars": 223743262,
+            "homes": 97,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Housing Program Round 4, Final Point Score and Awardee List, as of February 18, 2022",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/july-2021-round-4-final-point-score-and-awardee-list.pdf",
+              "page": "the San Francisco row (20,000,000 awarded; 97 assisted units) and the Total row (223,743,262 awarded)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 1",
+            "year": 2022,
+            "projects": ["2550 Irving", "Hunters Point Shipyard Blocks 52 and 54"],
+            "dollars": 42276922,
+            "statewideDollars": 699734836,
+            "homes": 89,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA Round 1, Final Point Score and Awardee List, as of February 1, 2023",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing-ada.pdf",
+              "page": "the PDF read (pp. 1 and 5): Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 2",
+            "year": 2024,
+            "projects": ["Casa Adelante 1515 South Van Ness"],
+            "dollars": 37930397,
+            "statewideDollars": 523765210,
+            "homes": 168,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+              "page": "the San Francisco row AWARDED (37,930,397; 168 total units) and the 51 rows AWARDED (523,765,210: the Total Awarded row, 527,265,210, less the 3,500,000 of the DECLINED AWARD row)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 3",
+            "year": 2025,
+            "projects": ["772+758 Pacific"],
+            "dollars": 33514730,
+            "statewideDollars": 414242922,
+            "homes": 175,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA (Round 3) Award and Applicant List, September 18, 2025",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r-3-award-list.xlsx",
+              "page": "the San Francisco row AWARDED (33,514,730: MHP 32,000,000 and supportive services reserve 1,514,730; 175 total units) and the Total Funds Requested of the 30 rows AWARDED (414,242,922)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Gap NOFA 2026",
+            "year": 2026,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": 233428597,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA, MHP Gap NOFA (Round 4) Award and Applicant List, August 21, 2026",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx",
+              "page": "MHP Gap Funds Requested of the 19 rows AWARDED (233,428,597); no San Francisco project",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 1 (Alternative Process County)",
+            "year": 2019,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 27769645,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home 2018-19 Alternative Process County Awards, June 2019",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/nplh/docs/NPLH-APC-Award-List-June-2019.pdf",
+              "page": "p. 1, San Francisco Total Award 27,769,645",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 2 (Alternative Process County)",
+            "year": 2020,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 36501108,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home Round 2, 2019-20 Alternative Process County Awards, March 2020",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/docs/NPLH_Rnd_2_APC_Awards_3_2020.pdf",
+              "page": "p. 1, San Francisco Total 36,501,108 (Round 2 and the Round 3 advance)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 3 (Alternative Process County)",
+            "year": 2021,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 322157,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home Round 3, 2020-21 Alternative Process County Awards, February 2021",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/nplh/docs/NPLH_R3_APC_Award_List.pdf",
+              "page": "p. 1, San Francisco Round 3 Competitive Allocation 322,157",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 4 (Alternative Process County)",
+            "year": 2022,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 26711719,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home, Alternative Process County, Round 4 Awardee List, 8/31/2022",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/Round-4-NPLH-2022-Alternative-County-Process-Awardee-List.pdf",
+              "page": "p. 1, City and County of San Francisco Total Allocation Awarded 26,711,719",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "State Proposition 1 of 3 November 2026 (SB 417, Stats. 2026, Ch. 16): the Multifamily Housing Program's 5,100,000,000 and its supportive housing's 1,150,000,000 (§54054(b)(1) and (2) of the measure's text), the bond's money for building rental homes. San Francisco's expected part is 5,100,000,000 times its share of the Multifamily Housing Program and Super NOFA rounds of 2019 to 2026 but the round open only to Los Angeles fire-disaster projects (197,971,808 of 2,873,491,540; each award's whole Super NOFA total, its infill grants included), plus 1,150,000,000 times its share of No Place Like Home's four rounds against the programme's 2,000,000,000 (91,304,629): 403,869,291 before rounding (tier 2, an inference from the award rows and the measure's amounts). It is paid in five yearly runs, each a fifth rounded half up, 80,773,858, from 1 July 2028 to 1 July 2032, so the stream pays 403,869,290, and a closing run of 0 on 1 July 2033 lapses what is unawarded. The first run is the first 1 July at least 13.5 months after the vote, as the 2018 bond's first Multifamily Housing Program awards came on 2019-12-20, 13.5 months after its vote; five runs follow the 2018 bond's pace, since the measure gives no schedule and the Legislative Analyst says only that \"the funds would be allocated over a number of years\". The measure's 950,000,000 for reinvesting in or buying existing homes (§54054(b)(3) and (4)) is outside the stream. The count is preliminary: the Secretary of State's statewide results (as of 27 November 2026, 12:37 p.m.) give yes 7,912,420 and no 5,013,260, a margin of 2,899,160, and the Unprocessed Ballots Status page (https://electionresults.sos.ca.gov/unprocessed-ballots-status, as of 27 November 2026, 5:00 p.m.) reports 5,203 ballots unprocessed and 42,318 left to cure, fewer than the margin. The result is not certified; certification is due by 2026-12-11.",
+        "cite": {
+          "label": "California Secretary of State, State Ballot Measures, Statewide Results, 2026 General Election (unofficial)",
+          "url": "https://electionresults.sos.ca.gov/returns/ballot-measures",
+          "page": "Proposition 1",
+          "retrieved": "2026-11-28",
+          "quote": "Yes 1 Authorizes Bonds For Housing Affordability Programs. Legislative Statute. 7,912,420 61.2% 5,013,260 38.8%"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2032-07-01",
+          "method": "A bond of finite amount paid in five yearly runs: its money last arrives on its last paying run, 1 July 2032; the closing run of 0 on 1 July 2033 lapses what is unawarded (ruling state-streams-10).",
+          "tier": 2,
+          "cite": {
+            "label": "Proposition 1 (2026), Text of Proposed Laws, Official Voter Information Guide, November 3, 2026 General Election",
+            "url": "https://vig.cdn.sos.ca.gov/2026/general/pdf/prop1-text-proposed-laws.pdf",
+            "page": "p. 100, §54054(b)(1)",
+            "retrieved": "2026-11-28"
+          }
+        }
+      },
+      {
+        "id": "state-mhp-general-fund-2026",
+        "label": "State: Multifamily Housing Program, 2026-27 General Fund",
+        "schedule": [
+          {
+            "from": "2028-07-01",
+            "to": "2028-07-01",
+            "dollarsPerYear": 12401263
+          },
+          {
+            "from": "2029-07-01",
+            "to": "2029-07-01",
+            "dollarsPerYear": 0
+          }
+        ],
+        "parts": [
+          {
+            "label": "2026-27 General Fund for the Multifamily Housing Program, less ten percent for Tribes",
+            "lawDollars": 180000000,
+            "rounds": [
+              "MHP Round 1",
+              "MHP Round 2",
+              "MHP Round 3",
+              "MHP Round 4",
+              "Multifamily Super NOFA Round 1",
+              "Multifamily Super NOFA Round 2",
+              "Multifamily Super NOFA Round 3",
+              "MHP Gap NOFA 2026"
+            ],
+            "over": null,
+            "cite": {
+              "label": "Department of Finance, California State Budget 2026-27, Enacted Budget Summary, Housing and Homelessness",
+              "url": "https://ebudget.ca.gov/2026-27/pdf/Enacted/BudgetSummary/HousingandHomelessness.pdf",
+              "page": "p. 116",
+              "retrieved": "2026-11-28",
+              "quote": "Multifamily Housing Program—$200 million one-time General Fund in 2026-27 for the Multifamily Housing Program administered by HDFC, with ten percent set aside for California Tribes pursuant to Chapter 295, Statutes of 2024 (SB 1187)."
+            }
+          }
+        ],
+        "awards": [
+          {
+            "round": "MHP Round 1",
+            "year": 2019,
+            "projects": ["Mission Bay South Block 9", "53 Colton", "681 Florida Street"],
+            "dollars": 43236497,
+            "statewideDollars": 262489424,
+            "homes": 365,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2020-432", "CA-2020-530", "CA-2020-552"],
+            "cite": {
+              "label": "HCD, \"California Department of Housing and Community Development Announces $262 Million in Awards for Affordable Multifamily Housing Developments\", 2019-12-20, Multifamily Housing Program Awardee List",
+              "url": "https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments",
+              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424 (24 awards); the list gives no unit counts. The other record of this round, sheet \"Sheet1\" of the Round 2 workbook (cited on MHP Round 2), lists 31 rows whose amounts sum to 346,899,804, with a TOTAL cell of 318,681,159 that equals neither that sum nor this list. The release is used: it is HCD's dated announcement of the awards made, and three of the workbook's seven rows beyond it (Bell Street Gardens, Ventana al Sur, Ramona Metro Point) are awarded in Round 2's Awardee List, so counting them here would count them twice. The other four (The New Clark Residence, Foon Lok West, Madison Place/The Haven, Legacy Square; 39,485,380) are explained by neither source, and Sun King Apartments is 3,317,727 here and 3,642,727 there",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 2",
+            "year": 2020,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": 310411171,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Housing Program, January 2020 (Round 2) Final Point Score and Awardee List",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
+              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0. Read from a local copy of an HCD MHP workbook; that it is this file at this URL is inferred from its contents (Round 1's below-the-line projects funded in its Awardee List)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 3",
+            "year": 2020,
+            "projects": ["180 Jones Street", "78 Haight Street"],
+            "dollars": 21013262,
+            "statewideDollars": 205676118,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Housing Program Round 3, Final Point Score and Awardee List",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/MHP_Rd_3_Final_Point_Score_and_Awardee_List_(FINAL%201.7.2021).pdf",
+              "page": "the two San Francisco rows awarded (15,395,000, 5,618,262) and the Total row (205,676,118 awarded); no unit counts, and 180 Jones Street is not in the CTCAC transcription",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 4",
+            "year": 2021,
+            "projects": ["4200 Geary Boulevard"],
+            "dollars": 20000000,
+            "statewideDollars": 223743262,
+            "homes": 97,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Housing Program Round 4, Final Point Score and Awardee List, as of February 18, 2022",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/july-2021-round-4-final-point-score-and-awardee-list.pdf",
+              "page": "the San Francisco row (20,000,000 awarded; 97 assisted units) and the Total row (223,743,262 awarded)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 1",
+            "year": 2022,
+            "projects": ["2550 Irving", "Hunters Point Shipyard Blocks 52 and 54"],
+            "dollars": 42276922,
+            "statewideDollars": 699734836,
+            "homes": 89,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA Round 1, Final Point Score and Awardee List, as of February 1, 2023",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing-ada.pdf",
+              "page": "the PDF read (pp. 1 and 5): Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 2",
+            "year": 2024,
+            "projects": ["Casa Adelante 1515 South Van Ness"],
+            "dollars": 37930397,
+            "statewideDollars": 523765210,
+            "homes": 168,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+              "page": "the San Francisco row AWARDED (37,930,397; 168 total units) and the 51 rows AWARDED (523,765,210: the Total Awarded row, 527,265,210, less the 3,500,000 of the DECLINED AWARD row)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 3",
+            "year": 2025,
+            "projects": ["772+758 Pacific"],
+            "dollars": 33514730,
+            "statewideDollars": 414242922,
+            "homes": 175,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA (Round 3) Award and Applicant List, September 18, 2025",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r-3-award-list.xlsx",
+              "page": "the San Francisco row AWARDED (33,514,730: MHP 32,000,000 and supportive services reserve 1,514,730; 175 total units) and the Total Funds Requested of the 30 rows AWARDED (414,242,922)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Gap NOFA 2026",
+            "year": 2026,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": 233428597,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA, MHP Gap NOFA (Round 4) Award and Applicant List, August 21, 2026",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx",
+              "page": "MHP Gap Funds Requested of the 19 rows AWARDED (233,428,597); no San Francisco project",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "The 2026-27 Budget Act's one-time General Fund appropriation for the Multifamily Housing Program: 200,000,000, less the ten percent set aside for California Tribes, 180,000,000. The amount is read in the Department of Finance's enacted budget documents (the Budget Summary, p. 116, and the 2240 detail, p. HH 13, item 126 at 200,000 thousand, https://ebudget.ca.gov/2026-27/pdf/Enacted/GovernorsBudget/2000/2240.pdf), not in the Budget Act item's own text. It is taken as not yet awarded because the Department of Housing and Community Development's pages list no award from it: the 2026 MHP Gap NOFA of 20 April 2026 came before the budget took effect. San Francisco's part is 180,000,000 times its share of the Multifamily Housing Program and Super NOFA rounds of 2019 to 2026, the Proposition 1 stream's share rows (197,971,808 of 2,873,491,540): 12,401,263 (tier 2, an inference from the award rows and the budget's amount), one run on 1 July 2028, the first 1 July at least 13.5 months after its fiscal year began, as the 2025-26 appropriation ran from 1 July 2025 to the awards of 21 August 2026, and a closing run of 0 on 1 July 2029.",
+        "cite": {
+          "label": "Department of Finance, California State Budget 2026-27, Enacted Budget Summary, Housing and Homelessness",
+          "url": "https://ebudget.ca.gov/2026-27/pdf/Enacted/BudgetSummary/HousingandHomelessness.pdf",
+          "page": "p. 116",
+          "retrieved": "2026-11-28",
+          "quote": "Multifamily Housing Program—$200 million one-time General Fund in 2026-27 for the Multifamily Housing Program administered by HDFC, with ten percent set aside for California Tribes pursuant to Chapter 295, Statutes of 2024 (SB 1187)."
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2028-07-01",
+          "method": "A one-time appropriation paid in one run: its money last arrives on 1 July 2028; the closing run of 0 on 1 July 2029 lapses what is unawarded (ruling state-streams-10).",
+          "tier": 2,
+          "cite": {
+            "label": "Department of Finance, California State Budget 2026-27, Enacted Budget Summary, Housing and Homelessness",
+            "url": "https://ebudget.ca.gov/2026-27/pdf/Enacted/BudgetSummary/HousingandHomelessness.pdf",
+            "page": "p. 116",
+            "retrieved": "2026-11-28",
+            "quote": "Multifamily Housing Program—$200 million one-time General Fund in 2026-27 for the Multifamily Housing Program administered by HDFC, with ten percent set aside for California Tribes pursuant to Chapter 295, Statutes of 2024 (SB 1187)."
+          }
+        }
+      },
+      {
+        "id": "state-tax-credits",
+        "label": "State: low-income housing tax credits",
+        "dollarsPerYear": 8392421,
+        "awards": [
+          {
+            "round": "2018 state credit awards",
+            "year": 2018,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "no new-construction state award in 2018",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "2019 state credit awards",
+            "year": 2019,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "no new-construction state award in 2019",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "2020 state credit awards",
+            "year": 2020,
+            "projects": ["Mission Bay South Block 9", "53 Colton"],
+            "dollars": 18653945,
+            "statewideDollars": null,
+            "homes": 236,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2020-432", "CA-2020-530"],
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "CA-2020-432, CA-2020-530",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "2021 state credit awards",
+            "year": 2021,
+            "projects": ["78 Haight Street"],
+            "dollars": 2692243,
+            "statewideDollars": null,
+            "homes": 63,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2021-095"],
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "CA-2021-095",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "2022 state credit awards",
+            "year": 2022,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "no new-construction state award in 2022",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "2023 state credit awards",
+            "year": 2023,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "no new-construction state award in 2023",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "2024 state credit awards",
+            "year": 2024,
+            "projects": ["Sutter Street"],
+            "dollars": 20400000,
+            "statewideDollars": null,
+            "homes": 101,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2024-494"],
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "CA-2024-494",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "2025 state credit awards",
+            "year": 2025,
+            "projects": ["960 Howard Street"],
+            "dollars": 25393178,
+            "statewideDollars": null,
+            "homes": 200,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2025-646"],
+            "cite": {
+              "label": "CTCAC List of Projects, San Francisco sheet",
+              "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+              "page": "CA-2025-646",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "State low-income housing tax credits awarded to San Francisco new-construction projects, read from the \"Total State Award\" column of the pinned CTCAC List of Projects: one row a year from 2018 to 2025, a year with none a row of 0, 67,139,366 in all, 8,392,421 a year (the awards at tier 0, their yearly mean an inference, tier 2). The dollars are the credits awarded, not what they sold for. Revenue and Taxation Code §12206(g) sets the credit at 70,000,000 a year indexed from 2001 and up to 500 million more; that larger part is available only in a year whose Budget Act specifies it, as the 2026-27 act does, with 500 million (Enacted Budget Summary, p. 116).",
+        "cite": {
+          "label": "Revenue and Taxation Code §12206, as amended by AB 2270 (Stats. 2026, Ch. 931)",
+          "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=RTC&sectionNum=12206",
+          "page": "§12206(g)(1)(B)",
+          "retrieved": "2026-11-28",
+          "quote": "Allocations shall only be available pursuant to this subparagraph in the 2021 calendar year and thereafter if the annual Budget Act, or if any bill providing for appropriations related to the Budget Act, specifies an amount to be available for allocation in that calendar year"
+        },
+        "bound": {
+          "kind": "none",
+          "reason": "§12206 states no end: \"(q) This section shall remain in effect for as long as Section 42 of the Internal Revenue Code ... remains in effect\". The larger part of the credit depends on each year's Budget Act (§12206(g)(1)(B)).",
+          "tier": 1,
+          "cite": {
+            "label": "Revenue and Taxation Code §12206, as amended by AB 2270 (Stats. 2026, Ch. 931)",
+            "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=RTC&sectionNum=12206",
+            "page": "§12206(q)",
+            "retrieved": "2026-11-28"
+          }
+        }
+      }
+    ],
+    "ended": [
+      {
+        "id": "state-2018-bonds",
+        "label": "State Propositions 1 and 2 of 2018: Multifamily Housing Program rounds 1 to 4, Super NOFA rounds 1 and 2, No Place Like Home",
+        "awards": [
+          {
+            "round": "MHP Round 1",
+            "year": 2019,
+            "projects": ["Mission Bay South Block 9", "53 Colton", "681 Florida Street"],
+            "dollars": 43236497,
+            "statewideDollars": 262489424,
+            "homes": 365,
+            "homesFrom": "ctcac",
+            "ctcacApplications": ["CA-2020-432", "CA-2020-530", "CA-2020-552"],
+            "cite": {
+              "label": "HCD, \"California Department of Housing and Community Development Announces $262 Million in Awards for Affordable Multifamily Housing Developments\", 2019-12-20, Multifamily Housing Program Awardee List",
+              "url": "https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments",
+              "page": "Awardee List: the three San Francisco rows (17,000,000, 11,530,497, 14,706,000) and Total $262,489,424 (24 awards); the list gives no unit counts. The other record of this round, sheet \"Sheet1\" of the Round 2 workbook (cited on MHP Round 2), lists 31 rows whose amounts sum to 346,899,804, with a TOTAL cell of 318,681,159 that equals neither that sum nor this list. The release is used: it is HCD's dated announcement of the awards made, and three of the workbook's seven rows beyond it (Bell Street Gardens, Ventana al Sur, Ramona Metro Point) are awarded in Round 2's Awardee List, so counting them here would count them twice. The other four (The New Clark Residence, Foon Lok West, Madison Place/The Haven, Legacy Square; 39,485,380) are explained by neither source, and Sun King Apartments is 3,317,727 here and 3,642,727 there",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 2",
+            "year": 2020,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": 310411171,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Housing Program, January 2020 (Round 2) Final Point Score and Awardee List",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
+              "page": "sheet \"Awardee List\": Total Amount Awarded 310,411,171; the San Francisco rows (78 Haight Street, Hunters View Phase III, 53 Colton) were awarded $0. Read from a local copy of an HCD MHP workbook; that it is this file at this URL is inferred from its contents (Round 1's below-the-line projects funded in its Awardee List)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 3",
+            "year": 2020,
+            "projects": ["180 Jones Street", "78 Haight Street"],
+            "dollars": 21013262,
+            "statewideDollars": 205676118,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Housing Program Round 3, Final Point Score and Awardee List",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/MHP_Rd_3_Final_Point_Score_and_Awardee_List_(FINAL%201.7.2021).pdf",
+              "page": "the two San Francisco rows awarded (15,395,000, 5,618,262) and the Total row (205,676,118 awarded); no unit counts, and 180 Jones Street is not in the CTCAC transcription",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "MHP Round 4",
+            "year": 2021,
+            "projects": ["4200 Geary Boulevard"],
+            "dollars": 20000000,
+            "statewideDollars": 223743262,
+            "homes": 97,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Housing Program Round 4, Final Point Score and Awardee List, as of February 18, 2022",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/july-2021-round-4-final-point-score-and-awardee-list.pdf",
+              "page": "the San Francisco row (20,000,000 awarded; 97 assisted units) and the Total row (223,743,262 awarded)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 1",
+            "year": 2022,
+            "projects": ["2550 Irving", "Hunters Point Shipyard Blocks 52 and 54"],
+            "dollars": 42276922,
+            "statewideDollars": 699734836,
+            "homes": 89,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA Round 1, Final Point Score and Awardee List, as of February 1, 2023",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing-ada.pdf",
+              "page": "the PDF read (pp. 1 and 5): Total Award of the two San Francisco awards (36,363,022: MHP 29,363,536 and IIG 6,999,486; 5,913,900 IIG) and of the 72 awards (699,734,836); Super-NOFA Assisted Units 89 and 0",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Multifamily Super NOFA Round 2",
+            "year": 2024,
+            "projects": ["Casa Adelante 1515 South Van Ness"],
+            "dollars": 37930397,
+            "statewideDollars": 523765210,
+            "homes": 168,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+              "page": "the San Francisco row AWARDED (37,930,397; 168 total units) and the 51 rows AWARDED (523,765,210: the Total Awarded row, 527,265,210, less the 3,500,000 of the DECLINED AWARD row)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 1 (Alternative Process County)",
+            "year": 2019,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 27769645,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home 2018-19 Alternative Process County Awards, June 2019",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/nplh/docs/NPLH-APC-Award-List-June-2019.pdf",
+              "page": "p. 1, San Francisco Total Award 27,769,645",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 2 (Alternative Process County)",
+            "year": 2020,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 36501108,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home Round 2, 2019-20 Alternative Process County Awards, March 2020",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/docs/NPLH_Rnd_2_APC_Awards_3_2020.pdf",
+              "page": "p. 1, San Francisco Total 36,501,108 (Round 2 and the Round 3 advance)",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 3 (Alternative Process County)",
+            "year": 2021,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 322157,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home Round 3, 2020-21 Alternative Process County Awards, February 2021",
+              "url": "https://www.hcd.ca.gov/grants-funding/active-funding/nplh/docs/NPLH_R3_APC_Award_List.pdf",
+              "page": "p. 1, San Francisco Round 3 Competitive Allocation 322,157",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "No Place Like Home Round 4 (Alternative Process County)",
+            "year": 2022,
+            "projects": [
+              "San Francisco Mayor's Office of Housing and Community Development (county award)"
+            ],
+            "dollars": 26711719,
+            "statewideDollars": null,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, No Place Like Home, Alternative Process County, Round 4 Awardee List, 8/31/2022",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/Round-4-NPLH-2022-Alternative-County-Process-Awardee-List.pdf",
+              "page": "p. 1, City and County of San Francisco Total Allocation Awarded 26,711,719",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "lastAward": "2024-04-15",
+        "cite": {
+          "label": "Legislative Analyst's Office, \"The 2026-27 Budget: Streamlining California's Affordable Housing Funding System\", March 6, 2026",
+          "url": "https://lao.ca.gov/Publications/Report/5154",
+          "page": "Department of Housing and Community Development (HCD)",
+          "retrieved": "2026-11-28",
+          "quote": "with the exception of $120 million one‑time General Fund provided for MHP in the 2025‑26 budget, all bond funds and prior General Fund appropriations have been awarded for HCD’s multifamily rental housing programs"
+        }
+      },
+      {
+        "id": "state-mfsn-round-3-2025",
+        "label": "Multifamily Finance Super NOFA Round 3 (2025)",
+        "awards": [
+          {
+            "round": "Multifamily Super NOFA Round 3",
+            "year": 2025,
+            "projects": ["772+758 Pacific"],
+            "dollars": 33514730,
+            "statewideDollars": 414242922,
+            "homes": 175,
+            "homesFrom": "list",
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA (Round 3) Award and Applicant List, September 18, 2025",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r-3-award-list.xlsx",
+              "page": "the San Francisco row AWARDED (33,514,730: MHP 32,000,000 and supportive services reserve 1,514,730; 175 total units) and the Total Funds Requested of the 30 rows AWARDED (414,242,922)",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "lastAward": "2025-09-18",
+        "cite": {
+          "label": "Legislative Analyst's Office, \"The 2026-27 Budget: Streamlining California's Affordable Housing Funding System\", March 6, 2026",
+          "url": "https://lao.ca.gov/Publications/Report/5154",
+          "page": "Department of Housing and Community Development (HCD)",
+          "retrieved": "2026-11-28",
+          "quote": "with the exception of $120 million one‑time General Fund provided for MHP in the 2025‑26 budget, all bond funds and prior General Fund appropriations have been awarded for HCD’s multifamily rental housing programs"
+        }
+      },
+      {
+        "id": "state-mhp-gap-2026",
+        "label": "MHP Gap NOFA (2026): Multifamily Finance Super NOFA Round 4, awarded 21 August 2026",
+        "awards": [
+          {
+            "round": "MHP Gap NOFA 2026",
+            "year": 2026,
+            "projects": [],
+            "dollars": 0,
+            "statewideDollars": 233428597,
+            "homes": null,
+            "homesFrom": null,
+            "cite": {
+              "label": "HCD, Multifamily Finance Super NOFA, MHP Gap NOFA (Round 4) Award and Applicant List, August 21, 2026",
+              "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx",
+              "page": "MHP Gap Funds Requested of the 19 rows AWARDED (233,428,597); no San Francisco project",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "lastAward": "2026-08-21",
+        "cite": {
+          "label": "HCD, Multifamily Finance Super NOFA, MHP Gap NOFA (Round 4) Award and Applicant List, August 21, 2026",
+          "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx",
+          "page": "the 19 rows AWARDED, MHP Gap Funds Requested 233,428,597; the NOFA of 20 April 2026 names no fund source",
+          "retrieved": "2026-11-28"
+        }
+      }
+    ],
+    "acquisitions": [
+      {
+        "round": "Homekey Round 3",
+        "year": 2023,
+        "projects": ["685 Ellis", "42 Otis Street"],
+        "dollars": 26451797,
+        "statewideDollars": null,
+        "homes": 91,
+        "homesFrom": "list",
+        "cite": {
+          "label": "HCD, Homekey Program, Round 3, Awardee List, as of June 30, 2025",
+          "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/homekey/homekey-round-3-awardee-list.pdf",
+          "page": "the San Francisco rows: Total Awarded Amount 18,226,702 and 8,225,095; Assisted Units 67 and 24",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "round": "Homekey+",
+        "year": 2025,
+        "projects": ["1035 Van Ness", "835 Turk Street", "629 Post"],
+        "dollars": 75020056,
+        "statewideDollars": null,
+        "homes": 221,
+        "homesFrom": "list",
+        "cite": {
+          "label": "HCD, Homekey+ Program, Awardee List, as of October 13, 2026",
+          "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/homekey/hk-plus-awardee-list.pdf",
+          "page": "the San Francisco rows: Total Awarded Amount 39,044,030, 17,291,506 and 18,684,520; Assisted Units 124, 53 and 44",
+          "retrieved": "2026-11-28"
+        }
+      }
+    ]
   },
   "federal": {
     "id": "federal-tax-credits",
     "label": "Federal: low-income housing tax credits",
-    "dollarsPerYear": 564519592,
+    "dollarsPerYear": 323025732,
+    "lapse": "yearly",
     "tier": 2,
-    "method": "Federal funding pays $443,108 of an affordable home (Exhibit F, p. 7). The Analyst says it 'includes the Low-Income Housing Tax Credit' (p. 6) and gives no split; this pool treats all of it as tax credits, which follow the project. The yearly ceiling is the most San Francisco won in one year of the award rows: 1,274 new-construction homes in 2024, times $443,108, $564,519,592 (an inference from the award records, tier 2). California sets both credits' ceilings each year: in 2026, $4.83 billion of bond ceiling for rental housing, divided among state-wide pools and six regions with no San Francisco share, and a San Francisco share of $2,861,626 a year of the 9% credit.",
+    "method": "Federal funding pays $443,108 of an affordable home (Exhibit F, p. 7). The Analyst says it 'includes the Low-Income Housing Tax Credit' (p. 6) and gives no split; this pool treats all of it as tax credits, which follow the project. The yearly level is the mean of San Francisco's new-construction tax-credit awards of 2018 to 2025 in the CTCAC List of Projects: 46 awards, 5,835 low-income homes, 729 a year, times $443,108, $323,025,732 (the awards tier 0; all federal money taken as credits, tier 2). Money unspent at a yearly arrival lapses. California sets both credits' ceilings each year: in 2026, $4.83 billion of bond ceiling for rental housing, divided among state-wide pools and six regions with no San Francisco share, and a San Francisco share of $2,861,626 a year of the 9% credit.",
     "cite": {
       "label": "Budget and Legislative Analyst, \"Funding and Incentivizing Affordable Housing in San Francisco\", 2026-06-05",
       "url": "https://media.api.sf.gov/documents/BLA_Financing_Affordable_Housing_060526.pdf",
@@ -271,146 +1351,440 @@
     }
   },
   "awards": {
-    "years": [2024, 2025],
+    "years": [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
     "rows": [
       {
-        "year": 2024,
-        "application": "CA-24-535",
-        "project": "Casa Adelante",
+        "year": 2018,
+        "application": "CA-2018-602",
+        "project": "1950 Mission Street",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 168,
+        "homes": 155,
         "cite": {
-          "label": "CDLAC 2024 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/05_Qualified_Residential_Rental_Projects_Round_1_Final_List_Of_Awards.pdf",
-          "page": "CA-24-535",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-602",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "CA-24-494",
-        "project": "Sutter Street",
+        "year": 2018,
+        "application": "CA-2018-604",
+        "project": "2060 Folsom Family Housing",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 102,
+        "homes": 126,
         "cite": {
-          "label": "CDLAC 2024 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/05_Qualified_Residential_Rental_Projects_Round_1_Final_List_Of_Awards.pdf",
-          "page": "CA-24-494",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-604",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "CA-24-490",
-        "project": "Golden Gate Avenue Phase 1 LIHTC",
+        "year": 2018,
+        "application": "CA-2018-655",
+        "project": "88 Broadway",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 55,
+        "homes": 114,
         "cite": {
-          "label": "CDLAC 2024 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/05_Qualified_Residential_Rental_Projects_Round_1_Final_List_Of_Awards.pdf",
-          "page": "CA-24-490",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-655",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-737",
-        "project": "Larkin Pine Senior Housing",
+        "year": 2018,
+        "application": "CA-2018-658",
+        "project": "735 Davis",
         "credit": "4%",
-        "newConstruction": false,
+        "newConstruction": true,
+        "homes": 52,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-658",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2018,
+        "application": "CA-2018-662",
+        "project": "Mission Bay South Block 6 West",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 151,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-662",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2018,
+        "application": "CA-2018-773",
+        "project": "490 South Van Ness Ave",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 80,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-773",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2018,
+        "application": "CA-2018-778",
+        "project": "1990 Folsom",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 142,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2018-778",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-057",
+        "project": "Casa de la Mision",
+        "credit": "9%",
+        "newConstruction": true,
+        "homes": 44,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-057",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-509",
+        "project": "Sunnydale HOPE SF Block 6",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 166,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-509",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-545",
+        "project": "1064 Mission Permanent Supportive Housing",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 256,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-545",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-552",
+        "project": "Maceo May Apartments",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 104,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-552",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2019,
+        "application": "CA-2019-555",
+        "project": "555 Larkin/500-520 Turk",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 107,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2019-555",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-432",
+        "project": "Mission Bay South Block 9",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 140,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-432",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-530",
+        "project": "53 Colton",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 96,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-530",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-545",
+        "project": "833 Bryant Apartments",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 145,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-545",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-552",
+        "project": "681 Florida Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 129,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-552",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-640",
+        "project": "921 Howard Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 201,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-640",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-709",
+        "project": "4840 Mission Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 135,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-709",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2020,
+        "application": "CA-2020-737",
+        "project": "Balboa Park Upper Yard",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 130,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2020-737",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2021,
+        "application": "CA-2021-095",
+        "project": "78 Haight Street",
+        "credit": "9%",
+        "newConstruction": true,
         "homes": 63,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-737",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2021-095",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-670",
-        "project": "Balboa Reservoir - Building E",
+        "year": 2021,
+        "application": "CA-2021-760",
+        "project": "600 7th Street",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 128,
+        "homes": 220,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-670",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2021-760",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-653",
-        "project": "850 Turk Street",
+        "year": 2022,
+        "application": "CA-2022-014",
+        "project": "Shirley Chisholm Village",
+        "credit": "9%",
+        "newConstruction": true,
+        "homes": 34,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-014",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2022,
+        "application": "CA-2022-540",
+        "project": "Hunters Point Shipyard Block 52 and 54",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 92,
+        "homes": 110,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-653",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-540",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-686",
-        "project": "Sunnydale HOPE SF Block 9",
+        "year": 2022,
+        "application": "CA-2022-574",
+        "project": "730 Stanyan",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 95,
+        "homes": 159,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-686",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-574",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-719",
-        "project": "Sunnydale HOPE SF Block 7",
+        "year": 2022,
+        "application": "CA-2022-590",
+        "project": "Hunters Point Shipyard Block 56",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 72,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-590",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2022,
+        "application": "CA-2022-624",
+        "project": "Sunnydale HOPE SF Block 3A",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 79,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-624",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2022,
+        "application": "CA-2022-627",
+        "project": "Hunters View Phase 3",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 117,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2022-627",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2023,
+        "application": "CA-2023-567",
+        "project": "Transbay Block 2 West",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 150,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-567",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2023,
+        "application": "CA-2023-624",
+        "project": "2550 Irving",
         "credit": "4%",
         "newConstruction": true,
         "homes": 89,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-719",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-624",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-767",
-        "project": "160 Freelon",
+        "year": 2023,
+        "application": "CA-2023-630",
+        "project": "1633 Valencia",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 85,
+        "homes": 145,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-767",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-630",
+          "retrieved": "2026-11-28"
         }
       },
       {
-        "year": 2024,
-        "application": "24-745",
-        "project": "300 De Haro",
+        "year": 2023,
+        "application": "CA-2023-638",
+        "project": "Transbay Block 2 Family",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 425,
+        "homes": 182,
         "cite": {
-          "label": "CDLAC 2024 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "24-745",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2023-638",
+          "retrieved": "2026-11-28"
         }
       },
       {
@@ -419,127 +1793,267 @@
         "project": "3300 Mission Street",
         "credit": "9%",
         "newConstruction": true,
-        "homes": 35,
+        "homes": 34,
         "cite": {
-          "label": "CTCAC List of Projects, sheet \"San Francisco\"",
+          "label": "CTCAC List of Projects, San Francisco sheet",
           "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
           "page": "CA-2024-003",
-          "retrieved": "2026-11-09"
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2024,
-        "application": "CA-2024-087",
-        "project": "Sierra Madre Apartments",
-        "credit": "9%",
-        "newConstruction": false,
-        "homes": 47,
+        "application": "CA-2024-490",
+        "project": "Golden Gate Avenue Phase 1 LIHTC",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 54,
         "cite": {
-          "label": "CTCAC List of Projects, sheet \"San Francisco\"",
+          "label": "CTCAC List of Projects, San Francisco sheet",
           "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
-          "page": "CA-2024-087",
-          "retrieved": "2026-11-09"
+          "page": "CA-2024-490",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-494",
+        "project": "Sutter Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 101,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-494",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-535",
+        "project": "Casa Adelante 1515 South Van Ness",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 167,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-535",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-653",
+        "project": "850 Turk Street",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 91,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-653",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-670",
+        "project": "Balboa Reservoir - Building E",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 127,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-670",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-686",
+        "project": "Sunnydale HOPE SF Block 9",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 94,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-686",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-719",
+        "project": "Sunnydale HOPE SF Block 7",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 88,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-719",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-745",
+        "project": "300 De Haro",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 421,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-745",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2024,
+        "application": "CA-2024-767",
+        "project": "160 Freelon",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 84,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2024-767",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-446",
+        "application": "CA-2025-446",
         "project": "967 Mission",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 95,
+        "homes": 94,
         "cite": {
-          "label": "CDLAC 2025 round 1 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/2026-03/04_Qualified_Residential_Rental_Projects_Round%20_1_Final_List_of_Awards.pdf",
-          "page": "25-446",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-446",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-634",
+        "application": "CA-2025-600",
+        "project": "Balboa Reservoir - Building A",
+        "credit": "4%",
+        "newConstruction": true,
+        "homes": 158,
+        "cite": {
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-600",
+          "retrieved": "2026-11-28"
+        }
+      },
+      {
+        "year": 2025,
+        "application": "CA-2025-634",
         "project": "2970 16th Street",
         "credit": "4%",
         "newConstruction": true,
         "homes": 136,
         "cite": {
-          "label": "CDLAC 2025 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "25-634",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-634",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-600",
-        "project": "Balboa Reservoir - Building A",
-        "credit": "4%",
-        "newConstruction": true,
-        "homes": 159,
-        "cite": {
-          "label": "CDLAC 2025 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "25-600",
-          "retrieved": "2026-11-09"
-        }
-      },
-      {
-        "year": 2025,
-        "application": "25-646",
+        "application": "CA-2025-646",
         "project": "960 Howard Street",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 202,
+        "homes": 200,
         "cite": {
-          "label": "CDLAC 2025 round 2 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/04_Qualified_Residential_Rental_Projects_Round_2_Final_List_of_Awards.pdf",
-          "page": "25-646",
-          "retrieved": "2026-11-09"
+          "label": "CTCAC List of Projects, San Francisco sheet",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
+          "page": "CA-2025-646",
+          "retrieved": "2026-11-28"
         }
       },
       {
         "year": 2025,
-        "application": "25-809",
+        "application": "CA-2025-809",
         "project": "1687 Market Residences",
         "credit": "4%",
         "newConstruction": true,
-        "homes": 94,
+        "homes": 93,
         "cite": {
-          "label": "CDLAC 2025 round 3 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/06_QRRP_Round_3_Final_List_of_Awards.pdf",
-          "page": "25-809",
-          "retrieved": "2026-11-09"
-        }
-      },
-      {
-        "year": 2025,
-        "application": "25-796",
-        "project": "Golden Gate Apartments",
-        "credit": "4%",
-        "newConstruction": false,
-        "homes": 72,
-        "cite": {
-          "label": "CDLAC 2025 round 3 final list of awards",
-          "url": "https://www.treasurer.ca.gov/sites/default/files/cdlac/06_QRRP_Round_3_Final_List_of_Awards.pdf",
-          "page": "25-796",
-          "retrieved": "2026-11-09"
-        }
-      },
-      {
-        "year": 2025,
-        "application": "CA-2025-097",
-        "project": "125 Mason Street Apartments",
-        "credit": "9%",
-        "newConstruction": false,
-        "homes": 81,
-        "cite": {
-          "label": "CTCAC List of Projects, sheet \"San Francisco\"",
+          "label": "CTCAC List of Projects, San Francisco sheet",
           "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx",
-          "page": "CA-2025-097",
-          "retrieved": "2026-11-09"
+          "page": "CA-2025-809",
+          "retrieved": "2026-11-28"
         }
       }
     ]
   },
-  "retiredIds": []
+  "retiredIds": [],
+  "roster": {
+    "asOf": "2025-07-01",
+    "tier": 1,
+    "method": "The City's 100% affordable developments in pre-construction stages (project design, approvals, assembling funding and financing, permitting) by project type, as Figure 2 on p. 23 gives them. The roster's homes and developments are the rows that are not rehabilitation: 9,421 homes in 38 developments of the table's 12,616 homes in 59; the Rehabilitation and Preservation row (3,195 homes in 21) is existing housing and is left out. The prose on p. 22 counts developments differently for two rows (OCII: 4 redevelopment areas against the table's 7; Large Development Agreements: 2 developments against the table's 5), because it counts redevelopment areas and named developments where the table counts projects; the table's rows are used, and the roster's homes rest on units, which agree in both places. The figure's note: \"The list includes longer-term DAs and approximately 1,500 seismic retrofit units and 400 religious and non-profit owned site units.\" The roughly 400 homes on religious and non-profit sites are new-construction sites and are in the 9,421; the roughly 1,500 seismic retrofit homes sit in the rehabilitation row, which is left out.",
+    "cite": {
+      "label": "SF Planning, Affordable Housing Sites Analysis and Strategies, Final Report, December 2025",
+      "url": "https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf",
+      "page": "p. 23, Figure 2 (source: MOHCD Affordable Housing Pipeline Data, July 2025)",
+      "retrieved": "2026-11-28",
+      "quote": "The list includes longer-term DAs and approximately 1,500 seismic retrofit units and 400 religious and non-profit owned site units."
+    },
+    "rows": [
+      {
+        "type": "Sites Acquired in the Market",
+        "developments": 13,
+        "homes": 2087,
+        "rehabilitation": false
+      },
+      {
+        "type": "Private Development Agreements",
+        "developments": 5,
+        "homes": 634,
+        "rehabilitation": false
+      },
+      {
+        "type": "HOPE SF",
+        "developments": 3,
+        "homes": 1415,
+        "rehabilitation": false
+      },
+      {
+        "type": "OCII",
+        "developments": 7,
+        "homes": 2494,
+        "rehabilitation": false
+      },
+      {
+        "type": "Large Development Agreements on Formerly Publicly-owned Sites",
+        "developments": 5,
+        "homes": 2320,
+        "rehabilitation": false
+      },
+      {
+        "type": "Individual Publicly-owned Sites",
+        "developments": 5,
+        "homes": 471,
+        "rehabilitation": false
+      },
+      {
+        "type": "Rehabilitation and Preservation",
+        "developments": 21,
+        "homes": 3195,
+        "rehabilitation": true
+      }
+    ]
+  }
 }

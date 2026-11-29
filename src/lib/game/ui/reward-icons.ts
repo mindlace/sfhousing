@@ -74,7 +74,7 @@ export const REWARD_ICON_PATHS: Record<RewardIcon, readonly string[]> = {
   // A columned bank.
   bank: ['M6 18L24 6l18 12H6z', 'M12 22v14M20 22v14M28 22v14M36 22v14', 'M8 40h32', 'M6 44h36'],
   // Two stacked coins.
-  'state-doubled': [
+  'state-money': [
     'M12 16a12 5 0 1 0 24 0a12 5 0 1 0-24 0',
     'M12 16v8a12 5 0 0 0 24 0v-8',
     'M12 24v8a12 5 0 0 0 24 0v-8'

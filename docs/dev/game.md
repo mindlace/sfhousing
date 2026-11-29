@@ -5,27 +5,28 @@
 The game is one map. Paint rooms for homes until the goal is met; after Start the page is the
 simulation tool for the rest of the game: the map with the opening's camera and buildings, the
 timeline, Play and Pause, held to the policies the rounds offer so far. Twelve real policies come
-three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. The saved state is
-version 3: the round, the month to beat, the policies the player can edit and the wins. The rules
-and saved games live in `src/lib/game/`:
+three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 4 offers No
+discretionary review, Public bank and the Second state housing bond (`state-bond-next`). The saved
+state is version 3: the round, the month to beat, the policies the player can edit and the wins. The
+rules and saved games live in `src/lib/game/`:
 
-| File                                 | Holds                                                                                      |
-| ------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `state.ts`                           | `GameState`, `Win`, `NEW_GAME`                                                             |
-| `upgrade.ts`                         | `upgradeV2`, `V2_LADDER_YEARS`, `V2_KEYS`: a version 2 game read as version 3              |
-| `save-shape.ts`                      | `GameSave`, `SaveEntry`, `parseGameSave`, `parseGameState`                                 |
-| `rounds.ts`                          | `judge`, `Verdict`, `monthsBetween`, `spanText`, `fitState`, `takeWin`                     |
-| `offer.ts`                           | `addEntry`, `offerThrough`, `keyedById`, `catalogueDoc`, `onKeys`                          |
-| `round-panel.ts`                     | `roundPanel` (the round panel's text)                                                      |
-| `reward-cards.ts`                    | `rewardCards`, `RewardCard`, `figureText`: the gift's cards and their figures              |
-| `reveal/`                            | `plan.ts` (beats, landings, focus), `gift-reveal.svelte.ts` (`GiftReveal`)                 |
-| `limits.ts`                          | `Limits`, `limitsOf`, `within`, `runnable`, `isGiven`, `isFixed`, `whatFixed`, `canRemove` |
-| `words.ts`                           | The store's and the sync's words                                                           |
-| `catalogue/rounds.ts`                | The twelve policies (`CATALOGUE`, `POLICY_KEYS`, `ROUNDS`, `keyOf`, `keyOfId`, `keyIds`)   |
-| `ui/`                                | The screens and header parts                                                               |
-| `store.svelte.ts`, `saves.ts`        | The store, `MAX_SAVES`, storage keys                                                       |
-| `save-sync.svelte.ts`, `save-api.ts` | The browser's sync with an account                                                         |
-| `e2e.ts`                             | The e2e seam's readers                                                                     |
+| File                                 | Holds                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `state.ts`                           | `GameState`, `Win`, `NEW_GAME`                                                                               |
+| `upgrade.ts`                         | `upgradeV2`, `V2_LADDER_YEARS`, `V2_KEYS`: a version 2 game read as version 3                                |
+| `save-shape.ts`                      | `GameSave`, `SaveEntry`, `parseGameSave`, `parseGameState`                                                   |
+| `rounds.ts`                          | `judge`, `Verdict`, `monthsBetween`, `spanText`, `fitState`, `takeWin`                                       |
+| `offer.ts`                           | `addEntry`, `offerThrough`, `keyedById`, `catalogueDoc`, `onKeys`                                            |
+| `round-panel.ts`                     | `roundPanel` (the round panel's text)                                                                        |
+| `reward-cards.ts`                    | `rewardCards`, `RewardCard`, `figureText`: the gift's cards and their figures                                |
+| `reveal/`                            | `plan.ts` (beats, landings, focus), `gift-reveal.svelte.ts` (`GiftReveal`)                                   |
+| `limits.ts`                          | `Limits`, `limitsOf`, `within`, `runnable`, `isGiven`, `isFixed`, `whatFixed`, `canRemove`                   |
+| `words.ts`                           | The store's and the sync's words                                                                             |
+| `catalogue/rounds.ts`                | The twelve policies (`CATALOGUE`, `POLICY_KEYS`, `ROUNDS`, `keyOf`, `keyOfId`, `keyIds`); `RETIRED`, `KNOWN` |
+| `ui/`                                | The screens and header parts                                                                                 |
+| `store.svelte.ts`, `saves.ts`        | The store, `MAX_SAVES`, storage keys                                                                         |
+| `save-sync.svelte.ts`, `save-api.ts` | The browser's sync with an account                                                                           |
+| `e2e.ts`                             | The e2e seam's readers                                                                                       |
 
 Syncing saved games to an account is [game-save.md](game-save.md). The page's shell, autosave and
 the simulation are [sim-page.md](sim-page.md); the timeline and its worker messages are
@@ -51,12 +52,16 @@ document loads in a game, `SimPage`'s `load` adds every catalogue policy of roun
 current round, and every editable key, that the document lacks, off (`offerThrough`), as the
 store's reset (no undo step).
 
+`addEntry` puts a round's policy in force from month 1 with no end, except a money policy, which
+starts in its preset's earliest month (`presetStartMonth`: the preset's first event at least six
+months after `asOf`, plus its lag, held to the window; [sim-funding.md](sim-funding.md)).
+
 A catalogue policy's key is its id (`keyOfId`): `addEntry` names a transit policy `transit-rail`
 and the policies a preset adds `housing-bond`, `housing-bond-2`, ... (`keyIds`). An edit to what a
 given measure pays clears its `preset` (the player's own measure, `lens.ts`), but never its id, so
 the policy stays keyed: it runs, its row reads Edit and the open editor stays open, and no load adds
 a second copy. A catalogue timing policy keeps its name through a custom edit (`readTiming` leaves
-a policy `keyOfId` names alone). `keyOf` tries the id, then the preset: a document from before the
+a policy `keyOfId` names alone). `keyOf` tries the id, then the preset: a document with no keyed
 ids (a version 2 game's, its bought policies added with "+") is keyed by preset, and
 `offerThrough` first gives each such policy its key's id (`keyedById`, for keys no id names yet),
 changing nothing else, before any edit can clear the preset. Published documents carry these ids;
@@ -188,15 +193,21 @@ height it holds, even above today's maxima. Its plan and policy text pass throug
 
 `limitsOf(state)` (`limits.ts`) is what the game offers:
 
-| Field      | Holds                                                               |
-| ---------- | ------------------------------------------------------------------- |
-| `open`     | False: a game                                                       |
-| `whole`    | `finished`: every lever but painted zoning                          |
-| `own`      | The state's `own`                                                   |
-| `offered`  | The keys of rounds 1 to `round`, plus `editable`                    |
-| `editable` | `editable` (only known keys); every key when whole                  |
-| `stops`    | The offered transit entries' stop types; every stop type when whole |
-| `money`    | Any money entry offered: the free measures run and "+" offers them  |
+| Field      | Holds                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| `open`     | False: a game                                                                                            |
+| `whole`    | `finished`: every lever but painted zoning                                                               |
+| `own`      | The state's `own`                                                                                        |
+| `offered`  | The known keys (`KNOWN`) of rounds 1 to `round`, plus `editable`                                         |
+| `editable` | `editable` (only known keys); every key when whole                                                       |
+| `stops`    | The offered transit entries' stop types; every stop type when whole                                      |
+| `money`    | Any money entry offered: the free measures run, and "+" offers those not retired (`federal-credits-off`) |
+
+**A retired key.** `state-double` ("State money doubled") is `RETIRED`: in no round's offer, never
+added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
+loads, shows and runs it, fixed, and the version 2 upgrade still reads it (`V2_KEYS`). A saved
+round-4 game that holds `state-double` keeps it and also shows `state-bond-next`, switched off, so
+its document lists four round-4 policies while the round panel lists three.
 
 `OPEN_LIMITS` is open, whole and own with every key offered and editable, every stop type and
 money: the open game and a page with no game.
@@ -211,9 +222,11 @@ that do, and returns `doc` itself when none goes. The simulation shows the whole
 worker runs and Publish sends the runnable one.
 
 `isFixed(policy, limits)`: a catalogue policy the player cannot edit yet (not open, not whole, its
-key not editable); only its switch, order and When work, and its What is the summary.
-`whatFixed(policy, limits)` is what the Inspector reads: `isFixed`, or, in a game before the end, a
-given measure outside the catalogue (the free measures, which run at any values). `canRemove(policy,
+key not editable). Its row's switch is its only control: the row reads New, and selecting it opens
+`PolicyDetails`, its values in words with no editor. `whatFixed(policy, limits)` is what the
+Inspector's What reads: `isFixed`, or, in a game before the end, a given measure outside the
+catalogue (the free measures, which run at any values); such a measure keeps its switch, order and
+When, with `PolicySummary` as its What. `canRemove(policy,
 limits)`: no game, a finished game, or a policy outside the catalogue.
 
 ## The screens and header parts
@@ -465,16 +478,16 @@ projects (below).
 
 `ROUND_0_RUNS` is `{ phase: 'runs', round: 0 }`, the state of the first win.
 
-`FIXTURE_AMOUNT` (438), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
-`FIXTURE_LAW_MONTH` (Aug 2038) and `FIXTURE_RAIL_MONTH` (Sep 2033) are the probe's: on fixture-0
-at 438 homes current law reaches the goal in Aug 2038 and the rail rule alone in Sep 2033, 59
-months earlier, so switching the rail rule on in round 1 wins. The rail rule wins from 434 to 442
-homes (re-probed on the building-choice engine, 2026-11-27); 438 sits in the middle. Below 434 it
-is no earlier than current law; at higher amounts it wins too, but each play from today is longer,
-and a test has 30 s. The probe is
-a scratch script over `openEngine` (`scripts/lib/engine-runner.ts`) and `catalogueDoc`; run it
-again and update the constants when the engine or the fixture changes the months. `monthDay(y, m)`
-is the first day of a month as a `Day`.
+`FIXTURE_AMOUNT` (451), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
+`FIXTURE_LAW_MONTH` (Jun 2038) and `FIXTURE_RAIL_MONTH` (Jul 2033) are the probe's: on fixture-0
+at 451 homes current law reaches the goal in Jun 2038 and the rail rule alone in Jul 2033, 59
+months earlier ("4 yr 11 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
+the only round 1 policy that wins alone at 450 to 452 homes (re-probed on the money-limited engine);
+451 sits in the middle. Below 450 the SB 423 clock wins too, or no round 1 policy is earlier than
+current law; at 453 to 460 the rail rule is later than current law. A test has 30 s. The
+probe is a scratch script over `openEngine` (`scripts/lib/engine-runner.ts`) and `catalogueDoc`; run
+it again and update the constants when the engine or the fixture changes the months.
+`monthDay(y, m)` is the first day of a month as a `Day`.
 
 `e2e/helpers/header-text.ts` has `widestGameHeader(page)`, which writes the pinned goal's widest
 words (`WIDEST_PINNED`, measured in the line's font: the month phrase "before May 2066" and the
@@ -502,7 +515,7 @@ journey whole plays about 8 s of months on top of the page's work and nears a te
   (focus then on the last New row, here Housing bond's); the New pane by Enter (focus stays on New) and closed; the rail rule
   switched on by Space; 3x by Enter, Space plays to the win; Edit by Enter, 1,200 m typed into
   band 2.
-- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 7 mo late", no gift, the
+- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 5 mo late", no gift, the
   saved state unchanged.
 - **The ending**: round 4 with Jan 2045 to beat; played to the win, the gift "Open the gift: every
   policy", the one "Every policy" card, the saved game finished; the zoning "+" offers "Transit
@@ -529,11 +542,13 @@ off"; and the round panel inside the viewport under the header at 320 and 1280 p
 ## The reach check
 
 ```
-npx tsx scripts/reach-check.ts <datasetDir> [--amount <homes>] [--cars on|off]
-npx tsx scripts/reach-check.ts --version <datasetVersion> [--from <origin>] [--amount <homes>] [--cars on|off]
+npx tsx scripts/reach-check.ts <datasetDir> [--amount <homes>] [--cars on|off] [--outlook <id>]
+npx tsx scripts/reach-check.ts --version <datasetVersion> [--from <origin>] [--amount <homes>] [--cars on|off] [--outlook <id>]
 ```
 
-`--cars off` runs the worlds without the car system (default `on`, [cars.md](cars.md)). Two
+`--cars off` runs the worlds without the car system (default `on`, [cars.md](cars.md)).
+`--outlook <id>` runs them on that named outlook, and the first line then reads `Dataset <v>,
+outlook <id>`; without it they run on the dataset's default outlook ([outlook.md](outlook.md)). Two
 sources: a built dataset directory, or a published version fetched from an origin (`--from`,
 default production). Amount 82,069 homes unless `--amount` gives another.
 
@@ -575,53 +590,43 @@ stdout (no source, both a directory and `--version`, an unknown flag, `--from` w
 `--version`, an `--amount` that is not a whole number above 0, a `--cars` that is not `on` or
 `off`, or the engine failing).
 
-It is run before every dataset upload, on the directory that is then uploaded, and must exit 0
-([pipeline.md](pipeline.md)). Its test is `scripts/reach-check.spec.ts`, on a stub engine with
+It is run before every dataset upload, on the directory that is then uploaded, after the record
+check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its test is `scripts/reach-check.spec.ts`, on a stub engine with
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result of 2026-11-27 on dataset `2026-11-27-247eaa0b` (the building-choice engine), cars on (the
-fill time is ballpark):
+Result on `2026-11-28-ecffeb9a` (goal 82,069 homes; cars on), both exit 0. Every policy reaches
+the goal in January 2045 on `controller-low` (the default outlook) and in September 2051 on
+`today-holds`; current law in August 2051 and March 2065. Each cell is the goal month, the months
+earlier than what it is compared with (current law alone; the rounds before in its round) and the
+homes by October 2066 against it:
 
-```
-Dataset 2026-11-27-247eaa0b
-Goal: 82,069 homes
-Every policy: reached Aug 2052
-Current law: reached May 2064
-Alone, against current law:
-  Taller near BART and Caltrain: Feb 2063, 15 months earlier, +2,237 homes by Oct 2066
-  SB 423 clock: Apr 2064, 1 month earlier, +314 homes by Oct 2066
-  Housing bond: Oct 2063, 7 months earlier, +1,175 homes by Oct 2066
-  Taller near Muni Metro: Feb 2061, 39 months earlier, +4,093 homes by Oct 2066
-  Benchmark permits: Nov 2063, 6 months earlier, +1,023 homes by Oct 2066
-  General revenue: May 2063, 12 months earlier, +2,402 homes by Oct 2066
-  Taller near bus: Aug 2060, 45 months earlier, +5,375 homes by Oct 2066
-  Revolving fund: May 2064, no change, +2 homes by Oct 2066
-  Federal support: May 2063, 12 months earlier, +1,584 homes by Oct 2066
-  No discretionary review: Mar 2063, 14 months earlier, +2,982 homes by Oct 2066
-  Public bank: Apr 2064, 1 month earlier, +679 homes by Oct 2066
-  State money doubled: May 2064, no change, +0 homes by Oct 2066
-In its round, against the rounds before:
-  Taller near BART and Caltrain: Feb 2063, 15 months earlier, +2,237 homes by Oct 2066
-  SB 423 clock: Apr 2064, 1 month earlier, +314 homes by Oct 2066
-  Housing bond: Oct 2063, 7 months earlier, +1,175 homes by Oct 2066
-  Taller near Muni Metro: Jun 2059, 26 months earlier, +2,645 homes by Oct 2066
-  Benchmark permits: Oct 2060, 10 months earlier, +476 homes by Oct 2066
-  General revenue: Apr 2060, 16 months earlier, +1,442 homes by Oct 2066
-  Taller near bus: Jun 2054, 34 months earlier, +3,179 homes by Oct 2066
-  Revolving fund: Mar 2057, 1 month earlier, +4 homes by Oct 2066
-  Federal support: Sep 2056, 7 months earlier, +120 homes by Oct 2066
-  No discretionary review: Aug 2052, 21 months earlier, +2,761 homes by Oct 2066
-  Public bank: May 2054, no change, +105 homes by Oct 2066
-  State money doubled: May 2054, no change, +0 homes by Oct 2066
-Rounds, all on:
-  1: Aug 2061, 33 months earlier, 87,722 homes by Oct 2066
-  2: Apr 2057, 52 months earlier, 92,561 homes by Oct 2066
-  3: May 2054, 35 months earlier, 95,818 homes by Oct 2066
-  4: Aug 2052, 21 months earlier, 98,496 homes by Oct 2066
-To judge: nothing
-Filled in 2.7 s (cars on)
-```
+| Policy                        | Alone, `controller-low`       | In its round, `controller-low` | Alone, `today-holds`         | In its round, `today-holds`  |
+| ----------------------------- | ----------------------------- | ------------------------------ | ---------------------------- | ---------------------------- |
+| Taller near BART and Caltrain | Feb 2051, 6 earlier, +3,681   | Feb 2051, 6 earlier, +3,681    | Jun 2062, 33 earlier, +1,487 | Jun 2062, 33 earlier, +1,487 |
+| SB 423 clock                  | Apr 2051, 4 earlier, +837     | Apr 2051, 4 earlier, +837      | Dec 2064, 3 earlier, +295    | Dec 2064, 3 earlier, +295    |
+| Housing bond                  | Apr 2051, 4 earlier, +211     | Apr 2051, 4 earlier, +211      | Sep 2063, 18 earlier, +1,023 | Sep 2063, 18 earlier, +1,023 |
+| Taller near Muni Metro        | Oct 2050, 10 earlier, +10,587 | May 2049, 11 earlier, +8,641   | Mar 2061, 48 earlier, +2,640 | Jul 2058, 34 earlier, +1,957 |
+| Benchmark permits             | Oct 2050, 10 earlier, +6,294  | Aug 2049, 8 earlier, +5,988    | Jun 2063, 21 earlier, +580   | Jan 2061, 4 earlier, +232    |
+| General revenue               | Nov 2050, 9 earlier, +3,445   | Feb 2049, 14 earlier, +1,837   | Jan 2062, 38 earlier, +2,657 | Feb 2057, 51 earlier, +2,678 |
+| Taller near bus               | Apr 2049, 28 earlier, +12,713 | Jun 2046, 14 earlier, +5,663   | Nov 2059, 64 earlier, +3,381 | Feb 2055, 13 earlier, +2,732 |
+| Revolving fund                | Aug 2051, no change, −11      | Aug 2047, no change, −5        | Mar 2065, no change, +4      | Mar 2056, no change, +0      |
+| Federal support               | Dec 2050, 8 earlier, +722     | May 2047, 3 earlier, +445      | Jun 2063, 21 earlier, +1,280 | May 2055, 10 earlier, +1,987 |
+| No discretionary review       | Feb 2051, 6 earlier, +2,158   | Jan 2045, 19 earlier, +5,866   | Mar 2063, 24 earlier, +1,268 | Nov 2051, 30 earlier, +2,608 |
+| Public bank                   | Aug 2051, no change, +2       | Aug 2046, no change, +0        | Mar 2065, no change, +0      | May 2054, no change, −718    |
+| Second state housing bond     | Feb 2051, 6 earlier, +235     | Jun 2046, 2 earlier, +579      | Aug 2064, 7 earlier, +696    | Mar 2054, 2 earlier, +1,038  |
+
+| Rounds, all on | `controller-low`                           | `today-holds`                              |
+| -------------- | ------------------------------------------ | ------------------------------------------ |
+| 1              | Apr 2050, 16 months earlier, 121,483 homes | May 2061, 46 months earlier, 87,780 homes  |
+| 2              | Aug 2047, 32 months earlier, 138,396 homes | Mar 2056, 62 months earlier, 92,501 homes  |
+| 3              | Aug 2046, 12 months earlier, 145,499 homes | May 2054, 22 months earlier, 96,785 homes  |
+| 4              | Jan 2045, 19 months earlier, 151,944 homes | Sep 2051, 32 months earlier, 100,981 homes |
+
+To judge: the revolving fund, 11 fewer homes alone and 5 in its round (`controller-low`); the public
+bank in its round, 718 fewer (`today-holds`). Both are stated limits of the model
+([policy-effects.md](policy-effects.md)). Goal months are sensitive to the line's order at the
+grain of single projects; that page gives this dataset's two cases.
 
 ## Words
 

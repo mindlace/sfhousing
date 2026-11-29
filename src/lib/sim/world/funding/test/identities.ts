@@ -21,10 +21,22 @@ interface Sums {
   Ll: number;
   Lh: number;
   received: number;
+  lapsed: number;
 }
 
-const KEYS = ['C', 'R', 'Sg', 'Sl', 'P', 'Lg', 'Ll', 'Lh', 'received'] as const;
-const zero = (): Sums => ({ C: 0, R: 0, Sg: 0, Sl: 0, P: 0, Lg: 0, Ll: 0, Lh: 0, received: 0 });
+const KEYS = ['C', 'R', 'Sg', 'Sl', 'P', 'Lg', 'Ll', 'Lh', 'received', 'lapsed'] as const;
+const zero = (): Sums => ({
+  C: 0,
+  R: 0,
+  Sg: 0,
+  Sl: 0,
+  P: 0,
+  Lg: 0,
+  Ll: 0,
+  Lh: 0,
+  received: 0,
+  lapsed: 0
+});
 
 /** The ledger's cumulative sums after a step: per pool id and per programme id. */
 export interface StepSums {
@@ -71,6 +83,11 @@ export function checkStep(
     if (e.kind === 'in') {
       if (e.programme !== null) bad.push(`${at}: an 'in' names a programme`);
       s.received += e.dollars;
+      continue;
+    }
+    if (e.kind === 'lapse') {
+      if (e.programme !== null) bad.push(`${at}: a 'lapse' names a programme`);
+      s.lapsed += e.dollars;
       continue;
     }
     const instr = e.programme === null ? undefined : instrOf.get(e.programme);
@@ -136,9 +153,11 @@ export function checkStep(
       bad.push(`${at}: world lostLoan ${cols.lostLoan[q]} != ledger ${s.Ll}`);
     if (cols.lostGuarantee[q] !== s.Lh)
       bad.push(`${at}: world lostGuarantee ${cols.lostGuarantee[q]} != ledger ${s.Lh}`);
+    if (cols.lapsed[q] !== s.lapsed)
+      bad.push(`${at}: world lapsed ${cols.lapsed[q]} != ledger ${s.lapsed}`);
     // E4, on every pool: available money never below zero, and the world's own value is the
     // ledger's.
-    const avail = def.leverage * s.received - committed - s.Sg - outLoan - s.Ll - s.Lh;
+    const avail = def.leverage * s.received - committed - s.Sg - outLoan - s.Ll - s.Lh - s.lapsed;
     if (avail < -TOL) bad.push(`${at}: E4 available ${avail}`);
     const got = availableOf(cols, q, def);
     if (!(Math.abs(got - avail) <= TOL)) bad.push(`${at}: E4 world ${got} != ledger ${avail}`);

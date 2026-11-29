@@ -126,7 +126,8 @@ function closedOf(world: World, statics: Statics, timeline: PolicyTimeline): Pol
 /**
  * The funding system. `opts.poolClosing` (default true) closes spent pools in system 5 and steps
  * and plans the world under its closings' view; false serves as the older engine does, an
- * application waiting on a spent pool.
+ * application waiting on a spent pool. No waiting application expires: it keeps its place in the
+ * line until an award or its lot ceasing to be free (money-limited spec, sec-design-p4).
  */
 export function createFundingSystem(opts: WorldOptions = {}): FundingSystem {
   const closing = opts.poolClosing !== false;

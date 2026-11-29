@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "source": {
+    "label": "Controller, \"Inclusionary Housing: Triennial Review of Economic Feasibility, 2026\", 2026-04-30, corrected 2026-05-19",
+    "url": "https://media.api.sf.gov/documents/Triennial_Economic_Feasibilty_Report_2026.final.pdf",
+    "page": 11,
+    "locator": "base programme, per home: rows \"Hard Costs\", \"Impact Fees\", \"Other Soft Costs\" and row 11 \"Total Costs (Total / Unit)\"",
+    "retrieved": "2026-11-27"
+  },
+  "rows": {
+    "A": {
+      "hardCosts": 600200,
+      "impactFees": 18900,
+      "otherSoftCosts": 110800,
+      "printedTotal": 729700
+    },
+    "B": {
+      "hardCosts": 613200,
+      "impactFees": 18400,
+      "otherSoftCosts": 105300,
+      "printedTotal": 736700
+    },
+    "C": {
+      "hardCosts": 716800,
+      "impactFees": 18700,
+      "otherSoftCosts": 122300,
+      "printedTotal": 857700
+    },
+    "D": {
+      "hardCosts": 771500,
+      "impactFees": 18800,
+      "otherSoftCosts": 128300,
+      "printedTotal": 918700
+    },
+    "E": {
+      "hardCosts": 754600,
+      "impactFees": 28600,
+      "otherSoftCosts": 176500,
+      "printedTotal": 929700,
+      "statedDifference": 30000,
+      "note": "Printed total 929,700 is 30,000 below the sum of the three rows, 959,700; the cost per square foot on the same page (row 12) agrees with 959,700. Corrected to the sum by the composer, approved by the owner on 2026-11-27."
+    }
+  },
+  "hardSplit": {
+    "materials": 0.6,
+    "labour": 0.4,
+    "basis": {
+      "label": "SF Controller, Office of Economic Analysis: Family Zoning Plan: Economic Impact Report (Items 250700 and 250701), 2025-10-29",
+      "url": "https://newspack-missionlocal.s3.amazonaws.com/mission/wp-content/uploads/2025/10/250700_economic_impact_final.pdf",
+      "locator": "slide 30: \"a 60/40 average of Real Construction Materials PPI and Real San Francisco MSA Construction Wages\""
+    },
+    "crossCheck": {
+      "label": "BLS Bulletin 1892, Labor and Material Requirements for Private Multifamily Housing Construction (1976; data 1971)",
+      "url": "https://fraser.stlouisfed.org/files/docs/publications/bls/bls_1892_1976.pdf",
+      "locator": "ch. IV: materials and supplies 44.2%, on-site wages 27.9% of contract cost, 61/39 between the two"
+    }
+  }
+}

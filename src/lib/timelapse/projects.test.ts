@@ -48,6 +48,13 @@ interface RowInFlightProject {
   sources: { dataset: string; id: string; key?: string }[];
   quality: string[];
   affordableHomes?: number | null;
+  sizes?: {
+    units: number;
+    stories: number | null;
+    until: Day;
+    change: 'refiled' | 'resized';
+    source: { dataset: string; id: string };
+  }[];
 }
 type RowQualityRuleRef = {
   id: string;
@@ -295,6 +302,33 @@ describe('parseProjectsFile accepts', () => {
     expect(parseProjectsFile(f)).toBe(f);
     f.projects[2].daHeights = null;
     expect(parseProjectsFile(f)).toBe(f);
+  });
+
+  it('accepts a project with and without sizes', () => {
+    const f = validFile();
+    expect(parseProjectsFile(f)).toBe(f);
+    f.projects[0].sizes = [
+      {
+        units: 62,
+        stories: null,
+        until: 20_000,
+        change: 'refiled',
+        source: { dataset: 'd', id: 'i' }
+      },
+      { units: 24, stories: 5, until: 20_100, change: 'resized', source: { dataset: 'd', id: 'j' } }
+    ];
+    expect(parseProjectsFile(f)).toBe(f);
+    const bad = validFile();
+    bad.projects[0].sizes = [
+      {
+        units: 62,
+        stories: null,
+        until: 20_000,
+        change: 'moved' as 'refiled',
+        source: { dataset: 'd', id: 'i' }
+      }
+    ];
+    expect(() => parseProjectsFile(bad)).toThrow('projects[0].sizes[0].change');
   });
 
   it('affordableHomes absent, null, 0 and equal to units', () => {

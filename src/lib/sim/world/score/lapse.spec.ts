@@ -34,14 +34,20 @@ const ON = 37;
 const TIERS = { veryLow: 0.5, low: 0.5, moderate: 0, aboveModerate: 0 };
 
 const CTX = miniCompileCtx({ finance: true, windowMonths: W });
-/** The mini city whose own programmes open after the run: the added grant is all there is. */
+/**
+ * The mini city whose own programmes open after the run, except the baseline federal grant: it is
+ * required, so the added grant is what completes an affordable home's cover.
+ */
 const INPUT: SimInput = (() => {
   const fin = CTX.input.finance!;
   const later = CTX.input.asOf + 100_000;
   return {
     ...CTX.input,
     calibration: miniCalibrationWithRoutes(),
-    finance: { ...fin, programmes: fin.programmes.map((g) => ({ ...g, from: later })) }
+    finance: {
+      ...fin,
+      programmes: fin.programmes.map((g) => (g.id === 'federal-grant' ? g : { ...g, from: later }))
+    }
   };
 })();
 
@@ -103,7 +109,7 @@ interface Spy {
   lapsed: { month: number; lot: number; kind: number }[];
   /** Waiting applications `policyChanged` re-made (kept, `viewMonth` moved to its month). */
   remade: number;
-  /** Applications joining the line: (month, lot, kind, applied day). */
+  /** Applications joining the line, (month, lot, kind, applied day). */
   joined: { month: number; lot: number; kind: number; applied: Day }[];
 }
 
@@ -112,6 +118,7 @@ function spied(): { sys: FundingSystem; spy: Spy } {
   const spy: Spy = { lapsed: [], remade: 0, joined: [] };
   const changed = sys.policyChanged;
   const apply = sys.apply;
+  const shadow = sys.shadow;
   sys.policyChanged = (ctx) => {
     const has = 'gone' in ctx.world.line;
     const before = has ? structuredClone(fundOf(ctx.world).line) : null;
@@ -136,6 +143,21 @@ function spied(): { sys: FundingSystem; spy: Spy } {
         kind: line.kind[i],
         applied: line.applied[i]
       });
+  };
+  // Rows the hook sees join the line: the rows with a
+  // `seq` taken during the hook (compaction moves rows, never their `seq`).
+  sys.shadow = (ctx) => {
+    const from = fundOf(ctx.world).line.nextSeq;
+    shadow(ctx);
+    const line = fundOf(ctx.world).line;
+    for (let i = 0; i < line.n; i++)
+      if (line.seq[i] >= from)
+        spy.joined.push({
+          month: line.month[i],
+          lot: line.lot[i],
+          kind: line.kind[i],
+          applied: line.applied[i]
+        });
   };
   return { sys, spy };
 }

@@ -1,6 +1,8 @@
 // The reward cards a win opens: one per newly offered policy, each with an icon, one figure read
 // from the same sources the policy runs on, and a line from the catalogue (pure).
-import { fundingPresets, nextFiscal, stateYearlyFrom } from '$lib/sim-page/funding-presets';
+import { FIRST_DAY, LAST_DAY } from '$lib/sim/levers/finance';
+import { inflowArrivals } from '$lib/sim/world/rules/funding';
+import { fundingPresets } from '$lib/sim-page/funding-presets';
 import {
   FEDERAL_SUPPORT_TERM_YEARS,
   GENERAL_FUND_TERM_YEARS,
@@ -56,6 +58,7 @@ const dollars = (amount: number, added = false, perYear = false): CardFigure => 
 /** The entry's figure, or null when the source it reads is missing in this calibration. */
 export function figureOf(entry: RoundEntry, cal: Calibration): CardFigure | null {
   const rule = entry.figure;
+  if (rule === null) return null;
   switch (rule.tag) {
     case 'first-band-stories':
       return entry.kind === 'zoning' && entry.bands.length > 0
@@ -83,13 +86,21 @@ export function figureOf(entry: RoundEntry, cal: Calibration): CardFigure | null
       return dollars(REVOLVING_FUND_SIZE.value);
     case 'public-bank-five-years':
       return dollars(PUBLIC_BANK_HOUSING.value.reduce((sum, year) => sum + year, 0));
-    case 'state-double-yearly': {
-      const yearly = stateYearlyFrom(cal, nextFiscal(cal.asOf));
-      const scale = fundingPresets(cal).find((p) => p.id === 'state-double')?.baselineScale[0]
-        ?.scale;
-      return yearly === null || scale === undefined
-        ? null
-        : dollars(yearly * (scale - 1), true, true);
+    case 'state-bond-total': {
+      // The second bond's money to the City: every run the preset copies from the dataset's
+      // STATE_BOND_STREAM, summed.
+      const preset = fundingPresets(cal).find((p) => p.id === 'state-bond-next');
+      if (preset === undefined || !preset.available) return null;
+      const total = preset.pools
+        .flatMap((pool) => pool.inflows)
+        .reduce(
+          (sum, f) =>
+            sum +
+            inflowArrivals(f, FIRST_DAY, LAST_DAY).length *
+              (f.kind === 'once' ? f.dollars : f.dollarsPerYear),
+          0
+        );
+      return dollars(total);
     }
   }
 }

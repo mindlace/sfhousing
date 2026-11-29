@@ -121,6 +121,12 @@ export function createMoneyTrack(
   const poolAt = new Map(order.pools.map((id, q) => [id, q]));
   const added = addedDefs(doc);
   const built = new Map<string, FinanceIndex>();
+  // The dataset's own lapsing pools and their yearly inflows, unscaled and whatever is off.
+  const lapsing = base.pools.flatMap((p) =>
+    p.lapse === 'yearly'
+      ? p.inflows.flatMap((fl) => (fl.kind === 'yearly' ? [{ pool: poolAt.get(p.id)!, fl }] : []))
+      : []
+  );
 
   const indexOf = (levers: FinanceLevers): FinanceIndex => {
     const k = canonicalJson(levers);
@@ -166,6 +172,12 @@ export function createMoneyTrack(
       });
       arrivals.sort((a, b) => a.day - b.day || a.pool - b.pool); // stable: inflow order
 
+      const lapses: NonNullable<FinanceFrame['lapses']> = [];
+      for (const { pool, fl } of lapsing)
+        for (const day of inflowArrivals(fl, lo, last))
+          if (day !== asOf) lapses.push({ pool, day });
+      lapses.sort((a, b) => a.day - b.day || a.pool - b.pool);
+
       const onOffer: [string, Programme][] = [];
       const drawn = new Set<number>();
       programmes.forEach((g, i) => {
@@ -181,7 +193,16 @@ export function createMoneyTrack(
       });
 
       return {
-        frame: { pools, programmes, offered, slope: fin.slope, terms: fin.terms, arrivals },
+        frame: {
+          pools,
+          programmes,
+          offered,
+          slope: fin.slope,
+          terms: fin.terms,
+          arrivals,
+          ...(lapses.length > 0 ? { lapses } : {}),
+          ...(base.rosterHomes !== undefined ? { rosterHomes: base.rosterHomes } : {})
+        },
         key
       };
     }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY4, type SimPolicy4 } from '$lib/timeline/policy4';
+import type { WorldSetting } from '$lib/timeline/world-setting';
 import { FIXTURE_1 } from './test/harness';
 import type { TimelineHostRequest, TimelineHostResponse, WorkerRequest } from './timeline-protocol';
 import { TimelineClient, type TimelineClientEvents, type WorkerLike } from './timeline-client';
@@ -90,6 +91,34 @@ describe('TimelineClient', () => {
     expect(w2.posts[0]).toMatchObject({ type: 'openTimeline', rev: 3, policy: P2, lots: L2 });
     expect(err).toHaveBeenCalledWith('[sim] worker crashed', expect.anything());
     err.mockRestore();
+  });
+
+  it('sends world when given one and no key when not', () => {
+    const W: WorldSetting = { kind: 'named', outlook: 'today-holds' };
+    const { w, client } = setup();
+    const last = () => w.posts[w.posts.length - 1] as Record<string, unknown>;
+    client.open(MANIFEST, P1, L1, W);
+    expect(last()).toMatchObject({ type: 'openTimeline' });
+    expect(last().world).toEqual(W);
+    client.setPolicy(P2, L2, W);
+    expect(last().world).toEqual(W);
+    client.setPolicy(P2, L2);
+    expect('world' in last()).toBe(false);
+    client.open(MANIFEST, P1, L1);
+    expect('world' in last()).toBe(false);
+  });
+
+  it('restart re-sends the world last given', () => {
+    const W: WorldSetting = { kind: 'custom', changes: [] };
+    const { client } = setup();
+    client.open(MANIFEST, P1, L1, W);
+    const fresh = fakeWorker();
+    client.restart(fresh);
+    expect(fresh.posts[0]).toMatchObject({ type: 'openTimeline', world: W });
+    client.setPolicy(P2, L2);
+    const fresh2 = fakeWorker();
+    client.restart(fresh2);
+    expect('world' in fresh2.posts[0]).toBe(false);
   });
 
   it('restart before any open posts nothing', () => {

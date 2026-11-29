@@ -3,8 +3,8 @@
 The start model in `calibration.json` is fitted on 2007-2025 and so describes the **average
 market** of those years. `calibration.market` adds a separate shift to every lot's log-odds of
 starting a project, so the simulation runs on today's slower market instead. This page covers that
-shift, the enrichment file behind its cross-check, the affordable-cohort flag, the engine contract
-and report section 11. Design: `docs/superpowers/specs/2026-11-09-market-baseline-design.md`.
+shift and its fade, the enrichment file behind its cross-check, the affordable-cohort flag, the
+engine contract and report section 11. Design: `docs/superpowers/specs/2026-11-09-market-baseline-design.md`.
 
 The market is the world, not the policy: it is carried by `SimInput.market`, never by the levers
 (see [sim-levers.md](sim-levers.md)).
@@ -17,17 +17,20 @@ shift 0. All live values are rounded with `sig6` (6 significant digits). `implie
 the two levels are computed from the rounded `implied`, and every later quantity from the rounded
 `today.private`, so the shipped fields agree exactly.
 
-| Field                    | Formula                                                                                                    | Tier |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- | ---- |
-| `today.years`            | `[L - 2, L]`, `L` the last panel year (`RECENT_YEARS = 3`)                                                 | 2    |
-| `today.implied`          | `I = sig6(sum of impliedPerYear[y])` over the years: the starts the published model implies (lot-months)   | 2    |
-| `today.observed.all`     | `O = sum of observedPerYear[y]`: every panel event, both bases                                             | 0    |
-| `today.observed.private` | `O_p = O - A`, `A` the recent panel starts whose cohort is `'affordable'`                                  | 0, 2 |
-| `today.all`              | `sig6(ln(O / I))`                                                                                          | 2    |
-| `today.private`          | `sig6(ln(O_p / I))`, the same denominator                                                                  | 2    |
-| `crossCheck.logOdds`     | `beta_c x (C_H - C_R) + beta_p x (P_H - P_R)`, never applied                                               | 3    |
-| `slope.perCostShare`     | `-today.private / typicalUncoveredShare`, unused until Release 2                                           | 2    |
-| `slope.crossChecks.*`    | `costCoefficient = -beta_c x C_H`; `priceCoefficient = beta_p x P_H x typicalCostOverValue`; never applied | 3    |
+| Field                       | Formula                                                                                                                                                             | Tier |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `today.years`               | `[L - 2, L]`, `L` the last panel year (`RECENT_YEARS = 3`)                                                                                                          | 2    |
+| `today.implied`             | `I = sig6(sum of impliedPerYear[y])` over the years: the starts the published model implies (lot-months)                                                            | 2    |
+| `today.observed.all`        | `O = sum of observedPerYear[y]`: every panel event, both bases                                                                                                      | 0    |
+| `today.observed.private`    | `O_p = O - A`, `A` the recent panel starts whose cohort is `'affordable'`                                                                                           | 0, 2 |
+| `today.all`                 | `sig6(ln(O / I))`                                                                                                                                                   | 2    |
+| `today.private`             | `sig6(ln(O_p / I))`, the same denominator                                                                                                                           | 2    |
+| `crossCheck.logOdds`        | `beta_c x (C_H - C_R) + beta_p x (P_H - P_R)`, never applied                                                                                                        | 3    |
+| `persistence.yearly`        | least-squares slope through the origin of each year's residual on the year before's, held to [0, 1]                                                                 | 2    |
+| `persistence.standardError` | that slope's: `sqrt((sum (r - yearly x r_before)^2 / (n - 1)) / sum r_before^2)`                                                                                    | 2    |
+| `persistence.years`         | the consecutive-year pairs fitted from                                                                                                                              | 0    |
+| `slope.perCostShare`        | `meanGain / typicalUncoveredShare`, read from the start model's `valueOverCost` term; read by the funded start odds and parking                                     | 2    |
+| `slope.crossChecks.*`       | `costCoefficient = -beta_c x C_H`; `priceCoefficient = beta_p x P_H x typicalCostOverValue`; `fromResidual = -today.private / typicalUncoveredShare`; never applied | 3    |
 
 `today` is measured against the **published** model (the one the engine runs), on the last three
 panel years, with `years`, `observed` and `implied` shipped so the page can say what it compares.
@@ -48,6 +51,34 @@ one row per Type I price between or above the anchors (`I<n>`, by stories) that 
 
 `marketModel` also counts the recent years' `PanelStart`s and throws when the count differs from
 `O`, so the cohort split is always of the same events.
+
+### The slope and its three cross-checks
+
+`perCostShare` is the log-odds shift for public money equal to a project's whole construction
+cost. Each priced private start of 2021-2025 gains the start model's `valueOverCost` coefficient
+at the bin of `valueOverCost / (1 - s)` less that at its own bin, `s = typicalUncoveredShare` (a
+grant closing share `s` of a typical project's cost); `meanGain` is the mean gain and
+`perCostShare = meanGain / s` (`meanGainOf`, `slopeOf`, `market.ts`). The engine reads it as
+`SimInput.finance.slope` ([finance-engine.md](finance-engine.md)) and parking as its odds shift per
+dollar ([cars.md](cars.md)). The three cross-checks are reported, never applied: the Controller's
+cost coefficient, its price coefficient, and `fromResidual`, closing a typical private project's
+whole uncovered cost returning its odds to the all-starts average. The fixture ships
+`fromResidual` as its slope. A slope at 0 or below ships as fitted, with a report line giving the
+term's bins, coefficients and standard errors.
+
+### Persistence and the fade
+
+Each panel year's residual is `ln(observed / implied)`, each cell at its own basis as the back-cast
+by year sums them (`yearlyResiduals`, `ownBasisPerYear`). `persistenceOf` fits `yearly` over the
+consecutive-year pairs; under `PERSISTENCE_MIN_PAIRS` 5 pairs, or with every earlier residual 0,
+it is 1, tier 4 ("held: too few years"). The fixture ships 1 (held).
+
+The engine's market steps follow the residual's fade (`residualPath`,
+`src/lib/sim/world/input/market.ts`): today's level on the dataset date, then the level times
+`yearly` each year, in at most 10 steps on model month starts, reaching 0 once `yearly^years`
+falls under a tenth (at most 40 years). Persistence outside [0, 1] clamps, and a persistence that
+is not finite reads as one. A `yearly` of 1, or a level of 0, gives one step: today's level held.
+An outlook may hold or scale the residual instead ([outlook.md](outlook.md)).
 
 ### Pricing a start: its type, else the binning
 
@@ -98,9 +129,9 @@ never read.
 hazard of 0.05 a month, so its implied starts measure nothing and the fixture market is fixed:
 `years = [2023, 2025]`, `observed = { all: 10, private: 9 }`, `implied = 20`, so
 `today.all = -0.693147` (ln 0.5) and `today.private = -0.798508` (ln 0.45). No reproduction check
-and no hold-out diagnostic. `crossCheck` comes from `market.json` as live; `slope` and
-`crossChecks` use the live formulas on the fixture panel's binned private starts of 2021-2025, or
-equal weights of 0.2 when there are none.
+and no hold-out diagnostic. `crossCheck` comes from `market.json` as live; `typicalUncoveredShare`
+uses the live weights on the fixture panel's priced private starts of 2021-2025, or equal weights
+of 0.2 when there are none; `slope.perCostShare` is `fromResidual`, and `persistence.yearly` 1.
 
 **Expectations from the spec** (build `2026-11-04-bbb2eba1`, calibration report section 5,
 "Plausibility"; these are the spec's readings, not this release's output): `observed.all` is the sum
@@ -127,12 +158,27 @@ section 11):
   `costCoefficient` 11.4345, `priceCoefficient` 2.01297.
 - `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.64737.
 
-**Building-choice refit** (Task 8; live build `2026-11-27-6264ccf1` from the uncommitted tree,
-not uploaded; `market.ts` unchanged). The start model gains the `choiceMargin` term and takes
-`potentialRatio` and `storiesGap` from the choice, so `today` is recomputed against it:
-`observed` 127 (private 118) in 2023-2025, so `today.all` = -0.545606 and `today.private` =
--0.619108. The margin's correlation with the slope's cost share over the at-risk panel is
-r = -0.0046 (1,309,634 parcel-years), so the two barely overlap on today's single cost step.
+**Live values** (dataset `2026-11-28-ecffeb9a`; calibration report section 11):
+
+| year | observed | affordable cohort | private | implied (published hazard) | hold-out predicted |
+| ---- | -------- | ----------------- | ------- | -------------------------- | ------------------ |
+| 2023 | 33       | 2                 | 31      | 59.3333                    | 70.1632            |
+| 2024 | 39       | 4                 | 35      | 59.4513                    | 70.3305            |
+| 2025 | 53       | 3                 | 50      | 54.8354                    | 65.956             |
+
+- `today.all` = -0.328555; `today.private` = -0.403279 (`observed` 125, private 116; `implied`
+  173.62).
+- The recent starts by cohort: affordable 9, private 110, no Planning record 4, counts not
+  recorded 2.
+- Reproduction check: 125.011 against 125 observed. Hold-out (report only): 206.45 predicted,
+  ln(125 / 206.45) = -0.501743.
+- `persistence.yearly` 0.66499, standard error 0.18103, 18 year pairs (tier 2).
+- `slope.perCostShare` 1.25918: mean gain 0.526836 over `typicalUncoveredShare` 0.418396, over 201
+  priced private starts of 2021-2025 (124 typed, 77 binned). Cross-checks: `costCoefficient`
+  11.4345, `priceCoefficient` 1.97698, `fromResidual` 0.96387. `valueOverCost` against the
+  slope's cost share: r = -0.1205.
+- `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.960775, under 1, so no market
+  warning.
 
 **Acceptance 7.3.** `|today.all - (-0.643571)| <= 0.10` (tier 4 tolerance). Outcome: met. The live
 value is -0.64196, 0.00161 from the expectation; observed is 129 as expected, and `implied` is
@@ -184,8 +230,8 @@ on a project's first filing.
 - **Precompute** (`precomputeOf`): `initiationLogit` (`src/lib/timelapse/model.ts`) returns the
   linear predictor `z`; `initiationHazard` is unchanged because `model-golden.json` locks it.
   `hazard = 1 / (1 + exp(-(z + s0)))`; with `s0 = 0`, `z + 0` is `z`, so hazards are bit-identical
-  to the unshifted ones. Each later step adds a `Float64Array` of `ln(1 - hazard)`; with
-  one step (Release 1) there is nothing extra.
+  to the unshifted ones. Each later step (the fade's) adds a `Float64Array` of `ln(1 - hazard)`,
+  built on its first read (`stepLog1mh`).
 - **Composition with `regimes`.** The segment boundaries are the union of the regime days and the
   later step days, sorted and merged; each segment has a `(view, step)` pair and
   `precomputeOf` fills the per-segment rates from it (`world/input/build.ts`). With no later steps there is one segment.
@@ -198,16 +244,16 @@ on a project's first filing.
 - **Candidates**: the unshifted rule, unless a hazard underflows to 0 under the shift.
 
 Pass-through: `applyPolicies`, `bare()`, `twinInput` (both twins) and `load.ts` all carry `market`
-unchanged ([sim-levers.md](sim-levers.md)).
+unchanged ([sim-levers.md](sim-levers.md)); `applyOutlook` replaces it with the outlook's residual
+steps ([outlook.md](outlook.md)).
 
 ## `marketLevel`: the one rule for the level
 
 `marketLevel(calibration)` (`src/lib/sim/world/input/market.ts`) returns `'all'` or `'private'`. It
-returns `'private'` exactly when the calibration has both `market` and `baselineFunding` (from
-Release 2; in Release 1 it returned `'all'` for every calibration), which is exactly when
-`buildSimInput` also sets `finance` ([finance-engine.md](finance-engine.md)). `buildSimInput` calls
-`marketSteps(calibration.market, projects.asOf, marketLevel(calibration))` and **omits the key**
-when that is empty, so an input with no market stays deep-equal to one built without it. When `calibration.market` is absent it warns once
+returns `'private'` exactly when the calibration has both `market` and `baselineFunding`, which
+is exactly when `buildSimInput` also sets `finance` ([finance-engine.md](finance-engine.md)).
+`buildSimInput` calls `residualPath(calibration.market, projects.asOf, marketLevel(calibration))`
+and **omits the key** when there is no market, so an input with no market stays deep-equal to one built without it. When `calibration.market` is absent it warns once
 (`calibration.json: no market model; the run uses the 2007-2025 average market`). The page's
 sentence and the dialog's "In force" line call the same function, so the engine and the page cannot
 state different levels.
@@ -217,9 +263,12 @@ state different levels.
 `calibration-report.md` section 11 (after section 10; section 5 is unchanged) holds, in order: a
 per-year table (`observed`, affordable cohort, private, implied, hold-out predicted); `today.all`,
 `today.private`, years, counts and the cohort counts; the reproduction check; the hold-out
-diagnostic; the weights table with the unbinned counts, `typicalUncoveredShare`, the slope and both
-cross-check slopes; the cross-check with its four means and the gap to `today.all`; any market
-warning. Fixture mode prints its fixed-levels line and the last two items.
+diagnostic; the weights table with the unbinned counts, `typicalUncoveredShare`, the slope and the
+Controller's two cross-check slopes; the cross-check with its four means and the gap to
+`today.all`; any market warning; the slope with its mean gain and the correlation of
+`valueOverCost` with the slope's cost share; persistence with its standard error and year pairs.
+Fixture mode prints its fixed-levels line and the cross-check, warnings, slope and persistence
+lines.
 
 - **Reproduction check** (report only): `X = sum exposure x logistic(z + today.all)` over the recent
   years' cells. It is close to `O` but not equal, because `logistic(z + s)` is not exactly

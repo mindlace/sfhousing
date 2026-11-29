@@ -80,6 +80,49 @@ export function baselineFixture(asOf: Day = FIXTURE_AS_OF): {
   return build(asOf, asOf);
 }
 
+/**
+ * `bf` with a `state-prop-1-2026` stream and its grant programme (test values in the stream's
+ * shape: five paying runs of 80,773,858 from 1 July 2028, then a closing run of 0), the pool the
+ * second state housing bond (`state-bond-next`) copies; its provenance follows the pools'.
+ */
+export function withStateBond(bf: BaselineFunding): BaselineFunding {
+  const id = 'state-prop-1-2026';
+  const stream: Pool = {
+    id,
+    kind: 'state',
+    label: 'State housing bond (Proposition 1, 2026)',
+    inflows: [
+      {
+        kind: 'yearly',
+        from: dayOf(2028, 7, 1),
+        to: dayOf(2032, 7, 1),
+        dollarsPerYear: 80_773_858
+      },
+      { kind: 'once', day: dayOf(2033, 7, 1), dollars: 0 }
+    ],
+    debt: null,
+    leverage: 1,
+    lapse: 'yearly'
+  };
+  const prog: Programme = {
+    ...structuredClone(bf.programmes.find((g) => g.pool === 'state')!),
+    id: `baseline-${id}`,
+    label: 'Proposition 1: grant',
+    pool: id,
+    instrument: { kind: 'grant', share: 0.093755 },
+    from: dayOf(2028, 7, 1),
+    minHomes: 5
+  };
+  const n = bf.pools.length;
+  const prov = { tier: 2 as const, label: stream.label, sources: [], method: 'Five runs.' };
+  return {
+    ...bf,
+    pools: [...bf.pools, stream],
+    programmes: [...bf.programmes, prog],
+    provenance: [...bf.provenance.slice(0, n), prov, ...bf.provenance.slice(n)]
+  };
+}
+
 /** As `baselineFixture()`, with `city-a`'s yearly inflow starting on 29 February 2028. */
 export function leapBaseline(): {
   finance: BaselineFinance;

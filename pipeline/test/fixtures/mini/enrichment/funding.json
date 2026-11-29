@@ -214,39 +214,234 @@
             "retrieved": "2026-11-22"
           }
         }
+      },
+      {
+        "id": "city-housing-trust-fund-2026",
+        "label": "City: Housing Trust Fund increase (Proposition C, 2026)",
+        "kind": "generalRevenue",
+        "dollarsPerYear": 600000,
+        "debt": null,
+        "note": "A fixture schedule, invented (tier 4), not a transcription.",
+        "cite": {
+          "label": "Fixture: invented funding (tier 4)",
+          "url": "https://fixture.invalid/funding",
+          "page": "schedule",
+          "retrieved": "2026-11-27"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2043-06-30",
+          "method": "Fixture: invented last day, the last run's to (tier 4), not a transcription.",
+          "tier": 2,
+          "cite": {
+            "label": "Fixture: invented bound (tier 4)",
+            "url": "https://fixture.invalid/funding",
+            "page": "bound",
+            "retrieved": "2026-11-27"
+          }
+        },
+        "schedule": [
+          { "from": "2028-07-01", "to": "2028-07-01", "dollarsPerYear": 300000 },
+          { "from": "2029-07-01", "to": "2043-06-30", "dollarsPerYear": 600000 }
+        ]
       }
     ]
   },
   "state": {
     "id": "state",
     "label": "State of California: housing programmes",
-    "dollarsPerYear": 3000000,
-    "tier": 2,
-    "method": "A fixture amount, invented (tier 4), not a transcription.",
-    "cite": {
-      "label": "Fixture: invented funding (tier 4)",
-      "url": "https://fixture.invalid/funding",
-      "page": "p. 42",
-      "retrieved": "2026-11-09"
-    },
-    "bound": {
-      "kind": "none",
-      "reason": "Fixture: invented, no end (tier 4), not a transcription.",
-      "tier": 2,
-      "cite": {
-        "label": "Fixture: invented bound (tier 4)",
+    "lapse": "yearly",
+    "method": "Fixture: invented state group (tier 4), not a transcription. The streams are tried in the order state-ahsc, state-prop-1-2026 (tier 4); each pool's money lapses at its yearly arrival (tier 2).",
+    "cites": [
+      {
+        "label": "Fixture: invented state group (tier 4)",
         "url": "https://fixture.invalid/funding",
-        "page": "bound",
-        "retrieved": "2026-11-22"
+        "page": "state",
+        "retrieved": "2026-11-28"
       }
-    }
+    ],
+    "streams": [
+      {
+        "id": "state-ahsc",
+        "label": "Fixture: AHSC housing allocation",
+        "dollarsPerYear": 3000000,
+        "parts": [
+          {
+            "label": "Fixture: the law's yearly amount",
+            "lawDollars": 100000000,
+            "rounds": ["Fixture AHSC round A", "Fixture AHSC round B"],
+            "over": null,
+            "cite": {
+              "label": "Fixture: invented law amount (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "law",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "awards": [
+          {
+            "round": "Fixture AHSC round A",
+            "year": 2024,
+            "projects": ["Fixture project A"],
+            "dollars": 2000000,
+            "statewideDollars": 100000000,
+            "homes": 20,
+            "homesFrom": "list",
+            "cite": {
+              "label": "Fixture: invented award list (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "round A",
+              "retrieved": "2026-11-28"
+            }
+          },
+          {
+            "round": "Fixture AHSC round B",
+            "year": 2025,
+            "projects": ["Fixture project B"],
+            "dollars": 4000000,
+            "statewideDollars": 100000000,
+            "homes": 40,
+            "homesFrom": "list",
+            "cite": {
+              "label": "Fixture: invented award list (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "round B",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "Fixture: invented, $100,000,000 a year times 6,000,000 of 200,000,000, $3,000,000 a year (tier 4), not a transcription.",
+        "cite": {
+          "label": "Fixture: invented stream (tier 4)",
+          "url": "https://fixture.invalid/funding",
+          "page": "state-ahsc",
+          "retrieved": "2026-11-28"
+        },
+        "bound": {
+          "kind": "none",
+          "reason": "Fixture: invented, no end (tier 4), not a transcription.",
+          "tier": 2,
+          "cite": {
+            "label": "Fixture: invented bound (tier 4)",
+            "url": "https://fixture.invalid/funding",
+            "page": "bound",
+            "retrieved": "2026-11-28"
+          }
+        }
+      },
+      {
+        "id": "state-prop-1-2026",
+        "label": "Fixture: state housing bond",
+        "schedule": [
+          {
+            "from": "2028-07-01",
+            "to": "2028-07-01",
+            "dollarsPerYear": 5000000
+          },
+          {
+            "from": "2029-07-01",
+            "to": "2029-07-01",
+            "dollarsPerYear": 5000000
+          },
+          {
+            "from": "2030-07-01",
+            "to": "2030-07-01",
+            "dollarsPerYear": 0
+          }
+        ],
+        "parts": [
+          {
+            "label": "Fixture: the measure's amount",
+            "lawDollars": 1000000000,
+            "rounds": ["Fixture MHP round"],
+            "over": null,
+            "cite": {
+              "label": "Fixture: invented measure amount (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "measure",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "awards": [
+          {
+            "round": "Fixture MHP round",
+            "year": 2024,
+            "projects": ["Fixture project C"],
+            "dollars": 1000000,
+            "statewideDollars": 100000000,
+            "homes": 10,
+            "homesFrom": "list",
+            "cite": {
+              "label": "Fixture: invented award list (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "MHP round",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "Fixture: invented, $1,000,000,000 times 1,000,000 of 100,000,000 in two runs of $5,000,000 and a closing run of 0 (tier 4), not a transcription.",
+        "cite": {
+          "label": "Fixture: invented stream (tier 4)",
+          "url": "https://fixture.invalid/funding",
+          "page": "state-prop-1-2026",
+          "retrieved": "2026-11-28"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2029-07-01",
+          "method": "Fixture: invented, ends on its last paying run (tier 4), not a transcription.",
+          "tier": 2,
+          "cite": {
+            "label": "Fixture: invented bound (tier 4)",
+            "url": "https://fixture.invalid/funding",
+            "page": "bound",
+            "retrieved": "2026-11-28"
+          }
+        }
+      }
+    ],
+    "ended": [
+      {
+        "id": "state-2018-bonds",
+        "label": "Fixture: spent state bonds",
+        "awards": [
+          {
+            "round": "Fixture bond round",
+            "year": 2020,
+            "projects": ["Fixture project D"],
+            "dollars": 3000000,
+            "statewideDollars": 100000000,
+            "homes": 30,
+            "homesFrom": "list",
+            "cite": {
+              "label": "Fixture: invented award list (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "bond round",
+              "retrieved": "2026-11-28"
+            }
+          }
+        ],
+        "lastAward": "2022-08-31",
+        "cite": {
+          "label": "Fixture: invented ended programme (tier 4)",
+          "url": "https://fixture.invalid/funding",
+          "page": "ended",
+          "retrieved": "2026-11-28"
+        }
+      }
+    ]
   },
   "federal": {
     "id": "federal-tax-credits",
     "label": "Federal: low-income housing tax credits",
-    "dollarsPerYear": 13293240,
+    "dollarsPerYear": 11077700,
+    "lapse": "yearly",
     "tier": 2,
-    "method": "The fixture ceiling is 30 homes in 2025 times $443,108; invented (tier 4).",
+    "method": "The fixture level is the mean of 25 homes a year over 2024 and 2025 times $443,108; invented (tier 4).",
     "cite": {
       "label": "Fixture: invented funding (tier 4)",
       "url": "https://fixture.invalid/funding",
@@ -298,5 +493,36 @@
       }
     ]
   },
-  "retiredIds": []
+  "retiredIds": [],
+  "roster": {
+    "asOf": "2025-07-01",
+    "tier": 1,
+    "method": "Fixture: the rows that are not rehabilitation give the roster's homes and developments.",
+    "cite": {
+      "label": "Fixture: synthetic roster",
+      "url": "https://fixture.invalid/roster",
+      "page": "FIXTURE-ROSTER",
+      "retrieved": "2026-11-28"
+    },
+    "rows": [
+      {
+        "type": "Fixture: sites bought",
+        "developments": 3,
+        "homes": 300,
+        "rehabilitation": false
+      },
+      {
+        "type": "Fixture: public sites",
+        "developments": 2,
+        "homes": 150,
+        "rehabilitation": false
+      },
+      {
+        "type": "Fixture: rehabilitation",
+        "developments": 4,
+        "homes": 200,
+        "rehabilitation": true
+      }
+    ]
+  }
 }

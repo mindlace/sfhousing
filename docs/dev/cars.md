@@ -70,8 +70,9 @@ Each refresh (every `refreshMonths`, 12) compares a zone's predicted spaces per 
 month 0's. A change becomes a frame from the next month: the lot's start odds shift by
 `signedOddsShift(-delta × cost per space)` on the frame's slope. Spaces per new home are predicted
 cars per household of the new-home mix × 1.4; market today 1.154 citywide. The cost per space and
-the cost per home are those of the lot's most likely option (`topPrototype`, the argmax of its
-choice row at the dataset date's cost step, priced by `optionPrototype`), so the parking type
+the cost per home are those of the lot's most likely option at the frame's cost step
+(`topPrototype`, the argmax of its choice row at `choiceStep`, else the step in force at the
+dataset date, priced by `optionPrototype` on that step's prices), so the parking type
 follows its construction type: Type V surface under 25 homes, else podium; Types III and I below
 grade.
 
@@ -139,15 +140,12 @@ same dataset ([finance-data.md](finance-data.md), "What current law builds again
 3.7-4.0 on 15 cores:
 
 - Cars off 2.3 s; cars on with the link off 3.5 s; cars on 3.9-4.0 s. The parking link adds about
-  0.4 s and the car step about 1.2 s. Before the incremental parking change (below) cars on took
-  8.6-8.8 s at load 1.5-3.
+  0.4 s and the car step about 1.2 s.
 - `cars.perf.spec.ts` (`SFH_WORLD_LIVE`): car step per world-month median 0.715 ms, p90 1.111 ms;
   480 months 655 ms with cars against 7 ms without.
-- **Incremental parking changes.** A parking change used to replan every free lot in a funded
-  month, with a whole-city `skipBound` and the funded clocks of every lot: about 5 s over the two
-  worlds. A month whose frame differs from the month before only in `parking`
-  (`PolicyTimeline.parkingOnly`, given by the parking view and kept by funding's closing view when
-  no pool opens or closes then) now replans only `touched` (the changed zones' lots), funded month
+- **Incremental parking changes.** A month whose frame differs from the month before only in
+  `parking` (`PolicyTimeline.parkingOnly`, given by the parking view and kept by funding's closing
+  view when no pool opens or closes then) replans only `touched` (the changed zones' lots), funded month
   or not: every other lot's ordinary and funded clocks are unchanged (its new segment has the old
   rate and the same money). `ordinaryStart` skips the bound of a change that leaves a lot's rate
   alone, and the parking view caches each month's frame. Every event and ledger entry equals the
