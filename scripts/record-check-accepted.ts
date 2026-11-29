@@ -65,15 +65,6 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing24('height ÷ limit ≤ 6: share ≥ 0.9'),
   closing21('height ÷ limit ≤ 8: mean', BEYOND),
   closing21('height ÷ limit above 12: mean', `${BEYOND}; ${NO_ROOM}`),
-  // Ruling closing-36: removed under closing-34 when it passed on 2026-11-28-24799002, restored
-  // when it missed again on its recorded reason with closing-21's conditions holding.
-  {
-    check: 'over limit ≤ 4: median stories ÷ limit',
-    ruling: '2026-11-28',
-    ids: ['closing-21', 'closing-36'],
-    dataset: '2026-11-28-f5e0c65e',
-    reason: BEYOND
-  },
   closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
   closing29('Type I share 8 to 12 stories', 'Type III at 8 stories'),
   // The owner's ruling of 2026-11-27; under conductor-12 it stays only while its within-limit
