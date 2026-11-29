@@ -8,7 +8,8 @@ import {
   frameWith,
   handFinance,
   started,
-  ctxOf
+  ctxOf,
+  prog
 } from './test/hand';
 import { emptyWorld } from '../columns';
 import { arrive, availableOf, cityPot, initPools, moneyOf } from './pools';
@@ -106,5 +107,18 @@ describe('availableOf and cityPot', () => {
     expect(cityPot(off(7))).toBe(16_000_000);
     expect(cityPot(off(0))).toBe(10_000_000);
     expect(frame.finance!.offered[0]).toBe(1);
+  });
+  it('a City pool whose only programme on offer is a loan is not in the pot', () => {
+    const programmes = PROGRAMMES.slice();
+    programmes[7] = prog('c-tax-loan', 'c-tax', {
+      kind: 'loan',
+      costShare: 0.1,
+      rate: 0.03,
+      requiredReturn: null
+    });
+    const { ctx } = started({ arrivals: ARRIVALS, programmes });
+    arrive(ctx);
+    expect(availableOf(ctx, 5)).toBe(4_000_000);
+    expect(cityPot(ctx)).toBe(16_000_000);
   });
 });

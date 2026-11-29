@@ -4,6 +4,7 @@ import { isCityTier } from '$lib/sim/finance/instruments';
 import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import type { Statics } from '../statics';
 import type { PoolColumns, StepCtx, StepSink, World, WorldEvent } from '../types';
+import { offeredOf } from './price';
 
 /** `World.pools` under the money system: the balance pools and every row's bookings. */
 export interface MoneyPools extends PoolColumns {
@@ -132,18 +133,11 @@ export function cityWeights(
     if (fin.round?.[p] === 1 || !isCityTier(fin.pools[p].kind)) continue;
     const progs: number[] = [];
     let weight = 0;
-    for (let g = 0; g < fin.programmes.length; g++) {
-      const prog = fin.programmes[g];
-      if (
-        prog.pool !== fin.pools[p].id ||
-        prog.reach !== 'affordable' ||
-        prog.instrument.kind !== 'grant' ||
-        fin.offered[g] !== 1
-      ) {
-        continue;
-      }
+    for (const g of offeredOf(fin, p)) {
+      const inst = fin.programmes[g].instrument;
+      if (inst.kind !== 'grant') continue;
       progs.push(g);
-      weight += prog.instrument.share;
+      weight += inst.share;
     }
     if (weight > 0) out.push({ pool: p, weight, progs });
   }

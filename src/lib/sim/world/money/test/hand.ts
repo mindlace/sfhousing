@@ -2,13 +2,23 @@ import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
 import type { Pool, PoolKind, Programme } from '$lib/timelapse/types';
-import { emptyWorld } from '../../columns';
+import type { PrototypeId } from '$lib/sim/finance';
+import { addProject, emptyWorld } from '../../columns';
 import { monthFirstDay, monthLastDay } from '../../months';
 import type { FinanceFrame, PolicyFrame } from '../../policy/frame';
 import { staticsOf } from '../../statics';
 import { miniInput } from '../../test/mini';
 import { frameOf, oneFrame } from '../../test/timeline';
-import type { LedgerEvent, StepCtx, StepSink, World } from '../../types';
+import {
+  BACKING_CITY,
+  FIN_SEEKING,
+  NO_BTYPE,
+  ORIGIN_SIM,
+  type LedgerEvent,
+  type StepCtx,
+  type StepSink,
+  type World
+} from '../../types';
 import { initPools } from '../pools';
 
 // The hand fixture of the money units' specs: test values (tier 4), never dataset figures.
@@ -65,7 +75,10 @@ export const PROGRAMMES: Programme[] = [
   prog('fed-behind-grant', 'fed-behind', { kind: 'grant', share: 0.5 })
 ];
 
-/** The hand money as one month's frame: everything offered; pools 1, 4 and 6 are round pools. */
+/**
+ * The hand money as one month's frame: everything offered; pools 1, 4 and 6 are round pools, 6
+ * riding behind 4; fed-credits (pool 4) pays the closing round.
+ */
 export function handFinance(over: Partial<FinanceFrame> = {}): FinanceFrame {
   return {
     pools: POOLS,
@@ -78,11 +91,18 @@ export function handFinance(over: Partial<FinanceFrame> = {}): FinanceFrame {
     arrivals: [],
     rounds: [],
     scale: new Float64Array(POOLS.length).fill(1),
+    closing: [4],
     ...over
   };
 }
-export function frameWith(finance: FinanceFrame | null, base: SimInput = input): PolicyFrame {
-  return frameOf(base, { finance });
+/** A frame of `base` with `finance`, at cost step `step` when given (else the view's own). */
+export function frameWith(
+  finance: FinanceFrame | null,
+  base: SimInput = input,
+  step?: number
+): PolicyFrame {
+  const f = frameOf(base, { finance });
+  return step === undefined ? f : { ...f, choiceStep: step };
 }
 /** A hand StepCtx with the starts and displacement hooks throwing. */
 export function ctxOf(world: World, frame: PolicyFrame, out: StepSink, month = 2): StepCtx {
@@ -129,3 +149,50 @@ export function started(over: Partial<FinanceFrame> = {}) {
   const s = sink();
   return { world, frame, ...s, ctx: ctxOf(world, frame, s.out) };
 }
+
+/** An affordable simulated row by hand: `homes`, `stories` (NaN unknown), option type or none. */
+export function affordableRow(
+  world: World,
+  homes: number,
+  stories: number,
+  btype: number = NO_BTYPE
+): number {
+  const p = world.projects;
+  const row = addProject(p);
+  p.origin[row] = ORIGIN_SIM;
+  p.kind[row] = 1;
+  p.units[row] = homes;
+  p.stories[row] = stories;
+  p.btype[row] = btype;
+  p.backing[row] = BACKING_CITY;
+  p.fin[row] = FIN_SEEKING;
+  return row;
+}
+
+/** `base` with a second price step from `from`, each anchor's cost per home times its factor. */
+export function withCostStep(
+  base: SimInput,
+  from: Day,
+  factor: Record<PrototypeId, number>
+): SimInput {
+  const choice = base.calibration.choice!;
+  const step0 = choice.prices[0];
+  const anchors = structuredClone(step0.value.anchors);
+  for (const id of Object.keys(anchors) as PrototypeId[]) anchors[id].costPerHome *= factor[id];
+  return {
+    ...base,
+    calibration: {
+      ...base.calibration,
+      choice: { ...choice, prices: [step0, { from, value: { ...step0.value, anchors } }] }
+    }
+  };
+}
+
+/** Anchors A, C, D, E x 1.5 and B x 2 from month 13: tells A from B at cost step 1. */
+export const STEPPED = withCostStep(input, monthFirstDay(asOf, 13), {
+  A: 1.5,
+  B: 2,
+  C: 1.5,
+  D: 1.5,
+  E: 1.5
+});
