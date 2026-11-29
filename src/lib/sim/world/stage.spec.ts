@@ -10,9 +10,10 @@ import { addProject, emptyWorld, pushRev, revisionsOf } from './columns';
 import { monthFirstDay, monthOfDay } from './months';
 import { dueMonthOf } from './pipeline';
 import { enterStage, heightMultiplier, reanchor, reviseOnEntry, rowSpeed, speedOf } from './stage';
-import { frameOf, IDENTITY } from './test/timeline';
+import { frameOf, everyStage, IDENTITY } from './test/timeline';
+import { miniAffordableModel } from './fixtures/money-mini';
 import { miniInput } from './test/mini';
-import { NO_DAY, RULE_NONE, RULE_PIPELINE, RULE_SIM } from './types';
+import { FIN_NONE, FIN_SEEKING, NO_DAY, RULE_NONE, RULE_PIPELINE, RULE_SIM } from './types';
 
 const input = miniInput();
 const frame = frameOf(input);
@@ -341,6 +342,102 @@ describe('heightMultiplier', () => {
     enterStage(tall.w, tall.row, stage, 100, 0, frame);
     expect(tall.w.projects.length[tall.row]).toBeCloseTo(
       plain.w.projects.length[plain.row] * heightMultiplier(ht, 'construction', 30, 100),
+      9
+    );
+  });
+});
+
+describe('affordable stage tables', () => {
+  const STREAMLINED = PATHWAYS.indexOf('streamlined');
+  const ENTITLED = STAGE_ORDER.indexOf('entitled');
+  const FILED = STAGE_ORDER.indexOf('filed');
+  const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
+  // The affordable entitled table is the discretionary one, so it differs from the market's.
+  const model = miniAffordableModel();
+  model.transitions.entitled = frame.calibration.transitions.discretionary.entitled!;
+  const cal: Calibration = { ...frame.calibration, affordable: model };
+  const f = { ...frame, calibration: cal, newCalibration: cal };
+  const market = frame.calibration.transitions.streamlined;
+
+  function affordableRow(stream: number, fin: number, kind = 1) {
+    const r = rowOn(STREAMLINED, stream, { certain: true, isNew: true });
+    r.w.projects.fin[r.row] = fin;
+    r.w.projects.kind[r.row] = kind;
+    return r;
+  }
+
+  it('a stage with an affordable table reads it', () => {
+    let differ = 0;
+    for (let e = 0; e < streams.length; e++) {
+      const { w, row } = affordableRow(streams[e], FIN_SEEKING);
+      enterStage(w, row, ENTITLED, 100, 0, f);
+      const want = sampleAdvance(
+        model.transitions.entitled!,
+        drawOn(streams[e], P.STAGE_TIME, ENTITLED)
+      ).days;
+      expect(w.projects.length[row]).toBe(want);
+      if (want !== sampleAdvance(market.entitled!, drawOn(streams[e], P.STAGE_TIME, ENTITLED)).days)
+        differ++;
+    }
+    expect(differ).toBeGreaterThan(0);
+  });
+
+  it("a stage without one reads the market table of the row's pathway", () => {
+    expect(model.transitions.filed).toBeUndefined();
+    for (let e = 0; e < streams.length; e++) {
+      const { w, row } = affordableRow(streams[e], FIN_SEEKING);
+      enterStage(w, row, FILED, 100, 0, f);
+      expect(w.projects.length[row]).toBe(
+        sampleAdvance(market.filed!, drawOn(streams[e], P.STAGE_TIME, FILED)).days
+      );
+    }
+  });
+
+  it("a calibration with no affordable model reads the market's throughout", () => {
+    const bare: Calibration = { ...frame.calibration };
+    delete bare.affordable;
+    const g = { ...frame, calibration: bare, newCalibration: bare };
+    for (let e = 0; e < streams.length; e++) {
+      const { w, row } = affordableRow(streams[e], FIN_SEEKING);
+      enterStage(w, row, ENTITLED, 100, 0, g);
+      expect(w.projects.length[row]).toBe(
+        sampleAdvance(market.entitled!, drawOn(streams[e], P.STAGE_TIME, ENTITLED)).days
+      );
+    }
+  });
+
+  it("a funded affordable start of the funding line, kind 1 with fin FIN_NONE, reads the market's tables as today", () => {
+    for (let e = 0; e < streams.length; e++) {
+      const want = sampleAdvance(market.entitled!, drawOn(streams[e], P.STAGE_TIME, ENTITLED)).days;
+      const funded = affordableRow(streams[e], FIN_NONE, 1);
+      enterStage(funded.w, funded.row, ENTITLED, 100, 0, f);
+      expect(funded.w.projects.length[funded.row]).toBe(want);
+      const plain = affordableRow(streams[e], FIN_NONE, 0);
+      enterStage(plain.w, plain.row, ENTITLED, 100, 0, f);
+      expect(plain.w.projects.length[plain.row]).toBe(want);
+    }
+  });
+
+  it('timers and the height band apply as on any row of the pathway', () => {
+    const half = { ...f, speed: everyStage(0.5) };
+    for (let e = 0; e < 20; e++) {
+      const { w, row } = affordableRow(streams[e], FIN_SEEKING);
+      enterStage(w, row, ENTITLED, 100, 0, half);
+      expect(w.projects.leave[row]).toBe(100 + Math.floor(0.5 * w.projects.length[row]));
+      expect(w.projects.speed[row]).toBe(0.5);
+    }
+    // construction has no affordable table: the market's, times the band multiplier
+    const ht = cal.heightTime!;
+    const plain = affordableRow(streams[3], FIN_SEEKING);
+    enterStage(plain.w, plain.row, CONSTRUCTION, 100, 0, f);
+    const tall = affordableRow(streams[3], FIN_SEEKING);
+    tall.w.projects.stories[tall.row] = 30;
+    pushRev(tall.w.projects, tall.row, 50, 100, 30);
+    enterStage(tall.w, tall.row, CONSTRUCTION, 100, 0, f);
+    const mult = heightMultiplier(ht, 'construction', 30, 100);
+    expect(mult).not.toBe(1);
+    expect(tall.w.projects.length[tall.row]).toBeCloseTo(
+      plain.w.projects.length[plain.row] * mult,
       9
     );
   });

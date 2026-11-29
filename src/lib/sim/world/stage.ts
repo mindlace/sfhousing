@@ -9,7 +9,14 @@ import * as modelModule from '$lib/timelapse/model';
 import * as timeModule from '$lib/timelapse/time';
 import type { Day } from '$lib/timelapse/time';
 import * as timelapseTypesModule from '$lib/timelapse/types';
-import type { Calibration, Pathway, RevisionModel, Stage } from '$lib/timelapse/types';
+import type {
+  AffordableModel,
+  Calibration,
+  Pathway,
+  RevisionModel,
+  Stage,
+  Transition
+} from '$lib/timelapse/types';
 import * as columnsModule from './columns';
 import type { PolicyFrame } from './policy/frame';
 import * as typesModule from './types';
@@ -27,7 +34,7 @@ const { sampleAdvance, sampleTransition } = modelModule;
 const { stageMonths } = timeModule;
 const { EXIT_ORDER, PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
 const { pushRev } = columnsModule;
-const { NO_DAY, RULE_NONE, RULE_PIPELINE } = typesModule;
+const { FIN_NONE, NO_DAY, RULE_NONE, RULE_PIPELINE } = typesModule;
 
 type Scale = Partial<Record<Stage, number>>;
 const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
@@ -78,6 +85,24 @@ export function rowSpeed(w: World, row: number, frame: PolicyFrame): number {
 }
 
 /**
+ * The transition table a row draws `name` from: the affordable model's when the row is an
+ * affordable row (`fin` not `FIN_NONE`) and the model has one for the stage, else the market's of
+ * the row's pathway. Funded affordable starts (`fin` `FIN_NONE`) read the market's.
+ */
+function tableOf(
+  cal: Calibration,
+  fin: number,
+  pathway: Pathway,
+  name: Exclude<Stage, 'complete'>
+): Transition | undefined {
+  if (fin !== FIN_NONE) {
+    const a = cal.affordable?.transitions[name as keyof AffordableModel['transitions']];
+    if (a !== undefined) return a;
+  }
+  return cal.transitions[pathway][name];
+}
+
+/**
  * Draws stage `stage` of the row, entered on `entered` with `survived` days already spent in it
  * (rules 10, 11 and 15).
  */
@@ -93,7 +118,7 @@ export function enterStage(
   const cal = p.isNew[row] === 1 ? frame.newCalibration : frame.calibration;
   const name = STAGE_ORDER[stage];
   const pathway = PATHWAYS[p.pathway[row]];
-  const t = name === 'complete' ? undefined : cal.transitions[pathway][name];
+  const t = name === 'complete' ? undefined : tableOf(cal, p.fin[row], pathway, name);
   if (t === undefined) throw new Error(`calibration has no ${pathway} ${name} transition`);
   const stream = p.stream[row];
   let length: number;

@@ -12,7 +12,7 @@ import * as rngModule from '$lib/sim/world/rules/rng';
 import type { InFlightProject } from '$lib/timelapse/projects';
 import type { Day } from '$lib/timelapse/time';
 import * as timelapseTypesModule from '$lib/timelapse/types';
-import type { Stage } from '$lib/timelapse/types';
+import type { Pathway, Stage } from '$lib/timelapse/types';
 import * as columnsModule from './columns';
 import * as holdsModule from './holds';
 import * as monthsModule from './months';
@@ -40,6 +40,7 @@ const {
   END_COMPLETE,
   END_ENTITLED,
   END_EXIT,
+  FIN_NONE,
   NO_DAY,
   ORIGIN_MASTER,
   ORIGIN_PHASE,
@@ -537,6 +538,23 @@ export function dueMonthOf(w: World, asOf: Day, row: number): number {
   return 0;
 }
 
+/** The stage at which a row on `pathway` holds its land-use approvals: entitled, or permitFiled on permitOnly. */
+export function readyStageOf(pathway: Pathway): number {
+  return pathway === 'permitOnly' ? PERMIT_FILED : ENTITLED;
+}
+
+/**
+ * After an 'enter' of `stage` on `day`: an affordable row (`fin` not `FIN_NONE`) not yet ready, at
+ * or past its pathway's ready stage, becomes ready and 'ready' is sent (E1).
+ */
+export function markReady(x: Sys3, row: number, stage: number, day: Day): void {
+  const p = x.w.projects;
+  if (p.fin[row] === FIN_NONE || p.ready[row] !== NO_DAY) return;
+  if (stage < readyStageOf(PATHWAYS[p.pathway[row]])) return;
+  p.ready[row] = day;
+  x.out.event({ kind: 'ready', row, day });
+}
+
 /** One stage ending on the row's `leave` day: exit, or entry into the next stage. */
 function leaveStage(x: Sys3, row: number): void {
   const p = x.w.projects;
@@ -554,6 +572,7 @@ function leaveStage(x: Sys3, row: number): void {
     if (n === stop) {
       p.entered[row * S + n] = day;
       x.out.event({ kind: 'enter', row, day, stage: STAGE_ORDER[n] });
+      markReady(x, row, n, day);
     }
     p.stage[row] = n;
     endRow(x, row, END_ENTITLED, day, n);
@@ -562,6 +581,7 @@ function leaveStage(x: Sys3, row: number): void {
   }
   p.entered[row * S + n] = day;
   x.out.event({ kind: 'enter', row, day, stage: STAGE_ORDER[n] });
+  markReady(x, row, n, day);
   if (n === CONSTRUCTION) demolish(x.w, heldLots(x.w, x.rs, row), x.statics.asOf);
   if (n === COMPLETE) {
     p.stage[row] = n;

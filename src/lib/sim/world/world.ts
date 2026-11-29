@@ -55,7 +55,8 @@ const { addedStoriesOf, bonusArgOf, ruleOf } = affordableModule;
 const { DueList, eachFreeLot, planDueWith, plannedMonth } = dueModule;
 const { enterStage, reanchor, rowSpeed } = stageModule;
 const { monthFirstDay, monthLastDay } = monthsModule;
-const { bonusOpenOn, createProjects, dueMonthOf, followProject, rowStaticsOf } = pipelineModule;
+const { bonusOpenOn, createProjects, dueMonthOf, followProject, markReady, rowStaticsOf } =
+  pipelineModule;
 const { initDraw, lotEntity, oddsStepOf, ordinaryStart, skipBound } = ratesModule;
 const {
   END_ALIVE,
@@ -590,6 +591,7 @@ function stepCtx(
     // not passed back to it (rule 16 as amended); every later event of the row goes through `x.out`.
     (byHook ? out : x.out).event({ kind: 'start', row, day });
     x.out.event({ kind: 'enter', row, day, stage: first });
+    markReady(x, row, SI[first], day);
     // Stage draws and speeds come from the step's frame (rules 10 and 11).
     enterStage(world, row, SI[first], day, 0, frame);
     const mark = x.freed.length;
