@@ -158,7 +158,7 @@ export function withMoney(
         <dt><code>kind</code></dt><dd>1 on an affordable row, simulated or recorded. Until the cut-over the funding line's funded affordable starts carry 1 too, with <code>fin</code> <code>FIN_NONE</code>.</dd>
         <dt>An affordable row</dt><dd>In this row and in E2 to E7, a row whose <code>fin</code> is not <code>FIN_NONE</code>. The wait at the permit, the affordable stage tables, <code>ready</code> and the events passed to <code>onProjectEvent</code> are all keyed on <code>fin</code>, never on <code>kind</code>.</dd>
         <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
-        <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
+        <dt><code>applied</code></dt><dd>The day of its first bond and credit application; <code>NO_DAY</code> before it. A new row takes <code>NO_DAY</code> by default, as it does for <code>awarded</code> and <code>closing</code>; the funding line's funded start sets its own value as today.</dd>
       </dl>
       <ul>
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
@@ -218,7 +218,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
         <li>It sets <code>closing</code> to the award day plus a draw from <code>closingDays</code> on the row's stream.</li>
         <li>A City commitment is spent as today, at construction.</li>
-        <li>A row's first bond and credit application sets <code>applied</code> to that round's day.</li>
+        <li>A row's first bond and credit application sets <code>applied</code> to that round's day: the application of a row whose <code>applied</code> is <code>NO_DAY</code>. A later one leaves it.</li>
         <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
         <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
         <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
@@ -549,7 +549,8 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <li><code>wins</code>: the same inputs give the same answer; over many streams the share won matches the odds; odds 1 and 0.</li>
       <li>One row's outcome is the same whatever other rows apply to the round.</li>
       <li>A State win books the award, leaves <code>fin</code>, and lowers the City gap <code>priceRow</code> then gives.</li>
-      <li>A bond win sets <code>awarded</code>, <code>funded</code>, <code>fin</code>, <code>applied</code> and <code>closing</code>, and sends <code>'round'</code> then <code>'award'</code>.</li>
+      <li>A bond win sets <code>awarded</code>, <code>funded</code>, <code>fin</code> and <code>closing</code>, and sends <code>'round'</code> then <code>'award'</code>.</li>
+      <li><code>applied</code>: a simulated row's first bond application sets it from <code>NO_DAY</code> to the round's day, won or lost; its second leaves it; a recorded row loaded with its <code>bondAward</code> as <code>applied</code> keeps it.</li>
       <li>A bond loss adds to <code>lost</code>, never past 255; the row applies to the next round and can win it.</li>
       <li>Two rounds in one month are held in day order.</li>
       <li>A cloned world holds the next month's rounds identically.</li>
