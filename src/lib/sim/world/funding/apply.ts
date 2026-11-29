@@ -422,10 +422,10 @@ function appOf(ctx: StepCtx, lot: number, c: KindClock): Application {
 
 /**
  * System 4: each kind whose day falls in `ctx.month` and is not waiting joins the line, unless the
- * roster turns it away (`admit`), when its kind starts a new spell from the month's first day; the
- * month's new rows are appended in key order after every waiting row (rule 9). Each records (rule 6) the
- * lot, the kind, the day, the key day and key, the bundle's programme ids, the size, the level and
- * the month whose view gave the size. Records `ctx.month` as `line.appliedThrough`.
+ * roster turns it away (`admit`), when its kind starts a new spell from the next month's first
+ * day; the month's new rows are appended in key order after every waiting row (rule 9). Each
+ * records (rule 6) the lot, the kind, the day, the key day and key, the bundle's programme ids,
+ * the size, the level and the month whose view gave the size. Records `ctx.month` as `line.appliedThrough`.
  *
  * An application whose lot-month began under an earlier frame (its day falls after this month's
  * change) carries that frame's size and bundle: it is re-made under this month's frame as a
@@ -470,16 +470,15 @@ export function applyLots(ctx: StepCtx, lots: Int32Array): void {
     }
   }
   // The roster (sec-design-p4): one turned away is not lost. Its kind starts a new spell on the
-  // month's first day, on the same draws, as after a lapse; that spell is read from the next
-  // month on (`appliedThrough`), so it never applies in the month it was turned away, and it
-  // holds no place meanwhile.
+  // next month's first day, on the same draws: no day of it falls in this month, so none is lost
+  // to this month's applications having been made (`appliedThrough`). It holds no place meanwhile.
   const joined = admit(ctx, frameMoney(ctx.timeline, ctx.frame), line, apps);
   if (joined.length < apps.length) {
     const kept = new Set(joined);
     for (const a of apps) {
       if (kept.has(a)) continue;
       const kind: ProjectKind = a.kind === KIND_AFFORDABLE ? 'affordable' : 'market';
-      setSpell(line, a.lot, a.kind, spellsOf(ctx, a.lot)[kind].k, ctx.firstDay - 1);
+      setSpell(line, a.lot, a.kind, spellsOf(ctx, a.lot)[kind].k, ctx.lastDay);
     }
   }
   joinLine(line, ctx.month, joined);

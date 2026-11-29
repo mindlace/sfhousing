@@ -15,13 +15,13 @@ import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, Programme, ProjectKind } from '$lib/timelapse/types';
 import { DEFAULT_POLICY4, type Policy } from '$lib/timeline/policy4';
-import { addProject, lotRow } from '../columns';
+import { addProject } from '../columns';
 import { monthFirstDay, monthLastDay } from '../months';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf } from '../statics';
 import { ORIGIN_SIM, type FundedStart, type StepCtx, type StepSink, type World } from '../types';
 import { withFunding } from '../world';
-import { applyLots, joinLine, spellsOf, type Application } from './apply';
+import { applyLots, joinLine, planLotMonth, spellsOf, type Application } from './apply';
 import { kindClock } from './clocks';
 import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, spellOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
@@ -947,7 +947,14 @@ describe('The roster', () => {
     }
   });
 
-  it('one turned away starts a new spell that month, never applies in it, and applies again when that spell comes', () => {
+  /**
+   * A lot whose affordable application joins in month m0 without a roster and whose new spell from
+   * the next month's first day applies in month `again` with `pick(m0, again)`; then, on a roster
+   * held full by another row, it is turned away in m0 and applies again in `again` once room is
+   * made. Checks the spell, that no row appears before `again`, and that the plan after the turn
+   * away is `again` (no pass lost to the month's applications having been made).
+   */
+  function turnedAway(pick: (m0: number, again: number) => boolean) {
     // Without a roster: the month its affordable application joins.
     const fin = roster();
     const t = oneMoneyTimeline(fundedMini(fin), fin);
@@ -962,14 +969,10 @@ describe('The roster', () => {
     };
     const capped: Finance = { ...fin, rosterHomes: 10 };
     const tc = oneMoneyTimeline(fundedMini(capped), capped);
-    /** The month the new spell from `m0`'s first day applies in (its clock read through 240). */
+    /** The month the new spell from month m0 + 1's first day applies in (clock read through 240). */
     const respellMonth = (w: World, lot: number, m0: number): number => {
       const ctx = harness(w, m0, tc).ctx;
-      const k = (() => {
-        const li = lotRow(w.lots, lot);
-        return li < 0 ? 0 : w.lots.k[li];
-      })();
-      const spell = { ...spellsOf(ctx, lot).affordable, k, r: monthFirstDay(asOf, m0) - 1 };
+      const spell = { ...spellsOf(ctx, lot).affordable, r: monthLastDay(asOf, m0) };
       const c = kindClock(statics, tc, 240, seedHash(SEED), spell, 'affordable');
       return c.day === null ? 0 : c.month;
     };
@@ -980,7 +983,7 @@ describe('The roster', () => {
       const m = joinedAt(worldWith(t, {}), l, 1, 240);
       if (m === 0) continue;
       const r = respellMonth(worldWith(tc, {}), l, m);
-      if (r > m) {
+      if (r > 0 && pick(m, r)) {
         lot = l;
         m0 = m;
         again = r;
@@ -989,7 +992,7 @@ describe('The roster', () => {
     }
     expect(lot).toBeGreaterThanOrEqual(0);
     // With the roster full, it is turned away in month m0, and its kind starts a new spell on
-    // that month's first day; it holds no place meanwhile.
+    // the next month's first day; it holds no place meanwhile.
     const w = worldWith(tc, {});
     const { line } = fundOf(w);
     const other = LOTS.find((l) => l !== lot)!;
@@ -1003,10 +1006,12 @@ describe('The roster', () => {
     };
     for (let m = 1; m <= m0; m++) applyLots(tAt(m), Int32Array.of(lot));
     expect(rowsOf(lot)).toEqual([]);
-    expect(spellOf(line, lot, KIND_AFFORDABLE, 0)).toBe(monthFirstDay(asOf, m0) - 1);
-    // Room made: it applies again when the new spell's month comes, and joins then.
+    expect(spellOf(line, lot, KIND_AFFORDABLE, 0)).toBe(monthLastDay(asOf, m0));
+    // Planned again after the turn away: the new spell's month, never lost to month m0.
     line.gone[0] = 1;
     line.version++;
+    expect(planLotMonth(tAt(m0), lot)).toBe(again);
+    // Room made: it applies again when the new spell's month comes, and joins then.
     for (let m = m0 + 1; m <= 240; m++) {
       applyLots(tAt(m), Int32Array.of(lot));
       if (m < again) expect(rowsOf(lot), `month ${m}`).toEqual([]);
@@ -1014,6 +1019,43 @@ describe('The roster', () => {
     const rows = rowsOf(lot);
     expect(rows.length).toBe(1);
     expect(line.month[rows[0]]).toBe(again);
+  }
+
+  it('one turned away starts a new spell on the next month first day and applies again when that spell comes', () => {
+    turnedAway((m0, again) => again > m0 + 1);
+  });
+
+  it('one turned away whose new spell would pass at once applies in the next month and is not lost', () => {
+    turnedAway((m0, again) => again === m0 + 1);
+  });
+
+  it('one the size rule turns away starts a new spell on the next month first day', () => {
+    const fin = roster();
+    const t = oneMoneyTimeline(fundedMini(fin), fin);
+    // The federal pool too small for any application: the size rule turns every one away.
+    const small = twoStreams({ fedPerYear: 1 });
+    const ts = oneMoneyTimeline(fundedMini(small), small);
+    let checked = 0;
+    for (const lot of LOTS.slice(0, 8)) {
+      const w = worldWith(t, {});
+      const ws = worldWith(ts, {});
+      for (let m = 1; m <= 240; m++) {
+        const { line } = fundOf(w);
+        const before = line.n;
+        applyLots(harness(w, m, t).ctx, Int32Array.of(lot));
+        applyLots(harness(ws, m, ts).ctx, Int32Array.of(lot));
+        let joined = false;
+        for (let i = before; i < line.n; i++) if (line.kind[i] === KIND_AFFORDABLE) joined = true;
+        if (!joined) continue;
+        const lineS = fundOf(ws).line;
+        for (let i = 0; i < lineS.n; i++)
+          expect(lineS.lot[i] === lot && lineS.kind[i] === KIND_AFFORDABLE).toBe(false);
+        expect(spellOf(lineS, lot, KIND_AFFORDABLE, 0)).toBe(monthLastDay(asOf, m));
+        checked++;
+        break;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('one turned away again while the roster stays full starts another spell each time', () => {
@@ -1030,7 +1072,7 @@ describe('The roster', () => {
       applyLots(harness(w, m, tc).ctx, Int32Array.of(lot));
       const after = spellOf(line, lot, KIND_AFFORDABLE, 0);
       if (after !== before) {
-        expect(after).toBe(monthFirstDay(asOf, m) - 1);
+        expect(after).toBe(monthLastDay(asOf, m));
         spells.push(m);
       }
     }
@@ -1268,6 +1310,18 @@ describe.each(SCANS)('The City tier is one pot in serving (%s scan)', (_name, sc
       },
       scan
     );
+    // The ledger identities, pool by pool: the money set by hand enters as 'in' events.
+    const ins: LedgerEvent[] = [];
+    for (let q = 0; q < r.pools.n; q++)
+      if (r.pools.received[q] > 0)
+        ins.push({
+          day: monthFirstDay(asOf, 2),
+          pool: r.pools.id[q],
+          programme: null,
+          kind: 'in',
+          dollars: r.pools.received[q]
+        });
+    checkStep([...ins, ...r.ledger], r.world, r.t.frameAt(2).finance!, null);
     // The ledger's commits are each pool's committed money, and no pool pays more than it holds.
     for (const id of ['federal', 'state-a', 'state-b', 'city', 'city-2']) {
       const q = poolRowOf(r.pools, id);
