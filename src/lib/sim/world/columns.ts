@@ -168,6 +168,7 @@ export function addProject(p: ProjectColumns): number {
   p.revLast[row] = -1;
   p.programmes[row] = '';
   p.ready[row] = NO_DAY;
+  p.applied[row] = NO_DAY;
   p.awarded[row] = NO_DAY;
   p.closing[row] = NO_DAY;
   p.committedOn[row] = NO_DAY;

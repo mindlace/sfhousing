@@ -201,3 +201,11 @@ it('a new row holds the money columns neutral, past the first growth and through
   expect(p.committedOn.length).toBe(p.origin.length);
   check(structuredClone(w).projects);
 });
+
+it('a fresh row has applied NO_DAY before its first bond application, past growth and through structuredClone', () => {
+  const w = emptyWorld(0);
+  for (let i = 0; i < 200; i++) addProject(w.projects);
+  for (const p of [w.projects, structuredClone(w).projects]) {
+    for (const r of [0, 63, 64, 199]) expect(p.applied[r]).toBe(NO_DAY);
+  }
+});
