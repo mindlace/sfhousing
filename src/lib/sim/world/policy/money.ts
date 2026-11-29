@@ -200,7 +200,8 @@ export function createMoneyTrack(
           slope: fin.slope,
           terms: fin.terms,
           arrivals,
-          ...(lapses.length > 0 ? { lapses } : {})
+          ...(lapses.length > 0 ? { lapses } : {}),
+          ...(base.rosterHomes !== undefined ? { rosterHomes: base.rosterHomes } : {})
         },
         key
       };

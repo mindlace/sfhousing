@@ -310,14 +310,16 @@ describe('serveLine', () => {
     // P2: a row short on m-city waits (federal-grant alone leaves part of the cost uncovered)
     const w = freshWorld(timeline);
     const { line, pools } = fundOf(w);
+    // C before B: the City commits in line order (sec-design-city-last), so a B it cannot cover
+    // would end its commitments before C.
     joinLine(line, 2, [
       app(a, 'affordable', day(2, 1), AFF),
-      app(b, 'affordable', day(2, 2), AFF),
-      app(c, 'affordable', day(2, 3), AFF)
+      app(c, 'affordable', day(2, 2), AFF),
+      app(b, 'affordable', day(2, 3), AFF)
     ]);
-    expect(Array.from(line.lot.subarray(0, 3))).toEqual([a, b, c]);
+    expect(Array.from(line.lot.subarray(0, 3))).toEqual([a, c, b]);
     const q = poolRowOf(pools, 'm-city');
-    // A's ask and C's: after A, B does not fit on what is left; C does.
+    // A's ask and C's: after A, C fits on what is left; after C, B does not.
     pools.received[q] = askA + askC;
     const sys = createFundingSystem();
     const exit = day(2, 5);
@@ -339,7 +341,7 @@ describe('serveLine', () => {
     sys.serve(h2.ctx);
     // B, which needs A's returned money, is not awarded this month; C, on money already there, is.
     expect(h2.starts().map((s) => s.lot)).toEqual([a, c]);
-    expect(Array.from(line.gone.subarray(0, 3))).toEqual([1, 0, 1]);
+    expect(Array.from(line.gone.subarray(0, 3))).toEqual([1, 1, 0]);
     // The release is written at the event and the counters move at once; during the scan the
     // returned dollars are held out of available money (E4 less the held amount).
     expect(
@@ -705,35 +707,36 @@ describe('rule 10 on the bench city', () => {
   const st = staticsOf(bench);
   const t = moneyTimeline(bench, doc);
 
-  it('synthCity bench funding set, seed 1: awards waiting on money returned in month 200 come in month 201', () => {
-    const { world, events, ledger } = runFunded(st, t, 1, 201);
+  it('synthCity bench funding set, seed 1: awards waiting on money returned in month 240 come in month 241', () => {
+    const { world, events, ledger } = runFunded(st, t, 1, 241);
     const p = world.projects;
     const awards = (m: number): number[] =>
       events
         .flatMap((e) => (e.kind === 'award' && e.month === m ? [p.src[e.row]] : []))
         .sort((x, y) => x - y);
-    // In month 200 money returns to u-bench-fund (a release); lot 137624, which applied before
-    // month 200, is awarded on month 201's first day: the money returned inside month 200's scan
+    // In month 240 money returns to u-bench-fund (a release); lot 43384, which applied before
+    // month 240, is awarded on month 241's first day: the money returned inside month 240's scan
     // serves it only from the next month (rule 10). Recorded under the money-limited award rule
     // (P2: the federal grant required, full coverage; a market award never delays a start; P4: no
-    // waiting expiry; City money last and one state award or none) with prototype E's cost of
+    // waiting expiry; the City committing in line order and one state award or none) with
+    // prototype E's cost of
     // 959,700 (cost parts), found by a search of seed 1's months for such a release and such awards.
     expect(
       ledger.some(
         (e) =>
-          e.kind === 'release' && e.pool === 'u-bench-fund' && monthOfDay(bench.asOf, e.day) === 200
+          e.kind === 'release' && e.pool === 'u-bench-fund' && monthOfDay(bench.asOf, e.day) === 240
       )
     ).toBe(true);
-    const first = monthFirstDay(bench.asOf, 201);
-    for (const lot of [137624]) {
+    const first = monthFirstDay(bench.asOf, 241);
+    for (const lot of [43384]) {
       const award = events.find(
-        (e) => e.kind === 'award' && e.month === 201 && p.src[e.row] === lot
+        (e) => e.kind === 'award' && e.month === 241 && p.src[e.row] === lot
       )!;
       expect(award.day).toBe(first);
-      expect(p.applied[award.row]).toBeLessThan(monthFirstDay(bench.asOf, 200));
+      expect(p.applied[award.row]).toBeLessThan(monthFirstDay(bench.asOf, 240));
     }
-    expect(awards(200)).toEqual([76962]);
-    expect(awards(201)).toEqual([137624]);
+    expect(awards(240)).toEqual([3685]);
+    expect(awards(241)).toEqual([43384, 72563, 72665, 75510, 81624, 93592, 144540]);
   });
 });
 
@@ -962,7 +965,7 @@ describe('an affordable row is grouped by its cost multiple', () => {
     ]);
   });
 
-  it('the grouped and direct scans award the same rows: the cheaper one, not the dearer', () => {
+  it('the grouped and direct scans award the same rows: the dearer, first in line, on its own City money only', () => {
     const w0 = twoRows();
     const { line } = fundOf(w0);
     const city = (i: number) => {
@@ -972,15 +975,21 @@ describe('an affordable row is grouped by its cost multiple', () => {
     const dear = city(0);
     const cheap = city(1);
     expect(cheap).toBeLessThan(dear);
-    const served = (grouped: boolean) => {
+    const served = (grouped: boolean, money: number) => {
       const w = twoRows();
-      fundOf(w).pools.received[poolRowOf(fundOf(w).pools, 'm-city')] = (dear + cheap) / 2;
+      fundOf(w).pools.received[poolRowOf(fundOf(w).pools, 'm-city')] = money;
       const h = harness(w, 1, { t: t2 });
       serveLine(h.ctx, { grouped });
       return h.starts().map((s) => s.lot);
     };
-    expect(served(false)).toEqual([LOTS[1]]);
-    expect(served(true)).toEqual(served(false));
+    expect(line.lot[0]).toBe(LOTS[0]);
+    // The City commits in line order (sec-design-city-last): the dearer row comes first, and the
+    // first it cannot cover ends its commitments, so the cheaper is not offered what is left.
+    expect(served(false, dear)).toEqual([LOTS[0]]);
+    expect(served(false, (dear + cheap) / 2)).toEqual([]);
+    expect(served(false, dear + cheap)).toEqual([LOTS[0], LOTS[1]]);
+    for (const money of [dear, (dear + cheap) / 2, dear + cheap])
+      expect(served(true, money)).toEqual(served(false, money));
   });
 });
 

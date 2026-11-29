@@ -24,7 +24,7 @@ import {
   cappedShift,
   coverageLevel,
   financeIndexOf,
-  holdOf,
+  everAwardable,
   inflowArrivals,
   isOff,
   isOffered,
@@ -1118,12 +1118,6 @@ describe('a state award: one stream, or none', () => {
     // the added pool alone with the dataset's streams short: one award, the added pool's
     const onlyAdded = awardSet([0, 3, 4], 'affordable', P0, units, () => 1e12, g)!;
     expect(idsOf(onlyAdded.set)).toEqual(['fed-grant', 'city-grant', 'u-state-grant']);
-    expect(holdOf(five, 'affordable', P0, units, streamsShort, g)).toEqual(
-      new Map([
-        [g.poolOf.get('federal')!, projectDollars(0.5 * U, units)],
-        [g.poolOf.get('u-state')!, projectDollars(0.05 * U, units)]
-      ])
-    );
   });
 
   it("a state award is one programme: a policy's grant on a stream's pool is never taken with the stream's own", () => {
@@ -1152,7 +1146,6 @@ describe('a state award: one stream, or none', () => {
     const b = awardSet(six, 'affordable', P0, units, mid, g)!;
     expect(idsOf(b.set)).toEqual(['fed-grant', 'city-grant', 'u-sa-grant']);
     expect(b.asks.get(g.poolOf.get('state-a')!)).toBe(uAsk);
-    expect(holdOf(six, 'affordable', P0, units, mid, g)!.get(g.poolOf.get('state-a')!)).toBe(uAsk);
     // awardPasses agrees with awardSet, and no set holds two state programmes
     const rng = mulberry32(0x0e5a);
     let passes = 0;
@@ -1178,28 +1171,14 @@ describe('a state award: one stream, or none', () => {
     expect(policyGrant).toBeGreaterThan(0);
   });
 
-  it('holdOf: federal and the state award are taken; none when never awardable', () => {
-    const fed = projectDollars(0.5 * U, units);
-    const sa = projectDollars(0.1 * U, units);
-    const sb = projectDollars(0.05 * U, units);
-    expect(holdOf(all, 'affordable', P0, units, availOf({}), f)).toEqual(
-      new Map([
-        [q('federal'), fed],
-        [q('state-a'), sa]
-      ])
-    );
-    // the City's money is not asked for a hold
-    expect(holdOf(all, 'affordable', P0, units, availOf({ city: 0 }), f)).not.toBeNull();
-    expect(holdOf(all, 'affordable', P0, units, availOf({ 'state-a': 0 }), f)).toEqual(
-      new Map([
-        [q('federal'), fed],
-        [q('state-b'), sb]
-      ])
-    );
-    expect(holdOf(all, 'affordable', P0, units, availOf({ federal: fed - 1 }), f)).toBeNull();
-    // federal not offered: never awardable, holds nothing
-    expect(holdOf([1, 2, 3], 'affordable', P0, units, availOf({}), f)).toBeNull();
-    // the City ceiling caps it: holds nothing
+  it('everAwardable: false only when the City ceiling caps the application or its federal programme is not offered', () => {
+    expect(everAwardable(all, 'affordable', P0, units, f)).toBe(true);
+    // whatever the pools hold now
+    expect(awardPasses(all, 'affordable', P0, units, availOf({ city: 0 }), f)).toBe(false);
+    expect(everAwardable(all, 'affordable', P0, units, f)).toBe(true);
+    // federal not offered: never awardable
+    expect(everAwardable([1, 2, 3], 'affordable', P0, units, f)).toBe(false);
+    // the City ceiling caps it: never awardable
     const capped = financeIndexOf({
       pools: POOLS,
       programmes: [grant('fed-grant', 'federal', 0.3), ...PROGS.slice(1)],
@@ -1208,7 +1187,7 @@ describe('a state award: one stream, or none', () => {
       terms
     });
     expect(capped.price('affordable', [0, 2, 3], P0).certain).toBe(false);
-    expect(holdOf([0, 2, 3], 'affordable', P0, units, () => 1e12, capped)).toBeNull();
+    expect(everAwardable([0, 2, 3], 'affordable', P0, units, capped)).toBe(false);
   });
 
   it('awardPasses agrees with awardSet on random bundles and money over two streams', () => {

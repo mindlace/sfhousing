@@ -26,11 +26,12 @@ import { miniFinance, withFederalYearly } from '$lib/sim/world/fixtures/mini-fin
 
 const input = fundedMini();
 const statics = staticsOf(input);
-// A federal pool of 20,000,000 a year: every pool of the affordable stack runs short, so rows
-// wait in line (rule 16 as amended awards on the federal grant alone while it can pay).
+// A federal pool of 200,000,000 a year, and the City's 20,000,000: the affordable stack runs
+// short, so rows wait in line. The federal arrival is above every mini application's federal ask,
+// so the roster's size rule turns none away (sec-design-p4).
 const timeline = oneMoneyTimeline(
   input,
-  withFederalYearly(miniFinance(input.asOf), input.asOf, 20_000_000)
+  withFederalYearly(miniFinance(input.asOf), input.asOf, 200_000_000)
 );
 const KINDS: readonly ProjectKind[] = ['market', 'affordable'];
 const NOWHERE: StepSink = { event() {} };
