@@ -97,7 +97,8 @@
         focus and the announcement count only landed rows. Tests in Tasks 1, 6 and 8.</li>
       <li><strong>The width crosses md mid-landing</strong> (a phone rotated, a window dragged):
         the sequence jumps to the settled state for the new width, never a card stuck flying to a
-        row that is now in a closed sheet. Tests in Tasks 7 and 8.</li>
+        row that is now in a closed sheet. Test in Task 7 (the dialog owns the skip); Task 8's
+        settle path is the same as a skip's.</li>
       <li><strong>A sheet open on a phone when the gift is pressed</strong> (a kind's sheet, or the
         detail sheet with a New pane): it closes first, so the landing's scroll and kind lines are
         not under an inert overlay. Test in Task 8.</li>
@@ -118,10 +119,15 @@
       <tbody>
         <tr><th scope="row">Where beat state lives</th><td>One <code>GiftReveal</code> instance
           (<code>src/lib/game/reveal/gift-reveal.svelte.ts</code>), made by
-          <code>SimPage.takeWin</code>, passed as a prop to <code>TimelineMode</code> and
-          <code>RewardDialog</code>; <code>TimelineMode</code> passes its <code>phase</code> and
-          <code>withheld</code> to <code>Timeline</code>. Kept after it settles until the next gift
-          (so <code>data-phase="settled"</code> stays for tests); a reload has none.</td><td>Props,
+          <code>SimPage.takeWin</code>, passed to <code>TimelineMode</code> as its prop
+          <code>gift</code> (the names <code>reveal</code> and <code>phase</code> are taken in
+          <code>TimelineMode</code>: the reach reveal and the session phase) and to
+          <code>RewardDialog</code> as <code>reveal</code>; <code>TimelineMode</code> passes
+          <code>gift.phase</code> and <code>gift.withheld</code> to <code>Timeline</code>'s own
+          <code>phase</code> and <code>withheld</code>. Kept at <code>'settled'</code> until the
+          next gift (so <code>tl-timeline</code> keeps <code>data-phase="settled"</code>); a reload
+          has none. The dialog itself is mounted behind a <code>dialogOpen</code> flag that its
+          <code>onclose</code> clears, so it leaves the page.</td><td>Props,
           not context: <code>Timeline</code> is also used on <code>/s/&lt;id&gt;</code>, where there
           is no reveal, and props keep each part testable alone.</td></tr>
         <tr><th scope="row">Phases</th><td><code>REVEAL_PHASES = ['box', 'deal', 'turn', 'accept',
@@ -168,9 +174,26 @@
           arrival on or after the preset's start (<code>nextFiscal(asOf)</code>), times the preset's
           scale less one; a new export <code>stateYearlyFrom(cal, from)</code> in
           <code>funding-presets.ts</code>, which <code>stateFirst</code> then uses (from
-          <code>asOf</code>), behaviour unchanged.</td><td>See the contradictions in the final
-          report: the file reads the pool at <code>asOf</code>, the spec says at the preset's
-          start.</td></tr>
+          <code>asOf</code>), behaviour unchanged.</td><td><code>nextFiscal(asOf)</code> is the
+          preset's own default start (<code>fundingPresets</code>' <code>fiscal</code>,
+          <code>funding-presets.ts:134</code>, <code>:425-434</code>), as the spec asks.</td></tr>
+        <tr><th scope="row">A figure whose source is missing</th><td><code>figureOf</code> answers
+          null (State money doubled with no state pool) and the card shows no figure line.</td><td>The
+          spec says every entry has a figure; this covers data the spec did not consider, where
+          the preset is unavailable and the card has no row either.</td></tr>
+        <tr><th scope="row">Which keys skip</th><td>Any press or keydown skips except a repeated
+          keydown (<code>e.repeat</code>).</td><td>Refines the spec's "a key anywhere": the
+          auto-repeat of the key that pressed the gift is not a choice to skip.</td></tr>
+        <tr><th scope="row">Name of the card type</th><td>The data type stays
+          <code>RewardCard</code> (<code>reward-cards.ts</code>); a file that also imports the
+          component imports the type as <code>type RewardCard as RewardCardData</code>.</td><td>The
+          component and the type share a name.</td></tr>
+        <tr><th scope="row">Rows per entry</th><td>Checked with <code>offerThrough</code> on the
+          fixture-0 calibration and on the mini calibration: every catalogue entry adds exactly one
+          row (rounds 1 to 4: rail, SB 423, bond; metro, benchmark, general revenue; bus, revolving,
+          federal; no discretionary, public bank, state double). So a round-1 kind reads "1 new";
+          the several-rows case is tested on a hand-built document only.</td><td>Ruling 8 of the
+          pre-flight scan.</td></tr>
         <tr><th scope="row">Reduced motion in e2e</th><td><code>test.use({ reducedMotion:
           'reduce' })</code> in the three game specs (<code>game-journey</code>,
           <code>game-a11y</code>, <code>game-shell</code>); one new spec,
@@ -208,7 +231,7 @@
         <tr><th scope="row"><code>src/lib/game/reveal/plan.ts</code>, <code>gift-reveal.svelte.ts</code> (new)</th><td>Landings, focus, the landing loop, the shared beat state</td><td>6</td></tr>
         <tr><th scope="row"><code>src/lib/game/ui/RewardDialog.svelte</code>, <code>choreo.ts</code> (new)</th><td>Beats 2 to 6 in the top layer</td><td>7</td></tr>
         <tr><th scope="row"><code>SimPage.svelte</code>, <code>TimelineMode.svelte</code>, <code>Playhead.svelte</code>, <code>round-panel.ts</code>; <code>GiftDialog.svelte</code> deleted; e2e helpers and game specs</th><td>Wiring, beat 7, focus, the old dialog gone</td><td>8</td></tr>
-        <tr><th scope="row"><code>e2e/gift-reveal.spec.ts</code> (new); <code>docs/dev/game.md</code>, <code>sim-page.md</code>, <code>timeline-ui.md</code>, <code>accessibility.md</code>, <code>testing.md</code></th><td>The full-motion journey and the docs</td><td>9</td></tr>
+        <tr><th scope="row"><code>e2e/gift-reveal.spec.ts</code> (new); <code>e2e/helpers/play.ts</code> (shared <code>toEnd</code>, <code>ROUND_0_RUNS</code>), <code>game-a11y.spec.ts</code>, <code>sim-cars.spec.ts</code>; <code>docs/dev/game.md</code>, <code>sim-page.md</code>, <code>timeline-ui.md</code>, <code>accessibility.md</code>, <code>testing.md</code></th><td>The full-motion journey and the docs</td><td>9</td></tr>
         <tr><th scope="row"><code>src/lib/map/timelapse/shader.ts</code>, <code>extension.ts</code>, <code>types.ts</code>, <code>src/lib/map/timeline-controller.ts</code>, <code>SimMap.svelte</code>, <code>types.ts</code>, <code>e2e/bench/map-timeline.bench.ts</code>; <code>docs/dev/map-interfaces.md</code>, <code>map-perf.md</code></th><td>The map pulse, behind a spike</td><td>10</td></tr>
       </tbody>
     </table>
@@ -325,9 +348,12 @@ it('round 1 gives three cards in catalogue order; a finishing win one; finished 
 });</code></pre>
         In <code>rounds.spec.ts</code> add: every entry's <code>cardLine</code> is the spec's
         (<a href="../specs/2026-11-28-win-gift-reveal-design.html#tbl-cards">table</a>, verbatim),
-        ends with a period, and does not contain its figure's number
-        (<code>expect(e.cardLine).not.toContain(String(amount))</code> for the eleven fixed
-        figures); every <code>icon</code> is distinct. In <code>funding-presets.spec.ts</code>:
+        ends with a period, and does not repeat its figure (in
+        <code>reward-cards.spec.ts</code>, where the figures exist), written as: for each entry with a figure, the numerals of
+        <code>figureText(figureOf(e, cal)!)</code> (<code>/\d+/</code>: "7", "90", "100", "70",
+        ...) are not in <code>e.cardLine</code>, and the list of numerals checked is
+        <code>['7', '90', '20', '6', '134', '30', '5', '100', '10', '0', '70']</code> plus the state
+        figure's, so the check cannot pass on an empty list; every <code>icon</code> is distinct. In <code>funding-presets.spec.ts</code>:
         <code>stateYearlyFrom(cal, cal.asOf)</code> equals the federal-support preset's
         <code>dollarsPerYear</code> (the old <code>stateFirst</code>), and is null with no state
         pool.</li>
@@ -382,7 +408,9 @@ git commit -m "feat(game): reward card data in the catalogue"</code></pre></li>
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
-      <li>Consumes: <code>RewardCard</code>, <code>figureText</code> (Task 1).</li>
+      <li>Consumes: <code>RewardCard</code>, <code>figureText</code> (Task 1). In
+        <code>RewardCard.svelte</code> and anything importing both, import the type as
+        <code>type RewardCard as RewardCardData</code>.</li>
       <li>Produces: theme tokens <code>--color-kind-zoning</code> (#2f5fc4),
         <code>--color-kind-permitting</code> (#8f5a12), <code>--color-kind-money</code> (#1f7a55),
         <code>--color-kind-world</code> (#5f5f66), <code>--color-on-kind</code> (#ffffff) and their
@@ -435,7 +463,11 @@ it('a card with no figure shows no figure element', async () => { /* figure: nul
         license: 'OFL-1.1', url: 'https://github.com/jpt/barlow' }</code> and
         <code>pkg.dependencies['@fontsource/barlow-condensed']</code> is defined.
         <code>Timeline.svelte.spec.ts</code>: an open Zoning row's bar background is
-        <code>rgb(47, 95, 196)</code> (the token reached it).</li>
+        <code>rgb(47, 95, 196)</code> in light and <code>rgb(122, 162, 240)</code> in dark. This
+        case is a guard: it passes before the move and must still pass after it, so it is not
+        expected to fail in the next step. The failing check for the move is in
+        <code>RewardCard.svelte.spec.ts</code>: a Zoning card's figure colour is
+        <code>rgb(47, 95, 196)</code>, which only the theme token can give it.</li>
       <li id="t2-s3"><input type="checkbox"> Run them and see them fail
         <pre><code data-lang="sh">npx vitest --run --project client src/lib/game/ui/RewardCard.svelte.spec.ts src/lib/game/ui/reward-fonts.svelte.spec.ts src/lib/timeline/Timeline.svelte.spec.ts
 npx vitest --run --project server src/lib/attribution.spec.ts</code></pre></li>
@@ -474,7 +506,8 @@ git commit -m "feat(game): reward card part with self-hosted Barlow"</code></pre
         at :115-124, the live effect at :79-92)</li>
       <li>Modify: <code>src/lib/game/ui/motion.ts</code></li>
       <li>Test: <code>src/lib/game/ui/round-words.spec.ts</code>,
-        <code>src/lib/game/ui/GoalHeadline.svelte.spec.ts</code></li>
+        <code>src/lib/game/ui/GoalHeadline.svelte.spec.ts</code>,
+        <code>src/lib/game/ui/motion.svelte.spec.ts</code></li>
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
@@ -484,7 +517,14 @@ git commit -m "feat(game): reward card part with self-hosted Barlow"</code></pre
         win beat plays, and no attribute otherwise (the seam tests wait on).</li>
       <li>Produces in <code>motion.ts</code>: <code>WIN_COUNT_MS = 500</code>, <code>RIPPLE_MS =
         700</code>, <code>GIFT_POP_MS = 480</code>, and the three easings named in
-        <a href="#tbl-decisions">the decisions</a>; Task 7 adds the rest there.</li>
+        <a href="#tbl-decisions">the decisions</a>; Task 5 and Task 7 add the rest there.</li>
+      <li>Produces in <code>motion.ts</code> the one count-up helper, used here and wrapped by
+        Task 7's <code>Choreo.count</code>:
+        <pre><code data-lang="ts">/** onvalue on each animation frame, ease-out cubic from `from` to `to` over `ms`; at once to `to`
+ *  when ms is 0 or `signal` aborts; resolves after the value `to` was reported. */
+export function countUp(o: {
+  from: number; to: number; ms: number; onvalue: (value: number) =&gt; void; signal?: AbortSignal
+}): Promise&lt;void&gt;;</code></pre></li>
     </ul>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests. <code>round-words.spec.ts</code>:
@@ -493,22 +533,35 @@ git commit -m "feat(game): reward card part with self-hosted Barlow"</code></pre
         <code>margin</code> null. <code>GoalHeadline.svelte.spec.ts</code>:
         <pre><code data-lang="ts">it('a win arriving after mount ripples, counts line 2 up to the margin and pops the gift', async () => {
   const r = render(GoalHeadline, { props: pendingProps });
+  const seen = recordTexts(page.getByTestId('goal-line2').element()); // MutationObserver log
   await r.rerender(winProps); // margin 16, line2 '1 yr 4 mo early'
-  await expect.element(headline()).toHaveAttribute('data-arrival', 'running');
+  // read synchronously after the rerender: the beat has begun (no poll that could miss it)
+  expect(headline().element().getAttribute('data-arrival')).toBe('running');
+  expect(document.getAnimations().length).toBeGreaterThanOrEqual(2); // ripple and gift pop
   await expect.element(headline()).not.toHaveAttribute('data-arrival');
-  await expect.element(page.getByTestId('goal-line2')).toHaveTextContent('1 yr 4 mo early');
+  expect(seen.some((t) =&gt; /^\d+ mo early$/.test(t))).toBe(true); // a counted value under a year
+  expect(seen.at(-1)).toBe('1 yr 4 mo early');
 });
-it('round 0 reads Current law with no count', async () => { /* line2 never other text */ });
+it('round 0 reads Current law with no count', async () => {
+  // rerender pending -> round-0 win; after data-arrival clears, every recorded line2 text is 'Current law'
+});
 it('the gift is a 30 px filled accent button, named as before', async () => {
   // getBoundingClientRect 30x30; computed background is the accent; aria-label kept
 });
 it('reduced motion: the state changes at once, no data-arrival', async () => {
   // cdp Emulation.setEmulatedMedia prefers-reduced-motion: reduce, then rerender to win
 });
-it('the win at mount plays nothing', async () => { /* render(winProps): no data-arrival */ });</code></pre></li>
+it('the win at mount plays nothing', async () => {
+  // render(winProps): no data-arrival, and the only animation running is the CSS jiggle
+  expect(document.getAnimations().map((a) =&gt; (a as CSSAnimation).animationName)).toEqual(['goal-jiggle']);
+});</code></pre>
+        <code>motion.svelte.spec.ts</code>: <code>countUp({ from: 0, to: 16, ms: 200, onvalue
+        })</code> reports values that never fall, at least one strictly between 0 and 16, and 16
+        last; with <code>ms: 0</code> it reports only 16; aborting its signal mid-way reports 16
+        next and resolves.</li>
       <li id="t3-s2"><input type="checkbox"> Run them and see them fail
         <pre><code data-lang="sh">npx vitest --run --project server src/lib/game/ui/round-words.spec.ts
-npx vitest --run --project client src/lib/game/ui/GoalHeadline.svelte.spec.ts</code></pre></li>
+npx vitest --run --project client src/lib/game/ui/GoalHeadline.svelte.spec.ts src/lib/game/ui/motion.svelte.spec.ts</code></pre></li>
       <li id="t3-s3"><input type="checkbox"> Add <code>margin</code> to
         <code>pinnedWords</code>.</li>
       <li id="t3-s4"><input type="checkbox"> In <code>GoalHeadline</code>: on a pending-to-win
@@ -517,7 +570,8 @@ npx vitest --run --project client src/lib/game/ui/GoalHeadline.svelte.spec.ts</c
         → scale(1.25, 1.9)</code>, opacity to 0), the gift pop (<code>scale(0) rotate(-40deg)</code>
         to rest, <code>EASE_OUT_BACK</code>) and the count (line 2 and the phone result read
         <code>`${spanText(m)} early`</code> for m rising to <code>margin</code> over
-        <code>WIN_COUNT_MS</code> by animation frames), then clear it once all three have
+        <code>WIN_COUNT_MS</code> through <code>countUp</code>, rounded to whole months), then
+        clear it once all three have
         finished. The gift: 30 px (<code>size-[30px]</code>, measured geometry, with a comment),
         accent fill with on-accent icon, a slow pulse ring as a CSS animation (off under reduced
         motion); the jiggle stays as it is. The bar's fill gets <code>transition: width
@@ -528,7 +582,7 @@ npx vitest --run --project client src/lib/game/ui/GoalHeadline.svelte.spec.ts</c
         If the widest win no longer wraps within the 48 px bar at 320 px beside "Autosave off",
         shrink the gift's padding, not the goal line, and say so in the report.</li>
       <li id="t3-s6"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add src/lib/game/ui/round-words.ts src/lib/game/ui/round-words.spec.ts src/lib/game/ui/GoalHeadline.svelte src/lib/game/ui/GoalHeadline.svelte.spec.ts src/lib/game/ui/motion.ts
+        <pre><code data-lang="sh">git add src/lib/game/ui/round-words.ts src/lib/game/ui/round-words.spec.ts src/lib/game/ui/GoalHeadline.svelte src/lib/game/ui/GoalHeadline.svelte.spec.ts src/lib/game/ui/motion.ts src/lib/game/ui/motion.svelte.spec.ts
 git commit -m "feat(game): the win marks the header"</code></pre></li>
     </ol>
   </section>
@@ -556,7 +610,11 @@ git commit -m "feat(game): the win marks the header"</code></pre></li>
     <ol>
       <li id="t4-s1"><input type="checkbox"> Write the failing tests. <code>rows.spec.ts</code>:
         two fixed rows of which one locked count 1; a withheld fixed row does not count; an
-        editable row does not count; <code>newCountText(2)</code> is "2 new".
+        editable row does not count; a hand-built entry with two rows (<code>housing-bond</code>
+        and <code>housing-bond-2</code>, both fixed) counts 2; <code>newCountText(2)</code> is "2
+        new". (Every catalogue entry adds one row on fixture-0 and the mini calibration, so the
+        round-1 expectations below are "1 new" for each kind; earlier rounds' rows that are still
+        New add to a kind's count.)
         <code>Timeline.svelte.spec.ts</code> (a game's limits through the host, as the existing
         limits cases do):
         <pre><code data-lang="ts">it('a closed kind with New rows says how many; opening it does not clear it', async () => {
@@ -636,8 +694,12 @@ export function flashRow(kind: PolicyKind, policyId: string): Promise&lt;void&gt
       <li><code>KindRow</code> passes <code>withheld</code> into the count, the mini bars and
         <code>newCountOf</code>; <code>PolicyRow</code> gets <code>withheld?: boolean</code>:
         <code>data-withheld</code> on its root and <code>visibility: hidden</code> on its cells.</li>
-      <li><code>TimelineMode</code> takes the same two props and re-exports the four functions
-        (calling through its bound <code>Timeline</code>).</li>
+      <li><code>TimelineMode</code> takes <strong>no new prop</strong> in this task (the names
+        <code>reveal</code>, TimelineMode.svelte:412, and <code>phase</code>, :776, are taken
+        there); it only re-exports the four functions, calling through its bound
+        <code>Timeline</code>. Task 8 adds its one prop, <code>gift</code>.</li>
+      <li>Adds to <code>motion.ts</code>: <code>ROW_FLASH_MS = 1400</code>, <code>PILL_POP_MS =
+        360</code>.</li>
     </ul>
     <ol>
       <li id="t5-s1"><input type="checkbox"> Write the failing tests.
@@ -648,7 +710,8 @@ export function flashRow(kind: PolicyKind, policyId: string): Promise&lt;void&gt
         <pre><code data-lang="ts">it('withheld rows are laid out but hidden, and left out of the count and the minis', async () => {
   // withheld: new Set(['transit-rail']); zoning has one other policy
   await expect.element(kindLine('zoning').getByTestId('tl-count')).toHaveTextContent('1');
-  // open: the row has data-withheld and computed visibility 'hidden', and a non-zero height
+  // open: the row root has data-withheld; its label cell (the root is display: contents) has
+  // computed visibility 'hidden' and a height above 0
 });
 it('revealRow from md opens a closed kind, scrolls the rows box to the row and returns its label', async () => {
   const label = await timeline.revealRow('money', 'general-revenue', 'instant');
@@ -661,13 +724,23 @@ it('revealRow below md scrolls the rows to the top and returns the kind line; th
 });
 it('revealRow answers null for a missing kind or row', async () => { /* no money kind */ });
 it('flashRow resolves when its animations finish', async () => {
-  await timeline.flashRow('zoning', 'transit-rail');
+  const done = timeline.flashRow('zoning', 'transit-rail');
+  expect(document.getAnimations().length).toBeGreaterThanOrEqual(2); // the flash and the pop
+  await done;
   expect(document.getAnimations().length).toBe(0);
 });
 it('openKind does nothing below md; closeSheet closes an open sheet', async () => { /* ... */ });
 it('data-phase follows the phase prop and is absent with none', async () => { /* ... */ });</code></pre>
-        In <code>SimPage.svelte.spec.ts</code> the existing "adding a policy opens its kind from
-        md" case keeps passing (no new case; it pins the replacement).</li>
+        In <code>SimPage.svelte.spec.ts</code> add the case that pins the replacement (none exists
+        today): from md (1280 px), with every kind closed, add a policy to Permitting through its
+        "+" and the menu; then <code>tl-kind-permitting</code>'s toggle has
+        <code>aria-expanded="true"</code> and the new row is in the document. And at 375 px the
+        same add leaves the toggle at <code>aria-expanded="false"</code> (no sheet opens).</li>
+      <li id="t5-s7"><input type="checkbox"> Prove the SimPage case can fail: run it on today's
+        code (it passes, through the DOM click), then make <code>SimPage.openKind</code> return at
+        once, run it again and see it fail on <code>aria-expanded</code>, and restore the function.
+        Do this before step 4.
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/sim-page/SimPage.svelte.spec.ts -t "opens its kind"</code></pre></li>
       <li id="t5-s2"><input type="checkbox"> Run them and see them fail
         <pre><code data-lang="sh">npx vitest --run --project client src/lib/shell/scroll-settle.svelte.spec.ts src/lib/timeline/Timeline.svelte.spec.ts</code></pre></li>
       <li id="t5-s3"><input type="checkbox"> Implement <code>scroll-settle.ts</code>, then the
@@ -680,7 +753,7 @@ it('data-phase follows the phase prop and is absent with none', async () => { /*
         <code>src/lib/sim-page/SimPage.svelte.spec.ts</code> and
         <code>src/lib/timeline/TimelineMode.svelte.spec.ts</code>, and see them pass.</li>
       <li id="t5-s6"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add src/lib/shell/scroll-settle.ts src/lib/shell/scroll-settle.svelte.spec.ts src/lib/timeline/Timeline.svelte src/lib/timeline/Timeline.svelte.spec.ts src/lib/timeline/KindRow.svelte src/lib/timeline/PolicyRow.svelte src/lib/timeline/TimelineMode.svelte src/lib/sim-page/SimPage.svelte src/lib/game/reveal/plan.ts
+        <pre><code data-lang="sh">git add src/lib/shell/scroll-settle.ts src/lib/shell/scroll-settle.svelte.spec.ts src/lib/timeline/Timeline.svelte src/lib/timeline/Timeline.svelte.spec.ts src/lib/timeline/KindRow.svelte src/lib/timeline/PolicyRow.svelte src/lib/timeline/TimelineMode.svelte src/lib/sim-page/SimPage.svelte src/lib/sim-page/SimPage.svelte.spec.ts src/lib/game/reveal/plan.ts src/lib/game/ui/motion.ts
 git commit -m "feat(timeline): an interface to open a kind and reveal a row"</code></pre></li>
     </ol>
   </section>
@@ -740,12 +813,19 @@ export function runLanding(landings: readonly Landing[], deps: LandingDeps): Pro
     <ol>
       <li id="t6-s1"><input type="checkbox"> Write the failing tests. <code>plan.spec.ts</code>:
         <pre><code data-lang="ts">it('lands in the timeline order, each card on its first added row', () => {
-  // round 3: Taller near bus, Revolving fund, Federal support; revolving adds two money policies
+  // round 3 from offerThrough(round 2 doc, 3, cal) on the mini calibration: one row per entry
   expect(landingsOf(cards, before, after).map((l) => [l.card.key, l.target])).toEqual([
     ['transit-bus', { kind: 'zoning', policyIds: ['transit-bus'] }],
-    ['revolving-fund', { kind: 'money', policyIds: ['revolving-fund', 'revolving-fund-2'] }],
+    ['revolving-fund', { kind: 'money', policyIds: ['revolving-fund'] }],
     ['federal-support', { kind: 'money', policyIds: ['federal-support'] }]
   ]);
+});
+it('an entry that added several rows lands on the first and withholds all', () => {
+  // hand-built `after`: money gains 'housing-bond' then 'housing-bond-2' (no catalogue entry
+  // adds two rows today, so this case is built, not offered)
+  expect(landingsOf([bondCard], before, after)[0].target).toEqual({
+    kind: 'money', policyIds: ['housing-bond', 'housing-bond-2']
+  });
 });
 it('a card whose preset made no row has no target and comes last', () => { /* ... */ });
 it('focus: from md the first landed New, below md its kind, else the goal', () => {
@@ -768,12 +848,17 @@ it('runLanding stops at the next step once skipped', async () => {
         <code>'accept'</code>; <code>to('deal')</code> then <code>to('box')</code> throws;
         <code>release</code> removes ids; <code>settle</code> empties <code>withheld</code>, sets
         <code>'settled'</code> and <code>holdsGoal</code> false. <code>round-words.spec.ts</code>:
-        <code>landedWords</code> for 0, 1 and 3.</li>
+        <code>landedWords</code> for 0 (''), 1 and 3. In the rowless case, build <code>after</code>
+        with no money kind rows (the calibration with no funding, <code>calNoFunding</code> as in
+        <code>offer.spec.ts</code>) and assert the bond card's <code>target</code> is null and it
+        is last.</li>
       <li id="t6-s2"><input type="checkbox"> Run them and see them fail
         <pre><code data-lang="sh">npx vitest --run --project server src/lib/game/reveal/plan.spec.ts src/lib/game/ui/round-words.spec.ts
 npx vitest --run --project client src/lib/game/reveal/gift-reveal.svelte.spec.ts</code></pre></li>
       <li id="t6-s3"><input type="checkbox"> Implement them. <code>landingsOf</code> matches a
-        card to the added rows whose <code>keyOfId</code> is the card's key; the kind order is
+        card to the added rows by taking, for each added id, the policy of that id in
+        <code>after.kinds[kind]</code> and its <code>keyOfId(policy)</code> (it takes a
+        <code>Policy</code>, not an id); the kind order is
         Zoning, Permitting, Public money; within a kind, the first row's index in
         <code>after.kinds[kind]</code>.</li>
       <li id="t6-s4"><input type="checkbox"> Run them and see them pass.</li>
@@ -796,14 +881,15 @@ git commit -m "feat(game): landings and the gift's beat state"</code></pre></li>
     <ul>
       <li>Consumes: <code>GiftReveal</code>, <code>Landing</code>, <code>LandingTarget</code>,
         <code>runLanding</code> (Task 6); <code>RewardCard.svelte</code>,
-        <code>loadRewardFonts</code> (Task 2); <code>BUTTON_PRIMARY</code>
+        <code>loadRewardFonts</code> (Task 2); <code>countUp</code> and the easings
+        (<code>motion.ts</code>, Task 3); <code>BUTTON_PRIMARY</code>
         (<code>src/lib/shell/ui.ts</code>).</li>
       <li>Produces in <code>choreo.ts</code>:
         <pre><code data-lang="ts">export class Choreo {
   constructor(reduced: () =&gt; boolean);
   /** el.animate(...).finished, at 0 ms while reduced or skipping; resolves, never rejects. */
   animate(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Promise&lt;void&gt;;
-  /** onvalue on each animation frame from `from` to `to` (ease-out cubic) over `ms`; resolves at `to`. */
+  /** Task 3's countUp, with a signal finishAll aborts, and ms 0 while reduced or skipping. */
   count(from: number, to: number, ms: number, onvalue: (value: number) =&gt; void): Promise&lt;void&gt;;
   /** Every running step jumps to its end now; later steps run at 0 ms. */
   finishAll(): void;
@@ -845,7 +931,11 @@ git commit -m "feat(game): landings and the gift's beat state"</code></pre></li>
         its left, at most 90 px in, scaled to 0.1, opacity 0.4, <code>EASE_FLIGHT</code>, 520 ms;
         with the row's held scale below md), then hides it; with a null target it fades in place;
         then <code>onsettle(result)</code>. When <code>reveal.phase</code> becomes
-        <code>'settled'</code> the dialog closes and calls <code>onclose</code>.</li>
+        <code>'settled'</code> the dialog calls <code>close()</code> and then
+        <code>onclose</code>. A closed <code>&lt;dialog&gt;</code> stays in the DOM, so the
+        <strong>parent unmounts it</strong>: SimPage (Task 8) and the spec's host both render it
+        under a <code>dialogOpen</code> flag that <code>onclose</code> clears. The
+        <code>GiftReveal</code> stays at <code>'settled'</code>.</li>
       <li>Before <code>showModal</code> it awaits <code>loadRewardFonts()</code>.</li>
     </ul>
     <ol>
@@ -854,9 +944,15 @@ git commit -m "feat(game): landings and the gift's beat state"</code></pre></li>
         finished (<code>document.getAnimations()</code> empty after); <code>finishAll</code> during
         a 10 s animation resolves it; after <code>finishAll</code> a new <code>animate</code>
         resolves with no running animation; <code>count(0, 16, 600, …)</code> after
-        <code>finishAll</code> reports 16 last. <code>RewardDialog.svelte.spec.ts</code> (a host
-        with a fake timeline: three positioned divs as targets, <code>spot</code> resolving to
-        them, <code>landed</code> a spy; <code>onsettle</code> calls <code>reveal.settle()</code>):
+        <code>finishAll</code> reports 16 last, and reported at least one value below 16 before
+        it (a count that was running, not one that never started).
+        <code>RewardDialog.svelte.spec.ts</code> (a host with a fake timeline: three positioned
+        divs as targets, <code>spot</code> resolving to them, <code>landed</code> a spy;
+        <code>onsettle</code> calls <code>reveal.settle()</code>; the dialog under a
+        <code>dialogOpen</code> flag its <code>onclose</code> clears, as SimPage does). Beats are
+        waited on with <code>waitPhase(name)</code>, a spec helper that checks
+        <code>data-phase</code> at once and then resolves from a MutationObserver on it, so a short
+        beat is never missed between polls:
         <pre><code data-lang="ts">const phase = () =&gt; page.getByTestId('reward-dialog');
 it('plays box, deal and turn to accept; Accept then has focus', async () =&gt; {
   await mount(fullMotion);
@@ -868,10 +964,12 @@ it('plays box, deal and turn to accept; Accept then has focus', async () =&gt; {
 });
 it('a press during the box jumps to accept with every card face up', async () =&gt; {
   await mount(fullMotion);
-  await expect.element(phase()).toHaveAttribute('data-phase', 'box');
+  await waitPhase('box');
   await phase().click();
   await expect.element(phase()).toHaveAttribute('data-phase', 'accept');
-  // no reward-back visible; every reward-figure reads its final text
+  expect(page.getByTestId('reward-back').elements().filter(visible)).toHaveLength(0);
+  expect(page.getByTestId('reward-figure').elements().map((e) =&gt; e.textContent))
+    .toEqual(['7 stories', '90 days', '20 years']);
 });
 it('a repeated keydown does not skip', async () =&gt; {
   // dispatch keydown { key: 'Enter', repeat: true } at 'box': the phases still pass 'deal' and 'turn'
@@ -879,13 +977,20 @@ it('a repeated keydown does not skip', async () =&gt; {
 });
 it('Accept lands each card in order, then the dialog closes', async () =&gt; {
   await accept().click();
-  await expect.element(phase()).toHaveAttribute('data-phase', 'land');
-  await expect.poll(() =&gt; document.querySelector('[data-testid=reward-dialog]')).toBeNull();
+  await waitPhase('land');
+  await expect.element(phase()).not.toBeInTheDocument(); // the host unmounted it on onclose
+  expect(reveal.phase).toBe('settled');
   expect(landed.mock.calls.map(([l]) =&gt; l.card.key)).toEqual(['transit-rail', 'sb423-clock', 'housing-bond']);
   expect(onsettle).toHaveBeenCalledWith('landed');
 });
-it('a press during the landing settles at once: onsettle skipped', async () =&gt; { /* ... */ });
-it('a width change during the landing skips', async () =&gt; { /* rerender wide: false */ });
+it('a press during the landing settles at once: onsettle skipped', async () =&gt; {
+  // Accept, waitPhase('land'), click the dialog: onsettle called once with 'skipped',
+  // landed called fewer than 3 times, the dialog unmounted
+});
+it('a width change during the landing skips', async () =&gt; {
+  // Accept, waitPhase('land'), rerender wide: false: onsettle('skipped'), no card left mid-flight
+  // (every reward-card hidden or gone)
+});
 it('reduced motion opens at accept, face up, no box; Accept settles skipped', async () =&gt; {
   // cdp prefers-reduced-motion: reduce; reveal motion 'reduced'
   // no reward-box ever; Accept: onsettle('skipped'), landed never called
@@ -935,14 +1040,16 @@ git commit -m "feat(game): the gift opens as a box of reward cards"</code></pre>
     <ul>
       <li>Consumes: everything from Tasks 1 to 7.</li>
       <li><code>TimelineMode</code>: <code>ongift?: (w: { goalMonth: Day | null; name: string })
-        =&gt; boolean</code> (<code>name</code> is <code>words.gift</code>); new prop <code>reveal?:
-        GiftReveal | null</code>. In <code>takeGift</code>, snapshot <code>{ props: goalProps,
-        deadline: goalDeadline, label: goalLabel }</code> before calling <code>ongift</code>; when
-        it answers true and a reveal holds the goal, the header and the Playhead read the snapshot;
-        when <code>reveal.phase</code> becomes <code>'settled'</code>, drop it and, with full
-        motion and a changed deadline, <code>await playhead.slideGoalFrom(snapshot.deadline)</code>.
-        Passes <code>withheld={reveal?.withheld}</code> and <code>phase={reveal?.phase ??
-        null}</code> to <code>Timeline</code>.</li>
+        =&gt; boolean</code> (<code>name</code> is <code>words.gift</code>); its one new prop is
+        <code>gift?: GiftReveal | null</code> (default null; not <code>reveal</code> or
+        <code>phase</code>, which TimelineMode already declares). In <code>takeGift</code>, snapshot
+        <code>{ props: goalProps, deadline: goalDeadline, label: goalLabel }</code> before calling
+        <code>ongift</code>; when it answers true and <code>gift?.holdsGoal</code>, the header and
+        the Playhead read the snapshot; when <code>gift.phase</code> becomes
+        <code>'settled'</code>, drop it and, with full motion and a changed deadline, <code>await
+        playhead.slideGoalFrom(snapshot.deadline)</code>. Passes
+        <code>withheld={gift?.withheld}</code> and <code>phase={gift?.phase ?? null}</code> to
+        <code>Timeline</code>'s own props of those names (Task 5).</li>
       <li><code>Playhead</code> export: <code>slideGoalFrom(day: Day): Promise&lt;void&gt;</code>:
         animates the goal flag's <code>transform</code> from its place at <code>day</code> to its
         own over 600 ms; resolves at once with no flag or no move. Amends "Nothing on the ruler has
@@ -955,14 +1062,20 @@ git commit -m "feat(game): the gift opens as a box of reward cards"</code></pre>
         <code>before</code> and <code>beforeDoc = store.policy</code>; take the win as today; then
         <code>cards = rewardCards(before, g.state, cal)</code>; none: focus the goal as today; else
         <code>reveal = new GiftReveal({ name: w.name, cards, landings: landingsOf(cards, beforeDoc,
-        store.policy), motion: reducedMotion.current ? 'reduced' : 'full' })</code>.</li>
+        store.policy), motion: reducedMotion.current ? 'reduced' : 'full' })</code> and
+        <code>dialogOpen = true</code>. SimPage renders <code>&lt;RewardDialog reveal={reveal}
+        …/&gt;</code> under <code>{#if reveal &amp;&amp; dialogOpen}</code> and passes
+        <code>gift={reveal}</code> to <code>TimelineMode</code>; <code>onclose</code> sets
+        <code>dialogOpen = false</code>, so the dialog leaves the page while the reveal stays at
+        <code>'settled'</code>.</li>
       <li><code>SimPage</code> handlers for <code>RewardDialog</code>: <code>spot(t)</code> =
         <code>timeline.revealRow(t.kind, t.policyIds[0], 'smooth')</code>;
         <code>landed(l)</code> = release the landing's ids, <code>await tick()</code>, <code>await
         timeline.flashRow(...)</code>; <code>onsettle(how)</code>: for <code>'skipped'</code> (and
         always under reduced motion) release everything, from md
-        <code>timeline.openKind</code> every kind that got a row, then <code>await
-        timeline.revealRow(first.kind, first.id, 'instant')</code>; then
+        <code>timeline.openKind</code> every kind that got a row, then, when some landing has a
+        target, <code>await timeline.revealRow(first.kind, first.id, 'instant')</code> for the
+        first such landing (none for "Every policy" or a calibration without money); then
         <code>reveal.settle()</code>; <code>onclose</code>: focus by <code>focusAfter(landings,
         wide.current)</code> (New button: <code>[data-policy-id=…]
         [data-testid=tl-policy-new]</code>; kind toggle: <code>[data-testid=tl-kind-…]
@@ -972,7 +1085,8 @@ git commit -m "feat(game): the gift opens as a box of reward cards"</code></pre>
       <li><code>e2e/helpers/play.ts</code>: <code>takeGift(page, by)</code> presses the gift,
         waits for <code>reward-dialog</code> at <code>data-phase="accept"</code> (reduced motion
         opens there), reads the cards' <code>h2</code> titles, presses Accept (click or Enter),
-        waits for the dialog to be gone and for <code>tl-timeline</code> at
+        waits for the dialog to be gone (<code>toHaveCount(0)</code>: SimPage unmounts it) and
+        for <code>tl-timeline</code> at
         <code>data-phase="settled"</code>, and returns the titles.</li>
     </ul>
     <ol>
@@ -984,32 +1098,65 @@ git commit -m "feat(game): the gift opens as a box of reward cards"</code></pre>
   await gift().click();
   await waitSaved((s) =&gt; s.state.round === 1);
   await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
-  // the three policies are in the store, off; each row has data-withheld; goal-headline still 'win'
+  for (const id of ['transit-rail', 'sb423-clock', 'housing-bond'])
+    expect(row(id).getAttribute('data-withheld')).not.toBeNull();
+  expect(goalHeadline().getAttribute('data-state')).toBe('win');
+  expect(rulerFlag().textContent).toBe(flagBefore); // the target before the win, unchanged
 });
 it('Accept (reduced): every kind with a row opens from md, the first new row shows, focus on its New', async () =&gt; {
   await accept().click();
   await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+  await expect.element(dialog()).not.toBeInTheDocument();
   await expect.element(newButton('transit-rail')).toHaveFocus();
-  // all three toggles aria-expanded true; no row withheld; goal-headline 'pending'; ruler flag 'Target Aug 2038'
+  for (const k of ['Zoning', 'Permitting', 'Public money'])
+    await expect.element(toggle(k)).toHaveAttribute('aria-expanded', 'true');
+  expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+  await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
+  await expect.element(rulerFlag()).toHaveTextContent('Target Aug 2038');
   await expect.element(status()).toHaveTextContent('3 new policies in the timeline, switched off.');
 });
-it('below md (reduced): the kind lines are scrolled to, each says 1 new, focus on Zoning', async () =&gt; { /* 375 */ });
-it('the Every policy card has no row: focus goes to the goal', async () =&gt; { /* round 4 win */ });
+it('below md (reduced): the kind lines are scrolled to, each says 1 new, focus on Zoning', async () =&gt; {
+  // 375x812; after Accept: each tl-new-count reads '1 new' (one row per round-1 entry on the
+  // fixture, checked), the rows box's top is at or above the viewport's top + 1 px, focus on
+  // tl-kind-zoning's toggle
+});
+it('the Every policy card has no row: focus goes to the goal, nothing announced', async () =&gt; {
+  // round 4 win; after Accept: goal-headline-button focused; status text ''
+});
+it('no money data: the bond card has no row; focus and the count follow the landed rows', async () =&gt; {
+  // calibration without market and baselineFunding (no Public money kind); round 0 win:
+  // two cards land, the bond card fades; status '2 new policies in the timeline, switched off.';
+  // focus on transit-rail's New; no tl-kind-money in the document
+});
 it('a refused write leaves the gift pressable and opens no dialog', async () =&gt; { /* as today */ });
-it('a kind sheet open below md closes before the dialog opens', async () =&gt; { /* ... */ });
+it('a kind sheet open below md closes before the dialog opens', async () =&gt; {
+  // 375; open the Zoning sheet, press the gift: once the dialog is at 'accept', no
+  // [role=dialog][aria-modal] sheet is in the document and tl-rows is not inert
+});
+it('the detail sheet open below md (a New pane) closes before the dialog opens', async () =&gt; {
+  // 375; open a New pane, press the gift: at 'accept', tl-inspector is not in the document
+});
 it('a remount mid-sequence shows the settled state', async () =&gt; {
-  // unmount at data-phase 'accept', mount again: no dialog, no data-withheld, the New rows present
+  // unmount at data-phase 'accept', mount again: no dialog, no data-withheld, three
+  // tl-policy-new buttons present, no data-phase on tl-timeline
 });
 it('full motion: Accept lands each card, then settles with focus on the first New', async () =&gt; {
-  // reduced motion off for this case; wait on data-phase 'accept', Accept, then 'settled'
+  // reduced motion off for this case; wait on data-phase 'accept', Accept, then 'settled';
+  // the first New focused; three rows released
 });</code></pre>
         Keep the remaining cases (undo cleared, rail rule editable, rejected run keeps the policies)
         with their dialog steps replaced by <code>takeGift</code>-like local helpers.
-        <code>TimelineMode.game.svelte.spec.ts</code>: with a host <code>reveal</code> at
-        <code>'accept'</code>, the headline stays in its win and the ruler flag keeps the old
-        target; after <code>reveal.settle()</code> both show the new target.
-        <code>Playhead.svelte.spec.ts</code>: <code>slideGoalFrom(old)</code> runs one animation on
-        <code>tl-goal-flag</code> and resolves when it has finished; with no flag it resolves.
+        <code>TimelineMode.game.svelte.spec.ts</code>: with a host <code>gift</code> (a
+        <code>GiftReveal</code>) at <code>'accept'</code> after <code>ongift</code> answered true,
+        <code>goal-headline</code>'s <code>data-state</code> is still <code>'win'</code> and
+        <code>tl-goal-flag</code> reads the old target's words; after
+        <code>gift.settle()</code> the state is <code>'pending'</code> and the flag reads the new
+        target's; <code>tl-timeline</code>'s <code>data-phase</code> is <code>'accept'</code>,
+        then <code>'settled'</code>. <code>Playhead.svelte.spec.ts</code>: after the goal day
+        changes, <code>slideGoalFrom(old)</code> starts exactly one animation on
+        <code>tl-goal-flag</code> (checked synchronously after the call) whose first keyframe's
+        transform is a non-zero <code>translateX</code>, and resolves with no animation left; with
+        no flag, or the same day, it starts none.
         <code>round-panel.spec.ts</code>: drop the <code>giftItems</code> cases (the rule now lives
         in <code>reward-cards.spec.ts</code>).</li>
       <li id="t8-s2"><input type="checkbox"> Run them and see them fail
@@ -1042,6 +1189,12 @@ git commit -m "feat(game): reward cards land on their rows after the win"</code>
     <h2>Task 9: The full-motion journey and the docs</h2>
     <ul>
       <li>Create: <code>e2e/gift-reveal.spec.ts</code></li>
+      <li>Modify: <code>e2e/helpers/play.ts</code> (gains <code>toEnd</code> and
+        <code>ROUND_0_RUNS</code>), <code>e2e/game-a11y.spec.ts</code> (its local
+        <code>toEnd</code> at :128-132 goes; it imports the shared one),
+        <code>e2e/sim-cars.spec.ts</code> (its local <code>toEnd</code> at :61-69 becomes
+        <code>toEndRead</code>: the shared <code>toEnd</code>, then its own waits for the map and
+        Details; its callers use that)</li>
       <li>Modify: <code>docs/dev/game.md</code>, <code>docs/dev/sim-page.md</code>,
         <code>docs/dev/timeline-ui.md</code>, <code>docs/dev/accessibility.md</code>,
         <code>docs/dev/testing.md</code></li>
@@ -1051,10 +1204,19 @@ git commit -m "feat(game): reward cards land on their rows after the win"</code>
       <li>Consumes: <code>seedRuns</code>, <code>frameMap</code>, <code>waitResult</code>,
         <code>savedGame</code>, <code>policyRow</code> (<code>e2e/helpers/play.ts</code>);
         <code>FIXTURE_AMOUNT</code>; the seams <code>data-arrival</code>,
-        <code>reward-dialog[data-phase]</code>, <code>tl-timeline[data-phase]</code>.</li>
+        <code>reward-dialog[data-phase]</code>, <code>tl-timeline[data-phase]</code>;
+        <code>slider</code> (<code>e2e/helpers/run.ts:11</code>).</li>
+      <li>Produces in <code>e2e/helpers/play.ts</code>: <code>toEnd(page: Page):
+        Promise&lt;void&gt;</code> (focus the ruler's slider, press End: the a11y spec's body) and
+        <code>ROUND_0_RUNS: Partial&lt;GameState&gt; = { phase: 'runs', round: 0 }</code>. No
+        other copy of either exists after this task (<code>rg -n "function toEnd" e2e</code> finds
+        only <code>play.ts</code>).</li>
     </ul>
     <ol>
-      <li id="t9-s1"><input type="checkbox"> Write <code>e2e/gift-reveal.spec.ts</code>, full
+      <li id="t9-s1"><input type="checkbox"> Move <code>toEnd</code> into <code>play.ts</code>,
+        add <code>ROUND_0_RUNS</code> there, and switch <code>game-a11y.spec.ts</code> and
+        <code>sim-cars.spec.ts</code> to them as listed above. Then write
+        <code>e2e/gift-reveal.spec.ts</code>, full
         motion (no <code>reducedMotion</code>), both projects, every wait on a state:
         <pre><code data-lang="ts">test('the win, the box, Accept and the landing end settled', async ({ page }, info) =&gt; {
   await seedRuns(page, ROUND_0_RUNS, FIXTURE_AMOUNT);
@@ -1067,8 +1229,9 @@ git commit -m "feat(game): reward cards land on their rows after the win"</code>
   await expect(dialog).toHaveAttribute('data-phase', 'accept');
   await page.getByTestId('reward-accept').click();
   await expect(page.getByTestId('tl-timeline')).toHaveAttribute('data-phase', 'settled');
-  await expect(dialog).toHaveCount(0);
+  await expect(dialog).toHaveCount(0); // SimPage unmounted it; the reveal stays 'settled'
   await waitResult(page, 'pending');
+  // one row per round-1 entry on fixture-0 (checked with offerThrough), so each kind reads '1 new'
   if (info.project.name === 'mobile') {
     for (const kind of ['zoning', 'permitting', 'money'])
       await expect(page.getByTestId(`tl-kind-${kind}`).getByTestId('tl-new-count')).toHaveText('1 new');
@@ -1077,10 +1240,26 @@ git commit -m "feat(game): reward cards land on their rows after the win"</code>
     await expect(policyRow(page, 'transit-rail').getByTestId('tl-policy-new')).toBeFocused();
   }
 });
-test('a press during the deal skips to Accept; a press during the landing settles', async ({ page }) =&gt; { /* ... */ });</code></pre></li>
+test('a press during the deal skips to Accept; a press during the landing settles', async ({ page }) =&gt; {
+  // ...seeded and won as above, then the gift pressed
+  const atPhase = (p: string) =&gt;
+    page.waitForFunction( // checked every animation frame: a short beat is never missed
+      (want) =&gt; document.querySelector('[data-testid=reward-dialog]')?.getAttribute('data-phase') === want,
+      p, { polling: 'raf' });
+  await atPhase('deal');
+  await dialog.click();
+  await expect(dialog).toHaveAttribute('data-phase', 'accept');
+  await expect(page.getByTestId('reward-figure').first()).toHaveText('7 stories');
+  await page.getByTestId('reward-accept').click();
+  await atPhase('land');
+  await dialog.click();
+  await expect(page.getByTestId('tl-timeline')).toHaveAttribute('data-phase', 'settled');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('[data-withheld]')).toHaveCount(0);
+});</code></pre></li>
       <li id="t9-s2"><input type="checkbox"> Run it (port 4173 rule) and see it pass on both
         projects
-        <pre><code data-lang="sh">npx playwright test e2e/gift-reveal.spec.ts</code></pre></li>
+        <pre><code data-lang="sh">npx playwright test e2e/gift-reveal.spec.ts e2e/game-a11y.spec.ts e2e/sim-cars.spec.ts</code></pre></li>
       <li id="t9-s3"><input type="checkbox"> Update <code>docs/dev/game.md</code>: the files table
         (<code>reward-cards.ts</code>, <code>reveal/</code>; <code>round-panel.ts</code> holds
         <code>roundPanel</code> only); "Taking a win" (the box, the cards, the landing, the page
@@ -1104,8 +1283,8 @@ test('a press during the deal skips to Accept; a press during the landing settle
       <li id="t9-s5"><input type="checkbox"> Run <code>npx prettier --check docs/dev</code> and see
         it pass.</li>
       <li id="t9-s6"><input type="checkbox"> Commit
-        <pre><code data-lang="sh">git add e2e/gift-reveal.spec.ts docs/dev/game.md docs/dev/sim-page.md docs/dev/timeline-ui.md docs/dev/accessibility.md docs/dev/testing.md
-git commit -m "docs(game): the win and gift reveal"</code></pre></li>
+        <pre><code data-lang="sh">git add e2e/gift-reveal.spec.ts e2e/helpers/play.ts e2e/game-a11y.spec.ts e2e/sim-cars.spec.ts docs/dev/game.md docs/dev/sim-page.md docs/dev/timeline-ui.md docs/dev/accessibility.md docs/dev/testing.md
+git commit -m "test(game): the full-motion reveal journey, shared toEnd and the docs"</code></pre></li>
     </ol>
   </section>
 
@@ -1122,8 +1301,8 @@ git commit -m "docs(game): the win and gift reveal"</code></pre></li>
         :45-55, <code>makeLayer</code> at :722-742)</li>
       <li>Modify: <code>src/lib/map/types.ts</code> (<code>SimMapHandle</code> at :120-148),
         <code>src/lib/map/SimMap.svelte</code> (handle at :430-470 and its debug hook),
-        <code>src/lib/timeline/TimelineMode.svelte</code> (the win's <code>held</code> at
-        :1379-1385)</li>
+        <code>src/lib/timeline/TimelineMode.svelte</code> (the effect that sets
+        <code>held</code> to the first win; cited by name, since Tasks 5 and 8 move its lines)</li>
       <li>Modify: <code>e2e/bench/map-timeline.bench.ts</code>; <code>docs/dev/map-interfaces.md</code>,
         <code>docs/dev/map-perf.md</code></li>
       <li>Test: <code>src/lib/map/timeline-controller.spec.ts</code> (with
@@ -1147,9 +1326,12 @@ git commit -m "docs(game): the win and gift reveal"</code></pre></li>
         motion. Playback is never paused.</li>
     </ul>
     <ol>
-      <li id="t10-s1"><input type="checkbox"> Spike (no commit): on <code>npm run dev</code> with
-        the fixture (and a live dataset copied with <code>npm run data:local</code> if one is in
-        local R2), find how the timeline's <code>SolidPolygonLayer</code> vertex shader can raise a
+      <li id="t10-s1"><input type="checkbox"> Spike (no commit) on the real map: first copy the
+        dataset production serves into local R2 with <code>npm run data:local -- &lt;version&gt;</code>
+        (<code>docs/dev/developing.md</code>; the version is the one the production root layout
+        reports) and point <code>.dev.vars</code>' <code>PUBLIC_DATASET_VERSION</code> at it for the
+        spike only (restore it after). Only if the copy cannot be fetched, spike on the fixture and
+        say so, with the reason, in the task report. On <code>npm run dev</code>, find how the timeline's <code>SolidPolygonLayer</code> vertex shader can raise a
         part's height before projection through <code>TimelapseExtension</code>'s injection hooks
         (the current hook, <code>vs:#main-end</code>, runs after <code>gl_Position</code>); drive a
         sweep from uniforms only (origin, front radius from elapsed time, no per-building work per
