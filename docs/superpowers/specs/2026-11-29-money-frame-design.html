@@ -156,10 +156,15 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
-        <li>A baseline round pool's recorded yearly inflow is the mean of its yearly arrivals above 0 in the dataset, before any scale.</li>
+        <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
+        <li>So a source that runs without end has its yearly amount, a bond paid in five yearly runs has their mean, and a closing run of 0 is not counted.</li>
+        <li>A pool with no inflow above 0 has a recorded yearly inflow of 0, and added money then moves its programme's odds by nothing.</li>
         <li>An added pool's money at a round is its inflows dated in the twelve months ending on the round's day.</li>
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
+        <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
@@ -230,10 +235,11 @@ export function reconcileRoundSetting(
       <ul>
         <li>The money track (<code>src/lib/sim/world/policy/money.ts</code>) builds E6's frame when the input's <code>finance</code> has <code>rounds</code>.</li>
         <li><code>arrivals</code> hold balance pools only. A round pool's inflows reach no balance.</li>
+        <li>The frame's <code>pools</code> are <code>buildFinance</code>'s, as today: a scaled baseline pool's inflows are rewritten under its runs, and its arrivals come from them. <code>scale</code> sits beside them for the odds of round pools and scales no money.</li>
         <li><code>rounds</code> holds one entry per round day of the month, for each baseline round pool E6 holds a round for.</li>
         <li>An entry's <code>odds</code> is <code>oddsOf</code> with the multiple: the setting's for the pool times the programme's money at the round.</li>
         <li>The programme's money at a round is the <code>scale</code> of the baseline pool that pays, 0 when none pays, plus each funding added State pool's inflows dated in the twelve months ending on the round's day over the round's pool's recorded yearly inflow.</li>
-        <li>A pool's recorded yearly inflow is read from the dataset's baseline pool, before the policy's <code>scales</code> are applied: the mean of its yearly arrivals above 0.</li>
+        <li>A pool's recorded yearly inflow is read from the dataset's baseline pool, before the policy's <code>scales</code> are applied: the mean of the yearly dollars of its inflows above 0, counted as E6 says, one for each inflow.</li>
         <li>An added State pool has no entry of its own. It funds a round of its programme when it has a programme on offer, is not switched off, and has an inflow dated in the twelve months ending on the round's day.</li>
         <li><code>programmePool</code> is built once for the timeline, as E6 says.</li>
         <li>An entry's <code>leadDays</code> is its pool's programme's, from the input's rounds model.</li>
@@ -242,7 +248,7 @@ export function reconcileRoundSetting(
         <li>A round's <code>pays</code> is its own pool when that pays; else the first pool riding behind it that pays; else the first added State pool that funds it, in the document's order.</li>
         <li>A round whose own pool pays nothing is still held while a pool riding behind it pays or an added State pool funds it.</li>
         <li>A round's <code>riders</code> lists each pool riding with the round's pool that pays, with its odds: its programme's, times the setting's multiple for the rider's pool, times the rider's money by the same rule.</li>
-        <li>An added federal pool's boost is 1 plus its inflows dated in the twelve months ending on the round's day over the bond and credit pool's recorded yearly inflow. It multiplies that round's odds.</li>
+        <li>An added federal pool's boost is 1 plus its inflows dated in the twelve months ending on the round's day over the bond and credit pool's recorded yearly inflow. It multiplies that round's odds. The boost is 1 in a month when the pool has no programme on offer or is switched off.</li>
         <li>An added State pool named <code>renew-</code> and a baseline round pool's id funds the rounds of that pool's programme; every other added State pool funds those of <code>addedState</code>'s.</li>
         <li>The frame's id is computed as E6 says. Two months that differ only in arrivals, round days or a balance pool's scale share an id.</li>
       </ul>
@@ -296,9 +302,12 @@ export function reconcileRoundSetting(
       <li>With every baseline pool of the programme switched off, the round is still held, <code>pays</code> is the added pool, and the odds are the programme's times the added pool's share of the recorded yearly inflow.</li>
       <li>An added State pool named <code>renew-state-ahsc</code> moves <code>state-ahsc</code>'s rounds and no other's; <code>programmePool</code> names each pool's programme, and -1 for a balance pool and an added federal pool.</li>
       <li>Riders: a pool riding with is listed while it pays; a round is held for a pool switched off while one rides behind it, with <code>pays</code> the pool behind; a scale on the pool behind moves that round's odds and not the odds of a round its lead pays; no rider has a round of its own.</li>
+      <li>The recorded yearly inflow: a source without end has its yearly dollars; five yearly runs their mean; a run of 0 is left out; a single dated inflow counts with its dollars; a pool with no inflow above 0 has 0, and an added pool then moves its odds by nothing.</li>
+      <li>An added federal pool that is switched off, or has no programme on offer in the round's month, leaves that round's odds alone.</li>
       <li>An added federal pool: no round, no arrival; the bond pool's odds raised for the rounds in the twelve months from each inflow, and not above 1.</li>
       <li>The id: equal for months differing in arrivals, round days or a balance pool's scale; different when a round pool's multiple or scale differs.</li>
       <li>The <code>state</code> scale entry reaches every State round pool.</li>
+      <li>A City source scaled by 2 from a day: the frame's pool has its inflows doubled from that day, its arrivals are doubled once, and its <code>scale</code> is 2 from that month.</li>
       <li><code>closing</code>: the bond pool in a month with no round; empty when it is switched off or scaled to 0; equal to the <code>pays</code> of a closing round in a month that holds one.</li>
       <li>A round entry's <code>leadDays</code> equals its programme's.</li>
       <li>With no <code>rounds</code> in the input, the track's frames equal today's on the golden policies.</li>
