@@ -309,6 +309,25 @@ function runsOf(entries: readonly ScaleEntry[], asOf: Day): Run[] {
   return runs;
 }
 
+/**
+ * A baseline pool's scale on `day`: `runsOf` over its own entries and, for a pool of kind
+ * `state`, the `state` entries, sorted by `from` (on a tie the later entry in the list wins); 1
+ * with none, and before `asOf`.
+ */
+export function scaleOn(
+  entries: FinanceLevers['baselineScale'],
+  pool: Pick<Pool, 'id' | 'kind'>,
+  asOf: Day,
+  day: Day
+): number {
+  const own = entries
+    .filter((e) => e.pool === pool.id || (e.pool === 'state' && pool.kind === 'state'))
+    .sort((a, b) => a.from - b.from);
+  if (own.length === 0) return 1;
+  const run = runsOf(own, asOf).find((r) => r.lo <= day && (r.hi === null || day <= r.hi));
+  return run?.scale ?? 1;
+}
+
 /** A pool's inflows under its runs (spec 4.4 step 5). Arrivals only from `inflowArrivals`. */
 function scaleInflows(inflows: readonly Inflow[], runs: readonly Run[]): Inflow[] {
   const out: { first: Day; inflow: Inflow }[] = [];
@@ -368,12 +387,20 @@ function offSpans(pool: string, entries: readonly ScaleEntry[]): OffSpan[] {
 export function buildFinance(
   base: SimInput['finance'],
   f: FinanceLevers,
-  asOf: Day
+  asOf: Day,
+  roundSetting?: string
 ): SimInput['finance'] {
   if (base === undefined) return undefined;
-  if (isEmpty(f)) return base;
+  const rounds = base.rounds;
+  if (roundSetting !== undefined && !rounds?.settings.list.some((s) => s.id === roundSetting))
+    fail('rounds', `no round setting ${roundSetting} in this data`);
+  if (isEmpty(f))
+    return roundSetting === undefined || roundSetting === base.roundSetting
+      ? base
+      : { ...base, roundSetting };
 
   const baseIds = new Set(base.pools.map((p) => p.id));
+  const addedIds = new Set(f.pools.map((p) => p.id));
   // In a policy the pool `state` names every state stream's pool (and a lone pool `state`).
   const stateStreams = base.pools.filter((p) => p.kind === 'state').map((p) => p.id);
   const namesPool = (entryPool: string, id: string) =>
@@ -383,7 +410,7 @@ export function buildFinance(
       fail(`finance.baselineScale[${i}].pool`, `no baseline pool ${e.pool} in this data`);
   });
   f.programmes.forEach((g, i) => {
-    if (!g.pool.startsWith('u-') && !baseIds.has(g.pool))
+    if (!g.pool.startsWith('u-') && !baseIds.has(g.pool) && !addedIds.has(g.pool))
       fail(`finance.programmes[${i}].pool`, `no baseline pool ${g.pool} in this data`);
   });
 
@@ -403,11 +430,38 @@ export function buildFinance(
     return { ...pool, inflows: scaleInflows(pool.inflows, runsOf(entries, asOf)) };
   });
 
+  if (rounds === undefined)
+    return {
+      pools: [...pools, ...f.pools],
+      programmes: [...base.programmes, ...f.programmes],
+      off,
+      slope: base.slope,
+      terms
+    };
+  // Under rounds (money-frame E6) a market programme is not in the input, nor an added pool it
+  // leaves with no programme; the base's own were left out when the input was built.
+  const kept = withoutMarket(f.pools, f.programmes);
   return {
-    pools: [...pools, ...f.pools],
-    programmes: [...base.programmes, ...f.programmes],
+    pools: [...pools, ...kept.pools],
+    programmes: [...base.programmes, ...kept.programmes],
     off,
     slope: base.slope,
-    terms
+    terms,
+    rounds,
+    roundSetting: roundSetting ?? base.roundSetting
   };
+}
+
+/**
+ * `programmes` without those of reach `market`, and `pools` without each pool that had a
+ * programme and has none left; a pool that had none stays. Order is kept.
+ */
+export function withoutMarket(
+  pools: readonly Pool[],
+  programmes: readonly Programme[]
+): { pools: Pool[]; programmes: Programme[] } {
+  const kept = programmes.filter((g) => g.reach !== 'market');
+  const had = new Set(programmes.map((g) => g.pool));
+  const has = new Set(kept.map((g) => g.pool));
+  return { pools: pools.filter((p) => !had.has(p.id) || has.has(p.id)), programmes: kept };
 }
