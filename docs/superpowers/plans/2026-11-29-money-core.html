@@ -511,9 +511,13 @@ const ARRIVALS: FinanceFrame['arrivals'] = [
     <pre><code data-lang="ts">function roundProgramme(
   pool: string, closes: boolean, rides: RoundProgramme['rides'] = null
 ): RoundProgramme {
+  // A rider carries no calendar of its own; a rider behind has odds 0 of 0 (contracts C2).
+  const rider = rides !== null;
   return {
-    pool, label: pool, closes, rides, recorded: [], yearly: [{ month: 3, day: 1 }], leadDays: 60,
-    odds: { awarded: 1, decided: 2 }, caps: [], startWithin: null, provenance: FIXTURE
+    pool, label: pool, closes, rides, recorded: [],
+    yearly: rider ? [] : [{ month: 3, day: 1 }], leadDays: rider ? 0 : 60,
+    odds: rides?.how === 'behind' ? { awarded: 0, decided: 0 } : { awarded: 1, decided: 2 },
+    caps: [], startWithin: null, provenance: FIXTURE
   };
 }
 const ROUNDS: RoundsModel = {
