@@ -30,11 +30,6 @@ import { createMoneySystem } from './system';
 const x = {} as never;
 
 it.each([
-  ['moneyOf', () => moneyOf(x)],
-  ['initPools', () => initPools(x, x, x)],
-  ['arrive', () => arrive(x)],
-  ['availableOf', () => availableOf(x, 0)],
-  ['cityPot', () => cityPot(x)],
   ['commitCity', () => commitCity(x, 0, 0, 0)],
   ['payCity', () => payCity(x, 0, 0, 0)],
   ['releaseCity', () => releaseCity(x, 0, 0, 0)],
