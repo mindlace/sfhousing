@@ -420,6 +420,12 @@ function ctxAt(world: World, month: number, log: Displaced[]): StepCtx {
       if (p.funded[row] !== 1 || p.src[row] !== lot) throw new Error('not a funded start');
       if (d < firstDay || d > lastDay) throw new RangeError('outside the month');
       log.push({ row, lot, day: d, units, month });
+    },
+    startAffordable() {
+      throw new Error('not implemented: startAffordable');
+    },
+    release() {
+      throw new Error('not implemented: release');
     }
   };
 }

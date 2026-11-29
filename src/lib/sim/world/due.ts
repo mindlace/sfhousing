@@ -214,6 +214,12 @@ export function planCtx(
     },
     displace() {
       throw new Error('planLot: nothing is displaced while the due list is planned');
+    },
+    startAffordable() {
+      throw new Error('not implemented: startAffordable');
+    },
+    release() {
+      throw new Error('not implemented: release');
     }
   };
 }

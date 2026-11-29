@@ -31,6 +31,7 @@ import type {
   Due,
   FundedStart,
   FundingSystem,
+  MoneySystem,
   StepCtx,
   StepSink,
   World,
@@ -82,6 +83,20 @@ export function step(
   out: StepSink
 ): void {
   stepWith(null, null, world, due, statics, timeline, seed, out);
+}
+
+/** The core with the money system plugged in; with `money` null, the world with no public money. */
+export function withMoney(
+  money: MoneySystem | null,
+  cars: CarSystem | null = null
+): {
+  createWorld: typeof createWorld;
+  step: typeof step;
+  planDue: typeof planDue;
+} {
+  void money;
+  void cars;
+  throw new Error('not implemented: withMoney');
 }
 
 /**
@@ -557,6 +572,12 @@ function stepCtx(
       }
       pushDisplacement(p, row, day, units);
       out.event({ kind: 'displaced', row, lot, day, units });
+    },
+    startAffordable() {
+      throw new Error('not implemented: startAffordable');
+    },
+    release() {
+      throw new Error('not implemented: release');
     }
   };
   // What the hooks get: exactly a `StepCtx`, with nothing of the core's own state behind it.
@@ -572,7 +593,9 @@ function stepCtx(
     firstDay,
     lastDay,
     startProject: (lot, day, funded) => ctx.startProject(lot, day, funded),
-    displace: (row, lot, day, units) => ctx.displace(row, lot, day, units)
+    displace: (row, lot, day, units) => ctx.displace(row, lot, day, units),
+    startAffordable: (lot, day, start) => ctx.startAffordable(lot, day, start),
+    release: (row, day) => ctx.release(row, day)
   };
   return ctx;
 }
