@@ -171,10 +171,12 @@ function grow(money: MoneyPools, rows: number): void {
   }
 }
 
-/** A booking's `mInstr`: today's codes (`funding/columns.ts`). */
-const INSTR_GRANT = 0;
-const INSTR_LOAN = 1;
-const INSTR_GUARANTEE = 2;
+/** A booking's `mInstr` for a grant: today's codes (`funding/columns.ts`). */
+export const INSTR_GRANT = 0;
+/** A booking's `mInstr` for a loan. */
+export const INSTR_LOAN = 1;
+/** A booking's `mInstr` for a guarantee. */
+export const INSTR_GUARANTEE = 2;
 
 /** A booking's four amounts. */
 type Amounts = Omit<Part, 'programme'>;
@@ -497,8 +499,70 @@ export function bookRound(ctx: StepCtx, row: number, day: Day, part: Part): void
   book(ctx, row, day, part.programme, part, -1);
 }
 
-/** The money an affordable row's stage event moves. */
+/** The kinds of ledger event a stage event writes, and their order within one call (`funding/pools.ts`). */
+type Later = 'spend' | 'repay' | 'release';
+const ORDER: Record<Later, number> = { spend: 0, repay: 1, release: 3 };
+
+/** One money event of a stage event, before it is written. */
+interface Made {
+  order: number;
+  prog: number;
+  pool: string;
+  programme: string;
+  kind: Later;
+  dollars: number;
+}
+
+/**
+ * The money an affordable row's stage event moves: at construction its grants spent and its loans
+ * lent, its held to 0; at completion its loans repaid, its guarantees' reserves released and its
+ * bookings dropped. A round pool's booking writes its events and moves no balance.
+ */
 export function moneyOnEvent(ctx: StepCtx, e: WorldEvent): void {
-  void [ctx, e];
-  throw new Error('not implemented: moneyOnEvent');
+  const atConstruction = e.kind === 'enter' && e.stage === 'construction';
+  const atCompletion = e.kind === 'end' && e.how === 'complete';
+  if (!atConstruction && !atCompletion) return;
+  const money = moneyOf(ctx.world);
+  const ks = bookingsOf(money, e.row);
+  if (ks.length === 0) return;
+  const fin = ctx.frame.finance;
+  const progIndex = new Map(fin ? fin.programmes.map((g, i) => [g.id, i]) : []);
+  const made: Made[] = [];
+  const make = (k: number, kind: Later, dollars: number): void => {
+    if (dollars === 0) return;
+    const q = rowOfPool(money, money.mPool[k]);
+    if (q >= 0) {
+      const instr = money.mInstr[k];
+      if (kind === 'spend') {
+        money.committed[q] -= dollars;
+        if (instr === INSTR_GRANT) money.spentGrant[q] += dollars;
+        else money.outLoan[q] += dollars;
+      } else if (kind === 'repay') money.outLoan[q] -= dollars;
+      else money.committed[q] -= dollars;
+    }
+    made.push({
+      order: ORDER[kind],
+      prog: progIndex.get(money.mProg[k]) ?? -1,
+      pool: money.mPool[k],
+      programme: money.mProg[k],
+      kind,
+      dollars
+    });
+  };
+  for (const k of ks) {
+    const instr = money.mInstr[k];
+    if (atConstruction) {
+      if (instr === INSTR_GRANT) make(k, 'spend', money.mGrant[k]);
+      else if (instr === INSTR_LOAN) make(k, 'spend', money.mLent[k]);
+    } else if (instr === INSTR_LOAN) make(k, 'repay', money.mLent[k]);
+    else if (instr === INSTR_GUARANTEE) make(k, 'release', money.mReserve[k]);
+  }
+  if (atConstruction) ctx.world.projects.held[e.row] = 0;
+  else for (let i = ks.length - 1; i >= 0; i--) dropBooking(money, ks[i]);
+  const ledger = ctx.out.ledger;
+  if (!ledger) return;
+  made.sort((x, y) => x.order - y.order || x.prog - y.prog);
+  for (const x of made) {
+    ledger({ day: e.day, pool: x.pool, programme: x.programme, kind: x.kind, dollars: x.dollars });
+  }
 }

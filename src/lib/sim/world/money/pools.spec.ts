@@ -10,10 +10,11 @@ import {
   started,
   ctxOf,
   prog,
-  affordableRow
+  affordableRow,
+  sink
 } from './test/hand';
 import { emptyWorld } from '../columns';
-import type { LedgerEvent } from '../types';
+import type { LedgerEvent, WorldEvent } from '../types';
 import {
   arrive,
   availableOf,
@@ -23,6 +24,7 @@ import {
   commitCity,
   initPools,
   moneyOf,
+  moneyOnEvent,
   payCity,
   releaseCity,
   type MoneyPools,
@@ -460,5 +462,204 @@ describe('heldOf', () => {
       'c-gr-grant-b',
       'fed-credits-grant'
     ]);
+  });
+});
+
+/** Booked: commitCity 1,000,000, a bank loan, a bank guarantee and a fed-credits award; events cleared. */
+function fourBooked(over: Parameters<typeof started>[0] = { arrivals: ARRIVALS }) {
+  const b = booked(over);
+  commitCity(b.ctx, b.row, DAY, 1_000_000);
+  bookPart(b.ctx, b.row, DAY, part(4, { lent: 3_816_508 }));
+  bookPart(b.ctx, b.row, DAY, part(5, { guaranteed: 7_633_016, reserve: 763_302 }));
+  bookRound(b.ctx, b.row, DAY, part(6, { granted: 17_230_500 }));
+  b.events.length = 0;
+  return b;
+}
+const D2 = DAY + 30;
+const D3 = DAY + 400;
+const enter = (
+  row: number,
+  stage: 'construction' | 'permitIssued' = 'construction'
+): WorldEvent => ({
+  kind: 'enter',
+  row,
+  day: D2,
+  stage
+});
+const end = (row: number, how: 'complete' | 'exit' | 'entitled' = 'complete'): WorldEvent => ({
+  kind: 'end',
+  row,
+  day: D3,
+  how
+});
+const at = (day: number, pool: string, programme: string, kind: LedgerEvent['kind'], d: number) =>
+  ({ day, pool, programme, kind, dollars: d }) as LedgerEvent;
+const col = (c: Float64Array, m: MoneyPools) => Array.from(c.subarray(0, m.n));
+
+describe('moneyOnEvent', () => {
+  it('at construction spends grants and lends loans, held to 0', () => {
+    const { world, m, ctx, row, events } = fourBooked();
+    expect(world.projects.held[row]).toBe(1_000_000);
+    moneyOnEvent(ctx, enter(row));
+    expect(events).toEqual([
+      at(D2, 'c-bond', 'c-bond-grant', 'spend', 428_571),
+      at(D2, 'c-gr', 'c-gr-grant-a', 'spend', 142_857),
+      at(D2, 'c-gr', 'c-gr-grant-b', 'spend', 285_715),
+      at(D2, 'bank', 'bank-loan', 'spend', 3_816_508),
+      at(D2, 'fed-credits', 'fed-credits-grant', 'spend', 17_230_500),
+      at(D2, 'c-tax', 'c-tax-grant', 'spend', 142_857)
+    ]);
+    expect(col(m.spentGrant, m)).toEqual([428_571, 428_572, 0, 142_857]);
+    expect(col(m.outLoan, m)).toEqual([0, 0, 3_816_508, 0]);
+    expect(counters(m)).toEqual([0, 0, 763_302, 0]);
+    expect(world.projects.held[row]).toBe(0);
+    expect(m.mN).toBe(7);
+  });
+  it('at completion repays loans, releases reserves and drops the bookings', () => {
+    const { m, ctx, row, events } = fourBooked();
+    moneyOnEvent(ctx, enter(row));
+    events.length = 0;
+    moneyOnEvent(ctx, end(row));
+    expect(events).toEqual([
+      at(D3, 'bank', 'bank-loan', 'repay', 3_816_508),
+      at(D3, 'bank', 'bank-guarantee', 'release', 763_302)
+    ]);
+    expect(col(m.outLoan, m)).toEqual([0, 0, 0, 0]);
+    expect(counters(m)).toEqual([0, 0, 0, 0]);
+    expect(col(m.spentGrant, m)).toEqual([428_571, 428_572, 0, 142_857]);
+    expect(m.mN).toBe(0);
+  });
+  it("completion keeps the order of the other rows' bookings", () => {
+    const { world, m, ctx, row } = fourBooked();
+    const other = affordableRow(world, 10, 4);
+    commitCity(ctx, other, DAY, 100_000);
+    const before = bookings(m).filter((b) => b[0] === other);
+    moneyOnEvent(ctx, enter(row));
+    moneyOnEvent(ctx, end(row));
+    expect(bookings(m)).toEqual(before);
+  });
+  it('does nothing on any other event or for a row with no bookings', () => {
+    const { world, ctx, row, events } = fourBooked();
+    const bare = affordableRow(world, 10, 4);
+    const before = structuredClone(world);
+    const others: WorldEvent[] = [
+      { kind: 'start', row, day: D2 },
+      enter(row, 'permitIssued'),
+      end(row, 'exit'),
+      end(row, 'entitled'),
+      { kind: 'award', row, day: D2 },
+      enter(bare),
+      end(bare)
+    ];
+    for (const e of others) moneyOnEvent(ctx, e);
+    expect(world).toEqual(before);
+    expect(events).toEqual([]);
+  });
+  it('moves the counters with no ledger', () => {
+    const a = fourBooked();
+    const b = fourBooked();
+    const quiet = ctxOf(b.world, b.frame, NOWHERE);
+    moneyOnEvent(a.ctx, enter(a.row));
+    moneyOnEvent(quiet, enter(b.row));
+    expect(b.world).toEqual(a.world);
+    moneyOnEvent(a.ctx, end(a.row));
+    moneyOnEvent(quiet, end(b.row));
+    expect(b.world).toEqual(a.world);
+    expect(b.events).toEqual([]);
+  });
+  it('spends a booking whose programme the frame no longer has', () => {
+    const { world, m, row, events } = fourBooked();
+    const programmes = PROGRAMMES.filter((g) => g.id !== 'c-tax-grant');
+    const fin = handFinance({ programmes, offered: new Uint8Array(9).fill(1) });
+    const later = ctxOf(world, frameWith(fin), { event() {}, ledger: (e) => events.push(e) });
+    moneyOnEvent(later, enter(row));
+    expect(events[0]).toEqual(at(D2, 'c-tax', 'c-tax-grant', 'spend', 142_857));
+    expect(events.map((e) => e.programme)).toEqual([
+      'c-tax-grant',
+      'c-bond-grant',
+      'c-gr-grant-a',
+      'c-gr-grant-b',
+      'bank-loan',
+      'fed-credits-grant'
+    ]);
+    expect(m.spentGrant[3]).toBe(142_857);
+  });
+  it('what is spent at construction is what is left after a release', () => {
+    const { m, ctx, row, events } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    releaseCity(ctx, row, DAY, 250_000);
+    events.length = 0;
+    moneyOnEvent(ctx, enter(row));
+    expect(events.reduce((a, e) => a + e.dollars, 0)).toBe(750_000);
+    expect(col(m.spentGrant, m).reduce((a, b) => a + b, 0)).toBe(750_000);
+    expect(counters(m)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('the ledger identities for a balance pool', () => {
+  it('hold after a run of bookings, a construction and a completion', () => {
+    const { world, frame, ctx, events } = started({ arrivals: ARRIVALS });
+    const m = moneyOf(world);
+    const row = affordableRow(world, 40, 8);
+    const fin = frame.finance!;
+    const instrOf = new Map(fin.programmes.map((g) => [g.id, g.instrument.kind]));
+    const all: LedgerEvent[] = [];
+    const steps: (() => void)[] = [
+      () => arrive(ctx),
+      () => commitCity(ctx, row, DAY, 1_000_000),
+      () => expect(payCity(ctx, row, DAY, 60_000)).toBe(true),
+      () => bookPart(ctx, row, DAY, part(4, { lent: 3_816_508 })),
+      () => bookPart(ctx, row, DAY, part(5, { guaranteed: 7_633_016, reserve: 763_302 })),
+      () => releaseCity(ctx, row, DAY, 250_000),
+      () => moneyOnEvent(ctx, enter(row)),
+      () => moneyOnEvent(ctx, end(row))
+    ];
+    for (const step of steps) {
+      step();
+      all.push(...events.splice(0));
+      for (let q = 0; q < m.n; q++) {
+        const id = m.id[q];
+        const p = fin.pools.findIndex((d) => d.id === id);
+        const of = (kind: LedgerEvent['kind'], instr?: string) =>
+          all
+            .filter((e) => e.pool === id && e.kind === kind)
+            .filter((e) => instr === undefined || instrOf.get(e.programme!) === instr)
+            .reduce((a, e) => a + e.dollars, 0);
+        expect(m.received[q]).toBe(of('in'));
+        expect(Math.min(m.committed[q], m.outLoan[q])).toBeGreaterThanOrEqual(0);
+        expect(of('commit')).toBe(of('release') + of('spend') + m.committed[q]);
+        expect(of('spend', 'loan')).toBe(m.outLoan[q] + of('repay') + of('loss', 'loan'));
+        const free =
+          fin.pools[p].leverage * m.received[q] -
+          m.committed[q] -
+          m.spentGrant[q] -
+          m.outLoan[q] -
+          m.lostLoan[q] -
+          m.lostGuarantee[q];
+        expect(availableOf(ctx, p)).toBe(free);
+        expect(availableOf(ctx, p)).toBeGreaterThanOrEqual(0);
+      }
+    }
+    expect(all.filter((e) => e.kind === 'repay')).toHaveLength(1);
+  });
+});
+
+describe('a world cloned after bookings', () => {
+  it('behaves identically', () => {
+    const a = fourBooked();
+    const w2 = structuredClone(a.world);
+    const s2 = sink();
+    const ctx2 = ctxOf(w2, a.frame, s2.out);
+    for (const [c, r] of [
+      [a.ctx, a.row],
+      [ctx2, a.row]
+    ] as const) {
+      releaseCity(c, r, DAY, 100_000);
+      moneyOnEvent(c, enter(r));
+      moneyOnEvent(c, end(r));
+    }
+    expect(w2).toEqual(a.world);
+    expect(s2.events).toEqual(a.events);
+    expect(a.events.length).toBeGreaterThan(0);
   });
 });
