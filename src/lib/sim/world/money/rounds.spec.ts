@@ -672,11 +672,16 @@ describe('end to end on the mini model', () => {
     ).toEqual(['federal-tax-credits']);
     const poolsOf = (row: number) =>
       rounds.filter((e) => e.row === row).map((e) => e.kind === 'round' && e.pool);
-    expect(poolsOf(w.rows.behind)).toEqual(['state-ahsc']);
-    expect(poolsOf(w.rows.uncommitted)).toEqual(['state-ahsc', 'state-prop-1-2026']);
-    const mhp = bookingsOf(w.ctx, w.rows.behind).filter((b) => b.programme === MHP);
+    // mini() with every row: behind and uncommitted are set (absent only when alone).
+    expect(w.rows.behind).toBeDefined();
+    expect(w.rows.uncommitted).toBeDefined();
+    const behind = w.rows.behind!;
+    const uncommitted = w.rows.uncommitted!;
+    expect(poolsOf(behind)).toEqual(['state-ahsc']);
+    expect(poolsOf(uncommitted)).toEqual(['state-ahsc', 'state-prop-1-2026']);
+    const mhp = bookingsOf(w.ctx, behind).filter((b) => b.programme === MHP);
     expect(mhp).toEqual([{ programme: MHP, granted: 1_000_000 }]);
-    expect(booked(w.ctx, w.rows.behind)).not.toContain(PROP1);
+    expect(booked(w.ctx, behind)).not.toContain(PROP1);
   });
 
   it("one row's outcome is the same whatever other rows apply", () => {
