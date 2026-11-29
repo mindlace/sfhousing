@@ -86,7 +86,7 @@ export interface FundingRecord {
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
-  /** Of homes awarded, those with no City capital. */
+  /** Of homes awarded, those of records whose origin is `own`. */
   ownShare: { homes: number; own: number };
   /** Of City-backed awards, those holding State housing money. */
   stateMoneyShare: { awards: number; withState: number };
