@@ -247,14 +247,14 @@ export type FigureRule =
   | { tag: 'general-revenue-term-years' }
   | { tag: 'revolving-fund-size' }
   | { tag: 'federal-support-term-years' }
-  | { tag: 'discretionary-hearings' }
+  | { tag: 'discretionary-share' }
   | { tag: 'public-bank-five-years' }
   | { tag: 'state-double-yearly' };
 // EntryBase gains: icon: RewardIcon; figure: FigureRule; cardLine: string;</code></pre></li>
       <li>Produces, in <code>reward-cards.ts</code>:
         <pre><code data-lang="ts">export interface CardFigure {
-  amount: number;            // stories, days, years, hearings, or dollars
-  unit: 'stories' | 'days' | 'years' | 'hearings' | 'dollars';
+  amount: number;            // stories, days, years, a percent, or dollars
+  unit: 'stories' | 'days' | 'years' | 'percent' | 'dollars';   // percent is written '0%'
   added: boolean;            // '+' before it
   perYear: boolean;          // ' a year' after it
 }
@@ -291,7 +291,7 @@ export function rewardCards(before: GameState, after: GameState, cal: Calibratio
   expect(text('transit-bus')).toBe('5 stories');
   expect(text('revolving-fund')).toBe('$100 million');
   expect(text('federal-support')).toBe('10 years');
-  expect(text('no-discretionary')).toBe('0 hearings');
+  expect(text('no-discretionary')).toBe('0%');
   expect(text('public-bank')).toBe('$70 million');
 });
 it('state money doubled adds the state pool, yearly, rounded to two figures', () => {
@@ -343,7 +343,7 @@ it('round 1 gives three cards in catalogue order; a finishing win one; finished 
         <code>switch</code> on <code>figure.tag</code>: zoning reads <code>entry.bands[0].stories</code>;
         <code>sb423-small-days</code> <code>SB423_DEADLINE_DAYS.value.small</code>;
         <code>benchmark-review-days</code> <code>BENCHMARK_PERMIT_DAYS.sanDiego.value</code>;
-        <code>discretionary-hearings</code> <code>resolvePreset('noDiscretionary',
+        <code>discretionary-share</code> <code>resolvePreset('noDiscretionary',
         cal).presetRouteShares?.discretionary</code>; <code>bond-term-years</code>
         <code>POOL_KIND_DEFAULTS.goBond.debt?.value?.termYears</code>; the two term figures their
         <code>Sourced</code> values; <code>revolving-fund-size</code>
