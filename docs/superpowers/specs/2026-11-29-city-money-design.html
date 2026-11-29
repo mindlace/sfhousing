@@ -212,6 +212,7 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
       <ul>
         <li>The City tier is one pot, as today: a payment is split across its balance pools by their weights, a short pool paying what it has.</li>
         <li><code>lendPredevelopment</code> pays <code>predevelopmentPerHome</code> for each City-backed row started this month by a site call or a phase filing, as a grant spent that day (<code>payCity</code>, E7). A row the pot cannot pay gets none and is not delayed. A recorded row's predevelopment loan is in its record and is not paid again.</li>
+        <li>It finds those rows in the world; no event is handed to it. They are the rows with <code>BACKING_CITY</code>, of origin <code>ORIGIN_SIM</code> or <code>ORIGIN_PHASE</code>, whose start day is in this month. A row's start day is the earliest day in its <code>entered</code> columns, the day of its <code>'start'</code> event.</li>
         <li><code>commitGaps</code> takes ready, uncommitted City-backed rows in order of <code>ready</code>, then row. It commits a row's gap when the pot holds it, and passes over a row it cannot cover.</li>
         <li>A row is priced for its gap (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and every affordable programme on offer from a balance pool.</li>
         <li>A pool riding with a closing round is not in that bundle: its money is not known until the award. <code>settleGaps</code> takes it off the gap when it is won.</li>
@@ -495,8 +496,10 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
     <section id="sec-design-predev">
       <h3>Predevelopment loans</h3>
       <ul>
-        <li><code>lendPredevelopment</code> visits the City-backed rows whose <code>'start'</code> fell in this month and whose origin is a simulated start or a phase filing, in row order.</li>
-        <li>It pays <code>predevelopmentPerHome</code> times the row's homes with <code>payCity</code>.</li>
+        <li><code>lendPredevelopment</code> scans the world's rows in row order. It visits each row with <code>BACKING_CITY</code>, origin <code>ORIGIN_SIM</code> or <code>ORIGIN_PHASE</code>, and a start day from the month's first day to its last.</li>
+        <li>A row's start day is the earliest day in its <code>entered</code> columns that is not <code>NO_DAY</code>: a simulated row's first stage entry, a phase's filing day. A phase's <code>filed</code> is the dataset date and is not read.</li>
+        <li>A sponsor's own row is of origin <code>ORIGIN_SIM</code> too and is left out by its backing. A recorded row and a multi-phase site's own row are left out by their origin.</li>
+        <li>It pays <code>predevelopmentPerHome</code> times the row's homes with <code>payCity</code>, dated the row's start day.</li>
         <li>The money is booked as a grant spent that day. It counts toward the City's part of the project: the gap committed later is less by it.</li>
       </ul>
     </section>
@@ -557,7 +560,7 @@ return dollars / years / gapPerHome;</code></pre>
     <ul>
       <li><code>fundedPerYear</code>: a yearly source; a bond with dated issuances; a pool switched off; a scale of 2; inflows past the window left out.</li>
       <li><code>callHomes</code>: below, at and above target.</li>
-      <li>Predevelopment: paid to a row a call started and to a phase that filed; not to a recorded row or a sponsor's own; skipped, with the row unharmed, when the pot is short.</li>
+      <li>Predevelopment: paid to a row a call started and to a phase that filed, each on its start day; not to a recorded row or a sponsor's own, nor to a row started in an earlier month; skipped, with the row unharmed, when the pot is short.</li>
       <li>A row paid for its site and predevelopment is committed its City part less those dollars, and the two sum to the City part.</li>
       <li>Commitments: order by <code>ready</code>; a row the pot cannot cover is passed over and the next is committed; a row the ceiling leaves short is committed after a State award covers it; a gap of 0 commits through <code>commitCity</code> with 0 dollars, and the gap counters gain the row's <code>paid</code> and homes; <code>'committed'</code> carries the City's dollars; <code>committedOn</code> is the commitment's day.</li>
       <li>A bank pool's loan joins the bundle while its pool holds it and is left out when it does not; the gap rises accordingly.</li>
