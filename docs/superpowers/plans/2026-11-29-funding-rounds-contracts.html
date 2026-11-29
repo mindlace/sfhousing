@@ -1507,6 +1507,13 @@ npx vitest run --project server src/lib/sim/world/policy src/lib/sim/world/input
       <li id="t10-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git commit -m "feat(sim): the frame's closing pools and a round's lead" -- src/lib/sim/world/policy/frame.ts src/lib/sim/world/money/price.ts src/lib/sim/world/input/types.spec.ts</code></pre>
       </li>
+      <li id="t10-s6"><input type="checkbox"> Rulings money-core-2, 3, 4 and 7 changed §sec-if-e2 and §sec-if-e7. <code>MoneySystem.create</code> (<code>src/lib/sim/world/types.ts:309</code>) and <code>initPools</code> (<code>src/lib/sim/world/money/pools.ts:50</code>) take a required <code>out: StepSink</code> as their last parameter, with the doc comments the spec now gives them. Today's <code>FundingSystem.create</code> (line 348) and the car system's <code>create</code> (line 363) are not touched. First update the type rows in <code>money/stubs.spec.ts</code> (line 75, <code>initPools</code>'s <code>typeof</code>; the call at line 34 gains a fourth argument) and add a type row asserting <code>Parameters&lt;MoneySystem['create']&gt;</code> is <code>[World, Statics, PolicyFrame, StepSink]</code>. Run <code>npm run check</code> and see it fail.</li>
+      <li id="t10-s7"><input type="checkbox"> Write the two signatures and their doc comments. Compare every other code-block doc comment of §sec-if-e2 and §sec-if-e7 with the code, and bring any that differ into line. The bullets' behaviour belongs to other units: no stub gains a body.</li>
+      <li id="t10-s8"><input type="checkbox"> Run the type check and the money and world suites, then commit.
+        <pre><code data-lang="sh">npm run check
+npx vitest run --project server src/lib/sim/world/money src/lib/sim/world/funding-hook.spec.ts
+git commit -m "feat(sim): the money system's create and initPools take the step's sink" -- src/lib/sim/world/types.ts src/lib/sim/world/money/pools.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+        Expected: 0 errors; PASS.</li>
     </ol>
   </section>
 
