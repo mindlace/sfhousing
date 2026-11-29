@@ -86,7 +86,9 @@ export interface RoundsFile {
         <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
         <li>An application and its award are tied by the State's application number, never by name.</li>
         <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number in that year as the State numbers it.</li>
-        <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award, the build fails with both rows. Three such cases are known.</li>
+        <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award of the 4% credit, the build fails with both rows. The 9% credit's rows are outside the check: it has no programme.</li>
+        <li>A row's <code>awarded</code> is what its round's own award list says. A credit award in a round whose list is not held leaves the row undecided and is no disagreement; the report lists it.</li>
+        <li>Where the State's two documents themselves disagree, the row follows the round's list and the case is entered, with both rows and what each document says, in the accepted cases beside the compile. An accepted case does not fail the build and is printed as accepted. A case enters that list only by a ruling.</li>
       </ul>
     </section>
 
@@ -213,8 +215,13 @@ export interface Calibration {
       <h3>Checks on the transcription</h3>
       <ul>
         <li>The three missing award lists are fetched from the State's site into the records folder. A list still not found leaves its round's rows at <code>awarded: null</code>.</li>
-        <li>Every San Francisco award in <code>ctcac-sf-awards.csv</code> from 2021 on must be an awarded row of a bond round, and the reverse. A mismatch fails the build with both rows.</li>
-        <li>For each of the three mismatches known today, the unit reads both sources and corrects the transcription that is wrong. Where the State's two documents disagree, it files a question.</li>
+        <li>Every San Francisco award of the 4% credit in <code>ctcac-sf-awards.csv</code> from 2021 on must be an awarded row of a bond round, and the reverse. A mismatch fails the build with both rows. The 9% credit's rows are not checked.</li>
+        <li>A credit award whose bond row is undecided, its round's list not held, is no mismatch: the row stays undecided, since one known winner among unknown outcomes would raise the odds, and the report lists the award.</li>
+        <li>For each mismatch found, the unit reads both sources. Where <code>rounds.json</code>'s row is wrong it is corrected; the credit workbook's transcription is a copy of the workbook, row for row, and is never edited.</li>
+        <li>Where the State's two documents disagree, the row follows the round's own list and the case goes into <code>pipeline/lib/fzp-cal/rounds-accepted.ts</code>: the application, the round, what the list prints, what the workbook prints, and one line of reason. The check prints each as accepted.</li>
+        <li>Two cases are accepted by ruling, each once the unit has read both documents and found them as stated: CA-21-760, with no award on the third round of 2021's list and placed in service in the workbook; CA-22-570, awarded on the second round of 2022's list and absent from the workbook. Any other disagreement of the two documents is a question.</li>
+        <li>The fixture has its own transcription, <code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>, in the live one's format: its rows are the fixture rounds' awarded bond rows, some with a State credit and some without. The compile takes the transcription's rows as an argument, so a fixture build counts the State credits' odds and runs this check on the fixture's own, with every provenance tier 4 and labelled "Fixture".</li>
+        <li>A build with no transcription to read fails.</li>
         <li>The calibration report prints, per programme: rounds, San Francisco applications, decided, awarded, and the statewide share by round. The design quotes 90 applications, 42 awarded, 33 not, 15 undecided, and 1 of 21 then 32 of 43 for bonds. Where the build differs, the report prints both and the unit files a question.</li>
       </ul>
     </section>
@@ -228,6 +235,7 @@ export interface Calibration {
       <li>The fixture's synthetic sources, among the mini fixture's enrichment files: <code>pipeline/test/fixtures/mini/enrichment/funding.json</code> gains a State credit stream riding with the federal credits and a second housing-programme stream riding behind the first and paying for two years after the first's last run, and <code>pipeline/test/fixtures/mini/enrichment/rounds.json</code> covers the five programmes and one City call.</li>
       <li><code>pipeline/lib/fzp-cal/rounds.ts</code> exports the rounds file's live and fixture paths, as the other enrichment sources export theirs. <code>pipeline/steps/fixture.ts</code> is not changed; <code>affordable-fit</code> wires the reading.</li>
       <li><code>scripts/rounds-extract.ts</code> and its spec.</li>
+      <li><code>pipeline/lib/fzp-cal/rounds-accepted.ts</code>, the accepted cases of the cross-check, and <code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>, the fixture's transcription.</li>
       <li>The mini golden is regenerated with the fixture step's <code>--update-golden</code>, and <code>e2e/fixtures/data/fixture-0</code>, which that also rewrites, is restored to its committed state before the commit.</li>
       <li><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding.json</code> and <code>funding-schema.ts</code>, for the removal.</li>
     </ul>
@@ -244,6 +252,7 @@ export interface Calibration {
       <li>The State credits' odds from a transcription with known counts.</li>
       <li>The fixture's synthetic rounds compile to a model with five programmes, one riding with and one riding behind.</li>
       <li>The transcription's header names the <code>stateAward</code> column.</li>
+      <li>The cross-check: a 4% award with no awarded bond row fails with both rows, and the reverse; an award in a round whose list is not held passes and is listed; a 9% row is not checked; an accepted case passes and prints as accepted; the fixture's transcription passes against the fixture's rounds and gives the State credits odds above 0 and below 1.</li>
       <li><code>scripts/rounds-extract.ts</code>: a small list of each kind it reads gives the statewide counts and the San Francisco rows; a row with no county is not San Francisco's.</li>
       <li>A State pool no programme names fails the build; so does one two name.</li>
       <li>The compiled calibration has no <code>lapse</code>, <code>holdYears</code> or <code>roster</code>, and parses.</li>
