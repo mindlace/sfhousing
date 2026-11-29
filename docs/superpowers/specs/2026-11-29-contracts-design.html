@@ -1086,7 +1086,8 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
       <li>The projects parser: a project and a phase with <code>affordable</code> parse; a wrong <code>origin</code> is refused.</li>
       <li>The document: one with <code>rounds</code> round-trips through parse, serialise and the server's codec; one without is byte-identical to today's.</li>
       <li>A new world's new columns hold their neutral values, and survive <code>structuredClone</code>.</li>
-      <li>The whole unit suite and <code>npm run check</code> pass with no other test changed, apart from a golden that prints every column.</li>
+      <li>The whole unit suite and <code>npm run check</code> pass.</li>
+      <li>No existing test's behaviour or expectation changes. The edits the new types force are allowed and are these: the exact list of the hooks' context keys gains <code>startAffordable</code> and <code>release</code>; a test that restates a type field by field gains the new optional fields; every hand-made <code>StepCtx</code> gains the two throwing members; a golden that prints every column gains the new ones.</li>
     </ul>
   </section>
 
