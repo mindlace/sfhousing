@@ -224,6 +224,11 @@ export interface Sys3 {
   rs: RowStatics;
   /** Lots freed by an end while following rows, in the order freed; the caller plans them. */
   freed: number[];
+  /**
+   * True exactly in a money world: `withMoney` with a money system, and `frame` has `finance`.
+   * Only there are rows affordable rows (E1). Nothing in the world records it.
+   */
+  money: boolean;
 }
 
 /** The day a row filed: the stage after preApplication on its pathway, else the dataset date. */
