@@ -325,11 +325,11 @@ function roundParts(
     for (const day of days) {
       const { payer, money } = payerOf(h.pool, day);
       if (payer < 0) continue;
-      // An added federal pool's boost on a round whose programme closes, while it has a programme
-      // on offer.
+      // The added federal pools' boost on a round whose programme closes, while they have a
+      // programme on offer: 1 plus the sum of their shares, so two pools of a size act as one of
+      // twice the size.
       let boost = 1;
-      if (h.prog.closes)
-        for (const f of t.addedFederal) boost *= 1 + share(addedMoney(f, day), h.pool);
+      if (h.prog.closes) for (const f of t.addedFederal) boost += share(addedMoney(f, day), h.pool);
       const riders: FrameRound['riders'] = [];
       // A rider is listed only while it pays itself; its money then adds its programme's added
       // State pools' share.

@@ -373,6 +373,23 @@ describe('the money frame under rounds', () => {
     expect(frameOn(small, dayOf(2028, 3, 15)).frame.rounds[0].odds).toBe(0.75);
   });
 
+  it('two added federal pools of a size give the bond round the odds of one pool of twice the size', () => {
+    const at = dayOf(2027, 3, 15);
+    const one = frameOn(
+      miniDoc(addFederal('u-f', [once(dayOf(2027, 1, 10), 2_000_000)])),
+      at
+    ).frame;
+    const two = frameOn(
+      miniDoc(
+        addFederal('u-f1', [once(dayOf(2027, 1, 10), 1_000_000)]),
+        addFederal('u-f2', [once(dayOf(2027, 1, 10), 1_000_000)])
+      ),
+      at
+    ).frame;
+    expect(one.rounds[0].odds).toBeCloseTo(0.825, 12);
+    expect(two.rounds[0].odds).toBeCloseTo(one.rounds[0].odds, 12);
+  });
+
   it('the recorded yearly inflow', () => {
     const at = (inflows: Inflow[]) => recordedYearly({ ...fin.pools[PROP1], inflows });
     // a source without end has its yearly dollars
