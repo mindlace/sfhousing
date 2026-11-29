@@ -233,6 +233,102 @@ describe('GoalHeadline', () => {
     await expect.poll(() => style().animationName).toBe('none');
   });
 
+  describe('the win beat', () => {
+    const headline = () => page.getByTestId('goal-headline');
+    const MARGIN_CTX: PinnedCtx = { ...CTX, target: dayFromUtc(2060, 2, 1) };
+    const MARGIN_WORDS = pinnedWords(
+      { tag: 'win', goalMonth: dayFromUtc(2058, 10, 1) },
+      MARGIN_CTX
+    );
+    const marginWin = (over: Partial<Props> = {}) =>
+      win({ words: MARGIN_WORDS, ongift: () => {}, ...over });
+    const reduce = () =>
+      cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+      });
+
+    /** Every text line 2 shows, in order, from a MutationObserver. */
+    function recordTexts(node: Element): string[] {
+      const seen = [node.textContent ?? ''];
+      new MutationObserver(() => seen.push(node.textContent ?? '')).observe(node, {
+        childList: true,
+        characterData: true,
+        subtree: true
+      });
+      return seen;
+    }
+
+    it('a win arriving after mount ripples, counts line 2 up to the margin and pops the gift', async () => {
+      await page.viewport(1280, 800);
+      const r = await mount();
+      await expect.element(page.getByTestId('goal-line2')).toBeVisible();
+      const seen = recordTexts(page.getByTestId('goal-line2').element());
+      await r.rerender({ headline: marginWin() });
+      expect(MARGIN_WORDS.margin).toBe(16);
+      expect(headline().element().getAttribute('data-arrival')).toBe('running');
+      expect(document.getAnimations().length).toBeGreaterThanOrEqual(2);
+      await expect.element(headline()).not.toHaveAttribute('data-arrival');
+      expect(seen.some((t) => /^\d+ months? early$/.test(t))).toBe(true);
+      expect(seen.at(-1)).toBe('1 yr 4 mo early');
+    });
+
+    it('round 0 reads Current law with no count', async () => {
+      await page.viewport(1280, 800);
+      const round0 = pinnedWords(
+        { tag: 'win', goalMonth: dayFromUtc(2061, 10, 1) },
+        { ...CTX, round: 0, target: null }
+      );
+      const r = await mount();
+      const seen = recordTexts(page.getByTestId('goal-line2').element());
+      await r.rerender({ headline: win({ words: round0, ongift: () => {} }) });
+      await expect.element(headline()).not.toHaveAttribute('data-arrival');
+      await expect.element(page.getByTestId('goal-line2')).toHaveTextContent('Current law');
+      expect(seen.filter((t) => /early/.test(t))).toEqual([]);
+      expect(seen.at(-1)).toBe('Current law');
+    });
+
+    it('the gift is a 30 px filled accent button, named as before', async () => {
+      await page.viewport(1280, 800);
+      await mount(marginWin());
+      await expect.element(giftEl()).toBeVisible();
+      const rect = giftEl().element().getBoundingClientRect();
+      expect([rect.width, rect.height]).toEqual([30, 30]);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent');
+      const probe = document.createElement('i');
+      probe.style.color = accent;
+      document.body.appendChild(probe);
+      const accentRgb = getComputedStyle(probe).color;
+      probe.remove();
+      expect(getComputedStyle(giftEl().element()).backgroundColor).toBe(accentRgb);
+      expect(giftEl().element().getAttribute('aria-label')).toBe(MARGIN_WORDS.gift);
+    });
+
+    it('reduced motion: the state changes at once, no data-arrival', async () => {
+      await page.viewport(1280, 800);
+      await reduce();
+      const r = await mount();
+      const seen = recordTexts(page.getByTestId('goal-line2').element());
+      await r.rerender({ headline: marginWin() });
+      expect(headline().element().hasAttribute('data-arrival')).toBe(false);
+      await expect.element(page.getByTestId('goal-line2')).toHaveTextContent('1 yr 4 mo early');
+      expect(seen.filter((t) => /early/.test(t))).toEqual(['1 yr 4 mo early']);
+    });
+
+    it('the win at mount plays nothing but the CSS animations on the gift', async () => {
+      await page.viewport(1280, 800);
+      await mount(marginWin());
+      await expect.element(giftEl()).toBeVisible();
+      expect(headline().element().hasAttribute('data-arrival')).toBe(false);
+      expect(
+        document
+          .getAnimations()
+          // Svelte scopes keyframe names with a hash prefix.
+          .map((a) => (a as CSSAnimation).animationName.replace(/^svelte-\w+-/, ''))
+          .sort()
+      ).toEqual(['goal-jiggle', 'goal-pulse']);
+    });
+  });
+
   describe('on a phone', () => {
     const phone = () => page.getByTestId('goal-phone');
     const part = (c: string) => phone().element().querySelector<HTMLElement>(`.goal-${c}`)!;

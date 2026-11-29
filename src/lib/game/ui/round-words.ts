@@ -27,6 +27,8 @@ export interface PinnedWords {
   live: string | null;
   /** The gift's accessible name in a win; null otherwise. */
   gift: string | null;
+  /** Months early in a win after round 0 (what line 2 counts up to); null otherwise. */
+  margin: number | null;
 }
 
 /** 82069 -> '82k'. */
@@ -58,7 +60,8 @@ export function pinnedWords(v: Verdict, c: PinnedCtx): PinnedWords {
       line2,
       phone: { count, short, homes: ' homes', rest: when, result: '' },
       live: null,
-      gift: null
+      gift: null,
+      margin: null
     };
   }
   const when =
@@ -68,9 +71,13 @@ export function pinnedWords(v: Verdict, c: PinnedCtx): PinnedWords {
   const mark = c.target ?? c.legal;
   let line2: string;
   let gift: string | null = null;
+  let margin: number | null = null;
   if (v.tag === 'win') {
     if (c.round === 0 || v.goalMonth === null) line2 = 'Current law';
-    else line2 = `${spanText(monthsBetween(v.goalMonth, mark))} early`;
+    else {
+      margin = monthsBetween(v.goalMonth, mark);
+      line2 = `${spanText(margin)} early`;
+    }
     if (c.finished) gift = 'Keep this date';
     else if (c.next === 0) gift = 'Open the gift: every policy';
     else gift = `Open the gift: ${policies(c.next)}`;
@@ -86,6 +93,7 @@ export function pinnedWords(v: Verdict, c: PinnedCtx): PinnedWords {
     line2,
     phone: { count, short, homes: '', rest: when, result: line2 },
     live: `${line1}, ${line2}.${gift === null ? '' : ` ${gift}.`}`,
-    gift
+    gift,
+    margin
   };
 }
