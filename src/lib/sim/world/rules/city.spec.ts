@@ -100,11 +100,13 @@ describe('fundedPerYear', () => {
     expect(fundedPerYear(financeOf(pools), D0, 200_000, 6)).toBe(85);
     expect(fundedPerYear(financeOf(pools, { off: [1] }), D0, 200_000, 6)).toBe(60);
   });
-  it('a scale of 2 doubles a pool', () => {
-    const f = financeOf([pool('c-gr', 'generalRevenue', [yearly(D0, 12_000_000)])], {
-      scale: [2]
-    });
-    expect(fundedPerYear(f, D0, 200_000, 6)).toBe(120);
+  it('a pool whose inflows a policy has doubled counts double, once, whatever the frame scale says', () => {
+    for (const scale of [1, 2, 0.5]) {
+      const f = financeOf([pool('c-gr', 'generalRevenue', [yearly(D0, 24_000_000)])], {
+        scale: [scale]
+      });
+      expect(fundedPerYear(f, D0, 200_000, 6)).toBe(120);
+    }
   });
   it('inflows past the window are left out', () => {
     const f = cityGr(
