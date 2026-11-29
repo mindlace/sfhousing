@@ -1517,6 +1517,49 @@ git commit -m "feat(sim): the money system's create and initPools take the step'
     </ol>
   </section>
 
+  <section id="sec-task-11">
+    <h2>Task 11: The parsers follow rulings contracts-3 and contracts-6</h2>
+    <p>Delivers row D1</p>
+    <p>Delivers row K1</p>
+    <p>Delivers row C2</p>
+    <p>Rulings contracts-3 and contracts-6 changed §sec-if-c2, §sec-if-d1, §sec-if-k1, §sec-design-parsers and §sec-tests after Tasks 1 and 8 were built. Three checks are added, each exactly as §sec-design-parsers now states it.</p>
+    <ul>
+      <li>Modify: <code>src/lib/timelapse/projects.ts:152</code> (<code>PROJECT_ID_RE</code> also accepts <code>AFF:</code> followed by one or more characters that are not a colon)</li>
+      <li>Modify: <code>src/lib/timelapse/model.ts</code> (<code>checkFundingRecord</code> at line 1073 checks K1's fields where present; <code>checkRounds</code> at line 1675, or its caller, cross-checks <code>rounds.programmes</code> against <code>baselineFunding.pools</code>)</li>
+      <li>Test: <code>src/lib/timelapse/projects.test.ts</code> (the <code>affordable on a project and a phase</code> describe Task 1 added), <code>src/lib/timelapse/model.rounds.test.ts</code> (Task 8's file)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's types and mini models; Task 8's <code>checkRounds</code>.</li>
+      <li>Produces: no new export.</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Tests first. In <code>projects.test.ts</code>: a project with id <code>AFF:CA-2024-501</code> parses; <code>AFF:</code> alone is refused at <code>projects[0].id</code>. In <code>model.rounds.test.ts</code>:
+        <ul>
+          <li>a calibration whose <code>check.record</code> carries all of K1's fields parses;</li>
+          <li>each refusal at its path: <code>firstTryShare.first</code> above <code>awarded</code>; <code>ownShare.own</code> above <code>homes</code>; <code>stateMoneyShare.withState</code> above <code>awards</code>; <code>awardedHomesThreeYearRange</code> as <code>[5, 2]</code>; <code>awardedHomesPerYear</code> -1; a share count 1.5; <code>pipelineHomes[0].homes</code> -1; <code>pipelineHomes[0].asOf</code> 7; <code>monthsSiteToConstruction.low</code> above <code>high</code>;</li>
+          <li>one without K1's fields parses as today.</li>
+        </ul>
+        Also add the cross-check. Build a calibration whose <code>baselineFunding.pools</code> hold exactly the mini model's five pools at kinds <code>federal</code> and <code>state</code>, plus City pools, with <code>rounds = miniRoundsModel()</code>. It parses. Each of these is refused at <code>rounds.programmes</code>:
+        <ul>
+          <li>an extra baseline pool of kind <code>state</code> that no programme names;</li>
+          <li>a programme whose pool is not a baseline pool;</li>
+          <li>a programme whose pool is a baseline pool of kind <code>goBond</code>.</li>
+        </ul></li>
+      <li id="t11-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse/projects.test.ts src/lib/timelapse/model.rounds.test.ts</code></pre>
+      </li>
+      <li id="t11-s3"><input type="checkbox"> Write the three checks as §sec-design-parsers states them. A calibration with no <code>rounds</code> is not cross-checked. A <code>rounds</code> with no <code>baselineFunding</code> is refused at <code>rounds.programmes</code>, since every programme must name a baseline pool. The existing tests that build a <code>rounds</code> (Task 8's) give their calibration the matching <code>baselineFunding</code> pools; this changes a fixture in a test this branch created, not an existing test.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the timelapse suite and the type check.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse
+npm run check</code></pre>
+        Expected: PASS, with <code>model.parse-new.test.ts</code> and every test on main unchanged; 0 errors.</li>
+      <li id="t11-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -m "feat(sim): the parsers take AFF ids, check the funding record's new fields and match rounds to the baseline pools" -- src/lib/timelapse/projects.ts src/lib/timelapse/projects.test.ts src/lib/timelapse/model.ts src/lib/timelapse/model.rounds.test.ts</code></pre>
+      </li>
+    </ol>
+  </section>
+
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <ol>
