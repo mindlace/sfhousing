@@ -232,6 +232,7 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
       <ul>
         <li>The third round's entry that offered <code>revolving-fund</code> offers <code>regional-bond</code>, at fixed values the preset gives.</li>
         <li><code>revolving-fund</code> joins the catalogue's retired list. A saved game that won it loads; its policy is dropped when the document is reconciled, with the page's notice, and its win stands.</li>
+        <li>Until this unit lands, the third round still offers <code>revolving-fund</code> and a reconcile drops it: the test of a running game's document (<code>src/lib/game/offer.spec.ts</code>) says so. With <code>regional-bond</code> in its place that test asserts again that the runnable document reconciles to itself, and every round offers three policies that run.</li>
         <li>The upgrade of a saved game changes no other entry.</li>
         <li>Each of the other five money policies is read again under rounds. One that scaled a State or federal pool now scales that programme's odds; its card's words say "wins more rounds", never "more money in the pool".</li>
         <li>The reach check on the new dataset is <code>closing</code>'s. Where a policy does not reach, the game's fixed values are tuned there, never the model.</li>
