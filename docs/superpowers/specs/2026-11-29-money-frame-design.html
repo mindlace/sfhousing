@@ -79,7 +79,7 @@ export interface Calibration {
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
         <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
         <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
-        <li><code>lapse</code> and <code>holdYears</code> leave <code>Pool</code>, and <code>roster</code> leaves <code>baselineFunding</code>.</li>
+        <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
         <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the policy's scale, never above 1.</li>
         <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
         <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
@@ -93,12 +93,15 @@ export interface Calibration {
 export interface FrameRound {
   /** The pool that holds the round, by pool index. */
   pool: number;
+  /** The pool that pays its award: `pool`, or the first pool riding behind it when `pool` pays nothing. */
+  pays: number;
   day: Day;
   closes: boolean;
+  /** The odds of one application this month, at the paying pool's scale. */
   odds: number;
   cap: Dollars | null;
-  /** The pools applied for in this round beside its own, with their odds this month. */
-  riders: { pool: number; how: 'with' | 'behind'; odds: number }[];
+  /** The pools riding with this round that pay this month, each with its odds. */
+  riders: { pool: number; odds: number }[];
 }
 
 export interface FinanceFrame {
@@ -140,9 +143,11 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
         <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
         <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
-        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it has a programme on offer. A rider is listed in the round only while it has one.</li>
-        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the pool that month, never above 1. A rider's are its own programme's, by the same rule.</li>
-        <li>A pool switched off or scaled to 0 holds no round and rides in none.</li>
+        <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
+        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it pays. Its <code>pays</code> is itself when it pays, else the first such pool behind it, in the data's order.</li>
+        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the paying pool that month, never above 1. So a policy that scales a pool riding behind moves the odds of the rounds it pays.</li>
+        <li>A rider's odds are its own programme's, by the same rule at its own scale.</li>
         <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
         <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
@@ -205,8 +210,9 @@ export function reconcileRoundSetting(
         <li>An entry's <code>odds</code> is <code>oddsOf</code> with the multiple: the setting's for the pool times the pool's <code>scale</code> that month.</li>
         <li>An added State pool holds rounds on <code>addedState</code>'s calendar from the day of its first inflow to the day of its last, both included.</li>
         <li><code>scale</code> is the pool's scale on the month's first day as today's rule gives it: the latest of its <code>scales</code> entries, its own and the <code>state</code> entry's, on or before that day (<code>runsOf</code>, <code>src/lib/sim/levers/finance.ts</code>); 1 with none.</li>
-        <li>A round's <code>riders</code> lists each pool riding on the round's pool that has a programme on offer, with its odds: its programme's, times the setting's multiple for the rider's pool, times the rider's scale.</li>
-        <li>A round whose own pool has nothing on offer is still held while a pool riding behind it has.</li>
+        <li>A round's <code>pays</code> is its own pool when that pays, else the first pool riding behind it that pays. Its <code>odds</code> use the paying pool's scale.</li>
+        <li>A round whose own pool pays nothing is still held while a pool riding behind it pays.</li>
+        <li>A round's <code>riders</code> lists each pool riding with the round's pool that pays, with its odds: its programme's, times the setting's multiple for the rider's pool, times the rider's scale.</li>
         <li>An added federal pool's boost is 1 plus its inflows dated in the round's calendar year over the bond and credit pool's recorded yearly inflow. It multiplies the odds of that pool's rounds in that year.</li>
         <li>An added State pool named <code>renew-</code> and a baseline round pool's id holds rounds on that pool's calendar, at its odds.</li>
         <li>The frame's id is computed as E6 says. Two months that differ only in arrivals, round days or a balance pool's scale share an id.</li>
@@ -240,7 +246,7 @@ export function reconcileRoundSetting(
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/world/policy/money.ts</code>, <code>src/lib/sim/world/policy/round-days.ts</code>.</li>
-      <li><code>src/lib/sim/levers/finance.ts</code>; <code>src/lib/sim/world/input/</code> for finance.</li>
+      <li><code>src/lib/sim/levers/finance.ts</code>; <code>src/lib/sim/world/input/</code> for finance; the worker's guard in <code>src/lib/sim/world/host.ts</code>.</li>
       <li><code>src/lib/timeline/round-setting.ts</code>; the document's reconcile and its open notices.</li>
     </ul>
   </section>
@@ -252,7 +258,7 @@ export function reconcileRoundSetting(
       <li><code>oddsOf</code> and <code>capOn</code> at their edges.</li>
       <li>The frame: a round pool has rounds and no arrivals; a balance pool the reverse; a pool switched off, or scaled to 0, holds no round; a scale of 2 on odds of 0.6 gives 1.</li>
       <li>An added State pool: rounds inside its inflows' days only, on <code>addedState</code>'s calendar; one named <code>renew-state-ahsc</code> on <code>state-ahsc</code>'s.</li>
-      <li>Riders: listed while on offer; a round held for a pool with nothing on offer while one rides behind it; no round of its own for a rider.</li>
+      <li>Riders: a pool riding with is listed while it pays; a round is held for a pool switched off while one rides behind it, with <code>pays</code> the pool behind; a scale on the pool behind moves that round's odds and not the odds of a round its lead pays; no rider has a round of its own.</li>
       <li>An added federal pool: no round, no arrival; the bond pool's odds raised in the years its inflows run, and not above 1.</li>
       <li>The id: equal for months differing in arrivals, round days or a balance pool's scale; different when a round pool's multiple or scale differs.</li>
       <li>The <code>state</code> scale entry reaches every State round pool.</li>

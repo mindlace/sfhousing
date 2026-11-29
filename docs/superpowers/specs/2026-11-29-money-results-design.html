@@ -144,12 +144,14 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row applies to a round when it is affordable, not yet awarded by that programme, and was ready at least <code>leadDays</code> before the round's day.</li>
         <li>A row applies only while its <code>fin</code> is below <code>FIN_AWARDED</code>. A row awarded, building or complete applies to nothing.</li>
         <li>A row is awarded by a programme when it holds a booking of the round's pool or of a pool riding behind it.</li>
-        <li>The round pays from its own pool's programmes on offer, and from the first pool riding behind it when its own pool has none.</li>
-        <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too.</li>
+        <li>A recorded row is also awarded by every pool its record's <code>awarded</code> names (D1), whether or not a booking was made for it.</li>
+        <li>A pool named <code>renew-</code> and another pool's id is the same programme as that pool: a row awarded by either applies to neither.</li>
+        <li>The round pays from the frame's <code>pays</code> pool: its own, or the first pool riding behind it when its own pays nothing.</li>
+        <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
         <li>A row whose ask of the programme is over the cap in force does not apply.</li>
-        <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the bond and credit programmes on offer, the programmes it holds, and the round's own.</li>
+        <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
         <li>A bond and credit award is booked the same way.</li>
         <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
@@ -185,13 +187,14 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>The City tier is one pot, as today: a payment is split across its balance pools by their weights, a short pool paying what it has.</li>
         <li><code>lendPredevelopment</code> pays <code>predevelopmentPerHome</code> for each City-backed row started this month by a site call or a phase filing, as a grant spent that day (<code>payCity</code>, E7). A row the pot cannot pay gets none and is not delayed. A recorded row's predevelopment loan is in its record and is not paid again.</li>
         <li><code>commitGaps</code> takes ready, uncommitted City-backed rows in order of <code>ready</code>, then row. It commits a row's gap when the pot holds it, and passes over a row it cannot cover.</li>
-        <li>A row is priced for its gap (<code>priceRow</code>, E7) over the bond and credit programmes on offer, the programmes it holds, and every affordable programme on offer from a balance pool.</li>
+        <li>A row is priced for its gap (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and every affordable programme on offer from a balance pool.</li>
+        <li>A pool riding with a closing round is not in that bundle: its money is not known until the award. <code>settleGaps</code> takes it off the gap when it is won.</li>
         <li>A programme of a balance pool outside the City tier (a <code>bank</code> pool, an added <code>federal</code> one) joins that bundle only while its pool holds its part. The row is priced again without one that does not, until every such programme left fits.</li>
         <li>A row's gap is the City tier's part of that bundle, to the City's ceiling per home, less the City dollars already paid to the row (<code>paid</code>), never below 0. The City's money for a site and for predevelopment is part of what it puts into a project, not an addition to it.</li>
         <li>The City commits only when the bundle covers the row's whole cost. A row the ceiling leaves short waits for a State award.</li>
         <li>A commitment holds the gap (<code>commitCity</code>, E7), books the parts of the other balance pools (<code>bookPart</code>), sets <code>fin</code> to <code>FIN_COMMITTED</code> and sends <code>'committed'</code> with the City's dollars. A gap of 0 is committed with no dollars.</li>
         <li>A committed gap is held in the pools and <code>held</code> on the row. It is spent when the row enters construction.</li>
-        <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan.</li>
+        <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more, dated on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan.</li>
         <li>A State award is never required. Only a row the City's ceiling leaves short waits for one, as it does today.</li>
         <li><code>holdSiteCall</code> runs in the month of 1 July. It buys sites while the City's pipeline is below target and the pot holds a site's acquisition and predevelopment money.</li>
         <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in the coming <code>yearsToConstruction</code> years, per year, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), <code>gapPerHome</code> before any.</li>
@@ -269,6 +272,8 @@ export function moneyOnEvent(ctx: StepCtx, e: WorldEvent): void;
 // src/lib/sim/world/money/price.ts
 /** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
 export function offeredOf(frame: FinanceFrame, pool: number): number[];
+/** The closing programmes: those on offer from the pool that pays each programme whose rounds close. */
+export function closingOf(frame: FinanceFrame): number[];
 /** The frame programmes `row` holds a booking of. */
 export function heldOf(ctx: StepCtx, row: number): number[];
 /** A row priced over a set of programmes. */
@@ -300,6 +305,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
+        <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: a closing programme's paying pool is the one E6 names, read from what is on offer.</li>
         <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
       </ul>
     </section>

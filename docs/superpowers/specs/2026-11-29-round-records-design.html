@@ -140,7 +140,7 @@ export interface Calibration {
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
         <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
         <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
-        <li><code>lapse</code> and <code>holdYears</code> leave <code>Pool</code>, and <code>roster</code> leaves <code>baselineFunding</code>.</li>
+        <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
         <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the policy's scale, never above 1.</li>
         <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
         <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
@@ -220,7 +220,8 @@ export interface Calibration {
     <ul>
       <li><code>pipeline/enrichment/rounds.json</code> and the checks in <code>rounds-schema.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/rounds.ts</code>, which exports the compile and the report section. <code>affordable-fit</code> calls both from the calibration's assembly and its report.</li>
-      <li>The fixture's synthetic rounds file, beside the fixture's other synthetic sources: the two programmes of the mini file and one City call.</li>
+      <li>The fixture's synthetic sources, in the fixture's step: its funding gains a State credit stream riding with the federal credits and a second housing-programme stream riding behind the first, and its rounds file covers the five programmes and one City call.</li>
+      <li><code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, the workbook's source check in <code>pipeline/sources/</code> and its entry in the sources' lock, where the State credit column is added.</li>
       <li><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding.json</code> and <code>funding-schema.ts</code>, for the removal.</li>
     </ul>
   </section>
@@ -234,7 +235,7 @@ export interface Calibration {
       <li>The crunch multiple from a file with known counts.</li>
       <li>A programme riding behind compiles to the other's calendar and odds under its own pool id; one riding with compiles to the other's calendar and its own odds.</li>
       <li>The State credits' odds from a transcription with known counts.</li>
-      <li>The fixture's synthetic rounds compile to a model with two programmes.</li>
+      <li>The fixture's synthetic rounds compile to a model with five programmes, one riding with and one riding behind.</li>
       <li>A State pool no programme names fails the build; so does one two name.</li>
       <li>The compiled calibration has no <code>lapse</code>, <code>holdYears</code> or <code>roster</code>, and parses.</li>
       <li>The check against <code>ctcac-sf-awards.csv</code> fails on a planted mismatch and names both rows.</li>

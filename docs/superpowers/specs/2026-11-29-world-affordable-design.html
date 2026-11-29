@@ -119,7 +119,7 @@ export function fitAffordable(
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
-        <li><code>affordableRoutes</code> leaves the calibration: every affordable project is on the ministerial route.</li>
+        <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
       </ul>
     </section>
@@ -241,7 +241,8 @@ export interface MoneySystem {
 // src/lib/sim/world/money/system.ts
 export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
-        <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the City's commitments (E4); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); releases to construction.</li>
+        <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
+        <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap, and a row committed this month applies to bond and credit rounds from the next.</li>
         <li>A row is released on the later of its closing day and the day its permit stage ran out, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>

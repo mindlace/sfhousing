@@ -9,7 +9,8 @@
     <p>Today the pipeline reads the City's affordable pipeline for one count and 45 rows' income mix. This unit builds the per-project record the model of the <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-pipeline">funding-rounds design</a> rests on (M1, M3, M6, M7), and writes the recorded affordable projects into the dataset.</p>
     <ul>
       <li>It owns rows R1 and D1.</li>
-      <li>It builds against the types and the mini fixture of <code>contracts</code>, and waits on no other unit.</li>
+      <li>It builds against the types and the mini fixture of <code>contracts</code>, and calls no other unit's code.</li>
+      <li>It follows <code>round-records</code> in the build, for one reason: both edit the funding compile, the sources' lock and the fixture's step.</li>
       <li>The surveys behind it are in the run's records folder: <code>surveys/evidence-held.md</code> sections 2, 5 and 7, and <code>surveys/evidence-city.md</code> sections A, E and G. Every download they cite is under <code>evidence/downloads/</code> there.</li>
     </ul>
   </section>

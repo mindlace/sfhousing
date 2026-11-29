@@ -628,7 +628,7 @@ export function fitAffordable(
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
-        <li><code>affordableRoutes</code> leaves the calibration: every affordable project is on the ministerial route.</li>
+        <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
       </ul>
     </section>
@@ -683,7 +683,7 @@ export interface Calibration {
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
         <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
         <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
-        <li><code>lapse</code> and <code>holdYears</code> leave <code>Pool</code>, and <code>roster</code> leaves <code>baselineFunding</code>.</li>
+        <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
         <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the policy's scale, never above 1.</li>
         <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
         <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
@@ -808,7 +808,8 @@ export interface MoneySystem {
 // src/lib/sim/world/money/system.ts
 export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
-        <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the City's commitments (E4); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); releases to construction.</li>
+        <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
+        <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap, and a row committed this month applies to bond and credit rounds from the next.</li>
         <li>A row is released on the later of its closing day and the day its permit stage ran out, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
@@ -832,12 +833,14 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row applies to a round when it is affordable, not yet awarded by that programme, and was ready at least <code>leadDays</code> before the round's day.</li>
         <li>A row applies only while its <code>fin</code> is below <code>FIN_AWARDED</code>. A row awarded, building or complete applies to nothing.</li>
         <li>A row is awarded by a programme when it holds a booking of the round's pool or of a pool riding behind it.</li>
-        <li>The round pays from its own pool's programmes on offer, and from the first pool riding behind it when its own pool has none.</li>
-        <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too.</li>
+        <li>A recorded row is also awarded by every pool its record's <code>awarded</code> names (D1), whether or not a booking was made for it.</li>
+        <li>A pool named <code>renew-</code> and another pool's id is the same programme as that pool: a row awarded by either applies to neither.</li>
+        <li>The round pays from the frame's <code>pays</code> pool: its own, or the first pool riding behind it when its own pays nothing.</li>
+        <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
         <li>A row whose ask of the programme is over the cap in force does not apply.</li>
-        <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the bond and credit programmes on offer, the programmes it holds, and the round's own.</li>
+        <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
         <li>A bond and credit award is booked the same way.</li>
         <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
@@ -873,13 +876,14 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>The City tier is one pot, as today: a payment is split across its balance pools by their weights, a short pool paying what it has.</li>
         <li><code>lendPredevelopment</code> pays <code>predevelopmentPerHome</code> for each City-backed row started this month by a site call or a phase filing, as a grant spent that day (<code>payCity</code>, E7). A row the pot cannot pay gets none and is not delayed. A recorded row's predevelopment loan is in its record and is not paid again.</li>
         <li><code>commitGaps</code> takes ready, uncommitted City-backed rows in order of <code>ready</code>, then row. It commits a row's gap when the pot holds it, and passes over a row it cannot cover.</li>
-        <li>A row is priced for its gap (<code>priceRow</code>, E7) over the bond and credit programmes on offer, the programmes it holds, and every affordable programme on offer from a balance pool.</li>
+        <li>A row is priced for its gap (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and every affordable programme on offer from a balance pool.</li>
+        <li>A pool riding with a closing round is not in that bundle: its money is not known until the award. <code>settleGaps</code> takes it off the gap when it is won.</li>
         <li>A programme of a balance pool outside the City tier (a <code>bank</code> pool, an added <code>federal</code> one) joins that bundle only while its pool holds its part. The row is priced again without one that does not, until every such programme left fits.</li>
         <li>A row's gap is the City tier's part of that bundle, to the City's ceiling per home, less the City dollars already paid to the row (<code>paid</code>), never below 0. The City's money for a site and for predevelopment is part of what it puts into a project, not an addition to it.</li>
         <li>The City commits only when the bundle covers the row's whole cost. A row the ceiling leaves short waits for a State award.</li>
         <li>A commitment holds the gap (<code>commitCity</code>, E7), books the parts of the other balance pools (<code>bookPart</code>), sets <code>fin</code> to <code>FIN_COMMITTED</code> and sends <code>'committed'</code> with the City's dollars. A gap of 0 is committed with no dollars.</li>
         <li>A committed gap is held in the pools and <code>held</code> on the row. It is spent when the row enters construction.</li>
-        <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan.</li>
+        <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more, dated on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan.</li>
         <li>A State award is never required. Only a row the City's ceiling leaves short waits for one, as it does today.</li>
         <li><code>holdSiteCall</code> runs in the month of 1 July. It buys sites while the City's pipeline is below target and the pot holds a site's acquisition and predevelopment money.</li>
         <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in the coming <code>yearsToConstruction</code> years, per year, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), <code>gapPerHome</code> before any.</li>
@@ -912,12 +916,15 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
 export interface FrameRound {
   /** The pool that holds the round, by pool index. */
   pool: number;
+  /** The pool that pays its award: `pool`, or the first pool riding behind it when `pool` pays nothing. */
+  pays: number;
   day: Day;
   closes: boolean;
+  /** The odds of one application this month, at the paying pool's scale. */
   odds: number;
   cap: Dollars | null;
-  /** The pools applied for in this round beside its own, with their odds this month. */
-  riders: { pool: number; how: 'with' | 'behind'; odds: number }[];
+  /** The pools riding with this round that pay this month, each with its odds. */
+  riders: { pool: number; odds: number }[];
 }
 
 export interface FinanceFrame {
@@ -959,9 +966,11 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
         <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
         <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
-        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it has a programme on offer. A rider is listed in the round only while it has one.</li>
-        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the pool that month, never above 1. A rider's are its own programme's, by the same rule.</li>
-        <li>A pool switched off or scaled to 0 holds no round and rides in none.</li>
+        <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
+        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it pays. Its <code>pays</code> is itself when it pays, else the first such pool behind it, in the data's order.</li>
+        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the paying pool that month, never above 1. So a policy that scales a pool riding behind moves the odds of the rounds it pays.</li>
+        <li>A rider's odds are its own programme's, by the same rule at its own scale.</li>
         <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
         <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
@@ -1034,6 +1043,8 @@ export function moneyOnEvent(ctx: StepCtx, e: WorldEvent): void;
 // src/lib/sim/world/money/price.ts
 /** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
 export function offeredOf(frame: FinanceFrame, pool: number): number[];
+/** The closing programmes: those on offer from the pool that pays each programme whose rounds close. */
+export function closingOf(frame: FinanceFrame): number[];
 /** The frame programmes `row` holds a booking of. */
 export function heldOf(ctx: StepCtx, row: number): number[];
 /** A row priced over a set of programmes. */
@@ -1065,6 +1076,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
+        <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: a closing programme's paying pool is the one E6 names, read from what is on offer.</li>
         <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
       </ul>
     </section>
@@ -1232,7 +1244,12 @@ export interface FundingRecord {
       <li>The stubs: <code>buildAffordableRecords</code>, <code>fitAffordable</code>, the rules of <code>rules/rounds.ts</code> and <code>rules/city.ts</code>, <code>createMoneySystem</code>, the functions of <code>money/pools.ts</code>, <code>money/price.ts</code>, <code>money/rounds.ts</code>, <code>money/city.ts</code> and <code>money/own.ts</code>, <code>startAffordable</code>, <code>release</code>, <code>renewalPresets</code>, <code>parseRoundSetting</code>, <code>reconcileRoundSetting</code>.</li>
       <li>A mini fixture of each new data shape, hand-written and labelled tier 4, for the units' tests.</li>
     </ul>
-    <p>Removal is the cut-over's, in <code>money-system</code>: the old types, the old hook, <code>funding/</code>, and the fields this document removes. From the cut-over the calibration's parser accepts and drops the keys this package retires (<code>affordableRoutes</code>, a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>), so the fixture built before this package loads until <code>closing</code> rebuilds it. Such a dataset has no <code>affordable</code> and runs no public money.</p>
+    <p>Removal is the cut-over's, in <code>money-system</code>: the old engine's types, the old hook, <code>funding/</code>, and the engine's fields this document removes.</p>
+    <ul>
+      <li>The calibration's retired keys (<code>affordableRoutes</code>, a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>) stay in the types and the parser, optional and read by no engine, until <code>closing</code>. The pipeline's code and the fixture built before this package go on type-checking and loading.</li>
+      <li><code>closing</code> removes them from the types, the parser and every reader left, once it has rebuilt the fixture without them.</li>
+      <li>Between the cut-over and that rebuild the fixture has no <code>affordable</code> and runs no public money.</li>
+    </ul>
   </section>
 
   <section id="sec-write-sets">
@@ -1245,8 +1262,8 @@ export interface FundingRecord {
       <tbody>
         <tr><th scope="row"><code>contracts</code></th><td>The type files named in the rows; the parsers' new keys; the stub files; the mini fixtures.</td></tr>
         <tr><th scope="row"><code>project-records</code></th><td><code>pipeline/lib/affordable-records/</code>; the two transcriptions and the links file with their schemas; the lock entries; <code>pipeline/project-records/</code> for D1; <code>multiphase.json</code>.</td></tr>
-        <tr><th scope="row"><code>round-records</code></th><td><code>pipeline/enrichment/rounds.json</code> and its schema; <code>pipeline/lib/fzp-cal/rounds.ts</code>; the funding compile's removal of lapse, hold and roster; the fixture's synthetic rounds.</td></tr>
-        <tr><th scope="row"><code>affordable-fit</code></th><td><code>pipeline/lib/fzp-cal/affordable-fit.ts</code>, <code>pipeline/lib/fzp-cal/funding-record.ts</code>; the calibration's assembly and report, for its own sections and for the calls to the records' and the rounds' builders and report sections.</td></tr>
+        <tr><th scope="row"><code>round-records</code></th><td><code>pipeline/enrichment/rounds.json</code> and its schema; <code>pipeline/lib/fzp-cal/rounds.ts</code>; the funding compile's removal of lapse, hold and roster; the State credit column of the credit workbook's transcription, its extract script, source check and lock entry; the fixture's synthetic funding and rounds.</td></tr>
+        <tr><th scope="row"><code>affordable-fit</code></th><td><code>pipeline/lib/fzp-cal/affordable-fit.ts</code>, <code>pipeline/lib/fzp-cal/funding-record.ts</code>; the calibration's assembly, its step and its report, for its own sections and for the calls to the records' and the rounds' builders and report sections; <code>pipeline/lib/fzp-cal/affordable.ts</code> and <code>invariants.ts</code>, for the routes the compile no longer writes.</td></tr>
         <tr><th scope="row"><code>world-affordable</code></th><td><code>src/lib/sim/world/world.ts</code>, <code>stage.ts</code>, <code>pipeline.ts</code>, <code>holds.ts</code>, <code>columns.ts</code>, <code>due.ts</code>, <code>affordable.ts</code>; one import in <code>funding/clocks.ts</code>.</td></tr>
         <tr><th scope="row"><code>money-frame</code></th><td><code>src/lib/sim/world/policy/money.ts</code>, <code>src/lib/sim/world/policy/round-days.ts</code>, <code>src/lib/sim/levers/finance.ts</code>, <code>src/lib/sim/world/input/</code> for finance, <code>src/lib/timeline/round-setting.ts</code>, the document's parse and reconcile.</td></tr>
         <tr><th scope="row"><code>money-core</code></th><td><code>src/lib/sim/world/money/pools.ts</code>, <code>src/lib/sim/world/money/price.ts</code>.</td></tr>
@@ -1258,13 +1275,14 @@ export interface FundingRecord {
         <tr><th scope="row"><code>money-page</code></th><td><code>src/lib/sim-page/</code> but <code>funding-renewals.ts</code> and <code>funding-sources.ts</code>, <code>src/lib/fzp/</code> money views, money sources and card lines, <code>src/lib/timeline/</code> money copy, level, details and activity; the presets.</td></tr>
         <tr><th scope="row"><code>game-policies</code></th><td><code>src/lib/game/catalogue/</code>, <code>src/lib/game/</code> upgrade and limits; <code>src/lib/sim-page/funding-renewals.ts</code>; the <code>EARLIEST</code> entries in <code>src/lib/sim-page/funding-sources.ts</code>.</td></tr>
         <tr><th scope="row"><code>checks</code></th><td><code>scripts/lib/funding-checks.ts</code>, <code>scripts/record-check.ts</code> money lines, <code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/money-monotone.ts</code>, the speed tests.</td></tr>
-        <tr><th scope="row"><code>closing</code></th><td>The fixture dataset, <code>docs/dev/</code>, <code>CLAUDE.md</code>, the verdicts' entries, the e2e specs the new page and the game move.</td></tr>
+        <tr><th scope="row"><code>closing</code></th><td>The fixture dataset, <code>docs/dev/</code>, <code>CLAUDE.md</code>, the verdicts' entries, the e2e specs the new page and the game move; the calibration's retired keys in <code>src/lib/timelapse/</code> and their last readers.</td></tr>
       </tbody>
     </table>
     <ul>
       <li>The shared type files belong to <code>contracts</code> until the cut-over. <code>money-system</code> removes the old engine's types at the cut-over, and <code>money-results</code>, which follows it, changes S1's. Any other unit that needs a type changed files a question.</li>
       <li><code>world.ts</code>, <code>columns.ts</code> and <code>due.ts</code> are written by <code>contracts</code>, then <code>world-affordable</code>, then <code>money-system</code> at the cut-over, then <code>money-results</code> for the <code>'displaced'</code> event. Each needs the one before, so no two write them together.</li>
       <li><code>project-records</code> and <code>round-records</code> export their builders and report sections and do not touch the calibration's assembly or its report. <code>affordable-fit</code>, which needs both, wires them in.</li>
+      <li><code>project-records</code> follows <code>round-records</code>: both edit the funding compile, the sources' lock and the fixture's step.</li>
       <li>The fixture dataset is regenerated by <code>closing</code> only. Units test against the mini fixtures. An e2e spec that needs public money on the fixture is <code>closing</code>'s to make pass; the cut-over lists the ones it leaves failing.</li>
     </ul>
   </section>

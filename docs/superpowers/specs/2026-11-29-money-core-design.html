@@ -135,12 +135,15 @@ export function withMoney(
 export interface FrameRound {
   /** The pool that holds the round, by pool index. */
   pool: number;
+  /** The pool that pays its award: `pool`, or the first pool riding behind it when `pool` pays nothing. */
+  pays: number;
   day: Day;
   closes: boolean;
+  /** The odds of one application this month, at the paying pool's scale. */
   odds: number;
   cap: Dollars | null;
-  /** The pools applied for in this round beside its own, with their odds this month. */
-  riders: { pool: number; how: 'with' | 'behind'; odds: number }[];
+  /** The pools riding with this round that pay this month, each with its odds. */
+  riders: { pool: number; odds: number }[];
 }
 
 export interface FinanceFrame {
@@ -182,9 +185,11 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
         <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
         <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
-        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it has a programme on offer. A rider is listed in the round only while it has one.</li>
-        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the pool that month, never above 1. A rider's are its own programme's, by the same rule.</li>
-        <li>A pool switched off or scaled to 0 holds no round and rides in none.</li>
+        <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
+        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it pays. Its <code>pays</code> is itself when it pays, else the first such pool behind it, in the data's order.</li>
+        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the paying pool that month, never above 1. So a policy that scales a pool riding behind moves the odds of the rounds it pays.</li>
+        <li>A rider's odds are its own programme's, by the same rule at its own scale.</li>
         <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
         <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
@@ -257,6 +262,8 @@ export function moneyOnEvent(ctx: StepCtx, e: WorldEvent): void;
 // src/lib/sim/world/money/price.ts
 /** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
 export function offeredOf(frame: FinanceFrame, pool: number): number[];
+/** The closing programmes: those on offer from the pool that pays each programme whose rounds close. */
+export function closingOf(frame: FinanceFrame): number[];
 /** The frame programmes `row` holds a booking of. */
 export function heldOf(ctx: StepCtx, row: number): number[];
 /** A row priced over a set of programmes. */
@@ -288,6 +295,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
+        <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: a closing programme's paying pool is the one E6 names, read from what is on offer.</li>
         <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
       </ul>
     </section>
@@ -316,6 +324,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>The cost step is the frame's <code>choiceStep</code>, the view's own when the frame gives none.</li>
         <li>A row's homes and stories are its latest: the last revision's, else the start's.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
+        <li><code>closingOf</code> lists, for each programme of the rounds model that closes, the programmes on offer from its paying pool, in the frame's order.</li>
         <li><code>heldOf</code> maps the row's bookings to the frame's programme indices, ascending. A booking whose programme the frame no longer has is left out.</li>
         <li>Pricing changes nothing in the world.</li>
       </ul>
@@ -366,6 +375,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li>A recorded row with a State award holds its booking from the start, and <code>heldOf</code> lists it; a recorded row in construction has programmes and no booking.</li>
       <li><code>payCity</code>: a <code>commit</code> and a <code>spend</code> of the same dollars, no booking; false and nothing changed when short.</li>
       <li><code>bookRound</code>: a booking and a <code>commit</code> event, no counter moved.</li>
+      <li><code>closingOf</code>: the lead pool's programmes while it pays; the pool behind's when the lead is switched off; none when neither pays; the same in a month with no round.</li>
       <li><code>priceRow</code>: parts and <code>covered</code> equal to <code>fundBundle</code> on the same items; a row with an option against one priced by the binning; a later cost step prices higher; unknown stories price as B.</li>
       <li><code>moneyOnEvent</code>: at construction and at completion, for a grant, a loan, a guarantee and a round booking; nothing on any other event.</li>
       <li>The ledger's identities for a balance pool hold after a run of bookings, a construction and a completion (<code>docs/dev/finance-score.md</code>).</li>

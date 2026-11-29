@@ -212,7 +212,7 @@ export function fitAffordable(
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
-        <li><code>affordableRoutes</code> leaves the calibration: every affordable project is on the ministerial route.</li>
+        <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
       </ul>
     </section>
@@ -291,7 +291,7 @@ export interface FundingRecord {
       <h3>Checks and the report</h3>
       <ul>
         <li><code>fitAffordable</code> throws on an application whose programme or round the rounds file lacks, as R1 says, naming the record.</li>
-        <li>This unit wires the calibration's assembly: it calls <code>buildAffordableRecords</code>, the rounds' compile and <code>fitAffordable</code>, and writes <code>affordable</code> and <code>rounds</code>. It stops writing <code>affordableRoutes</code>.</li>
+        <li>This unit wires the calibration's assembly: it calls <code>buildAffordableRecords</code>, the rounds' compile and <code>fitAffordable</code>, and writes <code>affordable</code> and <code>rounds</code>. It stops writing <code>affordableRoutes</code>, and removes the pipeline's code that computed and checked it. The key stays in the calibration's type, optional, until <code>closing</code>.</li>
         <li>It adds to the calibration report the records' section, the rounds' section and its own.</li>
         <li>With <code>ctx.fixture</code> true every provenance is tier 4 and its label starts "Fixture".</li>
         <li>The report prints each value beside a published figure it can be checked against, among them: years to construction beside the City's "five to seven"; the own share beside 815 of 5,835 homes; the State money share beside 18 of 31; the first-try count beside 33 of 55; the largest City-backed building beside 256 homes; the median award beside 94 homes.</li>
@@ -304,7 +304,8 @@ export interface FundingRecord {
     <h2>Files</h2>
     <ul>
       <li><code>pipeline/lib/fzp-cal/affordable-fit.ts</code>, <code>pipeline/lib/fzp-cal/funding-record.ts</code>.</li>
-      <li>The calibration's assembly (<code>calibrate.ts</code>) and the report (<code>report.ts</code>). No other unit of this package writes them before <code>closing</code>.</li>
+      <li>The calibration's assembly (<code>calibrate.ts</code>), its step (<code>pipeline/steps/calibration.ts</code>) and the report (<code>report.ts</code>). No other unit of this package writes them before <code>closing</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/affordable.ts</code> and <code>invariants.ts</code>, where they compute or check the routes the compile no longer writes.</li>
     </ul>
   </section>
 
