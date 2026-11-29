@@ -259,11 +259,12 @@ export function fitAffordable(
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
-        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
         <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
+        <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
         <li>The compile stops writing <code>affordableRoutes</code>: every simulated affordable project is on the ministerial route, and a recorded one keeps its record's. The key leaves the types in <code>closing</code>.</li>
@@ -308,7 +309,7 @@ export interface FundingRecord {
     <section id="sec-design-values">
       <h3>Each value</h3>
       <ul>
-        <li><code>transitions</code>: the stage tables of the spells of the pipeline's affordable cohort, complete projects included, fitted as the pipeline's other tables are. The cohort and its spells are selected as <code>pipeline/lib/fzp-cal/affordable.ts</code> selects them today, by project id. No table is written for <code>permitIssued</code>. The report prints the affordable spells' months from permit to construction start beside <code>closingDays</code>, as a check on the closing lag.</li>
+        <li><code>transitions</code>: the stage tables of the spells of the pipeline's affordable cohort on the <code>streamlined</code> pathway, complete projects included, fitted as the pipeline's other tables are. The report prints, by stage, the cohort's spells on each pathway. The cohort and its spells are selected as <code>pipeline/lib/fzp-cal/affordable.ts</code> selects them today, by project id. No table is written for <code>permitIssued</code>. The report prints the affordable spells' months from permit to construction start beside <code>closingDays</code>, as a check on the closing lag.</li>
         <li>The report prints, beside each fitted stage, the median months between the matching recorded days of MOHCD's reports (R1's <code>days</code>). They are a check and are not fitted.</li>
         <li><code>closingDays</code>: for each record with an awarded <code>federal-tax-credits</code> application that has a <code>day</code>, and a <code>constructionStart</code>, the days between them. A negative value is left out and counted.</li>
         <li><code>predevelopmentPerHome</code>: the predevelopment loans' dollars over the homes of the records that have one.</li>
@@ -317,7 +318,7 @@ export interface FundingRecord {
         <li>Each of the three is total dollars over total homes, in the dollars of the year approved. Its provenance gives the records counted and the window.</li>
         <li><code>yearsToConstruction</code>, <code>call</code>, <code>own</code> and <code>siteDraw</code> follow C1.</li>
         <li><code>own.homes</code> is the homes of each new building awarded since 2018 whose record's <code>origin</code> is <code>own</code>; <code>own.perYear</code> and <code>ownShare</code> count the same records.</li>
-        <li><code>phaseGap.days</code>: for records sharing a <code>site</code>, ordered by <code>constructionStart</code>, the days from one start to the next. Records with no start are left out.</li>
+        <li><code>phaseGap.days</code>: for records sharing a <code>site</code>, the days from one phase to the next, as C1 measures them. Records with a <code>permitIssued</code> day are ordered by it and each gap is from one permit to the next; a site where a record lacks one is measured by <code>constructionStart</code> throughout, records with no start left out. The provenance counts the gaps of each kind.</li>
       </ul>
     </section>
 
@@ -373,6 +374,7 @@ export interface FundingRecord {
       <li>A stage with 29 spells is absent and says so; with 30 it has a table.</li>
       <li><code>yearsToConstruction</code>: the median with 10 records; 6 at tier 1 with 9.</li>
       <li><code>siteDraw</code> null under 30 bought lots.</li>
+      <li>The stage tables take spells on the <code>streamlined</code> pathway only: a cohort spell on another pathway changes no table. The phase gap takes permit days where every record of the site has one, and construction starts otherwise.</li>
       <li>The cross-check: an unknown programme throws; a round the file lacks in a year the file covers throws; a bond award of 2019, before the file's first round, does not, and its homes are in <code>awardedHomesPerYear</code> and its days in <code>closingDays</code>; a State credit application is checked against the bond rounds.</li>
       <li>The throw on an unknown programme and on an unknown round; an <code>other:</code> application passes.</li>
       <li>K1's fields on the mini records; the three-year range on a window of four years.</li>

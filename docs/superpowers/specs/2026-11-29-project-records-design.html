@@ -248,7 +248,8 @@ export interface InFlightProject {
 //   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
       <ul>
         <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
-        <li>A pre-construction record with no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>preApplication</code> when none.</li>
+        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
+        <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap loans approved less the amount the report shows spent; 0 when it is in construction.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
@@ -309,7 +310,9 @@ export interface InFlightProject {
         <li>Only a record with <code>newConstruction</code> true and <code>status</code> not <code>complete</code> reaches the dataset. A complete record serves the fit alone.</li>
         <li>The stage of a new <code>AFF:</code> project is the latest of its recorded days: <code>construction</code>, else <code>permitIssued</code>, else <code>entitled</code>, else <code>preApplication</code>. Its stage is entered on that day, and on <code>acquired</code>, or the dataset date when that is null, for <code>preApplication</code>.</li>
         <li><code>cityBacked</code> is false exactly when <code>origin</code> is <code>own</code>.</li>
-        <li>A record whose <code>origin</code> is null and whose <code>cityCapital</code> is not false loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise. The report counts these as "origin not stated".</li>
+        <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, whatever its <code>cityCapital</code>. The report counts these as "origin not stated".</li>
+        <li>With <code>cityCapital</code> false that is the record R1 keeps from being <code>own</code>: the City pays a lease behind its debt. It loads City-backed, with <code>cityCommitted</code> and <code>cityPaid</code> from its loans, 0 with none, and its <code>quality</code> says so.</li>
+        <li>Every record that is not complete loads, one in construction among them: its <code>AFF:</code> project is at <code>construction</code>, entered on its <code>constructionStart</code>.</li>
         <li><code>awarded</code> holds the pool id of each application awarded whose programme R2 lists.</li>
         <li><code>bondAward</code> is the <code>day</code> of the awarded <code>federal-tax-credits</code> application.</li>
         <li>No <code>affordable</code> is written on a master with phases: its affordable parts are its phases.</li>
@@ -357,7 +360,7 @@ export interface InFlightProject {
       <li>Applications: a bond award of 2019 is written as <code>federal-tax-credits</code> with round <code>federal-tax-credits-2019-r0</code>; a State credit application carries its bond round's id; an application to an unlisted programme is <code>other:</code> with its printed round.</li>
       <li>A day after the dataset date is left out; a loan absent from a later report is kept and counted.</li>
       <li><code>cityCapital</code>: true, false and null, from staff reports with and without a City source, and with a City lease only.</li>
-      <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded.</li>
+      <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded; a record in construction with no in-flight project loads at <code>construction</code>; a record with a null origin and <code>cityCapital</code> false loads City-backed.</li>
       <li><code>cityCommitted</code>: gap loans less spent; 0 in construction.</li>
       <li>An unmapped procurement value fails the build.</li>
       <li>The schema checks refuse an entry with no page, an unknown loan kind, and an awarded bond application with no day on a record not in construction.</li>
