@@ -19,9 +19,10 @@ function anniversary(day: Day, years: number): Day {
 
 /**
  * The homes the City's money funds a year, seen from `day`: the dollars of every offered City-tier
- * affordable grant programme's balance pool that arrive from `day` up to the day before the
+ * affordable programme's balance pool that arrive from `day` up to the day before the
  * `years`-th anniversary (the years rounded to whole years, at least 1), times the pool's leverage
- * and the policy's scale, over the years and the gap one home leaves. A round pool counts nothing.
+ * over the years and the gap one home leaves. The inflows already carry the scale of the policies
+ * in force (E6), so the frame's scale is not applied. A round pool counts nothing.
  * The rule is tier 1 (sites report p. 41, design M5); the window of whole years is tier 4, the
  * model's own (city-money spec, "The site call").
  */
@@ -46,13 +47,13 @@ export function fundedPerYear(
       const each = inflow.kind === 'once' ? inflow.dollars : inflow.dollarsPerYear;
       arrived += each * inflowArrivals(inflow, day, end - 1).length;
     }
-    dollars += arrived * pool.leverage * (finance.scale?.[q] ?? 1);
+    dollars += arrived * pool.leverage;
   }
   return dollars / n / gapPerHome;
 }
 
 /**
- * The homes a site call buys: the target (`perYear` over `years`) less the pipeline, 0 when the
+ * The homes a site call buys: the target (`perYear` times `years`) less the pipeline, 0 when the
  * pipeline is at or above its target. Tier 4, the model's own (city-money spec, "The site call").
  */
 export function callHomes(pipelineHomes: number, perYear: number, years: number): number {

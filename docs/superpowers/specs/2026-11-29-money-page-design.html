@@ -355,7 +355,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
     <section id="sec-design-presets">
       <h3>Presets</h3>
       <ul>
-        <li><code>revolving-fund</code> leaves the Add money menu and joins the retired presets, which a stored policy can still name.</li>
+        <li><code>revolving-fund</code> leaves the Add money menu and joins the retired presets, which a stored policy can still name. The test of the menu's offers (<code>src/lib/timeline/add.spec.ts</code>) then has no <code>market</code> offer to set apart.</li>
         <li>The menu gains a group "Renew a source that ends", listing <code>renewalPresets(cal)</code>; the group is absent when the list is empty.</li>
         <li>A preset that adds State money describes itself as more rounds won, not a balance. Its dollars stay editable: they set by how much the odds rise.</li>
         <li>The <code>regional-bond</code> preset's definition and the renewals' are <code>game-policies</code>', in <code>src/lib/sim-page/funding-renewals.ts</code>. This unit does not write that file or <code>funding-sources.ts</code>.</li>
@@ -397,6 +397,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
       <li>The policy document published before this package still parses, loads and runs.</li>
       <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
       <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
       <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
       <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
