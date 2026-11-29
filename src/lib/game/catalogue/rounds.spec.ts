@@ -140,3 +140,24 @@ describe('the round catalogue', () => {
     expect(rulesText(entryOf('benchmark-permits')!)).toBe('permit review takes 134 days, not 280');
   });
 });
+
+describe('the card copy', () => {
+  it("each entry's card line is the spec's and ends with a period; every icon is distinct", () => {
+    expect(CATALOGUE.map((e) => [e.key, e.cardLine])).toEqual([
+      ['transit-rail', 'Walking distance to a station.'],
+      ['sb423-clock', "The state's deadline. 180 for the biggest."],
+      ['housing-bond', 'Borrow now, build affordable homes.'],
+      ['transit-metro', 'Walking distance to Muni Metro.'],
+      ['benchmark-permits', 'Permits in half the time.'],
+      ['general-revenue', 'City money for affordable homes, every year.'],
+      ['transit-bus', 'Walking distance to a frequent bus.'],
+      ['revolving-fund', 'Lend it, get it back, lend it again.'],
+      ['federal-support', 'A federal grant, every year.'],
+      ['no-discretionary', 'Meet the code, start building.'],
+      ['public-bank', 'City money for housing loans, over five years.'],
+      ['state-double', "Twice the state's money, for ten years."]
+    ]);
+    for (const e of CATALOGUE) expect(e.cardLine.endsWith('.')).toBe(true);
+    expect(new Set(CATALOGUE.map((e) => e.icon)).size).toBe(CATALOGUE.length);
+  });
+});

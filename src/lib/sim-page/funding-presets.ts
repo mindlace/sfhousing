@@ -68,6 +68,25 @@ const utcYear = (d: Day): number => new Date(d * 86_400_000).getUTCFullYear();
 
 /** 1 July of the year after `asOf`'s UTC year. Tier 4 default date. */
 export const nextFiscal = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 7, 1);
+
+/**
+ * The dollars of the state pool's first arrival on or after `from`; null with no state pool or no
+ * arrival.
+ */
+export function stateYearlyFrom(cal: Calibration, from: Day): number | null {
+  const pool = cal.baselineFunding?.pools.find((p) => p.kind === 'state');
+  const first = pool?.inflows
+    .flatMap((f) =>
+      inflowArrivals(f, from, LAST_DAY)
+        .slice(0, 1)
+        .map((day) => ({
+          day,
+          dollars: f.kind === 'once' ? f.dollars : f.dollarsPerYear
+        }))
+    )
+    .sort((a, b) => a.day - b.day)[0];
+  return first?.dollars ?? null;
+}
 /** 1 January of the year after `asOf`'s UTC year. Tier 4 default date. */
 export const nextCalendar = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 1, 1);
 
@@ -272,16 +291,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
   };
 
   /** The state pool's first arrival on or after `asOf`: its day and dollars. */
-  const stateFirst = statePool?.inflows
-    .flatMap((f) =>
-      inflowArrivals(f, asOf, LAST_DAY)
-        .slice(0, 1)
-        .map((day) => ({
-          day,
-          dollars: f.kind === 'once' ? f.dollars : f.dollarsPerYear
-        }))
-    )
-    .sort((a, b) => a.day - b.day)[0];
+  const stateFirst = stateYearlyFrom(cal, asOf);
   const goBondDebt = POOL_KIND_DEFAULTS.goBond.debt;
 
   const list: FundingPreset[] = [
@@ -441,7 +451,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
         needsGrantBase() ??
         (statePool === undefined
           ? 'This data has no state pool.'
-          : stateFirst === undefined
+          : stateFirst === null
             ? "This data's state pool has no money to start from."
             : null),
       () => {
@@ -451,7 +461,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
             kind: 'yearly',
             from,
             to: yearsAfter(from, FEDERAL_SUPPORT_TERM_YEARS.value - 1),
-            dollarsPerYear: stateFirst!.dollars
+            dollarsPerYear: stateFirst!
           }
         ]);
         return {

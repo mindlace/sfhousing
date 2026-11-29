@@ -18,6 +18,7 @@ import {
   nextCalendar,
   nextFiscal,
   pastItems,
+  stateYearlyFrom,
   valueSource,
   yearsAfter
 } from './funding-presets';
@@ -1145,5 +1146,26 @@ describe('dateMeasure', () => {
     const mixed = { ...measure('state-double', [{ from: S, to: null }]), preset: 'public-bank' };
     expect(() => dateMeasure(mixed, cal)).not.toThrow();
     expect(dateMeasure(mixed, cal)).toBe(mixed);
+  });
+});
+
+describe('stateYearlyFrom', () => {
+  it("is the state pool's first arrival, the federal-support preset's yearly amount", () => {
+    const inflow = get('federal-support').pools[0].inflows[0];
+    expect(inflow.kind).toBe('yearly');
+    expect(stateYearlyFrom(cal, cal.asOf)).toBe(
+      inflow.kind === 'yearly' ? inflow.dollarsPerYear : null
+    );
+  });
+
+  it('is null with no state pool', () => {
+    const noState = {
+      ...cal,
+      baselineFunding: {
+        ...cal.baselineFunding!,
+        pools: cal.baselineFunding!.pools.filter((p) => p.kind !== 'state')
+      }
+    };
+    expect(stateYearlyFrom(noState, cal.asOf)).toBeNull();
   });
 });
