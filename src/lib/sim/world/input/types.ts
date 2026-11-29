@@ -232,7 +232,7 @@ export interface TimelineScore {
     publicSpent: number[];
     /** Homes ready and not yet awarded, at the month's end. */
     waiting?: number[];
-    /** Affordable homes not yet in construction, at the month's end. */
+    /** The City's pipeline: homes of City-backed rows not yet in construction, at the month's end. */
     pipeline?: number[];
     owed: { pool: string; principal: Dollars; repayment: number; nominal: true }[];
     limits: LimitStatement[];

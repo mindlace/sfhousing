@@ -41,7 +41,7 @@ export interface AffordableInFlight {
   awarded: string[];
   /** The day of its bond and credit award; null when it has none. */
   bondAward: Day | null;
-  /** Bond and credit rounds it applied to and lost, on record. */
+  /** Bond and credit rounds it applied to and is recorded as not awarded; an application of unknown outcome is not counted. */
   lost: number;
   /** The multi-phase site's name; null when it is on none. */
   site: string | null;
