@@ -97,7 +97,7 @@ export interface AffordableBuilding {
 }
 /** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
 export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
-/** The option of the most homes, at most `homes`, an affordable project may build on free `lot`; null when none. */
+/** The option of the most homes, at most `homes` and more than the lot's existing homes, an affordable project may build on free `lot`; the lowest index on a tie; null when none. */
 export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;
 
 // src/lib/sim/world/world.ts
@@ -107,18 +107,22 @@ export function withMoney(
   cars?: CarSystem | null
 ): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };</code></pre>
       <dl>
-        <dt><code>kind</code></dt><dd>As today: 1 on an affordable row, simulated or recorded.</dd>
+        <dt><code>kind</code></dt><dd>1 on an affordable row, simulated or recorded. Until the cut-over the funding line's funded affordable starts carry 1 too, with <code>fin</code> <code>FIN_NONE</code>.</dd>
+        <dt>An affordable row</dt><dd>In this row and in E2 to E7, a row whose <code>fin</code> is not <code>FIN_NONE</code>. The wait at the permit, the affordable stage tables, <code>ready</code> and the events passed to <code>onProjectEvent</code> are all keyed on <code>fin</code>, never on <code>kind</code>.</dd>
         <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
         <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
       </dl>
       <ul>
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
+        <li>Affordable rows exist only in a money world: one made and stepped under <code>withMoney</code> with a money system, on a timeline whose frames have <code>finance</code>. There a recorded project with <code>affordable</code>, and an affordable phase when it files, take this row's columns.</li>
+        <li>In any other world (the unfunded world, <code>withFunding</code>, <code>withMoney</code> with no money system, a timeline with no finance) no row is an affordable row. A recorded project with <code>affordable</code> and an affordable phase load and run exactly as they do today, with <code>fin</code> <code>FIN_NONE</code>. So no row waits at a permit where nothing can release it.</li>
         <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
         <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
         <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
         <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
         <li>It never exits and is never revised: its <code>certain</code> is 1 and its <code>rule</code> <code>RULE_NONE</code>, simulated or recorded.</li>
-        <li><code>ready</code> is set on the day it enters <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage; a row loaded at or past that stage is ready on the dataset date.</li>
+        <li><code>ready</code> is set on the day the row first enters a stage at or past its pathway's ready stage: <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage. A row loaded at or past that stage is ready on the dataset date.</li>
+        <li>So a phase, which files into <code>permitFiled</code> under its site's approvals, is ready on its filing day.</li>
         <li>The world sends <code>'ready'</code> (S1) just after the <code>'enter'</code> that made the row ready, and with <code>createWorld</code>'s opening events for a row loaded ready.</li>
         <li>An affordable row at <code>permitIssued</code> draws no stage time there and is on no due list: its time from permit to construction is its wait for money (M3). A change of speed does not move it.</li>
         <li><code>release</code> throws unless the row is affordable, is at <code>permitIssued</code> with its permit issued on or before <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
@@ -129,9 +133,9 @@ export function withMoney(
         <li><code>startAffordable</code> throws unless the lot has no row or is free and <code>day</code> falls in this month.</li>
         <li><code>StepCtx.displace</code> and the world's side table of displaced homes (<code>dispN</code> and its columns) are removed with the cut-over (ruling 9). No shadow of a lot's market start is kept.</li>
         <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
-        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
+        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> and <code>applied</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. With no <code>bondAward</code>, <code>applied</code> loads <code>NO_DAY</code> and the row's first application in the run sets it. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
-        <li>Where a site has no schedule, the days from an affordable phase to the next are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today. With no affordable model they are today's.</li>
+        <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
         <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
         <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
@@ -161,7 +165,9 @@ export function withMoney(
       <ul>
         <li><strong>Write scope.</strong> Only <code>src/lib/sim/world/{world,stage,pipeline,holds,columns,due}.ts</code>, <code>src/lib/sim/world/affordable.ts</code>, the moved block and its one import/re-export in <code>src/lib/sim/world/funding/clocks.ts</code>, the colocated spec of each, and new test files (the new test-support module <code>src/lib/sim/world/test/money.ts</code> counts as one). In the contracts' tests only the assertions that a stub this unit writes over throws are removed (<code>affordable.spec.ts:29-37</code> and the two <code>'not implemented'</code> expectations at <code>affordable.spec.ts:51-54</code>).</li>
         <li><strong>Out of scope (spec §sec-out-of-scope).</strong> <code>withFunding</code>, <code>FundedStart</code>, <code>startProject</code>'s funded form, <code>displace</code> and the displacement side table stay exactly as they are. The E1 bullet that says <code>FundedStart</code> and the funded form "are removed" is the cut-over's, in <code>money-system</code>.</li>
-        <li><strong>An affordable row is one whose <code>fin</code> is not <code>FIN_NONE</code></strong> (builder's call, binding on every task). <code>withFunding</code>'s funded affordable starts already carry <code>kind</code> 1 (<code>world.ts:509</code>) with <code>fin</code> 0, and must keep leaving <code>permitIssued</code> and reading the market's tables as today. Every E1 mechanism here (the affordable tables, readiness, the wait, the money tee) tests <code>p.fin[row] !== FIN_NONE</code>; <code>kind</code> 1 is still set on every E1 row.</li>
+        <li><strong>An affordable row is one whose <code>fin</code> is not <code>FIN_NONE</code></strong> (E1). Every E1 mechanism here (the affordable tables, readiness, the wait, the money tee) tests <code>p.fin[row] !== FIN_NONE</code>, never <code>kind</code>: <code>withFunding</code>'s funded affordable starts carry <code>kind</code> 1 (<code>world.ts:509</code>) with <code>fin</code> 0 and keep leaving <code>permitIssued</code> and reading the market's tables as today. <code>kind</code> 1 is still set on every E1 row.</li>
+        <li><strong>A money world</strong> is one made and stepped under <code>withMoney</code> with a money system that is not null, on a timeline whose frames have <code>finance</code> (every month or none, E2). The core knows it from what it is called with, at <code>createWorld</code> and at each step; nothing is stored in the world. Only a money world makes affordable rows: in every other world (the unfunded world, <code>withFunding</code>, <code>withMoney(null)</code>, a timeline with no <code>finance</code>) a recorded D1 project and an affordable phase load and run exactly as today, with <code>fin</code> <code>FIN_NONE</code>.</li>
+        <li><code>affordable.ts</code> imports <code>funding/line-price.ts</code> where it is (ruled); the cut-over moves it.</li>
         <li><strong>Imports are bound once.</strong> New module-level code in <code>world.ts</code>, <code>stage.ts</code>, <code>pipeline.ts</code> and <code>affordable.ts</code> binds imports by namespace and destructures them once at the top, as <code>world.ts:41-59</code> does (docs/dev/world-core.md, Cost).</li>
         <li><strong>Every existing test passes unchanged</strong>, the world golden (<code>world.golden.*</code>) and the funded golden (<code>funding/funded.golden.*</code>) included. No golden file is regenerated.</li>
         <li><code>types.ts</code> needs no change: every E1 type, the E2 hook and the S1 <code>'ready'</code> event are already there (<code>types.ts:40-48</code>, <code>159-174</code>, <code>212</code>, <code>245-253</code>, <code>297-300</code>, <code>345-355</code>); <code>columns.ts</code> already makes and defaults the E1 columns (<code>columns.ts:113-121</code>, <code>170-173</code>). <code>holds.ts</code> needs no change: a simulated row's lot is <code>LOT_LIVE</code> while the row lives and <code>LOT_DONE</code> after it completes (<code>holds.ts:87-102</code>).</li>
@@ -174,8 +180,8 @@ export function withMoney(
     <h2>Review Focus</h2>
     <p>Inputs the spec implies but its test list does not name, most likely to bite first. Each has its test in the owning task.</p>
     <ol>
-      <li><strong>A funded affordable start of <code>withFunding</code> at <code>permitIssued</code></strong> (<code>kind</code> 1, <code>fin</code> 0) must draw its permit time and enter construction as today. Test: Task 4, step <a href="#t4-s1">t4-s1</a> (<code>'a withFunding funded affordable row leaves permitIssued as today'</code>).</li>
-      <li><strong>A recorded affordable row loaded part-way through a stage</strong> (<code>certain</code> 1, days already spent) must get a <code>leave</code> after the dataset date, or <code>planDue</code> throws "already stepped" and the row stalls. Test: Task 5, step <a href="#t5-s1">t5-s1</a> (<code>'every recorded affordable row is due after the dataset date or waits'</code>).</li>
+      <li><strong><code>withMoney</code> with a money system on a timeline with no <code>finance</code></strong>: no hook is called and a recorded D1 project loads exactly as today (<code>fin</code> <code>FIN_NONE</code>), so nothing waits at a permit with no one to release it. Test: Task 5, step <a href="#t5-s1">t5-s1</a> (<code>'a money system on a timeline with no finance loads D1 projects as today'</code>).</li>
+      <li><strong>A due list rebuilt every month over a whole run in a money world</strong> with recorded rows loaded part-way through a stage: <code>planDue</code> must never throw "already stepped". Test: Task 5, step <a href="#t5-s1">t5-s1</a> (<code>rebuildEvery: 1</code> in <code>'a row loaded part-way through a stage leaves it after the dataset date'</code>).</li>
       <li><strong>A due list rebuilt while a row waits</strong> (the host rebuilds on edits and rewinds): <code>planDue</code> must skip the waiting row although its <code>leave</code> is in a stepped month. Test: Task 4, step <a href="#t4-s1">t4-s1</a> (<code>rebuildEvery: 1</code> in the wait test).</li>
       <li><strong>An affordable start on a lot whose ordinary start falls this month, or later</strong>: system 6 must skip it and the later month must not throw "due list out of step". Test: Task 2, step <a href="#t2-s2">t2-s2</a> (<code>'a start on a lot set aside or due later leaves the due list in step'</code>).</li>
       <li><strong>A release in the same month the row entered <code>permitIssued</code></strong> (system 3 issued the permit, <code>month</code> releases it): construction is entered on the given day and the chain runs to the month's end. Test: Task 4, step <a href="#t4-s1">t4-s1</a> (<code>'a release in the month the permit was issued'</code>).</li>
@@ -192,7 +198,7 @@ export function withMoney(
       <tbody>
         <tr><th scope="row"><code>src/lib/sim/world/affordable.ts</code></th><td>The size draw moved from <code>clocks.ts</code> (<code>sizeIn</code>, <code>Size</code>, <code>SizeBonus</code>, <code>addedStoriesOf</code>, <code>bonusArgOf</code>, <code>ruleOf</code>), <code>affordableBuilding</code>, <code>affordableUpTo</code>.</td><td>1</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/funding/clocks.ts</code></th><td>The moved block deleted (<code>clocks.ts:100-160</code> less <code>Spell</code>, <code>204-285</code>, <code>320-332</code>); one statement importing and re-exporting it from <code>../affordable</code>.</td><td>1</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/world.ts</code></th><td><code>withMoney</code>; the shared core taking a money hook; <code>startAffordable</code>, <code>release</code>; the money tee; the wait skipped by rule 12.</td><td>2, 3, 4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/world.ts</code></th><td><code>withMoney</code>; the shared core taking a money hook; <code>startAffordable</code>, <code>release</code>; the money tee; the wait skipped by rule 12; telling the pipeline whether this is a money world.</td><td>2, 3, 4, 5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/due.ts</code></th><td><code>planCtx</code>'s <code>startAffordable</code> and <code>release</code> throw with their own messages.</td><td>2</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/stage.ts</code></th><td>Affordable stage tables; the no-draw wait at <code>permitIssued</code>; a certain row's time drawn on the days already spent.</td><td>3, 4, 5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/pipeline.ts</code></th><td>Readiness and <code>'ready'</code>; the wait in <code>followProject</code> and <code>dueMonthOf</code>; entry into construction; recorded affordable rows, affordable phases, the affordable phase gap.</td><td>3, 4, 5</td></tr>
@@ -296,6 +302,7 @@ git commit -m "feat(sim): affordable buildings, the size draw moved out of the f
     <ul>
       <li>Modify: <code>src/lib/sim/world/world.ts:88-201</code> (<code>withMoney</code>, <code>createWorldWith</code>), <code>239-601</code> (<code>Step</code>, <code>stepCtx</code>, <code>startRow</code>), <code>694-824</code> (the money tee, <code>stepWith</code>)</li>
       <li>Modify: <code>src/lib/sim/world/due.ts:212-223</code> (<code>planCtx</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/pipeline.ts:214-227</code> (<code>Sys3</code> gains <code>money</code>)</li>
       <li>Modify: <code>src/lib/sim/world/affordable.spec.ts:35-37, 51-54</code> (remove the stub assertions only)</li>
       <li>Create: <code>src/lib/sim/world/test/money.ts</code>, <code>src/lib/sim/world/world.money.spec.ts</code></li>
     </ul>
@@ -306,6 +313,7 @@ git commit -m "feat(sim): affordable buildings, the size draw moved out of the f
         <li>Produces:
           <ul>
             <li><code>withMoney(money: MoneySystem | null, cars: CarSystem | null = null)</code> as E1 types it. Internally (builder's call on the exact shape) <code>createWorldWith</code>, <code>stepWith</code> and <code>stepCtx</code> take <code>money: MoneySystem | null</code> beside today's <code>FundingSystem</code> hook; at most one is set; with <code>money</code> null every existing path is byte-identical.</li>
+            <li><code>Sys3.money: boolean</code> (<code>pipeline.ts</code>): true exactly in a money world, set where the core builds a <code>Sys3</code> (<code>world.ts:184-193</code>, <code>282-291</code>) from <code>money !== null</code> and <code>frame.finance !== null</code> (month 1's frame at <code>createWorld</code>, the month's in a step). Read by Task 5's loader and phase filing; nothing in the world records it.</li>
             <li><code>StepCtx.startAffordable(lot, day, start): number</code>, the row made. Throws, in this order: <code>'startAffordable: only from the money system's month'</code>; <code>`startAffordable: lot ${lot} is not free (state ${s})`</code>; <code>`startAffordable: day ${day} is outside month ${month}`</code> (<code>RangeError</code>).</li>
             <li><code>StepCtx.release</code> outside the month throws <code>'release: only from the money system's month'</code>; inside it still throws <code>'not implemented: release'</code> until Task 4.</li>
             <li><code>planCtx</code>: <code>startAffordable</code> throws <code>'planLot: no affordable project starts while the due list is planned'</code>; <code>release</code> throws <code>'planLot: nothing is released while the due list is planned'</code>.</li>
@@ -399,6 +407,7 @@ it('the planning context refuses an affordable start and a release', () => {
           <li><code>step</code>, on the car view of the timeline (<code>carsOf</code>, <code>world.ts:142-143</code>), the money called only when the month's frame has <code>finance</code>: (1) a frame change through <code>policyChanged</code> with no funding hook, so <code>money</code> at <code>world.ts:649-650</code> is false; (2) <code>moneyIn</code>; (3) the stages due with <code>x.out</code> the money tee; then <code>cars.step</code>; (4) the lots due exactly as the unfunded path (no <code>planLot</code>, no <code>apply</code>); (5) the money tee on, a flag set, <code>month</code>, the flag cleared; (6) the lots set aside, the tee still on; no system 7.</li>
           <li>The money tee: a sink sending each event to <code>out</code>, then, when <code>world.projects.fin[e.row] !== FIN_NONE</code>, to <code>money.onProjectEvent(pub, e)</code>; <code>ledger</code> is <code>out</code>'s, as <code>carTee</code> keeps it (<code>world.ts:683-692</code>).</li>
           <li><code>planDue</code>: <code>planDueWith(world, statics, carsOf(timeline), seed, through, { skip: true })</code>.</li>
+          <li><code>Sys3.money</code> as the interface block says; false in every other world.</li>
         </ul>
       </li>
       <li id="t2-s5"><input type="checkbox"> Implement <code>startAffordable</code> through <code>startRow</code> (<code>world.ts:343-529</code>), factored so a given start (today's <code>FundedStart</code>, or an <code>AffordableStart</code> taken as kind <code>'affordable'</code>, pathway <code>'streamlined'</code>, certain) shares the sizing, bonus-envelope and row-writing code. With a <code>FundedStart</code> every column and event is as today. With an <code>AffordableStart</code>: the checks of the interface block; <code>kind</code> 1, <code>backing</code>, <code>fin</code> <code>FIN_SEEKING</code>, <code>certain</code> 1, <code>rule</code> <code>RULE_NONE</code>, <code>funded</code> 0, no funding columns; every column set before <code>'start'</code>; <code>'start'</code> sent through <code>x.out</code> (the tee, so it reaches <code>onProjectEvent</code>), then the first <code>'enter'</code>, <code>enterStage</code>, <code>followProject</code> and <code>planFreed</code> as today. <code>started</code> and <code>list.drop(lot)</code> as today keep system 6 and the due list in step.</li>
@@ -408,7 +417,7 @@ it('the planning context refuses an affordable start and a release', () => {
 npx vitest run --project server src/lib/sim/world</code></pre>
       </li>
       <li id="t2-s8"><input type="checkbox"> Commit.
-        <pre><code data-lang="sh">git add src/lib/sim/world/world.ts src/lib/sim/world/due.ts src/lib/sim/world/affordable.spec.ts src/lib/sim/world/test/money.ts src/lib/sim/world/world.money.spec.ts
+        <pre><code data-lang="sh">git add src/lib/sim/world/world.ts src/lib/sim/world/due.ts src/lib/sim/world/pipeline.ts src/lib/sim/world/affordable.spec.ts src/lib/sim/world/test/money.ts src/lib/sim/world/world.money.spec.ts
 git commit -m "feat(sim): withMoney and startAffordable on the shared core"</code></pre>
       </li>
     </ol>
@@ -431,7 +440,7 @@ git commit -m "feat(sim): withMoney and startAffordable on the shared core"</cod
 export function readyStageOf(pathway: Pathway): number; // a STAGE_ORDER index
 /** After an 'enter' of `stage` on `day`: an affordable row not yet ready at or past its ready stage becomes ready and 'ready' is sent. */
 export function markReady(x: Sys3, row: number, stage: number, day: Day): void;</code></pre>
-          <code>markReady</code> is called right after every <code>'enter'</code> a row is sent in a step (<code>leaveStage</code>, <code>filePhase</code>, <code>startRow</code>'s first, Task 4's construction entry); it does nothing on a row with <code>fin</code> <code>FIN_NONE</code> or <code>ready</code> already set. "At or past" (builder's call) makes a phase, which files straight into <code>permitFiled</code> under its master's entitlement, ready on its filing day.</li>
+          <code>markReady</code> is called right after every <code>'enter'</code> a row is sent in a step (<code>leaveStage</code>, <code>filePhase</code>, <code>startRow</code>'s first, Task 4's construction entry); it does nothing on a row with <code>fin</code> <code>FIN_NONE</code> or <code>ready</code> already set. A row is ready the day it first enters a stage at or past its pathway's ready stage (E1), so a phase, which files into <code>permitFiled</code> under its site's approvals, is ready on its filing day (tested in Task 5).</li>
       </ul>
     </section>
     <ol>
@@ -448,7 +457,10 @@ describe('affordable stage tables', () => {
     // filed: sampleAdvance(cal.transitions.streamlined.filed!, …)
   });
   it('a calibration with no affordable model reads the market's throughout', () => {});
-  it('a row with fin FIN_NONE reads the market's, kind 1 or not', () => {});
+  it('a funded affordable start of the funding line, kind 1 with fin FIN_NONE, reads the market's tables as today', () => {
+    // kind 1, fin FIN_NONE, certain 1, entering entitled under cal with the model:
+    // length = sampleAdvance(cal.transitions.streamlined.entitled!, STAGE_TIME draw).days; a kind 0 row the same
+  });
   it('timers and the height band apply as on any row of the pathway', () => {
     // speed everyStage(0.5): leave = anchor + floor(0.5 * length);
     // construction with known stories: length = drawn * heightMultiplier(cal.heightTime, 'construction', stories, day)
@@ -500,7 +512,7 @@ export function waitsForMoney(w: World, row: number): boolean;
 /** Enters construction on `day`: the entry, 'enter', the held lots demolished, the stage drawn. */
 export function enterConstruction(x: Sys3, row: number, day: Day): void;</code></pre>
           <code>StepCtx.release(row, day)</code>, with the throws (messages begin <code>'release: '</code>): outside the money system's month; <code>row</code> not a row or <code>fin</code> <code>FIN_NONE</code>; not alive at <code>permitIssued</code>; its <code>permitIssued</code> entry after <code>day</code>; <code>fin</code> not <code>FIN_AWARDED</code>; <code>day</code> outside the month (<code>RangeError</code>); <code>day</code> before <code>closing</code>.</li>
-        <li>The wait's columns (builder's call: no time left in the stage, so no consumer reads a future day): <code>outcome</code> 0, <code>used</code> and <code>anchor</code> as today, <code>length</code> equal to <code>used</code>, <code>speed</code> as <code>speedOf</code> gives, <code>leave</code> the <code>permitIssued</code> entry day.</li>
+        <li>The wait's columns (builder's call, the spec fixing only <code>leave</code>: no time left in the stage, so no consumer reads a future day): <code>outcome</code> 0, <code>used</code> and <code>anchor</code> as today, <code>length</code> equal to <code>used</code>, <code>speed</code> as <code>speedOf</code> gives, <code>leave</code> the <code>permitIssued</code> entry day.</li>
       </ul>
     </section>
     <ol>
@@ -523,8 +535,10 @@ export function enterConstruction(x: Sys3, row: number, day: Day): void;</code><
     // kind 0, fin FIN_NONE, enterStage at permitIssued: length from sampleTransition on the
     // market table, leave = anchor + floor(speed * (length - survived)); the world golden passes
   });
-  it('a withFunding funded affordable row leaves permitIssued as today', () => {
-    // kind 1, fin FIN_NONE, certain 1: length = sampleAdvance(market table, STAGE_TIME draw).days
+  it('a funded affordable start of the funding line, kind 1 with fin FIN_NONE, leaves its permit as today', () => {
+    // enterStage at permitIssued: length = sampleAdvance(market permitIssued table, STAGE_TIME draw).days,
+    // leave &gt; entered; and under withFunding with a stub awarding a funded affordable start (as
+    // funding-hook.spec.ts does), the row's 'enter' construction comes on the leave day it drew
   });
 });
 
@@ -579,47 +593,57 @@ git commit -m "feat(sim): an affordable row waits at its permit until released"<
     <section id="sec-task-5-if">
       <h3>Interfaces</h3>
       <ul>
-        <li>Consumes: <code>InFlightProject.affordable?: AffordableInFlight</code> and a phase's <code>affordable?: boolean</code> (<code>timelapse/projects.ts:32-48, 86-87, 110</code>); <code>miniAffordable()</code> (<code>fixtures/money-mini.ts:177</code>); <code>P.CLOSING</code> = 31 and <code>P.PHASE_GAP</code> = 11 (<code>rules/rng.ts:34, 38</code>); <code>sampleTime</code> (<code>timelapse/model.ts:300</code>); Task 3's <code>markReady</code>, Task 4's wait.</li>
-        <li>Produces no new export. The loaded columns:
+        <li>Consumes: <code>InFlightProject.affordable?: AffordableInFlight</code> and a phase's <code>affordable?: boolean</code> (<code>timelapse/projects.ts:32-48, 86-87, 110</code>); <code>miniAffordable()</code> (<code>fixtures/money-mini.ts:177</code>); <code>P.CLOSING</code> = 31 and <code>P.PHASE_GAP</code> = 11 (<code>rules/rng.ts:34, 38</code>); <code>sampleTime</code> (<code>timelapse/model.ts:300</code>); Task 2's <code>Sys3.money</code>, Task 3's <code>markReady</code>, Task 4's wait.</li>
+        <li>Produces no new export. Everything below happens only when <code>x.money</code> is true (a money world); otherwise a recorded project with <code>affordable</code>, an affordable phase and every phase gap load and run exactly as today, with <code>fin</code> <code>FIN_NONE</code>.
           <ul>
-            <li>A pipeline row whose project has <code>affordable</code>: <code>kind</code> 1, <code>certain</code> 1, <code>rule</code> <code>RULE_NONE</code>; <code>backing</code> <code>BACKING_CITY</code> when <code>cityBacked</code>, else <code>BACKING_OWN</code>; <code>held</code> <code>cityCommitted</code>; <code>paid</code> <code>cityPaid</code>; <code>lost</code> <code>min(255, lost)</code> (builder's call: the column is a byte); <code>awarded</code> <code>bondAward ?? NO_DAY</code> and <code>funded</code> 1 when <code>bondAward</code> is set; <code>fin</code> <code>FIN_BUILDING</code> at <code>construction</code>, else <code>FIN_AWARDED</code> with a <code>bondAward</code>, else <code>FIN_COMMITTED</code> with <code>cityCommitted &gt; 0</code> (and <code>committedOn</code> the dataset date), else <code>FIN_SEEKING</code>; on <code>FIN_AWARDED</code>, <code>closing</code> = <code>max(asOf, bondAward + days[floor(u × days.length)])</code>, <code>u = drawOn(stream, P.CLOSING, 0)</code> on the row's stream, <code>days</code> month 1's <code>calibration.affordable.closingDays.days</code>, and <code>max(asOf, bondAward)</code> with no model (builder's call: no lag is on record then, and no money can run). All set before <code>enterStage</code> and before <code>'start'</code>.</li>
-            <li>Before any column is set, the loader throws <code>`createWorld: recorded affordable project ${ip.id} has cityCommitted ${v}, not a whole number of dollars at least 0`</code> (and the same with <code>cityPaid</code>) when the value is not an integer at least 0 (<code>!(Number.isInteger(v) &amp;&amp; v &gt;= 0)</code>, so NaN throws too). It rounds nothing.</li>
-            <li>A row loaded at or past its ready stage: <code>ready</code> the dataset date, and <code>{ kind: 'ready', row, day: asOf }</code> sent just after its opening <code>'enter'</code>s.</li>
-            <li>Only pipeline rows read <code>affordable</code> (builder's call: D1 puts it on a new 100% affordable project, and a site's affordable parts are its phases); a phased master's is not read.</li>
-            <li>A phase with <code>affordable</code> true, when it files: <code>kind</code> 1, <code>BACKING_CITY</code>, <code>FIN_SEEKING</code>, <code>certain</code> 1, <code>RULE_NONE</code>, set before its <code>'start'</code>; then <code>markReady</code> after its <code>'enter'</code> of <code>permitFiled</code>.</li>
-            <li>In <code>phaseDaysOf</code>, a drawn gap (no plan date after the dataset date) for phase <code>i &gt;= 2</code> whose phase <code>i - 1</code> is affordable reads <code>affordable.phaseGap.days</code> of the same calibration (<code>pipeline.ts:432</code>) when it has a model, on the same draw <code>drawOn(streamOf(sh, entity, i), P.PHASE_GAP, 0)</code>; else today's <code>phaseGap.days</code>. Builder's call: E1's "the days from an affordable phase to the next" read as the gap after an affordable phase.</li>
-            <li>A certain row entered with days already spent (<code>survived &gt; 0</code>, which only a loaded row has) draws <code>sampleTime(t, 'advance', u, stageMonths(survived))</code>, falling back to <code>sampleAdvance</code>'s never-advancing day when no advance mass is left; with <code>survived</code> 0 the draw is today's <code>sampleAdvance</code>, so every existing certain row is unchanged (builder's call: "time only, no exit", and a time that does not end before the dataset date).</li>
+            <li><strong>Which projects.</strong> The loader reads <code>affordable</code> on a pipeline row (<code>createPipelineRow</code>), never on a master (<code>createMaster</code>): a master's own <code>affordable</code> is ignored, its phases carry it.</li>
+            <li><strong>Refusals</strong>, all checked before any column is set, each message naming the project's id and the field: <code>cityCommitted</code> or <code>cityPaid</code> not a whole number of dollars at least 0 (<code>!(Number.isInteger(v) &amp;&amp; v &gt;= 0)</code>, NaN included; nothing is rounded); <code>lost</code> above 255; a project not <code>cityBacked</code> with <code>cityCommitted</code> or <code>cityPaid</code> above 0; a project at <code>construction</code> with <code>cityCommitted</code> above 0. For example <code>`createWorld: recorded affordable project ${ip.id} has cityCommitted ${v}, not a whole number of dollars at least 0`</code>.</li>
+            <li><strong>Columns</strong>: <code>kind</code> 1, <code>certain</code> 1, <code>rule</code> <code>RULE_NONE</code>; <code>backing</code> <code>BACKING_CITY</code> when <code>cityBacked</code>, else <code>BACKING_OWN</code>; <code>held</code> <code>cityCommitted</code> (so 0 in construction); <code>paid</code> <code>cityPaid</code>; <code>lost</code> <code>lost</code>; <code>awarded</code> and <code>applied</code> <code>bondAward ?? NO_DAY</code>; <code>funded</code> 1 when <code>bondAward</code> is set; <code>fin</code> <code>FIN_BUILDING</code> at <code>construction</code>, else <code>FIN_AWARDED</code> with a <code>bondAward</code>, else <code>FIN_COMMITTED</code> with <code>cityCommitted &gt; 0</code> (<code>committedOn</code> the dataset date), else <code>FIN_SEEKING</code>. On <code>FIN_AWARDED</code>, <code>closing</code> = <code>max(asOf, bondAward + days[floor(u × days.length)])</code>, <code>u = drawOn(p.stream[row], P.CLOSING, 0)</code>, <code>days</code> the row's calibration's (month 1's <code>frame.calibration</code>) <code>affordable.closingDays.days</code>; with no affordable model the lag is 0: <code>max(bondAward, asOf)</code>. All set before <code>enterStage</code> and before <code>'start'</code>. <code>programmes</code> is not the loader's: <code>initPools</code> (money-core) lists a construction row's programmes.</li>
+            <li><strong>Ready at load</strong>: a row loaded at or past its ready stage (<code>readyStageOf</code>) has <code>ready</code> the dataset date, and <code>{ kind: 'ready', row, day: asOf }</code> is sent just after its opening <code>'enter'</code>s.</li>
+            <li><strong>Time on days already spent</strong> (<code>enterStage</code>): a certain row entered with <code>survived &gt; 0</code> (only a loaded row) draws <code>sampleTime(t, 'advance', u, stageMonths(survived))</code>, the time given the days spent, with no exit, falling back to <code>sampleAdvance</code>'s never-advancing day when no advance mass is left; with <code>survived</code> 0 it draws <code>sampleAdvance</code> as today, so every existing certain row is unchanged.</li>
+            <li><strong>Phases</strong>: a phase with <code>affordable</code> true, when it files, takes <code>kind</code> 1, <code>BACKING_CITY</code>, <code>FIN_SEEKING</code>, <code>certain</code> 1, <code>RULE_NONE</code>, set before its <code>'start'</code>; <code>markReady</code> after its <code>'enter'</code> of <code>permitFiled</code> makes it ready that day.</li>
+            <li><strong>Phase gap</strong> (<code>phaseDaysOf</code>): a drawn gap (no plan date after the dataset date) to phase <code>i &gt;= 2</code> reads the calibration's (<code>pipeline.ts:432</code>) <code>affordable.phaseGap.days</code> when phases <code>i - 1</code> and <code>i</code> are both affordable and the calibration has a model, on today's draw <code>drawOn(streamOf(sh, entity, i), P.PHASE_GAP, 0)</code>; every other gap (to or from a market phase, phase 1's, any with no model) is today's <code>phaseGap.days</code>.</li>
           </ul>
         </li>
       </ul>
     </section>
     <ol>
-      <li id="t5-s1"><input type="checkbox"> Write the failing tests in <code>pipeline.affordable.spec.ts</code>. <code>affordableInput</code> gives <code>entitledStreamlined</code> <code>miniAffordable()[0]</code> (committed), <code>permitFiled</code> <code>[1]</code> (awarded, <code>bondAward</code> 20000), <code>preApplication</code> <code>[2]</code> (own), <code>permitIssued</code> <code>[3]</code> (site, committed) and <code>construction</code> <code>[0]</code>.
-        <pre><code data-lang="ts">describe('loading a recorded affordable project', () => {
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests in <code>pipeline.affordable.spec.ts</code>. The money world is <code>withMoney(new FakeMoney())</code> on frames with <code>EMPTY_FINANCE</code>. <code>affordableInput</code> gives <code>entitledStreamlined</code> <code>miniAffordable()[0]</code> (committed), <code>permitFiled</code> <code>[1]</code> (awarded, <code>bondAward</code> 20000), <code>preApplication</code> <code>[2]</code> (own), <code>permitIssued</code> <code>[3]</code> (site, committed) and <code>construction</code> <code>{ ...miniAffordable()[0], cityCommitted: 0, cityPaid: 500_000 }</code>.
+        <pre><code data-lang="ts">describe('loading a recorded affordable project in a money world', () => {
   it('takes each fin case and the columns from D1', () => {
-    // entitledStreamlined: FIN_COMMITTED, committedOn asOf, held 6e6, paid 1e6, BACKING_CITY
-    // permitFiled: FIN_AWARDED, awarded 20000, funded 1, lost 1, committedOn NO_DAY
-    // preApplication: FIN_SEEKING, BACKING_OWN; construction: FIN_BUILDING
+    // entitledStreamlined: FIN_COMMITTED, committedOn asOf, held 6e6, paid 1e6, BACKING_CITY, applied NO_DAY
+    // permitFiled: FIN_AWARDED, awarded 20000, applied 20000, funded 1, lost 1, committedOn NO_DAY
+    // preApplication: FIN_SEEKING, BACKING_OWN, held 0, paid 0
+    // construction: FIN_BUILDING, held 0, paid 500000
     // each: kind 1, certain 1, rule RULE_NONE; a market project: fin FIN_NONE, rule RULE_PIPELINE
   });
-  it('throws, naming the project, on a fractional cityCommitted and on a fractional cityPaid', () => {
-    // entitledStreamlined with { ...miniAffordable()[0], cityCommitted: 6_000_000.5 }:
-    expect(() =&gt; createWorld(statics, timeline, 1, sink)).toThrow(MINI_PROJECTS.entitledStreamlined);
-    expect(() =&gt; createWorld(statics, timeline, 1, sink)).toThrow(/cityCommitted/);
-    // the same with cityPaid: 1_000_000.25 (/cityPaid/), and with cityPaid: -1;
-    // whole dollars (6_000_000, 0) load: held 6e6, paid 0
+  it('refuses, naming the project, bad City dollars and lost above 255', () => {
+    const load = () =&gt; withMoney(new FakeMoney()).createWorld(statics, timeline, 1, sink);
+    // cityCommitted 6_000_000.5: toThrow(MINI_PROJECTS.entitledStreamlined) and toThrow(/cityCommitted/)
+    // cityPaid 1_000_000.25 and cityPaid -1: /cityPaid/
+    // preApplication (not cityBacked) with cityPaid 1 and with cityCommitted 1: throws naming it
+    // construction with cityCommitted 1: throws naming it
+    // lost 256: /lost/; lost 255 loads with lost 255
   });
   it('a row loaded awarded gets its closing day, never before the dataset date', () => {
     // bondAward 20000: closing asOf; bondAward asOf - 30: asOf - 30 + days[floor(u * 3)],
-    // u = drawOn(p.stream[row], P.CLOSING, 0), days [120, 180, 240]; no model: max(asOf, bondAward)
+    // u = drawOn(p.stream[row], P.CLOSING, 0), days [120, 180, 240]
   });
-  it('every recorded affordable row is due after the dataset date or waits', () => {
-    // over SEEDS: leave &gt; asOf or waitsForMoney; planDue does not throw
+  it('a row loaded awarded with no affordable model closes on the later of its award and the dataset date', () => {
+    // affordableInput({ model: null }): bondAward asOf - 30 gives asOf; bondAward asOf + 10 gives asOf + 10
+  });
+  it('a row loaded part-way through a stage leaves it after the dataset date', () => {
+    // over SEEDS, runWorld(…, { rebuildEvery: 1 }) through 120 months: no throw; at createWorld every
+    // affordable row has leave &gt; asOf or waitsForMoney
   });
   it('a row loaded at permitIssued waits from the start', () => {});
   it('draws no exit and no revision over 1,000 seeds', () => {
     // createWorld for seeds 1..1000: every affordable row outcome 0, rule RULE_NONE; over SEEDS,
     // a 240-month run: no 'exit' and no 'revise' event of an affordable row
+  });
+  it('ignores a master's own affordable', () => {
+    // entitled3 given miniAffordable()[0]: the master row's fin FIN_NONE, and the world's events
+    // equal those of the same input without the key
   });
 });
 
@@ -634,26 +658,42 @@ describe('ready at load and on permitFiled', () => {
 });
 
 describe('affordable phases', () => {
-  it('a phase marked affordable takes its columns when it files', () => {
+  it('an affordable phase takes its columns when it files and is ready on its filing day', () => {
     // entitled3 with phase 1 affordable: its row kind 1, BACKING_CITY, FIN_SEEKING, certain 1,
-    // RULE_NONE, 'ready' on its filing day; phase 2: kind 0, fin FIN_NONE, RULE_PIPELINE
+    // RULE_NONE, { kind: 'ready', day: its filing day } just after its 'enter' permitFiled;
+    // phase 2: kind 0, fin FIN_NONE, RULE_PIPELINE
   });
-  it('the gap after an affordable phase is one of affordable.phaseGap.days, today's with no model', () => {
-    // entitled3 (phase 2 overdue, so drawn) with phase 1 affordable: phaseDaysOf(x, master)[1]
-    // - max(days[0], asOf) - 1 is model.phaseGap.days[floor(u * 3)], u the phase 2 PHASE_GAP draw;
-    // with no model or phase 1 not affordable: calibration.phaseGap.days[floor(u * n)]
+  it('the gap between two affordable phases is one of affordable.phaseGap.days, today's with no model', () => {
+    // entitled3 (phase 2 overdue, so drawn) with phases 1 and 2 affordable, x.money true:
+    // phaseDaysOf(x, master)[1] - max(days[0], asOf) - 1 is model.phaseGap.days[floor(u * 3)],
+    // u = drawOn(streamOf(sh, entity, 2), P.PHASE_GAP, 0); with no model: calibration.phaseGap.days[floor(u * n)]
+  });
+  it('the gap of an affordable phase to a market one is today's', () => {
+    // phase 1 affordable, phase 2 not: calibration.phaseGap.days[floor(u * n)]
+  });
+});
+
+describe('outside a money world nothing changes', () => {
+  it('under withFunding and in the unfunded world, D1 projects and an affordable phase give the same events as without the key', () => {
+    // affordableInput() (D1 on five projects, entitled3 phase 1 affordable) vs the same input with
+    // every affordable key removed, 240 months: createWorld/step, withFunding(null), and
+    // withFunding with a do-nothing FundingSystem on EMPTY_FINANCE frames: equal events, every fin FIN_NONE
+  });
+  it('a money system on a timeline with no finance loads D1 projects as today', () => {
+    // withMoney(new FakeMoney()) on frames with finance null: fake.log empty, every fin FIN_NONE,
+    // events equal createWorld/step's
   });
 });
 
 it('with a money system that does nothing, market rows have the unfunded world's events', () => {
   // affordableInput(), frames with EMPTY_FINANCE: withMoney(new FakeMoney()) vs createWorld/step:
-  // the events of rows with fin FIN_NONE are equal
+  // the events of rows with fin FIN_NONE in the money world are equal to theirs in the unfunded world
 });</code></pre>
       </li>
       <li id="t5-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/pipeline.affordable.spec.ts</code></pre>
       </li>
-      <li id="t5-s3"><input type="checkbox"> Implement the whole-dollar check and the loaded columns in <code>createPipelineRow</code>, the <code>'ready'</code> at load, the affordable phase in <code>filePhase</code>, the gap in <code>phaseDaysOf</code>, and the certain row's draw on the days already spent in <code>enterStage</code>, as the interface block says.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement, behind <code>x.money</code>: the refusals and the loaded columns in <code>createPipelineRow</code>, the <code>'ready'</code> at load, the affordable phase in <code>filePhase</code>, the gap in <code>phaseDaysOf</code>; and in <code>enterStage</code> the certain row's draw on the days already spent, as the interface block says.</li>
       <li id="t5-s4"><input type="checkbox"> Run every world test and the scripts' specs; all pass unchanged.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world scripts</code></pre>
       </li>
@@ -685,11 +725,13 @@ git commit -m "feat(sim): recorded affordable projects and phases load with thei
         <tr><th scope="row"><code>ready</code> and <code>'ready'</code>: entitled; permitFiled without entitled; loaded past, with the opening events</th><td><a href="#t3-s1">t3-s1</a>, <a href="#t5-s1">t5-s1</a></td></tr>
         <tr><th scope="row">The wait: no time, 24 months, speed and timer, market row as before</th><td><a href="#t4-s1">t4-s1</a></td></tr>
         <tr><th scope="row"><code>release</code>: throws, <code>'enter'</code>, demolition, to completion</th><td><a href="#t4-s1">t4-s1</a></td></tr>
-        <tr><th scope="row">Loading: each <code>fin</code>, the throw on a fractional <code>cityCommitted</code> and <code>cityPaid</code>, closing, phase columns, phase gap with and without a model</th><td><a href="#t5-s1">t5-s1</a></td></tr>
+        <tr><th scope="row">Loading: each <code>fin</code>; part-way through a stage; phase ready on filing; affordable to market gap; no-model closing; <code>lost</code> above 255; a master's own <code>affordable</code>; the City-dollar refusals; <code>applied</code>; closing; phase columns; phase gap with and without a model</th><td><a href="#t5-s1">t5-s1</a></td></tr>
         <tr><th scope="row"><code>withMoney</code>: hook order, events to <code>onProjectEvent</code>, nothing with <code>finance</code> null</th><td><a href="#t2-s2">t2-s2</a></td></tr>
         <tr><th scope="row">A do-nothing money system and the golden cases</th><td><a href="#t2-s2">t2-s2</a>, <a href="#t5-s1">t5-s1</a></td></tr>
         <tr><th scope="row">A frame change replans the same lots</th><td><a href="#t2-s2">t2-s2</a></td></tr>
         <tr><th scope="row">A clone mid-run with a row waiting</th><td><a href="#t4-s1">t4-s1</a></td></tr>
+        <tr><th scope="row">Under <code>withFunding</code> and unfunded, D1 projects give the events of the dataset without the key</th><td><a href="#t5-s1">t5-s1</a></td></tr>
+        <tr><th scope="row">A funded affordable start of the funding line leaves its permit and reads the market's tables</th><td><a href="#t3-s1">t3-s1</a>, <a href="#t4-s1">t4-s1</a></td></tr>
         <tr><th scope="row">Every existing test passes unchanged</th><td><a href="#t1-s6">t1-s6</a>, <a href="#t2-s7">t2-s7</a>, <a href="#t3-s5">t3-s5</a>, <a href="#t4-s5">t4-s5</a>, <a href="#t5-s5">t5-s5</a></td></tr>
       </tbody>
     </table>
@@ -697,7 +739,6 @@ git commit -m "feat(sim): recorded affordable projects and phases load with thei
 
   <section id="sec-open-questions">
     <h2>Open questions</h2>
-    <p>None needs the partner before building. The spec readings this plan makes are marked "builder's call" where they are made; the one with reach beyond this unit is noted here.</p>
-    <aside data-kind="note"><strong>Note</strong> Recorded affordable rows load in the core every engine shares, so once a dataset carries D1's <code>affordable</code>, the unfunded world and <code>withFunding</code> also hold those rows at their permit (nothing releases them there). No dataset does today: the e2e fixture's projects have no <code>affordable</code> and its calibration no C1 model, and only <code>closing</code>, after the cut-over, changes the fixture.</aside>
+    <p>None. The rulings world-affordable-1 to -3 and money-core-11 are in the spec and stated above as current state. The builder's calls left in tasks 2 to 5 are ones the spec does not fix: the internal shape of the shared core (Task 2) and the wait's columns other than <code>leave</code> (Task 4).</p>
   </section>
 </article>
