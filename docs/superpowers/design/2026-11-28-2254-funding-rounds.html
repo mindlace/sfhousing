@@ -1067,10 +1067,13 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
-        <li>A baseline round pool's recorded yearly inflow is the mean of its yearly arrivals above 0 in the dataset, before any scale.</li>
+        <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
+        <li>So a source that runs without end has its yearly amount, a bond paid in five yearly runs has their mean, and a closing run of 0 is not counted.</li>
+        <li>A pool with no inflow above 0 has a recorded yearly inflow of 0, and added money then moves its programme's odds by nothing.</li>
         <li>An added pool's money at a round is its inflows dated in the twelve months ending on the round's day.</li>
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
