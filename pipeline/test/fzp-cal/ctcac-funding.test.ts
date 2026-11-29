@@ -59,7 +59,15 @@ const outWith = (record: FundingRecord | undefined, profile = 'live'): CalOutput
     profile,
     calibration: {
       baselineFunding: {
-        pools: [{ id: 'federal-tax-credits', label: 'Federal tax credits', lapse: 'yearly' }],
+        pools: [
+          {
+            id: 'federal-tax-credits',
+            label: 'Federal tax credits',
+            lapse: 'yearly',
+            holdYears: 1.7289
+          },
+          { id: 'state-x', label: 'State X', lapse: 'yearly' }
+        ],
         check: { impliedHomesPerYear: 729, observedHomesPerYear: 729, record }
       }
     }
@@ -136,7 +144,14 @@ describe('the federal level, the award rows and the lapse', () => {
     expect(lines).toContain('46 awards, 5,835 low-income homes, 729 a year');
     expect(lines).toContain('3,883 homes in 26 developments on 2023-09-30');
     expect(lines).toMatch(/December 2025 count: left out/);
-    expect(lines).toContain('lapses');
+    expect(lines).toContain(
+      'Federal tax credits lapses: at a yearly arrival it keeps unspent money up to 0.7289 ' +
+        'times that arrival (holdYears 1.7289); the rest is lost.'
+    );
+    expect(lines).toContain(
+      'State X lapses: at a yearly arrival its unspent money is lost (holdYears 1).'
+    );
+    expect(lines).not.toContain('at a yearly arrival is lost');
     expect(fundingReportExtra(outWith(undefined))).toEqual([
       'Funding record: absent (no transcription).'
     ]);

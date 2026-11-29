@@ -1076,7 +1076,13 @@ export function fundingReportExtra(out: CalOutput): string[] {
     lines.push('December 2025 count: left out (it could not be read).');
   }
   for (const p of bf.pools.filter((x) => x.lapse === 'yearly')) {
-    lines.push(`${p.label} lapses: money unspent at a yearly arrival is lost.`);
+    const keep = Math.round(((p.holdYears ?? 1) - 1) * 10_000) / 10_000;
+    lines.push(
+      keep > 0
+        ? `${p.label} lapses: at a yearly arrival it keeps unspent money up to ${keep} times ` +
+            `that arrival (holdYears ${p.holdYears}); the rest is lost.`
+        : `${p.label} lapses: at a yearly arrival its unspent money is lost (holdYears 1).`
+    );
   }
   const asOf = out.calibration?.asOf;
   if (asOf !== undefined) lines.push(...stateGroupLines(bf, asOf));
