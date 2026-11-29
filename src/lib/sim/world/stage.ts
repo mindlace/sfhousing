@@ -30,8 +30,8 @@ const { stepAt } = choiceTypesModule;
 const { MAX_SCALE, MIN_SCALE } = leversTypesModule;
 const { P, drawOn } = rngModule;
 const { revisionRatio } = stagesModule;
-const { sampleAdvance, sampleTransition } = modelModule;
-const { stageMonths } = timeModule;
+const { sampleAdvance, sampleKind, sampleTime, sampleTransition } = modelModule;
+const { MONTH_DAYS, stageMonths } = timeModule;
 const { EXIT_ORDER, PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
 const { pushRev } = columnsModule;
 const { FIN_NONE, NO_DAY, RULE_NONE, RULE_PIPELINE } = typesModule;
@@ -83,6 +83,20 @@ export function speedOf(frame: PolicyFrame, pathway: Pathway, stage: Stage, file
 export function rowSpeed(w: World, row: number, frame: PolicyFrame): number {
   const p = w.projects;
   return speedOf(frame, PATHWAYS[p.pathway[row]], STAGE_ORDER[p.stage[row]], p.filed[row]);
+}
+
+/** `sampleAdvance`'s day for a transition that never advances: the last event day (model.ts). */
+const NEVER = Math.ceil(Math.floor(16777216 / MONTH_DAYS) * MONTH_DAYS) - 1;
+
+/**
+ * A certain row's time in a stage it has spent `survived` days in already (a loaded row): the
+ * advance time given those days, with no exit drawn; `NEVER` when no advance mass is left.
+ */
+function advanceGiven(t: Transition, u: number, survived: number): number {
+  const tau = stageMonths(survived);
+  // With uKind 0 the first kind with mass left is drawn: advance exactly when it has some.
+  if (sampleKind(t, 0, tau) !== 'advance') return NEVER;
+  return sampleTime(t, 'advance', u, tau);
 }
 
 /**
@@ -138,7 +152,8 @@ export function enterStage(
   let length: number;
   if (p.certain[row] === 1) {
     p.outcome[row] = 0;
-    length = sampleAdvance(t, drawOn(stream, P.STAGE_TIME, stage)).days;
+    const u = drawOn(stream, P.STAGE_TIME, stage);
+    length = survived > 0 ? advanceGiven(t, u, survived) : sampleAdvance(t, u).days;
   } else {
     const r = sampleTransition(
       t,

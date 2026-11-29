@@ -4,7 +4,8 @@ import { allowedCount } from '$lib/sim/choice/choose';
 import { MAX_SCALE, MIN_SCALE } from '$lib/sim/levers/types';
 import { revisionRatio } from '$lib/sim/world/rules/stages';
 import { P, drawOn, seedHash, streamOf } from '$lib/sim/world/rules/rng';
-import { sampleAdvance } from '$lib/timelapse/model';
+import { sampleAdvance, sampleTime } from '$lib/timelapse/model';
+import { stageMonths } from '$lib/timelapse/time';
 import { PATHWAYS, STAGE_ORDER, type Calibration, type Stage } from '$lib/timelapse/types';
 import { addProject, emptyWorld, pushRev, revisionsOf } from './columns';
 import { monthFirstDay, monthOfDay } from './months';
@@ -87,6 +88,22 @@ describe.each(PATHWAYS.map((p, i) => [p, i] as const))('the stage clock on %s', 
     else expect(exits).toBe(0);
   });
 
+  it('a certain row with days already spent draws its time given them, with no exit', () => {
+    for (const survived of [1, 45, 400]) {
+      for (let e = 0; e < streams.length; e++) {
+        const { w, row } = rowOn(pi, streams[e], { certain: true });
+        enterStage(w, row, i, 100, survived, frame);
+        const u = drawOn(streams[e], P.STAGE_TIME, i);
+        const length = sampleTime(t, 'advance', u, stageMonths(survived));
+        const p = w.projects;
+        expect([p.outcome[row], p.used[row], p.anchor[row]]).toEqual([0, survived, 100 + survived]);
+        expect(p.length[row]).toBe(length);
+        expect(p.leave[row]).toBe(100 + survived + (length - survived));
+        expect(p.leave[row]).toBeGreaterThanOrEqual(100 + survived);
+      }
+    }
+  });
+
   it('a new row draws on the new calibration', () => {
     const slow: Calibration = {
       ...frame.calibration,
@@ -100,6 +117,45 @@ describe.each(PATHWAYS.map((p, i) => [p, i] as const))('the stage clock on %s', 
     enterStage(old.w, old.row, i, 0, 0, f);
     const fresh = rowOn(pi, streams[0], { isNew: true });
     expect(() => enterStage(fresh.w, fresh.row, i, 0, 0, f)).toThrow(/no .* transition/);
+  });
+});
+
+describe('a certain row loaded part-way through a stage', () => {
+  const { i, t } = stageWith('discretionary');
+  const capDay = sampleAdvance(
+    { ...t, advance: t.advance.map(() => 0), tail: { ...t.tail, advance: 0 } },
+    0.5
+  ).days;
+
+  it('never advances when no advance mass is left after the days spent, as sampleAdvance', () => {
+    // every advance in month 1, exits after it: none left to advance once two months are spent
+    const early = {
+      ...t,
+      advance: t.advance.map(() => 0.4),
+      tail: { ...t.tail, advance: 0 }
+    };
+    expect(Object.keys(early.exit).length).toBeGreaterThan(0);
+    const f = {
+      ...frame,
+      calibration: {
+        ...frame.calibration,
+        transitions: {
+          ...frame.calibration.transitions,
+          discretionary: { ...frame.calibration.transitions.discretionary, [STAGE_ORDER[i]]: early }
+        }
+      }
+    };
+    const { w, row } = rowOn(0, streams[0], { certain: true });
+    enterStage(w, row, i, 100, 70, f);
+    expect(w.projects.outcome[row]).toBe(0);
+    expect(w.projects.length[row]).toBe(capDay);
+    expect(capDay).toBeGreaterThan(100_000);
+    // with none spent it still draws its fresh advance time
+    const fresh = rowOn(0, streams[0], { certain: true });
+    enterStage(fresh.w, fresh.row, i, 100, 0, f);
+    expect(fresh.w.projects.length[fresh.row]).toBe(
+      sampleAdvance(early, drawOn(streams[0], P.STAGE_TIME, i)).days
+    );
   });
 });
 
