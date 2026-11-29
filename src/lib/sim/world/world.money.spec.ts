@@ -202,7 +202,12 @@ describe('startAffordable', () => {
       NO_DAY
     ]);
     expect([p.held[row], p.paid[row], p.lost[row]]).toEqual([0, 0, 0]);
-    expect([p.applied[row], p.granted[row], p.lent[row], p.programmes[row]]).toEqual([0, 0, 0, '']);
+    expect([p.applied[row], p.granted[row], p.lent[row], p.programmes[row]]).toEqual([
+      NO_DAY,
+      0,
+      0,
+      ''
+    ]);
     expect(revisionsOf(p, row, day, true)).toEqual([
       { day, units: b.units, stories: b.stories, option: b.f }
     ]);
