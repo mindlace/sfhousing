@@ -9,7 +9,7 @@ import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import * as chooseModule from '$lib/sim/choice/choose';
 import * as stagesModule from '$lib/sim/world/rules/stages';
 import * as rngModule from '$lib/sim/world/rules/rng';
-import type { InFlightProject } from '$lib/timelapse/projects';
+import type { AffordableInFlight, InFlightProject } from '$lib/timelapse/projects';
 import type { Day } from '$lib/timelapse/time';
 import * as timelapseTypesModule from '$lib/timelapse/types';
 import type { Pathway, Stage } from '$lib/timelapse/types';
@@ -36,11 +36,17 @@ const { monthOfDay } = monthsModule;
 const { enterStage, reviseOnEntry } = stageModule;
 const { hasAttribution, limitsAt } = limitsModule;
 const {
+  BACKING_CITY,
+  BACKING_OWN,
   END_ALIVE,
   END_COMPLETE,
   END_ENTITLED,
   END_EXIT,
+  FIN_AWARDED,
+  FIN_BUILDING,
+  FIN_COMMITTED,
   FIN_NONE,
+  FIN_SEEKING,
   NO_DAY,
   ORIGIN_MASTER,
   ORIGIN_PHASE,
@@ -328,9 +334,72 @@ function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
   return { yieldCap: env.cap, envelope: env.stories };
 }
 
+/** A whole number of dollars at least 0 (NaN is not). */
+const isDollars = (v: number) => Number.isInteger(v) && v >= 0;
+
+/**
+ * The refusals of a recorded affordable project (D1), checked before any column is set: City
+ * dollars that are not a whole number at least 0 (nothing is rounded), `lost` beyond the column,
+ * City dollars on a project the City does not back, and dollars still committed in construction.
+ */
+function checkRecorded(ip: InFlightProject, a: AffordableInFlight): void {
+  const no = (what: string) => {
+    throw new Error(`createWorld: recorded affordable project ${ip.id} ${what}`);
+  };
+  for (const key of ['cityCommitted', 'cityPaid'] as const) {
+    if (!isDollars(a[key])) no(`has ${key} ${a[key]}, not a whole number of dollars at least 0`);
+  }
+  if (!(Number.isInteger(a.lost) && a.lost >= 0 && a.lost <= 255)) {
+    no(`has lost ${a.lost}, not a whole number from 0 to 255`);
+  }
+  if (!a.cityBacked && (a.cityCommitted > 0 || a.cityPaid > 0)) {
+    no(`is not City-backed but has cityCommitted ${a.cityCommitted} and cityPaid ${a.cityPaid}`);
+  }
+  if (ip.stage === 'construction' && a.cityCommitted > 0) {
+    no(`is in construction with cityCommitted ${a.cityCommitted}`);
+  }
+}
+
+/**
+ * A recorded affordable row's columns from D1 (E1), set before its `'start'` and its stage draw:
+ * an affordable, certain row with no revision rule; its backing, City dollars, lost rounds, award
+ * and money state. A row loaded awarded closes one `closingDays` draw (`P.CLOSING` at index 0 on
+ * its stream, month 1's calibration) after its award, never before the dataset date; with no
+ * affordable model the lag is 0. Its programmes are money-core's (`initPools`), not set here.
+ */
+function loadRecorded(x: Sys3, row: number, ip: InFlightProject, a: AffordableInFlight): void {
+  const p = x.w.projects;
+  const asOf = x.statics.asOf;
+  p.kind[row] = 1;
+  p.certain[row] = 1;
+  p.rule[row] = RULE_NONE;
+  p.backing[row] = a.cityBacked ? BACKING_CITY : BACKING_OWN;
+  p.held[row] = a.cityCommitted;
+  p.paid[row] = a.cityPaid;
+  p.lost[row] = a.lost;
+  const award = a.bondAward ?? NO_DAY;
+  p.awarded[row] = award;
+  p.applied[row] = award;
+  p.funded[row] = a.bondAward === null ? 0 : 1;
+  if (ip.stage === 'construction') p.fin[row] = FIN_BUILDING;
+  else if (a.bondAward !== null) {
+    p.fin[row] = FIN_AWARDED;
+    const days = x.frame.calibration.affordable?.closingDays.days;
+    const u = drawOn(p.stream[row], P.CLOSING, 0);
+    const lag = days === undefined ? 0 : days[Math.floor(u * days.length)];
+    p.closing[row] = Math.max(asOf, a.bondAward + lag);
+  } else if (a.cityCommitted > 0) {
+    p.fin[row] = FIN_COMMITTED;
+    p.committedOn[row] = asOf;
+  } else p.fin[row] = FIN_SEEKING;
+}
+
 function createPipelineRow(x: Sys3, k: number, ip: InFlightProject): void {
   const asOf = x.statics.asOf;
   const rs = x.rs[k];
+  // Only in a money world is a recorded project with D1 an affordable row (E1).
+  const a = x.money ? (ip.affordable ?? null) : null;
+  if (a !== null) checkRecorded(ip, a);
   const row = baseRow(x, ORIGIN_PIPELINE, k, 0, streamOf(x.sh, rs.entity, 0), ip.pathway);
   const p = x.w.projects;
   for (const s of STAGE_ORDER) {
@@ -353,10 +422,16 @@ function createPipelineRow(x: Sys3, k: number, ip: InFlightProject): void {
   const caps = bonusCapsOf(x, rs, ip) ?? rs;
   p.yieldCap[row] = caps.yieldCap;
   p.envelope[row] = caps.envelope;
+  if (a !== null) loadRecorded(x, row, ip, a);
   const first = firstEntered(x, row, e);
   pushRev(p, row, first, ip.units, ip.stories);
   x.out.event({ kind: 'start', row, day: first });
   sendEntered(x, row);
+  // Loaded at or past its ready stage: ready on the dataset date, not on a historic day.
+  if (a !== null && cur >= readyStageOf(ip.pathway)) {
+    p.ready[row] = asOf;
+    x.out.event({ kind: 'ready', row, day: asOf });
+  }
   enterStage(x.w, row, cur, e, asOf + 1 - e, x.frame);
 }
 
@@ -429,6 +504,8 @@ function endRow(x: Sys3, row: number, kind: number, day: Day, stage: number): vo
  * the dataset date (not before E + 1), else one `PHASE_GAP` draw after the base (max(E, asOf) for
  * phase 1, max(F_{i-1}, asOf) after). Gaps come from the calibration of the month the master was
  * entitled in (month 1 for one entitled by the dataset date), so the days never change once set.
+ * In a money world a drawn gap between two affordable phases (`i - 1` and `i`) reads that
+ * calibration's `affordable.phaseGap` when it has an affordable model, on the same draw.
  */
 export function phaseDaysOf(x: Sys3, master: number): Int32Array {
   const p = x.w.projects;
@@ -436,7 +513,9 @@ export function phaseDaysOf(x: Sys3, master: number): Int32Array {
   const ip = x.statics.projects[p.src[master]];
   const phases = ip.phases ?? [];
   const E = p.endDay[master];
-  const gaps = x.timeline.frameAt(Math.max(1, monthOfDay(asOf, E))).calibration.phaseGap.days;
+  const cal = x.timeline.frameAt(Math.max(1, monthOfDay(asOf, E))).calibration;
+  const gaps = cal.phaseGap.days;
+  const affordableGaps = x.money ? cal.affordable?.phaseGap.days : undefined;
   const entity = x.rs[p.src[master]].entity;
   const out = new Int32Array(phases.length);
   let prev = E;
@@ -448,7 +527,9 @@ export function phaseDaysOf(x: Sys3, master: number): Int32Array {
     else {
       const u = drawOn(streamOf(x.sh, entity, i), P.PHASE_GAP, 0);
       const base = Math.max(i === 1 ? E : prev, asOf);
-      F_i = base + 1 + gaps[Math.floor(u * gaps.length)];
+      const both = i >= 2 && phases[j - 1].affordable === true && phases[j].affordable === true;
+      const g = both && affordableGaps !== undefined ? affordableGaps : gaps;
+      F_i = base + 1 + g[Math.floor(u * g.length)];
     }
     out[j] = F_i;
     prev = F_i;
@@ -482,7 +563,11 @@ function planPhases(x: Sys3, master: number): void {
   pointAt(x, master, 1);
 }
 
-/** Files the master's next phase (today's `phaseSchedule`) and returns the new row. */
+/**
+ * Files the master's next phase (today's `phaseSchedule`) and returns the new row. In a money
+ * world an affordable phase files as an affordable row seeking its money (E1), its columns set
+ * before its `'start'`, and is ready on its filing day.
+ */
 function filePhase(x: Sys3, master: number): number {
   const p = x.w.projects;
   const k = p.src[master];
@@ -497,7 +582,14 @@ function filePhase(x: Sys3, master: number): number {
   const row = baseRow(x, ORIGIN_PHASE, k, i, streamOf(x.sh, pst.entity, 0), ip.pathway);
   const q = x.w.projects;
   q.filed[row] = x.statics.asOf;
-  q.rule[row] = RULE_PIPELINE;
+  const affordable = x.money && ph.affordable === true;
+  q.rule[row] = affordable ? RULE_NONE : RULE_PIPELINE;
+  if (affordable) {
+    q.kind[row] = 1;
+    q.backing[row] = BACKING_CITY;
+    q.fin[row] = FIN_SEEKING;
+    q.certain[row] = 1;
+  }
   q.units[row] = ph.units;
   q.existing[row] = pst.existing;
   q.yieldCap[row] = pst.yieldCap;
@@ -506,6 +598,7 @@ function filePhase(x: Sys3, master: number): number {
   pushRev(q, row, day, ph.units, null);
   x.out.event({ kind: 'start', row, day });
   x.out.event({ kind: 'enter', row, day, stage: 'permitFiled' });
+  markReady(x, row, PERMIT_FILED, day);
   enterStage(x.w, row, PERMIT_FILED, day, 0, x.frame);
   pointAt(x, master, q.phaseNext[master] + 1);
   return row;
