@@ -1,0 +1,890 @@
+<article>
+  <header>
+    <h1>Money core implementation plan</h1>
+    <p>The balance pools, a row's bookings and its price, and money at stage events: row E7 of the funding-rounds package.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Replace the throwing stubs of <code>src/lib/sim/world/money/pools.ts</code> and <code>src/lib/sim/world/money/price.ts</code> (from <code>contracts</code>) with the money every later unit books and prices through: the balance pools, a row's bookings, the City tier's one-pot split, a row's price, and the money a row's construction and completion move.</dd>
+      <dt>Architecture</dt>
+      <dd><code>World.pools</code> becomes <code>MoneyPools</code>: one row per balance pool of the frame and a bookings table in booking order. <code>pools.ts</code> holds the counters, the split and the bookings, ported from <code>src/lib/sim/world/funding/pools.ts</code> (which stays in place, unedited); <code>price.ts</code> prices a row with <code>fundBundle</code> on the option's prototype (<code>sizedPrototype</code>) or the binning. Every test builds its world, rows and frames by hand; nothing waits on <code>money-frame</code>, <code>world-affordable</code> or <code>money-system</code>.</dd>
+      <dt>Tech Stack</dt>
+      <dd>TypeScript, Vitest (project <code>server</code>, <code>vite.config.ts:57-60</code>, which runs <code>src/**/*.{test,spec}.ts</code>), typed-array columns that survive <code>structuredClone</code>.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-29-money-core-design.html</code>, read from the package worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds</code>. Contract shapes: <code>docs/superpowers/specs/2026-11-29-contracts-design.html</code> there.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Every task's requirements include this section. The interface rows below are copied verbatim from the unit spec's <code>tbl-interfaces</code> and its row sections; E7 is this unit's, E1 gives the columns it writes, E6 the frame it reads.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">E1</th><td><code>world-affordable</code></td><td>Model commitment</td><td>An affordable row from its first day; construction waits for money.</td><td><a href="#sec-if-e1">E1</a></td></tr>
+        <tr><th scope="row">E6</th><td><code>money-frame</code></td><td>Decomposition choice</td><td>A month's money frame and the run's money input.</td><td><a href="#sec-if-e6">E6</a></td></tr>
+        <tr><th scope="row">E7</th><td><code>money-core</code></td><td>Decomposition choice</td><td>Balance pools, a row's bookings and price, money at stage events.</td><td><a href="#sec-if-e7">E7</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-e1">
+      <h3>E1 The affordable project in the world</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export const BACKING_NONE = 0;
+export const BACKING_CITY = 1;
+export const BACKING_OWN = 2;
+/** Money states of an affordable row, ascending. */
+export const FIN_NONE = 0;       // a market row
+export const FIN_SEEKING = 1;    // not yet committed or awarded
+export const FIN_COMMITTED = 2;  // the City's gap is committed
+export const FIN_AWARDED = 3;    // it holds its bond and credit award
+export const FIN_BUILDING = 4;   // it has entered construction
+
+export interface ProjectColumns {
+  // every column it has today, then:
+  backing: Uint8Array;
+  fin: Uint8Array;
+  /** The day it first held its land-use approvals; NO_DAY before. */
+  ready: Int32Array;
+  /** The day of its bond and credit award; NO_DAY before. */
+  awarded: Int32Array;
+  /** The earliest day it may enter construction once awarded; NO_DAY before. */
+  closing: Int32Array;
+  /** Bond and credit rounds applied to and lost. */
+  lost: Uint8Array;
+  /** City dollars committed to it and not yet spent. */
+  held: Float64Array;
+  /** City dollars already paid to it: its site and its predevelopment loan. */
+  paid: Float64Array;
+  /** The day the City committed its gap; NO_DAY before, and on a row the City never commits. */
+  committedOn: Int32Array;
+}
+
+/** A start the money side decides. */
+export interface AffordableStart {
+  backing: typeof BACKING_CITY | typeof BACKING_OWN;
+  view: ZoningView;
+  /** The option started: its index in the lot's row of the option table. */
+  f: number;
+  units: number;
+  stories: number;
+}
+
+export interface StepCtx {
+  // world, due, statics, timeline, frame, month, seed, out, firstDay, lastDay: as today
+  /** Begins an affordable project on `lot` on `day` and returns its row. */
+  startAffordable(lot: number, day: Day, start: AffordableStart): number;
+  /** Lets a waiting affordable row enter construction on `day`. */
+  release(row: number, day: Day): void;
+}
+
+// src/lib/sim/world/affordable.ts
+/** A building of an affordable project on a lot: an option, its homes and its stories. */
+export interface AffordableBuilding {
+  f: number;
+  units: number;
+  stories: number;
+}
+/** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
+export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
+/** The option of the most homes, at most `homes`, an affordable project may build on free `lot`; null when none. */
+export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;
+
+// src/lib/sim/world/world.ts
+/** The core with the money system plugged in; with `money` null, the world with no public money. */
+export function withMoney(
+  money: MoneySystem | null,
+  cars?: CarSystem | null
+): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };</code></pre>
+      <dl>
+        <dt><code>kind</code></dt><dd>As today: 1 on an affordable row, simulated or recorded.</dd>
+        <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
+        <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
+      </dl>
+      <ul>
+        <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
+        <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
+        <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
+        <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
+        <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
+        <li>It never exits and is never revised: its <code>certain</code> is 1 and its <code>rule</code> <code>RULE_NONE</code>, simulated or recorded.</li>
+        <li><code>ready</code> is set on the day it enters <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage; a row loaded at or past that stage is ready on the dataset date.</li>
+        <li>The world sends <code>'ready'</code> (S1) just after the <code>'enter'</code> that made the row ready, and with <code>createWorld</code>'s opening events for a row loaded ready.</li>
+        <li>An affordable row at <code>permitIssued</code> draws no stage time there and is on no due list: its time from permit to construction is its wait for money (M3). A change of speed does not move it.</li>
+        <li><code>release</code> throws unless the row is affordable, is at <code>permitIssued</code> with its permit issued on or before <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
+        <li><code>release</code> sets <code>fin</code> to <code>FIN_BUILDING</code> and sends the <code>'enter'</code> of construction on <code>day</code>.</li>
+        <li>It then follows the row to the month's end, as a stage entry does today.</li>
+        <li>Each event of an affordable row a step sends, whichever system sends it, is passed to the money system's <code>onProjectEvent</code> just after it is sent.</li>
+        <li>An affordable row stays at <code>permitIssued</code> once it enters it. It enters construction only through <code>release</code>, on a day no earlier than its <code>closing</code> day and the day its permit was issued.</li>
+        <li><code>startAffordable</code> throws unless the lot has no row or is free and <code>day</code> falls in this month.</li>
+        <li><code>StepCtx.displace</code> and the world's side table of displaced homes (<code>dispN</code> and its columns) are removed with the cut-over (ruling 9). No shadow of a lot's market start is kept.</li>
+        <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
+        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
+        <li>An affordable phase is filed as today and takes these columns when it files.</li>
+        <li>Where a site has no schedule, the days from an affordable phase to the next are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today. With no affordable model they are today's.</li>
+        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
+        <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
+        <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
+        <li><code>withFunding</code> stays beside it, unchanged, until the cut-over removes it.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e6">
+      <h3>E6 The money frame and the run's money input</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/policy/frame.ts
+export interface FrameRound {
+  /** The pool that holds the round, by pool index. */
+  pool: number;
+  /** The pool that pays its award: `pool`, or the first pool riding behind it when `pool` pays nothing. */
+  pays: number;
+  day: Day;
+  closes: boolean;
+  /** The odds of one application this month, at the paying pool's scale. */
+  odds: number;
+  cap: Dollars | null;
+  /** The pools riding with this round that pay this month, each with its odds. */
+  riders: { pool: number; odds: number }[];
+}
+
+export interface FinanceFrame {
+  /** Same ids in the same order in every frame of one timeline. */
+  pools: Pool[];
+  programmes: Programme[];
+  /** 1 when programme g is in force on the month's first day and its pool is not switched off. */
+  offered: Uint8Array;
+  terms: ResolvedTerms;
+  /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
+  round: Uint8Array;
+  /** Money reaching a balance pool on a day of this month. */
+  arrivals: { pool: number; day: Day; dollars: number }[];
+  /** The rounds held this month, ascending by day then pool. */
+  rounds: FrameRound[];
+  /** The policy's scale on each pool this month, by pool index; 1 for none. */
+  scale: Float64Array;
+}
+
+// src/lib/sim/world/policy/round-days.ts
+/** The award days of `p`'s rounds that fall in model month `month`. */
+export function roundDays(p: RoundProgramme, asOf: Day, month: number): Day[];
+/** The odds of one application: awarded / decided times `multiple`, never above 1. */
+export function oddsOf(p: RoundProgramme, multiple: number): number;
+/** The cap on one application at a round held on `day`; null for none. */
+export function capOn(p: RoundProgramme, day: Day): Dollars | null;
+
+// src/lib/sim/world/input/types.ts, in SimInput:
+//   finance?: {
+//     pools: Pool[];
+//     programmes: Programme[];
+//     off: { pool: string; from: Day; to: Day | null }[];
+//     terms: ResolvedTerms;
+//     rounds: RoundsModel;
+//     /** The round setting's id. */
+//     roundSetting: string;
+//   };</code></pre>
+      <ul>
+        <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
+        <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
+        <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
+        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it pays. Its <code>pays</code> is itself when it pays, else the first such pool behind it, in the data's order.</li>
+        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the paying pool that month, never above 1. So a policy that scales a pool riding behind moves the odds of the rounds it pays.</li>
+        <li>A rider's odds are its own programme's, by the same rule at its own scale.</li>
+        <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
+        <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e7">
+      <h3>E7 Money the units share</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/money/pools.ts
+/** `World.pools` under the money system: the balance pools and every row's bookings. */
+export interface MoneyPools extends PoolColumns {
+  n: number;
+  /** Balance pool ids, in the frame's order. */
+  id: string[];
+  received: Float64Array;
+  /** Dollars held by commitments not yet spent. */
+  committed: Float64Array;
+  spentGrant: Float64Array;
+  outLoan: Float64Array;
+  lostLoan: Float64Array;
+  lostGuarantee: Float64Array;
+  /** The City's gap commitments made in the run: their dollars and their rows' homes. */
+  gapDollars: number;
+  gapHomes: number;
+  /** Bookings: one per programme booked to a project row with events still to come, in booking order. */
+  mN: number;
+  mRow: Int32Array;
+  mProg: string[];
+  mPool: string[];
+  mInstr: Uint8Array;
+  mGrant: Float64Array;
+  mLent: Float64Array;
+  mReserve: Float64Array;
+  mGuaranteed: Float64Array;
+}
+
+/** One programme's part of a priced row, in project dollars. */
+export interface Part {
+  /** The programme's index in the frame. */
+  programme: number;
+  granted: Dollars;
+  lent: Dollars;
+  reserve: Dollars;
+  guaranteed: Dollars;
+}
+
+export function moneyOf(world: World): MoneyPools;
+/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them. */
+export function initPools(world: World, statics: Statics, frame: PolicyFrame): void;
+/** System 2: the frame's arrivals to balance pools. */
+export function arrive(ctx: StepCtx): void;
+/** The dollars balance pool `pool` (frame index) holds free. */
+export function availableOf(ctx: StepCtx, pool: number): Dollars;
+/** The dollars the City tier's balance pools hold free together, a pool below 0 counting as 0. */
+export function cityPot(ctx: StepCtx): Dollars;
+/** Holds `dollars` of the City tier for `row`. Throws when the pot is short. */
+export function commitCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void;
+/** Pays `dollars` from the City tier to `row` as a grant spent on `day`. False, and nothing paid, when the pot is short. */
+export function payCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): boolean;
+/** Returns `dollars` of `row`'s held City money to the pools they were held in. Throws above its `held`. */
+export function releaseCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void;
+/** Books a balance pool's programme outside the City tier to `row`. Throws when its pool is short. */
+export function bookPart(ctx: StepCtx, row: number, day: Day, part: Part): void;
+/** Books a round programme's award to `row`. */
+export function bookRound(ctx: StepCtx, row: number, day: Day, part: Part): void;
+/** The money an affordable row's stage event moves. */
+export function moneyOnEvent(ctx: StepCtx, e: WorldEvent): void;
+
+// src/lib/sim/world/money/price.ts
+/** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
+export function offeredOf(frame: FinanceFrame, pool: number): number[];
+/** The closing programmes: those on offer from the pool that pays each programme whose rounds close. */
+export function closingOf(frame: FinanceFrame): number[];
+/** The frame programmes `row` holds a booking of. */
+export function heldOf(ctx: StepCtx, row: number): number[];
+/** A row priced over a set of programmes. */
+export interface RowPrice {
+  /** One part for each programme of the set, in the set's order. */
+  parts: Part[];
+  /** Whether the parts cover the row's whole cost. */
+  covered: boolean;
+}
+/** Prices `row` this month over the frame programmes `set`. */
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;</code></pre>
+      <dl>
+        <dt>The City tier</dt><dd>The balance pools of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> and <code>dedicatedTax</code>, as <code>isCityTier</code> says today.</dd>
+        <dt>Free dollars</dt><dd>Leverage times received, less committed, spent grants, loans out and losses: today's rule, with no lapse.</dd>
+      </dl>
+      <ul>
+        <li><code>World.pools</code> has one row per balance pool of the frame. A round pool has no row: its money is its bookings and its ledger events.</li>
+        <li><code>priceRow</code> prices with <code>fundBundle</code>, kind <code>affordable</code>, the month's terms, at the cost step in force that month.</li>
+        <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown, at the same cost step. That binning is tier 4, as it is today.</li>
+        <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>
+        <li><code>commitCity</code> and <code>payCity</code> split their dollars across the City tier's pools in proportion to the shares of their grant programmes on offer. A short pool gives what it has and the rest is split again among the others: today's one-pot rule (<code>src/lib/sim/world/rules/funding.ts</code>). Within a pool the dollars are split across its programmes by their shares.</li>
+        <li><code>commitCity</code> adds to the pools' <code>committed</code> and the row's <code>held</code>, makes the bookings, writes a <code>commit</code> ledger event for each pool, and adds its dollars plus the row's <code>paid</code>, and the row's homes, to <code>gapDollars</code> and <code>gapHomes</code>: the City's whole part of the project. <code>initPools</code> adds nothing to those two.</li>
+        <li><code>payCity</code> writes a <code>commit</code> and a <code>spend</code> of the same dollars on the same day, adds them to the row's <code>paid</code> and <code>granted</code>, and leaves no booking.</li>
+        <li><code>bookRound</code> makes a booking and writes a <code>commit</code> ledger event against the round pool. It moves no balance.</li>
+        <li>Every booking adds its programme to the row's <code>programmes</code>, kept in the frame's programme order, and its dollars to the row's <code>granted</code>, <code>lent</code> and <code>guaranteed</code>.</li>
+        <li><code>moneyOnEvent</code> spends a row's grants and lends its loans when it enters construction, takes its <code>held</code> to 0 there, and when it completes repays its loans and releases its guarantees' reserves, with today's amounts, order and ledger events. An affordable row never exits, so nothing is released or lost.</li>
+        <li><code>initPools</code> splits each recorded row's <code>cityCommitted</code> as <code>commitCity</code> does, without the throw: a pool may start below 0 free and commits nothing more until its arrivals bring it above.</li>
+        <li><code>initPools</code> books to each recorded affordable row not yet in construction the programmes on offer of each pool in its <code>awarded</code> (D1), on the dataset date, at the part <code>priceRow</code> gives for the programmes it holds. So a recorded award is held like one won in the run.</li>
+        <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
+        <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
+        <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
+        <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: a closing programme's paying pool is the one E6 names, read from what is on offer.</li>
+        <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-package">
+      <h3>The package's constraints</h3>
+      <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-repo">
+      <h3>Repository rules</h3>
+      <ul>
+        <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>.</li>
+        <li>2-space indent, single quotes, no trailing commas, 100 columns (Prettier and ESLint).</li>
+        <li>Conventional Commits (<code>feat(money): ...</code>, <code>test(money): ...</code>). No attribution lines of any kind in commits.</li>
+        <li>Write set: <code>src/lib/sim/world/money/pools.ts</code>, <code>src/lib/sim/world/money/price.ts</code>, <code>src/lib/sim/world/money/pools.spec.ts</code>, <code>src/lib/sim/world/money/price.spec.ts</code>. Nothing else, except as <a href="#sec-open-questions">Q5</a> rules for the contracts' stub test. <code>src/lib/sim/world/funding/</code> and <code>src/lib/sim/world/rules/funding.ts</code> are read, never edited.</li>
+        <li>Run one file with <code>npx vitest run --project server &lt;file&gt;</code>. No full suite at the end: signoff runs it.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review focus</h2>
+    <p>Inputs the spec implies but its test list does not name, most likely to bite first. Each has its test in the owning task.</p>
+    <ol>
+      <li><strong>Whole dollars that sum to the ask.</strong> Every split (commit, pay, release) of an odd amount over pools of float weights (<code>0.1 + 0.2</code>) gives whole dollars summing exactly to the amount. Test: <a href="#t3-s1">Task 3</a>, "every split is whole dollars summing to the ask".</li>
+      <li><strong>A programme gone from a later frame.</strong> <code>heldOf</code> leaves the booking out; <code>moneyOnEvent</code> still spends it, because the booking carries its own pool and programme ids. Tests: <a href="#t3-s1">Task 3</a> (heldOf), <a href="#t4-s1">Task 4</a> (spend).</li>
+      <li><strong>A world cloned after bookings.</strong> Two worlds, one a <code>structuredClone</code> of the other after bookings, step identically and write identical ledgers. Test: <a href="#t4-s1">Task 4</a>.</li>
+      <li><strong>A pool below 0 free.</strong> It counts 0 in <code>cityPot</code>, gives nothing to a split, and the rest goes to the others. Tests: <a href="#t1-s1">Task 1</a> (pot), <a href="#t3-s1">Task 3</a> (split), <a href="#t5-s1">Task 5</a> (after <code>initPools</code>).</li>
+      <li><strong>Parts of 0 dollars.</strong> <code>bookPart</code>, <code>bookRound</code>, <code>commitCity(0)</code> and <code>payCity(0)</code> make no booking and no ledger event and leave <code>programmes</code> unchanged. Test: <a href="#t3-s1">Task 3</a>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <ul>
+      <li><code>src/lib/sim/world/money/pools.ts</code> (over the stub): <code>MoneyPools</code>, <code>Part</code>, the counters, availability, the City tier's split, the bookings, <code>moneyOnEvent</code>, <code>initPools</code>. Private helpers: a whole-dollar splitter, a pool-id-to-row lookup, booking append and lookup, the <code>programmes</code> rewrite.</li>
+      <li><code>src/lib/sim/world/money/price.ts</code> (over the stub): <code>offeredOf</code>, <code>closingOf</code>, <code>heldOf</code>, <code>RowPrice</code>, <code>priceRow</code>. Imports nothing from <code>pools.ts</code> but <code>moneyOf</code> and <code>Part</code>; <code>pools.ts</code> imports <code>offeredOf</code>, <code>heldOf</code> and <code>priceRow</code> from it.</li>
+      <li><code>src/lib/sim/world/money/price.spec.ts</code>, <code>src/lib/sim/world/money/pools.spec.ts</code>: new, colocated, the repo's <code>.spec.ts</code> naming (as <code>src/lib/sim/world/funding/pools.spec.ts</code>). Each starts with the hand fixture of <a href="#sec-fixture">the fixture section</a> (see <a href="#sec-open-questions">Q6</a>).</li>
+    </ul>
+    <section id="sec-cited">
+      <h3>Code this plan relies on</h3>
+      <ul>
+        <li><code>splitPot(parts, caps)</code>, exported, <code>src/lib/sim/world/rules/funding.ts:408-456</code>: the one-pot rule (a short pool pays its cap, the rest re-split by weight, remainder to the largest fractions, ties to the earlier pool; null when the caps together are short). Reused as is.</li>
+        <li><code>splitWhole(dollars, weights)</code>, private, <code>rules/funding.ts:459-475</code>: largest remainder, ties to the earlier. Copied into <code>pools.ts</code> as a private function, same body.</li>
+        <li>The within-pool split and the City caps as today: <code>potSplit</code> <code>rules/funding.ts:745-790</code>, caps <code>max(0, floor(avail))</code> at <code>rules/funding.ts:552-555</code>.</li>
+        <li><code>isCityTier</code> <code>src/lib/sim/finance/instruments.ts:274</code>; <code>BundleItem</code> <code>:40</code>; <code>fundBundle</code> <code>:304</code>; <code>projectDollars</code> (<code>Math.round</code>) <code>:393</code>.</li>
+        <li><code>prototypeFor</code> <code>src/lib/sim/finance/prototypes.ts:115</code> (throws on non-finite stories), <code>PROTOTYPES</code> <code>:87</code> (index 1 is B). Affordable cost reads only <code>costMultiple</code>: <code>costPerHome</code> <code>:175-178</code>, <code>uncoveredPerHome</code> <code>:164-169</code>.</li>
+        <li><code>sizedPrototype</code>, <code>priceStepOf</code> <code>src/lib/sim/world/funding/line-price.ts:16-34</code>; <code>optionPrototype</code>'s <code>costMultiple</code> <code>src/lib/sim/choice/pricing.ts:102-131</code>.</li>
+        <li>The cost step fallback <code>frame.choiceStep ?? frame.view.pre.choiceStep</code>, as <code>src/lib/sim/world/cars/parking.ts:371</code> and <code>world.ts:379</code>.</li>
+        <li>The port: today's <code>moneyIn</code>, <code>availableOf</code>, <code>commitAward</code>, <code>moneyOnEvent</code>, <code>book</code> in <code>src/lib/sim/world/funding/pools.ts:98-314</code>; event order <code>ORDER</code> (spend 0, repay 1, loss 2, release 3) <code>:28</code>, sort by order then frame programme index (unknown <code>-1</code>) <code>:218</code>, <code>:265</code>.</li>
+        <li>Latest homes and stories: every start and load writes a revision (<code>pushRev</code>, <code>src/lib/sim/world/columns.ts:171-212</code>; <code>world.ts:491</code>, <code>pipeline.ts:350</code>); a row's latest is <code>revUnits</code>/<code>revStories</code> at <code>revLast</code>, else <code>units</code>/<code>stories</code> (<code>revLast</code> is <code>-1</code> on a new row, <code>columns.ts:159</code>). A revision keeps the construction type (<code>stage.ts:183-211</code>), so <code>btype</code> stays the start's.</li>
+        <li><code>NO_BTYPE</code> <code>src/lib/sim/world/types.ts:38</code>; <code>ORIGIN_PIPELINE</code> <code>:21</code>; <code>ProjectColumns.granted/lent/guaranteed/programmes</code> <code>:144-148</code>; <code>StepSink.ledger</code> optional <code>:187-190</code>.</li>
+        <li>Ledger events are classed by their programme's instrument (<code>docs/dev/finance-score.md:116-117</code>); identities I1 to I5 <code>:144-152</code>.</li>
+        <li>Test scaffolding: <code>emptyWorld</code>, <code>addProject</code> <code>columns.ts:128,148</code>; <code>frameOf</code>, <code>oneFrame</code> <code>src/lib/sim/world/test/timeline.ts:41,55</code>; <code>miniInput</code> <code>src/lib/sim/world/test/mini.ts:24</code> (has in-flight projects and a one-step choice model, <code>fixtures/mini-calibration.json</code>); <code>staticsOf</code>, <code>Statics.projects</code> <code>statics.ts:8-26</code>; the hand <code>StepCtx</code> pattern <code>funding/pools.spec.ts:41-71</code>; the added cost step pattern <code>odds-step.spec.ts:37-57</code>; the terms <code>resolveTerms(MARKET_TERMS, { guaranteeRateCut: 0.01 })</code> <code>fixtures/mini-finance.ts:108</code>.</li>
+        <li>Unverified until <code>contracts</code> merges: the stub files' exact imports, the E1 constant names in <code>types.ts</code>, the optional E6 fields on <code>FinanceFrame</code>, <code>RoundsModel</code> in <code>src/lib/timelapse/types.ts</code>, and where the stub tests live (Task 1 step 1 checks).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-builder-calls">
+    <h2>Builder's calls</h2>
+    <p>Choices the spec leaves open that the tests below pin. Each is the plan's, with its reason.</p>
+    <ul>
+      <li><strong>Round flags absent.</strong> <code>FinanceFrame.round</code> is optional until the cut-over (contracts <code>tbl-optional</code>); absent, every pool is a balance pool. Reason: absent means today's frame, where every pool holds a balance.</li>
+      <li><strong><code>initPools</code> with <code>finance</code> null</strong> makes an empty <code>MoneyPools</code> (<code>n</code> 0), so <code>moneyOf</code> answers. Reason: no hook runs in such a month (E2), but readers may still ask.</li>
+      <li><strong>A round pool in <code>arrivals</code></strong> is skipped with no event. Reason: a round pool's inflows are a record only (C2).</li>
+      <li><strong><code>availableOf</code> of a round pool</strong> throws <code>RangeError</code>. Reason: it has no row; asking is a caller's defect.</li>
+      <li><strong>Which City pools are in the pot.</strong> A City-tier balance pool is in the pot, and weighs in the split, by the sum of the <code>instrument.share</code> of its grant programmes in <code>offeredOf</code> (affordable reach, offered), in frame programme order. A pool with none (switched off, or only market programmes) is out. Reason: the spec's split is "in proportion to the shares of their grant programmes on offer", and the pot must be what the split can draw on.</li>
+      <li><strong>The split.</strong> <code>parts = splitWhole(dollars, weights)</code>, <code>caps = max(0, floor(availableOf))</code>, <code>pay = splitPot(parts, caps)</code>; null means short. Within a pool, <code>splitWhole(pay, shares)</code> over its programmes. Reason: today's rule (<code>rules/funding.ts:745-790</code>) with the price's per-pool parts replaced by the shares, as the spec says.</li>
+      <li><strong>Ledger events per programme, not per pool.</strong> "A <code>commit</code> (or <code>release</code>) ledger event for each pool" is written as one event per programme booked or lowered, in frame programme order. Reason: an event names its programme and the series class it by that programme's instrument (<code>finance-score.md:116-117</code>); one event per pool would need a null programme.</li>
+      <li><strong>A second booking of one (row, programme)</strong> adds to the existing booking. Reason: "one per programme booked to a project row".</li>
+      <li><strong><code>payCity</code>'s events</strong>: every <code>commit</code> in programme order, then every <code>spend</code> in programme order. It leaves <code>programmes</code> as it was. Reason: the spec's bullet names <code>paid</code> and <code>granted</code> only; commit before spend keeps <code>committed</code> at or above 0 after each event.</li>
+      <li><strong><code>releaseCity</code></strong> lowers the row's <code>granted</code> by the release too, drops a booking whose four amounts reach 0, and keeps <code>programmes</code>. Reason: <code>granted</code> was raised by the booking, so it follows it down; the column records what the row was booked.</li>
+      <li><strong><code>commitCity(0)</code></strong> makes no booking and no event but adds the row's <code>paid</code> and homes to <code>gapDollars</code> and <code>gapHomes</code>. Reason: "a gap of 0 is committed with no dollars" (E4), and it is still the City's part of a project. <code>commitCity</code> never sets <code>committedOn</code> or <code>fin</code>: <code>city-money</code> does.</li>
+      <li><strong><code>bookPart</code></strong> throws for a City-tier or round pool's programme; <code>bookRound</code> throws for a balance pool's. Reason: each has its own path (<code>commitCity</code>, <code>bookRound</code>, <code>bookPart</code>).</li>
+      <li><strong>A booking's commit</strong> is its grant for a grant, its loan for a loan, its reserve for a guarantee (today's, <code>funding/pools.ts:164</code>). A part is 0 dollars when all four amounts are 0.</li>
+      <li><strong>Which rows <code>initPools</code> reads</strong>: rows of origin <code>ORIGIN_PIPELINE</code> whose <code>statics.projects[src]</code> has <code>affordable</code>, ascending by row; each row's City split, then its awards. Reason: D1 puts <code>affordable</code> on in-flight projects; a phase carries a boolean and no money.</li>
+      <li><strong><code>initPools</code>' split</strong> uses <code>splitPot</code> and, when it returns null, the uncapped parts by weight. Reason: before the first <code>arrive</code> every pool holds 0, so the two readings of "without the throw" (fill caps then re-split, or split by weight) give the same parts.</li>
+      <li><strong>A recorded award's pool that is a balance pool</strong> books as <code>bookPart</code> does, without the throw. Reason: the same "may start below 0" rule as the City's.</li>
+      <li><strong><code>programmes</code> order</strong>: ids sorted by frame programme index; an id the frame no longer has keeps its place after the known ones, in its old order.</li>
+    </ul>
+  </section>
+
+  <section id="sec-fixture">
+    <h2>The hand fixture</h2>
+    <p>Both spec files open with this block (test values, tier 4, labelled "Fixture"). Its numbers are what every expected value below is computed from: affordable uncovered cost per home at the dataset step is <code>954,127 - 92,602 = 861,525</code> (<code>prototypes.ts:140-169</code>).</p>
+    <pre><code data-lang="ts">import { describe, expect, it } from 'vitest';
+import { MARKET_TERMS, PROTOTYPES, fundBundle, projectDollars, resolveTerms } from '$lib/sim/finance';
+import type { SimInput } from '$lib/sim/world/input/types';
+import type { Day } from '$lib/timelapse/time';
+import type {
+  Pool, PoolKind, Programme, Provenance, RoundProgramme, RoundsModel
+} from '$lib/timelapse/types';
+import { addProject, emptyWorld, pushRev } from '../columns';
+import { monthFirstDay, monthLastDay } from '../months';
+import type { FinanceFrame, PolicyFrame } from '../policy/frame';
+import { staticsOf } from '../statics';
+import { miniInput } from '../test/mini';
+import { frameOf, oneFrame } from '../test/timeline';
+import {
+  BACKING_CITY, FIN_SEEKING, NO_BTYPE, ORIGIN_SIM,
+  type LedgerEvent, type StepCtx, type StepSink, type World
+} from '../types';
+
+const FIXTURE: Provenance = { tier: 4, label: 'Fixture', sources: [], method: 'money-core tests' };
+const input = miniInput();
+const statics = staticsOf(input);
+const asOf = input.asOf;
+const TIERS = { veryLow: 0.4, low: 0.4, moderate: 0.2, aboveModerate: 0 };
+
+function pool(id: string, kind: PoolKind, leverage = 1): Pool {
+  const debt = kind === 'goBond' || kind === 'cop' ? { rate: 0.04, termYears: 30 } : null;
+  return { id, kind, label: id, inflows: [], debt, leverage };
+}
+/** Frame pool indices: 0 c-bond, 1 st-ahsc, 2 c-gr, 3 bank, 4 fed-credits, 5 c-tax, 6 fed-behind. */
+const POOLS: Pool[] = [
+  pool('c-bond', 'goBond'), pool('st-ahsc', 'state'), pool('c-gr', 'generalRevenue'),
+  pool('bank', 'bank', 0.8), pool('fed-credits', 'federal'), pool('c-tax', 'dedicatedTax'),
+  pool('fed-behind', 'federal')
+];
+function prog(
+  id: string, poolId: string, instrument: Programme['instrument'],
+  reach: Programme['reach'] = 'affordable'
+): Programme {
+  const tiers = reach === 'affordable' ? { ...TIERS } : null;
+  return { id, label: id, pool: poolId, reach, instrument, from: asOf, to: null, minHomes: 0, tiers };
+}
+/** Frame programme indices 0 to 9. */
+const PROGRAMMES: Programme[] = [
+  prog('c-bond-grant', 'c-bond', { kind: 'grant', share: 0.3 }),
+  prog('st-ahsc-grant', 'st-ahsc', { kind: 'grant', share: 0.2 }),
+  prog('c-gr-grant-a', 'c-gr', { kind: 'grant', share: 0.1 }),
+  prog('c-gr-grant-b', 'c-gr', { kind: 'grant', share: 0.2 }),
+  prog('bank-loan', 'bank', { kind: 'loan', costShare: 0.1, rate: 0.03, requiredReturn: null }),
+  prog('bank-guarantee', 'bank', { kind: 'guarantee', costShare: 0.2, reserve: 0.1 }),
+  prog('fed-credits-grant', 'fed-credits', { kind: 'grant', share: 0.5 }),
+  prog('c-tax-grant', 'c-tax', { kind: 'grant', share: 0.1 }),
+  prog('c-bond-market', 'c-bond', { kind: 'grant', share: 0.4 }, 'market'),
+  prog('fed-behind-grant', 'fed-behind', { kind: 'grant', share: 0.5 })
+];
+
+/** The hand money as one month's frame: everything offered; pools 1, 4 and 6 hold rounds. */
+function handFinance(over: Partial&lt;FinanceFrame&gt; = {}): FinanceFrame {
+  return {
+    pools: POOLS,
+    programmes: PROGRAMMES,
+    offered: new Uint8Array(PROGRAMMES.length).fill(1),
+    slope: 0,
+    terms: resolveTerms(MARKET_TERMS, { guaranteeRateCut: 0.01 }),
+    round: Uint8Array.from([0, 1, 0, 0, 1, 0, 1]),
+    arrivals: [],
+    rounds: [],
+    scale: new Float64Array(POOLS.length).fill(1),
+    ...over
+  };
+}
+function frameWith(finance: FinanceFrame | null, base: SimInput = input, step?: number): PolicyFrame {
+  const f = frameOf(base, { finance });
+  return step === undefined ? f : { ...f, choiceStep: step };
+}
+/** A hand StepCtx (funding/pools.spec.ts:41-71), with the two E1 members throwing. */
+function ctxOf(world: World, frame: PolicyFrame, out: StepSink, month = 2): StepCtx { /* as cited */ }
+function sink(): { out: StepSink; events: LedgerEvent[] } { /* ledger pushes to events */ }
+const NOWHERE: StepSink = { event() {} };
+const DAY: Day = monthFirstDay(asOf, 2) + 3;
+
+/** An affordable simulated row by hand: `homes`, `stories` (NaN unknown), option type or none. */
+function affordableRow(world: World, homes: number, stories: number, btype = NO_BTYPE): number {
+  /* addProject; origin ORIGIN_SIM; kind 1; units; stories; btype; backing BACKING_CITY;
+     fin FIN_SEEKING */
+}
+/** Arrivals the booking tests start from: c-bond 10M, c-gr 6M, bank 10M (8M free), c-tax 4M. */
+const ARRIVALS: FinanceFrame['arrivals'] = [
+  { pool: 0, day: DAY, dollars: 10_000_000 },
+  { pool: 2, day: DAY, dollars: 6_000_000 },
+  { pool: 3, day: DAY, dollars: 10_000_000 },
+  { pool: 5, day: DAY, dollars: 4_000_000 }
+];</code></pre>
+    <p><code>price.spec.ts</code> also defines the rounds model and a second cost step (the pattern of <code>odds-step.spec.ts:37-57</code>, with a factor per anchor):</p>
+    <pre><code data-lang="ts">function roundProgramme(
+  pool: string, closes: boolean, rides: RoundProgramme['rides'] = null
+): RoundProgramme {
+  return {
+    pool, label: pool, closes, rides, recorded: [], yearly: [{ month: 3, day: 1 }], leadDays: 60,
+    odds: { awarded: 1, decided: 2 }, caps: [], startWithin: null, provenance: FIXTURE
+  };
+}
+const ROUNDS: RoundsModel = {
+  programmes: [
+    roundProgramme('st-ahsc', false),
+    roundProgramme('fed-credits', true),
+    roundProgramme('fed-behind', false, { on: 'fed-credits', how: 'behind' })
+  ],
+  addedState: 'st-ahsc',
+  settings: {
+    default: 'today-holds',
+    list: [{ id: 'today-holds', label: 'Today', line: 'Today', multiples: {}, provenance: FIXTURE }]
+  }
+};
+/** `base` with a second price step from `from`, each anchor's cost times its factor. */
+function withCostStep(base: SimInput, from: Day, factor: Record&lt;'A'|'B'|'C'|'D'|'E', number&gt;): SimInput;
+/** Anchors A, C, D, E x 1.5 and B x 2 from month 13: tells A from B at step 1. */
+const STEPPED = withCostStep(input, monthFirstDay(asOf, 13), { A: 1.5, B: 2, C: 1.5, D: 1.5, E: 1.5 });</code></pre>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Balance pools</h2>
+    <p>Lands first what <code>money-system</code> (<code>initPools</code>, <code>arrive</code>) and <code>city-money</code> (<code>availableOf</code>, <code>cityPot</code>) call.</p>
+    <ul>
+      <li>Files: modify <code>src/lib/sim/world/money/pools.ts</code> (stub); create <code>src/lib/sim/world/money/pools.spec.ts</code>.</li>
+      <li>Interfaces, consumes: <code>contracts</code>' types (E1, E6, E7 as in Global constraints); <code>isCityTier</code>.</li>
+      <li>Interfaces, produces: <code>moneyOf(world: World): MoneyPools</code>; <code>initPools(world, statics, frame)</code> (balance pools only here; recorded rows in Task 5); <code>arrive(ctx: StepCtx): void</code>; <code>availableOf(ctx: StepCtx, pool: number): Dollars</code>; <code>cityPot(ctx: StepCtx): Dollars</code>. Private, used by later tasks: <code>rowOfPool(money: MoneyPools, id: string): number</code> (-1 for a round pool), <code>cityWeights(fin: FinanceFrame): { pool: number; weight: number; progs: number[] }[]</code> (City-tier balance pools in the pot, frame order; Task 2's <code>offeredOf</code> is the filter, so write a local equivalent here and switch to <code>offeredOf</code> in Task 2).</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Merge the integration branch and confirm the stubs.
+        <pre><code data-lang="sh">git merge --no-ff --no-edit superconductor/funding-rounds
+grep -n "not implemented" src/lib/sim/world/money/pools.ts src/lib/sim/world/money/price.ts
+grep -rn "not implemented: \(moneyOf\|initPools\|arrive\|availableOf\|cityPot\|commitCity\|payCity\|releaseCity\|bookPart\|bookRound\|moneyOnEvent\|offeredOf\|closingOf\|heldOf\|priceRow\)" src</code></pre>
+        Expected: both stub files exist and throw for each E7 function; the second grep names the contracts' stub test (see <a href="#sec-open-questions">Q5</a>). Stop and report if <code>contracts</code> is not in the branch.</li>
+      <li id="t1-s2"><input type="checkbox"> Write the failing tests in <code>pools.spec.ts</code> (fixture first, as <a href="#sec-fixture">above</a>).
+        <pre><code data-lang="ts">describe('initPools and moneyOf', () => {
+  it('makes one row per balance pool, in the frame order, every counter 0', () => {
+    // world = emptyWorld(0); initPools(world, statics, frameWith(handFinance()))
+    // m.n === 4; m.id toEqual ['c-bond', 'c-gr', 'bank', 'c-tax']
+    // received, committed, spentGrant, outLoan, lostLoan, lostGuarantee: every entry 0
+    // m.mN === 0; m.gapDollars === 0; m.gapHomes === 0
+  });
+  it('throws before initPools', () => {
+    // expect(() =&gt; moneyOf(emptyWorld(0))).toThrow(/initPools/)
+  });
+  it('a frame with no round flags makes every pool a balance pool', () => {
+    // handFinance({ round: undefined }) =&gt; m.n === 7
+  });
+  it('a frame with no finance makes no pools', () => { /* frameWith(null) =&gt; m.n === 0 */ });
+});
+describe('arrive', () => {
+  it('books each arrival in list order with an in event; 0 skipped; a round pool never arrives', () => {
+    // arrivals: c-bond 10,000,000 on DAY; st-ahsc (pool 1) 5,000,000 on DAY;
+    //           bank 0 on DAY + 1; c-gr 6,000,000 on DAY + 1
+    // received toEqual Float64Array [10_000_000, 6_000_000, 0, 0]
+    // events toEqual [
+    //   { day: DAY, pool: 'c-bond', programme: null, kind: 'in', dollars: 10_000_000 },
+    //   { day: DAY + 1, pool: 'c-gr', programme: null, kind: 'in', dollars: 6_000_000 } ]
+  });
+  it('moves the counters with no ledger on the sink', () => { /* NOWHERE; same received */ });
+});
+describe('availableOf and cityPot', () => {
+  it('reads leverage from the month frame', () => {
+    // after ARRIVALS: availableOf(ctx, 3) === 8_000_000; availableOf(ctx, 0) === 10_000_000
+    // expect(() =&gt; availableOf(ctx, 1)).toThrow(RangeError)
+  });
+  it('a pool below 0 counts as 0 in the pot', () => {
+    // after ARRIVALS cityPot === 20_000_000; set committed of c-tax's row to 5,000,000:
+    // availableOf(ctx, 5) === -1_000_000; cityPot(ctx) === 16_000_000
+  });
+  it('a pool switched off is not in the pot', () => {
+    // offered[7] = 0 (c-tax-grant): cityPot === 16_000_000
+    // offered[0] = 0 (only c-bond-market left on c-bond): cityPot === 10_000_000
+  });
+});</code></pre></li>
+      <li id="t1-s3"><input type="checkbox"> Run them and see them fail with <code>not implemented</code>.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/pools.spec.ts</code></pre></li>
+      <li id="t1-s4"><input type="checkbox"> Implement in <code>pools.ts</code>: <code>moneyOf</code> (throws <code>'moneyOf: the world has no money pools (initPools was not called)'</code> unless <code>'gapDollars' in world.pools</code>); <code>initPools</code>'s pool rows (balance pools are those with <code>round?.[q] !== 1</code>, in frame order, every column a typed array or string array so <code>structuredClone</code> copies it); <code>arrive</code> (port of <code>funding/pools.ts:116-124</code> without lapses or money days); <code>availableOf</code> (<code>leverage x received - committed - spentGrant - outLoan - lostLoan - lostGuarantee</code>, leverage from <code>ctx.frame.finance.pools[pool]</code>); <code>cityPot</code> (sum of <code>max(0, floor(availableOf))</code> over the pools <code>cityWeights</code> lists). A private <code>grow</code> for the bookings columns, as <code>funding/columns.ts:132-147</code>.</li>
+      <li id="t1-s5"><input type="checkbox"> Remove the stub test's lines for the five functions now real (pending <a href="#sec-open-questions">Q5</a>), run the file and see it pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/pools.spec.ts</code></pre></li>
+      <li id="t1-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/pools.ts src/lib/sim/world/money/pools.spec.ts
+git commit -m "feat(money): balance pools, arrivals and the City pot"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Pricing a row</h2>
+    <p>What <code>rounds-engine</code> and <code>city-money</code> price with.</p>
+    <ul>
+      <li>Files: modify <code>src/lib/sim/world/money/price.ts</code> (stub); create <code>src/lib/sim/world/money/price.spec.ts</code>; modify <code>pools.ts</code> to use <code>offeredOf</code> in <code>cityWeights</code>.</li>
+      <li>Interfaces, consumes: <code>Part</code> (Task 1's file); <code>fundBundle</code>, <code>projectDollars</code>, <code>prototypeFor</code>, <code>PROTOTYPES</code>, <code>sizedPrototype</code>, <code>priceStepOf</code>.</li>
+      <li>Interfaces, produces: <code>offeredOf(frame: FinanceFrame, pool: number): number[]</code>; <code>closingOf(frame: FinanceFrame, rounds: RoundsModel): number[]</code> (pending <a href="#sec-open-questions">Q1</a>); <code>RowPrice</code>; <code>priceRow(ctx: Pick&lt;StepCtx, 'world' | 'frame'&gt;, row: number, set: readonly number[]): RowPrice</code> (a <code>StepCtx</code> passes; the narrow type lets <code>initPools</code> price without a step, Task 5).</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>price.spec.ts</code>.
+        <pre><code data-lang="ts">describe('offeredOf', () => {
+  it('lists the affordable programmes on offer from a pool, in frame order', () => {
+    // offeredOf(f, 0) toEqual [0]   (c-bond-market, reach market, left out)
+    // offeredOf(f, 2) toEqual [2, 3]; with offered[3] = 0, [2]; offeredOf(f, 4) toEqual [6]
+  });
+});
+describe('closingOf', () =&gt; {
+  it("the lead pool's programmes while it pays", () =&gt; { /* closingOf(f, ROUNDS) toEqual [6] */ });
+  it("the pool behind's when the lead is switched off or scaled to 0", () =&gt; {
+    // offered[6] = 0 =&gt; [9]; scale[4] = 0 =&gt; [9]
+  });
+  it('none when neither pays', () =&gt; { /* offered[6] = offered[9] = 0 =&gt; [] */ });
+  it('the same in a month with no round', () =&gt; {
+    // rounds: [] and rounds: [{ pool: 4, pays: 4, day: DAY, closes: true, odds: 0.5,
+    //   cap: null, riders: [] }] both give [6]
+  });
+});
+describe('priceRow', () =&gt; {
+  it('parts and covered equal fundBundle on the same items', () =&gt; {
+    // row 40 homes, stories 8, no option (B); set [0, 1, 2, 3, 6]
+    // parts.map(p =&gt; p.programme) toEqual [0, 1, 2, 3, 6]
+    // parts.map(p =&gt; p.granted) toEqual [5_169_150, 6_892_200, 1_723_050, 3_446_100, 17_230_500]
+    // every lent, reserve, guaranteed 0; covered true
+    // and each part equals projectDollars(b.items[i].x, 40) for b = fundBundle(items, 'affordable',
+    //   PROTOTYPES[1], terms), covered === b.certain
+  });
+  it('covered is false when the City ceiling leaves the row short', () =&gt; {
+    // set [0, 1, 2, 3]: covered false; parts[0].granted === 9_800_000 (490,000 x 0.5 x 40)
+  });
+  it('prices a loan and a guarantee', () =&gt; {
+    // set [4, 5]: parts[0].lent === 3_816_508; parts[1].guaranteed === 7_633_016;
+    // parts[1].reserve === 763_302; covered false
+  });
+  it('a row with an option prices as the binning gives for the same anchor', () =&gt; {
+    // row A: btype 0 (type V), stories 5, homes 40; row B: no option, stories 5, homes 40
+    // equal parts on frameWith(f) and on frameWith(f, STEPPED, 1)
+  });
+  it('a later cost step prices higher', () =&gt; {
+    // row A at step 1: fed part 26_771_770 (step 0: 17_230_500)
+    // no option, stories 8, homes 40 at step 1: fed part 36_313_040 (anchor B x 2)
+  });
+  it('unknown stories price as B', () =&gt; {
+    // stories NaN, homes 40 at step 1: fed part 36_313_040 (not A's 26_771_770)
+    // stories NaN, homes 10 at step 1: fed part 9_078_260 (B, not E)
+    // guard: expect(frameWith(f, STEPPED, 1).view.pre.choice.from.length).toBe(2)
+  });
+  it("prices the row's latest homes", () =&gt; {
+    // pushRev(p, row, DAY, 30, 8): fed part 12_922_875
+  });
+  it('changes nothing in the world', () =&gt; { /* structuredClone before; toEqual after */ });
+});</code></pre></li>
+      <li id="t2-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/price.spec.ts</code></pre></li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>offeredOf</code> (<code>offered[g] === 1</code>, <code>reach === 'affordable'</code>, its pool's id is <code>pools[pool].id</code>).</li>
+      <li id="t2-s4"><input type="checkbox"> Implement <code>closingOf</code> (depends on <a href="#sec-open-questions">Q1</a>). A pool pays when <code>offeredOf</code> is not empty and <code>(scale?.[q] ?? 1) !== 0</code>. For each programme of <code>rounds.programmes</code> with <code>closes</code>: its pool if it pays, else the first programme in data order with <code>rides</code> <code>{ on: that pool, how: 'behind' }</code> whose pool pays, else none; the result is the union of <code>offeredOf</code> of each paying pool, ascending.</li>
+      <li id="t2-s5"><input type="checkbox"> Implement <code>priceRow</code>. Items <code>{ instrument: programmes[g].instrument, poolKind: pools[index of programmes[g].pool].kind }</code> in set order; <code>fundBundle(items, 'affordable', proto, finance.terms)</code>; a part is <code>projectDollars</code> of each per-home amount times the latest homes; <code>covered</code> is <code>certain</code>. The cost step is <code>frame.choiceStep ?? frame.view.pre.choiceStep</code>. With an option (<code>btype !== NO_BTYPE</code>): <code>sizedPrototype(choice, btype, stories, homes, cstep)</code>. Without (depends on <a href="#sec-open-questions">Q4</a>): <code>PROTOTYPES[1]</code> when stories are NaN, else <code>prototypeFor(stories, homes)</code>, with <code>costMultiple</code> the ratio of that anchor's <code>costPerHome</code> at <code>priceStepOf(choice, cstep)</code> to <code>choice.m.prices[0]</code>'s, left off when 1. Throws when <code>finance</code> is null.</li>
+      <li id="t2-s6"><input type="checkbox"> Switch <code>pools.ts</code>' <code>cityWeights</code> to <code>offeredOf</code>; remove the stub test's lines for <code>offeredOf</code>, <code>closingOf</code>, <code>priceRow</code> (<a href="#sec-open-questions">Q5</a>); run both spec files and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/</code></pre></li>
+      <li id="t2-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/
+git commit -m "feat(money): price a row over a set of programmes"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Bookings</h2>
+    <p>The City's commit, pay and release, a balance part and a round award: what <code>city-money</code> and <code>rounds-engine</code> book with.</p>
+    <ul>
+      <li>Files: modify <code>pools.ts</code>, <code>price.ts</code> (<code>heldOf</code>), <code>pools.spec.ts</code>.</li>
+      <li>Interfaces, consumes: Task 1's <code>rowOfPool</code>, <code>cityWeights</code>, <code>availableOf</code>; <code>splitPot</code> (<code>rules/funding.ts:408</code>).</li>
+      <li>Interfaces, produces: <code>commitCity</code>, <code>payCity</code>, <code>releaseCity</code>, <code>bookPart</code>, <code>bookRound</code> with E7's signatures; <code>heldOf(ctx: Pick&lt;StepCtx, 'world' | 'frame'&gt;, row: number): number[]</code>. Private: <code>splitWhole(dollars, weights): number[]</code> (copy of <code>rules/funding.ts:459-475</code>), <code>splitCity(money, fin, dollars, capped: boolean): { prog: number; pool: number; dollars: number }[] | null</code> (frame programme order), <code>addBooking(money, row, programme, pool, instr, amounts)</code> (merges into an existing (row, programme) booking), <code>bookingsOf(money, row): number[]</code> (linear scan; bookings are in booking order, not by row), <code>noteProgramme(world, fin, row, id)</code>.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests. Each starts from <code>initPools</code> and <code>arrive(ARRIVALS)</code>, row 40 homes, stories 8, <code>paid</code> 200,000.
+        <pre><code data-lang="ts">describe('the City split', () =&gt; {
+  it('is in proportion to the shares on offer', () =&gt; {
+    // commitCity 1,000,000: committed by row [428_571, 428_572, 0, 142_857]
+    // (c-bond, c-gr, bank, c-tax); c-bond-market's 0.4 weighs nothing
+  });
+  it('a short pool gives what it has and the rest is split again', () =&gt; {
+    // c-tax arrives 100,000 only: committed [449_999, 450_001, 0, 100_000];
+    // c-gr's bookings 150_000 (grant-a) and 300_001 (grant-b)
+  });
+  it('a pool below 0 gives nothing', () =&gt; {
+    // c-tax committed set to 5,000,000 first; commitCity 500,000 splits over c-bond and c-gr
+    // only; c-tax's committed stays 5,000,000
+  });
+  it('every split is whole dollars summing to the ask', () =&gt; {
+    // for d of [1, 2, 7, 999_999, 1_000_001] on fresh worlds: commitCity d, payCity d,
+    // and releaseCity of floor(d / 3) after a commit of d: each amount an integer, sums exact
+  });
+});
+describe('commitCity', () =&gt; {
+  it('moves the counters, held, the bookings, the events and the gap counters', () =&gt; {
+    // held[row] === 1_000_000; granted[row] === 1_000_000
+    // bookings (prog, pool, instr grant, mGrant): c-bond-grant 428_571, c-gr-grant-a 142_857,
+    //   c-gr-grant-b 285_715, c-tax-grant 142_857
+    // programmes[row] === 'c-bond-grant,c-gr-grant-a,c-gr-grant-b,c-tax-grant'
+    // events: four { day: DAY, kind: 'commit' } with those pools, programmes, dollars, in that order
+    // gapDollars === 1_200_000; gapHomes === 40; committedOn[row] still NO_DAY; fin unchanged
+  });
+  it('throws when the pot is short and changes nothing', () =&gt; {
+    // arrivals c-bond 400,000, c-gr 400,000, c-tax 100,000: commitCity 1,000,000 throws
+    // /commitCity/; world toEqual its clone from before; no events
+  });
+  it('a second commitment to the row adds to its bookings', () =&gt; {
+    // commitCity 1,000,000 then 60,000: m.mN === 4; held 1_060_000
+  });
+});
+describe('payCity', () =&gt; {
+  it('writes a commit and a spend of the same dollars and leaves no booking', () =&gt; {
+    // payCity 60,000 returns true; events: commits c-bond-grant 25_714, c-gr-grant-a 8_571,
+    //   c-gr-grant-b 17_143, c-tax-grant 8_572, then spends of the same, all on DAY
+    // spentGrant [25_714, 25_714, 0, 8_572]; committed all 0; mN 0
+    // paid[row] === 260_000; granted[row] === 60_000; programmes[row] === ''
+  });
+  it('returns false and changes nothing when the pot is short', () =&gt; { /* clone equal; no events */ });
+});
+describe('releaseCity', () =&gt; {
+  it('lowers held, the bookings and the pools by the release', () =&gt; {
+    // commit 1,000,000 then release 250,000: bookings 321_428, 107_143, 214_286, 107_143
+    // committed [321_428, 321_429, 0, 107_143]; held 750_000; granted 750_000
+    // release events: 107_143, 35_714, 71_429, 35_714 in programme order, on DAY
+  });
+  it('throws above held', () =&gt; { /* releaseCity 1_000_001 throws /releaseCity/ */ });
+  it('a booking released to 0 is dropped', () =&gt; { /* release 1,000,000: mN 0, held 0 */ });
+});
+describe('bookPart and bookRound', () =&gt; {
+  it('bookPart commits a loan, and a guarantee reserve, to its pool', () =&gt; {
+    // part { programme: 4, lent: 3_816_508 }: bank committed 3_816_508; one commit event
+    //   (pool 'bank', programme 'bank-loan'); lent[row] === 3_816_508
+    // part { programme: 5, guaranteed: 7_633_016, reserve: 763_302 }: committed + 763_302;
+    //   guaranteed[row] === 7_633_016
+  });
+  it('bookPart throws when its pool is short, or for a City or round programme', () =&gt; {
+    // lent 8_000_001 throws; programme 0 throws; programme 6 throws
+  });
+  it('bookRound makes a booking and a commit event and moves no counter', () =&gt; {
+    // part { programme: 6, granted: 17_230_500 }: one booking (pool 'fed-credits'); event
+    // { pool: 'fed-credits', programme: 'fed-credits-grant', kind: 'commit' }; every counter
+    // array equal to before; granted[row] === 17_230_500; bookRound with programme 0 throws
+  });
+  it('parts of 0 dollars make no booking and no event', () =&gt; {
+    // bookPart and bookRound with all four amounts 0; commitCity 0; payCity 0 (returns true):
+    // mN 0, no events, programmes ''; commitCity 0 adds 200_000 and 40 to the gap counters
+  });
+  it('programmes stays in frame order', () =&gt; {
+    // commitCity 1,000,000 then bookRound fed: 'c-bond-grant,c-gr-grant-a,c-gr-grant-b,
+    //   fed-credits-grant,c-tax-grant'
+  });
+});
+describe('heldOf', () =&gt; {
+  it("maps the row's bookings to frame indices, ascending", () =&gt; {
+    // after commitCity and bookRound fed: [0, 2, 3, 6, 7]
+  });
+  it('leaves out a booking whose programme the frame no longer has', () =&gt; {
+    // a frame of PROGRAMMES without c-tax-grant (offered length 9): heldOf ids
+    // ['c-bond-grant', 'c-gr-grant-a', 'c-gr-grant-b', 'fed-credits-grant'], indices [0, 2, 3, 6]
+  });
+});</code></pre></li>
+      <li id="t3-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/pools.spec.ts</code></pre></li>
+      <li id="t3-s3"><input type="checkbox"> Implement the split and <code>commitCity</code>, <code>payCity</code>, <code>releaseCity</code> per <a href="#sec-builder-calls">Builder's calls</a>. <code>commitCity</code> throws when <code>splitCity</code> returns null, before any write. <code>releaseCity</code> splits the release over the row's City bookings by their grant with <code>splitWhole</code>.</li>
+      <li id="t3-s4"><input type="checkbox"> Implement <code>bookPart</code>, <code>bookRound</code> and <code>heldOf</code> (in <code>price.ts</code>, by <code>mProg</code> id against <code>frame.finance.programmes</code>).</li>
+      <li id="t3-s5"><input type="checkbox"> Remove the stub test's lines for these six functions (<a href="#sec-open-questions">Q5</a>); run the money directory and see it pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/</code></pre></li>
+      <li id="t3-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/
+git commit -m "feat(money): book the City, balance parts and round awards to a row"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Money at stage events</h2>
+    <p>What <code>money-system</code> passes each affordable row's event to.</p>
+    <ul>
+      <li>Files: modify <code>pools.ts</code>, <code>pools.spec.ts</code>.</li>
+      <li>Interfaces, consumes: Task 3's bookings.</li>
+      <li>Interfaces, produces: <code>moneyOnEvent(ctx: StepCtx, e: WorldEvent): void</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. The row: <code>commitCity</code> 1,000,000; <code>bookPart</code> loan 3,816,508; <code>bookPart</code> guarantee (7,633,016, reserve 763,302); <code>bookRound</code> fed 17,230,500.
+        <pre><code data-lang="ts">describe('moneyOnEvent', () =&gt; {
+  it('at construction spends grants and lends loans, held to 0', () =&gt; {
+    // { kind: 'enter', stage: 'construction', day: D2 }: spend events in order
+    //   c-bond-grant 428_571, c-gr-grant-a 142_857, c-gr-grant-b 285_715, bank-loan 3_816_508,
+    //   fed-credits-grant 17_230_500, c-tax-grant 142_857
+    // spentGrant [428_571, 428_572, 0, 142_857]; outLoan bank 3_816_508; committed bank 763_302,
+    // City pools 0; held[row] === 0; bookings still 7
+  });
+  it('at completion repays loans, releases reserves and drops the bookings', () =&gt; {
+    // { kind: 'end', how: 'complete', day: D3 }: events [repay bank-loan 3_816_508,
+    //   release bank-guarantee 763_302]; outLoan 0; committed bank 0; mN 0
+  });
+  it('does nothing on any other event or for a row with no bookings', () =&gt; {
+    // 'start', 'enter' permitIssued, 'end' exit, 'award': world toEqual clone, no events;
+    // construction of a second row with no bookings: same
+  });
+  it('moves the counters with no ledger', () =&gt; { /* NOWHERE: same counters as with one */ });
+  it('spends a booking whose programme the frame no longer has', () =&gt; {
+    // construction under the frame without c-tax-grant: its spend is written (sorted first, as
+    // programme index -1, funding/pools.ts:218) and c-tax's spentGrant is 142_857
+  });
+  it('what is spent at construction is what is left after a release', () =&gt; {
+    // commit 1,000,000, releaseCity 250,000, construction: City spends sum to 750_000
+  });
+});
+describe('the ledger identities for a balance pool', () =&gt; {
+  it('hold after a run of bookings, a construction and a completion', () =&gt; {
+    // arrive, commitCity, payCity, bookPart x2, releaseCity, construction, completion; after each
+    // call, for each balance pool from the ledger so far: received === sum in;
+    // C === R + S + committed; S_loan === outLoan + repaid + L_loan; availableOf &gt;= 0 and
+    // equal to leverage x received - committed - spentGrant - outLoan - lost (I1 to I4)
+  });
+});
+describe('a world cloned after bookings', () =&gt; {
+  it('behaves identically', () =&gt; {
+    // after the four bookings w2 = structuredClone(w); releaseCity 100,000, construction and
+    // completion on each with its own ledger: w2 toEqual w; ledgers toEqual
+  });
+});</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/pools.spec.ts</code></pre></li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>moneyOnEvent</code> as a port of <code>funding/pools.ts:200-314</code>: only <code>'enter'</code> of construction and <code>'end'</code> with <code>how</code> <code>'complete'</code>; no loss or exit branch, no money day, no scan hold, no <code>frameMoney</code>. A booking on a round pool (<code>rowOfPool</code> -1) writes its events and moves no counter. Construction sets <code>held[row]</code> to 0. Completion drops the row's bookings, keeping the order of the rest. Events made, then sorted by kind order then frame programme index (unknown -1), written only with a ledger.</li>
+      <li id="t4-s4"><input type="checkbox"> Remove the stub test's line for <code>moneyOnEvent</code> (<a href="#sec-open-questions">Q5</a>); run and see the money directory pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/</code></pre></li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/
+git commit -m "feat(money): spend, repay and release a row's money at its stage events"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Recorded money at the start</h2>
+    <p>Delivers row E7: with this task every function of <code>money/pools.ts</code> and <code>money/price.ts</code> is real.</p>
+    <ul>
+      <li>Files: modify <code>pools.ts</code>, <code>pools.spec.ts</code>.</li>
+      <li>Interfaces, consumes: Tasks 1 to 3 (split uncapped, <code>priceRow</code> with a <code>{ world, frame }</code> context, <code>offeredOf</code>, <code>heldOf</code>).</li>
+      <li>Interfaces, produces: <code>initPools(world, statics, frame, out?: StepSink)</code> complete (the fourth parameter pending <a href="#sec-open-questions">Q3</a>).</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests. Statics with three recorded projects (copies of <code>statics.projects[0]</code> with <code>affordable</code>), rows by hand of origin <code>ORIGIN_PIPELINE</code>, <code>src</code> 0 to 2, kind 1, 40 homes, stories 8:
+        <pre><code data-lang="ts">// R1: { origin: 'call', cityBacked: true, cityCommitted: 1_000_000, cityPaid: 200_000,
+//       awarded: ['st-ahsc'], bondAward: null, lost: 0, site: null }; backing CITY,
+//       fin FIN_COMMITTED, held 1_000_000, paid 200_000
+// R2: in construction: cityCommitted 0, awarded ['st-ahsc', 'fed-credits']; fin FIN_BUILDING
+// R3: own: cityBacked false, cityCommitted 0, awarded []; backing OWN
+describe('initPools with recorded rows', () =&gt; {
+  it('splits a recorded commitment across the City tier and leaves pools below 0', () =&gt; {
+    // committed [428_571, 428_572, 0, 142_857]; availableOf(ctx, 0) === -428_571;
+    // cityPot === 0; held[R1] === 1_000_000 (not doubled); gapDollars 0, gapHomes 0
+    // commit events dated statics.asOf (Q3)
+  });
+  it('a recorded State award is booked from the start and heldOf lists it', () =&gt; {
+    // R1 holds a booking of st-ahsc-grant, 6_892_200, pool 'st-ahsc'; heldOf(R1) toEqual
+    // [0, 1, 2, 3, 7]; its commit event on statics.asOf
+  });
+  it('a recorded row in construction has programmes and no booking', () =&gt; {
+    // no booking of R2; heldOf(R2) toEqual []; programmes[R2] ===
+    // 'c-bond-grant,st-ahsc-grant,c-gr-grant-a,c-gr-grant-b,fed-credits-grant,c-tax-grant'
+  });
+  it("a sponsor's own row with nothing recorded gets nothing", () =&gt; {
+    // no booking of R3; programmes[R3] === ''
+  });
+  it('commits nothing more until arrivals bring a pool above 0', () =&gt; {
+    // arrive c-bond 400,000 only: cityPot === 0 and commitCity 1 throws;
+    // then c-bond 100,000 more: cityPot === 71_429
+  });
+});</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/pools.spec.ts</code></pre></li>
+      <li id="t5-s3"><input type="checkbox"> Implement the recorded rows (depends on <a href="#sec-open-questions">Q2</a> and <a href="#sec-open-questions">Q3</a>), row by row ascending. Not in construction (<code>fin</code> below <code>FIN_BUILDING</code>): split <code>held[row]</code> as <code>commitCity</code> does, uncapped when short, without adding to <code>held</code> or the gap counters; then price over the ascending union of <code>heldOf(row)</code> and <code>offeredOf</code> of each pool of <code>awarded</code>, and book each awarded programme's part (round pool as <code>bookRound</code>, balance pool as <code>bookPart</code> without the throw), on <code>statics.asOf</code>. In construction: no booking; <code>programmes</code> is the ids of <code>offeredOf</code> of its <code>awarded</code> pools and, when <code>backing</code> is <code>BACKING_CITY</code>, of every City-tier balance pool, in frame order.</li>
+      <li id="t5-s4"><input type="checkbox"> Remove the stub test's last E7 lines (<a href="#sec-open-questions">Q5</a>); run the money directory, <code>npm run check</code> and <code>npm run lint</code>, and see each pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/
+npm run check
+npm run lint</code></pre></li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/
+git commit -m "feat(money): hold recorded commitments and awards at the start"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <aside data-kind="question"><strong>Q1. Where <code>closingOf</code> learns which programme closes.</strong> E7 gives <code>closingOf(frame: FinanceFrame)</code> and says it "answers in any month, whether or not a closing round is held". E6's <code>FinanceFrame</code> carries <code>closes</code> and <code>pays</code> only on <code>rounds</code>, the rounds held this month; it has no closing flag or <code>rides</code> per pool. So in a month with no round the frame alone cannot say. Recommendation: <code>closingOf(frame: FinanceFrame, rounds: RoundsModel)</code>, callers passing <code>ctx.frame.calibration.rounds</code>. The alternative is a per-pool field on <code>FinanceFrame</code>, which is <code>money-frame</code>'s. Task 2 step 4 depends on it.</aside>
+    <aside data-kind="question"><strong>Q2. A recorded commitment held twice.</strong> E1 loads a recorded row's <code>held</code> from <code>cityCommitted</code>; E7 says <code>initPools</code> "splits each recorded row's <code>cityCommitted</code> as <code>commitCity</code> does", and <code>commitCity</code> "adds to ... the row's <code>held</code>". Done literally, <code>held</code> doubles. Recommendation: <code>initPools</code> splits the row's loaded <code>held</code> and does not add to it (the test pins <code>held</code> 1,000,000). Task 5 step 3 depends on it.</aside>
+    <aside data-kind="question"><strong>Q3. Where <code>initPools</code> writes its ledger events.</strong> The design says "its ledger events are dated on the dataset date", but <code>initPools(world, statics, frame)</code> and E2's <code>create</code> take no sink. Without them the ledger's commits miss the recorded commitments and the identities break from month 1. Recommendation: an optional fourth parameter <code>out?: StepSink</code> on <code>initPools</code>, and E2's <code>create</code> passing <code>createWorld</code>'s sink. This changes E2's and E7's signatures, so it is a ruling. Task 5 depends on it.</aside>
+    <aside data-kind="question"><strong>Q4. The binning "at the same cost step".</strong> E7: a row with no option "is priced as the prototype <code>prototypeFor</code> picks ..., at the same cost step". <code>prototypeFor</code> returns the shipped prototype with no <code>costMultiple</code> (<code>prototypes.ts:115-124</code>), and affordable pricing reads only <code>costMultiple</code> (<code>prototypes.ts:175-178</code>), so without a rule a recorded row never prices higher at a later step. Recommendation: <code>costMultiple</code> is that anchor's <code>costPerHome</code> at the step over its cost at <code>choice.m.prices[0]</code>, as <code>optionPrototype</code> does for a fixed anchor (<code>pricing.ts:106-131</code>). Task 2 step 5 and its "later step" and "unknown stories" tests depend on it.</aside>
+    <aside data-kind="question"><strong>Q5. The contracts' stub test is outside the write set.</strong> Contracts' tests assert "each throwing stub throws its message" (contracts <code>sec-tests</code>). Each task that makes an E7 function real breaks that assertion. Recommendation: allow each task to delete the stub test's lines for the functions it implements. The steps marked Q5 do that.</aside>
+    <aside data-kind="question"><strong>Q6. One shared test helper.</strong> The write set has two spec files and no helper file, so the hand fixture is written twice (importing one spec file from another would run its tests twice). Recommendation: allow <code>src/lib/sim/world/money/test/hand.ts</code> for the fixture. If allowed, Task 1 creates it and Task 2 imports it; the plan otherwise stands.</aside>
+    <aside data-kind="note"><strong>Dispatch note</strong> The integration branch is <code>superconductor/funding-rounds</code>; there is no branch named <code>funding-rounds</code>. Task 1 step 1 merges the former.</aside>
+  </section>
+</article>
