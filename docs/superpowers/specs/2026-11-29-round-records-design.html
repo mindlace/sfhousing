@@ -10,7 +10,7 @@
     <ul>
       <li>It owns rows R2 and C2.</li>
       <li>It builds against <code>contracts</code> and waits on no other unit.</li>
-      <li>The surveys behind it are in the run's records folder: <code>surveys/evidence-held.md</code> sections 3, 4 and 6, <code>surveys/evidence-state.md</code> sections B, D and H, and <code>surveys/evidence-city.md</code> section B. The State's lists are under <code>evidence/downloads/state/</code>.</li>
+      <li>The surveys behind it are in the run's records folder: <code>surveys/evidence-held.md</code> sections 3, 4 and 6, <code>surveys/evidence-state.md</code> sections B, D and H, and <code>surveys/evidence-city.md</code> section B. The State's lists are read where they are held: <code>surveys/evidence-held.md</code> gives each list's path, in this package's records folder or the last package's. A list this unit downloads goes under this package's <code>evidence/downloads/state/</code>.</li>
     </ul>
   </section>
 
@@ -173,8 +173,9 @@ export interface Calibration {
         <li>The table is the composer's reading of the funding data's own method text (<code>pipeline/enrichment/funding.json</code>, the <code>state</code> group). The unit checks each line against that text and the lists, and files a question where a stream's programme is another.</li>
         <li>A programme that rides has no rounds of its own in the file. The compile gives it the other's calendar, lead, caps and deadline, and its provenance says whose they are.</li>
         <li>A programme riding behind another takes the other's odds.</li>
-        <li>The State credits' odds are: of San Francisco's awarded bond applications from <code>rulesFrom</code> on, those whose row in the State's workbook carries a State credit. The count is made from <code>ctcac-sf-awards.csv</code>; where that transcription lacks the workbook's State credit column, <code>scripts/ctcac-extract.ts</code> gains it and the lock's check of the transcription is renewed.</li>
+        <li>The State credits' odds are: of San Francisco's awarded bond applications from <code>rulesFrom</code> on, those whose row in the State's workbook carries a State credit. The count is made from the <code>stateAward</code> column of <code>ctcac-sf-awards.csv</code>, which the transcription already carries. The extract script, the workbook's source check and the lock are not changed for it.</li>
         <li>A round's San Francisco rows are the applicant list's rows whose county is San Francisco, each with the State's application number.</li>
+        <li><code>scripts/rounds-extract.ts</code> reads each held list, given by its path, and prints the round's statewide counts and San Francisco rows as <code>rounds.json</code> holds them. Every count in the file is that script's; a list it cannot read is entered by hand as printed, with its page, and the script's report names it.</li>
         <li>Each City call is transcribed from its own document: the day issued, the dollars offered, the cap per home, the smallest and largest site it admits where it says, and the sites it selected.</li>
       </ul>
     </section>
@@ -224,8 +225,10 @@ export interface Calibration {
     <ul>
       <li><code>pipeline/enrichment/rounds.json</code> and the checks in <code>rounds-schema.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/rounds.ts</code>, which exports the compile and the report section. <code>affordable-fit</code> calls both from the calibration's assembly and its report.</li>
-      <li>The fixture's synthetic sources, in the fixture's step: its funding gains a State credit stream riding with the federal credits and a second housing-programme stream riding behind the first and paying for two years after the first's last run, and its rounds file covers the five programmes and one City call.</li>
-      <li><code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, the workbook's source check in <code>pipeline/sources/</code> and its entry in the sources' lock, where the State credit column is added.</li>
+      <li>The fixture's synthetic sources, among the mini fixture's enrichment files: <code>pipeline/test/fixtures/mini/enrichment/funding.json</code> gains a State credit stream riding with the federal credits and a second housing-programme stream riding behind the first and paying for two years after the first's last run, and <code>pipeline/test/fixtures/mini/enrichment/rounds.json</code> covers the five programmes and one City call.</li>
+      <li><code>pipeline/lib/fzp-cal/rounds.ts</code> exports the rounds file's live and fixture paths, as the other enrichment sources export theirs. <code>pipeline/steps/fixture.ts</code> is not changed; <code>affordable-fit</code> wires the reading.</li>
+      <li><code>scripts/rounds-extract.ts</code> and its spec.</li>
+      <li>The mini golden is regenerated with the fixture step's <code>--update-golden</code>, and <code>e2e/fixtures/data/fixture-0</code>, which that also rewrites, is restored to its committed state before the commit.</li>
       <li><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding.json</code> and <code>funding-schema.ts</code>, for the removal.</li>
     </ul>
   </section>
@@ -240,6 +243,8 @@ export interface Calibration {
       <li>A programme riding behind compiles to the other's calendar and odds under its own pool id; one riding with compiles to the other's calendar and its own odds.</li>
       <li>The State credits' odds from a transcription with known counts.</li>
       <li>The fixture's synthetic rounds compile to a model with five programmes, one riding with and one riding behind.</li>
+      <li>The transcription's header names the <code>stateAward</code> column.</li>
+      <li><code>scripts/rounds-extract.ts</code>: a small list of each kind it reads gives the statewide counts and the San Francisco rows; a row with no county is not San Francisco's.</li>
       <li>A State pool no programme names fails the build; so does one two name.</li>
       <li>The compiled calibration has no <code>lapse</code>, <code>holdYears</code> or <code>roster</code>, and parses.</li>
       <li>The check against <code>ctcac-sf-awards.csv</code> fails on a planted mismatch and names both rows.</li>
