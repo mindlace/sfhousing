@@ -206,7 +206,8 @@ export function reconcileRoundSetting(
         <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds money to a State programme, whose odds rise in proportion to its dollars (E6). It holds no balance and no round of its own.</li>
         <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds in proportion to its dollars (E6). It pays no project itself.</li>
         <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
-        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset. The notice the page gives today for changes to public money its data cannot run lists it on a line of its own: "&lt;label&gt;: removed (public money funds affordable homes only)".</li>
+        <li>A fund policy that drop leaves with no programme in any of its spans is dropped from the document, and the pool it added goes with it.</li>
         <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
         <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
       </ul>
@@ -268,6 +269,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <ul>
         <li>The Funding tab keeps its City group as it is. The State and federal groups show each programme's next round, its odds and its dated changes, and no balance, level or "ran out".</li>
         <li>The round setting sits beside the Outlook, with the same controls: a named choice, its one line, and its source on demand.</li>
+        <li>The page sends the document's reconciled setting to the worker with every open and every policy edit, beside the world setting (E2).</li>
         <li>Details' money rows drop "Lapsed" and the closed-pool lines, and add, per round programme, applications and awards to the playhead's month.</li>
         <li>Details' money rows drop "Added homes", the line "Private homes these projects took the place of" and its sources (ruling 9). The per-home figures read "per funded home" in Details and in Activity, and the note under them says only that the figure is high early and falls as projects finish.</li>
         <li>No page text says "displaced" of homes a project did not demolish.</li>
@@ -291,6 +293,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>It sits beside the Outlook and is built from the Outlook's control (<code>docs/dev/outlook.md</code>): a named choice, its one line, its source on demand.</li>
         <li>Its label is "State and federal rounds". The choices' names and lines are the dataset's (<code>RoundSetting.label</code>, <code>.line</code>).</li>
         <li>Choosing one writes <code>rounds</code> into the document; choosing the default removes the key.</li>
+        <li>The page passes the document's reconciled <code>rounds</code> to <code>TimelineClient</code>'s <code>open</code> and <code>setPolicy</code> wherever it passes the world setting (E2), so a choice re-runs the simulation as a choice of Outlook does.</li>
         <li>It is hidden when the dataset has no rounds model, and follows the Outlook's rule for when a game limits it.</li>
         <li>In the read-only view it shows the choice and cannot be changed.</li>
       </ul>
@@ -368,6 +371,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
     <h2>Tests</h2>
     <ul>
       <li>The setting: renders the dataset's choices; writes and removes the key; hidden with no rounds model; read-only in the read-only view.</li>
+      <li>A choice of setting reaches the worker: the next <code>setPolicy</code> carries <code>rounds</code>, and a document opened with a setting carries it on <code>openTimeline</code>; the default sends no key.</li>
       <li>A programme's row at odds 0.74, 1 and with no round; the next round's month from the calendar.</li>
       <li>Details: the applied and awarded counts at two playhead months; the two waiting rows; the per-home rows at a value and at null.</li>
       <li>The card's line for each of the five states and both backings.</li>
