@@ -133,21 +133,85 @@ function initCtx(world: World, statics: Statics, frame: PolicyFrame, out: StepSi
   };
 }
 
+/** Throws unless recorded row `row`'s loaded `name` is a whole number of dollars, 0 or more. */
+function wholeLoaded(row: number, name: string, dollars: number): void {
+  if (!Number.isInteger(dollars) || dollars < 0) {
+    throw new RangeError(
+      `initPools: row ${row}'s ${name} ${dollars} is not a whole number of dollars`
+    );
+  }
+}
+
+/** Whether programme `g` is in force on `day`: its own `from` to `to`, both days in. */
+function inForce(fin: FinanceFrame, g: number, day: Day): boolean {
+  const prog = fin.programmes[g];
+  return prog.from <= day && (prog.to === null || day <= prog.to);
+}
+
+/** The affordable-reach programmes of frame pool `q` in force on `day`, switched off or not. */
+function inForceOf(fin: FinanceFrame, q: number, day: Day): number[] {
+  const id = fin.pools[q].id;
+  const out: number[] = [];
+  for (let g = 0; g < fin.programmes.length; g++) {
+    const prog = fin.programmes[g];
+    if (prog.pool === id && prog.reach === 'affordable' && inForce(fin, g, day)) out.push(g);
+  }
+  return out;
+}
+
+/** The City tier's balance pools, by frame index. */
+function cityTierPools(fin: FinanceFrame): number[] {
+  const out: number[] = [];
+  for (let q = 0; q < fin.pools.length; q++) {
+    if (fin.round?.[q] !== 1 && isCityTier(fin.pools[q].kind)) out.push(q);
+  }
+  return out;
+}
+
+/**
+ * The weights of a recorded commitment (money-core-9): each City-tier balance pool with its grant
+ * programmes in force on `day`, switched off or not, and their shares' sum. Market-reach
+ * programmes reach no affordable row and are left out. In-run splits use `cityWeights`.
+ */
+function recordedCityWeights(fin: FinanceFrame, day: Day): CityWeight[] {
+  const out: CityWeight[] = [];
+  for (const q of cityTierPools(fin)) {
+    const progs: number[] = [];
+    let weight = 0;
+    for (const g of inForceOf(fin, q, day)) {
+      const inst = fin.programmes[g].instrument;
+      if (inst.kind !== 'grant') continue;
+      progs.push(g);
+      weight += inst.share;
+    }
+    if (weight > 0) out.push({ pool: q, weight, progs });
+  }
+  return out;
+}
+
 /**
  * Each recorded affordable row, ascending (rows of origin `ORIGIN_PIPELINE` whose project has
- * `affordable`): its loaded `paid` added to `granted`, with no booking and no event, even when
- * the frame has no finance; the rest needs finance. Before construction, its loaded `held` split
- * across the City tier as `commitCity` splits it, uncapped and leaving `held` and the gap counters
- * as they are, then each programme on offer of its `awarded` pools booked at its `priceRow` part
- * over those and the programmes it holds. In construction, no booking: its programmes are those of
- * its `awarded` pools and, City-backed, of every City-tier balance pool. A row's ledger events are
- * written in frame programme order (money-core-2, -3).
+ * `affordable`), money-core-2, -3, -9 and -10:
+ * - its loaded `held` and `paid` must be whole dollars (a throw otherwise), and `paid` is added to
+ *   `granted` with no booking and no event, even when the frame has no finance; the rest needs
+ *   finance;
+ * - each pool of its `awarded` must be a round pool of the frame (a throw naming row and pool);
+ * - before construction, its loaded `held` is split, uncapped, over the City tier's grant
+ *   programmes in force on the dataset date, leaving `held` and the gap counters as they are (a
+ *   throw when there are none), then the programmes in force of its awarded pools are booked at
+ *   their `priceRow` part over those and the programmes it holds;
+ * - in construction, no booking: its programmes are those in force of its awarded pools and,
+ *   City-backed, of the City tier's balance pools.
+ * All on the dataset date, whether or not a policy has switched a pool off; a row's ledger events
+ * are written in frame programme order.
  */
 function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void {
   const p = world.projects;
   const recorded: number[] = [];
   for (let row = 0; row < p.n; row++) {
     if (p.origin[row] !== ORIGIN_PIPELINE || !statics.projects[p.src[row]]?.affordable) continue;
+    wholeLoaded(row, 'held', p.held[row]);
+    wholeLoaded(row, 'paid', p.paid[row]);
     recorded.push(row);
     // E7: with no condition, finance or none.
     p.granted[row] += p.paid[row];
@@ -161,28 +225,30 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
     event: out.event,
     ledger: out.ledger ? (e) => made.push(e) : undefined
   });
-  const recordedWeights = recordedCityWeights(fin);
+  const weights = recordedCityWeights(fin, day);
   const progIndex = new Map(fin.programmes.map((g, i) => [g.id, i]));
   const poolIndex = new Map(fin.pools.map((d, i) => [d.id, i]));
-  const awardedProgs = (pools: readonly string[]): number[] => {
+  const awardedProgs = (row: number, pools: readonly string[]): number[] => {
     const progs: number[] = [];
     for (const id of pools) {
       const q = poolIndex.get(id);
-      if (q !== undefined) progs.push(...offeredOf(fin, q));
+      if (q === undefined) {
+        throw new Error(`initPools: row ${row}'s award names pool ${id}, which the frame lacks`);
+      }
+      if (fin.round?.[q] !== 1) {
+        throw new Error(`initPools: row ${row}'s award names pool ${id}, a balance pool`);
+      }
+      progs.push(...inForceOf(fin, q, day));
     }
     return progs;
   };
   for (const row of recorded) {
     const rec = statics.projects[p.src[row]].affordable!;
-    const awarded = awardedProgs(rec.awarded);
+    const awarded = awardedProgs(row, rec.awarded);
     if (p.fin[row] >= FIN_BUILDING) {
       const ids = new Set(awarded);
       if (p.backing[row] === BACKING_CITY) {
-        // Every City-tier balance pool, one whose offer is all loans included (not `cityWeights`).
-        for (let q = 0; q < fin.pools.length; q++) {
-          if (fin.round?.[q] === 1 || !isCityTier(fin.pools[q].kind)) continue;
-          for (const g of offeredOf(fin, q)) ids.add(g);
-        }
+        for (const q of cityTierPools(fin)) for (const g of inForceOf(fin, q, day)) ids.add(g);
       }
       for (const g of [...ids].sort((a, b) => a - b)) {
         noteProgramme(world, fin, row, fin.programmes[g].id);
@@ -190,14 +256,13 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
       continue;
     }
     const held = p.held[row];
-    whole('initPools', held);
     if (held > 0) {
-      if (recordedWeights.length === 0) {
+      if (weights.length === 0) {
         throw new Error(
-          `initPools: row ${row} holds ${held} of City money and the frame has no City grant programme`
+          `initPools: row ${row} holds ${held} of City money and no City grant programme is in force on the dataset date`
         );
       }
-      for (const s of splitCity(money, fin, held, false, recordedWeights)!) {
+      for (const s of splitCity(money, fin, held, false, weights)!) {
         const q = rowOfPool(money, fin.pools[s.pool].id);
         book(ctx, row, day, s.prog, grantOf(s.dollars), q);
       }
@@ -206,11 +271,8 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
       const set = [...new Set([...heldOf(ctx, row), ...awarded])].sort((a, b) => a - b);
       const { parts } = priceRow(ctx, row, set);
       const want = new Set(awarded);
-      for (const part of parts) {
-        if (!want.has(part.programme)) continue;
-        const q = rowOfPool(money, fin.programmes[part.programme].pool);
-        book(ctx, row, day, part.programme, part, q);
-      }
+      // An awarded pool is a round pool: no balance row, no second booking over the City split.
+      for (const part of parts) if (want.has(part.programme)) bookRound(ctx, row, day, part);
     }
     if (out.ledger && made.length > 0) {
       const at = (e: LedgerEvent) => progIndex.get(e.programme ?? '') ?? fin.programmes.length;
@@ -253,31 +315,6 @@ export function availableOf(ctx: StepCtx, pool: number): Dollars {
 
 /** A City-tier balance pool with its grant programmes and their shares' sum. */
 type CityWeight = { pool: number; weight: number; progs: number[] };
-
-/**
- * The City-tier balance pools with every affordable-reach grant programme the frame has, on offer
- * or not, and their shares' sum: the weights of a recorded commitment (money-core-8). Market-reach
- * programmes are left out: they reach no affordable row. In-run splits use `cityWeights`.
- */
-function recordedCityWeights(fin: FinanceFrame): CityWeight[] {
-  const out: CityWeight[] = [];
-  for (let p = 0; p < fin.pools.length; p++) {
-    if (fin.round?.[p] === 1 || !isCityTier(fin.pools[p].kind)) continue;
-    const id = fin.pools[p].id;
-    const progs: number[] = [];
-    let weight = 0;
-    for (let g = 0; g < fin.programmes.length; g++) {
-      const prog = fin.programmes[g];
-      if (prog.pool !== id || prog.reach !== 'affordable' || prog.instrument.kind !== 'grant') {
-        continue;
-      }
-      progs.push(g);
-      weight += prog.instrument.share;
-    }
-    if (weight > 0) out.push({ pool: p, weight, progs });
-  }
-  return out;
-}
 
 /** The City-tier balance pools in the pot, in frame order, each with its grant programmes on offer and their shares' sum. */
 export function cityWeights(

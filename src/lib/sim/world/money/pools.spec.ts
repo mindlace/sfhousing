@@ -41,8 +41,6 @@ import {
   moneyOnEvent,
   payCity,
   releaseCity,
-  INSTR_GUARANTEE,
-  INSTR_LOAN,
   type MoneyPools,
   type Part
 } from './pools';
@@ -835,52 +833,52 @@ describe('initPools with recorded rows', () => {
       'c-bond-grant,st-ahsc-grant,c-gr-grant-a,c-gr-grant-b,fed-credits-grant,c-tax-loan'
     );
   });
-  it('books a recorded award to a balance pool outside the City tier, below 0 free', () => {
-    const withBank: Statics = {
-      ...RECORDED,
-      projects: RECORDED.projects.map((ip, i) =>
-        i === 0 ? { ...ip, affordable: { ...ip.affordable!, awarded: ['st-ahsc', 'bank'] } } : ip
-      )
-    };
-    const s = sink();
-    const { world, frame, r1, m } = recorded(s.out, {}, withBank);
-    const k = (id: string) => {
-      const ks = Array.from({ length: m.mN }, (_, i) => i).filter(
-        (i) => m.mRow[i] === r1 && m.mProg[i] === id
-      );
-      expect(ks).toHaveLength(1);
-      return ks[0];
-    };
-    const loan = k('bank-loan');
-    const guarantee = k('bank-guarantee');
-    expect([m.mPool[loan], m.mInstr[loan], m.mPool[guarantee], m.mInstr[guarantee]]).toEqual([
-      'bank',
-      INSTR_LOAN,
-      'bank',
-      INSTR_GUARANTEE
-    ]);
-    expect(m.mLent[loan]).toBeGreaterThan(0);
-    expect(m.mReserve[guarantee]).toBeGreaterThan(0);
-    const bank = m.id.indexOf('bank');
-    const committed = m.mLent[loan] + m.mReserve[guarantee];
-    expect(m.committed[bank]).toBe(committed);
-    const ctx = ctxOf(world, frame, s.out);
-    expect(availableOf(ctx, 3)).toBe(-committed);
-    expect(heldOf(ctx, r1)).toEqual([0, 1, 2, 3, 4, 5, 7]);
-    expect(
-      s.events.filter((e) => e.pool === 'bank').map((e) => [e.programme, e.kind, e.dollars])
-    ).toEqual([
-      ['bank-loan', 'commit', m.mLent[loan]],
-      ['bank-guarantee', 'commit', m.mReserve[guarantee]]
-    ]);
+  /** RECORDED with R1's `awarded` set to `pools`. */
+  const awarding = (pools: string[]): Statics => ({
+    ...RECORDED,
+    projects: RECORDED.projects.map((ip, i) =>
+      i === 0 ? { ...ip, affordable: { ...ip.affordable!, awarded: pools } } : ip
+    )
   });
-  /** The hand programmes on offer but every City grant programme (0, 2, 3, 7). */
+  it.each([
+    ['another balance pool', 'bank', /initPools: row 0's award names pool bank, a balance pool/],
+    ['a City-tier pool', 'c-bond', /initPools: row 0's award names pool c-bond, a balance pool/],
+    [
+      'a pool the frame lacks',
+      'nowhere',
+      /initPools: row 0's award names pool nowhere, which the frame lacks/
+    ]
+  ])('throws on a recorded award to %s, naming the row and the pool', (_, id, message) => {
+    expect(() => recorded(sink().out, {}, awarding(['st-ahsc', id]))).toThrow(message);
+  });
+  it('books a recorded award with its pool switched off', () => {
+    const offered = new Uint8Array(PROGRAMMES.length).fill(1);
+    offered[1] = 0;
+    const { r1, m } = recorded(sink().out, { offered });
+    const k = Array.from({ length: m.mN }, (_, i) => i).filter(
+      (i) => m.mRow[i] === r1 && m.mProg[i] === 'st-ahsc-grant'
+    );
+    expect(k.map((i) => [m.mPool[i], m.mGrant[i]])).toEqual([['st-ahsc', 6_892_200]]);
+  });
+  it('makes no second booking over the City split', () => {
+    const { r1, m } = recorded(sink().out);
+    const rows = Array.from({ length: m.mN }, (_, i) => i).filter((i) => m.mRow[i] === r1);
+    expect(rows.map((i) => [m.mProg[i], m.mGrant[i]])).toEqual([
+      ['c-bond-grant', 428_571],
+      ['c-gr-grant-a', 142_857],
+      ['c-gr-grant-b', 285_715],
+      ['c-tax-grant', 142_857],
+      ['st-ahsc-grant', 6_892_200]
+    ]);
+    expect(Array.from(m.committed.subarray(0, m.n))).toEqual([428_571, 428_572, 0, 142_857]);
+  });
+  /** The hand programmes on offer but those of every City pool (0, 2, 3, 7): each City pool off. */
   const cityOff = () => {
     const offered = new Uint8Array(PROGRAMMES.length).fill(1);
     for (const g of [0, 2, 3, 7]) offered[g] = 0;
     return { offered };
   };
-  it('books a recorded commitment by shares with every City grant programme off', () => {
+  it('books a recorded commitment by shares with every City pool switched off', () => {
     const s = sink();
     const { world, r1, m } = recorded(s.out, cityOff());
     expect(Array.from(m.committed.subarray(0, m.n))).toEqual([428_571, 428_572, 0, 142_857]);
@@ -895,12 +893,43 @@ describe('initPools with recorded rows', () => {
     ]);
     expect(world.projects.held[r1]).toBe(1_000_000);
   });
+  it.each([
+    ['held', 1_000_000.5, 200_000],
+    ['paid', 1_000_000, 200_000.25]
+  ])('throws on a fractional loaded %s, naming the row', (name, held, paid) => {
+    const world = emptyWorld(0);
+    recordedRow(world, 0, BACKING_CITY, FIN_COMMITTED, held, paid);
+    const frame = frameWith(handFinance());
+    expect(() => initPools(world, RECORDED, frame, NOWHERE)).toThrow(
+      new RegExp(`initPools: row 0's ${name} .* is not a whole number of dollars`)
+    );
+  });
+  /** The hand programmes with those of `ids` starting the day after the dataset date. */
+  const later = (ids: string[]) => ({
+    programmes: PROGRAMMES.map((g) => (ids.includes(g.id) ? { ...g, from: statics.asOf + 1 } : g))
+  });
+  it('a City programme that starts after the dataset date gets none of a recorded commitment', () => {
+    const { r1, m } = recorded(sink().out, later(['c-tax-grant']));
+    const city = Array.from({ length: m.mN }, (_, i) => i)
+      .filter((i) => m.mRow[i] === r1 && m.mPool[i] !== 'st-ahsc')
+      .map((i) => [m.mProg[i], m.mGrant[i]]);
+    expect(city).toEqual([
+      ['c-bond-grant', 500_000],
+      ['c-gr-grant-a', 166_667],
+      ['c-gr-grant-b', 333_333]
+    ]);
+    expect(Array.from(m.committed.subarray(0, m.n))).toEqual([500_000, 500_000, 0, 0]);
+  });
+  it('throws naming the row when no City grant programme is in force on the dataset date', () => {
+    const over = later(['c-bond-grant', 'c-gr-grant-a', 'c-gr-grant-b', 'c-tax-grant']);
+    expect(() => recorded(sink().out, over)).toThrow(/initPools: row 0 holds 1000000 of City/);
+  });
   it('throws naming the row when the frame has no City grant programme', () => {
     const keep = PROGRAMMES.filter((_, g) => ![0, 2, 3, 7].includes(g));
     const over = { programmes: keep, offered: new Uint8Array(keep.length).fill(1) };
     expect(() => recorded(sink().out, over)).toThrow(/initPools: row 0 holds 1000000 of City/);
   });
-  it('releaseCity lowers a recorded commitment booked with every City grant programme off', () => {
+  it('releaseCity lowers a recorded commitment booked with every City pool switched off', () => {
     const s = sink();
     const { world, frame, r1, m } = recorded(s.out, cityOff());
     s.events.length = 0;
