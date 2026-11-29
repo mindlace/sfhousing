@@ -9,10 +9,26 @@ import {
   handFinance,
   started,
   ctxOf,
-  prog
+  prog,
+  affordableRow
 } from './test/hand';
 import { emptyWorld } from '../columns';
-import { arrive, availableOf, cityPot, initPools, moneyOf } from './pools';
+import type { LedgerEvent } from '../types';
+import {
+  arrive,
+  availableOf,
+  bookPart,
+  bookRound,
+  cityPot,
+  commitCity,
+  initPools,
+  moneyOf,
+  payCity,
+  releaseCity,
+  type MoneyPools,
+  type Part
+} from './pools';
+import { heldOf } from './price';
 
 describe('initPools and moneyOf', () => {
   it('makes one row per balance pool, in the frame order, every counter 0', () => {
@@ -120,5 +136,307 @@ describe('availableOf and cityPot', () => {
     arrive(ctx);
     expect(availableOf(ctx, 5)).toBe(4_000_000);
     expect(cityPot(ctx)).toBe(16_000_000);
+  });
+});
+
+/** Started on ARRIVALS, the arrivals' events cleared, with a row of 40 homes, stories 8, paid 200,000. */
+function booked(over: Parameters<typeof started>[0] = { arrivals: ARRIVALS }) {
+  const s = started(over);
+  arrive(s.ctx);
+  s.events.length = 0;
+  const row = affordableRow(s.world, 40, 8);
+  s.world.projects.paid[row] = 200_000;
+  return { ...s, m: moneyOf(s.world), row };
+}
+const counters = (m: MoneyPools) => Array.from(m.committed.subarray(0, m.n));
+const bookings = (m: MoneyPools) =>
+  Array.from({ length: m.mN }, (_, k) => [
+    m.mRow[k],
+    m.mProg[k],
+    m.mPool[k],
+    m.mInstr[k],
+    m.mGrant[k]
+  ]);
+const part = (programme: number, over: Partial<Part> = {}): Part => ({
+  programme,
+  granted: 0,
+  lent: 0,
+  reserve: 0,
+  guaranteed: 0,
+  ...over
+});
+const ev = (
+  pool: string,
+  programme: string,
+  kind: LedgerEvent['kind'],
+  dollars: number
+): LedgerEvent => ({ day: DAY, pool, programme, kind, dollars });
+
+describe('the City split', () => {
+  it('is in proportion to the shares on offer', () => {
+    const { m, ctx, row } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    // c-bond-market's 0.4 is market reach and weighs nothing.
+    expect(counters(m)).toEqual([428_571, 428_572, 0, 142_857]);
+  });
+  it('a short pool gives what it has and the rest is split again', () => {
+    const { m, ctx, row } = booked({
+      arrivals: [
+        { pool: 0, day: DAY, dollars: 10_000_000 },
+        { pool: 2, day: DAY, dollars: 6_000_000 },
+        { pool: 3, day: DAY, dollars: 10_000_000 },
+        { pool: 5, day: DAY, dollars: 100_000 }
+      ]
+    });
+    commitCity(ctx, row, DAY, 1_000_000);
+    expect(counters(m)).toEqual([449_999, 450_001, 0, 100_000]);
+    const gr = bookings(m).filter((b) => b[2] === 'c-gr');
+    expect(gr.map((b) => [b[1], b[4]])).toEqual([
+      ['c-gr-grant-a', 150_000],
+      ['c-gr-grant-b', 300_001]
+    ]);
+  });
+  it('a pool below 0 gives nothing', () => {
+    const { m, ctx, row } = booked();
+    m.committed[3] = 5_000_000;
+    commitCity(ctx, row, DAY, 500_000);
+    expect(m.committed[3]).toBe(5_000_000);
+    expect(new Set(bookings(m).map((b) => b[2]))).toEqual(new Set(['c-bond', 'c-gr']));
+    expect(m.committed[0] + m.committed[1]).toBe(500_000);
+  });
+  it('every split is whole dollars summing to the ask', () => {
+    const sumOf = (es: LedgerEvent[], kind: LedgerEvent['kind']) => {
+      const of = es.filter((e) => e.kind === kind);
+      for (const e of of) expect(Number.isInteger(e.dollars)).toBe(true);
+      return of.reduce((a, e) => a + e.dollars, 0);
+    };
+    for (const d of [1, 2, 7, 999_999, 1_000_001]) {
+      const a = booked();
+      commitCity(a.ctx, a.row, DAY, d);
+      expect(sumOf(a.events, 'commit')).toBe(d);
+      for (const q of counters(a.m)) expect(Number.isInteger(q)).toBe(true);
+      const b = booked();
+      expect(payCity(b.ctx, b.row, DAY, d)).toBe(true);
+      expect(sumOf(b.events, 'commit')).toBe(d);
+      expect(sumOf(b.events, 'spend')).toBe(d);
+      const c = booked();
+      commitCity(c.ctx, c.row, DAY, d);
+      const r = Math.floor(d / 3);
+      releaseCity(c.ctx, c.row, DAY, r);
+      expect(sumOf(c.events, 'release')).toBe(r);
+      for (let k = 0; k < c.m.mN; k++) expect(Number.isInteger(c.m.mGrant[k])).toBe(true);
+      expect(counters(c.m).reduce((x, y) => x + y, 0)).toBe(d - r);
+    }
+  });
+});
+
+describe('commitCity', () => {
+  it('moves the counters, held, the bookings, the events and the gap counters', () => {
+    const { world, m, ctx, row, events } = booked();
+    const p = world.projects;
+    const finBefore = p.fin[row];
+    const committedOnBefore = p.committedOn[row];
+    commitCity(ctx, row, DAY, 1_000_000);
+    expect(p.held[row]).toBe(1_000_000);
+    expect(p.granted[row]).toBe(1_000_000);
+    expect(bookings(m)).toEqual([
+      [row, 'c-bond-grant', 'c-bond', 0, 428_571],
+      [row, 'c-gr-grant-a', 'c-gr', 0, 142_857],
+      [row, 'c-gr-grant-b', 'c-gr', 0, 285_715],
+      [row, 'c-tax-grant', 'c-tax', 0, 142_857]
+    ]);
+    expect(p.programmes[row]).toBe('c-bond-grant,c-gr-grant-a,c-gr-grant-b,c-tax-grant');
+    expect(events).toEqual([
+      ev('c-bond', 'c-bond-grant', 'commit', 428_571),
+      ev('c-gr', 'c-gr-grant-a', 'commit', 142_857),
+      ev('c-gr', 'c-gr-grant-b', 'commit', 285_715),
+      ev('c-tax', 'c-tax-grant', 'commit', 142_857)
+    ]);
+    expect([m.gapDollars, m.gapHomes]).toEqual([1_200_000, 40]);
+    expect(p.committedOn[row]).toBe(committedOnBefore);
+    expect(p.fin[row]).toBe(finBefore);
+  });
+  it('throws when the pot is short and changes nothing', () => {
+    const { world, ctx, row, events } = booked({
+      arrivals: [
+        { pool: 0, day: DAY, dollars: 400_000 },
+        { pool: 2, day: DAY, dollars: 400_000 },
+        { pool: 5, day: DAY, dollars: 100_000 }
+      ]
+    });
+    const before = structuredClone(world);
+    expect(() => commitCity(ctx, row, DAY, 1_000_000)).toThrow(/commitCity/);
+    expect(world).toEqual(before);
+    expect(events).toEqual([]);
+  });
+  it('a second commitment to the row adds to its bookings', () => {
+    const { world, m, ctx, row } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    commitCity(ctx, row, DAY, 60_000);
+    expect(m.mN).toBe(4);
+    expect(world.projects.held[row]).toBe(1_060_000);
+  });
+  it('more bookings than the columns first hold', () => {
+    const { world, m, ctx } = booked();
+    const rows = [0, 1, 2].map(() => affordableRow(world, 10, 4));
+    for (const r of rows) commitCity(ctx, r, DAY, 100_000);
+    expect(m.mN).toBe(12);
+    expect(m.mRow.length).toBeGreaterThanOrEqual(12);
+    expect(m.mProg.slice(8, 12)).toEqual([
+      'c-bond-grant',
+      'c-gr-grant-a',
+      'c-gr-grant-b',
+      'c-tax-grant'
+    ]);
+    expect(Array.from(m.mRow.subarray(0, 12))).toEqual(rows.flatMap((r) => [r, r, r, r]));
+    expect(structuredClone(m)).toEqual(m);
+  });
+});
+
+describe('payCity', () => {
+  it('writes a commit and a spend of the same dollars and leaves no booking', () => {
+    const { world, m, ctx, row, events } = booked();
+    expect(payCity(ctx, row, DAY, 60_000)).toBe(true);
+    expect(events).toEqual([
+      ev('c-bond', 'c-bond-grant', 'commit', 25_714),
+      ev('c-bond', 'c-bond-grant', 'spend', 25_714),
+      ev('c-gr', 'c-gr-grant-a', 'commit', 8_571),
+      ev('c-gr', 'c-gr-grant-a', 'spend', 8_571),
+      ev('c-gr', 'c-gr-grant-b', 'commit', 17_143),
+      ev('c-gr', 'c-gr-grant-b', 'spend', 17_143),
+      ev('c-tax', 'c-tax-grant', 'commit', 8_572),
+      ev('c-tax', 'c-tax-grant', 'spend', 8_572)
+    ]);
+    expect(Array.from(m.spentGrant.subarray(0, m.n))).toEqual([25_714, 25_714, 0, 8_572]);
+    expect(counters(m)).toEqual([0, 0, 0, 0]);
+    expect(m.mN).toBe(0);
+    const p = world.projects;
+    expect([p.paid[row], p.granted[row], p.programmes[row]]).toEqual([260_000, 60_000, '']);
+  });
+  it('returns false and changes nothing when the pot is short', () => {
+    const { world, ctx, row, events } = booked({
+      arrivals: [{ pool: 0, day: DAY, dollars: 50_000 }]
+    });
+    const before = structuredClone(world);
+    expect(payCity(ctx, row, DAY, 60_000)).toBe(false);
+    expect(world).toEqual(before);
+    expect(events).toEqual([]);
+  });
+});
+
+describe('releaseCity', () => {
+  it('lowers held, the bookings and the pools by the release', () => {
+    const { world, m, ctx, row, events } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    events.length = 0;
+    releaseCity(ctx, row, DAY, 250_000);
+    expect(bookings(m).map((b) => b[4])).toEqual([321_428, 107_143, 214_286, 107_143]);
+    expect(counters(m)).toEqual([321_428, 321_429, 0, 107_143]);
+    expect([world.projects.held[row], world.projects.granted[row]]).toEqual([750_000, 750_000]);
+    expect(events).toEqual([
+      ev('c-bond', 'c-bond-grant', 'release', 107_143),
+      ev('c-gr', 'c-gr-grant-a', 'release', 35_714),
+      ev('c-gr', 'c-gr-grant-b', 'release', 71_429),
+      ev('c-tax', 'c-tax-grant', 'release', 35_714)
+    ]);
+  });
+  it('throws above held', () => {
+    const { ctx, row } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    expect(() => releaseCity(ctx, row, DAY, 1_000_001)).toThrow(/releaseCity/);
+  });
+  it('a booking released to 0 is dropped', () => {
+    const { world, m, ctx, row } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    releaseCity(ctx, row, DAY, 1_000_000);
+    expect([m.mN, world.projects.held[row]]).toEqual([0, 0]);
+    expect(counters(m)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('bookPart and bookRound', () => {
+  it('bookPart commits a loan, and a guarantee reserve, to its pool', () => {
+    const { world, m, ctx, row, events } = booked();
+    bookPart(ctx, row, DAY, part(4, { lent: 3_816_508 }));
+    expect(m.committed[2]).toBe(3_816_508);
+    expect(events).toEqual([ev('bank', 'bank-loan', 'commit', 3_816_508)]);
+    expect(world.projects.lent[row]).toBe(3_816_508);
+    bookPart(ctx, row, DAY, part(5, { guaranteed: 7_633_016, reserve: 763_302 }));
+    expect(m.committed[2]).toBe(3_816_508 + 763_302);
+    expect(world.projects.guaranteed[row]).toBe(7_633_016);
+    expect(bookings(m).map((b) => [b[1], b[3]])).toEqual([
+      ['bank-loan', 1],
+      ['bank-guarantee', 2]
+    ]);
+  });
+  it('bookPart throws when its pool is short, or for a City or round programme', () => {
+    const { ctx, row } = booked();
+    expect(() => bookPart(ctx, row, DAY, part(4, { lent: 8_000_001 }))).toThrow(/bookPart/);
+    expect(() => bookPart(ctx, row, DAY, part(0, { granted: 1 }))).toThrow(/bookPart/);
+    expect(() => bookPart(ctx, row, DAY, part(6, { granted: 1 }))).toThrow(/bookPart/);
+  });
+  it('bookRound makes a booking and a commit event and moves no counter', () => {
+    const { world, m, ctx, row, events } = booked();
+    const before = structuredClone(m);
+    bookRound(ctx, row, DAY, part(6, { granted: 17_230_500 }));
+    expect(bookings(m)).toEqual([[row, 'fed-credits-grant', 'fed-credits', 0, 17_230_500]]);
+    expect(events).toEqual([ev('fed-credits', 'fed-credits-grant', 'commit', 17_230_500)]);
+    for (const k of [
+      'received',
+      'committed',
+      'spentGrant',
+      'outLoan',
+      'lostLoan',
+      'lostGuarantee'
+    ] as const) {
+      expect(m[k]).toEqual(before[k]);
+    }
+    expect([m.gapDollars, m.gapHomes]).toEqual([before.gapDollars, before.gapHomes]);
+    expect(world.projects.granted[row]).toBe(17_230_500);
+    expect(() => bookRound(ctx, row, DAY, part(0, { granted: 1 }))).toThrow(/bookRound/);
+  });
+  it('parts of 0 dollars make no booking and no event', () => {
+    const { world, m, ctx, row, events } = booked();
+    bookPart(ctx, row, DAY, part(4));
+    bookRound(ctx, row, DAY, part(6));
+    commitCity(ctx, row, DAY, 0);
+    expect(payCity(ctx, row, DAY, 0)).toBe(true);
+    expect(m.mN).toBe(0);
+    expect(events).toEqual([]);
+    expect(world.projects.programmes[row]).toBe('');
+    expect([m.gapDollars, m.gapHomes]).toEqual([200_000, 40]);
+  });
+  it('programmes stays in frame order', () => {
+    const { world, ctx, row } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    bookRound(ctx, row, DAY, part(6, { granted: 17_230_500 }));
+    expect(world.projects.programmes[row]).toBe(
+      'c-bond-grant,c-gr-grant-a,c-gr-grant-b,fed-credits-grant,c-tax-grant'
+    );
+  });
+});
+
+describe('heldOf', () => {
+  it("maps the row's bookings to frame indices, ascending", () => {
+    const { ctx, row } = booked();
+    bookRound(ctx, row, DAY, part(6, { granted: 17_230_500 }));
+    commitCity(ctx, row, DAY, 1_000_000);
+    expect(heldOf(ctx, row)).toEqual([0, 2, 3, 6, 7]);
+  });
+  it('leaves out a booking whose programme the frame no longer has', () => {
+    const { world, ctx, row } = booked();
+    commitCity(ctx, row, DAY, 1_000_000);
+    bookRound(ctx, row, DAY, part(6, { granted: 17_230_500 }));
+    const programmes = PROGRAMMES.filter((g) => g.id !== 'c-tax-grant');
+    const fin = handFinance({ programmes, offered: new Uint8Array(9).fill(1) });
+    const later = ctxOf(world, frameWith(fin), NOWHERE);
+    const held = heldOf(later, row);
+    expect(held).toEqual([0, 2, 3, 6]);
+    expect(held.map((g) => programmes[g].id)).toEqual([
+      'c-bond-grant',
+      'c-gr-grant-a',
+      'c-gr-grant-b',
+      'fed-credits-grant'
+    ]);
   });
 });

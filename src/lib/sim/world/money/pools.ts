@@ -4,6 +4,7 @@ import { isCityTier } from '$lib/sim/finance/instruments';
 import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import type { Statics } from '../statics';
 import type { PoolColumns, StepCtx, StepSink, World, WorldEvent } from '../types';
+import { splitPot } from '../rules/funding';
 import { offeredOf } from './price';
 
 /** `World.pools` under the money system: the balance pools and every row's bookings. */
@@ -114,14 +115,7 @@ export function availableOf(ctx: StepCtx, pool: number): Dollars {
   const q = rowOfPool(money, def.id);
   if (q < 0)
     throw new RangeError(`availableOf: pool ${def.id} is a round pool and holds no balance`);
-  return (
-    def.leverage * money.received[q] -
-    money.committed[q] -
-    money.spentGrant[q] -
-    money.outLoan[q] -
-    money.lostLoan[q] -
-    money.lostGuarantee[q]
-  );
+  return freeIn(money, def.leverage, q);
 }
 
 /** The City-tier balance pools in the pot, in frame order, each with its grant programmes on offer and their shares' sum. */
@@ -153,34 +147,347 @@ export function cityPot(ctx: StepCtx): Dollars {
   return pot;
 }
 
+/** The booking columns, grown together. */
+const BOOKING_COLS = [
+  'mRow', 'mProg', 'mPool', 'mInstr', 'mGrant', 'mLent', 'mReserve', 'mGuaranteed'
+] as const; // prettier-ignore
+type BookingCol = MoneyPools[(typeof BOOKING_COLS)[number]];
+
+/** Makes every booking column hold at least `rows` rows, doubling capacity (`funding/columns.ts` grow). */
+function grow(money: MoneyPools, rows: number): void {
+  const cols = money as unknown as Record<string, BookingCol>;
+  const have = cols[BOOKING_COLS[0]].length;
+  if (rows <= have) return;
+  const cap = Math.max(rows, have * 2, BOOKING_ROWS);
+  for (const name of BOOKING_COLS) {
+    const c = cols[name];
+    if (Array.isArray(c)) {
+      while (c.length < cap) c.push('');
+    } else {
+      const next = new (c.constructor as new (n: number) => Exclude<BookingCol, string[]>)(cap);
+      next.set(c);
+      cols[name] = next;
+    }
+  }
+}
+
+/** A booking's `mInstr`: today's codes (`funding/columns.ts`). */
+const INSTR_GRANT = 0;
+const INSTR_LOAN = 1;
+const INSTR_GUARANTEE = 2;
+
+/** A booking's four amounts. */
+type Amounts = Omit<Part, 'programme'>;
+
+/** The free dollars of the balance pool at world row `q`: today's rule, with no lapse. */
+function freeIn(money: MoneyPools, leverage: number, q: number): Dollars {
+  return (
+    leverage * money.received[q] -
+    money.committed[q] -
+    money.spentGrant[q] -
+    money.outLoan[q] -
+    money.lostLoan[q] -
+    money.lostGuarantee[q]
+  );
+}
+
+/** Splits whole `dollars` over `weights` in proportion, the remainder to the largest fractions (`rules/funding.ts` splitWhole). */
+function splitWhole(dollars: number, weights: readonly number[]): number[] {
+  let sum = 0;
+  for (const w of weights) sum += w;
+  if (sum === 0) return weights.map(() => 0);
+  const out = weights.map((w) => Math.floor((dollars * w) / sum));
+  const frac = weights.map((w, k) => (dollars * w) / sum - out[k]);
+  let left = dollars - out.reduce((a, b) => a + b, 0);
+  while (left > 0) {
+    let best = 0;
+    for (let k = 1; k < out.length; k++) if (frac[k] > frac[best]) best = k;
+    out[best]++;
+    frac[best] = -1;
+    left--;
+  }
+  return out;
+}
+
+/**
+ * `dollars` split over the City tier: by pool in proportion to the shares on offer, a short pool
+ * giving what it holds and the rest split again (`splitPot`), then within a pool by its
+ * programmes' shares. Only the programmes given dollars, in frame programme order. Null when
+ * `capped` and the pot is short; uncapped, the parts by weight.
+ */
+function splitCity(
+  money: MoneyPools,
+  fin: FinanceFrame,
+  dollars: Dollars,
+  capped: boolean
+): { prog: number; pool: number; dollars: number }[] | null {
+  const pools = cityWeights(fin);
+  const parts = splitWhole(
+    dollars,
+    pools.map((w) => w.weight)
+  );
+  const caps = pools.map((w) => {
+    const def = fin.pools[w.pool];
+    return Math.max(0, Math.floor(freeIn(money, def.leverage, rowOfPool(money, def.id))));
+  });
+  const pay = splitPot(parts, caps) ?? (capped ? null : parts);
+  if (!pay) return null;
+  const out: { prog: number; pool: number; dollars: number }[] = [];
+  pools.forEach((w, k) => {
+    const shares = w.progs.map((g) => {
+      const inst = fin.programmes[g].instrument;
+      return inst.kind === 'grant' ? inst.share : 0;
+    });
+    splitWhole(pay[k], shares).forEach((d, i) => {
+      if (d > 0) out.push({ prog: w.progs[i], pool: w.pool, dollars: d });
+    });
+  });
+  return out.sort((a, b) => a.prog - b.prog);
+}
+
+/** The booking of (`row`, programme id `prog`); -1 when none. */
+function bookingOf(money: MoneyPools, row: number, prog: string): number {
+  for (let k = 0; k < money.mN; k++) if (money.mRow[k] === row && money.mProg[k] === prog) return k;
+  return -1;
+}
+
+/** Books `amounts` of programme `prog` (pool `pool`) to `row`, merging into its existing booking. */
+function addBooking(
+  money: MoneyPools,
+  row: number,
+  prog: string,
+  pool: string,
+  instr: number,
+  amounts: Amounts
+): void {
+  let k = bookingOf(money, row, prog);
+  if (k < 0) {
+    grow(money, money.mN + 1);
+    k = money.mN++;
+    money.mRow[k] = row;
+    money.mProg[k] = prog;
+    money.mPool[k] = pool;
+    money.mInstr[k] = instr;
+    money.mGrant[k] = 0;
+    money.mLent[k] = 0;
+    money.mReserve[k] = 0;
+    money.mGuaranteed[k] = 0;
+  }
+  money.mGrant[k] += amounts.granted;
+  money.mLent[k] += amounts.lent;
+  money.mReserve[k] += amounts.reserve;
+  money.mGuaranteed[k] += amounts.guaranteed;
+}
+
+/** Removes booking `k`, keeping the others in booking order. */
+function dropBooking(money: MoneyPools, k: number): void {
+  const cols = money as unknown as Record<string, BookingCol>;
+  for (const name of BOOKING_COLS) {
+    const c = cols[name];
+    if (Array.isArray(c)) {
+      for (let i = k; i < money.mN - 1; i++) c[i] = c[i + 1];
+    } else c.copyWithin(k, k + 1, money.mN);
+  }
+  money.mN--;
+  money.mProg[money.mN] = '';
+  money.mPool[money.mN] = '';
+}
+
+/** The bookings of `row`, in booking order. */
+function bookingsOf(money: MoneyPools, row: number): number[] {
+  const out: number[] = [];
+  for (let k = 0; k < money.mN; k++) if (money.mRow[k] === row) out.push(k);
+  return out;
+}
+
+/** Frame programme index of each id; an id the frame no longer has sorts after, in its old order. */
+function inFrameOrder(fin: FinanceFrame, ids: string[]): string[] {
+  const at = (id: string) => {
+    const g = fin.programmes.findIndex((p) => p.id === id);
+    return g < 0 ? fin.programmes.length : g;
+  };
+  return ids
+    .map((id, i) => ({ id, i, g: at(id) }))
+    .sort((a, b) => a.g - b.g || a.i - b.i)
+    .map((x) => x.id);
+}
+
+/** Adds programme `id` to `row`'s programmes, kept in frame programme order. */
+function noteProgramme(world: World, fin: FinanceFrame, row: number, id: string): void {
+  const p = world.projects;
+  const ids = p.programmes[row] ? p.programmes[row].split(',') : [];
+  if (ids.includes(id)) return;
+  ids.push(id);
+  p.programmes[row] = inFrameOrder(fin, ids).join(',');
+}
+
+/** The instrument code of a programme. */
+function instrOf(fin: FinanceFrame, g: number): number {
+  const kind = fin.programmes[g].instrument.kind;
+  return kind === 'grant' ? INSTR_GRANT : kind === 'loan' ? INSTR_LOAN : INSTR_GUARANTEE;
+}
+
+/** The dollars a booking commits: its grant, its loan or its guarantee's reserve (`funding/pools.ts`). */
+function commitOf(instr: number, a: Amounts): Dollars {
+  return instr === INSTR_GRANT ? a.granted : instr === INSTR_LOAN ? a.lent : a.reserve;
+}
+
+/** Throws unless `dollars` is a whole number of dollars, 0 or more. */
+function whole(name: string, dollars: Dollars): void {
+  if (!Number.isInteger(dollars) || dollars < 0) {
+    throw new RangeError(`${name}: ${dollars} is not a whole number of dollars`);
+  }
+}
+
+/**
+ * Books one programme's part to `row`: the booking, the row's programmes, granted, lent and
+ * guaranteed, and, at balance pool row `q` (-1 for none), the committed dollars, with a commit
+ * ledger event. Nothing for a part of 0 dollars.
+ */
+function book(ctx: StepCtx, row: number, day: Day, g: number, a: Amounts, q: number): void {
+  if (a.granted === 0 && a.lent === 0 && a.reserve === 0 && a.guaranteed === 0) return;
+  const fin = ctx.frame.finance!;
+  const money = moneyOf(ctx.world);
+  const prog = fin.programmes[g];
+  const instr = instrOf(fin, g);
+  addBooking(money, row, prog.id, prog.pool, instr, a);
+  const p = ctx.world.projects;
+  p.granted[row] += a.granted;
+  p.lent[row] += a.lent;
+  p.guaranteed[row] += a.guaranteed;
+  noteProgramme(ctx.world, fin, row, prog.id);
+  const commit = commitOf(instr, a);
+  if (commit === 0) return;
+  if (q >= 0) money.committed[q] += commit;
+  ctx.out.ledger?.({ day, pool: prog.pool, programme: prog.id, kind: 'commit', dollars: commit });
+}
+
+const grantOf = (dollars: number): Amounts => ({
+  granted: dollars,
+  lent: 0,
+  reserve: 0,
+  guaranteed: 0
+});
+
 /** Holds `dollars` of the City tier for `row`. Throws when the pot is short. */
 export function commitCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void {
-  void [ctx, row, day, dollars];
-  throw new Error('not implemented: commitCity');
+  whole('commitCity', dollars);
+  const fin = ctx.frame.finance!;
+  const money = moneyOf(ctx.world);
+  const split = splitCity(money, fin, dollars, true);
+  if (!split) throw new Error(`commitCity: the City pot holds less than ${dollars} for row ${row}`);
+  for (const s of split) {
+    const q = rowOfPool(money, fin.pools[s.pool].id);
+    book(ctx, row, day, s.prog, grantOf(s.dollars), q);
+  }
+  const p = ctx.world.projects;
+  p.held[row] += dollars;
+  money.gapDollars += dollars + p.paid[row];
+  money.gapHomes += p.units[row];
 }
 
 /** Pays `dollars` from the City tier to `row` as a grant spent on `day`. False, and nothing paid, when the pot is short. */
 export function payCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): boolean {
-  void [ctx, row, day, dollars];
-  throw new Error('not implemented: payCity');
+  whole('payCity', dollars);
+  const fin = ctx.frame.finance!;
+  const money = moneyOf(ctx.world);
+  const split = splitCity(money, fin, dollars, true);
+  if (!split) return false;
+  const ledger = ctx.out.ledger;
+  for (const s of split) {
+    const prog = fin.programmes[s.prog];
+    const q = rowOfPool(money, prog.pool);
+    money.committed[q] += s.dollars;
+    ledger?.({ day, pool: prog.pool, programme: prog.id, kind: 'commit', dollars: s.dollars });
+    money.committed[q] -= s.dollars;
+    money.spentGrant[q] += s.dollars;
+    ledger?.({ day, pool: prog.pool, programme: prog.id, kind: 'spend', dollars: s.dollars });
+  }
+  const p = ctx.world.projects;
+  p.paid[row] += dollars;
+  p.granted[row] += dollars;
+  return true;
 }
 
 /** Returns `dollars` of `row`'s held City money to the pools they were held in. Throws above its `held`. */
 export function releaseCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void {
-  void [ctx, row, day, dollars];
-  throw new Error('not implemented: releaseCity');
+  whole('releaseCity', dollars);
+  const fin = ctx.frame.finance!;
+  const money = moneyOf(ctx.world);
+  const p = ctx.world.projects;
+  if (dollars > p.held[row]) {
+    throw new Error(`releaseCity: ${dollars} is above row ${row}'s held ${p.held[row]}`);
+  }
+  if (dollars === 0) return;
+  const kindOf = new Map(fin.pools.map((d) => [d.id, d.kind]));
+  const city = bookingsOf(money, row).filter((k) => {
+    const kind = kindOf.get(money.mPool[k]);
+    return money.mInstr[k] === INSTR_GRANT && kind !== undefined && isCityTier(kind);
+  });
+  const order = inFrameOrder(
+    fin,
+    city.map((k) => money.mProg[k])
+  );
+  city.sort((a, b) => order.indexOf(money.mProg[a]) - order.indexOf(money.mProg[b]));
+  const grants = city.map((k) => money.mGrant[k]);
+  if (grants.reduce((a, b) => a + b, 0) < dollars) {
+    throw new Error(`releaseCity: row ${row}'s City bookings hold less than ${dollars}`);
+  }
+  const cuts = splitWhole(dollars, grants);
+  const ledger = ctx.out.ledger;
+  const drop: number[] = [];
+  city.forEach((k, i) => {
+    const cut = cuts[i];
+    if (cut === 0) return;
+    money.mGrant[k] -= cut;
+    money.committed[rowOfPool(money, money.mPool[k])] -= cut;
+    ledger?.({
+      day,
+      pool: money.mPool[k],
+      programme: money.mProg[k],
+      kind: 'release',
+      dollars: cut
+    });
+    if (
+      money.mGrant[k] === 0 &&
+      money.mLent[k] === 0 &&
+      money.mReserve[k] === 0 &&
+      money.mGuaranteed[k] === 0
+    ) {
+      drop.push(k);
+    }
+  });
+  for (const k of drop.sort((a, b) => b - a)) dropBooking(money, k);
+  p.held[row] -= dollars;
+  p.granted[row] -= dollars;
 }
 
 /** Books a balance pool's programme outside the City tier to `row`. Throws when its pool is short. */
 export function bookPart(ctx: StepCtx, row: number, day: Day, part: Part): void {
-  void [ctx, row, day, part];
-  throw new Error('not implemented: bookPart');
+  const fin = ctx.frame.finance!;
+  const prog = fin.programmes[part.programme];
+  const p = fin.pools.findIndex((d) => d.id === prog.pool);
+  if (p < 0) throw new Error(`bookPart: programme ${prog.id} names no pool of the frame`);
+  if (fin.round?.[p] === 1) throw new Error(`bookPart: ${prog.id} is a round pool's programme`);
+  if (isCityTier(fin.pools[p].kind)) {
+    throw new Error(`bookPart: ${prog.id} is the City tier's (commitCity books it)`);
+  }
+  const commit = commitOf(instrOf(fin, part.programme), part);
+  if (commit > availableOf(ctx, p)) {
+    throw new Error(`bookPart: pool ${prog.pool} holds less than ${commit} for ${prog.id}`);
+  }
+  book(ctx, row, day, part.programme, part, rowOfPool(moneyOf(ctx.world), prog.pool));
 }
 
 /** Books a round programme's award to `row`. */
 export function bookRound(ctx: StepCtx, row: number, day: Day, part: Part): void {
-  void [ctx, row, day, part];
-  throw new Error('not implemented: bookRound');
+  const fin = ctx.frame.finance!;
+  const prog = fin.programmes[part.programme];
+  const p = fin.pools.findIndex((d) => d.id === prog.pool);
+  if (p < 0 || fin.round?.[p] !== 1) {
+    throw new Error(`bookRound: ${prog.id} is not a round pool's programme`);
+  }
+  book(ctx, row, day, part.programme, part, -1);
 }
 
 /** The money an affordable row's stage event moves. */

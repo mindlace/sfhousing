@@ -30,13 +30,7 @@ import { createMoneySystem } from './system';
 const x = {} as never;
 
 it.each([
-  ['commitCity', () => commitCity(x, 0, 0, 0)],
-  ['payCity', () => payCity(x, 0, 0, 0)],
-  ['releaseCity', () => releaseCity(x, 0, 0, 0)],
-  ['bookPart', () => bookPart(x, 0, 0, x)],
-  ['bookRound', () => bookRound(x, 0, 0, x)],
   ['moneyOnEvent', () => moneyOnEvent(x, x)],
-  ['heldOf', () => heldOf(x, 0)],
   ['wins', () => wins(0, 'p', 0, 0)],
   ['holdRounds', () => holdRounds(x, true)],
   ['fundedPerYear', () => fundedPerYear(x, 0, 0, 0)],

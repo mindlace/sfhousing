@@ -10,7 +10,7 @@ import {
 import { priceStepOf, sizedPrototype } from '../funding/line-price';
 import type { FinanceFrame } from '../policy/frame';
 import { NO_BTYPE, type StepCtx, type World } from '../types';
-import type { Part } from './pools';
+import { moneyOf, type Part } from './pools';
 
 /** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
 export function offeredOf(frame: FinanceFrame, pool: number): number[] {
@@ -32,8 +32,17 @@ export function closingOf(frame: FinanceFrame): number[] {
 
 /** The frame programmes `row` holds a booking of. */
 export function heldOf(ctx: StepCtx, row: number): number[] {
-  void [ctx, row];
-  throw new Error('not implemented: heldOf');
+  const finance = ctx.frame.finance;
+  if (!finance) return [];
+  const money = moneyOf(ctx.world);
+  const out: number[] = [];
+  for (let k = 0; k < money.mN; k++) {
+    if (money.mRow[k] !== row) continue;
+    // A programme gone from the frame is left out; its booking still carries its own ids.
+    const g = finance.programmes.findIndex((p) => p.id === money.mProg[k]);
+    if (g >= 0 && !out.includes(g)) out.push(g);
+  }
+  return out.sort((a, b) => a - b);
 }
 
 /** A row priced over a set of programmes. */
@@ -56,7 +65,10 @@ function latestOf(world: World, row: number): { homes: number; stories: number }
 /**
  * A row with no option, binned by `prototypeFor` (B for unknown stories), at cost step `cstep`:
  * its cost multiple is its anchor's cost per home at the step's price step over the same at the
- * dataset's (money-core-4). At a ratio of 1 the shipped prototype as it is.
+ * dataset's. At a ratio of 1 the shipped prototype as it is.
+ *
+ * Tier 4. The binning rule is today's (`prototypeFor`, `src/lib/sim/finance/prototypes.ts`); the
+ * cost multiple is ruling money-core-4.
  */
 function binnedPrototype(
   choice: ChoiceCtx,
