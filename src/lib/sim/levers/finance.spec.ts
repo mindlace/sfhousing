@@ -1022,4 +1022,49 @@ describe('under rounds', () => {
       )
     ).toBe(3);
   });
+  it('scaleOn: the own entry wins a tie whatever the order', () => {
+    const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+    const e = [
+      { pool: 'state-ahsc', from: d1, scale: 3 },
+      { pool: 'state', from: d1, scale: 0.5 }
+    ];
+    expect(scaleOn(e, ahsc, FIXTURE_AS_OF, d1)).toBe(3);
+  });
+  it("scaled inflows agree with scaleOn when the state entry is later than the pool's own", () => {
+    const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+    const later = FIXTURE_AS_OF + 800;
+    // Sorted by pool as a parsed document is: `state` at a later day, `state-ahsc` earlier.
+    const baselineScale = [
+      { pool: 'state', from: later, scale: 2 },
+      { pool: 'state-ahsc', from: d1, scale: 0.5 }
+    ];
+    const r = buildFinance(base, { ...empty(), baselineScale }, FIXTURE_AS_OF)!;
+    const got = received(poolOf(r, 'state-ahsc'), FIXTURE_AS_OF);
+    const want = received(poolOf(base, 'state-ahsc'), FIXTURE_AS_OF);
+    const scales = new Set<number>();
+    for (const [day, dollars] of want) {
+      const s = scaleOn(baselineScale, ahsc, FIXTURE_AS_OF, day);
+      scales.add(s);
+      expect(got.get(day) ?? 0).toBe(Math.round(dollars * s));
+    }
+    expect([...scales].sort()).toEqual([0.5, 1, 2]);
+  });
+  it('a tie on from takes the own entry in buildFinance as in scaleOn', () => {
+    const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+    const baselineScale = [
+      { pool: 'state', from: d1, scale: 0.5 },
+      { pool: 'state-ahsc', from: d1, scale: 3 }
+    ];
+    const r = buildFinance(base, { ...empty(), baselineScale }, FIXTURE_AS_OF)!;
+    const got = received(poolOf(r, 'state-ahsc'), FIXTURE_AS_OF);
+    for (const [day, dollars] of received(poolOf(base, 'state-ahsc'), FIXTURE_AS_OF))
+      expect(got.get(day) ?? 0).toBe(
+        Math.round(dollars * scaleOn(baselineScale, ahsc, FIXTURE_AS_OF, day))
+      );
+    expect(scaleOn(baselineScale, ahsc, FIXTURE_AS_OF, d1 + 365)).toBe(3);
+    // `state-tax-credits` has only the state entry
+    expect(poolOf(r, 'state-tax-credits').inflows).not.toEqual(
+      poolOf(base, 'state-tax-credits').inflows
+    );
+  });
 });

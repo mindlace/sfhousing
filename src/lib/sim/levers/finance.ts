@@ -310,9 +310,21 @@ function runsOf(entries: readonly ScaleEntry[], asOf: Day): Run[] {
 }
 
 /**
- * A baseline pool's scale on `day`: `runsOf` over its own entries and, for a pool of kind
- * `state`, the `state` entries, sorted by `from` (on a tie the later entry in the list wins); 1
- * with none, and before `asOf`.
+ * The scale entries naming a baseline pool, in time order (money-frame E6): its own entries and,
+ * for a pool of kind `state`, the `state` entries, sorted by `from`; on an equal `from` the
+ * pool's own entry wins and the `state` entry is left out.
+ */
+function entriesOn(entries: readonly ScaleEntry[], pool: Pick<Pool, 'id' | 'kind'>): ScaleEntry[] {
+  const own = (e: ScaleEntry) => (e.pool === pool.id ? 1 : 0);
+  const sorted = entries
+    .filter((e) => e.pool === pool.id || (e.pool === 'state' && pool.kind === 'state'))
+    .sort((a, b) => a.from - b.from || own(a) - own(b));
+  return sorted.filter((e, k) => sorted[k + 1]?.from !== e.from);
+}
+
+/**
+ * A baseline pool's scale on `day`: `runsOf` over `entriesOn` the pool (its own entries and, for
+ * kind `state`, the `state` entries; the own entry wins a tie); 1 with none, and before `asOf`.
  */
 export function scaleOn(
   entries: FinanceLevers['baselineScale'],
@@ -320,9 +332,7 @@ export function scaleOn(
   asOf: Day,
   day: Day
 ): number {
-  const own = entries
-    .filter((e) => e.pool === pool.id || (e.pool === 'state' && pool.kind === 'state'))
-    .sort((a, b) => a.from - b.from);
+  const own = entriesOn(entries, pool);
   if (own.length === 0) return 1;
   const run = runsOf(own, asOf).find((r) => r.lo <= day && (r.hi === null || day <= r.hi));
   return run?.scale ?? 1;
@@ -424,7 +434,11 @@ export function buildFinance(
 
   const off: OffSpan[] = [...base.off];
   const pools = base.pools.map((pool) => {
-    const entries = f.baselineScale.filter((e) => namesPool(e.pool, pool.id));
+    // Under rounds in time order, as `scaleOn` reads them; without rounds as today.
+    const entries =
+      rounds === undefined
+        ? f.baselineScale.filter((e) => namesPool(e.pool, pool.id))
+        : entriesOn(f.baselineScale, pool);
     if (entries.length === 0) return pool;
     off.push(...offSpans(pool.id, entries));
     return { ...pool, inflows: scaleInflows(pool.inflows, runsOf(entries, asOf)) };
