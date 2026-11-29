@@ -8,6 +8,8 @@ import type { CarModel } from '../sim/cars/types';
 import type { BonusModel, ChoiceModel, HeightTimeModel, OutlookSet } from '../sim/choice/types';
 
 export type { Day } from './time';
+// re-exported so the calibration parser keeps its import list (model.test.ts AC-7)
+export { isRoundSettingId } from './round-setting-id';
 
 // T2: stages, pathways and exits.
 
@@ -130,7 +132,7 @@ export interface Calibration {
 
 export interface AffordableModel {
   /** Stage tables of affordable projects on the ministerial route. A stage absent reads the market's. */
-  transitions: Partial<Record<Exclude<Stage, 'complete'>, Transition>>;
+  transitions: Partial<Record<Exclude<Stage, 'complete' | 'permitIssued'>, Transition>>;
   /** Days from a bond award to construction start, as recorded. */
   closingDays: { days: number[]; provenance: Provenance };
   predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };

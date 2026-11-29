@@ -1480,6 +1480,86 @@ git diff --stat main...HEAD -- '*.spec.ts' '*.test.ts'</code></pre>
     </ol>
   </section>
 
+  <section id="sec-task-10">
+    <h2>Task 10: The frame follows ruling money-core-1</h2>
+    <p>Delivers row E6</p>
+    <p>Ruling money-core-1 changed §sec-if-e6, §sec-if-e7 and tbl-optional after Task 4 and Task 5 were built. <code>FinanceFrame</code> gains <code>closing: number[]</code> (optional until the cut-over, tbl-optional). <code>FrameRound</code> gains <code>leadDays: number</code>; <code>FrameRound</code> is a new type no code builds today, so the field is required, as the block gives it. The doc comment of <code>closingOf</code> changes (§sec-if-e7).</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/policy/frame.ts</code> (<code>FrameRound.leadDays</code> after <code>day</code>, <code>FinanceFrame.closing?</code> after <code>programmePool?</code>, each with its doc comment from §sec-if-e6)</li>
+      <li>Modify: <code>src/lib/sim/world/money/price.ts</code> (<code>closingOf</code>'s doc comment as §sec-if-e7 now gives it)</li>
+      <li>Test: <code>src/lib/sim/world/input/types.spec.ts</code> (the <code>funding-rounds rows</code> describe Task 4 added: its restated <code>FrameRound</code> row and the <code>Pick&lt;FinanceFrame, …&gt;</code> row)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>FrameRound</code>, <code>FinanceFrame</code> (Task 4).</li>
+      <li>Produces: <code>FrameRound.leadDays: number</code>; <code>FinanceFrame.closing?: number[]</code>.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> In the <code>funding-rounds rows</code> describe, add <code>leadDays: number</code> after <code>day</code> in the restated <code>FrameRound</code> row, and extend the <code>Pick&lt;FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing'&gt;</code> row with <code>closing?: number[]</code>.</li>
+      <li id="t10-s2"><input type="checkbox"> Run the type check and see it fail on the two rows.
+        <pre><code data-lang="sh">npm run check</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Write the two fields and the <code>closingOf</code> comment as the spec gives them.</li>
+      <li id="t10-s4"><input type="checkbox"> Run the type check and the frame, input and money suites.
+        <pre><code data-lang="sh">npm run check
+npx vitest run --project server src/lib/sim/world/policy src/lib/sim/world/input src/lib/sim/world/money</code></pre>
+        Expected: 0 errors; PASS.</li>
+      <li id="t10-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -m "feat(sim): the frame's closing pools and a round's lead" -- src/lib/sim/world/policy/frame.ts src/lib/sim/world/money/price.ts src/lib/sim/world/input/types.spec.ts</code></pre>
+      </li>
+      <li id="t10-s6"><input type="checkbox"> Rulings money-core-2, 3, 4 and 7 changed §sec-if-e2 and §sec-if-e7. <code>MoneySystem.create</code> (<code>src/lib/sim/world/types.ts:309</code>) and <code>initPools</code> (<code>src/lib/sim/world/money/pools.ts:50</code>) take a required <code>out: StepSink</code> as their last parameter, with the doc comments the spec now gives them. Today's <code>FundingSystem.create</code> (line 348) and the car system's <code>create</code> (line 363) are not touched. First update the type rows in <code>money/stubs.spec.ts</code> (line 75, <code>initPools</code>'s <code>typeof</code>; the call at line 34 gains a fourth argument) and add a type row asserting <code>Parameters&lt;MoneySystem['create']&gt;</code> is <code>[World, Statics, PolicyFrame, StepSink]</code>. Run <code>npm run check</code> and see it fail.</li>
+      <li id="t10-s7"><input type="checkbox"> Write the two signatures and their doc comments. Compare every other code-block doc comment of §sec-if-e2 and §sec-if-e7 with the code, and bring any that differ into line. The bullets' behaviour belongs to other units: no stub gains a body.</li>
+      <li id="t10-s8"><input type="checkbox"> Run the type check and the money and world suites, then commit.
+        <pre><code data-lang="sh">npm run check
+npx vitest run --project server src/lib/sim/world/money src/lib/sim/world/funding-hook.spec.ts
+git commit -m "feat(sim): the money system's create and initPools take the step's sink" -- src/lib/sim/world/types.ts src/lib/sim/world/money/pools.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+        Expected: 0 errors; PASS.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The parsers follow rulings contracts-3 and contracts-6</h2>
+    <p>Delivers row D1</p>
+    <p>Delivers row K1</p>
+    <p>Delivers row C2</p>
+    <p>Rulings contracts-3 and contracts-6 changed §sec-if-c2, §sec-if-d1, §sec-if-k1, §sec-design-parsers and §sec-tests after Tasks 1 and 8 were built. Three checks are added, each exactly as §sec-design-parsers now states it.</p>
+    <ul>
+      <li>Modify: <code>src/lib/timelapse/projects.ts:152</code> (<code>PROJECT_ID_RE</code> also accepts <code>AFF:</code> followed by one or more characters that are not a colon)</li>
+      <li>Modify: <code>src/lib/timelapse/model.ts</code> (<code>checkFundingRecord</code> at line 1073 checks K1's fields where present; <code>checkRounds</code> at line 1675, or its caller, cross-checks <code>rounds.programmes</code> against <code>baselineFunding.pools</code>)</li>
+      <li>Test: <code>src/lib/timelapse/projects.test.ts</code> (the <code>affordable on a project and a phase</code> describe Task 1 added), <code>src/lib/timelapse/model.rounds.test.ts</code> (Task 8's file)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's types and mini models; Task 8's <code>checkRounds</code>.</li>
+      <li>Produces: no new export.</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Tests first. In <code>projects.test.ts</code>: a project with id <code>AFF:CA-2024-501</code> parses; <code>AFF:</code> alone is refused at <code>projects[0].id</code>. In <code>model.rounds.test.ts</code>:
+        <ul>
+          <li>a calibration whose <code>check.record</code> carries all of K1's fields parses;</li>
+          <li>each refusal at its path: <code>firstTryShare.first</code> above <code>awarded</code>; <code>ownShare.own</code> above <code>homes</code>; <code>stateMoneyShare.withState</code> above <code>awards</code>; <code>awardedHomesThreeYearRange</code> as <code>[5, 2]</code>; <code>awardedHomesPerYear</code> -1; a share count 1.5; <code>pipelineHomes[0].homes</code> -1; <code>pipelineHomes[0].asOf</code> 7; <code>monthsSiteToConstruction.low</code> above <code>high</code>;</li>
+          <li>one without K1's fields parses as today.</li>
+        </ul>
+        Also add the cross-check. Build a calibration whose <code>baselineFunding.pools</code> hold exactly the mini model's five pools at kinds <code>federal</code> and <code>state</code>, plus City pools, with <code>rounds = miniRoundsModel()</code>. It parses. Each of these is refused at <code>rounds.programmes</code>:
+        <ul>
+          <li>an extra baseline pool of kind <code>state</code> that no programme names;</li>
+          <li>a programme whose pool is not a baseline pool;</li>
+          <li>a programme whose pool is a baseline pool of kind <code>goBond</code>.</li>
+        </ul></li>
+      <li id="t11-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse/projects.test.ts src/lib/timelapse/model.rounds.test.ts</code></pre>
+      </li>
+      <li id="t11-s3"><input type="checkbox"> Write the three checks as §sec-design-parsers states them. A calibration with no <code>rounds</code> is not cross-checked. A <code>rounds</code> with no <code>baselineFunding</code> is refused at <code>rounds.programmes</code>, since every programme must name a baseline pool. The existing tests that build a <code>rounds</code> (Task 8's) give their calibration the matching <code>baselineFunding</code> pools; this changes a fixture in a test this branch created, not an existing test.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the timelapse suite and the type check.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse
+npm run check</code></pre>
+        Expected: PASS, with <code>model.parse-new.test.ts</code> and every test on main unchanged; 0 errors.</li>
+      <li id="t11-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -m "feat(sim): the parsers take AFF ids, check the funding record's new fields and match rounds to the baseline pools" -- src/lib/timelapse/projects.ts src/lib/timelapse/projects.test.ts src/lib/timelapse/model.ts src/lib/timelapse/model.rounds.test.ts</code></pre>
+      </li>
+    </ol>
+  </section>
+
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <ol>

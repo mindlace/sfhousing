@@ -344,8 +344,8 @@ export interface FundingSystem {
 
 /** The money system's hook; see `withMoney` in `world.ts`. */
 export interface MoneySystem {
-  /** At the end of createWorld, with frameAt(1): sets the pools and the recorded commitments. */
-  create(world: World, statics: Statics, frame: PolicyFrame): void;
+  /** At the end of createWorld, with frameAt(1) and createWorld's sink: sets the pools and the recorded commitments. */
+  create(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void;
   /** System 2: the month's arrivals to balance pools. */
   moneyIn(ctx: StepCtx): void;
   /** Just after it is sent, each event of an affordable row. */

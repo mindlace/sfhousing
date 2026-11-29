@@ -281,6 +281,7 @@ describe('funding-rounds rows', () => {
       pool: number;
       pays: number;
       day: Day;
+      leadDays: number;
       closes: boolean;
       odds: number;
       cap: Dollars | null;
@@ -291,12 +292,13 @@ describe('funding-rounds rows', () => {
     const checks: Assert<
       Equals<FrameRound, Round> extends true
         ? Equals<
-            Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool'>,
+            Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing'>,
             {
               round?: Uint8Array;
               rounds?: FrameRound[];
               scale?: Float64Array;
               programmePool?: Int32Array;
+              closing?: number[];
             }
           > extends true
           ? Equals<

@@ -25,7 +25,7 @@ type Assert<T extends true> = T;
 
 // C1
 interface RowAffordableModel {
-  transitions: Partial<Record<Exclude<Stage, 'complete'>, Transition>>;
+  transitions: Partial<Record<Exclude<Stage, 'complete' | 'permitIssued'>, Transition>>;
   closingDays: { days: number[]; provenance: Provenance };
   predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
   acquisitionPerHome: { dollars: Dollars; provenance: Provenance };

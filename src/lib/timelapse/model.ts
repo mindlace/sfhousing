@@ -15,6 +15,7 @@ import { validateInstrument } from '../sim/finance/instruments';
 import {
   EXIT_ORDER,
   INCOME_TIERS,
+  isRoundSettingId,
   PATHWAYS,
   PERSISTENCE_HELD,
   STAGE_ORDER,
@@ -728,13 +729,10 @@ function checkTransitions(v: unknown): void {
 /** The months the value term may lag the start. */
 const LAG_MONTHS: readonly number[] = [0, 12, 24];
 
-function checkInitiation(v: unknown): void {
-  const path = 'initiation';
-  const m = record(v, path);
-  if (m.kind !== 'logit-monthly') fail(`${path}.kind`, "expected 'logit-monthly'");
-  finite(m.intercept, `${path}.intercept`);
-  array(m.terms, `${path}.terms`).forEach((term, i) => {
-    const tp = `${path}.terms[${i}]`;
+/** Initiation-style terms: a feature, strictly ascending bins and one coefficient per bin. */
+function checkTerms(v: unknown, path: string): void {
+  array(v, path).forEach((term, i) => {
+    const tp = `${path}[${i}]`;
     const t = record(term, tp);
     if (typeof t.feature !== 'string' || !FEATURE_IDS.includes(t.feature)) {
       fail(`${tp}.feature`, `expected one of ${FEATURE_IDS.join(', ')}`);
@@ -749,6 +747,14 @@ function checkInitiation(v: unknown): void {
       fail(`${tp}.coef`, `expected length ${bins.length} (one per bin), got ${coef.length}`);
     }
   });
+}
+
+function checkInitiation(v: unknown): void {
+  const path = 'initiation';
+  const m = record(v, path);
+  if (m.kind !== 'logit-monthly') fail(`${path}.kind`, "expected 'logit-monthly'");
+  finite(m.intercept, `${path}.intercept`);
+  checkTerms(m.terms, `${path}.terms`);
   if (m.valueLagMonths !== undefined && !LAG_MONTHS.includes(m.valueLagMonths as number)) {
     fail(`${path}.valueLagMonths`, `expected one of ${LAG_MONTHS.join(', ')}`);
   }
@@ -1205,6 +1211,8 @@ export function parseCalibration(json: unknown): Calibration {
   if (c.heightTime !== undefined) checkHeightTime(c.heightTime);
   if (c.outlooks !== undefined) checkOutlooks(c.outlooks, asOf, partIdsOf(c.choice));
   if (c.bonus !== undefined) checkBonus(c.bonus);
+  if (c.affordable !== undefined) checkAffordable(c.affordable);
+  if (c.rounds !== undefined) checkRounds(c.rounds);
   let migrated = c;
   if (c.baselineFunding !== undefined) {
     migrated = dropLegacyUncapped(c);
@@ -1485,6 +1493,238 @@ function checkBonus(v: unknown): void {
     fail(`${path}.localProgramStacks`, 'expected a boolean');
   }
   checkNearTransit(b, `${path}.nearTransit`);
+}
+
+/** A whole number of at least `min`. */
+function wholeAtLeast(v: unknown, path: string, min: number): number {
+  const x = integer(v, path);
+  if (x < min) fail(path, `expected a whole number of at least ${min}, got ${x}`);
+  return x;
+}
+
+/** A finite number of at least 0. */
+function nonNegative(v: unknown, path: string): number {
+  const x = finite(v, path);
+  if (x < 0) fail(path, `expected a number of at least 0, got ${x}`);
+  return x;
+}
+
+/** `{ <key>: <checked value>, provenance }`, exactly those two keys. */
+function checkValued(
+  v: unknown,
+  path: string,
+  key: string,
+  check: (x: unknown, p: string) => void
+): Record<string, unknown> {
+  const o = record(v, path);
+  exactKeys(o, path, [key, 'provenance']);
+  check(o[key], `${path}.${key}`);
+  checkProvenance(o.provenance, `${path}.provenance`);
+  return o;
+}
+
+const AFFORDABLE_KEYS = [
+  'transitions',
+  'closingDays',
+  'predevelopmentPerHome',
+  'acquisitionPerHome',
+  'gapPerHome',
+  'yearsToConstruction',
+  'call',
+  'siteDraw',
+  'own',
+  'phaseGap'
+] as const;
+
+/** Stages an affordable project draws no time at: no table is fitted there (M3). */
+const NO_AFFORDABLE_TABLE: readonly string[] = ['permitIssued', 'complete'];
+
+/** C1: the fitted affordable model. */
+function checkAffordable(v: unknown): void {
+  const path = 'affordable';
+  const a = record(v, path);
+  exactKeys(a, path, AFFORDABLE_KEYS);
+  const tp = `${path}.transitions`;
+  const transitions = record(a.transitions, tp);
+  for (const [stage, table] of Object.entries(transitions)) {
+    if (NO_AFFORDABLE_TABLE.includes(stage)) {
+      fail(`${tp}.${stage}`, `no affordable table at ${stage}`);
+    }
+    if (!(STAGE_ORDER as readonly string[]).includes(stage))
+      fail(`${tp}.${stage}`, 'unexpected key');
+    checkTransition(table, `${tp}.${stage}`);
+  }
+  const days = (x: unknown, p: string) =>
+    array(x, p).forEach((d, i) => wholeAtLeast(d, `${p}[${i}]`, 0));
+  checkValued(a.closingDays, `${path}.closingDays`, 'days', days);
+  for (const k of ['predevelopmentPerHome', 'acquisitionPerHome', 'gapPerHome']) {
+    checkValued(a[k], `${path}.${k}`, 'dollars', nonNegative);
+  }
+  checkValued(a.yearsToConstruction, `${path}.yearsToConstruction`, 'years', positive);
+  const cp = `${path}.call`;
+  const call = record(a.call, cp);
+  exactKeys(call, cp, ['minHomes', 'maxHomes', 'provenance']);
+  const minHomes = wholeAtLeast(call.minHomes, `${cp}.minHomes`, 1);
+  const maxHomes = wholeAtLeast(call.maxHomes, `${cp}.maxHomes`, 1);
+  if (minHomes > maxHomes) {
+    fail(`${cp}.minHomes`, `expected at most maxHomes ${maxHomes}, got ${minHomes}`);
+  }
+  checkProvenance(call.provenance, `${cp}.provenance`);
+  if (a.siteDraw !== null) checkValued(a.siteDraw, `${path}.siteDraw`, 'terms', checkTerms);
+  const op = `${path}.own`;
+  const own = record(a.own, op);
+  exactKeys(own, op, ['perYear', 'homes', 'provenance']);
+  nonNegative(own.perYear, `${op}.perYear`);
+  array(own.homes, `${op}.homes`).forEach((h, i) => wholeAtLeast(h, `${op}.homes[${i}]`, 1));
+  checkProvenance(own.provenance, `${op}.provenance`);
+  checkValued(a.phaseGap, `${path}.phaseGap`, 'days', days);
+}
+
+const PROGRAMME_KEYS = [
+  'pool',
+  'label',
+  'closes',
+  'rides',
+  'recorded',
+  'yearly',
+  'leadDays',
+  'odds',
+  'caps',
+  'startWithin',
+  'provenance'
+] as const;
+
+/** One programme's own fields and bounds; the checks across programmes are `checkRounds`'. */
+function checkRoundProgramme(v: unknown, path: string): void {
+  const p = record(v, path);
+  exactKeys(p, path, PROGRAMME_KEYS);
+  checkId(p.pool, `${path}.pool`);
+  text(p.label, `${path}.label`);
+  if (typeof p.closes !== 'boolean') fail(`${path}.closes`, 'expected a boolean');
+  let how: string | null = null;
+  if (p.rides !== null) {
+    const rp = `${path}.rides`;
+    const rides = record(p.rides, rp);
+    exactKeys(rides, rp, ['on', 'how']);
+    checkId(rides.on, `${rp}.on`);
+    if (rides.how !== 'with' && rides.how !== 'behind')
+      fail(`${rp}.how`, "expected 'with' or 'behind'");
+    how = rides.how;
+  }
+  let prev = -1;
+  array(p.recorded, `${path}.recorded`).forEach((d, i) => {
+    const day = wholeAtLeast(d, `${path}.recorded[${i}]`, 0);
+    if (day <= prev)
+      fail(`${path}.recorded[${i}]`, `expected strictly ascending, ${day} <= ${prev}`);
+    prev = day;
+  });
+  array(p.yearly, `${path}.yearly`).forEach((y, i) => {
+    const yp = `${path}.yearly[${i}]`;
+    const o = record(y, yp);
+    exactKeys(o, yp, ['month', 'day']);
+    const month = integer(o.month, `${yp}.month`);
+    if (month < 1 || month > 12) fail(`${yp}.month`, `expected 1..12, got ${month}`);
+    const day = integer(o.day, `${yp}.day`);
+    if (day < 1 || day > 31) fail(`${yp}.day`, `expected 1..31, got ${day}`);
+  });
+  wholeAtLeast(p.leadDays, `${path}.leadDays`, 0);
+  const op = `${path}.odds`;
+  const odds = record(p.odds, op);
+  exactKeys(odds, op, ['awarded', 'decided']);
+  if (how === 'behind') {
+    if (odds.awarded !== 0 || odds.decided !== 0) {
+      fail(op, 'expected 0 of 0: a pool riding behind takes the odds of the pool it rides on');
+    }
+  } else {
+    const decided = wholeAtLeast(odds.decided, `${op}.decided`, 1);
+    const awarded = wholeAtLeast(odds.awarded, `${op}.awarded`, 0);
+    if (awarded > decided)
+      fail(`${op}.awarded`, `expected at most decided ${decided}, got ${awarded}`);
+  }
+  let prevFrom = -1;
+  array(p.caps, `${path}.caps`).forEach((c, i) => {
+    const cp = `${path}.caps[${i}]`;
+    const cap = record(c, cp);
+    exactKeys(cap, cp, ['from', 'dollars']);
+    const from = wholeAtLeast(cap.from, `${cp}.from`, 0);
+    if (from <= prevFrom) fail(`${cp}.from`, `expected ascending, ${from} <= ${prevFrom}`);
+    prevFrom = from;
+    if (cap.dollars !== null) nonNegative(cap.dollars, `${cp}.dollars`);
+  });
+  if (p.startWithin !== null) {
+    const sp = `${path}.startWithin`;
+    const s = record(p.startWithin, sp);
+    exactKeys(s, sp, ['days', 'extension']);
+    wholeAtLeast(s.days, `${sp}.days`, 0);
+    wholeAtLeast(s.extension, `${sp}.extension`, 0);
+  }
+  checkProvenance(p.provenance, `${path}.provenance`);
+  if (how !== null) {
+    // a rider takes the calendar, lead, caps and deadline of the pool it rides on
+    if (p.closes) fail(`${path}.closes`, 'expected false for a pool that rides');
+    for (const k of ['recorded', 'yearly', 'caps'] as const) {
+      if ((p[k] as unknown[]).length > 0)
+        fail(`${path}.${k}`, 'expected empty for a pool that rides');
+    }
+    if (p.leadDays !== 0) fail(`${path}.leadDays`, 'expected 0 for a pool that rides');
+    if (p.startWithin !== null) fail(`${path}.startWithin`, 'expected null for a pool that rides');
+  }
+}
+
+/** C2: the programmes with rounds, the pool a policy's State pool adds to, and the settings. */
+function checkRounds(v: unknown): void {
+  const path = 'rounds';
+  const r = record(v, path);
+  exactKeys(r, path, ['programmes', 'addedState', 'settings']);
+  const pp = `${path}.programmes`;
+  const programmes = array(r.programmes, pp);
+  const rides = new Map<string, string | null>();
+  programmes.forEach((prog, i) => {
+    checkRoundProgramme(prog, `${pp}[${i}]`);
+    const { pool, rides: on } = prog as { pool: string; rides: { on: string } | null };
+    if (rides.has(pool))
+      fail(`${pp}[${i}].pool`, `expected one programme per pool, got ${pool} again`);
+    rides.set(pool, on === null ? null : on.on);
+  });
+  programmes.forEach((prog, i) => {
+    const { pool, rides: on } = prog as { pool: string; rides: { on: string } | null };
+    if (on === null) return;
+    const op = `${pp}[${i}].rides.on`;
+    if (on.on === pool) fail(op, 'expected another pool than its own');
+    if (!rides.has(on.on)) fail(op, `expected a programme's pool, got ${on.on}`);
+    if (rides.get(on.on) !== null)
+      fail(op, `expected a pool that holds its own rounds, got ${on.on}`);
+  });
+  const added = checkId(r.addedState, `${path}.addedState`);
+  if (!rides.has(added)) fail(`${path}.addedState`, `expected a programme's pool, got ${added}`);
+  if (rides.get(added) !== null) {
+    fail(`${path}.addedState`, `expected a pool that holds its own rounds, got ${added}`);
+  }
+  const sp = `${path}.settings`;
+  const settings = record(r.settings, sp);
+  exactKeys(settings, sp, ['default', 'list']);
+  const ids = new Set<string>();
+  array(settings.list, `${sp}.list`).forEach((s, i) => {
+    const lp = `${sp}.list[${i}]`;
+    const setting = record(s, lp);
+    exactKeys(setting, lp, ['id', 'label', 'line', 'multiples', 'provenance']);
+    const id = setting.id;
+    if (!isRoundSettingId(id)) fail(`${lp}.id`, `expected a round setting id, got ${String(id)}`);
+    if (ids.has(id)) fail(`${lp}.id`, `expected a unique id, got ${id}`);
+    ids.add(id);
+    text(setting.label, `${lp}.label`);
+    text(setting.line, `${lp}.line`);
+    const mp = `${lp}.multiples`;
+    for (const [pool, x] of Object.entries(record(setting.multiples, mp))) {
+      if (!rides.has(pool)) fail(`${mp}.${pool}`, `expected a programme's pool, got ${pool}`);
+      nonNegative(x, `${mp}.${pool}`);
+    }
+    checkProvenance(setting.provenance, `${lp}.provenance`);
+  });
+  const def = settings.default;
+  if (typeof def !== 'string' || !ids.has(def)) {
+    fail(`${sp}.default`, `expected an id in the list, got ${String(def)}`);
+  }
 }
 
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;

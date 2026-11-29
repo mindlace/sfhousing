@@ -3,7 +3,7 @@ import type { Dollars } from '$lib/timelapse/types';
 import type { Day } from '$lib/timelapse/time';
 import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import type { Statics } from '../statics';
-import type { MoneySystem, PoolColumns, StepCtx, World, WorldEvent } from '../types';
+import type { MoneySystem, PoolColumns, StepCtx, StepSink, World, WorldEvent } from '../types';
 import { callHomes, fundedPerYear } from '../rules/city';
 import { wins } from '../rules/rounds';
 import { commitGaps, holdSiteCall, lendPredevelopment, settleGaps } from './city';
@@ -68,7 +68,10 @@ it('the money types and signatures are the spec blocks', () => {
   expectTypeOf<RowPrice>().toEqualTypeOf<{ parts: Part[]; covered: boolean }>();
   expectTypeOf(moneyOf).toEqualTypeOf<(world: World) => MoneyPools>();
   expectTypeOf(initPools).toEqualTypeOf<
-    (world: World, statics: Statics, frame: PolicyFrame) => void
+    (world: World, statics: Statics, frame: PolicyFrame, out: StepSink) => void
+  >();
+  expectTypeOf<Parameters<MoneySystem['create']>>().toEqualTypeOf<
+    [World, Statics, PolicyFrame, StepSink]
   >();
   expectTypeOf(arrive).toEqualTypeOf<(ctx: StepCtx) => void>();
   expectTypeOf(availableOf).toEqualTypeOf<(ctx: StepCtx, pool: number) => Dollars>();
