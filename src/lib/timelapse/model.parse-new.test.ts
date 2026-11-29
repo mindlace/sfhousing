@@ -352,6 +352,21 @@ const CASES: [string, (c: any) => void, string][] = [
     'lapse monthly',
     (c) => (c.baselineFunding.pools[0].lapse = 'monthly'),
     'baselineFunding.pools[0].lapse'
+  ],
+  [
+    'holdYears 0.9',
+    (c) => (c.baselineFunding.pools[0].holdYears = 0.9),
+    'baselineFunding.pools[0].holdYears'
+  ],
+  [
+    'holdYears not a number',
+    (c) => (c.baselineFunding.pools[0].holdYears = '1.5'),
+    'baselineFunding.pools[0].holdYears'
+  ],
+  [
+    'holdYears infinite',
+    (c) => (c.baselineFunding.pools[0].holdYears = Infinity),
+    'baselineFunding.pools[0].holdYears'
   ]
 ];
 
@@ -393,6 +408,16 @@ describe('parseCalibration: the new keys', () => {
     const c = base();
     expect(parseCalibration(c).market!.today.all).toBe(c.market.today.all);
     expect(c.baselineFunding.pools[0].lapse).toBeUndefined();
+  });
+
+  it('a calibration with holdYears parses, and one without parses and has none', () => {
+    const c = base();
+    c.baselineFunding.pools[0].lapse = 'yearly';
+    expect(parseCalibration(c).baselineFunding!.pools[0].holdYears).toBeUndefined();
+    c.baselineFunding.pools[0].holdYears = 1.7289;
+    expect(parseCalibration(c).baselineFunding!.pools[0].holdYears).toBe(1.7289);
+    c.baselineFunding.pools[0].holdYears = 1;
+    expect(parseCalibration(c).baselineFunding!.pools[0].holdYears).toBe(1);
   });
 
   it('accepts lapse yearly, a record on the check, and the full four parts', () => {

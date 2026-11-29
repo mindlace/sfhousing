@@ -967,17 +967,22 @@ function checkInflow(v: unknown, path: string): void {
 
 /**
  * F5: shape, id pattern, kind, label, inflows, debt exactly for goBond and cop (validateDebt's
- * bounds), leverage. Not the `u-` prefix: the caller's rule. A pool has no `uncapped` key: an
- * older document's is dropped before this runs (`parseCalibration`, the lever parsers).
+ * bounds), leverage, lapse, holdYears (finite, at least 1). Not the `u-` prefix: the caller's rule.
+ * A pool has no `uncapped` key: an older document's is dropped before this runs
+ * (`parseCalibration`, the lever parsers).
  */
 export function checkPool(v: unknown, path: string): void {
   const p = record(v, path);
   for (const k of ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']) {
     if (p[k] === undefined) fail(`${path}.${k}`, 'missing');
   }
-  checkKeys(p, path, ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse']);
+  checkKeys(p, path, ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse', 'holdYears']);
   if (p.lapse !== undefined && p.lapse !== 'yearly') {
     fail(`${path}.lapse`, `expected yearly, got ${String(p.lapse)}`);
+  }
+  if (p.holdYears !== undefined) {
+    const holdYears = finite(p.holdYears, `${path}.holdYears`);
+    if (!(holdYears >= 1)) fail(`${path}.holdYears`, `expected at least 1, got ${holdYears}`);
   }
   checkId(p.id, `${path}.id`);
   const kind = p.kind as PoolKind;

@@ -370,13 +370,13 @@ describe('the provenance of the streams and the group', () => {
     }
     const label = (id: string) => bf.provenance[bf.pools.findIndex((p) => p.id === id)].label;
     expect(label('state-ahsc')).toBe(
-      `${f.state.streams[0].label}: $66.0 million a year, lapsing yearly (no end)`
+      `${f.state.streams[0].label}: $66.0 million a year, at most 1.3 years held (no end)`
     );
     expect(label('state-prop-1-2026')).toBe(
-      `${f.state.streams[1].label}: dated, 5 runs of $80,773,858, lapsing yearly (ends 2032-07-01)`
+      `${f.state.streams[1].label}: dated, 5 runs of $80,773,858, at most 1.7 years held (ends 2032-07-01)`
     );
     expect(label('state-mhp-general-fund-2026')).toBe(
-      `${f.state.streams[2].label}: dated, 1 run of $12,401,263, lapsing yearly (ends 2028-07-01)`
+      `${f.state.streams[2].label}: dated, 1 run of $12,401,263, at most 1.7 years held (ends 2028-07-01)`
     );
   });
 
