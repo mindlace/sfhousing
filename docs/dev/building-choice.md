@@ -251,13 +251,13 @@ within `LAG_TIE` 0.5 (tier 4). At run time a frame's start odds read the cost st
 `valueLagMonths` before its month (`oddsStep`, read through `oddsStepOf` in `rates.ts`; step 0 at
 the earliest), and sizes and prices read `choiceStep`. A calibration with no lag reads 0.
 
-**Kept falls** (`fitPooled`, `initiation.ts`). For `potentialRatio`, `storiesGap` and
-`valueOverCost` in that order (`POOLED_FEATURES`), from the lowest bin, a neighbouring pair whose
-higher bin's coefficient is below the lower's is pooled and refitted when the fall is at most
-`POOL_STANDARD_ERRORS` 2 standard errors of the difference (or has none finite); a larger fall is
-kept. The scan restarts after each pooling and ends on a pass that pools nothing. The kept falls,
-with their standard errors, ship as `initiation.keptFalls`; the report lists every pooling and
-every kept fall.
+**Pooled falls** (`fitPooled`, `initiation.ts`). For `potentialRatio`, `storiesGap` and
+`valueOverCost` in that order (`POOLED_FEATURES`), from the lowest bin, the first neighbouring pair
+whose higher bin's coefficient is below the lower's is pooled, whatever the size of the fall, and
+the model is refitted. The scan restarts after each pooling and ends on a pass that finds no fall,
+so none of the three curves falls. The report lists every pooling with its fall and the standard
+error of the difference before it. `initiation.keptFalls` ships empty; a calibration that carries
+kept falls still parses. A feature pooled to one bin has no part in start odds.
 
 ## The run time
 
@@ -330,26 +330,31 @@ change twice once costs move over time. The slope is read from the `valueOverCos
 private starts of the slope's weight years, of `valueOverCost` with the slope's cost share of the
 start's prototype (`uncoveredPerHome ÷ costPerHome`).
 
-**Live figures** (dataset `2026-11-28-31c227cb`, calibration report sections 5, 11 and 16):
+**Live figures** (dataset `2026-11-28-f5e0c65e`, calibration report sections 5, 11 and 16):
 
-- choiceSpread 0.0906154, tier 2, fitted inside the search, from 528 records (778 measured, 2
-  without a panel row, 191 over their limit, 57 with no gaining option; the affordable rule is
+- choiceSpread 0.0906154, tier 2, fitted inside the search, from 529 records (781 measured, 2
+  without a panel row, 193 over their limit, 57 with no gaining option; the affordable rule is
   'market', so no cohort record is left out), each at its own year's market. Log-likelihood
-  -1480.16 at 0.01, -692.109 at 0.1, -706.701 at 1, -708.217 at 10, -708.361 at 100; -691.869 at
+  -1481.25 at 0.01, -693.208 at 0.1, -707.799 at 1, -709.315 at 10, -709.46 at 100; -692.968 at
   the fit.
-- Affordable rule 'market': affordable mean 1.24753 (n = 37), private 1.07355 (n = 446),
-  difference 0.17398 against 2 SE = 0.198144.
-- Price lag 0 months, shipped. Log-likelihood -11950.293 at lag 0, -12022.259 at 12 and -12055.553
+- Affordable rule 'market': affordable mean 1.24753 (n = 37), private 1.07455 (n = 449),
+  difference 0.172987 against 2 SE = 0.198088.
+- Price lag 0 months, shipped. Log-likelihood -12016.711 at lag 0, -12073.601 at 12 and -12096.433
   at 24.
-- Kept falls (feature, bin, fall, standard error): `potentialRatio` bin 1, 0.657149, 0.129829;
-  bin 3, 0.281461, 0.110573; bin 5, 0.480803, 0.143812; `storiesGap` bin 1, 0.444606, 0.0868605.
-  Pooled: `storiesGap` from -100 and 0 (fall 0.170475, SE 0.110523); `valueOverCost` from 0.6 and
-  0.7 (0.0970298, SE 0.146951) and from 1 and 1.1 (0.101153, SE 0.0981607). `valueOverCost` ships
-  on edges 0, 0.6, 0.8, 0.9, 1, 1.25, coefficients -1.94262, -0.293278, 0.157999, 0.411165,
-  0.799932, 0.866806.
+- Poolings (feature, bins, fall, standard error): `potentialRatio` 1 and 1.5 (0.647546, 0.130209),
+  then 0 with 1, 2, 3, 5, 10 and 20 in turn (0.146766, 0.226287; 0.0987694, 0.0925609; 0.373185,
+  0.0975660; 0.265987, 0.0964509; 0.644455, 0.131869; 0.331323, 0.120716); `storiesGap` -100 and 0
+  (0.223189, 0.110192), 1 and 2 (0.532517, 0.0859074), -100 and 1 (0.0922883, 0.0707802), -100 and
+  3 (0.0355876, 0.0959984); `valueOverCost` 0.6 and 0.7 (0.198401, 0.146497), 1 and 1.1 (0.103498,
+  0.0977728).
+- `potentialRatio` ends as one bin, so it has no part in start odds. A change of room or stories
+  acts through `storiesGap`, which ships on edges -100, 5, 10 (coefficients -0.303536, -0.13638,
+  0.439916), and through `valueOverCost`, on edges 0, 0.6, 0.8, 0.9, 1, 1.25 (coefficients
+  -1.54599, -0.257863, 0.131548, 0.319338, 0.662787, 0.690181).
 - `valueOverCost` against the slope's cost share: r = -0.1205 over 201 priced private starts.
-- Height bands merge to ≤ 4, 5 to 7 and 8+; construction months 25.9225, 26.1853, 23.6884.
-- `today.all` -0.217045, `today.private` -0.291769 ([market.md](market.md)).
+- Height bands merge to ≤ 4, 5 to 7 and 8+; construction months 25.92, 26.19, 23.69.
+- `today.all` -0.328555, `today.private` -0.403279; persistence 0.66499 (SE 0.18103); slope
+  1.25918 beside its cross-checks 11.4345, 1.97698 and 0.96387 ([market.md](market.md)).
 
 **V25** (`choiceOutcomes`, `invariants.ts`) checks both keys: one step each from `asOf`, a
 spread above 0, a known affordable rule, positive anchors and cost ratio, carrying in [0, 1],
@@ -401,23 +406,23 @@ band of its transit policies set to the cap, on the default outlook or `--outloo
 figures (`OLD_FIGURES`) are the taller-caps report's engine runs on `2026-11-25-76c90397`, whose
 third row was the points game's full tree, not the catalogue.
 
-**Live figures** (dataset `2026-11-28-8c36a64c`; records 2016-11-27 to 2026-11-27). Record check:
-17 pass, 0 miss, 10 accepted, 75 report, exit 0. Against every record the height ÷ limit means are
-1.027 (n 378), 1.239 (n 90), 1.159 (n 40), 1.103 (n 11) and 0.914 (n 37) for ≤ 4, ≤ 6, ≤ 8, ≤ 12
-and above 12, against sim 0.895 (n 203), 0.872 (n 63), 0.888 (n 24), 0.877 (n 15) and 0.532 (n 47)
-on lots open to the bonus; starts on Local Program lots print apart (0.663, 0.678, 0.604, 0.417
-and 0.304). The share of records built over their limit is 0.193, 0.500, 0.350, 0.273 and 0.324;
-the share of starts over the limit on bonus-open lots is 0.187, 0.385, 0.429, 0.455 and 0.526. The
-code limits pass (no V above 6, no III above 8 among 588 starts), as do every checked stage line,
-the share at 0.9 or more at ≤ 8 and above 12, the over-limit shares at ≤ 4, ≤ 6 and ≤ 8 and both
-checked funding lines (federal-backed homes 536.7 a year against 654.7 ± 181.3; longest wait 6.144
-months against at most 25). Every median line (homes per project, the median stories over limit,
-the stage months) is judged on two standard errors of the difference, 2 × √(se_t² + se_s²), the
+**Live figures** (dataset `2026-11-28-8c36a64c`; records 2016-11-27 to 2026-11-27). Record check: 17
+pass, 0 miss, 10 accepted, 75 report, exit 0. Against every record the height ÷ limit means are
+1.027 (n 378), 1.239 (n 90), 1.159 (n 40), 1.103 (n 11) and 0.914 (n 37) for ≤ 4, ≤ 6, ≤ 8, ≤ 12 and
+above 12, against sim 0.895 (n 203), 0.872 (n 63), 0.888 (n 24), 0.877 (n 15) and 0.532 (n 47) on
+lots open to the bonus; starts on Local Program lots print apart (0.663, 0.678, 0.604, 0.417 and
+0.304). The share of records built over their limit is 0.193, 0.500, 0.350, 0.273 and 0.324; the
+share of starts over the limit on bonus-open lots is 0.187, 0.385, 0.429, 0.455 and 0.526. The code
+limits pass (no V above 6, no III above 8 among 588 starts), as do every checked stage line, the
+share at 0.9 or more at ≤ 8 and above 12, the over-limit shares at ≤ 4, ≤ 6 and ≤ 8 and the checked
+funding line (federal-backed homes 536.7 a year against 654.7 ± 181.3; the longest wait, 6.144
+months, is a report line). Every median line (homes per project, the median stories over limit, the
+stage months) is judged on two standard errors of the difference, 2 × √(se_t² + se_s²), the
 simulated side's from 1.25 × IQR ÷ (1.35 × √n) (conductor-12); under it homes per project passes at
-≤ 4 (16, n 59, against 24 ± 13.1) and ≤ 12 (73, n 25, against 102 ± 31.2). Type I at 8 to 12
-stories is accepted (closing-29).
+≤ 4 (16, n 59, against 24 ± 13.1) and ≤ 12 (73, n 25, against 102 ± 31.2). Type I at 8 to 12 stories
+is accepted (closing-29).
 
-Cap report on `2026-11-28-31c227cb`: <!-- closing-figure: cap report rows (transit rule and every policy at 12 to 80 stories, current law), 2040 / 2066 with starts by type -->
+Cap report on the final dataset: <!-- closing-figure: cap report rows (transit rule and every policy at 12 to 80 stories, current law), 2040 / 2066 with starts by type -->
 
 ## Known misses
 

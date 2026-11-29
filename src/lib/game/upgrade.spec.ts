@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayFromUtc } from '$lib/fzp/time';
 import { NEW_GAME } from './state';
-import { CATALOGUE, ROUNDS } from './catalogue/rounds';
+import { KNOWN, ROUNDS } from './catalogue/rounds';
 import { V2_KEYS, V2_LADDER_YEARS, upgradeV2 } from './upgrade';
 
 const T = '2026-11-02T00:00:00.000Z';
@@ -38,8 +38,12 @@ describe('upgradeV2', () => {
     expect(V2_LADDER_YEARS).toEqual([2060, 2055, 2045, 2040]);
   });
 
-  it("the keys a bought node maps to are the catalogue's permitting and money keys", () => {
-    const keys = CATALOGUE.filter((e) => e.kind !== 'zoning').map((e) => e.key);
+  it("the keys a bought node maps to are the known permitting and money keys of version 2's day", () => {
+    // state-bond-next came after version 2; state-double, retired since, was a node.
+    const keys = KNOWN.filter((e) => e.kind !== 'zoning' && e.key !== 'state-bond-next').map(
+      (e) => e.key
+    );
+    expect(keys).toContain('state-double');
     expect([...V2_KEYS]).toEqual([...keys].sort());
     expect(ROUNDS).toBe(V2_LADDER_YEARS.length);
   });

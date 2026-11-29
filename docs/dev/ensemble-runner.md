@@ -156,7 +156,7 @@ After warming per (row, revision) (`measure-1.md` §13, quiet, HEAD fc81bd7e): f
 
 ### On the merged model
 
-Fill and heap on `2026-11-28-31c227cb` beside `main`'s, `ensemble-measure.ts --case host` (ballpark where so measured): <!-- closing-figure: fill (first cells, first filled, whole-window fill) and heap, closing tree on 2026-11-28-31c227cb beside main's -->
+Fill and heap on the final dataset beside `main`'s, `ensemble-measure.ts --case host` (ballpark where so measured): <!-- closing-figure: fill (first cells, first filled, whole-window fill) and heap, closing tree on the final dataset beside main's -->
 
 ## Known limits
 

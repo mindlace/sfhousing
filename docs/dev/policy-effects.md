@@ -47,25 +47,25 @@ the unit that owns its mechanism, never given a verdict. `off-differs` is always
 
 ## Verdicts
 
-On dataset <!-- closing-figure: dataset version -->, one row a flag:
+On dataset <!-- closing-figure: dataset version on the final dataset -->, one row a flag:
 
 | Flag | Subject | Effect (homes) | Mechanism | Evidence (tier) |
 | ---- | ------- | -------------- | --------- | --------------- |
 
-<!-- closing-figure: verdict rows, one per flag -->
+<!-- closing-figure: verdict rows, one per flag on the final dataset -->
 
 ## Artifacts fixed
 
 | Flag | Mechanism | Fixed by (unit) |
 | ---- | --------- | --------------- |
 
-<!-- closing-figure: artifact rows, one per artifact fixed -->
+<!-- closing-figure: artifact rows, one per artifact fixed on the final dataset -->
 
 ## Report lines
 
 - The plan's effect at December 2045 (current law less its pre-plan run) beside the Controller's
   two scenarios, 8,504 to 14,646 units by 2045:
-  <!-- closing-figure: plan effect Dec 2045 -->.
+  <!-- closing-figure: plan effect Dec 2045 on the final dataset -->.
 - Each zoning subject's effect at each horizon as a share of current law's net homes, beside the
   outside bounds (landscape survey):
   - Auckland: broad upzoning about doubled construction, about 5% of stock (Greenaway-McGrevy);
@@ -75,6 +75,6 @@ On dataset <!-- closing-figure: dataset version -->, one row a flag:
     reform);
   - SB 9: near-zero uptake against 700k "feasible" (Terner, "SB 9 Turns One").
 
-  <!-- closing-figure: zoning subjects beside the outside bounds -->
+  <!-- closing-figure: zoning subjects beside the outside bounds on the final dataset -->
 
 - Each money subject's funded and net homes at each horizon, and the longest run.

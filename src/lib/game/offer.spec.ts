@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baselineFixture } from '$lib/sim/levers/fixtures/finance';
+import { baselineFixture, withStateBond } from '$lib/sim/levers/fixtures/finance';
 import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
 import { miniMarket } from '$lib/sim/world/fixtures/mini-market';
 import { dayOf } from '$lib/sim/world/dates';
@@ -10,14 +10,20 @@ import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration } from '$lib/timelapse/types';
 import { parsePolicy4 } from '$lib/timeline/parse4';
 import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
+import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
 import { CATALOGUE, keyOf } from './catalogue/rounds';
+import { limitsOf, runnable } from './limits';
 import { catalogueDoc, offerThrough, onKeys } from './offer';
+import { fitState } from './rounds';
+import { parseGameState } from './save-shape';
+import { NEW_GAME } from './state';
 
 const miniCal = parseCalibration(structuredClone(miniCalibrationJson) as unknown);
+
 const cal: Calibration = {
   ...miniCal,
   market: miniMarket(),
-  baselineFunding: baselineFixture().baselineFunding
+  baselineFunding: withStateBond(baselineFixture().baselineFunding)
 };
 const calNoFunding: Calibration = { ...miniCal, market: undefined, baselineFunding: undefined };
 
@@ -74,6 +80,66 @@ describe('offerThrough', () => {
     const doc = offerThrough(DEFAULT_POLICY4, 1, calNoFunding);
     expect(doc.kinds.money).toEqual([]);
     expect(doc.kinds.zoning).toHaveLength(1);
+  });
+});
+
+describe('round 4 and the retired state-double', () => {
+  it('round 4 adds the second state housing bond off, and never state-double', () => {
+    const doc = offerThrough(DEFAULT_POLICY4, 4, cal);
+    const keys = doc.kinds.money.map(keyOf);
+    expect(keys).toContain('state-bond-next');
+    expect(keys).not.toContain('state-double');
+    for (const p of doc.kinds.money.filter((x) => keyOf(x) === 'state-bond-next'))
+      expect(p).toMatchObject({
+        preset: 'state-bond-next',
+        on: false,
+        label: 'Second state housing bond'
+      });
+  });
+
+  it('`also` adds a retired key the game holds as editable', () => {
+    const doc = offerThrough(DEFAULT_POLICY4, 0, cal, ['state-double']);
+    expect(doc.kinds.money.map(keyOf)).toEqual(['state-double']);
+  });
+
+  it('a saved game that opened round 4 with state-double loads and runs it', () => {
+    // The game's state as stored, and its document: round 4's policies with state-double on.
+    const stored = JSON.parse(
+      JSON.stringify({
+        ...NEW_GAME,
+        phase: 'runs',
+        firstWinAt: '2026-11-26T00:00:00.000Z',
+        round: 4
+      })
+    );
+    const state = fitState(parseGameState(stored)!);
+    const held = catalogueDoc(cal, ['state-double']);
+    const saved = {
+      ...held,
+      kinds: {
+        ...held.kinds,
+        money: [...offerThrough(DEFAULT_POLICY4, 3, cal).kinds.money, ...held.kinds.money]
+      }
+    };
+    const shown = offerThrough(saved, state.round, cal, state.editable);
+    const double = shown.kinds.money.filter((p) => keyOf(p) === 'state-double');
+    expect(double).toEqual(held.kinds.money);
+    expect(double.every((p) => p.on)).toBe(true);
+    // The round's new policy is offered beside it, off.
+    expect(shown.kinds.money.some((p) => keyOf(p) === 'state-bond-next' && !p.on)).toBe(true);
+    // It runs: the limits keep it, and reconciling leaves the document as it is.
+    const ran = runnable(shown, limitsOf(state));
+    expect(ran.kinds.money.filter((p) => keyOf(p) === 'state-double')).toEqual(double);
+    expect(reconcilePolicy4(ran, cal, cal.asOf).doc).toBe(ran);
+    // Before round 4 it is not offered, so it does not run.
+    const r3 = runnable(shown, limitsOf({ ...state, round: 3 }));
+    expect(r3.kinds.money.some((p) => keyOf(p) === 'state-double')).toBe(false);
+  });
+
+  it('a version 2 game that bought state-double keeps it editable', () => {
+    const state = fitState({ ...NEW_GAME, phase: 'runs', round: 2, editable: ['state-double'] });
+    expect(state.editable).toEqual(['state-double']);
+    expect(limitsOf(state).editable.has('state-double')).toBe(true);
   });
 });
 

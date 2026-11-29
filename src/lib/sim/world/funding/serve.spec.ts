@@ -735,8 +735,8 @@ describe('rule 10 on the bench city', () => {
       expect(award.day).toBe(first);
       expect(p.applied[award.row]).toBeLessThan(monthFirstDay(bench.asOf, 240));
     }
-    expect(awards(240)).toEqual([3685]);
-    expect(awards(241)).toEqual([43384, 72563, 72665, 75510, 81624, 93592, 144540]);
+    expect(awards(240)).toEqual([93078, 104270]);
+    expect(awards(241)).toEqual([43384, 46464, 62024, 72563, 81624, 93479, 93592, 144358]);
   });
 });
 

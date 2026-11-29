@@ -78,7 +78,7 @@ export interface Schedule {
   /**
    * A start that took the density bonus: `base` the most homes an in-limit option holds after the
    * cap; `within` the in-limit option the same size draw picks (the project without the bonus).
-   * Typed for the bonus unit; nothing sets it yet.
+   * Read from the bonus row's columns (`bonusOf`, `columns.ts`).
    */
   bonus?: { base: number; within: { units: number; stories: number } };
 }
@@ -145,9 +145,9 @@ export type ProjectCard = {
   kind?: 'affordable';
   /** F10: copied from the schedule */
   funding?: { programmes: string[]; certain: boolean };
-  /** Copied from the schedule's `bonus.within` (typed for the bonus unit; nothing sets it yet). */
+  /** Copied from the schedule's `bonus.within` (`projectCard`). */
   bonus?: { within: { units: number; stories: number } };
-  /** Copied from the project's earlier sizes (typed for the re-file unit; nothing sets it yet). */
+  /** Copied from the recorded project's earlier sizes (`projectCard`). */
   sizes?: RecordedSize[];
   localProgram: boolean; // the project's parcel is a Local Program parcel and the project is simulated
   lookups: 'inFlight' | 'fresh'; // the chance table of the calibration it runs on: fresh for a simulated project and a pipeline row at preApplication at asOf (newProjects), else inFlight

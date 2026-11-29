@@ -8,6 +8,7 @@ import { AddLimitError, addPolicy, type AddChoice } from '$lib/timeline/add';
 import { DEFAULT_POLICY4, type Policy, type SimPolicy4 } from '$lib/timeline/policy4';
 import {
   CATALOGUE,
+  KNOWN,
   keyIds,
   keyOf,
   keyOfId,
@@ -126,8 +127,9 @@ export function keyedById(doc: SimPolicy4): SimPolicy4 {
 }
 
 /**
- * Every entry of rounds 1..round, and every key in `also`, missing from `doc`, added off; first,
- * keyedById, so a policy keyed by its preset keeps its key through an edit.
+ * Every offered entry of rounds 1..round, and every known key in `also` (a retired one too),
+ * missing from `doc`, added off; first, keyedById, so a policy keyed by its preset keeps its key
+ * through an edit.
  */
 export function offerThrough(
   doc: SimPolicy4,
@@ -137,8 +139,9 @@ export function offerThrough(
 ): SimPolicy4 {
   const extra = new Set(also);
   let out = keyedById(doc);
-  for (const e of CATALOGUE) {
-    if (e.round <= round || extra.has(e.key)) out = addEntry(out, e, cal, false);
+  for (const e of KNOWN) {
+    const inOffer = e.round <= round && CATALOGUE.includes(e);
+    if (inOffer || extra.has(e.key)) out = addEntry(out, e, cal, false);
   }
   return out;
 }
@@ -147,7 +150,7 @@ export function offerThrough(
 export function catalogueDoc(cal: Calibration, keys: readonly PolicyKey[]): SimPolicy4 {
   const want = new Set<string>(keys);
   let out = DEFAULT_POLICY4;
-  for (const e of CATALOGUE) if (want.has(e.key)) out = addEntry(out, e, cal, true);
+  for (const e of KNOWN) if (want.has(e.key)) out = addEntry(out, e, cal, true);
   return out;
 }
 

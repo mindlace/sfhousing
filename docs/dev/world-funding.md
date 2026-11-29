@@ -44,8 +44,7 @@ was drawn at), `price` (the row's price tag, `rowPriceTag`: a market row's `${Pr
 the line, kept by compaction). Line scalars: `n`, `nextSeq`, `version`, `appliedThrough` (the last
 month whose `apply` ran). Line record of the count of homes waiting (not per-row, so `grow` and
 `compactLine` never touch it): `waitHomes` (Int32, `[m]` = homes waiting at the end of model
-month m, `[0]` = 0) and `waitThrough` (the last month recorded). `expiries` counts the
-applications expired so far. `waitingAt(world, m)` in
+month m, `[0]` = 0) and `waitThrough` (the last month recorded). `waitingAt(world, m)` in
 `columns.ts` reads it. Side tables on the line: spells (`spellLot`, `spellKind`, `spellK`,
 `spellR`, sorted by lot then kind: a respelled kind's attempt and the day before its new spell)
 and shadows (`shadowLot`, `shadowRow`, `shadowK`, `shadowR`, `shadowExisting`, `shadowMonth`).
@@ -98,22 +97,34 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   affordable total passes, evaluated when the lot applies; `NEVER_KEY_DAY` when never.
 - **Line order** (rule 9): `joinLine` appends a month's applications after every waiting row, in
   key order. Order is (month applied, key); `applied` orders nothing.
+- **Joining** (`admit`, `roster.ts`): an affordable application joins only while the homes waiting
+  (rows over the size rule not counted) are under `rosterHomes`, and never when it asks the federal
+  pool more than its largest arrival this month. One turned away is not joined and gets no retry in
+  that attempt ([finance-engine.md](finance-engine.md), Joining).
 - **Once-a-month scan** (rule 10): `serve` runs once after the month's applications joined; money
   that moves after it waits for next month. Money returned during the scan (a release or repayment
   by an award's chain) waits for next month's scan too, and does not set the pool's money day;
   commits and losses apply at once (`holdingReturns`, `heldOf` in `pools.ts`). Grouped serving (rule 1's decision): per award group
   (kind, bundle, market price tag) the largest passing size H, then the earliest member at most H
-  in line order, confirmed with `awardPasses`; every H is dropped after an award.
+  in line order, confirmed with `awardPasses`; every H is found again after an award, a withholding
+  or the end of the City's commitments.
 - **Award rule** (rule 16 as amended 2026-11-25; money-limited P2): `awardSet` and `awardPasses`
-  (`rules/funding.ts`) leave every programme of a short City-tier or added pool out, in rounds; a
-  short required pool (baseline federal or state), or a short baseline bank pool holding a grant
-  of the set, keeps the application waiting. What is left is awarded when it is not empty and
+  (`rules/funding.ts`) take the state award `chooseStream` gives (one stream's or none), then
+  leave every programme of a short City-tier, state or added pool out, in rounds; a short required
+  pool (the baseline federal pool), or a short baseline bank pool holding a grant of the set, keeps
+  the application waiting. What is left is awarded when it is not empty and
   passes for its kind: an affordable set at full coverage, a market set at a level above 0
   ([finance-engine.md](finance-engine.md), The award rule).
-- **Expiry** (system 2): `expireRows` (`expiry.ts`) removes every row that has waited
-  `WAIT_EXPIRY_MONTHS` (24) model months, at the first month start on or after it, before the
-  month's money arrives; its kind's spell restarts on the month's first day and its lot is planned
-  again ([finance-engine.md](finance-engine.md), Expiry).
+- **City money last** (`serve.ts`, `Serving`): the City commits in line order and its first
+  application it cannot cover ends its commitments for the serving (the stop: the model's reading
+  of MOHCD's allocation plan, tier 4). One it commits to is awarded
+  when the federal pool pays; federal and state money move only at an award. One the federal pool
+  cannot pay commits nothing and its City money is withheld from later rows. A row that could never
+  be awarded, or is over the size rule, is passed over and keeps its place. Market rows see the
+  pools less the awards and City money withheld before them
+  ([finance-engine.md](finance-engine.md), City money comes last).
+- **No expiry**: a row leaves the line only by an award, a lapse or its lot ceasing to be free
+  ([finance-engine.md](finance-engine.md), Waiting).
 - **Award day T17** (rule 11): `awardDay` is the later of `applied` (this month) or the month's
   first day, and the latest money day this month of any pool the award asks.
 - **Every pool pays only from what it received** (rule 12): `availableOf` (`pools.ts`) is
@@ -157,9 +168,9 @@ writing**, or the index goes stale silently (a write without a bump is not detec
 | create   | `create`         | `initFunding` with the frame's pool ids.                                                                      |
 | before 1 | `beforeStep`     | `reopenArrivals`, then the timeline the step runs under (`closedTimeline`).                                   |
 | 1 policy | `policyChanged`  | Unless view and money identity (`sameMoney`) are unchanged: re-make or lapse.                                 |
-| 2        | `moneyIn`        | `expireRows` (unless `expiry` is false), then the frame's `finance.arrivals` and `finance.lapses` (rule 12).  |
+| 2        | `moneyIn`        | The frame's `finance.arrivals` and `finance.lapses` (rule 12).                                                |
 | 3, 5, 6  | `onProjectEvent` | `'start'` of an ordinary lot start: its rows leave the line. Else money events.                               |
-| 4        | `apply`          | The due lots' applications, joined in key order; `appliedThrough`.                                            |
+| 4        | `apply`          | The due lots' applications, admitted (`admit`) and joined in key order; `appliedThrough`.                     |
 | 5        | `serve`          | Grouped scan, awards (`startProject` with a `FundedStart`), `'award'`, then the closing check (`closeSpent`). |
 | 7        | `shadow`         | Shadow starts and `'displaced'`, the amortized compaction, then `recordWaiting`.                              |
 | any      | `planLot`        | The first month the lot applies, or 0. Pure (it may build caches).                                            |
