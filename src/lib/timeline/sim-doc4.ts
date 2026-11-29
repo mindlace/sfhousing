@@ -30,6 +30,7 @@ import { parsePolicy4 } from './parse4';
 import { DEFAULT_POLICY4, nothingInForce, type SimPolicy4 } from './policy4';
 import { programmeTermGaps, reconcilePolicy4, type Policy4Report } from './reconcile4';
 import { upgradePolicy } from './upgrade';
+import { parseRoundSetting } from './round-setting';
 import { parseWorldSetting, type WorldSetting } from './world-setting';
 
 export const SIM_DOC4_SCHEMA = 4;
@@ -43,6 +44,8 @@ export interface SimDoc4 {
   title?: string;
   /** K2: the world setting; absent means the dataset's default outlook. */
   world?: WorldSetting;
+  /** The id of the round setting; absent means the dataset's default. */
+  rounds?: string;
   policy: SimPolicy4;
 }
 
@@ -183,6 +186,14 @@ function parseDoc4(
   if ('world' in r) {
     try {
       d.world = parseWorldSetting(r.world, 'world');
+    } catch (e) {
+      if (e instanceof PolicyFormatError) return fail(pointer(e.path), 'bad-field', e.message);
+      throw e;
+    }
+  }
+  if ('rounds' in r) {
+    try {
+      d.rounds = parseRoundSetting(r.rounds, 'rounds');
     } catch (e) {
       if (e instanceof PolicyFormatError) return fail(pointer(e.path), 'bad-field', e.message);
       throw e;
