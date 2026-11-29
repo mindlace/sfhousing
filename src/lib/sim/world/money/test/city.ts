@@ -2,8 +2,9 @@ import type { SimInput } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
 import { STAGE_ORDER, type AffordableModel, type Stage } from '$lib/timelapse/types';
 import { addProject, emptyWorld, ensureLot, lotRow } from '../../columns';
-import { miniAffordableModel } from '../../fixtures/money-mini';
-import { monthFirstDay } from '../../months';
+import { dayOf } from '../../dates';
+import { FIXTURE_PROVENANCE, miniAffordableModel } from '../../fixtures/money-mini';
+import { monthFirstDay, monthOfDay } from '../../months';
 import type { FinanceFrame, PolicyFrame } from '../../policy/frame';
 import type { Statics } from '../../statics';
 import {
@@ -34,6 +35,17 @@ const STAGES = STAGE_ORDER.length;
 export function cityModel(over: Partial<AffordableModel> = {}): AffordableModel {
   return { ...miniAffordableModel(), ...over };
 }
+
+/** 1 July 2027, the day of the first site call after the dataset date. */
+export const JULY: Day = dayOf(2027, 7, 1);
+
+/** The model month holding `JULY` (9). */
+export const CALL = monthOfDay(asOf, JULY);
+
+/** `cityModel()` with a call admitting buildings of 1 to 200 homes. */
+export const WIDE: AffordableModel = cityModel({
+  call: { minHomes: 1, maxHomes: 200, provenance: structuredClone(FIXTURE_PROVENANCE) }
+});
 
 /** `frame` with `calibration.affordable` set to `model`, or removed for null. */
 export function withModel(frame: PolicyFrame, model: AffordableModel | null): PolicyFrame {

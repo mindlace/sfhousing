@@ -30,7 +30,6 @@ import { createMoneySystem } from './system';
 const x = {} as never;
 
 it.each([
-  ['holdSiteCall', () => holdSiteCall(x)],
   ['startOwn', () => startOwn(x)],
   ['createMoneySystem', () => createMoneySystem()]
 ])('each money stub throws its name', (name, call) => {
