@@ -1026,6 +1026,7 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
         <li>Frame: <code>roundDays</code>, <code>oddsOf</code>, <code>capOn</code>.</li>
         <li>Money: every function of <code>money/pools.ts</code> and <code>money/price.ts</code> (E7); <code>wins</code> and <code>holdRounds</code> (E3); <code>fundedPerYear</code>, <code>callHomes</code>, <code>lendPredevelopment</code>, <code>commitGaps</code>, <code>settleGaps</code>, <code>holdSiteCall</code> (E4); <code>startOwn</code> (E5); <code>createMoneySystem</code> (E2).</li>
         <li>Score: <code>perFundedHome</code>.</li>
+        <li>Each stub's throw is asserted in a line or a block of its own, apart from the assertions of its signature, so the unit that writes over the stub removes that one assertion and nothing else.</li>
       </ul>
     </section>
 
