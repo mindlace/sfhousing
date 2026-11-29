@@ -114,8 +114,9 @@ the round held to `ROUNDS`; it returns the same object when nothing changes.
 
 There is no victory dialog: the win is the pinned goal's state and its gift. A win that arrives
 on the page plays the goal's arrival (a ripple, the gift popping in, line 2 counting up to the
-margin; `data-arrival="running"` on `goal-headline` until all three end), and the gift can be
-pressed once it is gone. Pressing the gift calls `SimPage`'s `takeWin`: `game.takeWin` with
+margin; `data-arrival="running"` on `goal-headline` until all three end). The gift can be pressed
+at any time, during the arrival too; only while its reveal runs (`giftOpening`) is it disabled.
+Pressing the gift calls `SimPage`'s `takeWin`: `game.takeWin` with
 `onKeys(document)` (the keys whose policies are on), then the store reset to
 `offerThrough(document, round, cal, editable)` of the new state (no undo step, so Undo and Redo
 are cleared and no earlier step can remove an offered policy), and the autosave flushed. Then

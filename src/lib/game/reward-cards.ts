@@ -19,7 +19,7 @@ import { roundEntries, type PolicyKey, type RewardIcon, type RoundEntry } from '
 import type { GameState } from './state';
 
 export interface CardFigure {
-  /** Stories, days, years, a percent, or dollars. */
+  /** Stories, days, years, a percent (0..100, never a 0..1 share), or dollars. */
   amount: number;
   /** Percent is written '0%'. */
   unit: 'stories' | 'days' | 'years' | 'percent' | 'dollars';
@@ -55,6 +55,9 @@ const dollars = (amount: number, added = false, perYear = false): CardFigure => 
   perYear
 });
 
+/** A 0..1 share as the percent a figure shows. */
+export const percentOf = (share: number): number => share * 100;
+
 /** The entry's figure, or null when the source it reads is missing in this calibration. */
 export function figureOf(entry: RoundEntry, cal: Calibration): CardFigure | null {
   const rule = entry.figure;
@@ -72,7 +75,7 @@ export function figureOf(entry: RoundEntry, cal: Calibration): CardFigure | null
       const share = resolvePreset('noDiscretionary', cal).presetRouteShares?.discretionary;
       return share === undefined
         ? null
-        : { amount: share, unit: 'percent', added: false, perYear: false };
+        : { amount: percentOf(share), unit: 'percent', added: false, perYear: false };
     }
     case 'bond-term-years': {
       const years = POOL_KIND_DEFAULTS.goBond.debt?.value?.termYears;

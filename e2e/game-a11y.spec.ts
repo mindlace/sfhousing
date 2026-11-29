@@ -1,11 +1,11 @@
 // The per-page accessibility checklist (docs/dev/accessibility.md) on the game's page in each of
 // its states, on both projects (1280 and 375 px): axe clean, no horizontal scroll, one main and one
 // h1, the first Tab from body on the skip link, the header's About entry reachable, and the state's
-// own control reached by Tab with a visible focus ring. The rounds (policy-rounds spec): pending,
-// a win with the gift, late, the gift's box open at Accept, the timeline settled after it, the round
-// panel open, a New policy's pane and an editable policy's editor. Runs against the VITE_E2E build on fixture-0, at the goal amount 1 for
-// the opening and at FIXTURE_AMOUNT for the rounds; every wait is a state in the page or in
-// storage.
+// own control reached by Tab with a visible focus ring. The rounds (policy-rounds spec): pending, a
+// win with the gift, late, the gift's box open at Accept, the timeline settled after it, the round
+// panel open, a New policy's pane and an editable policy's editor. Runs against the VITE_E2E build
+// on fixture-0, at the goal amount 1 for the opening and at FIXTURE_AMOUNT for the rounds; every
+// wait is a state in the page or in storage.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { expectAboutReachable } from './helpers/chrome';

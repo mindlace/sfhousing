@@ -1,16 +1,16 @@
 <!--
-  The header's pinned goal: the round's result state (P19), pending, win or late. From sm line 1
-  the round's words, a bar (the homes at the playhead's month over the amount), line 2 what
-  beating it brings or by how much it was early or late. Below sm one line from `words.phone`,
-  from the bar's left up to the Menu, the bar under it: "homes" hides first as the box narrows,
-  then the short count replaces the full one; the month is always shown, and the early or late
-  part wraps beneath it when the line has no room for it (never cut off). A win carries the gift
-  (with `ongift`), a 30 px filled accent button that jiggles (still under reduced motion), and an accent border
-  on top of its words. Win and late arriving after mount are announced in `goal-live`. With
-  `panel` the lines are a button that opens it under the goal; without, plain text. The panel is a
-  header overlay (`headerOverlay`): opening it closes the Menu and the reverse. It is not modal and
-  holds nothing focusable. Escape and a press outside close it, and focus ends on the button.
-  While the gift is being opened (`giftOpening`) it stays, disabled, with no jiggle or ring.
+  The header's pinned goal: the round's result state (P19), pending, win or late. From sm line 1 the
+  round's words, a bar (the homes at the playhead's month over the amount), line 2 what beating it
+  brings or by how much it was early or late. Below sm one line from `words.phone`, from the bar's
+  left up to the Menu, the bar under it: "homes" hides first as the box narrows, then the short
+  count replaces the full one; the month is always shown, and the early or late part wraps beneath
+  it when the line has no room for it (never cut off). A win carries the gift (with `ongift`), a
+  30 px filled accent button that jiggles (still under reduced motion), and an accent border on top
+  of its words. Win and late arriving after mount are announced in `goal-live`. With `panel` the
+  lines are a button that opens it under the goal; without, plain text. The panel is a header
+  overlay (`headerOverlay`): opening it closes the Menu and the reverse. It is not modal and holds
+  nothing focusable. Escape and a press outside close it, and focus ends on the button. While the
+  gift is being opened (`giftOpening`) it stays, disabled, with no jiggle or ring.
 -->
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
