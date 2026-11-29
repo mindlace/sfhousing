@@ -98,7 +98,7 @@ export function initPools(world: World, statics: Statics, frame: PolicyFrame, ou
     mGuaranteed: new Float64Array(BOOKING_ROWS)
   };
   world.pools = money;
-  if (fin) holdRecorded(world, statics, frame, out);
+  holdRecorded(world, statics, frame, out);
 }
 
 /**
@@ -135,17 +135,26 @@ function initCtx(world: World, statics: Statics, frame: PolicyFrame, out: StepSi
 
 /**
  * Each recorded affordable row, ascending (rows of origin `ORIGIN_PIPELINE` whose project has
- * `affordable`): its loaded `paid` added to `granted`, with no booking and no event. Before
- * construction, its loaded `held` split across the City tier as `commitCity` splits it, uncapped
- * and leaving `held` and the gap counters as they are, then each programme on offer of its
- * `awarded` pools booked at its `priceRow` part over those and the programmes it holds. In
- * construction, no booking: its programmes are those of its `awarded` pools and, City-backed, of
- * the City tier. A row's ledger events are written in frame programme order (money-core-2, -3).
+ * `affordable`): its loaded `paid` added to `granted`, with no booking and no event, even when
+ * the frame has no finance; the rest needs finance. Before construction, its loaded `held` split
+ * across the City tier as `commitCity` splits it, uncapped and leaving `held` and the gap counters
+ * as they are, then each programme on offer of its `awarded` pools booked at its `priceRow` part
+ * over those and the programmes it holds. In construction, no booking: its programmes are those of
+ * its `awarded` pools and, City-backed, of every City-tier balance pool. A row's ledger events are
+ * written in frame programme order (money-core-2, -3).
  */
 function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void {
-  const fin = frame.finance!;
-  const money = moneyOf(world);
   const p = world.projects;
+  const recorded: number[] = [];
+  for (let row = 0; row < p.n; row++) {
+    if (p.origin[row] !== ORIGIN_PIPELINE || !statics.projects[p.src[row]]?.affordable) continue;
+    recorded.push(row);
+    // E7: with no condition, finance or none.
+    p.granted[row] += p.paid[row];
+  }
+  const fin = frame.finance;
+  if (!fin) return;
+  const money = moneyOf(world);
   const day = statics.asOf;
   const made: LedgerEvent[] = [];
   const ctx = initCtx(world, statics, frame, {
@@ -162,16 +171,17 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
     }
     return progs;
   };
-  for (let row = 0; row < p.n; row++) {
-    if (p.origin[row] !== ORIGIN_PIPELINE) continue;
-    const rec = statics.projects[p.src[row]]?.affordable;
-    if (!rec) continue;
-    p.granted[row] += p.paid[row];
+  for (const row of recorded) {
+    const rec = statics.projects[p.src[row]].affordable!;
     const awarded = awardedProgs(rec.awarded);
     if (p.fin[row] >= FIN_BUILDING) {
       const ids = new Set(awarded);
       if (p.backing[row] === BACKING_CITY) {
-        for (const w of cityWeights(fin)) for (const g of offeredOf(fin, w.pool)) ids.add(g);
+        // Every City-tier balance pool, one whose offer is all loans included (not `cityWeights`).
+        for (let q = 0; q < fin.pools.length; q++) {
+          if (fin.round?.[q] === 1 || !isCityTier(fin.pools[q].kind)) continue;
+          for (const g of offeredOf(fin, q)) ids.add(g);
+        }
       }
       for (const g of [...ids].sort((a, b) => a - b)) {
         noteProgramme(world, fin, row, fin.programmes[g].id);

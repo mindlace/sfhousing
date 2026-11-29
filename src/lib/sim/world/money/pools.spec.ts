@@ -41,6 +41,8 @@ import {
   moneyOnEvent,
   payCity,
   releaseCity,
+  INSTR_GUARANTEE,
+  INSTR_LOAN,
   type MoneyPools,
   type Part
 } from './pools';
@@ -723,13 +725,17 @@ function recordedRow(
 }
 
 /** A world with R1, R2 and R3 and the hand frame, after `initPools` with `out`. */
-function recorded(out: StepSink, over: Parameters<typeof handFinance>[0] = {}) {
+function recorded(
+  out: StepSink,
+  over: Parameters<typeof handFinance>[0] | null = {},
+  s: Statics = RECORDED
+) {
   const world = emptyWorld(0);
   const r1 = recordedRow(world, 0, BACKING_CITY, FIN_COMMITTED, 1_000_000, 200_000);
   const r2 = recordedRow(world, 1, BACKING_CITY, FIN_BUILDING, 0, 300_000);
   const r3 = recordedRow(world, 2, BACKING_OWN, FIN_SEEKING, 0, 0);
-  const frame = frameWith(handFinance(over));
-  initPools(world, RECORDED, frame, out);
+  const frame = frameWith(over === null ? null : handFinance(over));
+  initPools(world, s, frame, out);
   return { world, frame, r1, r2, r3, m: moneyOf(world) };
 }
 
@@ -805,5 +811,67 @@ describe('initPools with recorded rows', () => {
     const ctx2 = ctxOf(first.world, more, s.out);
     arrive(ctx2);
     expect(cityPot(ctx2)).toBe(71_429);
+  });
+  it("adds a recorded row's paid to granted when the frame has no finance", () => {
+    const { world, r1, r2, r3, m } = recorded(NOWHERE, null);
+    const p = world.projects;
+    expect([p.granted[r1], p.granted[r2], p.granted[r3]]).toEqual([200_000, 300_000, 0]);
+    expect([m.n, m.mN]).toEqual([0, 0]);
+    expect([p.programmes[r1], p.programmes[r2]]).toEqual(['', '']);
+  });
+  it('lists a City pool offering only loans in a row in construction', () => {
+    const loanOnly = PROGRAMMES.map((g) =>
+      g.id === 'c-tax-grant'
+        ? prog('c-tax-loan', 'c-tax', {
+            kind: 'loan',
+            costShare: 0.1,
+            rate: 0.03,
+            requiredReturn: null
+          })
+        : g
+    );
+    const { world, r2 } = recorded(sink().out, { programmes: loanOnly });
+    expect(world.projects.programmes[r2]).toBe(
+      'c-bond-grant,st-ahsc-grant,c-gr-grant-a,c-gr-grant-b,fed-credits-grant,c-tax-loan'
+    );
+  });
+  it('books a recorded award to a balance pool outside the City tier, below 0 free', () => {
+    const withBank: Statics = {
+      ...RECORDED,
+      projects: RECORDED.projects.map((ip, i) =>
+        i === 0 ? { ...ip, affordable: { ...ip.affordable!, awarded: ['st-ahsc', 'bank'] } } : ip
+      )
+    };
+    const s = sink();
+    const { world, frame, r1, m } = recorded(s.out, {}, withBank);
+    const k = (id: string) => {
+      const ks = Array.from({ length: m.mN }, (_, i) => i).filter(
+        (i) => m.mRow[i] === r1 && m.mProg[i] === id
+      );
+      expect(ks).toHaveLength(1);
+      return ks[0];
+    };
+    const loan = k('bank-loan');
+    const guarantee = k('bank-guarantee');
+    expect([m.mPool[loan], m.mInstr[loan], m.mPool[guarantee], m.mInstr[guarantee]]).toEqual([
+      'bank',
+      INSTR_LOAN,
+      'bank',
+      INSTR_GUARANTEE
+    ]);
+    expect(m.mLent[loan]).toBeGreaterThan(0);
+    expect(m.mReserve[guarantee]).toBeGreaterThan(0);
+    const bank = m.id.indexOf('bank');
+    const committed = m.mLent[loan] + m.mReserve[guarantee];
+    expect(m.committed[bank]).toBe(committed);
+    const ctx = ctxOf(world, frame, s.out);
+    expect(availableOf(ctx, 3)).toBe(-committed);
+    expect(heldOf(ctx, r1)).toEqual([0, 1, 2, 3, 4, 5, 7]);
+    expect(
+      s.events.filter((e) => e.pool === 'bank').map((e) => [e.programme, e.kind, e.dollars])
+    ).toEqual([
+      ['bank-loan', 'commit', m.mLent[loan]],
+      ['bank-guarantee', 'commit', m.mReserve[guarantee]]
+    ]);
   });
 });
