@@ -1,8 +1,9 @@
 import type { Dollars } from '$lib/timelapse/types';
 import type { Day } from '$lib/timelapse/time';
-import type { PolicyFrame } from '../policy/frame';
+import { isCityTier } from '$lib/sim/finance/instruments';
+import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import type { Statics } from '../statics';
-import type { PoolColumns, StepCtx, World, WorldEvent } from '../types';
+import type { PoolColumns, StepCtx, StepSink, World, WorldEvent } from '../types';
 
 /** `World.pools` under the money system: the balance pools and every row's bookings. */
 export interface MoneyPools extends PoolColumns {
@@ -42,32 +43,120 @@ export interface Part {
 }
 
 export function moneyOf(world: World): MoneyPools {
-  void world;
-  throw new Error('not implemented: moneyOf');
+  if (!('gapDollars' in world.pools)) {
+    throw new Error('moneyOf: the world has no money pools (initPools was not called)');
+  }
+  return world.pools as MoneyPools;
 }
 
+const BOOKING_ROWS = 8;
+
 /** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them. */
-export function initPools(world: World, statics: Statics, frame: PolicyFrame): void {
-  void [world, statics, frame];
-  throw new Error('not implemented: initPools');
+export function initPools(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void {
+  void [statics, out];
+  const fin = frame.finance;
+  const ids: string[] = [];
+  if (fin) {
+    for (let p = 0; p < fin.pools.length; p++) {
+      if (fin.round?.[p] !== 1) ids.push(fin.pools[p].id);
+    }
+  }
+  const n = ids.length;
+  const money: MoneyPools = {
+    n,
+    id: ids,
+    received: new Float64Array(n),
+    committed: new Float64Array(n),
+    spentGrant: new Float64Array(n),
+    outLoan: new Float64Array(n),
+    lostLoan: new Float64Array(n),
+    lostGuarantee: new Float64Array(n),
+    gapDollars: 0,
+    gapHomes: 0,
+    mN: 0,
+    mRow: new Int32Array(BOOKING_ROWS),
+    mProg: new Array<string>(BOOKING_ROWS).fill(''),
+    mPool: new Array<string>(BOOKING_ROWS).fill(''),
+    mInstr: new Uint8Array(BOOKING_ROWS),
+    mGrant: new Float64Array(BOOKING_ROWS),
+    mLent: new Float64Array(BOOKING_ROWS),
+    mReserve: new Float64Array(BOOKING_ROWS),
+    mGuaranteed: new Float64Array(BOOKING_ROWS)
+  };
+  world.pools = money;
+}
+
+/** The world's row of balance pool `id`; -1 for a round pool (it has none). */
+export function rowOfPool(money: MoneyPools, id: string): number {
+  return money.id.indexOf(id);
 }
 
 /** System 2: the frame's arrivals to balance pools. */
 export function arrive(ctx: StepCtx): void {
-  void ctx;
-  throw new Error('not implemented: arrive');
+  const fin = ctx.frame.finance!;
+  const money = moneyOf(ctx.world);
+  const ledger = ctx.out.ledger;
+  for (const a of fin.arrivals) {
+    if (a.dollars === 0) continue;
+    const id = fin.pools[a.pool].id;
+    const q = rowOfPool(money, id);
+    if (q < 0) continue;
+    money.received[q] += a.dollars;
+    if (ledger) ledger({ day: a.day, pool: id, programme: null, kind: 'in', dollars: a.dollars });
+  }
 }
 
 /** The dollars balance pool `pool` (frame index) holds free. */
 export function availableOf(ctx: StepCtx, pool: number): Dollars {
-  void [ctx, pool];
-  throw new Error('not implemented: availableOf');
+  const def = ctx.frame.finance!.pools[pool];
+  const money = moneyOf(ctx.world);
+  const q = rowOfPool(money, def.id);
+  if (q < 0)
+    throw new RangeError(`availableOf: pool ${def.id} is a round pool and holds no balance`);
+  return (
+    def.leverage * money.received[q] -
+    money.committed[q] -
+    money.spentGrant[q] -
+    money.outLoan[q] -
+    money.lostLoan[q] -
+    money.lostGuarantee[q]
+  );
+}
+
+/** The City-tier balance pools in the pot, in frame order, each with its grant programmes on offer and their shares' sum. */
+export function cityWeights(
+  fin: FinanceFrame
+): { pool: number; weight: number; progs: number[] }[] {
+  const out: { pool: number; weight: number; progs: number[] }[] = [];
+  for (let p = 0; p < fin.pools.length; p++) {
+    if (fin.round?.[p] === 1 || !isCityTier(fin.pools[p].kind)) continue;
+    const progs: number[] = [];
+    let weight = 0;
+    for (let g = 0; g < fin.programmes.length; g++) {
+      const prog = fin.programmes[g];
+      if (
+        prog.pool !== fin.pools[p].id ||
+        prog.reach !== 'affordable' ||
+        prog.instrument.kind !== 'grant' ||
+        fin.offered[g] !== 1
+      ) {
+        continue;
+      }
+      progs.push(g);
+      weight += prog.instrument.share;
+    }
+    if (weight > 0) out.push({ pool: p, weight, progs });
+  }
+  return out;
 }
 
 /** The dollars the City tier's balance pools hold free together, a pool below 0 counting as 0. */
 export function cityPot(ctx: StepCtx): Dollars {
-  void ctx;
-  throw new Error('not implemented: cityPot');
+  let pot = 0;
+  for (const w of cityWeights(ctx.frame.finance!)) {
+    pot += Math.max(0, Math.floor(availableOf(ctx, w.pool)));
+  }
+  return pot;
 }
 
 /** Holds `dollars` of the City tier for `row`. Throws when the pot is short. */
