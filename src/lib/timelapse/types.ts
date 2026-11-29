@@ -296,6 +296,12 @@ export interface Pool {
   leverage: number;
   /** Unspent, uncommitted money is lost on each arrival date of the pool's yearly inflow. */
   lapse?: 'yearly';
+  /**
+   * How many of a year's arrivals a lapsing pool may hold at once: the largest year's take in its
+   * record over the mean year's, computed by the pipeline, at least 1. Absent, 1: the pool keeps
+   * nothing at an arrival.
+   */
+  holdYears?: number;
 }
 
 /** The federal homes per year and the stock waiting for money, as records give them. */
