@@ -1347,3 +1347,78 @@ describe.each(SCANS)('The City tier is one pot in serving (%s scan)', (_name, sc
     expect(r.ledger.filter((e) => e.kind === 'commit')).toEqual([]);
   });
 });
+
+describe('Pool closing reads the one pot', () => {
+  /** `twoStreams` with a second City pool whose one arrival was on the dataset date. */
+  const withOld = (): Finance => {
+    const base = twoStreams();
+    return {
+      ...base,
+      pools: [
+        ...base.pools,
+        pool('city-old', 'generalRevenue', [{ kind: 'once', day: asOf, dollars: 1 }])
+      ],
+      programmes: [
+        ...base.programmes.map((g) =>
+          g.id === 'city-grant' ? { ...g, instrument: { kind: 'grant' as const, share: 0.25 } } : g
+        ),
+        grant('city-old-grant', 'city-old', 0.25)
+      ]
+    };
+  };
+  const BOTH = `${FULL},city-old-grant`;
+  const [big, small] = bigSmall();
+  const shutOf = (w: World, id: string): boolean => {
+    const { pools } = fundOf(w);
+    for (let k = 0; k < pools.shutN; k++) if (pools.id[pools.shutRow[k]] === id) return true;
+    return false;
+  };
+
+  it('a City pool past its last arrival holding less than its part of every gap stays open, pays what it holds, and closes under a dollar', () => {
+    const fin = withOld();
+    const t = oneMoneyTimeline(fundedMini(fin), fin);
+    const w = worldWith(t, {});
+    const { line, pools } = fundOf(w);
+    joinLine(line, 1, [
+      app(big, 'affordable', day(1, 1), BOTH, t),
+      app(small, 'affordable', day(1, 2), BOTH, t)
+    ]);
+    const part = Math.min(askOf(t, line, 0, 'city-old', 2), askOf(t, line, 1, 'city-old', 2));
+    expect(part).toBeGreaterThan(2);
+    const held = Math.floor(part / 2);
+    const set = (id: string, dollars: number) => {
+      const q = poolRowOf(pools, id);
+      pools.received[q] = pools.committed[q] + dollars;
+    };
+    for (const id of ['federal', 'state-a', 'state-b']) set(id, AMPLE);
+    set('city', 0);
+    set('city-old', held);
+    // Month 2: past city-old's last arrival, it holds less than its part of every waiting gap,
+    // and the City cannot cover either gap: nothing is awarded, and city-old stays open.
+    const m2 = harness(w, 2, t);
+    serveLine(m2.ctx, { closing: true });
+    expect(m2.starts).toEqual([]);
+    expect(shutOf(w, 'city-old')).toBe(false);
+    // Month 3: the other City pool has money; the first row is awarded, city-old paying all it
+    // holds.
+    set('city', AMPLE);
+    const m3 = harness(w, 3, t);
+    serveLine(m3.ctx, { closing: true });
+    expect(m3.starts.length).toBeGreaterThan(0);
+    expect(
+      m3.ledger
+        .filter((e) => e.kind === 'commit' && e.pool === 'city-old')
+        .reduce((x, e) => x + e.dollars, 0)
+    ).toBe(held);
+    expect(shutOf(w, 'city-old')).toBe(false);
+    // Holding less than a dollar with a row still asking it, it closes.
+    set('city', 0);
+    const third = LOTS.find((l) => l !== big && l !== small)!;
+    joinLine(line, 3, [app(third, 'affordable', day(3, 1), BOTH, t)]);
+    const q = poolRowOf(pools, 'city-old');
+    expect(pools.received[q] - pools.committed[q] - pools.spentGrant[q]).toBeLessThan(1);
+    expect(line.gone.subarray(0, line.n).some((g) => g === 0)).toBe(true);
+    serveLine(harness(w, 4, t).ctx, { closing: true });
+    expect(shutOf(w, 'city-old')).toBe(true);
+  });
+});
