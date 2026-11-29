@@ -496,7 +496,7 @@ export function withMoney(
         <li>A row loaded in construction keeps <code>closing</code> at <code>NO_DAY</code>, whatever its record. Every row the run releases to construction has a <code>closing</code> day, so <code>NO_DAY</code> on a row in or past construction marks one whose construction began before the dataset date. Its <code>funded</code> is still 1 with a <code>bondAward</code>, for its card and its income tiers.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
         <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
-        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
+        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>StepCtx.startProject</code> are removed whole: only the funding line started a row through it. The core starts a market row itself, and <code>startAffordable</code> starts an affordable one.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
         <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
         <li><code>withFunding</code> stays beside it, unchanged, until the cut-over removes it.</li>
@@ -1042,6 +1042,7 @@ export interface FundingRecord {
         <li>The fixture is rebuilt by the pipeline's <code>fixture</code> command from its synthetic sources, which <code>project-records</code> and <code>round-records</code> extended.</li>
         <li>It carries what D1 lists: a City-backed project waiting for money, one awarded, a sponsor's own, and a site with an affordable phase. A test asserts each.</li>
         <li>The pipeline's compile writes none of the retired keys, and the rebuilt fixture has none.</li>
+        <li><code>FinanceFrame</code>'s <code>round</code>, <code>rounds</code>, <code>scale</code>, <code>programmePool</code> and <code>closing</code> become required here, and their readers drop the reading of an absent one. <code>rounds</code> and <code>roundSetting</code> in the input's finance stay optional: a dataset built before this package has none.</li>
         <li>Once the fixture is rebuilt, the retired keys (<code>affordableRoutes</code>, a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>) are removed from the calibration's types and parser, with every reader left in <code>src/</code>, <code>pipeline/</code> and <code>scripts/</code>. A calibration that carries one is then refused.</li>
         <li>Every e2e spec the cut-over listed as failing passes again. A spec that asserted the line, a lapse, a closed source or the displaced line is rewritten to assert what the page now shows; none is deleted without a spec of the new behaviour in its place.</li>
         <li>The game's journeys run with <code>regional-bond</code> in the third round.</li>
@@ -1119,6 +1120,7 @@ export interface FundingRecord {
     <h2>Tests</h2>
     <ul>
       <li>The fixture's four cases, each asserted on the loaded dataset.</li>
+      <li>A pipeline test in the place of <code>pipeline/test/fixture-funding.test.ts</code>, which the cut-over deleted: public money runs on the rebuilt fixture, with an award in its first years.</li>
       <li>A run on the fixture books State credits to some bond winners and not others, and holds a housing-programme round paid by the stream behind once the first has ended.</li>
       <li>No source file names a retired key.</li>
       <li>The unit suite, the pipeline suite and the e2e suite pass on the rebuilt fixture.</li>
