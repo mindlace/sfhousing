@@ -350,6 +350,47 @@ describe('buildSimInput', () => {
     ).toBe(false);
   });
 
+  it('under rounds the track runs on a calibration with a baseline market programme', () => {
+    const files = miniFiles();
+    const mini = miniFinance();
+    const market = (id: string, pool: string) => ({
+      ...mini.programmes[5],
+      id,
+      pool,
+      reach: 'market' as const,
+      tiers: null
+    });
+    const cityMarket = { ...mini.pools[5], id: 'city-market', label: 'city-market' };
+    files.calibration = {
+      ...files.calibration,
+      market: miniMarket(),
+      baselineFunding: {
+        ...miniFunding(),
+        pools: [...mini.pools, cityMarket],
+        programmes: [
+          ...mini.programmes,
+          market('city-general-market', 'city-general'),
+          market('city-market-grant', 'city-market')
+        ]
+      },
+      rounds: miniRoundsModel()
+    };
+    const input = buildSimInput(files);
+    const track = createMoneyTrack(DEFAULT_POLICY4, input);
+    for (let m = 1; m <= 24; m++) {
+      const r = track.month(
+        m,
+        moneyLeversOf(inForceAt(DEFAULT_POLICY4, monthFirstDay(input.asOf, m)))
+      );
+      expect(r).not.toBeNull();
+      const { frame } = r!;
+      expect(frame.offered.length).toBe(frame.programmes.length);
+      expect(frame.programmes.some((g) => g.reach === 'market')).toBe(false);
+      expect(frame.pools.map((p) => p.id)).not.toContain('city-market');
+      expect(frame.rounds).toBeDefined();
+    }
+  });
+
   it('a calibration with rounds puts the model and its default setting in the finance input', () => {
     const files = miniFiles();
     const rounds = miniRoundsModel();

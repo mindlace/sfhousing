@@ -8,7 +8,7 @@
  * those levers and reading only the month's days (offered on the first day, arrivals over the
  * month) is exactly "counts only on days inside a span of its policy".
  */
-import { buildFinance } from '$lib/sim/levers/finance';
+import { buildFinance, scaleOn } from '$lib/sim/levers/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { financeIndexOf, inflowArrivals, isOff, isOffered } from '$lib/sim/world/rules/funding';
 import type { FinanceIndex } from '$lib/sim/world/rules/funding';
@@ -16,9 +16,10 @@ import type { SimInput } from '$lib/sim/world/input/types';
 import { canonicalJson } from '$lib/sim-page/policy';
 import type { Policy, SimPolicy4 } from '$lib/timeline/policy4';
 import type { Day } from '$lib/timelapse/time';
-import type { Pool, Programme } from '$lib/timelapse/types';
+import type { Pool, Programme, RoundProgramme, RoundsModel } from '$lib/timelapse/types';
 import { monthFirstDay, monthLastDay } from '../months';
-import type { FinanceFrame } from './frame';
+import type { FinanceFrame, FrameRound } from './frame';
+import { capOn, oddsOf, roundDays } from './round-days';
 
 type Finance = NonNullable<SimInput['finance']>;
 
@@ -98,6 +99,153 @@ function poolShape(p: Pool): Omit<Pool, 'inflows'> {
   return out as Omit<Pool, 'inflows'>;
 }
 
+/** What the rounds frame (money-frame E6) reads every month, built once per track. */
+interface RoundTables {
+  /** 1 for a round pool, by frame pool index. */
+  round: Uint8Array;
+  programmePool: Int32Array;
+  /** The setting's multiple on each pool's odds, by frame pool index; 1 for none. */
+  multiple: Float64Array;
+  /**
+   * The baseline pools that hold their own rounds, each with its programme and the pools riding
+   * behind it, ascending.
+   */
+  holders: { pool: number; prog: RoundProgramme; behind: number[] }[];
+  /** The holders whose rounds close, in the rounds model's order. */
+  closers: number[];
+  /** The number of baseline pools: frame pools 0 to `baseline - 1`. */
+  baseline: number;
+}
+
+/**
+ * The per-track tables of E6. A baseline pool the rounds model names is a round pool; an added
+ * pool of kind `state` or `federal` is one, by its first definition. An added State pool adds to
+ * the programme of the baseline round pool its id names after `renew-`, else to `addedState`'s.
+ */
+function roundTables(
+  rounds: RoundsModel,
+  setting: string,
+  order: { pools: string[] },
+  baseline: number,
+  added: Map<string, Added<Pool>>
+): RoundTables {
+  const multiples = rounds.settings.list.find((s) => s.id === setting)?.multiples;
+  if (multiples === undefined) throw new Error(`no round setting ${setting} in this data`);
+  const n = order.pools.length;
+  const at = new Map(order.pools.map((id, q) => [id, q]));
+  const progOf = new Map(rounds.programmes.map((p) => [p.pool, p]));
+  const round = new Uint8Array(n);
+  const programmePool = new Int32Array(n).fill(-1);
+  const multiple = Float64Array.from(order.pools, (id) => multiples[id] ?? 1);
+  const isBaselineRound = (id: string) => {
+    const q = at.get(id);
+    return q !== undefined && q < baseline && progOf.has(id);
+  };
+  for (let q = 0; q < baseline; q++) {
+    const prog = progOf.get(order.pools[q]);
+    if (prog === undefined) continue;
+    round[q] = 1;
+    const on = prog.rides?.how === 'behind' ? at.get(prog.rides.on) : undefined;
+    programmePool[q] = on !== undefined && on < baseline ? on : q;
+  }
+  for (let q = baseline; q < n; q++) {
+    const id = order.pools[q];
+    const kind = added.get(id)!.spans[0].def.kind;
+    if (kind !== 'state' && kind !== 'federal') continue;
+    round[q] = 1;
+    if (kind === 'federal') continue;
+    const named = id.startsWith('renew-') ? id.slice('renew-'.length) : '';
+    const target = at.get(isBaselineRound(named) ? named : rounds.addedState);
+    if (target !== undefined && target < baseline) programmePool[q] = programmePool[target];
+  }
+  const holders: RoundTables['holders'] = [];
+  for (let q = 0; q < baseline; q++) {
+    const prog = progOf.get(order.pools[q]);
+    if (prog === undefined || prog.rides !== null) continue;
+    const behind: number[] = [];
+    for (let r = 0; r < baseline; r++) {
+      const rides = progOf.get(order.pools[r])?.rides;
+      if (rides?.how === 'behind' && at.get(rides.on) === q) behind.push(r);
+    }
+    holders.push({ pool: q, prog, behind });
+  }
+  const closers = rounds.programmes.flatMap((p) => {
+    if (!p.closes || p.rides !== null) return [];
+    const h = holders.findIndex((x) => order.pools[x.pool] === p.pool);
+    return h < 0 ? [] : [h];
+  });
+  return { round, programmePool, multiple, holders, closers, baseline };
+}
+
+/**
+ * The rounds parts of month `m`'s frame and its id's `rounds` member (E6): the scale on each
+ * pool, the rounds held for each baseline pool that holds its own, `closing`, and per round pool
+ * `[id, multiple, scale]`.
+ */
+function roundParts(
+  t: RoundTables,
+  when: { asOf: Day; m: number; first: Day },
+  pools: Pool[],
+  programmes: Programme[],
+  offered: Uint8Array,
+  levers: FinanceLevers
+): {
+  frame: Required<Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing'>>;
+  key: [string, number, number][];
+} {
+  const n = pools.length;
+  const scale = new Float64Array(n).fill(1);
+  for (let q = 0; q < t.baseline; q++)
+    scale[q] = scaleOn(levers.baselineScale, pools[q], when.asOf, when.first);
+  // A pool pays when some programme on it is on offer and its scale is above 0.
+  const at = new Map(pools.map((p, q) => [p.id, q]));
+  const pays = new Uint8Array(n);
+  programmes.forEach((g, i) => {
+    const q = at.get(g.pool)!;
+    if (offered[i] === 1 && scale[q] > 0) pays[q] = 1;
+  });
+  // Its own pool when that pays, else the first pool riding behind it that pays; -1 for none.
+  const payerOf = (h: RoundTables['holders'][number]) =>
+    pays[h.pool] === 1 ? h.pool : (h.behind.find((r) => pays[r] === 1) ?? -1);
+
+  const rounds: FrameRound[] = [];
+  for (const h of t.holders) {
+    const days = roundDays(h.prog, when.asOf, when.m);
+    if (days.length === 0) continue;
+    const payer = payerOf(h);
+    if (payer < 0) continue;
+    for (const day of days) {
+      const money = scale[payer];
+      rounds.push({
+        pool: h.pool,
+        pays: payer,
+        day,
+        leadDays: h.prog.leadDays,
+        closes: h.prog.closes,
+        odds: oddsOf(h.prog, t.multiple[h.pool] * money),
+        cap: capOn(h.prog, day),
+        riders: []
+      });
+    }
+  }
+  rounds.sort((a, b) => a.day - b.day || a.pool - b.pool);
+  const closing = t.closers.map((h) => payerOf(t.holders[h])).filter((q) => q >= 0);
+
+  const key: [string, number, number][] = [];
+  for (let q = 0; q < n; q++)
+    if (t.round[q] === 1) key.push([pools[q].id, t.multiple[q], scale[q]]);
+  return {
+    frame: {
+      round: t.round.slice(),
+      rounds,
+      scale,
+      programmePool: t.programmePool.slice(),
+      closing
+    },
+    key
+  };
+}
+
 export interface MoneyTrack {
   /** Call for m = 1, 2, … in order; null when `input.finance` is undefined (frames then have `finance: null`). */
   month(m: number, levers: FinanceLevers): { frame: FinanceFrame; key: string } | null;
@@ -121,8 +269,14 @@ export function createMoneyTrack(
   const poolAt = new Map(order.pools.map((id, q) => [id, q]));
   const added = addedDefs(doc);
   const built = new Map<string, FinanceIndex>();
-  // The dataset's own lapsing pools and their yearly inflows, unscaled and whatever is off.
-  const lapsing = base.pools.flatMap((p) =>
+  // Under rounds (money-frame E6) the setting is the input's alone.
+  const tables =
+    base.rounds === undefined
+      ? null
+      : roundTables(base.rounds, base.roundSetting!, order, base.pools.length, added.pools);
+  // The dataset's own lapsing pools and their yearly inflows, unscaled and whatever is off; none
+  // under rounds.
+  const lapsing = (tables === null ? base.pools : []).flatMap((p) =>
     p.lapse === 'yearly'
       ? p.inflows.flatMap((fl) => (fl.kind === 'yearly' ? [{ pool: poolAt.get(p.id)!, fl }] : []))
       : []
@@ -132,7 +286,7 @@ export function createMoneyTrack(
     const k = canonicalJson(levers);
     let idx = built.get(k);
     if (idx === undefined) {
-      idx = financeIndexOf(buildFinance(base, levers, asOf) as Finance);
+      idx = financeIndexOf(buildFinance(base, levers, asOf, base.roundSetting) as Finance);
       built.set(k, idx);
     }
     return idx;
@@ -164,6 +318,7 @@ export function createMoneyTrack(
       const arrivals: FinanceFrame['arrivals'] = [];
       fin.pools.forEach((p, q) => {
         const pool = poolAt.get(p.id)!;
+        if (tables?.round[pool] === 1) return; // a round pool's inflows reach no balance
         for (const fl of p.inflows) {
           const dollars = fl.kind === 'once' ? fl.dollars : fl.dollarsPerYear;
           for (const day of inflowArrivals(fl, lo, last))
@@ -185,11 +340,16 @@ export function createMoneyTrack(
         onOffer.push([g.id, g]);
         drawn.add(poolAt.get(g.pool)!);
       });
+      const parts =
+        tables === null
+          ? null
+          : roundParts(tables, { asOf, m, first }, pools, programmes, offered, levers);
       const key = canonicalJson({
         offered: onOffer,
         pools: [...drawn].sort((a, b) => a - b).map((q) => [pools[q].id, poolShape(pools[q])]),
         terms: fin.terms,
-        slope: fin.slope
+        slope: fin.slope,
+        ...(parts === null ? {} : { rounds: parts.key })
       });
 
       return {
@@ -200,8 +360,12 @@ export function createMoneyTrack(
           slope: fin.slope,
           terms: fin.terms,
           arrivals,
-          ...(lapses.length > 0 ? { lapses } : {}),
-          ...(base.rosterHomes !== undefined ? { rosterHomes: base.rosterHomes } : {})
+          ...(parts !== null
+            ? parts.frame
+            : {
+                ...(lapses.length > 0 ? { lapses } : {}),
+                ...(base.rosterHomes !== undefined ? { rosterHomes: base.rosterHomes } : {})
+              })
         },
         key
       };
