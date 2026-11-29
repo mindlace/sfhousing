@@ -39,7 +39,7 @@ export type LoanKind =
 export interface RecordedApplication {
   /** A programme id of R2. */
   programme: string;
-  /** A round id of R2. */
+  /** A round id in R2's form, '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;', whether or not the rounds file holds that round. */
   round: string;
   outcome: 'awarded' | 'notAwarded' | 'unknown';
   dollars: number | null;
@@ -144,7 +144,11 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
         <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
         <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
-        <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is not <code>other:</code> and whose programme or round the rounds file lacks.</li>
+        <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
+        <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
+        <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is neither <code>other:</code> nor a programme of the rounds file. It throws on one whose round the file lacks, when the round's year is the year of the first round the file holds for that programme, or a later one.</li>
+        <li>An application in a year before that first round is kept as written: the bond allocations before the first round of 2021, the Sustainable Communities rounds before the sixth. The file holds no list to check it against.</li>
+        <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
         <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
         <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
         <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
@@ -280,7 +284,8 @@ export interface InFlightProject {
         <li>A table that a script can read from the document's text is read by a script kept in <code>pipeline/lib/affordable-records/</code>. A table read by hand is entered as printed. Either way the entry carries its page.</li>
         <li>A staff report's source counts as City capital when its printed name is MOHCD, OCII, the City and County, or a City fund by name. The list of names counted is in the schema file, each with the report it was first seen in. A lease the City pays, as at 833 Bryant, is not capital.</li>
         <li>The staff reports' transcription marks an application whose report shows a lease or other payment by the City behind the project's debt, with the page. Such a record is noted in <code>quality</code> and is never <code>own</code> (R1).</li>
-        <li>A programme of a State application is written as its pool id when R2 lists it (<code>federal-tax-credits</code>, <code>state-tax-credits</code>, <code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-mhp-general-fund-2026</code>), and as <code>other:</code> with the printed name otherwise.</li>
+        <li>A programme of a State application is written as its pool id when R2 lists it (<code>federal-tax-credits</code>, <code>state-tax-credits</code>, <code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-mhp-general-fund-2026</code>), and as <code>other:</code> with the printed name otherwise. The year does not matter: a bond award of 2018 is a <code>federal-tax-credits</code> application.</li>
+        <li>The round id is formed from the source alone, as R1 says, with no rounds file read: the year of the award or decision, and the State's number for the round, <code>r0</code> where none is printed, as for the bond allocations made before the State held numbered rounds.</li>
         <li>An application to the Multifamily Housing Program or a combined housing notice is written as <code>state-prop-1-2026</code>, the stream that pays that programme today.</li>
       </ul>
     </section>
@@ -349,6 +354,7 @@ export interface InFlightProject {
     <ul>
       <li>Joining: by lot; by address when no lot matches; by the links file when neither does; a name alone never joins.</li>
       <li>Each build failure of R1, with its message naming the rows.</li>
+      <li>Applications: a bond award of 2019 is written as <code>federal-tax-credits</code> with round <code>federal-tax-credits-2019-r0</code>; a State credit application carries its bond round's id; an application to an unlisted programme is <code>other:</code> with its printed round.</li>
       <li>A day after the dataset date is left out; a loan absent from a later report is kept and counted.</li>
       <li><code>cityCapital</code>: true, false and null, from staff reports with and without a City source, and with a City lease only.</li>
       <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded.</li>
