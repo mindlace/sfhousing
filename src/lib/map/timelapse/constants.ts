@@ -52,3 +52,9 @@ export const MARK_PX = 10;
 export const MARK_AREA_ZOOM = 14;
 /** The side of the grid square a mark stands for below MARK_AREA_ZOOM, in metres. */
 export const MARK_AREA_M = 800;
+/** The win's pulse (docs/dev/map-interfaces.md "The win pulse"): its length in ms. */
+export const PULSE_MS = 1000;
+/** The pulse's peak rise, as a share of each part's height. */
+export const PULSE_RISE = 1 / 3;
+/** How long one building rises and settles as the pulse's front passes it, in ms. */
+export const PULSE_FRONT_MS = 350;

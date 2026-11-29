@@ -2,7 +2,7 @@
 // `tl_evalPart` below is a rule-for-rule port of `evalPart` in state.ts: keep the rule order,
 // the names and the straight-line shape identical, so a reviewer can diff the two.
 import type { ShaderModule } from '@luma.gl/shadertools';
-import { FLOOR_CAP } from './constants';
+import { FLOOR_CAP, PULSE_FRONT_MS, PULSE_RISE } from './constants';
 
 /** Uniforms of the `timelapse` module (§4.2.2). Tints are 0–1 RGB for the current theme. */
 export type TimelapseModuleProps = {
@@ -16,6 +16,11 @@ export type TimelapseModuleProps = {
   tintPermit: [number, number, number];
   tintReady: [number, number, number];
   tintDying: [number, number, number];
+  /** The win's pulse (lng, lat) origin. */
+  pulseCentre: [number, number];
+  /** Ms since the pulse began; negative: no pulse. */
+  pulseElapsedMs: number;
+  pulseDurationMs: number;
 };
 
 /** A float literal GLSL accepts (always has a decimal point). */
@@ -34,6 +39,9 @@ layout(std140) uniform timelapseUniforms {
   vec3 tintPermit;
   vec3 tintReady;
   vec3 tintDying;
+  vec2 pulseCentre;
+  float pulseElapsedMs;
+  float pulseDurationMs;
 } timelapse;
 
 // PartState codes, shared by both stages.
@@ -60,7 +68,10 @@ export const timelapseModule = {
     tintPlanning: 'vec3<f32>',
     tintPermit: 'vec3<f32>',
     tintReady: 'vec3<f32>',
-    tintDying: 'vec3<f32>'
+    tintDying: 'vec3<f32>',
+    pulseCentre: 'vec2<f32>',
+    pulseElapsedMs: 'f32',
+    pulseDurationMs: 'f32'
   }
 } as const satisfies ShaderModule<TimelapseModuleProps>;
 
@@ -77,6 +88,8 @@ flat out float tl_fade;
 out vec4 tl_ghost;
 
 const float TL_FLOOR_CAP = ${glslFloat(FLOOR_CAP)};
+const float TL_PULSE_RISE = ${glslFloat(PULSE_RISE)};
+const float TL_PULSE_FRONT_MS = ${glslFloat(PULSE_FRONT_MS)};
 
 struct TlPartAttrs {
   float partFrom;
@@ -104,6 +117,25 @@ float tl_cutAt(TlPartAttrs a, float at) {
   float p = min((at - a.constructionDay) / a.constructionTypicalDays, TL_FLOOR_CAP);
   float n = floor(p * a.stories);
   return n == 0.0 ? 0.0 : a.groundFtfM + (n - 1.0) * timelapse.ftfM;
+}
+
+// The win's pulse at a vertex whose ground point (its common position at height 0) is 'ground':
+// the share of its height it rises now. A front sweeps out on screen from the centre to the
+// farthest corner over the pulse less PULSE_FRONT_MS; each point rises and settles (half a sine)
+// in the PULSE_FRONT_MS after the front reaches it. Read at the ground, a roof rises with its own
+// footprint. Uniforms only: no per-building work per frame.
+float tl_pulseRise(vec4 ground) {
+  vec4 clip = project_common_position_to_clipspace(ground);
+  vec3 centre = vec3(timelapse.pulseCentre, 0.0);
+  vec4 origin = project_position_to_clipspace(centre, vec3(0.0), vec3(0.0));
+  vec2 aspect = vec2(project.viewportSize.x / project.viewportSize.y, 1.0);
+  vec2 from = origin.xy / max(origin.w, 1e-6) * aspect;
+  vec2 at = clip.xy / max(clip.w, 1e-6) * aspect;
+  float reach = length(abs(from) + aspect);
+  float d = clamp(length(at - from) / reach, 0.0, 1.0);
+  float sweep = max(timelapse.pulseDurationMs - TL_PULSE_FRONT_MS, 0.0);
+  float u = clamp((timelapse.pulseElapsedMs - d * sweep) / TL_PULSE_FRONT_MS, 0.0, 1.0);
+  return TL_PULSE_RISE * sin(3.14159265 * u);
 }
 
 // The state, fade factor and solid/ghost cut height of one part on day t.
@@ -172,6 +204,19 @@ const vsMainEnd = /* glsl */ `
     lighting_getLightColor(tl_tint, project.cameraPosition, geometry.position.xyz, geometry.normal),
     tl_alpha
   );
+  // The win's pulse: complete and constructing parts rise, ghosts and the dying do not. Only the
+  // drawn position moves; tl_heightM (the floor cut's measure) stays in unraised metres.
+  if (
+    timelapse.pulseElapsedMs >= 0.0 &&
+    (tl_e.state == TL_COMPLETE || tl_e.state == TL_CONSTRUCTING)
+  ) {
+    float tl_rise = tl_pulseRise(vec4(geometry.position.xy, 0.0, 1.0));
+    if (tl_rise > 0.0) {
+      // Common-space z is the height alone (the rings are flat), linear in metres.
+      geometry.position.z *= 1.0 + tl_rise;
+      gl_Position = project_common_position_to_clipspace(geometry.position);
+    }
+  }
   // Rule 1: a hidden part produces no fragments, so it is neither drawn nor picked.
   if (tl_e.state == TL_HIDDEN) {
     gl_Position = vec4(0.0);

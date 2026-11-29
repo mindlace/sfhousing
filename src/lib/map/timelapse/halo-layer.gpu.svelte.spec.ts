@@ -50,7 +50,7 @@ describe('HaloLayer on the GPU', () => {
   let deck: Deck<MapView>;
   let gl: WebGL2RenderingContext;
   const errors: Error[] = [];
-  const clock: TimelineClock = { day: D, theme: 'light' };
+  const clock: TimelineClock = { day: D, theme: 'light', pulse: null };
 
   function halos(data: HaloAttrs[]): HaloLayer {
     return new HaloLayer({ data, clock });

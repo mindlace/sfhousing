@@ -17,6 +17,7 @@ import type { CameraFrame } from '$lib/map/types';
 import { dayFromUtc, utcParts } from '$lib/fzp/time';
 import { GiftReveal } from '$lib/game/reveal/gift-reveal.svelte';
 import { PENDING } from '$lib/game/rounds';
+import { PULSE_MS } from '$lib/map/timelapse/constants';
 import type { GameStore } from '$lib/game/store.svelte';
 import { pinnedWords, type PinnedCtx } from '$lib/game/ui/round-words';
 import { TODAY, defaultGoal } from '$lib/goal/goal';
@@ -399,6 +400,47 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     await opened({ game: game0(), goalAmount: amount, ongift: () => false }, LONG);
     await keysTo(K);
     await expect.element(gift()).toBeVisible();
+  });
+
+  /** The page's motion preference (the client project's context defaults to reduce). */
+  const motion = (value: 'reduce' | 'no-preference') =>
+    cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }]
+    });
+
+  it("the win's arrival pulses the map once, from its centre; not at mount", async () => {
+    await motion('no-preference');
+    try {
+      await opened({ game: game0(), goalAmount: amount }, LONG);
+      await keysTo(K - 1);
+      expect(callsOf('pulseBuilt')).toEqual([]);
+      // Played into the win: the pulse comes with it and playback runs on.
+      await page.getByTestId('tl-play').click();
+      await expect.poll(state).toBe('win');
+      await expect.poll(() => callsOf('pulseBuilt')).toHaveLength(1);
+      expect(debug().playing).toBe(true);
+      const { lng, lat } = stub.map.getCenter();
+      expect(callsOf('pulseBuilt')).toEqual([[{ centre: [lng, lat], durationMs: PULSE_MS }]]);
+      await page.getByTestId('tl-play').click();
+      await expect.poll(() => debug().playing).toBe(false);
+      // The win is sticky: back to today and forward again, no second pulse.
+      (slider().element() as HTMLElement).focus();
+      await userEvent.keyboard('{Home}');
+      await expect.poll(() => debug().day).toBe(asOf);
+      await keysTo(K);
+      expect(callsOf('pulseBuilt')).toHaveLength(1);
+    } finally {
+      await motion('reduce');
+    }
+  });
+
+  it('under reduced motion the win does not pulse the map', async () => {
+    await motion('reduce');
+    await opened({ game: game0(), goalAmount: amount }, LONG);
+    await keysTo(K);
+    await expect.poll(state).toBe('win');
+    expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true);
+    expect(callsOf('pulseBuilt')).toEqual([]);
   });
 
   it('while the numbers are stale, passing the goal month leaves pending', async () => {

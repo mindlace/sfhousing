@@ -108,4 +108,9 @@ export interface TimelineSnapshot {
 export interface TimelineClock {
   day: Day;
   theme: Theme;
+  /**
+   * The win's pulse while it runs (`pulseBuilt`), else null: a sweep from `centre` (lng, lat),
+   * `startMs` to `startMs + durationMs` on the controller's clock; `nowMs` is the frame's time.
+   */
+  pulse: { centre: [number, number]; startMs: number; durationMs: number; nowMs: number } | null;
 }

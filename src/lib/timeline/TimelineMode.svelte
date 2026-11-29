@@ -11,6 +11,7 @@
   import { chanceTable, typicalMonths } from '$lib/timelapse/model';
   import type { Calibration } from '$lib/timelapse/types';
   import type { SimMapHandle } from '$lib/map/types';
+  import { PULSE_MS } from '$lib/map/timelapse/constants';
   import { moreBelow } from '$lib/shell/more-below';
   import type { ParcelId } from '$lib/data/parcel';
   import type { BrushCatalog, BrushQuery } from '$lib/sim/levers/brushes';
@@ -1431,6 +1432,20 @@
   });
   /** What the pinned goal shows. */
   const verdict = $derived<Verdict>(held === 'taken' ? PENDING : (held ?? judged));
+  // The map's win pulse: once as a win arrives (pending to win, the moment GoalHeadline's beat
+  // starts; a win already there at mount is not an arrival), never under reduced motion. Playback
+  // runs on.
+  let pulsedFrom: Verdict['tag'] | null = null;
+  $effect(() => {
+    const tag = verdict.tag;
+    untrack(() => {
+      const was = pulsedFrom;
+      pulsedFrom = tag;
+      if (was !== 'pending' || tag !== 'win' || reducedMotion.current) return;
+      const c = handle?.getMap()?.getCenter();
+      if (c) handle?.pulseBuilt({ centre: [c.lng, c.lat], durationMs: PULSE_MS });
+    });
+  });
   function takeGift(): void {
     const v = verdict;
     if (v.tag !== 'win' || !ongift) return;

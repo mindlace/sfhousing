@@ -7,7 +7,7 @@ import { SolidPolygonLayer } from '@deck.gl/layers';
 import { TimelapseExtension, type TimelapseExtensionProps } from './extension';
 import { encodeParts, partAttrs, type EncodedParts } from './encode';
 import { evalPart } from './state';
-import { GHOST_ALPHA } from './constants';
+import { GHOST_ALPHA, PULSE_MS } from './constants';
 import type { PartEval, TimelineClock } from './types';
 import { packTimedCell, type TimedPackInput } from '../pack-timed';
 import { appearanceColor } from '../appearance';
@@ -214,7 +214,7 @@ describe('TimelapseExtension on the GPU', () => {
   let deck: Deck<MapView>;
   let gl: WebGL2RenderingContext;
   const errors: Error[] = [];
-  const clock: TimelineClock = { day: B, theme: 'light' };
+  const clock: TimelineClock = { day: B, theme: 'light', pulse: null };
   const ext = new TimelapseExtension({ clock });
   let layers: Layer[];
 
@@ -497,6 +497,60 @@ describe('TimelapseExtension on the GPU', () => {
       deck.setProps({ viewState: VIEW_STATE });
     }
     expect(got).toEqual(want);
+    expect(errors).toEqual([]);
+  });
+
+  // The win's pulse, seen from the south at pitch 60 centred on the part: the topmost drawn row in
+  // the part's column is its roof's far edge. Somewhere in the pulse a complete part stands taller;
+  // a ghost never moves, and once the pulse has run its course the complete part is back at rest.
+  // fx-1 (SW) is complete on +1250, when nothing stands north of it; fx-3 (NW) is a ready ghost on
+  // +320, with nothing north of it.
+  it('the pulse raises a complete part, not a ghost one, and settles', () => {
+    clock.theme = 'light';
+    /** The topmost row in part `k`'s column that is not background, on `day`, with `pulse`. */
+    function roofRow(k: number, day: number, pulse: TimelineClock['pulse']): number {
+      const ring = ringOf(k);
+      const mid = (i: 0 | 1) =>
+        (Math.min(...ring.map((v) => v[i])) + Math.max(...ring.map((v) => v[i]))) / 2;
+      const centre: [number, number] = [mid(0), mid(1)];
+      deck.setProps({
+        viewState: { longitude: centre[0], latitude: centre[1], zoom: 16, pitch: 60, bearing: 0 }
+      });
+      clock.day = day;
+      clock.pulse = pulse && { ...pulse, centre };
+      deck.redraw('test');
+      const [x] = deck.getViewports()[0].project([...centre, 0]);
+      for (let y = 0; y < SIZE; y++) {
+        const px = readAt(x, y);
+        if (BG.some((v, i) => Math.abs(v - px[i]) > TOL)) return y;
+      }
+      return SIZE;
+    }
+    const at = (nowMs: number) => ({
+      centre: [0, 0] as [number, number],
+      startMs: 0,
+      durationMs: PULSE_MS,
+      nowMs
+    });
+    try {
+      // The pulse every 25 ms: the front reaches the roof's far edge a little after it starts.
+      const times = Array.from({ length: PULSE_MS / 25 }, (_, i) => 25 * i);
+      const completeRest = roofRow(0, B + 1250, null);
+      const completeMid = Math.min(...times.map((t) => roofRow(0, B + 1250, at(t))));
+      const completeEnd = roofRow(0, B + 1250, at(PULSE_MS));
+      const ghostRest = roofRow(3, B + 320, null);
+      const ghostRows = new Set(times.map((t) => roofRow(3, B + 320, at(t))));
+      expect(completeRest).toBeGreaterThan(0);
+      expect(completeRest).toBeLessThan(SIZE);
+      expect(ghostRest).toBeLessThan(SIZE);
+      // Rows count down from the top: a taller part's roof is a smaller row.
+      expect(completeMid).toBeLessThan(completeRest - 1);
+      expect(completeEnd).toBe(completeRest);
+      expect([...ghostRows]).toEqual([ghostRest]);
+    } finally {
+      clock.pulse = null;
+      deck.setProps({ viewState: VIEW_STATE });
+    }
     expect(errors).toEqual([]);
   });
 
