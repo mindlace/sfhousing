@@ -303,6 +303,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
+        <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>

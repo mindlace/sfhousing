@@ -236,7 +236,7 @@ export function commitGaps(ctx: StepCtx): void;
 export function settleGaps(ctx: StepCtx): void;
 export function holdSiteCall(ctx: StepCtx): void;</code></pre>
       <dl>
-        <dt><code>finance</code></dt><dd>The month's frame. The City looks ahead through it: the dated inflows of its City-tier pools on offer, at the scale in force this month (E6). A change of policy still to come is not seen.</dd>
+        <dt><code>finance</code></dt><dd>The month's frame. The City looks ahead through it: the dated inflows of its City-tier pools on offer, as the policies in force this month leave them (E6). A dated change inside a policy in force is seen, as law already passed is; a policy that begins later is not.</dd>
         <dt>The City's pipeline</dt><dd>The homes of City-backed rows that have not entered construction.</dd>
       </dl>
       <ul>
@@ -356,6 +356,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
+        <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
@@ -574,6 +576,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li>A City-backed project end to end on the mini fixture: a site bought in July, its predevelopment loan, ready, a State award, the City's commitment, a bond round lost, the next won, the closing lag, construction, completion, with the ledger's events in order.</li>
       <li>A round programme that lends and one that guarantees, each on the mini model with its instrument changed: the application's ask is the loan's dollars and the guarantee's reserve, the award books them, the loan is lent at construction and repaid at completion, and the reserve released.</li>
       <li>The round setting through the host: a <code>setPolicy</code> naming another setting gives frames with other ids and that setting's odds; one naming the setting in force changes nothing; no key runs the dataset's default; an id the model lacks, a setting on an input with no rounds model, and a <code>rounds</code> that is not a string are each refused.</li>
+      <li>Under a policy that doubles a City source, <code>fundedPerYear</code> on the track's frame for the call's month is twice its figure with no policy, not four times.</li>
       <li>A sponsor's own project end to end: it arises, becomes ready, wins a bond round, builds, and takes no City money.</li>
       <li>A recorded project loaded committed applies, without a new commitment, to the first bond round whose day is at least its <code>leadDays</code> after the dataset date; a row the City commits applies to no bond round whose day is less than its <code>leadDays</code> after the commitment.</li>
       <li>Release: on the closing day when the permit was issued earlier; on the permit's day when it is later; with no time drawn at <code>permitIssued</code>; never before the month's first day; never on a run with no <code>finance</code>.</li>
