@@ -242,7 +242,7 @@ export interface AffordableInFlight {
   awarded: string[];
   /** The day of its bond and credit award; null when it has none. */
   bondAward: Day | null;
-  /** Bond and credit rounds it applied to and lost, on record. */
+  /** Bond and credit rounds it applied to and is recorded as not awarded; an application of unknown outcome is not counted. */
   lost: number;
   /** The multi-phase site's name; null when it is on none. */
   site: string | null;
@@ -851,7 +851,7 @@ export type WorldEvent =
 //     applications: number[];   // per month, for a round pool
 //     awards: number[];         // per month, for a round pool
 //   waiting: number[];          // homes ready and not yet awarded, at the month's end
-//   pipeline: number[];         // affordable homes not yet in construction, at the month's end
+//   pipeline: number[];         // the City's pipeline: homes of City-backed rows not yet in construction, at the month's end
 
 // src/lib/sim/world/score/finance.ts
 /** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
@@ -876,6 +876,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
         <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
         <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
         <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
         <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
@@ -932,7 +933,7 @@ export interface FundingRecord {
   firstTryShare: { awarded: number; first: number };
   /** Of homes awarded, those of records whose origin is `own`. */
   ownShare: { homes: number; own: number };
-  /** Of City-backed awards, those holding State housing money. */
+  /** Of City-backed awards, those holding State housing money: an award of any State programme but the State's tax credits. */
   stateMoneyShare: { awards: number; withState: number };
   /** The City's count of its pre-construction pipeline, new construction only. */
   pipelineHomes: { homes: number; asOf: string }[];

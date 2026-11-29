@@ -229,7 +229,7 @@ export interface AffordableInFlight {
   awarded: string[];
   /** The day of its bond and credit award; null when it has none. */
   bondAward: Day | null;
-  /** Bond and credit rounds it applied to and lost, on record. */
+  /** Bond and credit rounds it applied to and is recorded as not awarded; an application of unknown outcome is not counted. */
   lost: number;
   /** The multi-phase site's name; null when it is on none. */
   site: string | null;
@@ -304,7 +304,7 @@ export interface InFlightProject {
         <li>A record whose <code>origin</code> is null and whose <code>cityCapital</code> is not false loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise. The report counts these as "origin not stated".</li>
         <li><code>awarded</code> holds the pool id of each application awarded whose programme R2 lists.</li>
         <li><code>bondAward</code> is the <code>day</code> of the awarded <code>federal-tax-credits</code> application.</li>
-        <li><code>lost</code> is the count of the record's <code>federal-tax-credits</code> applications not awarded.</li>
+        <li><code>lost</code> is the count of the record's <code>federal-tax-credits</code> applications whose outcome is <code>notAwarded</code>. One whose outcome is <code>unknown</code> is not counted, here or in any odds.</li>
         <li><code>cityCommitted</code> follows D1. "Spent" is the report's drawn or disbursed column; where a report prints none, nothing is taken as spent before construction.</li>
         <li><code>cityPaid</code> is the record's acquisition and predevelopment loans approved on or before the dataset date.</li>
         <li>The multi-phase schedules D1 asks for are transcribed into <code>multiphase.json</code> from each site's own plan, every phase row citing its document and page.</li>
