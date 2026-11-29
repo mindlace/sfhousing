@@ -60,7 +60,9 @@ const CLOSE_DOLLARS = 3_000_000;
  * with every baseline pool but the required federal and state grants scaled to 0: CLOSE_POOL is
  * then the only pool that can complete the cover, so its applications wait on it and it closes.
  * Affordable awards need full cover and the required federal and state grants stay offered, so
- * CLOSE_POOL pays only the gap they leave.
+ * CLOSE_POOL pays only the gap they leave. CLOSE_POOL is a bank pool here: a City pool is one pot
+ * with the others and closes only under a dollar (ruling 19), so the plan takes a pool that closes
+ * on its own asks.
  */
 function closingPlan(): PolicyTimeline {
   const doc: SimPolicy4 = structuredClone(DEFAULT_POLICY4);
@@ -82,15 +84,15 @@ function closingPlan(): PolicyTimeline {
       })
     ]
   });
-  doc.kinds.money.push(
-    closingPolicy(asOf, [
-      {
-        from: 1,
-        to: null,
-        inflows: [{ kind: 'once', day: monthFirstDay(asOf, 2), dollars: CLOSE_DOLLARS }]
-      }
-    ])
-  );
+  const close = closingPolicy(asOf, [
+    {
+      from: 1,
+      to: null,
+      inflows: [{ kind: 'once', day: monthFirstDay(asOf, 2), dollars: CLOSE_DOLLARS }]
+    }
+  ]);
+  for (const s of close.spans) if (s.what.tag === 'fund') s.what.pool!.kind = 'bank';
+  doc.kinds.money.push(close);
   const c = compileTimeline(doc, {}, ctx, 'plan');
   expect(c.step(Infinity)).toBe(true);
   return c.result();

@@ -438,6 +438,16 @@ const TERMS: Policy = {
 };
 
 /**
+ * `closingPolicy` with CLOSE_POOL a bank pool: a City pool is one pot with the others and closes
+ * only under a dollar (ruling 19), so these cases take a pool that closes on its own asks.
+ */
+const bankClosing = (...args: Parameters<typeof closingPolicy>): Policy => {
+  const p = closingPolicy(...args);
+  for (const s of p.spans) if (s.what.tag === 'fund') s.what.pool!.kind = 'bank';
+  return p;
+};
+
+/**
  * The mini city with its federal pool at 200,000,000 a year: every pool of an affordable bundle
  * runs short at times, so applications wait on CLOSE_POOL (rule 16 as amended awards on whatever
  * pool can pay, so a short CLOSE_POOL alone keeps no one waiting and never closes). The arrival is
@@ -498,7 +508,7 @@ describe('plan world money, a pool that closes and opens', () => {
     const input = cappedMini();
     const once = (m: number, d: number) => ({ kind: 'once' as const, day: m, dollars: d });
     const doc = miniDoc(
-      closingPolicy(input.asOf, [
+      bankClosing(input.asOf, [
         { from: 1, to: S2 - 1, inflows: [once(monthFirstDay(input.asOf, 2), ONE_PROJECT)] },
         { from: S2, to: null, inflows: [once(monthFirstDay(input.asOf, S2) + 3, ONE_PROJECT)] }
       ]),
@@ -550,10 +560,10 @@ describe('plan world money, a pool that closes and opens', () => {
       return out;
     };
     // The month m whose step finds CLOSE_POOL spent under one span.
-    const one = miniDoc(closingPolicy(asOf, [{ from: 1, to: null, inflows: first }]), TERMS);
+    const one = miniDoc(bankClosing(asOf, [{ from: 1, to: null, inflows: first }]), TERMS);
     const m = monthOfDay(asOf, mineOf(run(cityOf(input, 120, one), 1).world)[0].from - 1);
     const doc = miniDoc(
-      closingPolicy(asOf, [
+      bankClosing(asOf, [
         { from: 1, to: m, inflows: first },
         { from: m + 1, to: null, inflows: [once(monthFirstDay(asOf, m + 1), ONE_PROJECT)] }
       ]),
