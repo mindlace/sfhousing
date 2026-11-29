@@ -18,6 +18,7 @@ import {
   PATHWAYS,
   STAGE_ORDER,
   pathwayStages,
+  type AffordableModel,
   type Calibration,
   type ExitReason,
   type FundingCheck,
@@ -32,6 +33,7 @@ import {
   type ProjectHistoriesFile,
   type Provenance,
   type RevisionModel,
+  type RoundsModel,
   type Stage,
   type Transition
 } from './types';
@@ -96,6 +98,8 @@ interface RowCalibration {
   heightTime?: HeightTimeModel;
   outlooks?: OutlookSet;
   bonus?: BonusModel;
+  affordable?: AffordableModel;
+  rounds?: RoundsModel;
 }
 
 // T4a
