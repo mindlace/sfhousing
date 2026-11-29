@@ -113,6 +113,20 @@ describe('fundingNotices', () => {
     ]);
   });
 
+  it("a market programme dropped has its own line, not a missing term's", () => {
+    const n = fundingNotices({
+      upgradedFrom: null,
+      droppedScales: [],
+      droppedProgrammes: [
+        { id: 'u-mkt', label: 'Market grant', pool: 'u-a', reason: 'market', term: null }
+      ],
+      unusable: false
+    });
+    expect(n[0].details).toEqual([
+      'Market grant: removed (public money funds affordable homes only)'
+    ]);
+  });
+
   it('scales come first, then programmes; details are deduplicated', () => {
     const s = { pool: 'state-x', from: dayOf(2028, 7, 1) };
     const [n] = fundingNotices({
