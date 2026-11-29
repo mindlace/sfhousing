@@ -176,7 +176,7 @@ export function createMoneySystem(): MoneySystem;
         <li>A changed setting is a changed input, answered as a changed world setting is. A setting equal to the one in force changes nothing.</li>
         <li>A <code>rounds</code> the input's rounds model does not list, or any <code>rounds</code> where the input has no rounds model, is refused as a world setting that does not resolve is, with the error rooted at <code>rounds</code>.</li>
         <li>The scripts' engine runner runs the dataset's default setting.</li>
-        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, and no row is an affordable row (E1): a recorded affordable project runs as it does today.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null for a run whose input has no finance and, from the cut-over, for one whose finance has no <code>rounds</code>. With it null no hook is ever called, no pool exists, and no row is an affordable row (E1): a recorded affordable project runs as it does today.</li>
         <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
@@ -375,7 +375,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A rider's odds are its own programme's, by the same rule: the rider's scale, plus the money of each added State pool of the rider's programme over the rider's recorded yearly inflow.</li>
         <li>One application wins at most one award from a programme, whichever of its pools pays.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days, an added pool's money at a round and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
-        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes. From the cut-over it builds no frame for such an input, and the run has no public money (E2).</li>
+        <li>That is every run on a dataset built before this package, the live fixture among them, until <code>closing</code> rebuilds it.</li>
         <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
       </ul>
     </section>
@@ -541,7 +542,9 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <ul>
         <li>The directory <code>src/lib/sim/world/funding/</code>, with its tests and goldens.</li>
         <li>Before the directory goes, what the new engine imports from it moves out: <code>funding/line-price.ts</code>'s sized pricing, which <code>affordable.ts</code> and <code>money/price.ts</code> import, to <code>src/lib/sim/world/sized-price.ts</code>, and <code>funding/bonus-fixture.ts</code> to <code>src/lib/sim/world/fixtures/</code>. Their importers are repointed, and nothing else in those files changes.</li>
-        <li>In <code>src/lib/sim/world/rules/funding.ts</code>: the line's rules, the award rule, the stream rules, the roster and the closing. What the page or the score still imports stays; the unit lists what it kept and why in its report.</li>
+        <li>In <code>src/lib/sim/world/rules/funding.ts</code>: the line's rules, the award rule, the stream rules, the roster and the closing, each only so far as nothing imports it once <code>funding/</code> is gone.</li>
+        <li>An export of that file stays when any file outside <code>src/lib/sim/world/funding/</code> still imports it, whatever rule it belonged to. The money units import the one-pot split (<code>splitPot</code>, in <code>money/pools.ts</code>), the dated arrivals (<code>inflowArrivals</code>, in <code>rules/city.ts</code> and <code>policy/money.ts</code>) and the offer and off-switch index (<code>financeIndexOf</code>, <code>isOff</code>, <code>isOffered</code>, in <code>policy/money.ts</code>); <code>levers/finance.ts</code>, the score, the page and the fixtures import others.</li>
+        <li>The unit finds the importers by a search of the tree after the directory is removed, and lists in its report each export it kept with its importers and each it removed.</li>
         <li><code>FundingSystem</code>, <code>FundedStart</code>, <code>withFunding</code>, <code>startProject</code>'s funded form, <code>StepCtx.displace</code>, the displacement side table, <code>World.line</code>, <code>LineColumns</code>, <code>WorldOptions.poolClosing</code>.</li>
         <li>The whole-city replan a money change caused, in <code>policyChanged</code>.</li>
         <li>From the frame and the input: <code>slope</code>, <code>lapses</code>, <code>rosterHomes</code>; the track's frame for an input with no <code>rounds</code>.</li>
@@ -570,6 +573,10 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li><code>src/lib/sim/world/world.ts</code>, <code>columns.ts</code>, <code>due.ts</code>, <code>read.ts</code>, <code>types.ts</code>, <code>policy/frame.ts</code>, <code>policy/money.ts</code>, <code>input/</code>, <code>rules/funding.ts</code>, <code>rules/rng.ts</code>, for the removal.</li>
       <li>The runners: <code>src/lib/sim/world/host.ts</code>, <code>src/lib/sim/world/runner/</code>, <code>src/lib/sim/worker.ts</code>, <code>scripts/lib/engine-runner.ts</code>.</li>
       <li>The round setting's path: <code>src/lib/sim/timeline-protocol.ts</code>, <code>src/lib/sim/timeline-client.ts</code>.</li>
+      <li><code>scripts/ensemble-measure.ts</code>, for the money system in its runner.</li>
+      <li>The helpers moved out of <code>funding/</code>: <code>src/lib/sim/world/sized-price.ts</code>, <code>src/lib/sim/world/fixtures/</code>, and the import lines of <code>affordable.ts</code>, <code>money/price.ts</code> and their tests.</li>
+      <li>The outside importers of <code>world/funding</code>, for the import to go and nothing more: <code>src/lib/sim/world/score/money.ts</code> and <code>score/series.ts</code>, <code>scripts/lib/funding-checks.ts</code>, <code>scripts/record-check.ts</code>, <code>src/lib/sim/world/policy/test/derived.ts</code> and the test helpers. In each the unit makes the least change that compiles; <code>money-results</code> and <code>checks</code>, which follow it, write the rest of those files.</li>
+      <li>Every file under <code>src/lib/sim/world/money/</code> that builds a context or a frame with a removed field, for that member only.</li>
       <li>The goldens.</li>
     </ul>
   </section>
@@ -582,6 +589,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li>A round programme that lends and one that guarantees, each on the mini model with its instrument changed: the application's ask is the loan's dollars and the guarantee's reserve, the award books them, the loan is lent at construction and repaid at completion, and the reserve released.</li>
       <li>The round setting through the host: a <code>setPolicy</code> naming another setting gives frames with other ids and that setting's odds; one naming the setting in force changes nothing; no key runs the dataset's default; an id the model lacks, a setting on an input with no rounds model, and a <code>rounds</code> that is not a string are each refused.</li>
       <li>Under a policy that doubles a City source, <code>fundedPerYear</code> on the track's frame for the call's month is twice its figure with no policy, not four times.</li>
+      <li>After the removal every import of <code>rules/funding.ts</code> in the tree resolves, and the money units' tests of the one-pot split, the City's look-ahead and the frame's offers pass unchanged.</li>
       <li>A sponsor's own project end to end: it arises, becomes ready, wins a bond round, builds, and takes no City money.</li>
       <li>A recorded project loaded committed applies, without a new commitment, to the first bond round whose day is at least its <code>leadDays</code> after the dataset date; a row the City commits applies to no bond round whose day is less than its <code>leadDays</code> after the commitment.</li>
       <li>Release: on the closing day when the permit was issued earlier; on the permit's day when it is later; with no time drawn at <code>permitIssued</code>; never before the month's first day; never on a run with no <code>finance</code>.</li>
