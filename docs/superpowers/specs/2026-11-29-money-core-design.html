@@ -317,6 +317,8 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li><code>moneyOnEvent</code> spends a row's grants and lends its loans when it enters construction, takes its <code>held</code> to 0 there, and when it completes repays its loans and releases its guarantees' reserves, with today's amounts, order and ledger events. An affordable row never exits, so nothing is released or lost.</li>
         <li>A recorded row loads with its <code>cityCommitted</code> already in its <code>held</code> (E1). <code>initPools</code> splits that <code>held</code> across the City tier as <code>commitCity</code> splits a commitment: it adds to the pools' <code>committed</code>, makes the bookings and writes their ledger events, and leaves the row's <code>held</code> as loaded.</li>
         <li>It splits without the throw: a pool may start below 0 free and commits nothing more until its arrivals bring it above.</li>
+        <li>It splits over every grant programme of the City tier's pools in the frame, on offer or not, by their shares: the money was committed before the dataset date, and a policy that switches a source off from the first month does not undo it.</li>
+        <li>With no such programme in the frame at all, <code>initPools</code> throws, naming the first row that holds City money: a dataset whose records hold City commitments has City sources.</li>
         <li><code>initPools</code> adds a recorded row's loaded <code>paid</code> to its <code>granted</code>, with no booking and no ledger event: that money left the City's sources before the dataset date.</li>
         <li><code>initPools</code> books to each recorded affordable row not yet in construction the programmes on offer of each pool in its <code>awarded</code> (D1), on the dataset date, at the part <code>priceRow</code> gives for the programmes it holds. So a recorded award is held like one won in the run.</li>
         <li><code>initPools</code> writes its ledger events to <code>out</code>'s <code>ledger</code>, dated the dataset date, in row order and within a row in the frame's programme order. It sends no world event.</li>
@@ -397,7 +399,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li><code>initPools</code>: balance pools only, in order; a recorded commitment split across the City tier with the row's <code>held</code> left as loaded and its <code>granted</code> its bookings plus its loaded <code>paid</code>; a pool left below 0 free.</li>
+      <li><code>initPools</code>: balance pools only, in order; a recorded commitment split across the City tier with the row's <code>held</code> left as loaded and its <code>granted</code> its bookings plus its loaded <code>paid</code>; a pool left below 0 free; with every City grant programme off in the frame, the commitment is booked all the same and a later <code>releaseCity</code> lowers it; with no City grant programme in the frame and a row holding City money, the throw.</li>
       <li><code>arrive</code>: counters and <code>in</code> events; a round pool never arrives.</li>
       <li><code>cityPot</code>: a pool below 0 counts as 0; a pool switched off is not in the pot.</li>
       <li>The split: in proportion to shares; a short pool gives what it has and the rest is split again; whole dollars that sum to the ask.</li>
