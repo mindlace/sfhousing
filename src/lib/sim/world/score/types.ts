@@ -74,6 +74,10 @@ export type MoneyView = NonNullable<TimelineScore['money']> & {
    * added); entry `filledThrough` equals `perAddedHome`.
    */
   perAddedHomeByMonth: { all: (number | null)[]; city: (number | null)[] };
+  /** Public money gone over homes funded projects completed, at `filledThrough`; unset until the money results land. */
+  perFundedHome?: { all: number | null; city: number | null };
+  /** `perFundedHome` by month, as `perAddedHomeByMonth`. */
+  perFundedHomeByMonth?: { all: (number | null)[]; city: (number | null)[] };
   /** `displacedShare` by month, as `perAddedHomeByMonth`; entry `filledThrough` equals it. */
   displacedShareByMonth: (number | null)[];
   /** Each pool's `closed` at `filledThrough`, by pool id: null while it has not closed. */

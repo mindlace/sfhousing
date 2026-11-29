@@ -1,0 +1,97 @@
+import type { ParcelId } from '../../../src/lib/data/parcel';
+import type { InFlightProject } from '../../../src/lib/timelapse/projects';
+import type { Day } from '../../../src/lib/timelapse/types';
+import type { RawRow } from '../../project-records/types';
+
+export type LoanKind =
+  'acquisition' | 'predevelopment' | 'preliminaryGap' | 'finalGap' | 'additionalGap';
+
+export interface RecordedApplication {
+  /** A programme id of R2. */
+  programme: string;
+  /** A round id of R2. */
+  round: string;
+  outcome: 'awarded' | 'notAwarded' | 'unknown';
+  dollars: number | null;
+  /** The day of the award or the decision, as the source prints it. */
+  day: Day | null;
+}
+
+export interface AffordableRecord {
+  /** 'AFF:<the City's project id>', or 'AFF:<State application number>' when the City lists none. */
+  id: string;
+  name: string;
+  lots: ParcelId[];
+  homes: number;
+  newConstruction: boolean;
+  /** The multi-phase site's name as the City's list prints it. */
+  site: string | null;
+  /** How the site was secured, as MOHCD's report prints it. */
+  procurement: string | null;
+  origin: 'call' | 'site' | 'own' | null;
+  /** Whether a State staff report's sources list City capital; null when none was read. */
+  cityCapital: boolean | null;
+  sponsor: string | null;
+  status: 'preConstruction' | 'construction' | 'complete';
+  days: {
+    acquired: Day | null;
+    entitled: Day | null;
+    permitIssued: Day | null;
+    constructionStart: Day | null;
+    placedInService: Day | null;
+  };
+  loans: { kind: LoanKind; day: Day; dollars: number }[];
+  applications: RecordedApplication[];
+  /** The id of the same project in projects.json, when the records link them. */
+  inFlightId: string | null;
+  sources: { dataset: string; id: string }[];
+  quality: string[];
+}
+
+export interface BuildCtx {
+  /** The dataset date. */
+  asOf: Day;
+  /** True for the fixture's synthetic sources. */
+  fixture: boolean;
+}
+
+export interface AffordableRaw {
+  /** The City's pipeline list (aaxw-2cb8), its rows as fetched. */
+  cityPipeline: RawRow[];
+  /** The City's portfolio list (pyxv-n29e), its rows as fetched. */
+  cityPortfolio: RawRow[];
+  /** The State's workbook: the text of the locked extract ctcac-sf-awards.csv. */
+  stateWorkbook: string;
+  /** mohcd-reports.json as read; the build checks it with its schema file. */
+  mohcdReports: unknown;
+  /** staff-reports.json as read; the build checks it with its schema file. */
+  staffReports: unknown;
+  /** affordable-links.json as read; the build checks it with its schema file. */
+  links: unknown;
+  /** The derived project records, for `inFlightId` and a construction start. */
+  projects: InFlightProject[];
+}
+
+export interface AffordableRecordsReport {
+  /** The City's pipeline list: rows, new 100% affordable projects, their homes, those with a block and lot, multi-phase rows and sites. */
+  cityList: {
+    rows: number;
+    projects: number;
+    homes: number;
+    withLot: number;
+    multiPhaseRows: number;
+    multiPhaseSites: number;
+  };
+  /** Records by origin; `notStated` for a null origin. */
+  byOrigin: { call: number; site: number; own: number; notStated: number };
+  /** Records by printed procurement source. */
+  byProcurement: Record<string, number>;
+  noCityCapital: { records: number; homes: number };
+  /** Loans kept from an earlier report. */
+  loansKept: number;
+  noLot: { records: number; homes: number };
+  /** Reports and staff reports looked for and not found, each by name. */
+  notFound: { mohcdReports: string[]; staffReports: string[] };
+  /** Records by bond and credit applications lost before an award: entry n counts those with n. */
+  lostBeforeAward: number[];
+}

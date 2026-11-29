@@ -1,12 +1,18 @@
 // Test values for affordable projects and funding rounds. Every number here is a tier 4 test
 // value, not data. Browser-safe: no `node:` imports.
+import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance/terms';
 import type { AffordableInFlight } from '$lib/timelapse/projects';
+import type { Day } from '$lib/timelapse/time';
 import type {
   AffordableModel,
+  Pool,
+  PoolKind,
+  Programme,
   Provenance,
   RoundProgramme,
   RoundsModel
 } from '$lib/timelapse/types';
+import type { SimInput } from '../input/types';
 import miniCalibrationJson from './mini-calibration.json';
 
 export const FIXTURE_PROVENANCE: Provenance = {
@@ -188,4 +194,51 @@ export function miniAffordable(): AffordableInFlight[] {
       site: 'Mini Site'
     }
   ];
+}
+
+function pool(id: string, kind: PoolKind, asOf: Day, debt: Pool['debt'] = null): Pool {
+  return {
+    id,
+    kind,
+    label: id,
+    inflows: [{ kind: 'yearly', from: asOf, to: null, dollarsPerYear: 20_000_000 }],
+    debt,
+    leverage: 1
+  };
+}
+
+function grant(poolId: string): Programme {
+  return {
+    id: `${poolId}-grant`,
+    label: poolId,
+    pool: poolId,
+    reach: 'affordable',
+    instrument: { kind: 'grant', share: 0.2 },
+    from: 0,
+    to: null,
+    minHomes: 0,
+    tiers: { veryLow: 0.3, low: 0.4, moderate: 0.2, aboveModerate: 0.1 }
+  };
+}
+
+/** The five round pools and two City pools, each with a yearly inflow from `asOf` and one grant. */
+export function miniFinance(asOf: Day = 20742): NonNullable<SimInput['finance']> {
+  const pools: Pool[] = [
+    pool('federal-tax-credits', 'federal', asOf),
+    pool('state-ahsc', 'state', asOf),
+    pool('state-prop-1-2026', 'state', asOf),
+    pool('state-tax-credits', 'state', asOf),
+    pool('state-mhp-general-fund-2026', 'state', asOf),
+    pool('city-general', 'generalRevenue', asOf),
+    pool('city-bond', 'goBond', asOf, { rate: 0.04, termYears: 30 })
+  ];
+  return {
+    pools,
+    programmes: pools.map((p) => grant(p.id)),
+    off: [],
+    slope: 0,
+    terms: resolveTerms(MARKET_TERMS),
+    rounds: miniRoundsModel(),
+    roundSetting: 'today-holds'
+  };
 }
