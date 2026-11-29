@@ -44,6 +44,11 @@ export function roundName(round: number, finished: boolean): string {
 
 const policies = (n: number) => `${n} new ${n === 1 ? 'policy' : 'policies'}`;
 
+/** What the new rows say once the cards have landed; '' for none. */
+export function landedWords(n: number): string {
+  return n === 0 ? '' : `${policies(n)} in the timeline, switched off.`;
+}
+
 export function pinnedWords(v: Verdict, c: PinnedCtx): PinnedWords {
   const count = formatCount(c.amount);
   const short = compactCount(c.amount);

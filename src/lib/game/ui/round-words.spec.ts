@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayFromUtc } from '$lib/fzp/time';
 import type { Verdict } from '../rounds';
-import { compactCount, pinnedWords, roundName, type PinnedCtx } from './round-words';
+import { compactCount, landedWords, pinnedWords, roundName, type PinnedCtx } from './round-words';
 
 const d = (y: number, m: number) => dayFromUtc(y, m, 1);
 const c: PinnedCtx = {
@@ -109,5 +109,13 @@ describe('roundName and compactCount', () => {
 
   it('compacts a count', () => {
     expect(compactCount(82069)).toBe('82k');
+  });
+});
+
+describe('landedWords', () => {
+  it('counts the new policies, or is empty', () => {
+    expect(landedWords(0)).toBe('');
+    expect(landedWords(1)).toBe('1 new policy in the timeline, switched off.');
+    expect(landedWords(3)).toBe('3 new policies in the timeline, switched off.');
   });
 });
