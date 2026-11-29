@@ -9,11 +9,15 @@ export function parseRoundSetting(v: unknown, path: string): string {
   return v;
 }
 
-/** Neutral stub: keeps the id; the money frame work decides when a dataset lacks it. */
+/**
+ * Fits the document's setting to the data: absent when the id is absent or the data has no
+ * rounds (not dropped), kept when the data lists it, else absent and dropped.
+ */
 export function reconcileRoundSetting(
   id: string | undefined,
   cal: Calibration
 ): { rounds: string | undefined; dropped: boolean } {
-  void cal;
-  return { rounds: id, dropped: false };
+  if (id === undefined || cal.rounds === undefined) return { rounds: undefined, dropped: false };
+  if (cal.rounds.settings.list.some((s) => s.id === id)) return { rounds: id, dropped: false };
+  return { rounds: undefined, dropped: true };
 }

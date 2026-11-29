@@ -325,7 +325,9 @@ export function fundingNotices(report: FundingLoadReport): SimNotice[] {
       ...report.droppedProgrammes.map((g) =>
         g.reason === 'pool'
           ? `${g.label}: removed (it pays from ${g.pool}, which this data doesn't have)`
-          : `${g.label}: removed (it needs ${g.term === null ? 'a market term' : TERM_NAME[g.term]}, which has no source and no value you typed)`
+          : g.reason === 'market'
+            ? `${g.label}: removed (public money funds affordable homes only)`
+            : `${g.label}: removed (it needs ${g.term === null ? 'a market term' : TERM_NAME[g.term]}, which has no source and no value you typed)`
       )
     ];
     out.push({

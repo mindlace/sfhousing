@@ -25,10 +25,12 @@ import {
   type OpenDataset,
   type SimDoc4
 } from './sim-doc4';
+import { reconcileRoundSetting } from './round-setting';
 import { reconcileWorldSetting } from './world-setting';
 
 export type SimNotice4 = Omit<SimNotice, 'id' | 'tone'> & {
-  id: SimNotice['id'] | 'upgraded' | 'dates-moved' | 'unparsable' | 'outlook-reset';
+  id:
+    SimNotice['id'] | 'upgraded' | 'dates-moved' | 'unparsable' | 'outlook-reset' | 'rounds-reset';
   /** 'alert': the page has nothing to show (a shared text that won't open). */
   tone?: SimNotice['tone'] | 'alert';
 };
@@ -36,6 +38,9 @@ export type SimNotice4 = Omit<SimNotice, 'id' | 'tone'> & {
 /** The one notice for a world setting the dataset could not keep, naming what was dropped. */
 export const OUTLOOK_RESET_TEXT = (dropped: readonly string[]): string =>
   `Outlook reset: ${dropped.join(', ')}`;
+
+/** The one notice for a round setting the dataset could not keep. */
+export const ROUNDS_RESET_TEXT = 'Rounds reset: this data has no such setting.';
 
 /** `from` is the month and year of model month 1. */
 export const UPGRADED_TEXT = (from: string): string =>
@@ -75,7 +80,8 @@ function reportNotices(
   upgradedFrom: number | undefined,
   doc: SimPolicy4,
   ds: OpenDataset,
-  dropped: readonly string[] = []
+  dropped: readonly string[] = [],
+  roundsDropped = false
 ): SimNotice4[] {
   const out: SimNotice4[] = [];
   if (report) {
@@ -99,6 +105,7 @@ function reportNotices(
   }
   if (dropped.length > 0)
     out.push({ id: 'outlook-reset', text: OUTLOOK_RESET_TEXT(dropped), tone: 'info' });
+  if (roundsDropped) out.push({ id: 'rounds-reset', text: ROUNDS_RESET_TEXT, tone: 'info' });
   if (upgradedFrom === 2 || upgradedFrom === 3)
     out.push({
       id: 'upgraded',
@@ -109,15 +116,28 @@ function reportNotices(
 }
 
 /**
- * `doc` with its world fitted to the dataset (the key left out when absent), and what was
- * dropped.
+ * `doc` with its world and round setting fitted to the dataset (each key left out when absent),
+ * and what was dropped.
  */
-function withReconciledWorld(doc: SimDoc4, ds: OpenDataset): { doc: SimDoc4; dropped: string[] } {
+function withReconciledWorld(
+  doc: SimDoc4,
+  ds: OpenDataset
+): { doc: SimDoc4; dropped: string[]; roundsDropped: boolean } {
   const { world, dropped } = reconcileWorldSetting(doc.world, ds.calibration, ds.asOf);
-  if (world === doc.world) return { doc, dropped };
-  const { world: _old, ...rest } = doc;
-  void _old;
-  return { doc: world === undefined ? rest : { ...rest, world }, dropped };
+  const { rounds, dropped: roundsDropped } = reconcileRoundSetting(doc.rounds, ds.calibration);
+  if (world === doc.world && rounds === doc.rounds) return { doc, dropped, roundsDropped };
+  const { world: _w, rounds: _r, ...rest } = doc;
+  void _w;
+  void _r;
+  return {
+    doc: {
+      ...rest,
+      ...(world === undefined ? {} : { world }),
+      ...(rounds === undefined ? {} : { rounds })
+    },
+    dropped,
+    roundsDropped
+  };
 }
 
 /** The raw item under `key`, or null (missing, or storage throws). */
@@ -182,8 +202,8 @@ export function restoreSim4(
   const notices: SimNotice4[] = [];
   const first = autosaveNotice(r.notice ?? (lost ? { kind: 'corrupt' } : null));
   if (first) notices.push(first);
-  const { doc, dropped } = withReconciledWorld(r.plan, ds);
-  notices.push(...reportNotices(report, upgradedFrom, doc.policy, ds, dropped));
+  const { doc, dropped, roundsDropped } = withReconciledWorld(r.plan, ds);
+  notices.push(...reportNotices(report, upgradedFrom, doc.policy, ds, dropped, roundsDropped));
   return { doc, notices };
 }
 
@@ -197,6 +217,10 @@ export function openShared(
   if (!r.ok) return { ok: false };
   const { report } = r.value;
   const from = r.value.upgradedFrom ?? upgradedFrom;
-  const { doc, dropped } = withReconciledWorld(r.value.doc, ds);
-  return { ok: true, doc, notices: reportNotices(report, from, doc.policy, ds, dropped) };
+  const { doc, dropped, roundsDropped } = withReconciledWorld(r.value.doc, ds);
+  return {
+    ok: true,
+    doc,
+    notices: reportNotices(report, from, doc.policy, ds, dropped, roundsDropped)
+  };
 }
