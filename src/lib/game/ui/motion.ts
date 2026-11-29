@@ -29,7 +29,10 @@ export function countUp(o: {
   const { from, to, ms, onvalue, signal } = o;
   return new Promise((resolve) => {
     let frame = 0;
+    let finished = false;
     const end = () => {
+      if (finished) return;
+      finished = true;
       cancelAnimationFrame(frame);
       signal?.removeEventListener('abort', end);
       onvalue(to);
@@ -39,10 +42,12 @@ export function countUp(o: {
     signal?.addEventListener('abort', end, { once: true });
     let start: number | null = null;
     const tick = (now: number) => {
+      if (finished) return;
       start ??= now;
       const k = Math.min(1, (now - start) / ms);
       if (k >= 1) return end();
       onvalue(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      if (finished) return;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

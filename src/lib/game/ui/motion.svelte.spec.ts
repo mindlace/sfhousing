@@ -31,6 +31,9 @@ describe('countUp', () => {
       }
     });
     expect(seen.at(-1)).toBe(16);
-    expect(seen.length).toBeLessThan(6);
+    // let frames run on: nothing may arrive after the end
+    for (let i = 0; i < 3; i++) await new Promise((frame) => requestAnimationFrame(frame));
+    expect(seen.at(-1)).toBe(16);
+    expect(seen.length).toBe(3);
   });
 });

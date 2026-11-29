@@ -291,8 +291,9 @@ describe('GoalHeadline', () => {
       await page.viewport(1280, 800);
       await mount(marginWin());
       await expect.element(giftEl()).toBeVisible();
-      const rect = giftEl().element().getBoundingClientRect();
-      expect([rect.width, rect.height]).toEqual([30, 30]);
+      // offset sizes ignore the jiggle's rotation, which a bounding box would include
+      const gift = giftEl().element() as HTMLElement;
+      expect([gift.offsetWidth, gift.offsetHeight]).toEqual([30, 30]);
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent');
       const probe = document.createElement('i');
       probe.style.color = accent;
@@ -301,6 +302,51 @@ describe('GoalHeadline', () => {
       probe.remove();
       expect(getComputedStyle(giftEl().element()).backgroundColor).toBe(accentRgb);
       expect(giftEl().element().getAttribute('aria-label')).toBe(MARGIN_WORDS.gift);
+    });
+
+    it('a win takes the accent colour on line 2 at AA contrast, in both themes', async () => {
+      await page.viewport(1280, 800);
+      const luminance = (rgb: string) => {
+        const [r, g, b] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+          const c = Number(v) / 255;
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const r = await mount();
+      const line2 = () => page.getByTestId('goal-line2').element();
+      const muted = getComputedStyle(line2()).color;
+      await r.rerender({ headline: marginWin() });
+      await expect.element(headline()).not.toHaveAttribute('data-arrival');
+      for (const scheme of ['light', 'dark']) {
+        await cdp().send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-color-scheme', value: scheme }]
+        });
+        await expect
+          .poll(() => getComputedStyle(line2()).color)
+          .not.toBe(scheme === 'light' ? muted : '');
+        const fg = luminance(getComputedStyle(line2()).color);
+        const bg = luminance(getComputedStyle(box().element()).backgroundColor);
+        const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+        const accent = getComputedStyle(giftEl().element()).backgroundColor;
+        expect(getComputedStyle(line2()).color).toBe(accent);
+      }
+    });
+
+    it('the ripple is not clipped by the box or the header', async () => {
+      await page.viewport(320, 700);
+      await mount(marginWin());
+      const ripple = box().element().querySelector('.goal-ripple')!;
+      for (
+        let n: Element | null = ripple.parentElement;
+        n && n.tagName !== 'BODY';
+        n = n.parentElement
+      ) {
+        const { overflowX, overflowY } = getComputedStyle(n);
+        expect([overflowX, overflowY]).not.toContain('hidden');
+        expect([overflowX, overflowY]).not.toContain('clip');
+      }
     });
 
     it('reduced motion: the state changes at once, no data-arrival', async () => {

@@ -5,7 +5,7 @@
   from the bar's left up to the Menu, the bar under it: "homes" hides first as the box narrows,
   then the short count replaces the full one; the month is always shown, and the early or late
   part wraps beneath it when the line has no room for it (never cut off). A win carries the gift
-  (with `ongift`), a 24 px button that jiggles (still under reduced motion), and an accent border
+  (with `ongift`), a 30 px filled accent button that jiggles (still under reduced motion), and an accent border
   on top of its words. Win and late arriving after mount are announced in `goal-live`. With
   `panel` the lines are a button that opens it under the goal; without, plain text. The panel is a
   header overlay (`headerOverlay`): opening it closes the Menu and the reverse. It is not modal and
@@ -215,8 +215,12 @@
   >
   <span
     data-testid="goal-line2"
-    class="truncate text-xs leading-tight font-medium text-ink-muted max-sm:hidden dark:text-ink-dark-muted"
-    >{line2}</span
+    class={[
+      'truncate text-xs leading-tight max-sm:hidden',
+      result === 'win'
+        ? 'font-bold text-accent dark:text-accent-dark'
+        : 'font-medium text-ink-muted dark:text-ink-dark-muted'
+    ]}>{line2}</span
   >
 {/snippet}
 
@@ -230,7 +234,8 @@
     data-arrival={arrival ? 'running' : undefined}
   >
     <!-- At most 44 px: line 1 17.5, the bar 4, line 2 15 (text-xs sets its own 16 px line
-         height, hence leading-tight), two 2 px gaps and the border; no vertical padding. -->
+         height, hence leading-tight), two 2 px gaps and the border; no vertical padding. The
+         win's 30 px gift sits inside that: 30 + 2 border = 32 px, within the lines' height. -->
     <span
       bind:this={box}
       data-testid="goal-box"
@@ -259,6 +264,8 @@
         >
       {/if}
       {#if gift}
+        <!-- 30 px (size-[30px]), measured: the largest square that keeps the box at its 44 px
+             ceiling beside the two lines, and the prototype's size; above the 24 px target. -->
         <button
           bind:this={giftButton}
           type="button"
