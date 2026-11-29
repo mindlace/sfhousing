@@ -224,7 +224,8 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>A committed gap is held in the pools and <code>held</code> on the row. It is spent when the row enters construction.</li>
         <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more, dated on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan.</li>
         <li>A State award is never required. Only a row the City's ceiling leaves short waits for one, as it does today.</li>
-        <li><code>holdSiteCall</code> runs in the month of 1 July. It buys sites while the City's pipeline is below target and the pot holds a site's acquisition and predevelopment money.</li>
+        <li><code>holdSiteCall</code> runs in the month of 1 July. It buys sites while the City's pipeline is below target and the pot holds a site's acquisition and predevelopment money over the predevelopment loans due this month.</li>
+        <li>The loans due this month are those <code>lendPredevelopment</code> will pay: the City-backed phases filed this month and the sites the call has bought. So every site a call buys gets its loan: a site's predevelopment is paid when it is bought (M5).</li>
         <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in a window of whole years from <code>day</code>, per year of the window, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), <code>gapPerHome</code> before any.</li>
         <li>The window is <code>years</code> rounded to a whole number of years, at least 1. It runs from <code>day</code> to the day before the same month and day that many years later. So a source that arrives once a year counts once for each year of the window, whatever <code>years</code> is and whatever day it arrives: the City's sources arrive on 1 July, the day of the call.</li>
         <li><code>callHomes</code> is the target less the City's pipeline, rounded to whole homes, never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has bought 255 sites.</li>
@@ -550,7 +551,9 @@ return dollars / n / gapPerHome;</code></pre>
         <li>A site's weight is the logistic of <code>siteDraw</code>'s terms on the lot's features, read as the start model reads them; 1 for every lot when <code>siteDraw</code> is null.</li>
         <li>The City's stream is <code>streamOf</code> of <code>seedHash</code> of the run's seed, <code>CITY_ENTITY</code> and the call's year. The k-th site of a call is the draw <code>P.SITE</code> at index k.</li>
         <li>A call buys at most 255 sites. What it could not buy is bought by a later year's call, since the pipeline is then still below target.</li>
-        <li>A site drawn costs its homes times <code>acquisitionPerHome</code> plus <code>predevelopmentPerHome</code>. When <code>cityPot</code> holds less, the call ends.</li>
+        <li>A site drawn costs its acquisition payment plus its predevelopment loan: its homes times <code>acquisitionPerHome</code>, and its homes times <code>predevelopmentPerHome</code>, each rounded as <code>projectDollars</code> rounds.</li>
+        <li>The call keeps the predevelopment loans due this month. At its start they are the loans of the rows <code>lendPredevelopment</code> would then visit, the City-backed phases filed this month. Each site it buys adds its loan.</li>
+        <li>When <code>cityPot</code> less those loans holds less than the site drawn costs, the call ends.</li>
         <li>A site bought starts its row on 1 July with <code>startAffordable</code> and the building <code>affordableBuilding</code> gave, and pays its acquisition with <code>payCity</code>. Its predevelopment loan is <code>lendPredevelopment</code>'s, later in the same month's step.</li>
         <li>With no <code>affordable</code> model in the frame's calibration, none of the three functions does anything.</li>
       </ul>
@@ -577,6 +580,7 @@ return dollars / n / gapPerHome;</code></pre>
       <li>A bank pool that holds each of two programmes' parts and not both keeps the earlier in the frame's order, and <code>bookPart</code> does not throw.</li>
       <li>Settling: a row that wins State credits with its bond award has its held gap lowered by them, with a <code>release</code> event; a row whose price rose keeps its commitment.</li>
       <li>A call that could buy more than 255 sites buys 255 and throws nothing.</li>
+      <li>A call the pot ends, in a month when a City-backed phase files: every site it bought and the phase have their predevelopment loans paid by <code>lendPredevelopment</code>.</li>
       <li>The site call: only in July's month; buys until the homes reach <code>callHomes</code>; ends when the pot cannot pay the site drawn; admits no lot outside the size limits; never draws a lot twice.</li>
       <li>The same seed buys the same sites; another seed buys others.</li>
       <li>With more City money the target and the sites bought do not fall, on the mini fixture.</li>
