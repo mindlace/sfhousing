@@ -6,8 +6,8 @@
   </header>
 
   <aside data-kind="note"><strong>Status</strong> Draft, 2026-11-28. The owner picked the reveal
-    and approved the landing from a prototype. The open questions are in
-    <a href="#sec-questions">Open questions</a>.</aside>
+    and approved the landing from a prototype, and has since settled the new count, the font
+    and the figures. Awaiting the owner's approval of this document.</aside>
 
   <section id="sec-intent">
     <h2>Intent</h2>
@@ -280,8 +280,9 @@
         <li><strong>Icon.</strong> One stroked SVG per policy, drawn in the app's line style, on
           the kind's colour. Twelve icons plus one for "Every policy".</li>
         <li><strong>Figure.</strong> The one number that defines the policy, read from the
-          entry's own values (the first band's height, the preset's days, years or amount), never
-          typed into the card's copy. An entry with no defining number shows no figure.</li>
+          entry's own values, never typed into the card's copy. Zoning shows the first band's
+          <code>stories</code>, not its feet (owner: "stories are better than feet"). Every
+          entry has a figure; <a href="#tbl-cards">the table</a> names each one's source.</li>
         <li><strong>Line.</strong> One short sentence with some voice (P3). It replaces the
           entry's current line in the card only; <code>PolicyDetails</code> keeps the full line
           and the rules.</li>
@@ -290,29 +291,32 @@
       <p>The catalogue (<code>src/lib/game/catalogue/rounds.ts</code>) gains per entry an icon
         id, a rule for its figure, and the card line.</p>
       <table id="tbl-cards">
-        <caption>Card copy, as drafts for the owner to edit here</caption>
+        <caption>Card copy. The owner set the first row and the figures for No discretionary
+          review and Public bank; the other lines are drafts in the same manner</caption>
         <thead>
-          <tr><th scope="col">Policy</th><th scope="col">Figure</th><th scope="col">Line (draft)</th></tr>
+          <tr><th scope="col">Policy</th><th scope="col">Figure</th><th scope="col">Figure's source</th><th scope="col">Line</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Taller near BART and Caltrain</th><td>75 ft</td><td>Seven stories by the station.</td></tr>
-          <tr><th scope="row">SB 423 clock</th><td>the preset's days, if it has one</td><td>Approvals on the state's deadline.</td></tr>
-          <tr><th scope="row">Housing bond</th><td>20 years</td><td>Borrow now, build affordable homes.</td></tr>
-          <tr><th scope="row">Taller near Muni Metro</th><td>65 ft</td><td>Six stories, a short walk from the train.</td></tr>
-          <tr><th scope="row">Benchmark permits</th><td>134 days</td><td>Permits in half the time.</td></tr>
-          <tr><th scope="row">General revenue</th><td>30 years</td><td>City money for affordable homes, every year.</td></tr>
-          <tr><th scope="row">Taller near bus</th><td>55 ft</td><td>Five stories on frequent bus lines.</td></tr>
-          <tr><th scope="row">Revolving fund</th><td>$100 million</td><td>Lend it, get it back, lend it again.</td></tr>
-          <tr><th scope="row">Federal support</th><td>10 years</td><td>A federal grant, every year.</td></tr>
-          <tr><th scope="row">No discretionary review</th><td>none</td><td>Meet the code, skip the hearing.</td></tr>
-          <tr><th scope="row">Public bank</th><td>none</td><td>Cheaper loans for affordable homes.</td></tr>
-          <tr><th scope="row">State money doubled</th><td>2×</td><td>Twice the state's money.</td></tr>
+          <tr><th scope="row">Taller near BART and Caltrain</th><td>7 stories</td><td>first band's <code>stories</code></td><td>Walking distance to a station.</td></tr>
+          <tr><th scope="row">SB 423 clock</th><td>90 days</td><td><code>SB423_DEADLINE_DAYS</code>, the small-project deadline</td><td>The state's deadline. 180 for the biggest.</td></tr>
+          <tr><th scope="row">Housing bond</th><td>20 years</td><td>the preset's repayment term</td><td>Borrow now, build affordable homes.</td></tr>
+          <tr><th scope="row">Taller near Muni Metro</th><td>6 stories</td><td>first band's <code>stories</code></td><td>Walking distance to Muni Metro.</td></tr>
+          <tr><th scope="row">Benchmark permits</th><td>134 days</td><td>the preset's review days</td><td>Permits in half the time.</td></tr>
+          <tr><th scope="row">General revenue</th><td>30 years</td><td>the preset's term</td><td>City money for affordable homes, every year.</td></tr>
+          <tr><th scope="row">Taller near bus</th><td>5 stories</td><td>first band's <code>stories</code></td><td>Walking distance to a frequent bus.</td></tr>
+          <tr><th scope="row">Revolving fund</th><td>$100 million</td><td>the preset's fund size</td><td>Lend it, get it back, lend it again.</td></tr>
+          <tr><th scope="row">Federal support</th><td>10 years</td><td>the preset's term</td><td>A federal grant, every year.</td></tr>
+          <tr><th scope="row">No discretionary review</th><td>0 hearings</td><td>the preset's discretionary route share, which is 0</td><td>Meet the code, start building.</td></tr>
+          <tr><th scope="row">Public bank</th><td>$70 million</td><td>the sum of <code>PUBLIC_BANK_HOUSING</code>, years 1 to 5</td><td>City money for housing loans, over five years.</td></tr>
+          <tr><th scope="row">State money doubled</th><td>2×</td><td>the preset's multiple</td><td>Twice the state's money.</td></tr>
         </tbody>
       </table>
-      <aside data-kind="note"><strong>Note</strong> The story counts are the catalogue's own
-        (<code>stories</code> on each band in <code>rounds.ts</code>, already shown through
-        <code>bandsText</code>). A line that names a count reads it from there. "A short walk"
-        and "frequent bus lines" are new wording.</aside>
+      <aside data-kind="note"><strong>Note</strong> A line never repeats its figure (owner).
+        The story counts are the catalogue's own (<code>stories</code> on each band in
+        <code>rounds.ts</code>). The public bank's $70 million is the City money its housing
+        lending receives over its first five years, from a consultant's plan (tier 3 in
+        <code>funding-sources.ts</code>); the card states it without that hedge and
+        <code>PolicyDetails</code> carries the source.</aside>
     </section>
 
     <section id="sec-landing">
@@ -350,8 +354,8 @@
         <ol>
           <li>The cards shrink to half size and drop to the bottom of the screen.</li>
           <li>The page scrolls so the timeline's kind lines are at the top.</li>
-          <li>Each card flies to its kind's line; the line flashes, its count goes up, and it
-            gains a "1 new" count (<a href="#sec-new-count">The new count</a>).</li>
+          <li>Each card flies to its kind's line; the line flashes, its count goes up, and its
+            new count goes up by one (<a href="#sec-new-count">The new count</a>).</li>
         </ol>
         <p>Opening a kind's sheet then shows the new row with its New pill, scrolled into view.</p>
         <figure id="fig-phone-done">
@@ -392,24 +396,22 @@
 
     <section id="sec-new-count">
       <h3>The new count on a closed kind</h3>
-      <p>A closed kind's line shows "N new" in its kind's colour: the number of its rows that
-        are New (<code>isFixed</code>) and switched off. It is derived from the document and the
-        game's limits, with nothing stored, so it survives a reload, is the same on every
-        device and needs no change to the save. The row's own New pill still follows today's
-        rule.</p>
+      <p>A closed kind's line shows "N new" in its kind's colour, at every width: the number of
+        its rows that carry the New pill (<code>isFixed</code>). It is derived from the game's
+        limits, with nothing stored, so it survives a reload, is the same on every device and
+        needs no change to the save.</p>
+      <aside data-kind="decision"><strong>Decision (owner, 2026-11-28)</strong> "Turning on long
+        enough to get to a win is what disables new. i.e. turning it on then off before getting
+        to the win date keeps it 'new'." The count follows the New pill's existing rule exactly:
+        a row stops being new only when a win is taken with it on.</aside>
       <ul>
-        <li>Switching a row on takes it out of the count; switching it off again puts it back.</li>
+        <li>Switching a row on or off does not change the count.</li>
         <li>Opening the kind does not clear it. (The prototype clears it on opening; that was a
           shortcut.)</li>
-        <li>Rows from earlier rounds that are still New and off count too, so a kind can read
-          "2 new" after one card lands on it.</li>
+        <li>Rows from earlier rounds that are still New count too, so a kind can read "2 new"
+          after one card lands on it.</li>
         <li>An entry that added several rows counts each row.</li>
       </ul>
-      <aside data-kind="question"><strong>Question</strong> Two things here are my calls and
-        differ from what the owner saw. First, the count shows at every width, not only on a
-        phone, for the player who closes the groups again or returns later. Second, it means
-        "new and not yet tried" and clears by switching the policy on, not by opening the
-        group. Are both right?</aside>
     </section>
 
     <section id="sec-reduced">
@@ -491,10 +493,7 @@
 
   <section id="sec-questions">
     <h2>Open questions</h2>
-    <ol>
-      <li>The new count: at every width, and cleared by switching the policy on?
-        (<a href="#sec-new-count">The new count</a>)</li>
-      <li>The card lines in <a href="#tbl-cards">the table</a>.</li>
-    </ol>
+    <p>None that change the plan. The draft lines in <a href="#tbl-cards">the table</a> can be
+      edited at any time; they are copy in the catalogue.</p>
   </section>
 </article>
