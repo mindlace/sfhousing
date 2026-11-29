@@ -422,7 +422,23 @@ simulated side's from 1.25 × IQR ÷ (1.35 × √n) (conductor-12); under it hom
 ≤ 4 (16, n 59, against 24 ± 13.1) and ≤ 12 (73, n 25, against 102 ± 31.2). Type I at 8 to 12 stories
 is accepted (closing-29).
 
-Cap report on the final dataset: <!-- closing-figure: cap report rows (transit rule and every policy at 12 to 80 stories, current law), 2040 / 2066 with starts by type -->
+Cap report on `2026-11-28-ecffeb9a` (`controller-low`), net completed homes beside `2026-11-25-76c90397`'s, a report line, never a gate:
+
+| Run                      | 2040    | 2040, old | 2066    | 2066, old | Starts V / III / I (n)  |
+| ------------------------ | ------- | --------- | ------- | --------- | ----------------------- |
+| Current law              | 49,132  | 47,502    | 107,199 | 79,338    | 49% / 41% / 10% (3,533) |
+| Transit rule, 12 stories | 59,709  | 63,092    | 168,044 | 138,298   | 17% / 50% / 32% (4,055) |
+| Transit rule, 13 stories | 60,904  | 60,832    | 182,694 | 126,709   | 17% / 50% / 33% (4,080) |
+| Transit rule, 16 stories | 62,922  | 61,648    | 208,289 | 135,976   | 16% / 48% / 35% (4,189) |
+| Transit rule, 20 stories | 66,915  | 63,950    | 247,550 | 140,339   | 16% / 47% / 37% (4,304) |
+| Transit rule, 40 stories | 79,645  | 68,106    | 333,983 | 156,754   | 16% / 46% / 38% (4,425) |
+| Transit rule, 80 stories | 67,762  | 73,248    | 306,650 | 182,282   | 16% / 46% / 38% (4,434) |
+| Every policy, 12 stories | 69,810  | 80,685    | 196,910 | 165,058   | 18% / 50% / 32% (4,087) |
+| Every policy, 13 stories | 71,330  | 75,920    | 202,769 | 157,445   | 17% / 50% / 33% (4,113) |
+| Every policy, 16 stories | 75,697  | 79,489    | 231,992 | 167,549   | 17% / 48% / 35% (4,215) |
+| Every policy, 20 stories | 79,896  | 83,391    | 275,347 | 171,072   | 16% / 47% / 37% (4,335) |
+| Every policy, 40 stories | 100,788 | 89,249    | 373,953 | 197,592   | 16% / 46% / 38% (4,432) |
+| Every policy, 80 stories | 85,867  | 97,777    | 357,241 | 222,488   | 17% / 46% / 37% (4,450) |
 
 ## Known misses
 
