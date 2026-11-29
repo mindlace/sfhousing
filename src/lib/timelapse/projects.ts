@@ -149,7 +149,7 @@ export type ProjectsFile = {
   projects: InFlightProject[];
 };
 
-export const PROJECT_ID_RE = /^(PRJ:[^:]+(:BP:[^:]+)?|BP:[^:]+|CASE:[^:]+|PPA:[^:]+)$/;
+export const PROJECT_ID_RE = /^(PRJ:[^:]+(:BP:[^:]+)?|BP:[^:]+|CASE:[^:]+|PPA:[^:]+|AFF:[^:]+)$/;
 
 /** The `quality` id that marks a score-only master, the only project with empty `parcelIds`. */
 export const SCORE_ONLY_QUALITY_ID = 'pr.multiphase.score-only';

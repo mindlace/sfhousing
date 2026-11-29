@@ -2,17 +2,37 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import miniCalibration from '$lib/sim/world/fixtures/mini-calibration.json';
-import { miniAffordableModel, miniRoundsModel } from '$lib/sim/world/fixtures/money-mini';
+import {
+  FIXTURE_PROVENANCE,
+  miniAffordableModel,
+  miniFinance,
+  miniRoundsModel
+} from '$lib/sim/world/fixtures/money-mini';
 import { baselineFixture } from '$lib/sim/levers/fixtures/finance';
 import { CalibrationFormatError, parseCalibration } from './model';
 
 const FIXTURE_0 = 'e2e/fixtures/data/fixture-0/scenarios/fzp/calibration.json';
 
-/** The mini calibration with the mini affordable and rounds models. */
+/**
+ * Baseline funding over the mini money pools: the five round pools (federal and state) and two
+ * City pools, one grant programme each.
+ */
+function moneyBaseline(): any {
+  const { pools, programmes } = miniFinance(miniCalibration.asOf);
+  return {
+    pools,
+    programmes,
+    provenance: Array.from({ length: pools.length + 1 }, () => structuredClone(FIXTURE_PROVENANCE)),
+    check: structuredClone(baselineFixture().baselineFunding.check)
+  };
+}
+
+/** The mini calibration with the mini affordable and rounds models and their baseline pools. */
 function withMoney(): any {
   const c: any = structuredClone(miniCalibration);
   c.affordable = miniAffordableModel();
   c.rounds = miniRoundsModel();
+  c.baselineFunding = moneyBaseline();
   return c;
 }
 
@@ -247,5 +267,166 @@ describe('parseCalibration: affordable and rounds', () => {
     const c = withMoney();
     edit(c);
     expect(pathOf(c)).toBe(path);
+  });
+});
+
+/** Today's record fields, then every K1 field. */
+function k1Record(): any {
+  return {
+    federalHomesPerYear: 400,
+    federalHomesThreeYearRange: [300, 500],
+    waitingHomes: [{ homes: 1000, projects: 10, asOf: '2025-06-30' }],
+    awardedHomesPerYear: 600,
+    awardedHomesThreeYearRange: [450, 750],
+    firstTryShare: { awarded: 20, first: 12 },
+    ownShare: { homes: 5835, own: 400 },
+    stateMoneyShare: { awards: 30, withState: 18 },
+    pipelineHomes: [{ homes: 4200, asOf: '2025-06-30' }],
+    monthsSiteToConstruction: { low: 36, high: 84 },
+    provenance: [structuredClone(FIXTURE_PROVENANCE)]
+  };
+}
+
+describe("parseCalibration: the funding record's K1 fields", () => {
+  const R = 'baselineFunding.check.record';
+  function withRecord(r: any): any {
+    const c: any = structuredClone(miniCalibration);
+    c.baselineFunding = moneyBaseline();
+    c.baselineFunding.check.record = r;
+    return c;
+  }
+
+  it('a record with every K1 field parses', () => {
+    const r = k1Record();
+    expect(parseCalibration(withRecord(r)).baselineFunding!.check.record).toEqual(k1Record());
+  });
+
+  it('a record without K1 fields parses as today', () => {
+    const r = k1Record();
+    for (const k of Object.keys(r)) {
+      if (!['federalHomesPerYear', 'federalHomesThreeYearRange', 'waitingHomes'].includes(k)) {
+        if (k !== 'provenance') delete r[k];
+      }
+    }
+    const parsed = parseCalibration(withRecord(r));
+    expect(parsed.baselineFunding!.check.record).toEqual(r);
+    expect(Object.keys(parsed.baselineFunding!.check.record!)).toEqual([
+      'federalHomesPerYear',
+      'federalHomesThreeYearRange',
+      'waitingHomes',
+      'provenance'
+    ]);
+  });
+
+  const cases: [string, (r: any) => void, string][] = [
+    [
+      'firstTryShare.first above awarded',
+      (r) => (r.firstTryShare.first = 21),
+      `${R}.firstTryShare.first`
+    ],
+    ['ownShare.own above homes', (r) => (r.ownShare.own = 5836), `${R}.ownShare.own`],
+    [
+      'stateMoneyShare.withState above awards',
+      (r) => (r.stateMoneyShare.withState = 31),
+      `${R}.stateMoneyShare.withState`
+    ],
+    [
+      'awardedHomesThreeYearRange [5, 2]',
+      (r) => (r.awardedHomesThreeYearRange = [5, 2]),
+      `${R}.awardedHomesThreeYearRange[1]`
+    ],
+    ['awardedHomesPerYear -1', (r) => (r.awardedHomesPerYear = -1), `${R}.awardedHomesPerYear`],
+    ['a share count 1.5', (r) => (r.firstTryShare.awarded = 1.5), `${R}.firstTryShare.awarded`],
+    [
+      'pipelineHomes[0].homes -1',
+      (r) => (r.pipelineHomes[0].homes = -1),
+      `${R}.pipelineHomes[0].homes`
+    ],
+    ['pipelineHomes[0].asOf 7', (r) => (r.pipelineHomes[0].asOf = 7), `${R}.pipelineHomes[0].asOf`],
+    [
+      'monthsSiteToConstruction.low above high',
+      (r) => (r.monthsSiteToConstruction = { low: 90, high: 84 }),
+      `${R}.monthsSiteToConstruction.low`
+    ]
+  ];
+
+  it.each(cases)('%s is refused at its path', (_name, edit, path) => {
+    const r = k1Record();
+    edit(r);
+    expect(pathOf(withRecord(r))).toBe(path);
+  });
+});
+
+describe('parseCalibration: affordable and rounds come together (ruling gate-engine-gaps)', () => {
+  it('both together parse', () => {
+    const parsed = parseCalibration(withMoney());
+    expect(parsed.affordable).toEqual(miniAffordableModel());
+    expect(parsed.rounds).toEqual(miniRoundsModel());
+  });
+
+  it('affordable with no rounds is refused at affordable', () => {
+    const c = withMoney();
+    delete c.rounds;
+    expect(pathOf(c)).toBe('affordable');
+  });
+
+  it('rounds with no affordable is refused at rounds', () => {
+    const c = withMoney();
+    delete c.affordable;
+    expect(pathOf(c)).toBe('rounds');
+  });
+});
+
+describe('parseCalibration: rounds against the baseline pools', () => {
+  it('the mini rounds over exactly their baseline pools parse', () => {
+    const c = withMoney();
+    expect(parseCalibration(c).rounds).toEqual(miniRoundsModel());
+  });
+
+  it('a calibration with rounds and no baselineFunding is refused', () => {
+    const c = withMoney();
+    delete c.baselineFunding;
+    expect(pathOf(c)).toBe('rounds.programmes');
+  });
+
+  const cases: [string, (c: any) => void][] = [
+    [
+      'a state baseline pool no programme names',
+      (c) => {
+        const b = c.baselineFunding;
+        const extra = { ...structuredClone(b.pools[1]), id: 'state-extra', label: 'state-extra' };
+        b.pools.push(extra);
+        b.programmes.push({
+          ...structuredClone(b.programmes[1]),
+          id: 'state-extra-grant',
+          pool: 'state-extra'
+        });
+        b.provenance.push(structuredClone(FIXTURE_PROVENANCE));
+      }
+    ],
+    [
+      'a programme whose pool is not a baseline pool',
+      (c) => {
+        const b = c.baselineFunding;
+        const i = b.pools.findIndex((p: any) => p.id === 'state-ahsc');
+        b.pools.splice(i, 1);
+        b.programmes = b.programmes.filter((g: any) => g.pool !== 'state-ahsc');
+        b.provenance.pop();
+      }
+    ],
+    [
+      'a programme whose pool is a goBond pool',
+      (c) => {
+        const p = c.baselineFunding.pools.find((p: any) => p.id === 'state-ahsc');
+        p.kind = 'goBond';
+        p.debt = { rate: 0.04, termYears: 30 };
+      }
+    ]
+  ];
+
+  it.each(cases)('%s is refused at rounds.programmes', (_name, edit) => {
+    const c = withMoney();
+    edit(c);
+    expect(pathOf(c)).toBe('rounds.programmes');
   });
 });
