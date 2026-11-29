@@ -303,10 +303,15 @@
     return line;
   }
 
+  /** The flashes still running (not state: nothing renders from it). */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const flashing = new Set<Animation>();
+
   /**
    * A card has landed on its row. From md the row's label and lane flash in the kind's colour and
    * its New pill pops; below md the kind line flashes and its new count pops. Resolves when the
-   * animations finish. The caller decides whether there is motion at all.
+   * animations finish (finishFlashes ends them at once). The caller decides whether there is
+   * motion at all.
    */
   export async function flashRow(kind: PolicyKind, policyId: string): Promise<void> {
     const animations: Animation[] = [];
@@ -341,7 +346,16 @@
       flash(line);
       pop(line?.querySelector('[data-testid=tl-new-count]'));
     }
-    await Promise.all(animations.map((a) => a.finished.catch(() => undefined)));
+    for (const a of animations) flashing.add(a);
+    await Promise.all(
+      animations.map((a) => a.finished.catch(() => undefined).then(() => flashing.delete(a)))
+    );
+  }
+
+  /** Every running flash and pop jumps to its end now. */
+  export function finishFlashes(): void {
+    for (const a of flashing) a.finish();
+    flashing.clear();
   }
 
   // Tab wraps inside the sheet: nothing behind it is reachable.

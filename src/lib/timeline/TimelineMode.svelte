@@ -1632,6 +1632,9 @@
   export function flashRow(kind: PolicyKind, policyId: string): Promise<void> {
     return timelineRows?.flashRow(kind, policyId) ?? Promise.resolve();
   }
+  export function finishFlashes(): void {
+    timelineRows?.finishFlashes();
+  }
   /**
    * What the one chart plots: Details switches it (bound), and it is Homes whenever Details is
    * not shown (SimDetails puts it back as it unmounts).

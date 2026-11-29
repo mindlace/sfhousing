@@ -92,4 +92,15 @@ describe('Choreo', () => {
     await choreo.count(0, 16, 600, (value) => seen.push(value));
     expect(seen).toEqual([16]);
   });
+
+  it('skipped resolves on finishAll, not before', async () => {
+    const choreo = new Choreo(() => false);
+    let resolved = false;
+    const skipped = choreo.skipped.then(() => (resolved = true));
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+    choreo.finishAll();
+    await skipped;
+    expect(resolved).toBe(true);
+  });
 });

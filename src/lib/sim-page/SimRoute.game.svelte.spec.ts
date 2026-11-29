@@ -779,6 +779,42 @@ describe('SimRoute in a game: taking a win', () => {
     expect(atTop || atEnd).toBe(true);
   });
 
+  it('below md (reduced): every kind that gained a row shows it when its sheet opens', async () => {
+    await page.viewport(375, 812);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem);
+    await seeWin();
+    await takeGift();
+    await expect
+      .element(page.getByTestId('tl-kind-zoning').getByRole('button', { name: /^Zoning/ }))
+      .toHaveFocus();
+    const scrolled: Element[] = [];
+    const realScroll = Element.prototype.scrollIntoView;
+    const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+      this: Element,
+      arg
+    ) {
+      scrolled.push(this);
+      realScroll.call(this, arg);
+    });
+    onTestFinished(() => spy.mockRestore());
+    // Not only the first kind's: the second and third kinds' sheets show their new rows too.
+    for (const [kind, id, name] of [
+      ['permitting', 'sb423-clock', /^Permitting/],
+      ['money', 'housing-bond', /^Public money/]
+    ] as const) {
+      scrolled.length = 0;
+      await page.getByTestId(`tl-kind-${kind}`).getByRole('button', { name }).click();
+      await expect
+        .poll(() =>
+          scrolled.some((el) => el.closest(`[role=dialog] [data-policy-id="${id}"]`) !== null)
+        )
+        .toBe(true);
+      await userEvent.keyboard('{Escape}');
+    }
+  });
+
   it('the Every policy card has no row: focus goes to the goal, nothing announced', async () => {
     const mem = new MemoryStorage();
     const game = seed(mem, 4, { target: M[K + 6] });
@@ -900,6 +936,87 @@ describe('SimRoute in a game: taking a win', () => {
     await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
   });
 
+  it('a press mid-flash settles at once: the flash is finished, not waited out', async () => {
+    await media('no-preference');
+    await page.viewport(1280, 800);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    // Which animations a skip finishes: a flash waited out to its end is never finished.
+    const finished = new Set<Animation>();
+    const realFinish = Animation.prototype.finish;
+    const finish = vi.spyOn(Animation.prototype, 'finish').mockImplementation(function (
+      this: Animation
+    ) {
+      finished.add(this);
+      realFinish.call(this);
+    });
+    onTestFinished(() => finish.mockRestore());
+    await accept().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    const flashes = () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === 'running' &&
+            a.effect instanceof KeyframeEffect &&
+            a.effect.target instanceof Element &&
+            a.effect.target.closest('[data-testid=tl-policy]') !== null &&
+            a.effect.getKeyframes().some((k) => 'backgroundColor' in k)
+        );
+    await expect.poll(() => flashes().length).toBeGreaterThan(0);
+    const flashing = flashes();
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    for (const a of flashing) expect(finished.has(a)).toBe(true);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+  });
+
+  it('reduced motion switched on after the gift: the landing flashes no row', async () => {
+    await media('no-preference');
+    await page.viewport(1280, 800);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await media('reduce');
+    const flashed: Element[] = [];
+    const realAnimate = Element.prototype.animate;
+    const animate = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+      this: Element,
+      keyframes,
+      options
+    ) {
+      if (Array.isArray(keyframes) && keyframes.some((k) => 'backgroundColor' in k))
+        flashed.push(this);
+      return realAnimate.call(this, keyframes, options);
+    });
+    onTestFinished(() => animate.mockRestore());
+    await accept().click();
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(flashed).toHaveLength(0);
+    for (const id of ['transit-rail', 'sb423-clock'])
+      expect(row(id).hasAttribute('data-withheld')).toBe(false);
+  });
+
   it('the width crossing md mid-landing settles for the new width', async () => {
     await media('no-preference');
     await page.viewport(1280, 800);
@@ -913,12 +1030,28 @@ describe('SimRoute in a game: taking a win', () => {
       .element()
       .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
-    await accept().click();
-    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
-    // Only the dialog's finishAll jumps a running flight to its end: the landing would otherwise
-    // run on by itself.
+    // The first flight is held paused, so the width crosses md during it; only the dialog's
+    // finishAll jumps it to its end, the landing would otherwise wait on it.
+    let held: Animation | null = null;
+    const realAnimate = Element.prototype.animate;
+    const animate = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+      this: Element,
+      keyframes,
+      options
+    ) {
+      const a = realAnimate.call(this, keyframes, options);
+      if (held === null && this.classList.contains('slot')) {
+        held = a;
+        a.pause();
+      }
+      return a;
+    });
+    onTestFinished(() => animate.mockRestore());
     const finish = vi.spyOn(Animation.prototype, 'finish');
     onTestFinished(() => finish.mockRestore());
+    await accept().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    await expect.poll(() => held).not.toBeNull();
     await page.viewport(375, 812);
     await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
     expect(finish).toHaveBeenCalled();

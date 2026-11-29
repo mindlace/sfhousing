@@ -51,6 +51,9 @@ export const FLIGHT_MS = 520;
 export const FLIGHT_INSET_PX = 90;
 export const FLIGHT_SCALE = 0.1;
 export const FLIGHT_OPACITY = 0.4;
+/** After a card lands, the next flies this long after its row starts to flash: the flash runs on
+ *  under the next flight. */
+export const LAND_GAP_MS = 240;
 
 /** The settle: the ruler's goal flag slides from the old target to the new one. */
 export const GOAL_SLIDE_MS = 600;

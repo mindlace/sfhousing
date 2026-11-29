@@ -351,18 +351,21 @@
     return true;
   }
 
-  /** A card is about to fly: its row is brought into view, the flight's end. */
+  /** A card is about to fly: its row is brought into view, the flight's end. Reduced motion is
+   *  read at each card: under it the scroll is instant. */
   function spotRow(t: LandingTarget): Promise<HTMLElement | null> {
-    return timeline?.revealRow(t.kind, t.policyIds[0], 'smooth') ?? Promise.resolve(null);
+    const behavior = reducedMotion.current ? 'instant' : 'smooth';
+    return timeline?.revealRow(t.kind, t.policyIds[0], behavior) ?? Promise.resolve(null);
   }
 
-  /** A card has landed: every row its entry added shows, and the first flashes. */
+  /** A card has landed: every row its entry added shows, and the first starts to flash (not
+   *  under reduced motion, read at each card). The flash runs on under the next flight. */
   async function landedRow(l: Landing): Promise<void> {
     const t = l.target;
     if (reveal === null || t === null) return;
     reveal.release(t.policyIds);
     await tick();
-    await timeline?.flashRow(t.kind, t.policyIds[0]);
+    if (!reducedMotion.current) void timeline?.flashRow(t.kind, t.policyIds[0]);
   }
 
   /**
@@ -375,14 +378,22 @@
     const r = reveal;
     if (r === null) return;
     if (how === 'skipped' || r.motion === 'reduced') {
+      timeline?.finishFlashes();
       const targets = r.landings.flatMap((l) => (l.target === null ? [] : [l.target]));
       r.release(targets.flatMap((t) => t.policyIds));
       await tick();
-      if (wide.current) for (const t of targets) timeline?.openKind(t.kind);
-      // The row focus goes to is the one on show: from md the last landed row, below md the
-      // first landed kind's line.
-      const shown = wide.current ? targets.at(-1) : targets[0];
-      if (shown !== undefined) await timeline?.revealRow(shown.kind, shown.policyIds[0], 'instant');
+      if (wide.current) {
+        for (const t of targets) timeline?.openKind(t.kind);
+        // The row focus goes to is the one on show: the last landed row.
+        const shown = targets.at(-1);
+        if (shown !== undefined)
+          await timeline?.revealRow(shown.kind, shown.policyIds[0], 'instant');
+      } else {
+        // Every kind's sheet remembers its new row; the first landed kind's line is on show, so
+        // it goes last.
+        for (const t of [...targets].reverse())
+          await timeline?.revealRow(t.kind, t.policyIds[0], 'instant');
+      }
     }
     r.settle();
   }

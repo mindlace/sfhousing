@@ -8,10 +8,20 @@ export class Choreo {
   readonly #running = new Set<Animation>();
   readonly #abort = new AbortController();
   #skipping = false;
+  readonly #skipped: Promise<void>;
 
   /** `reduced` is read at each step, so a change of the setting mid-sequence applies. */
   constructor(reduced: () => boolean) {
     this.#reduced = reduced;
+    const signal = this.#abort.signal;
+    this.#skipped = new Promise((resolve) =>
+      signal.addEventListener('abort', () => resolve(), { once: true })
+    );
+  }
+
+  /** Resolves when finishAll runs: what a wait the Choreo does not run (a scroll) races. */
+  get skipped(): Promise<void> {
+    return this.#skipped;
   }
 
   get skipping(): boolean {

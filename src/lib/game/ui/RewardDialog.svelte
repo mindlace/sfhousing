@@ -3,8 +3,9 @@
   surface. The box arrives, shakes and opens with confetti ('box'); the cards fly out of it face
   down ('deal'); they turn over, each icon drawing, a shine crossing, the figure counting ('turn');
   one Accept shows and takes focus ('accept'). From md they centre in the room above the page's
-  dock (`bottomInset`) when they fit there, else in the viewport. Accept clears the backdrop and flies each card to
-  the target the page spots for it ('land'), then asks the page to settle; when the reveal is
+  dock (`bottomInset`) when they fit there, else in the viewport. Accept clears the backdrop and
+  flies each card to the target the page spots for it ('land'); the next card flies LAND_GAP_MS
+  after the page starts the row's flash. Then it asks the page to settle; when the reveal is
   'settled' the dialog closes and calls `onclose`, and its parent unmounts it.
 
   A press or a key (not a key's auto-repeat) during the box, the deal or the turn jumps to Accept
@@ -52,6 +53,7 @@
     FLIGHT_SCALE,
     ICON_DRAW_MS,
     ICON_STROKE_GAP_MS,
+    LAND_GAP_MS,
     LID_OPEN_MS,
     ROW_DROP_MS,
     ROW_DROP_SCALE,
@@ -363,9 +365,14 @@
     const held = wide ? 1 : ROW_DROP_SCALE;
     if (!wide) await dropRow();
     const result = await runLanding(reveal.landings, {
-      spot,
+      // A skip mid-scroll does not wait the scroll out: the page settles the rows itself.
+      spot: (target) => Promise.race([spot(target), landing.skipped.then(() => null)]),
       fly: (card, to) => fly(card, to, held),
-      landed,
+      // The page starts the row's flash; the next card flies after the gap, under the flash.
+      landed: async (l) => {
+        await landed(l);
+        if (dialog !== null) await landing.animate(dialog, [], { duration: LAND_GAP_MS });
+      },
       skipped: () => landing.skipping || destroyed
     });
     if (!destroyed) onsettle(result);

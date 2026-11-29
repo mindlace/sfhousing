@@ -135,8 +135,9 @@ The beats, each ending on its animations' `finished` (never a timer):
 4. **Accept** pops in and takes focus. From here the dialog waits.
 5. **The landing**, on Accept: the backdrop clears; for each card in the timeline's order the
    timeline brings its row into view (`revealRow`), the card flies to it, the row is released and
-   flashes (`flashRow`) and its New pill pops. Below md the cards first shrink and drop to the
-   bottom, and each lands on its kind's line (the new count pops).
+   starts to flash (`flashRow`) as its New pill pops, and the next card flies `LAND_GAP_MS` later,
+   the flash running on under it. Below md the cards first shrink and drop to the bottom, and each
+   lands on its kind's line (the new count pops).
 6. **The settle**: the reveal is `settled`, the dialog closes and `SimPage` unmounts it.
 
 The page stays as it was before the gift until each beat reaches it: the new rows are withheld
@@ -147,10 +148,12 @@ but disabled, with no jiggle or pulse. At the settle they take their new values:
 once to the new target (one Web Animation, `slideGoalFrom`) and the pending state returns.
 
 A press or a key during the box, the deal or the turn jumps to Accept with every card face up;
-during the landing it finishes the flight in progress and skips the rest, as does the width
-crossing md (the page settles for the new width). Escape and Enter press Accept; Tab stays on it.
-A skipped landing and the reduced form settle the same way: every row shows, from md every kind
-that got a row opens and the last new row is scrolled into view, below md the first kind's line.
+during the landing it finishes the flight or gap in progress, stops waiting on a scroll, finishes
+the rows' flashes (`finishFlashes`) and skips the rest, as does the width crossing md (the page
+settles for the new width). Escape and Enter press Accept; Tab stays on it. A skipped landing and
+the reduced form settle the same way: every row shows, from md every kind that got a row opens and
+the last new row is scrolled into view; below md every kind's sheet remembers its new row and the
+first kind's line is scrolled into view.
 
 Focus, once the dialog has closed: from md the last landed row's New button; below md the first
 landed kind's toggle; with no landed row (the "Every policy" card, or a card with no row) the goal
@@ -158,7 +161,8 @@ button, and a game finished before opens no dialog and focuses the goal button t
 status says "3 new policies in the timeline, switched off." (the landed count; nothing with none).
 
 Reduced motion (read live): the dialog opens at Accept with every card face up, no box, no
-confetti, no flight, no flash, no slide; Accept settles at once. The New pills and the kinds' "N
+confetti, no flight, no flash, no slide; Accept settles at once. Switched on after the gift, the
+landing reads it at each card: the flights run at 0 ms, the scrolls are instant and no row flashes. The New pills and the kinds' "N
 new" carry what the flights would have shown. A reload shows the settled state: no dialog, no
 withheld row, the New pills and counts as saved.
 
