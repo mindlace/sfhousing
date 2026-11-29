@@ -5,6 +5,7 @@ import type { SimPolicy4 } from '$lib/timeline/policy4';
 import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, PoolKind, Programme, RoundProgramme } from '$lib/timelapse/types';
 import { dayOf } from '../dates';
+import type { FrameRound } from './frame';
 import { AHSC, CITY_BOND, CITY_GR, FED, MHP, PROP1, STC } from '../money/test/rounds';
 import { monthFirstDay, monthOfDay } from '../months';
 import { inForceAt, moneyLeversOf } from './combine';
@@ -527,5 +528,118 @@ describe('the money frame under rounds', () => {
       addState('u-s', [yearly(AS_OF + 1, 20_000_000)])
     );
     expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.75);
+  });
+
+  describe('a baseline round pool pays only with money in the twelve months to the round', () => {
+    /** Every round of the months 1 to `months`, from one track. */
+    function roundsOver(doc: SimPolicy4, finance: Finance, months: number) {
+      const t = createMoneyTrack(doc, { asOf: AS_OF, finance: structuredClone(finance) });
+      const out = [];
+      for (let k = 1; k <= months; k++) {
+        const r = t.month(k, moneyLeversOf(inForceAt(doc, monthFirstDay(AS_OF, k))));
+        expect(r).not.toBeNull();
+        out.push(...r!.frame.rounds!);
+      }
+      return out;
+    }
+    /** `fin` with the inflows of each pool in `inflows` replaced. */
+    function withInflows(inflows: Record<string, Inflow[]>): Finance {
+      const f = structuredClone(fin);
+      for (const [id, fl] of Object.entries(inflows))
+        f.pools.find((p) => p.id === id)!.inflows = fl;
+      return f;
+    }
+    // state-prop-1-2026's shape: five yearly runs on 1 July 2028 to 2032, then a closing run of 0
+    const RUN = 30_000_000;
+    const fiveRuns: Inflow[] = [
+      ...[2028, 2029, 2030, 2031, 2032].map((y): Inflow => ({
+        kind: 'yearly',
+        from: dayOf(y, 7, 1),
+        to: dayOf(y, 7, 1),
+        dollarsPerYear: RUN
+      })),
+      { kind: 'yearly', from: dayOf(2033, 7, 1), to: null, dollarsPerYear: 0 }
+    ];
+    const MONTHS = monthOfDay(AS_OF, dayOf(2036, 12, 1));
+    const prop1 = (rounds: FrameRound[]) => rounds.filter((r) => r.pool === PROP1);
+    const novembers = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, k) => dayOf(from + k, 11, 1));
+
+    it('a source that ends: no round before its first run, each to twelve months after its last, none after', () => {
+      // MHP, riding behind, has no money
+      const f = withInflows({ 'state-prop-1-2026': fiveRuns, 'state-mhp-general-fund-2026': [] });
+      const r = prop1(roundsOver(miniDoc(), f, MONTHS));
+      expect(r.map((x) => x.day)).toEqual(novembers(2028, 2032));
+      expect(r.every((x) => x.pays === PROP1 && x.odds === 0.5)).toBe(true);
+    });
+
+    it('a source that ends: with a pool behind that still has money, the round is held and pays is that pool', () => {
+      const f = withInflows({ 'state-prop-1-2026': fiveRuns });
+      const r = prop1(roundsOver(miniDoc(), f, MONTHS));
+      expect(r.map((x) => x.day)).toEqual(novembers(2026, 2036));
+      for (const x of r) {
+        const own = x.day >= dayOf(2028, 11, 1) && x.day <= dayOf(2032, 11, 1);
+        expect(x.pays).toBe(own ? PROP1 : MHP);
+        expect(x.odds).toBe(0.5);
+      }
+    });
+
+    it('a renewal dated a year after the last run holds the next round at the same odds', () => {
+      const f = withInflows({ 'state-prop-1-2026': fiveRuns, 'state-mhp-general-fund-2026': [] });
+      const doc = miniDoc(addState('renew-state-prop-1-2026', [yearly(dayOf(2033, 7, 1), RUN)]));
+      const r = prop1(roundsOver(doc, f, MONTHS));
+      // no round lost and none at doubled odds
+      expect(r.map((x) => x.day)).toEqual(novembers(2028, 2036));
+      expect(r.map((x) => x.odds)).toEqual(r.map(() => 0.5));
+      expect(r.find((x) => x.day === dayOf(2032, 11, 1))!.pays).toBe(PROP1);
+      expect(r.find((x) => x.day === dayOf(2033, 11, 1))!.pays).toBe(7);
+    });
+
+    it('a source with no end whose first inflow is within twelve months of the dataset date holds its rounds from it', () => {
+      // AHSC's round of 1 June 2026, before its first inflow of 1 January 2027; MHP has no money
+      const early = withInflows({ 'state-ahsc': [yearly(dayOf(2027, 1, 1), 20_000_000)] });
+      expect(frameOn(miniDoc(), dayOf(2026, 6, 1), early).frame.rounds).toEqual([
+        expect.objectContaining({ pool: AHSC, pays: AHSC, odds: 0.5 })
+      ]);
+      // a first inflow over twelve months from the dataset date: no round before it
+      const late = withInflows({ 'state-ahsc': [yearly(dayOf(2027, 7, 1), 20_000_000)] });
+      const r = roundsOver(miniDoc(), late, MONTHS).filter((x) => x.pool === AHSC);
+      expect(r.map((x) => x.day)).toEqual(
+        Array.from({ length: 2036 - 2028 + 1 }, (_, k) => dayOf(2028 + k, 6, 1))
+      );
+    });
+
+    it('a rider is listed only while its own pool has money at the round', () => {
+      // state-tax-credits' one inflow on 10 June 2027, after the dataset's first twelve months:
+      // listed at the bond rounds of the twelve months from it, and at none other
+      const f = withInflows({ 'state-tax-credits': [once(dayOf(2027, 6, 10), 20_000_000)] });
+      const fedRounds = roundsOver(miniDoc(), f, MONTHS).filter((x) => x.pool === FED);
+      const listed = fedRounds.filter((x) => x.riders.length > 0).map((x) => x.day);
+      expect(listed).toEqual([dayOf(2027, 9, 15), dayOf(2028, 3, 15)]);
+    });
+
+    it('closing reads the pays rule on the day of the closing round', () => {
+      // the bond pool's money ends with one inflow on 10 January 2027: closing names it through
+      // the round of 15 September 2027 and is empty from the month after the next round
+      const f = withInflows({ 'federal-tax-credits': [once(dayOf(2027, 1, 10), 20_000_000)] });
+      expect(frameOn(miniDoc(), dayOf(2027, 9, 15), f).frame.closing).toEqual([FED]);
+      expect(frameOn(miniDoc(), dayOf(2028, 3, 15), f).frame.rounds).toEqual([]);
+      expect(frameOn(miniDoc(), dayOf(2028, 3, 15), f).frame.closing).toEqual([]);
+    });
+
+    it('closing leaves out a programme whose round days this month hold no round', () => {
+      // the bond round moved to 1 April, after the month's first day (15 March 2028); its only
+      // money arrives on 20 March 2027, after the dataset's first twelve months: in the twelve
+      // months ending on the month's first day, not in those ending on the round's day
+      const f = withProgramme('federal-tax-credits', { yearly: [{ month: 4, day: 1 }] });
+      f.pools.find((p) => p.id === 'federal-tax-credits')!.inflows = [
+        once(dayOf(2027, 3, 20), 20_000_000)
+      ];
+      const roundDay = dayOf(2028, 4, 1);
+      expect(monthFirstDay(AS_OF, monthOfDay(AS_OF, roundDay))).toBe(dayOf(2028, 3, 15));
+      const { frame } = frameOn(miniDoc(), roundDay, f);
+      expect(frame.rounds.filter((r) => r.pool === FED)).toEqual([]);
+      expect(frame.closing).toEqual([]);
+    });
   });
 });
