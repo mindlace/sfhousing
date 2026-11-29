@@ -223,4 +223,37 @@ describe('affordable contracts', () => {
       }
     }
   });
+
+  it('the mini records and rounds agree on days', () => {
+    const records = miniAffordableRecords();
+    const file = miniRoundsFile();
+    const yearOf = (day: number) => new Date(day * 86400000).getUTCFullYear();
+    const rounds = file.programmes.flatMap((p) => p.rounds.map((r) => ({ programme: p.id, ...r })));
+    for (const r of rounds) {
+      expect(r.id, r.id).toBe(`${r.programme}-${yearOf(r.awarded)}-r${r.id.split('-r').pop()}`);
+    }
+    for (const rec of records) {
+      for (const a of rec.applications) {
+        const round = rounds.find((x) => x.id === a.round)!;
+        if (a.day !== null) expect(a.day, `${rec.id} ${a.round}`).toBe(round.awarded);
+        const start = rec.days.constructionStart;
+        if (a.outcome === 'awarded' && start !== null) {
+          expect(start, `${rec.id} starts before its award`).toBeGreaterThanOrEqual(a.day!);
+        }
+      }
+    }
+    const call = file.cityCalls[0];
+    for (const site of call.sites) {
+      const rec = records.find((r) => r.id === site.record)!;
+      expect(rec.origin).toBe('call');
+      expect(rec.days.acquired!).toBeGreaterThanOrEqual(call.issued);
+    }
+    for (const p of file.programmes) {
+      const host = p.rides ? file.programmes.find((h) => h.id === p.rides!.on)! : p;
+      expect(
+        host.rounds.map((r) => r.id),
+        p.id
+      ).toContain(p.rulesFrom);
+    }
+  });
 });
