@@ -99,6 +99,34 @@ function poolShape(p: Pool): Omit<Pool, 'inflows'> {
   return out as Omit<Pool, 'inflows'>;
 }
 
+/**
+ * A pool's recorded yearly inflow (money-frame E6): the mean, over its inflows whose dollars are
+ * above 0, of each one's yearly dollars, a `yearly` inflow counting once with its
+ * `dollarsPerYear` however long it runs and a `once` inflow once with its `dollars`; 0 with none.
+ */
+export function recordedYearly(pool: Pool): number {
+  let sum = 0;
+  let count = 0;
+  for (const fl of pool.inflows) {
+    const dollars = fl.kind === 'once' ? fl.dollars : fl.dollarsPerYear;
+    if (dollars > 0) {
+      sum += dollars;
+      count++;
+    }
+  }
+  return count === 0 ? 0 : sum / count;
+}
+
+/** The day after the same date a year before `day` (29 February from 28 February): the first day of the twelve months ending on `day`. */
+function yearWindowFrom(day: Day): Day {
+  const dt = new Date(day * 86_400_000);
+  const y = dt.getUTCFullYear() - 1;
+  const m = dt.getUTCMonth() + 1;
+  let d = dt.getUTCDate();
+  if (m === 2 && d === 29 && new Date(Date.UTC(y, 1, 29)).getUTCMonth() !== 1) d = 28;
+  return Date.UTC(y, m - 1, d) / 86_400_000 + 1;
+}
+
 /** What the rounds frame (money-frame E6) reads every month, built once per track. */
 interface RoundTables {
   /** 1 for a round pool, by frame pool index. */
@@ -106,13 +134,25 @@ interface RoundTables {
   programmePool: Int32Array;
   /** The setting's multiple on each pool's odds, by frame pool index; 1 for none. */
   multiple: Float64Array;
+  /** Each baseline round pool's `recordedYearly` from the input's pools, by frame pool index; 0 for others. */
+  recorded: Float64Array;
+  /** The baseline pools riding behind each pool, ascending, by frame pool index. */
+  behind: number[][];
+  /** The baseline round programmes, by frame pool index. */
+  progs: (RoundProgramme | undefined)[];
   /**
    * The baseline pools that hold their own rounds, each with its programme and the pools riding
-   * behind it, ascending.
+   * with it, ascending.
    */
-  holders: { pool: number; prog: RoundProgramme; behind: number[] }[];
-  /** The holders whose rounds close, in the rounds model's order. */
+  holders: { pool: number; prog: RoundProgramme; with: number[] }[];
+  /**
+   * The pool whose programme pays at closing, for each programme whose rounds close, in the
+   * rounds model's order, once each: the pool itself, or the pool it rides behind.
+   */
   closers: number[];
+  /** The added pools of kind `state`, and of kind `federal`, in frame order. */
+  addedState: number[];
+  addedFederal: number[];
   /** The number of baseline pools: frame pools 0 to `baseline - 1`. */
   baseline: number;
 }
@@ -126,61 +166,91 @@ function roundTables(
   rounds: RoundsModel,
   setting: string,
   order: { pools: string[] },
-  baseline: number,
+  basePools: Pool[],
   added: Map<string, Added<Pool>>
 ): RoundTables {
   const multiples = rounds.settings.list.find((s) => s.id === setting)?.multiples;
   if (multiples === undefined) throw new Error(`no round setting ${setting} in this data`);
+  const baseline = basePools.length;
   const n = order.pools.length;
   const at = new Map(order.pools.map((id, q) => [id, q]));
   const progOf = new Map(rounds.programmes.map((p) => [p.pool, p]));
   const round = new Uint8Array(n);
   const programmePool = new Int32Array(n).fill(-1);
   const multiple = Float64Array.from(order.pools, (id) => multiples[id] ?? 1);
+  const recorded = new Float64Array(n);
+  const behind: number[][] = order.pools.map(() => []);
+  const progs: RoundTables['progs'] = order.pools.map((id, q) =>
+    q < baseline ? progOf.get(id) : undefined
+  );
   const isBaselineRound = (id: string) => {
     const q = at.get(id);
     return q !== undefined && q < baseline && progOf.has(id);
   };
   for (let q = 0; q < baseline; q++) {
-    const prog = progOf.get(order.pools[q]);
+    const prog = progs[q];
     if (prog === undefined) continue;
     round[q] = 1;
+    recorded[q] = recordedYearly(basePools[q]);
     const on = prog.rides?.how === 'behind' ? at.get(prog.rides.on) : undefined;
     programmePool[q] = on !== undefined && on < baseline ? on : q;
+    if (on !== undefined && on < baseline) behind[on].push(q);
   }
+  const addedState: number[] = [];
+  const addedFederal: number[] = [];
   for (let q = baseline; q < n; q++) {
     const id = order.pools[q];
     const kind = added.get(id)!.spans[0].def.kind;
     if (kind !== 'state' && kind !== 'federal') continue;
     round[q] = 1;
-    if (kind === 'federal') continue;
+    if (kind === 'federal') {
+      addedFederal.push(q);
+      continue;
+    }
+    addedState.push(q);
     const named = id.startsWith('renew-') ? id.slice('renew-'.length) : '';
     const target = at.get(isBaselineRound(named) ? named : rounds.addedState);
-    if (target !== undefined && target < baseline) programmePool[q] = programmePool[target];
+    if (target === undefined || target >= baseline || programmePool[target] < 0)
+      throw new Error(`no State programme in this data for the added pool ${id}`);
+    programmePool[q] = programmePool[target];
   }
   const holders: RoundTables['holders'] = [];
   for (let q = 0; q < baseline; q++) {
-    const prog = progOf.get(order.pools[q]);
+    const prog = progs[q];
     if (prog === undefined || prog.rides !== null) continue;
-    const behind: number[] = [];
+    const riders: number[] = [];
     for (let r = 0; r < baseline; r++) {
-      const rides = progOf.get(order.pools[r])?.rides;
-      if (rides?.how === 'behind' && at.get(rides.on) === q) behind.push(r);
+      const rides = progs[r]?.rides;
+      if (rides?.how === 'with' && at.get(rides.on) === q) riders.push(r);
     }
-    holders.push({ pool: q, prog, behind });
+    holders.push({ pool: q, prog, with: riders });
   }
-  const closers = rounds.programmes.flatMap((p) => {
-    if (!p.closes || p.rides !== null) return [];
-    const h = holders.findIndex((x) => order.pools[x.pool] === p.pool);
-    return h < 0 ? [] : [h];
-  });
-  return { round, programmePool, multiple, holders, closers, baseline };
+  const closers: number[] = [];
+  for (const p of rounds.programmes) {
+    const q = at.get(p.pool);
+    if (!p.closes || q === undefined || q >= baseline) continue;
+    const target = programmePool[q];
+    if (!closers.includes(target)) closers.push(target);
+  }
+  return {
+    round,
+    programmePool,
+    multiple,
+    recorded,
+    behind,
+    progs,
+    holders,
+    closers,
+    addedState,
+    addedFederal,
+    baseline
+  };
 }
 
 /**
  * The rounds parts of month `m`'s frame and its id's `rounds` member (E6): the scale on each
  * pool, the rounds held for each baseline pool that holds its own, `closing`, and per round pool
- * `[id, multiple, scale]`.
+ * `[id, multiple, scale]`. An added pool's money at a round is outside the id.
  */
 function roundParts(
   t: RoundTables,
@@ -197,39 +267,76 @@ function roundParts(
   const scale = new Float64Array(n).fill(1);
   for (let q = 0; q < t.baseline; q++)
     scale[q] = scaleOn(levers.baselineScale, pools[q], when.asOf, when.first);
-  // A pool pays when some programme on it is on offer and its scale is above 0.
+  // A pool pays when some programme on it is on offer and its scale is above 0. An added pool's
+  // scale is 1, so for one this is "has a programme on offer": it is in force and not off.
   const at = new Map(pools.map((p, q) => [p.id, q]));
   const pays = new Uint8Array(n);
   programmes.forEach((g, i) => {
     const q = at.get(g.pool)!;
     if (offered[i] === 1 && scale[q] > 0) pays[q] = 1;
   });
-  // Its own pool when that pays, else the first pool riding behind it that pays; -1 for none.
-  const payerOf = (h: RoundTables['holders'][number]) =>
-    pays[h.pool] === 1 ? h.pool : (h.behind.find((r) => pays[r] === 1) ?? -1);
+
+  /** An added pool's in-force inflows arriving in the twelve months ending on `day`. */
+  const addedMoney = (q: number, day: Day): number => {
+    if (pays[q] !== 1) return 0;
+    const from = yearWindowFrom(day);
+    let sum = 0;
+    for (const fl of pools[q].inflows) {
+      const dollars = fl.kind === 'once' ? fl.dollars : fl.dollarsPerYear;
+      sum += dollars * inflowArrivals(fl, from, day).length;
+    }
+    return sum;
+  };
+  /** Dollars over a pool's recorded yearly inflow; 0 when that is 0. */
+  const share = (dollars: number, q: number) => (t.recorded[q] > 0 ? dollars / t.recorded[q] : 0);
+  /** The added State pools funding the programme of pool `q` on `day`, in frame order, each with its money. */
+  const fundersOf = (q: number, day: Day): [number, number][] =>
+    t.addedState.flatMap((a): [number, number][] => {
+      if (t.programmePool[a] !== q) return [];
+      const dollars = addedMoney(a, day);
+      return dollars > 0 ? [[a, dollars]] : [];
+    });
+  // The pays rule: its own pool when that pays, else the first pool riding behind it that pays,
+  // else the first added State pool that funds it; -1 for none. With the programme's money.
+  const payerOf = (q: number, day: Day): { payer: number; money: number } => {
+    const funders = fundersOf(q, day);
+    const own = pays[q] === 1 ? q : (t.behind[q].find((r) => pays[r] === 1) ?? -1);
+    const payer = own >= 0 ? own : (funders[0]?.[0] ?? -1);
+    let money = own >= 0 ? scale[own] : 0;
+    for (const [, dollars] of funders) money += share(dollars, q);
+    return { payer, money };
+  };
 
   const rounds: FrameRound[] = [];
   for (const h of t.holders) {
     const days = roundDays(h.prog, when.asOf, when.m);
-    if (days.length === 0) continue;
-    const payer = payerOf(h);
-    if (payer < 0) continue;
     for (const day of days) {
-      const money = scale[payer];
+      const { payer, money } = payerOf(h.pool, day);
+      if (payer < 0) continue;
+      // An added federal pool's boost on a round whose programme closes, while it has a programme on offer.
+      let boost = 1;
+      if (h.prog.closes)
+        for (const f of t.addedFederal) boost *= 1 + share(addedMoney(f, day), h.pool);
+      const riders: FrameRound['riders'] = [];
+      for (const r of h.with) {
+        const rider = payerOf(r, day);
+        if (rider.payer >= 0)
+          riders.push({ pool: r, odds: oddsOf(t.progs[r]!, t.multiple[r] * rider.money) });
+      }
       rounds.push({
         pool: h.pool,
         pays: payer,
         day,
         leadDays: h.prog.leadDays,
         closes: h.prog.closes,
-        odds: oddsOf(h.prog, t.multiple[h.pool] * money),
+        odds: oddsOf(h.prog, t.multiple[h.pool] * money * boost),
         cap: capOn(h.prog, day),
-        riders: []
+        riders
       });
     }
   }
   rounds.sort((a, b) => a.day - b.day || a.pool - b.pool);
-  const closing = t.closers.map((h) => payerOf(t.holders[h])).filter((q) => q >= 0);
+  const closing = t.closers.map((q) => payerOf(q, when.first).payer).filter((q) => q >= 0);
 
   const key: [string, number, number][] = [];
   for (let q = 0; q < n; q++)
@@ -273,7 +380,7 @@ export function createMoneyTrack(
   const tables =
     base.rounds === undefined
       ? null
-      : roundTables(base.rounds, base.roundSetting!, order, base.pools.length, added.pools);
+      : roundTables(base.rounds, base.roundSetting!, order, base.pools, added.pools);
   // The dataset's own lapsing pools and their yearly inflows, unscaled and whatever is off; none
   // under rounds.
   const lapsing = (tables === null ? base.pools : []).flatMap((p) =>

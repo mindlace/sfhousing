@@ -3,13 +3,13 @@ import { miniFinance } from '$lib/sim/world/fixtures/money-mini';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { SimPolicy4 } from '$lib/timeline/policy4';
 import type { Day } from '$lib/timelapse/time';
-import type { RoundProgramme } from '$lib/timelapse/types';
+import type { Inflow, Pool, PoolKind, Programme, RoundProgramme } from '$lib/timelapse/types';
 import { dayOf } from '../dates';
-import { AHSC, CITY_BOND, CITY_GR, FED, PROP1 } from '../money/test/rounds';
+import { AHSC, CITY_BOND, CITY_GR, FED, MHP, PROP1, STC } from '../money/test/rounds';
 import { monthFirstDay, monthOfDay } from '../months';
 import { inForceAt, moneyLeversOf } from './combine';
-import { createMoneyTrack } from './money';
-import { AS_OF, baselinePolicy, miniDoc } from './test/fixtures';
+import { createMoneyTrack, recordedYearly } from './money';
+import { AS_OF, baselinePolicy, fundPolicy, miniDoc, off, type Months } from './test/fixtures';
 
 // The month's money frame under rounds (money-frame E6): baseline round pools, scale, closing and
 // the frame id. Round days on miniFinance: PROP1 1 November, AHSC 1 June, FED 15 March and 15
@@ -67,6 +67,61 @@ function withSetting(id: string): Finance {
   const f = structuredClone(fin);
   const list = f.rounds!.settings.list;
   list.push({ ...structuredClone(list[0]), id, multiples: { 'state-ahsc': 1 } });
+  return f;
+}
+
+const yearly = (from: Day, dollars: number): Inflow => ({
+  kind: 'yearly',
+  from,
+  to: null,
+  dollarsPerYear: dollars
+});
+const once = (day: Day, dollars: number): Inflow => ({ kind: 'once', day, dollars });
+
+/** A fund policy adding pool `id` of `kind` with one affordable grant on it. */
+function addPool(
+  id: string,
+  kind: PoolKind,
+  inflows: Inflow[],
+  months?: Months,
+  programme: Partial<Programme> = {}
+) {
+  const pool: Pool = {
+    id,
+    kind,
+    label: id,
+    inflows,
+    debt: kind === 'goBond' ? { rate: 0.04, termYears: 30 } : null,
+    leverage: 1
+  };
+  const grant: Programme = {
+    id: `${id}-grant`,
+    label: id,
+    pool: id,
+    reach: 'affordable',
+    instrument: { kind: 'grant', share: 0.2 },
+    from: 0,
+    to: null,
+    minHomes: 0,
+    tiers: { veryLow: 0.3, low: 0.4, moderate: 0.2, aboveModerate: 0.1 },
+    ...programme
+  };
+  return fundPolicy(id, id, pool, [grant], months);
+}
+const addState = (id: string, inflows: Inflow[], months?: Months) =>
+  addPool(id, 'state', inflows, months);
+const addFederal = (
+  id: string,
+  inflows: Inflow[],
+  months?: Months,
+  programme?: Partial<Programme>
+) => addPool(id, 'federal', inflows, months, programme);
+const addBalance = (id: string) => addPool(id, 'goBond', [yearly(AS_OF + 1, 20_000_000)]);
+
+/** `fin` with the inflows of `pool` emptied. */
+function noRecord(pool: string): Finance {
+  const f = structuredClone(fin);
+  f.pools.find((p) => p.id === pool)!.inflows = [];
   return f;
 }
 
@@ -184,5 +239,234 @@ describe('the money frame under rounds', () => {
     const today = keys('today-holds');
     keys('crunch-2021').forEach((k, i) => expect(k).not.toBe(today[i]));
     expect(keys('ahsc-one')).toEqual(today);
+  });
+
+  it('an added State pool has no round entry and moves its programme by its dollars', () => {
+    const full = frameOn(
+      miniDoc(addState('u-s', [yearly(AS_OF + 1, 20_000_000)])),
+      dayOf(2026, 11, 1)
+    ).frame;
+    expect(full.rounds.map((r) => r.pool)).toEqual([PROP1]);
+    expect(full.rounds[0].odds).toBe(1);
+    expect([...full.round].slice(7)).toEqual([1]);
+    expect(full.programmePool[7]).toBe(PROP1);
+    const tenth = frameOn(
+      miniDoc(addState('u-s', [yearly(AS_OF + 1, 2_000_000)])),
+      dayOf(2026, 11, 1)
+    ).frame;
+    expect(tenth.rounds[0].odds).toBeCloseTo(0.55, 12);
+    const twice = frameOn(
+      miniDoc(addState('u-s', [yearly(AS_OF + 1, 40_000_000)])),
+      dayOf(2026, 11, 1)
+    ).frame;
+    expect(twice.rounds[0].odds).toBe(1);
+  });
+
+  it('a round before the first inflow, or over twelve months after the last, is not moved', () => {
+    const doc = miniDoc(addState('u-s', [once(dayOf(2027, 1, 10), 20_000_000)]));
+    expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+    expect(frameOn(doc, dayOf(2027, 11, 1)).frame.rounds[0].odds).toBe(1);
+    expect(frameOn(doc, dayOf(2028, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+  });
+
+  it('an added pool whose policy has ended no longer funds a round', () => {
+    const ends = monthOfDay(AS_OF, dayOf(2027, 6, 1));
+    const doc = miniDoc(addState('u-s', [once(dayOf(2027, 1, 10), 20_000_000)], [[1, ends]]));
+    expect(frameOn(doc, dayOf(2027, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+    expect(
+      frameOn(miniDoc(off(addState('u-s', [yearly(AS_OF + 1, 20_000_000)]))), dayOf(2026, 11, 1))
+        .frame.rounds[0].odds
+    ).toBe(0.5);
+  });
+
+  it('with every baseline pool of the programme off, the added pool pays alone', () => {
+    const doc = miniDoc(
+      baselinePolicy('b', [
+        { pool: 'state-mhp-general-fund-2026', from: AS_OF + 1, scale: 0 },
+        { pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }
+      ]),
+      addState('u-s', [yearly(AS_OF + 1, 10_000_000)])
+    );
+    expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds).toEqual([
+      expect.objectContaining({ pool: PROP1, pays: 7, odds: 0.25 })
+    ]);
+  });
+
+  it("renew-state-ahsc moves state-ahsc's rounds and no other's", () => {
+    const doc = miniDoc(
+      addState('renew-state-ahsc', [yearly(AS_OF + 1, 20_000_000)]),
+      addFederal('u-f', []),
+      addBalance('u-c')
+    );
+    expect(frameOn(doc, dayOf(2027, 6, 1)).frame.rounds[0]).toMatchObject({ pool: AHSC, odds: 1 });
+    expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds[0]).toMatchObject({
+      pool: PROP1,
+      odds: 0.5
+    });
+    expect([...frameOn(doc, dayOf(2026, 11, 1)).frame.programmePool]).toEqual([
+      0, 1, 2, 3, 2, -1, -1, 1, -1, -1
+    ]);
+  });
+
+  it('riders', () => {
+    const fed = (doc: SimPolicy4) =>
+      frameOn(doc, dayOf(2027, 3, 15)).frame.rounds.find((r) => r.pool === FED)!;
+    expect(fed(miniDoc()).riders).toEqual([{ pool: STC, odds: 0.25 }]);
+    expect(
+      fed(miniDoc(baselinePolicy('b', [{ pool: 'state-tax-credits', from: AS_OF + 1, scale: 0 }])))
+        .riders
+    ).toEqual([]);
+    const leadOff = baselinePolicy('b', [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }]);
+    expect(frameOn(miniDoc(leadOff), dayOf(2026, 11, 1)).frame.rounds[0]).toMatchObject({
+      pool: PROP1,
+      pays: MHP,
+      odds: 0.5
+    });
+    const behind = (on: boolean) =>
+      miniDoc(
+        baselinePolicy('b', [
+          { pool: 'state-mhp-general-fund-2026', from: AS_OF + 1, scale: 0.5 },
+          ...(on ? [] : [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }])
+        ])
+      );
+    expect(frameOn(behind(true), dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+    expect(frameOn(behind(false), dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.25);
+    const all = Array.from(
+      { length: 24 },
+      (_, k) => frameOn(miniDoc(), monthFirstDay(AS_OF, k + 1)).frame.rounds
+    ).flat();
+    expect(all.some((r) => r.pool === STC || r.pool === MHP)).toBe(false);
+    const renewRider = miniDoc(
+      addState('renew-state-tax-credits', [yearly(AS_OF + 1, 20_000_000)])
+    );
+    expect(fed(renewRider).riders).toEqual([{ pool: STC, odds: 0.5 }]);
+  });
+
+  it('a round is held while its own pool pays nothing and a pool behind it pays', () => {
+    // PROP1 switched off by the input's off spans; MHP, riding behind it, pays
+    const offIn = { ...fin, off: [{ pool: 'state-prop-1-2026', from: AS_OF, to: null }] };
+    const r = frameOn(miniDoc(), dayOf(2026, 11, 1), offIn).frame.rounds;
+    expect(r).toEqual([expect.objectContaining({ pool: PROP1, pays: MHP, odds: 0.5 })]);
+    // and with MHP off too, no round
+    const bothOff = {
+      ...fin,
+      off: [
+        { pool: 'state-prop-1-2026', from: AS_OF, to: null },
+        { pool: 'state-mhp-general-fund-2026', from: AS_OF, to: null }
+      ]
+    };
+    expect(frameOn(miniDoc(), dayOf(2026, 11, 1), bothOff).frame.rounds).toEqual([]);
+  });
+
+  it('an added federal pool raises the bond round, holds none and gets no arrival', () => {
+    const small = miniDoc(addFederal('u-f', [once(dayOf(2027, 1, 10), 2_000_000)]));
+    const f = frameOn(small, dayOf(2027, 3, 15)).frame;
+    expect(f.rounds.map((r) => r.pool)).toEqual([FED]);
+    expect(f.rounds[0].odds).toBeCloseTo(0.825, 12);
+    expect(f.arrivals.some((a) => a.pool === 7)).toBe(false);
+    expect(
+      frameOn(
+        miniDoc(addFederal('u-f', [once(dayOf(2027, 1, 10), 20_000_000)])),
+        dayOf(2027, 3, 15)
+      ).frame.rounds[0].odds
+    ).toBe(1);
+    expect(frameOn(small, dayOf(2028, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+  });
+
+  it('the recorded yearly inflow', () => {
+    const at = (inflows: Inflow[]) => recordedYearly({ ...fin.pools[PROP1], inflows });
+    // a source without end has its yearly dollars
+    expect(at([yearly(AS_OF + 1, 20_000_000)])).toBe(20_000_000);
+    // five yearly runs their mean; a closing run of 0 is left out
+    const runs = [10, 20, 30, 40, 50].map((x, k) => ({
+      kind: 'yearly' as const,
+      from: dayOf(2028 + k, 7, 1),
+      to: dayOf(2028 + k, 7, 1),
+      dollarsPerYear: x * 1_000_000
+    }));
+    expect(
+      at([...runs, { kind: 'yearly', from: dayOf(2033, 7, 1), to: null, dollarsPerYear: 0 }])
+    ).toBe(30_000_000);
+    // a single dated inflow counts once with its dollars
+    expect(at([once(dayOf(2027, 1, 10), 7_000_000), yearly(AS_OF + 1, 20_000_000)])).toBe(
+      13_500_000
+    );
+    // a pool with no inflow above 0 has 0
+    expect(at([once(dayOf(2027, 1, 10), 0)])).toBe(0);
+    expect(at([])).toBe(0);
+  });
+
+  it("an added federal pool switched off, or with no programme on offer in the round's month, leaves its odds alone", () => {
+    const inflow = [once(dayOf(2027, 1, 10), 2_000_000)];
+    expect(
+      frameOn(miniDoc(off(addFederal('u-f', inflow))), dayOf(2027, 3, 15)).frame.rounds[0].odds
+    ).toBe(0.75);
+    // in force only to the month before the round: the inflow is in the window, the policy is not
+    const ends = monthOfDay(AS_OF, dayOf(2027, 3, 15)) - 1;
+    expect(
+      frameOn(miniDoc(addFederal('u-f', inflow, [[1, ends]])), dayOf(2027, 3, 15)).frame.rounds[0]
+        .odds
+    ).toBe(0.75);
+    // its one programme outside its dates in the round's month
+    expect(
+      frameOn(
+        miniDoc(addFederal('u-f', inflow, undefined, { to: dayOf(2027, 2, 1) })),
+        dayOf(2027, 3, 15)
+      ).frame.rounds[0].odds
+    ).toBe(0.75);
+  });
+
+  it('a pool with no recorded yearly inflow takes no added money and no NaN', () => {
+    // miniFinance with state-prop-1-2026's inflows emptied
+    const r = frameOn(
+      miniDoc(addState('u-s', [yearly(AS_OF + 1, 20_000_000)])),
+      dayOf(2026, 11, 1),
+      noRecord('state-prop-1-2026')
+    ).frame.rounds[0];
+    expect(r.odds).toBe(0.5);
+  });
+
+  it('an added State pool whose programme cannot be found throws', () => {
+    const f = structuredClone(fin);
+    f.rounds!.addedState = 'no-such-pool';
+    expect(() =>
+      frameOn(miniDoc(addState('u-s', [yearly(AS_OF + 1, 20_000_000)])), dayOf(2026, 11, 1), f)
+    ).toThrow(/u-s/);
+  });
+
+  it('closing: every programme whose rounds close, by the pays rule, riders included', () => {
+    // state-tax-credits rides with the bond round and closes too: it is listed after FED while it
+    // pays, and left out when it does not
+    const f = withProgramme('state-tax-credits', { closes: true });
+    expect(frameOn(miniDoc(), dayOf(2026, 11, 1), f).frame.closing).toEqual([FED, STC]);
+    const stcOff = miniDoc(
+      baselinePolicy('b', [{ pool: 'state-tax-credits', from: AS_OF + 1, scale: 0 }])
+    );
+    expect(frameOn(stcOff, dayOf(2026, 11, 1), f).frame.closing).toEqual([FED]);
+    // MHP rides behind PROP1 and closes: its programme is PROP1's, paid by MHP while PROP1 is off
+    const g = withProgramme('state-mhp-general-fund-2026', { closes: true });
+    expect(frameOn(miniDoc(), dayOf(2026, 10, 1), g).frame.closing).toEqual([FED, PROP1]);
+    const leadOff = miniDoc(
+      baselinePolicy('b', [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }])
+    );
+    expect(frameOn(leadOff, dayOf(2026, 10, 1), g).frame.closing).toEqual([FED, MHP]);
+  });
+
+  it('a City source scaled by 2 has its inflows doubled, its arrivals doubled once, and scale 2', () => {
+    // month 12 holds the City pools' arrivals of 15 March 2027
+    const doc = miniDoc(baselinePolicy('b', [{ pool: 'city-general', from: AS_OF + 1, scale: 2 }]));
+    const { frame } = frameOn(doc, monthFirstDay(AS_OF, 12));
+    // the data date's arrival is before the entry, so it stays at 20 million
+    expect(frame.pools[CITY_GR].inflows).toEqual([
+      { kind: 'once', day: AS_OF, dollars: 20_000_000 },
+      { kind: 'yearly', from: dayOf(2027, 3, 15), to: null, dollarsPerYear: 40_000_000 }
+    ]);
+    expect(frame.arrivals.filter((a) => a.pool === CITY_GR)).toEqual([
+      { pool: CITY_GR, day: dayOf(2027, 3, 15), dollars: 40_000_000 }
+    ]);
+    expect(frame.arrivals.filter((a) => a.pool === CITY_BOND).map((a) => a.dollars)).toEqual([
+      20_000_000
+    ]);
+    expect(frame.scale[CITY_GR]).toBe(2);
   });
 });
