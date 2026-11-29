@@ -100,32 +100,32 @@ The page reads `POOL_KIND_DEFAULTS` for a pool or loan it builds by hand: a valu
 state award an application takes, if any, each after its own loans; then the `bank` and City loans
 and the `bank` grants; then the City tier (`dedicatedTax`, `generalRevenue`, `goBond`, `cop`), whose
 grants share-fill the gap left, never above `CITY_GAP_CEILING` ($490,000) a home and never paying
-the federal grant's part when it is absent. City money comes last: the City commits in line order and stops for the
-month at the first application it cannot cover (the model's reading of MOHCD's allocation plan,
-tier 4); federal and state money move only at an award
-([finance-engine.md](finance-engine.md)). An affordable
-application is awarded only at full coverage, otherwise it waits, in its place, with no expiry.
-Figures (tier 2 arithmetic, not run results): the federal grant pays $443,108 of the $861,525
-uncovered (share 0.51433); a state award pays its stream's award per home ($197,671 from
-`state-ahsc`, $197,941 from `state-prop-1-2026` or `state-mhp-general-fund-2026`, $111,899 from
-`state-tax-credits`); the City pays the rest, $220,746 a home after an AHSC award or $418,417 with no
-state award. The federal pool binds at 729 homes a year. On `2026-11-28-f5e0c65e` each stream's
-money awards 334, 408, 63 (once) and 75 homes a year at its award per home.
+the federal grant's part when it is absent. City money comes last: the City commits in line order
+and stops for the month at the first application it cannot cover (the model's reading of MOHCD's
+allocation plan, tier 4); federal and state money move only at an award
+([finance-engine.md](finance-engine.md)). An affordable application is awarded only at full
+coverage, otherwise it waits, in its place, with no expiry. Figures (tier 2 arithmetic, not run
+results): the federal grant pays $443,108 of the $861,525 uncovered (share 0.51433); a state award
+pays its stream's award per home ($197,671 from `state-ahsc`, $197,941 from `state-prop-1-2026` or
+`state-mhp-general-fund-2026`, $111,899 from `state-tax-credits`); the City pays the rest, $220,746
+a home after an AHSC award or $418,417 with no state award. The federal pool binds at 729 homes a
+year. On `2026-11-28-f5e0c65e` each stream's money awards 334, 408, 63 (once) and 75 homes a year at
+its award per home.
 
 - **`housing-bond`, `general-revenue`.** The added grant joins the City tier, which share-fills the
-  same gap, so each City grant pays less and City money stretches: the bond's $410,442,573 covers the
-  City's part of about 980 homes with no state award, 1,860 with one; general revenue about 88 to 166
-  a year. Homes rise only while the City is the bound; with the federal pool binding at 729 a year,
-  added City money waits for federal money. Odds do not change: the default affordable bundle is
-  already certain.
+  same gap, so each City grant pays less and City money stretches: the bond's $410,442,573 covers
+  the City's part of about 980 homes with no state award, 1,860 with one; general revenue about 88
+  to 166 a year. Homes rise only while the City is the bound; with the federal pool binding at 729 a
+  year, added City money waits for federal money. Odds do not change: the default affordable bundle
+  is already certain.
 - **`revolving-fund`.** Market projects have no baseline programme, so the bundle is the loan alone.
   On prototype B its grant-equivalent is about $1,942 a home, coverage about 0.009, a small odds shift
   on a reached lot; the pool still commits the whole principal
   at the start. The grant tiers do not touch it.
 - **`public-bank`.** A loan to affordable projects counts before the City tier at about $2,384 a
   home, so the City tier's part falls by that and the City pools stretch a little. The bundle was
-  already certain, so odds do not change; when the bank is short it is left out (it is an added pool)
-  and the grants alone still cover the cost.
+  already certain, so odds do not change; when the bank is short it is left out (it is an added
+  pool) and the grants alone still cover the cost.
 - **`state-bond-next`.** A fifth state pool, tried after the dataset's streams. More applications
   take a state award, so the City pays less a home and stretches further; it raises no bound while
   the federal pool binds.
@@ -145,19 +145,20 @@ money awards 334, 408, 63 (once) and 75 homes a year at its award per home.
 Each preset's earliest start (`EARLIEST`, `funding-sources.ts`; `earliestStartDay`) is the first
 event at least six months after `asOf`, plus a lag in calendar months, day of month kept: a City or
 state budget from 1 July (`city-budget`, `state-budget`), the federal fiscal year from 1 October
-(`federal-year`), or the first election day of `ELECTION_DAYS`. `housing-bond` is the first
-election plus 11 months (the median lag from election to first bond sale of the 2015, 2019 and 2024
-housing bonds, tier 2); `general-revenue` and `revolving-fund` the City budget, lag 0;
-`state-bond-next` the first election plus 13 months (the 2018 state bond's vote to its first
-Multifamily Housing Program awards, tier 1); `state-double` (retired) the state budget, lag 0;
-`public-bank` the City budget plus 2 months (the Municipal
-Finance Corporation plan's organizational phase, tier 3); `federal-support` the federal year, lag 0. Every other preset starts at once (`STARTS_AT_ONCE`, tier 4). On the live `asOf` (2026-11-27)
-that is Feb 2029 for the bond, Apr 2029 for the second state bond, Jul 2027 for the budget presets, Sep 2027 for the bank and Oct 2027
-for federal support. `presetStartMonth` turns it into the model month a game's money policy starts
-in ([game.md](game.md)), held to 1 to the window's last month (the last month when no listed
-election day is far enough out). The add menu shows it under each dated preset's button as
-"Earliest: Jul 2027" (`earliestLine`, `AddMenu.svelte`, also the button's accessible description);
-a preset that starts at once has no line.
+(`federal-year`), or the first election day of `ELECTION_DAYS`. `housing-bond` is the first election
+plus 11 months (the median lag from election to first bond sale of the 2015, 2019 and 2024 housing
+bonds, tier 2); `general-revenue` and `revolving-fund` the City budget, lag 0; `state-bond-next` the
+first election plus 13 months (the 2018 state bond's vote to its first Multifamily Housing Program
+awards, tier 1); `state-double` (retired) the state budget, lag 0; `public-bank` the City budget
+plus 2 months (the Municipal Finance Corporation plan's organizational phase, tier 3);
+`federal-support` the federal year, lag 0. Every other preset starts at once (`STARTS_AT_ONCE`, tier
+4). On the live `asOf` (2026-11-27) that is Feb 2029 for the bond, Apr 2029 for the second state
+bond, Jul 2027 for the budget presets, Sep 2027 for the bank and Oct 2027 for federal support.
+`presetStartMonth` turns it into the model month a game's money policy starts in
+([game.md](game.md)), held to 1 to the window's last month (the last month when no listed election
+day is far enough out). The add menu shows it under each dated preset's button as "Earliest: Jul
+2027" (`earliestLine`, `AddMenu.svelte`, also the button's accessible description); a preset that
+starts at once has no line.
 
 ### Measures in force
 

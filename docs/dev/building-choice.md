@@ -406,21 +406,21 @@ band of its transit policies set to the cap, on the default outlook or `--outloo
 figures (`OLD_FIGURES`) are the taller-caps report's engine runs on `2026-11-25-76c90397`, whose
 third row was the points game's full tree, not the catalogue.
 
-**Live figures** (dataset `2026-11-28-8c36a64c`; records 2016-11-27 to 2026-11-27). Record check:
-17 pass, 0 miss, 10 accepted, 75 report, exit 0. Against every record the height ÷ limit means are
-1.027 (n 378), 1.239 (n 90), 1.159 (n 40), 1.103 (n 11) and 0.914 (n 37) for ≤ 4, ≤ 6, ≤ 8, ≤ 12
-and above 12, against sim 0.895 (n 203), 0.872 (n 63), 0.888 (n 24), 0.877 (n 15) and 0.532 (n 47)
-on lots open to the bonus; starts on Local Program lots print apart (0.663, 0.678, 0.604, 0.417
-and 0.304). The share of records built over their limit is 0.193, 0.500, 0.350, 0.273 and 0.324;
-the share of starts over the limit on bonus-open lots is 0.187, 0.385, 0.429, 0.455 and 0.526. The
-code limits pass (no V above 6, no III above 8 among 588 starts), as do every checked stage line,
-the share at 0.9 or more at ≤ 8 and above 12, the over-limit shares at ≤ 4, ≤ 6 and ≤ 8 and the
-checked funding line (federal-backed homes 536.7 a year against 654.7 ± 181.3; the longest wait,
-6.144 months, is a report line). Every median line (homes per project, the median stories over limit,
-the stage months) is judged on two standard errors of the difference, 2 × √(se_t² + se_s²), the
+**Live figures** (dataset `2026-11-28-8c36a64c`; records 2016-11-27 to 2026-11-27). Record check: 17
+pass, 0 miss, 10 accepted, 75 report, exit 0. Against every record the height ÷ limit means are
+1.027 (n 378), 1.239 (n 90), 1.159 (n 40), 1.103 (n 11) and 0.914 (n 37) for ≤ 4, ≤ 6, ≤ 8, ≤ 12 and
+above 12, against sim 0.895 (n 203), 0.872 (n 63), 0.888 (n 24), 0.877 (n 15) and 0.532 (n 47) on
+lots open to the bonus; starts on Local Program lots print apart (0.663, 0.678, 0.604, 0.417 and
+0.304). The share of records built over their limit is 0.193, 0.500, 0.350, 0.273 and 0.324; the
+share of starts over the limit on bonus-open lots is 0.187, 0.385, 0.429, 0.455 and 0.526. The code
+limits pass (no V above 6, no III above 8 among 588 starts), as do every checked stage line, the
+share at 0.9 or more at ≤ 8 and above 12, the over-limit shares at ≤ 4, ≤ 6 and ≤ 8 and the checked
+funding line (federal-backed homes 536.7 a year against 654.7 ± 181.3; the longest wait, 6.144
+months, is a report line). Every median line (homes per project, the median stories over limit, the
+stage months) is judged on two standard errors of the difference, 2 × √(se_t² + se_s²), the
 simulated side's from 1.25 × IQR ÷ (1.35 × √n) (conductor-12); under it homes per project passes at
-≤ 4 (16, n 59, against 24 ± 13.1) and ≤ 12 (73, n 25, against 102 ± 31.2). Type I at 8 to 12
-stories is accepted (closing-29).
+≤ 4 (16, n 59, against 24 ± 13.1) and ≤ 12 (73, n 25, against 102 ± 31.2). Type I at 8 to 12 stories
+is accepted (closing-29).
 
 Cap report on the final dataset: <!-- closing-figure: cap report rows (transit rule and every policy at 12 to 80 stories, current law), 2040 / 2066 with starts by type -->
 

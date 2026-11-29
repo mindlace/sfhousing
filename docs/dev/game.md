@@ -6,9 +6,9 @@ The game is one map. Paint rooms for homes until the goal is met; after Start th
 simulation tool for the rest of the game: the map with the opening's camera and buildings, the
 timeline, Play and Pause, held to the policies the rounds offer so far. Twelve real policies come
 three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 4 offers No
-discretionary review, Public bank and the Second state housing bond (`state-bond-next`). The saved state is
-version 3: the round, the month to beat, the policies the player can edit and the wins. The rules
-and saved games live in `src/lib/game/`:
+discretionary review, Public bank and the Second state housing bond (`state-bond-next`). The saved
+state is version 3: the round, the month to beat, the policies the player can edit and the wins. The
+rules and saved games live in `src/lib/game/`:
 
 | File                                 | Holds                                                                                                        |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |

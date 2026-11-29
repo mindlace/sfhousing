@@ -233,8 +233,9 @@ joiners, are fewer than `rosterHomes`, and never when it asks the baseline feder
 that pool's largest arrival under the policy in force that month (`overSize`, `federalLimits`,
 `largestArrival`; the size rule). Waiting rows over the size rule this month are left out of the
 count (`homesWaiting`). One turned away has spent its chance: no retry in that attempt and no second
-list. A re-make keeps its place and is held to the size rule only. With no roster in the data there
-is no cap. `rosterHomes` is 9,421, tier 1: the City's 100% affordable developments in
+list. A re-make keeps its place whatever the cap and the size rule say of it (`remakeRow`); the
+size rule acts on a waiting row only when serving, which passes it over. With no roster in the data
+there is no cap. `rosterHomes` is 9,421, tier 1: the City's 100% affordable developments in
 pre-construction, July 2025, less rehabilitation (12,616 homes in 59 less 3,195 in 21: 38
 developments; SF Planning, _Affordable Housing Sites Analysis and Strategies_, December 2025,
 Figure 2, p. 23; [finance-data.md](finance-data.md)).
@@ -244,7 +245,8 @@ Figure 2, p. 23; [finance-data.md](finance-data.md)).
   until projects secure full financing and permits" (p. 4); it paces "new site acquisitions
   proportional to available funding" (p. 7); MOHCD issues a funding notice "When funding is
   available for acquisition" (the Analyst's report of 2026-06-05, p. 45).
-- No retry, no second list: the State keeps no queue. Each bond and credit round closes; of 58
+- No retry, no second list: a site the City does not take is not held for it, and no source
+  describes a second list behind the pipeline. Each State bond and credit round closes; of 58
   decided San Francisco projects in the CTCAC and CDLAC rounds of 2021 to 2026, 43 were awarded
   within two applications.
 - The size rule: the federal pool lapses at each arrival, so it never holds more than one; an
@@ -252,7 +254,7 @@ Figure 2, p. 23; [finance-data.md](finance-data.md)).
 
 **City money comes last** (`serveLine`, `world/funding/serve.ts`). Sources: the Budget and
 Legislative Analyst's report of 2026-06-05, p. 46: "Once the project secures all state and federal
-funding, MOHCD provides the final gap financing" (tier 1; pp. 36 and 45 read with it). The State's
+funding, MOHCD provides the final gap financing" (tier 1). The State's
 bond committee asks that subsidies in an application be "committed" (CDLAC Regulations of
 2025-12-10, §5105(h)). MOHCD approves a preliminary gap before the State application, and a project
 that loses a round keeps its City commitment and applies again (loan committee memo for 160 Freelon,
@@ -280,11 +282,13 @@ that loses a round keeps its City commitment and applies again (loan committee m
 Keeping City money for the earliest uncovered application is the model's reading of MOHCD's
 allocation plan, tier 4. MOHCD assigns its money to named projects by fiscal year (the Allocations
 Tool, MOHCD quarterly report for Q3 2024), and its pipeline "must balance new opportunities with
-large, long-term commitments" (sites report p. 18). The grouped line gives the same awards as the direct scan.
-Out of scope: rounds of state and federal awards within a year, a City commitment made before the
-federal award with a deadline to start, layering cost, and more than one state award for a project.
+large, long-term commitments" (sites report p. 18). The grouped line gives the same awards as the
+direct scan. Out of scope: rounds of state and federal awards within a year, a City commitment made
+before the federal award with a deadline to start, layering cost, and more than one state award for
+a project.
 
-**Leaving the line**: awarded; the lot started by another route (its other kind's award, or its ordinary start); lapsed; or the horizon. No application expires.
+**Leaving the line**: awarded; the lot started by another route (its other kind's award, or its
+ordinary start); lapsed; or the horizon. No application expires.
 
 ### A short pool
 
@@ -322,9 +326,13 @@ A policy change that alters a waiting application's money or view re-makes it in
 
 1. its re-made bundle B' is empty;
 2. its lot has no size or no hazard in the view in force;
-3. `level(B')` is below `level(B)`, B being its bundle just before. Example: a certain application whose `federal` pool is switched off loses the federal share, which the City never pays, and lapses.
+3. `level(B')` is below `level(B)`, B being its bundle just before. Example: a certain application
+   whose `federal` pool is switched off loses the federal share, which the City never pays, and
+   lapses.
 
-A level that stays within 1e-9 or rises keeps its place, even if dollars or programmes change (an added City bond on a certain baseline lowers what every City grant pays, pro rata, but the level stays 1). The comparison is with the bundle just before the change, not the first one.
+A level that stays within 1e-9 or rises keeps its place, even if dollars or programmes change (an
+added City bond on a certain baseline lowers what every City grant pays, pro rata, but the level
+stays 1). The comparison is with the bundle just before the change, not the first one.
 
 **New spells.** A lapsed application leaves the line and that kind's latent is computed again as a new spell from the month's first day, on the same draws `u` and `v` (so no new purpose), with the rates from then on and a fresh `keyDay`. `respell` is in `world/funding/policy.ts`.
 
@@ -333,11 +341,11 @@ long as it waits; a re-make keeps it. None expires, none is cancelled, none is p
 pools, and none applies a second time. It leaves the line only by an award, a lapse or its lot
 ceasing to be free. The records give no rate for cancelling or outside money: one selected project
 is recorded cancelled, 266 4th Street (MOHCD quarterly report for Q4 2023), and six never-awarded
-applicants of 2021 to 2026 were built with the State's Housing Accelerator, which closed in 2022. Sources: HCD's 24 months (Disencumbrance Policy, Administrative Notice 2022-02)
-is the time an awarded project has to secure the rest of its financing; "A project enters the
-pipeline when the site is acquired" (SF Planning, _Affordable Housing Sites Analysis and
-Strategies_, December 2025, p. 18). No money is committed while a row waits, so no ledger identity
-changes.
+applicants of 2021 to 2026 were built with the State's Housing Accelerator, which closed in 2022.
+Sources: HCD's 24 months (Disencumbrance Policy, Administrative Notice 2022-02) is the time an
+awarded project has to secure the rest of its financing; "A project enters the pipeline when the
+site is acquired" (SF Planning, _Affordable Housing Sites Analysis and Strategies_, December 2025,
+p. 18). No money is committed while a row waits, so no ledger identity changes.
 
 **Known limit: the waiting stock.** The homes waiting are affordable homes proposed that the money
 does not reach. No sourced rate exists at which an unfunded affordable site gives up, so none is
@@ -413,12 +421,13 @@ programmes of the awarded set are in the ledger.
 and `programme: null`, and adds to `received`. Zero-dollar arrivals emit nothing.
 
 **The federal lapse.** A baseline pool with `lapse: 'yearly'` (the dataset's `federal-tax-credits`
-and each state stream's pool) loses its unspent, uncommitted money on each arrival day of its yearly inflow, never on the dataset
-date: system 2 books the pool's available dollars, when above 0, as `lapsed` with a `lapse` event
-(`programme: null`) before any arrival of that day (`moneyIn`, `funding/pools.ts`). The lapse days
-are the dataset's own inflow dates, unscaled and whatever is switched off (`FinanceFrame.lapses`,
-`policy/money.ts`); a lapse does not set the pool's money day. `poolSeries` keeps lapsed dollars
-apart from the other deltas (`MoneyRow.pools[].lapsed`), and I4 subtracts them.
+and each state stream's pool) loses its unspent, uncommitted money on each arrival day of its yearly
+inflow, never on the dataset date: system 2 books the pool's available dollars, when above 0, as
+`lapsed` with a `lapse` event (`programme: null`) before any arrival of that day (`moneyIn`,
+`funding/pools.ts`). The lapse days are the dataset's own inflow dates, unscaled and whatever is
+switched off (`FinanceFrame.lapses`, `policy/money.ts`); a lapse does not set the pool's money day.
+`poolSeries` keeps lapsed dollars apart from the other deltas (`MoneyRow.pools[].lapsed`), and I4
+subtracts them.
 
 **Order of events.** Within a model month the world orders events by system, not by day ([world-score.md](world-score.md)). Within one project's events a guarantee's release precedes its loss (the conductor's ruling, 2026-11-11): when a guarantee exits after construction began, `release H` is emitted before `loss X`, so the pool's availability identity (E4) holds after every event, including when the pool was fully held beforehand. Every other case keeps spend, repay, loss, release; each by programme in `finance.programmes` order.
 

@@ -363,7 +363,10 @@ Refinements (each a `BuildError`):
 
 - `perHome` parts sum to `total`: "perHome parts must sum to total".
 - `city.sources` dollars, over the sources without a `schedule`, sum to `city.total`: "city sources must sum to total, over the sources without a schedule".
-- Ids (`city.sources[].id`, `state.streams[].id`, `state.ended[].id`, `federal.id`, `state.id`; `fundingIdsOf`) are unique, match `^[a-z0-9][a-z0-9-]{0,30}$` and do not start `u-`. Ids are stable: stored policies name them, so one is never renamed or reused, and a source that ends moves its id to `retiredIds`.
+- Ids (`city.sources[].id`, `state.streams[].id`, `state.ended[].id`, `federal.id`, `state.id`;
+  `fundingIdsOf`) are unique, match `^[a-z0-9][a-z0-9-]{0,30}$` and do not start `u-`. Ids are
+  stable: stored policies name them, so one is never renamed or reused, and a source that ends moves
+  its id to `retiredIds`.
 - No current id is in `retiredIds`: "funding id <x> is retired and cannot be reused".
 - `debt` is set exactly when `kind` is `goBond` or `cop`.
 - `awards.years` is non-empty, ascending and unique, and every award row's `year` is in it.

@@ -55,14 +55,14 @@ Type I up to the C anchor's stories, D above).
 `bonus-law.json`'s statute block holds the rule (its `nearTransitRules`, `nearTransitStories`,
 `majorTransitStop` and `majorStopBusIntervalMinutes`, all four or none), else null. `addedStories`
 is 3, the statute's own number (§65915(d)(2)(D)); the `nearTransit` provenance is tier 2, since its
-lots are an inference from the statute's definition on the transit network. `lots` is a base64 bit set over the rows of `parcels.bin`: a lot is
-in it when it lies within `NEAR_TRANSIT_METRES` (805, half a mile) of a major transit stop
-(`nearTransitBits`). A major transit stop (`majorStopPoints`, Public Resources Code §21064.3 by way
-of §65915(o)(5) and §21155(b)) is a stop on a pattern of any mode but bus, or a bus stop where two or
-more routes each run at least 60 ÷ 20 = 3 peak trips an hour. Ferry terminals and planned stops are
-out of scope. On `2026-11-28-f5e0c65e` the set holds 97.45% of the dataset's lots (151,067 of
-155,020) and 98.10% of the lots open to the bonus (57,587 of 58,700): the cohort, more than the place,
-sets the rule's reach.
+lots are an inference from the statute's definition on the transit network. `lots` is a base64 bit
+set over the rows of `parcels.bin`: a lot is in it when it lies within `NEAR_TRANSIT_METRES` (805,
+half a mile) of a major transit stop (`nearTransitBits`). A major transit stop (`majorStopPoints`,
+Public Resources Code §21064.3 by way of §65915(o)(5) and §21155(b)) is a stop on a pattern of any
+mode but bus, or a bus stop where two or more routes each run at least 60 ÷ 20 = 3 peak trips an
+hour. Ferry terminals and planned stops are out of scope. On `2026-11-28-f5e0c65e` the set holds
+97.45% of the dataset's lots (151,067 of 155,020) and 98.10% of the lots open to the bonus (57,587
+of 58,700): the cohort, more than the place, sets the rule's reach.
 
 The engine reads the set with `nearTransitOn` (`src/lib/sim/world/pipeline.ts`). It applies only to
 an affordable-cohort bonus: a funded affordable start (`sizeIn`, `funding/clocks.ts`) and an
@@ -122,8 +122,9 @@ the Local Program lots where the bonus would allow more homes than the envelope.
 - **The envelope**: `bonusEnvelope` takes `base`, the most homes an in-limit option holds after the
   lot's cap; `cap = round(base × (1 + room))` with the room of the prototype the base's option
   prices as at the frame's cost step; `stories = round(limit × (1 + storyRoom))` of the same
-  prototype, never above the lot's physical maximum. Near transit, the rule above widens both. Null when no in-limit
-  option gains a home over the existing ones, or no option above the limit holds more than them.
+  prototype, never above the lot's physical maximum. Near transit, the rule above widens both. Null
+  when no in-limit option gains a home over the existing ones, or no option above the limit holds
+  more than them.
 - **The draw**: an ordinary start draws its size (`P.SIZE`) among the in-limit options as before.
   Then, with a model and the gate open, it draws `P.BONUS` (index 0 of the same stream) and
   `takesBonus` compares it with its base's band share. A start that takes it chooses among the
@@ -185,8 +186,9 @@ later, label, confidence: 'high' | 'low', reason, inputHash }`.
   building's homes once. Counted as `refiles.additions`.
 - `unrelated`: two projects. Nothing changes.
 
-On `2026-11-28-f5e0c65e`, 6 of the 71 additions act, 11 homes: 81 Ervine +2, three on Twin Peaks
-+1 each, 65 Fresno +5 and 97 Leland +1 (the 97 Leland pair in flight at 8 homes, not 15).
+`refiles.json` holds 71 reviews labelled `addition`. On `2026-11-28-f5e0c65e`, 6 of them act
+(`refiles.additions`), 11 homes: 81 Ervine +2, three on Twin Peaks +1 each, 65 Fresno +5 and 97
+Leland +1 (the 97 Leland pair in flight at 8 homes, not 15).
 
 A review applies only while its `inputHash` is the candidate's; otherwise the candidate is
 unreviewed, treated as unrelated and listed in the build report. A review whose pair is not a
@@ -203,7 +205,7 @@ The build's counts on dataset `2026-11-28-f5e0c65e`:
 
 - `refiles.candidates`: 85
 - `refiles.tied`: 50
-- `refiles.additions`: 6
+- `refiles.additions`: 6 (of the 71 reviews labelled `addition`)
 - `refiles.unrelated`: 29
 - `refiles.unreviewed`: 0
 - `refiles.lowConfidence`: 11
