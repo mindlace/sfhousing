@@ -9,19 +9,21 @@ import { describe, expect, it } from 'vitest';
 import { allowedCount, capFrom, mostHomes, optionHomes } from '$lib/sim/choice/choose';
 import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import { asksOf, awardSet, chooseStream, lineKey, type Award } from '$lib/sim/world/rules/funding';
+import { seedHash } from '$lib/sim/world/rules/rng';
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, Programme, ProjectKind } from '$lib/timelapse/types';
 import { DEFAULT_POLICY4, type Policy } from '$lib/timeline/policy4';
-import { addProject } from '../columns';
+import { addProject, lotRow } from '../columns';
 import { monthFirstDay, monthLastDay } from '../months';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf } from '../statics';
 import { ORIGIN_SIM, type FundedStart, type StepCtx, type StepSink, type World } from '../types';
 import { withFunding } from '../world';
-import { applyLots, joinLine, type Application } from './apply';
-import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, type FundLine } from './columns';
+import { applyLots, joinLine, spellsOf, type Application } from './apply';
+import { kindClock } from './clocks';
+import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, spellOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
 import { linePrototype, priceTag, sizedPrototype } from './line-price';
 import { policyChanged } from './policy';
@@ -945,7 +947,7 @@ describe('The roster', () => {
     }
   });
 
-  it('one turned away has spent its chance: the lot makes no later affordable application in that attempt', () => {
+  it('one turned away starts a new spell that month, never applies in it, and applies again when that spell comes', () => {
     // Without a roster: the month its affordable application joins.
     const fin = roster();
     const t = oneMoneyTimeline(fundedMini(fin), fin);
@@ -958,36 +960,83 @@ describe('The roster', () => {
       }
       return 0;
     };
+    const capped: Finance = { ...fin, rosterHomes: 10 };
+    const tc = oneMoneyTimeline(fundedMini(capped), capped);
+    /** The month the new spell from `m0`'s first day applies in (its clock read through 240). */
+    const respellMonth = (w: World, lot: number, m0: number): number => {
+      const ctx = harness(w, m0, tc).ctx;
+      const k = (() => {
+        const li = lotRow(w.lots, lot);
+        return li < 0 ? 0 : w.lots.k[li];
+      })();
+      const spell = { ...spellsOf(ctx, lot).affordable, k, r: monthFirstDay(asOf, m0) - 1 };
+      const c = kindClock(statics, tc, 240, seedHash(SEED), spell, 'affordable');
+      return c.day === null ? 0 : c.month;
+    };
     let lot = -1;
     let m0 = 0;
+    let again = 0;
     for (const l of LOTS) {
-      m0 = joinedAt(worldWith(t, {}), l, 1, 240);
-      if (m0 > 0) {
+      const m = joinedAt(worldWith(t, {}), l, 1, 240);
+      if (m === 0) continue;
+      const r = respellMonth(worldWith(tc, {}), l, m);
+      if (r > m) {
         lot = l;
+        m0 = m;
+        again = r;
         break;
       }
     }
     expect(lot).toBeGreaterThanOrEqual(0);
-    // With the roster full, it is turned away in that month; room made later brings no retry.
-    const capped: Finance = { ...fin, rosterHomes: 10 };
-    const tc = oneMoneyTimeline(fundedMini(capped), capped);
+    // With the roster full, it is turned away in month m0, and its kind starts a new spell on
+    // that month's first day; it holds no place meanwhile.
     const w = worldWith(tc, {});
     const { line } = fundOf(w);
     const other = LOTS.find((l) => l !== lot)!;
     joinLine(line, 1, [{ ...app(other, 'affordable', day(1, 1), FULL, tc), units: 10 }]);
     const tAt = (m: number) => harness(w, m, tc).ctx;
-    const affordableOf = (l: number) => {
-      let n = 0;
+    const rowsOf = (l: number) => {
+      const out: number[] = [];
       for (let i = 0; i < line.n; i++)
-        if (line.lot[i] === l && line.kind[i] === KIND_AFFORDABLE) n++;
-      return n;
+        if (line.lot[i] === l && line.kind[i] === KIND_AFFORDABLE) out.push(i);
+      return out;
     };
     for (let m = 1; m <= m0; m++) applyLots(tAt(m), Int32Array.of(lot));
-    expect(affordableOf(lot)).toBe(0);
+    expect(rowsOf(lot)).toEqual([]);
+    expect(spellOf(line, lot, KIND_AFFORDABLE, 0)).toBe(monthFirstDay(asOf, m0) - 1);
+    // Room made: it applies again when the new spell's month comes, and joins then.
     line.gone[0] = 1;
     line.version++;
-    for (let m = m0 + 1; m <= 240; m++) applyLots(tAt(m), Int32Array.of(lot));
-    expect(affordableOf(lot)).toBe(0);
+    for (let m = m0 + 1; m <= 240; m++) {
+      applyLots(tAt(m), Int32Array.of(lot));
+      if (m < again) expect(rowsOf(lot), `month ${m}`).toEqual([]);
+    }
+    const rows = rowsOf(lot);
+    expect(rows.length).toBe(1);
+    expect(line.month[rows[0]]).toBe(again);
+  });
+
+  it('one turned away again while the roster stays full starts another spell each time', () => {
+    const fin: Finance = { ...roster(), rosterHomes: 10 };
+    const tc = oneMoneyTimeline(fundedMini(fin), fin);
+    const w = worldWith(tc, {});
+    const { line } = fundOf(w);
+    const [big] = bigSmall();
+    const lot = LOTS.find((l) => l !== big)!;
+    joinLine(line, 1, [{ ...app(big, 'affordable', day(1, 1), FULL, tc), units: 10 }]);
+    const spells: number[] = [];
+    for (let m = 1; m <= 240; m++) {
+      const before = spellOf(line, lot, KIND_AFFORDABLE, 0);
+      applyLots(harness(w, m, tc).ctx, Int32Array.of(lot));
+      const after = spellOf(line, lot, KIND_AFFORDABLE, 0);
+      if (after !== before) {
+        expect(after).toBe(monthFirstDay(asOf, m) - 1);
+        spells.push(m);
+      }
+    }
+    for (let i = 0; i < line.n; i++)
+      expect(line.lot[i] === lot && line.kind[i] === KIND_AFFORDABLE).toBe(false);
+    expect(spells.length).toBeGreaterThan(1);
   });
 
   it('with federal credits withdrawn the line fills to the roster and stays there', () => {

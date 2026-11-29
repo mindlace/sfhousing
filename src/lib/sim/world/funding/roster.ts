@@ -1,9 +1,8 @@
 // The City's roster (money-limited spec, sec-design-p4): who joins the funding line. An affordable
 // application joins only while the affordable homes already waiting are fewer than `rosterHomes`,
 // and never when it asks more of the baseline federal pool than that pool can hold under the
-// policy in force that month: its holdYears times its largest arrival. One turned away has spent
-// its chance: it is not joined, and its clock, which has a single pass per attempt, never gives it
-// another day in that attempt.
+// policy in force that month: its holdYears times its largest arrival. One turned away is not
+// joined; its kind starts a new spell that month (`applyLots`) and applies again when it comes.
 import {
   POOL_REQUIRED,
   asksOf,

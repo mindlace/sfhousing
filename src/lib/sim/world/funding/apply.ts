@@ -422,8 +422,8 @@ function appOf(ctx: StepCtx, lot: number, c: KindClock): Application {
 
 /**
  * System 4: each kind whose day falls in `ctx.month` and is not waiting joins the line, unless the
- * roster turns it away (`admit`); the month's new rows are appended in key order after every
- * waiting row (rule 9). Each records (rule 6) the
+ * roster turns it away (`admit`), when its kind starts a new spell from the month's first day; the
+ * month's new rows are appended in key order after every waiting row (rule 9). Each records (rule 6) the
  * lot, the kind, the day, the key day and key, the bundle's programme ids, the size, the level and
  * the month whose view gave the size. Records `ctx.month` as `line.appliedThrough`.
  *
@@ -469,9 +469,20 @@ export function applyLots(ctx: StepCtx, lots: Int32Array): void {
       apps.push(appOf(ctx, lot, c2));
     }
   }
-  // The roster (sec-design-p4): one turned away has spent its chance, as one whose month has no
-  // bundle has. Its clock passes once in its attempt, so it gives no later day in that attempt.
-  joinLine(line, ctx.month, admit(ctx, frameMoney(ctx.timeline, ctx.frame), line, apps));
+  // The roster (sec-design-p4): one turned away is not lost. Its kind starts a new spell on the
+  // month's first day, on the same draws, as after a lapse; that spell is read from the next
+  // month on (`appliedThrough`), so it never applies in the month it was turned away, and it
+  // holds no place meanwhile.
+  const joined = admit(ctx, frameMoney(ctx.timeline, ctx.frame), line, apps);
+  if (joined.length < apps.length) {
+    const kept = new Set(joined);
+    for (const a of apps) {
+      if (kept.has(a)) continue;
+      const kind: ProjectKind = a.kind === KIND_AFFORDABLE ? 'affordable' : 'market';
+      setSpell(line, a.lot, a.kind, spellsOf(ctx, a.lot)[kind].k, ctx.firstDay - 1);
+    }
+  }
+  joinLine(line, ctx.month, joined);
   line.appliedThrough = ctx.month;
 }
 
