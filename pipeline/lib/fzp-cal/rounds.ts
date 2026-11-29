@@ -1,0 +1,385 @@
+// C2: the programmes with rounds, compiled from the rounds file (R2) beside the baseline pools and
+// the CTCAC transcription's rows.
+import path from 'node:path';
+import type { Day } from '../../../src/lib/timelapse/time';
+import type {
+  Pool,
+  Provenance,
+  RoundProgramme,
+  RoundsModel
+} from '../../../src/lib/timelapse/types';
+import {
+  heldList,
+  type ProgrammeRecord,
+  type RoundRecord,
+  type RoundsFile
+} from '../../enrichment/rounds-schema';
+import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL, type CtcacAward } from '../../sources/ctcac';
+import { FIXTURE_LABEL } from './ctcac';
+import { CalibrationError } from './types';
+
+/** The pool whose award construction waits for: the bond and 4% credit programme. */
+export const CLOSING_POOL = 'federal-tax-credits';
+/** The pool a State pool a policy adds is read as more of. */
+export const ADDED_STATE = 'state-prop-1-2026';
+/** Fewer decided San Francisco applications than this take the statewide share. */
+export const MIN_DECIDED = 10;
+
+/** pipeline/enrichment/rounds.json and pipeline/test/fixtures/mini/enrichment/rounds.json. */
+export const ROUNDS_JSON: { live: string; fixture: string } = {
+  live: path.resolve(import.meta.dirname, '../../enrichment/rounds.json'),
+  fixture: path.resolve(import.meta.dirname, '../../test/fixtures/mini/enrichment/rounds.json')
+};
+
+export interface RoundCounts {
+  applications: number;
+  decided: number;
+  awarded: number;
+}
+
+/** fixture: every provenance tier 4, its label starting FIXTURE_LABEL. */
+export interface CompileCtx {
+  asOf: Day;
+  fixture: boolean;
+}
+
+/** The cross-check's result (Task 3 computes it; Task 4 prints it). */
+export interface CtcacCheck {
+  /** One sentence per mismatch, each naming both rows (or "no row" for the missing side). */
+  mismatches: string[];
+  /** One sentence per accepted case found, printed as accepted. */
+  accepted: string[];
+  /** One sentence per 4% award whose bond row is undecided (its round's list not held). */
+  undecided: string[];
+}
+
+const MS_PER_DAY = 86_400_000;
+const dateOf = (d: Day): Date => new Date(d * MS_PER_DAY);
+const isoOf = (d: Day): string => dateOf(d).toISOString().slice(0, 10);
+
+/** The first year of the 4% rows the bond rounds are checked against. */
+const BOND_ROWS_FROM = 2021;
+const CTCAC_SOURCE = { label: CTCAC_PROJECTS_LABEL, url: CTCAC_PROJECTS_URL };
+
+/** The programme's rounds whose award day is on or after the rulesFrom round's. */
+export function roundsFrom(rounds: readonly RoundRecord[], rulesFrom: string): RoundRecord[] {
+  const from = rounds.find((r) => r.id === rulesFrom);
+  if (!from) throw new CalibrationError(`rounds: rulesFrom ${rulesFrom} is no round of the list`);
+  return rounds.filter((r) => r.awarded >= from.awarded);
+}
+
+export function sfCounts(rounds: readonly RoundRecord[]): RoundCounts {
+  const counts: RoundCounts = { applications: 0, decided: 0, awarded: 0 };
+  for (const r of rounds) {
+    for (const row of r.sanFrancisco) {
+      counts.applications++;
+      if (row.awarded !== null) counts.decided++;
+      if (row.awarded === true) counts.awarded++;
+    }
+  }
+  return counts;
+}
+
+/** Award day less due day over the rounds giving both: the median, half up; null with none. */
+export function medianLead(rounds: readonly RoundRecord[]): number | null {
+  const leads = rounds
+    .filter((r) => r.applicationsDue !== null)
+    .map((r) => r.awarded - r.applicationsDue!)
+    .sort((a, b) => a - b);
+  if (leads.length === 0) return null;
+  const mid = leads.length >> 1;
+  if (leads.length % 2 === 1) return leads[mid];
+  return Math.round((leads[mid - 1] + leads[mid]) / 2);
+}
+
+/** Month and day of each round of the last full year before asOf's year; throws CalibrationError. */
+export function yearlyOf(p: ProgrammeRecord, asOf: Day): { month: number; day: number }[] {
+  const asOfYear = dateOf(asOf).getUTCFullYear();
+  const byYear = new Map<number, RoundRecord[]>();
+  for (const r of p.rounds) {
+    const year = dateOf(r.awarded).getUTCFullYear();
+    if (year >= asOfYear) continue;
+    byYear.set(year, [...(byYear.get(year) ?? []), r]);
+  }
+  const years = [...byYear.keys()].sort((a, b) => b - a);
+  const full = years.find((y) => byYear.get(y)!.every(heldList));
+  if (full === undefined) {
+    throw new CalibrationError(
+      `rounds: ${p.pool} has no year before ${asOfYear} with every round's award list held`
+    );
+  }
+  return byYear
+    .get(full)!
+    .sort((a, b) => a.awarded - b.awarded)
+    .map((r) => ({
+      month: dateOf(r.awarded).getUTCMonth() + 1,
+      day: dateOf(r.awarded).getUTCDate()
+    }));
+}
+
+/** 'CA-2021-760' -> 'CA-21-760'; a number already in the State's form is returned as is. */
+export function stateApplicationOf(application: string): string {
+  const m = /^([A-Z]+)-(\d{4})-(.+)$/.exec(application);
+  return m ? `${m[1]}-${m[2].slice(2)}-${m[3]}` : application;
+}
+
+/**
+ * The transcription's 4% rows from 2021 on, one per application keyed by stateApplicationOf,
+ * stateAward summed over the application's rows (CA-2021-588 has five site rows).
+ */
+export function bondCtcacAwards(ctcac: readonly CtcacAward[]): Map<string, CtcacAward> {
+  const out = new Map<string, CtcacAward>();
+  for (const a of ctcac) {
+    if (a.credit !== '4%' || a.year < BOND_ROWS_FROM) continue;
+    const key = stateApplicationOf(a.application);
+    const seen = out.get(key);
+    out.set(key, seen ? { ...seen, stateAward: seen.stateAward + a.stateAward } : { ...a });
+  }
+  return out;
+}
+
+/** Of the ridden programme's SF awards from rulesFrom, those whose bondCtcacAwards entry has stateAward > 0. */
+export function stateCreditOdds(
+  on: ProgrammeRecord,
+  rulesFrom: string,
+  ctcac: readonly CtcacAward[]
+): { awarded: number; decided: number } {
+  const credits = bondCtcacAwards(ctcac);
+  let awarded = 0;
+  let decided = 0;
+  for (const r of roundsFrom(on.rounds, rulesFrom)) {
+    for (const row of r.sanFrancisco) {
+      if (row.awarded !== true) continue;
+      decided++;
+      if ((credits.get(stateApplicationOf(row.application))?.stateAward ?? 0) > 0) awarded++;
+    }
+  }
+  return { awarded, decided };
+}
+
+/** One sentence per State or federal pool named by no programme or by two, and per programme naming another pool. */
+export function roundPoolProblems(file: RoundsFile, pools: readonly Pool[]): string[] {
+  const roundPools = pools.filter((p) => p.kind === 'state' || p.kind === 'federal');
+  const ids = new Set(roundPools.map((p) => p.id));
+  const problems: string[] = [];
+  for (const pool of roundPools) {
+    const naming = file.programmes.filter((p) => p.pool === pool.id).map((p) => p.id);
+    if (naming.length === 0) {
+      problems.push(
+        `The ${pool.kind} pool ${pool.id} is named by no programme of the rounds file.`
+      );
+    } else if (naming.length > 1) {
+      problems.push(
+        `The ${pool.kind} pool ${pool.id} is named by ${naming.length} programmes: ` +
+          `${naming.join(', ')}.`
+      );
+    }
+  }
+  for (const p of file.programmes) {
+    if (!ids.has(p.pool)) {
+      problems.push(`The programme ${p.id} names ${p.pool}, which is no State or federal pool.`);
+    }
+  }
+  return problems;
+}
+
+function uniqueSources(
+  sources: { label: string; url: string }[]
+): { label: string; url: string }[] {
+  const seen = new Set<string>();
+  return sources
+    .map(({ label, url }) => ({ label, url }))
+    .filter((s) => {
+      const key = `${s.label}\n${s.url}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+function provenanceOf(
+  p: ProgrammeRecord,
+  ctx: CompileCtx,
+  method: string,
+  sources: { label: string; url: string }[],
+  n: number,
+  rounds: readonly RoundRecord[]
+): Provenance {
+  const days = rounds.map((r) => r.awarded);
+  const window: [string, string] =
+    days.length > 0
+      ? [isoOf(Math.min(...days)), isoOf(Math.max(...days))]
+      : [isoOf(ctx.asOf), isoOf(ctx.asOf)];
+  return {
+    tier: ctx.fixture ? 4 : 2,
+    label: ctx.fixture ? `${FIXTURE_LABEL}${p.label} rounds` : `${p.label}: rounds on record`,
+    sources: uniqueSources(sources),
+    method,
+    n,
+    window
+  };
+}
+
+const PARTS =
+  'The rounds and the odds counts are tier 0, from the State’s applicant and award lists; ' +
+  'yearly is tier 2, the days of the last year whose every award list is held, repeated; ' +
+  'the caps and the deadline are tier 1, from the State’s regulations and notices.';
+
+const BOND_CAPS =
+  ' The caps end with the rules of December 2025, whose cap is 30% of a project’s cost basis; ' +
+  'the model does not compute that basis, so no cap applies from them.';
+
+function compileHolder(
+  p: ProgrammeRecord,
+  bondLead: number | null,
+  ctx: CompileCtx
+): RoundProgramme {
+  const from = roundsFrom(p.rounds, p.rulesFrom);
+  const sf = sfCounts(from);
+  let odds = { awarded: sf.awarded, decided: sf.decided };
+  let oddsLine = `odds are San Francisco’s ${sf.awarded} awarded of ${sf.decided} decided applications from ${p.rulesFrom}`;
+  if (sf.decided < MIN_DECIDED) {
+    const held = from.filter(heldList);
+    odds = {
+      awarded: held.reduce((s, r) => s + r.statewide!.awards, 0),
+      decided: held.reduce((s, r) => s + r.statewide!.applications, 0)
+    };
+    oddsLine =
+      `San Francisco has ${sf.decided} decided applications from ${p.rulesFrom}, fewer than ` +
+      `${MIN_DECIDED}, so odds are the statewide share: ${odds.awarded} awards of ` +
+      `${odds.decided} applications over the ${held.length} held rounds from ${p.rulesFrom}`;
+  }
+  if (odds.decided === 0) {
+    throw new CalibrationError(
+      `rounds: ${p.pool} has no decided application from ${p.rulesFrom}, in San Francisco or statewide`
+    );
+  }
+  const lead = medianLead(p.rounds) ?? bondLead;
+  if (lead === null) {
+    throw new CalibrationError(
+      `rounds: ${p.pool} has no round giving both days and the bond programme has no lead to take`
+    );
+  }
+  const leadLine =
+    medianLead(p.rounds) === null
+      ? `leadDays ${lead} is the bond programme’s: no round gives both days`
+      : `leadDays ${lead} is the median of award day less applications due`;
+  const method = `${PARTS} ${oddsLine}. ${leadLine}.` + (p.pool === CLOSING_POOL ? BOND_CAPS : '');
+  return {
+    pool: p.pool,
+    label: p.label,
+    closes: p.pool === CLOSING_POOL,
+    rides: null,
+    recorded: p.rounds.filter((r) => r.awarded > ctx.asOf).map((r) => r.awarded),
+    yearly: yearlyOf(p, ctx.asOf),
+    leadDays: lead,
+    odds,
+    caps: p.caps.map((c) => ({ from: c.from, dollars: c.dollars })),
+    startWithin: p.startWithin
+      ? { days: p.startWithin.days, extension: p.startWithin.extension }
+      : null,
+    provenance: provenanceOf(
+      p,
+      ctx,
+      method,
+      [
+        ...p.rounds.map((r) => r.source),
+        ...p.caps.map((c) => c.source),
+        ...(p.startWithin ? [p.startWithin.source] : [])
+      ],
+      odds.decided,
+      from
+    )
+  };
+}
+
+function compileRider(
+  p: ProgrammeRecord,
+  on: ProgrammeRecord,
+  ctcac: readonly CtcacAward[],
+  ctx: CompileCtx
+): RoundProgramme {
+  const how = p.rides!.how;
+  const from = roundsFrom(on.rounds, p.rulesFrom);
+  let odds = { awarded: 0, decided: 0 };
+  let method: string;
+  let sources: { label: string; url: string }[] = from.map((r) => r.source);
+  if (how === 'with') {
+    odds = stateCreditOdds(on, p.rulesFrom, ctcac);
+    if (odds.decided === 0) {
+      throw new CalibrationError(
+        `rounds: ${p.pool} rides with ${on.pool}, which has no San Francisco award from ` +
+          `${p.rulesFrom} to count`
+      );
+    }
+    method =
+      `Applied for in ${on.pool}’s rounds, with it: it holds no round, calendar, lead, caps or ` +
+      `deadline of its own. Its odds (tier 0) are the ${on.pool} San Francisco awards from ` +
+      `${p.rulesFrom} that carry a State credit in the CTCAC workbook: ${odds.awarded} of ` +
+      `${odds.decided}.`;
+    sources = [...sources, CTCAC_SOURCE];
+  } else {
+    method =
+      `Applied for in ${on.pool}’s rounds, behind it: it holds no round, calendar, lead, caps ` +
+      `or deadline of its own, and takes ${on.pool}’s odds at run time, so its own are 0 of 0.`;
+  }
+  return {
+    pool: p.pool,
+    label: p.label,
+    closes: false,
+    rides: { on: on.pool, how },
+    recorded: [],
+    yearly: [],
+    leadDays: 0,
+    odds,
+    caps: [],
+    startWithin: null,
+    provenance: provenanceOf(p, ctx, method, sources, odds.decided, from)
+  };
+}
+
+/** ctcac: the transcription's rows (the live one or the fixture's); accepted: Task 3's cases. */
+export function compileRounds(
+  file: RoundsFile,
+  pools: readonly Pool[],
+  ctcac: readonly CtcacAward[],
+  ctx: CompileCtx,
+  accepted: readonly unknown[] = []
+): RoundsModel {
+  void accepted; // Task 3: the cross-check's accepted cases
+  const problems = roundPoolProblems(file, pools);
+  if (problems.length > 0) throw new CalibrationError(`rounds: ${problems.join(' ')}`);
+  if (ctcac.length === 0) {
+    throw new CalibrationError('rounds: the CTCAC transcription has no rows to read');
+  }
+  const byId = new Map(file.programmes.map((p) => [p.id, p]));
+  const bond = byId.get(CLOSING_POOL);
+  const bondLead = bond ? medianLead(bond.rounds) : null;
+  const programmes = file.programmes.map((p) => {
+    if (p.rides === null) return compileHolder(p, bondLead, ctx);
+    const on = byId.get(p.rides.on);
+    if (!on) throw new CalibrationError(`rounds: ${p.pool} rides on ${p.rides.on}, no programme`);
+    return compileRider(p, on, ctcac, ctx);
+  });
+  return {
+    programmes,
+    addedState: ADDED_STATE,
+    settings: {
+      default: 'today-holds',
+      list: file.settings.map((s) => ({
+        id: s.id,
+        label: s.label,
+        line: s.line,
+        multiples: {},
+        provenance: {
+          tier: ctx.fixture ? 4 : 2,
+          label: ctx.fixture ? `${FIXTURE_LABEL}${s.label}` : s.label,
+          sources: [{ label: s.source.label, url: s.source.url }],
+          method: 'Every multiple is 1.',
+          n: 0,
+          window: [isoOf(ctx.asOf), isoOf(ctx.asOf)]
+        }
+      }))
+    }
+  };
+}
