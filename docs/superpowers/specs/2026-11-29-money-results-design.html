@@ -110,7 +110,8 @@ export function withMoney(
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
         <li>Affordable rows exist only in a money world: one made and stepped under <code>withMoney</code> with a money system, on a timeline whose frames have <code>finance</code>. There a recorded project with <code>affordable</code>, and an affordable phase when it files, take this row's columns.</li>
         <li>In any other world (the unfunded world, <code>withFunding</code>, <code>withMoney</code> with no money system, a timeline with no finance) no row is an affordable row. A recorded project with <code>affordable</code> and an affordable phase load and run exactly as they do today, with <code>fin</code> <code>FIN_NONE</code>. So no row waits at a permit where nothing can release it.</li>
-        <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
+        <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. An affordable row on the <code>streamlined</code> pathway reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table otherwise.</li>
+        <li>An affordable row on another pathway, a recorded project or a phase, reads the market's tables for its pathway at every stage: the affordable tables are the ministerial route's.</li>
         <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
         <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
         <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
@@ -369,10 +370,16 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
 //   funding: {
 //     programmes: string[];
 //     backing: 'city' | 'own';
+//     /** Where the row stands on the card's day. */
+//     standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+//     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
+//     lost: number;
 //     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
 //   } | null;</code></pre>
       <ul>
         <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
+        <li>The card's <code>standing</code> and <code>lost</code> are read from the row's columns on the card's day, never counted from its steps: a recorded row's commitment, award and lost rounds from before the dataset date are in its columns and may have no step.</li>
+        <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
         <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
         <li><code>fundedHomes</code> counts homes from the bond and credit award, as today. A row loaded in construction is not counted: its public money was spent before the dataset date and is in no ledger event. It is the funded row whose <code>closing</code> is <code>NO_DAY</code> (E1).</li>
         <li><code>perFundedHome</code> is <code>publicSpent</code>, or the City's part of it, over <code>fundedHomes</code>, rounded to whole dollars; null when no funded home is complete. The <code>ByMonth</code> series read it at each month, and entry <code>filledThrough</code> equals <code>perFundedHome</code>.</li>
@@ -433,7 +440,10 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>ProjectCard.funding</code> takes S1's shape, and is null for a market row.</li>
         <li><code>programmes</code> is the row's programme ids, as its column holds them on the card's day.</li>
         <li><code>steps</code> are in day order: <code>site</code> on the row's start; <code>ready</code>; one <code>round</code> per application with its pool and outcome; <code>committed</code>; <code>award</code> on the bond and credit award. Only steps on or before the card's day are listed.</li>
-        <li>For a recorded row, a step that happened before the dataset date and whose day the dataset gives is listed on that day; one whose day it does not give is left out.</li>
+        <li>Steps of one day keep the order their events were sent in: a bond round's <code>round</code> comes before its <code>award</code>.</li>
+        <li><code>standing</code> and <code>lost</code> are read from the row's <code>fin</code>, <code>ready</code> and <code>lost</code> on the card's day, as S1 says. A card dated before the row's start has none; the builder is not asked for one.</li>
+        <li>For a recorded row, a step that happened before the dataset date and whose day the dataset gives is listed on that day: its <code>award</code>, on its <code>bondAward</code>. One whose day it does not give is left out: a commitment the row loaded with, and each round it lost before the dataset date. They show in <code>standing</code> and <code>lost</code>.</li>
+        <li>A row loaded ready has its <code>ready</code> step on the dataset date, the day of the event the world sends for it.</li>
         <li><code>Schedule.funding</code> loses <code>displaced</code> and <code>certain</code>; its other fields are read from the row's columns as today.</li>
         <li>A funded row's income tiers are filed as today, from its programmes in its award month.</li>
       </ul>
@@ -470,6 +480,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <li>The balance pools' identities hold over a full run on the mini fixture.</li>
       <li><code>perFundedHome</code>: its value, its null with no funded home, 0 with nothing spent, and entry <code>filledThrough</code> of the series equal to it.</li>
       <li>The card: each step in order; a card dated before the award lists no award; a market row's funding is null.</li>
+      <li>The card's standing: each of the five from a row made by hand; a recorded row loaded committed is <code>committed</code> with no <code>committed</code> step; one loaded with two rounds lost is <code>applied</code> with <code>lost</code> 2 and no <code>round</code> step, and 3 after it loses one in the run; a State housing round won leaves the standing as it was; a <code>round</code> and an <code>award</code> on one day are listed in that order.</li>
       <li>Rewind and restore: a series restored from its data and stepped on equals one never stopped (<code>docs/dev/world-score.md</code>).</li>
       <li>No source file names <code>displaced</code>, <code>perAddedHome</code>, <code>DISPLACEMENT_RANGE</code>, <code>lapsed</code>, <code>shut</code> or <code>closed</code> pools.</li>
     </ul>
