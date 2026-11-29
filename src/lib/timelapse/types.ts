@@ -182,7 +182,7 @@ export interface RoundSetting {
 
 export interface RoundsModel {
   programmes: RoundProgramme[];
-  /** The pool id whose calendar and odds an added State pool takes. */
+  /** The pool id of the programme a State pool a policy adds is a further source of. */
   addedState: string;
   settings: { default: string; list: RoundSetting[] };
 }
