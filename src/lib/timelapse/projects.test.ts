@@ -1225,4 +1225,17 @@ describe('affordable on a project and a phase', () => {
     ];
     expect(thrownPath(f)).toBe('projects[2].phases[0].affordable');
   });
+
+  it('accepts a recorded affordable project with an AFF: id', () => {
+    const f = validFile();
+    f.projects[0].id = 'AFF:CA-2024-501';
+    f.projects[0].affordable = miniAffordable()[0];
+    expect(parseProjectsFile(f)).toBe(f);
+  });
+
+  it('refuses AFF: alone', () => {
+    const f = validFile();
+    f.projects[0].id = 'AFF:';
+    expect(thrownPath(f)).toBe('projects[0].id');
+  });
 });

@@ -448,6 +448,11 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
         return fileAward(e, w, statics);
       case 'displaced':
         return fileDisplaced(e);
+      case 'ready':
+      case 'round':
+      case 'committed':
+        // Money-results files these; the series has nothing to do for them.
+        return;
       default:
         return fileOther(e, w, statics);
     }

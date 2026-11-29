@@ -26,6 +26,7 @@ import {
   type InitiationModel,
   type Instrument,
   type PoolKind,
+  type RoundsModel,
   type Pathway,
   type Stage,
   type Transition
@@ -1085,9 +1086,61 @@ function checkFundingRecord(v: unknown, path: string): void {
     nonNegative(o.projects, `${wp}.projects`);
     text(o.asOf, `${wp}.asOf`);
   });
+  checkFundingRecordK1(r, path, nonNegative);
   array(r.provenance, `${path}.provenance`).forEach((p, i) =>
     checkProvenance(p, `${path}.provenance[${i}]`)
   );
+}
+
+/** K1's fields of the funding record, each optional until closing and checked where present. */
+function checkFundingRecordK1(
+  r: Record<string, unknown>,
+  path: string,
+  nonNegative: (x: unknown, p: string) => void
+): void {
+  if (r.awardedHomesPerYear !== undefined) {
+    nonNegative(r.awardedHomesPerYear, `${path}.awardedHomesPerYear`);
+  }
+  if (r.awardedHomesThreeYearRange !== undefined) {
+    const rp = `${path}.awardedHomesThreeYearRange`;
+    const range = sized(r.awardedHomesThreeYearRange, rp, 2);
+    range.forEach((x, i) => nonNegative(x, `${rp}[${i}]`));
+    if (range[1] < range[0]) fail(`${rp}[1]`, `expected ascending, ${range[1]} < ${range[0]}`);
+  }
+  const shares = [
+    ['firstTryShare', 'awarded', 'first'],
+    ['ownShare', 'homes', 'own'],
+    ['stateMoneyShare', 'awards', 'withState']
+  ] as const;
+  for (const [key, whole, part] of shares) {
+    if (r[key] === undefined) continue;
+    const sp = `${path}.${key}`;
+    const o = record(r[key], sp);
+    exactKeys(o, sp, [whole, part]);
+    const w = integer(o[whole], `${sp}.${whole}`);
+    if (w < 0) fail(`${sp}.${whole}`, `expected a whole number of at least 0, got ${w}`);
+    const n = integer(o[part], `${sp}.${part}`);
+    if (n < 0) fail(`${sp}.${part}`, `expected a whole number of at least 0, got ${n}`);
+    if (n > w) fail(`${sp}.${part}`, `expected at most ${whole} ${w}, got ${n}`);
+  }
+  if (r.pipelineHomes !== undefined) {
+    array(r.pipelineHomes, `${path}.pipelineHomes`).forEach((e, i) => {
+      const ep = `${path}.pipelineHomes[${i}]`;
+      const o = record(e, ep);
+      exactKeys(o, ep, ['homes', 'asOf']);
+      nonNegative(o.homes, `${ep}.homes`);
+      text(o.asOf, `${ep}.asOf`);
+    });
+  }
+  if (r.monthsSiteToConstruction !== undefined) {
+    const mp = `${path}.monthsSiteToConstruction`;
+    const m = record(r.monthsSiteToConstruction, mp);
+    exactKeys(m, mp, ['low', 'high']);
+    const low = finite(m.low, `${mp}.low`);
+    const high = finite(m.high, `${mp}.high`);
+    if (low < 0) fail(`${mp}.low`, `expected a value >= 0, got ${low}`);
+    if (low > high) fail(`${mp}.low`, `expected at most high ${high}, got ${low}`);
+  }
 }
 
 /** Spec 4.6: the baseline pools and programmes, one grant programme each, ids never `u-`. */
@@ -1211,6 +1264,13 @@ export function parseCalibration(json: unknown): Calibration {
   if (c.heightTime !== undefined) checkHeightTime(c.heightTime);
   if (c.outlooks !== undefined) checkOutlooks(c.outlooks, asOf, partIdsOf(c.choice));
   if (c.bonus !== undefined) checkBonus(c.bonus);
+  // ruling gate-engine-gaps: the affordable model and the rounds come together or not at all
+  if (c.affordable !== undefined && c.rounds === undefined) {
+    fail('affordable', 'expected rounds beside affordable');
+  }
+  if (c.rounds !== undefined && c.affordable === undefined) {
+    fail('rounds', 'expected affordable beside rounds');
+  }
   if (c.affordable !== undefined) checkAffordable(c.affordable);
   if (c.rounds !== undefined) checkRounds(c.rounds);
   let migrated = c;
@@ -1218,6 +1278,7 @@ export function parseCalibration(json: unknown): Calibration {
     migrated = dropLegacyUncapped(c);
     checkBaselineFunding(migrated.baselineFunding);
   }
+  if (c.rounds !== undefined) checkRoundPools(c.rounds as RoundsModel, migrated.baselineFunding);
   return withNeutralReads(migrated) as unknown as Calibration;
 }
 
@@ -1724,6 +1785,29 @@ function checkRounds(v: unknown): void {
   const def = settings.default;
   if (typeof def !== 'string' || !ids.has(def)) {
     fail(`${sp}.default`, `expected an id in the list, got ${String(def)}`);
+  }
+}
+
+/**
+ * C2: every baseline pool of kind state or federal is named by a programme, and every programme
+ * names such a pool. A calibration with rounds and no baselineFunding names none.
+ */
+function checkRoundPools(rounds: RoundsModel, baselineFunding: unknown): void {
+  const path = 'rounds.programmes';
+  const pools = (baselineFunding as { pools?: { id: string; kind: PoolKind }[] } | undefined)
+    ?.pools;
+  if (pools === undefined) fail(path, 'expected baselineFunding pools for the programmes to name');
+  const roundPools = new Set(
+    pools.filter((p) => p.kind === 'state' || p.kind === 'federal').map((p) => p.id)
+  );
+  const named = new Set(rounds.programmes.map((p) => p.pool));
+  for (const pool of named) {
+    if (!roundPools.has(pool)) {
+      fail(path, `expected each programme's pool to be a state or federal baseline pool: ${pool}`);
+    }
+  }
+  for (const pool of roundPools) {
+    if (!named.has(pool)) fail(path, `expected a programme for the baseline pool ${pool}`);
   }
 }
 

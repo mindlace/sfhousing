@@ -7,17 +7,17 @@ const retrieved = { ...src, retrieved: '2026-01-01' };
 function holder(
   id: string,
   label: string,
-  roundDays: [number, number][],
+  roundDays: [number, number, number][],
   startWithin: { days: number; extension: number } | null
 ): RoundsFile['programmes'][number] {
   return {
     id,
     label,
     pool: id,
-    rounds: roundDays.map(([year, n], i) => ({
+    rounds: roundDays.map(([year, n, awarded]) => ({
       id: `${id}-${year}-r${n}`,
-      applicationsDue: 19000 + i * 100,
-      awarded: 19050 + i * 100,
+      applicationsDue: awarded - 50,
+      awarded,
       statewide: { applications: 10, awards: 5 },
       sanFrancisco: [{ application: `CA-${year}-${n}`, name: 'Fixture', homes: 60, awarded: true }],
       source: retrieved
@@ -33,7 +33,8 @@ function rider(
   id: string,
   label: string,
   on: string,
-  how: 'with' | 'behind'
+  how: 'with' | 'behind',
+  rulesFrom: string
 ): RoundsFile['programmes'][number] {
   return {
     id,
@@ -42,7 +43,7 @@ function rider(
     rounds: [],
     caps: [],
     startWithin: null,
-    rulesFrom: `${on}-2022-r2`,
+    rulesFrom,
     rides: { on, how }
   };
 }
@@ -56,15 +57,27 @@ export function miniRoundsFile(): RoundsFile {
         'federal-tax-credits',
         'Federal tax credits',
         [
-          [2022, 2],
-          [2023, 1]
+          [2022, 2, 19050],
+          [2023, 1, 19450]
         ],
         { days: 222, extension: 90 }
       ),
-      holder('state-ahsc', 'State AHSC', [[2023, 1]], null),
-      holder('state-prop-1-2026', 'State Prop 1', [[2026, 1]], null),
-      rider('state-tax-credits', 'State tax credits', 'federal-tax-credits', 'with'),
-      rider('state-mhp-general-fund-2026', 'State MHP general fund', 'state-prop-1-2026', 'behind')
+      holder('state-ahsc', 'State AHSC', [[2023, 1, 19450]], null),
+      holder('state-prop-1-2026', 'State Prop 1', [[2026, 1, 20500]], null),
+      rider(
+        'state-tax-credits',
+        'State tax credits',
+        'federal-tax-credits',
+        'with',
+        'federal-tax-credits-2022-r2'
+      ),
+      rider(
+        'state-mhp-general-fund-2026',
+        'State MHP general fund',
+        'state-prop-1-2026',
+        'behind',
+        'state-prop-1-2026-2026-r1'
+      )
     ],
     cityCalls: [
       {
@@ -74,7 +87,7 @@ export function miniRoundsFile(): RoundsFile {
         perHomeCap: 300000,
         minHomes: 20,
         maxHomes: 120,
-        sites: [{ name: 'Fixture site', record: 'AFF:F-2', acquisitionDollars: 4000000 }],
+        sites: [{ name: 'Fixture site', record: 'AFF:F-1', acquisitionDollars: 4000000 }],
         source: retrieved
       }
     ],
@@ -116,12 +129,12 @@ function record(
   };
 }
 
-const award = (round: string) => ({
+const award = (round: string, day: number) => ({
   programme: 'federal-tax-credits',
   round,
   outcome: 'awarded' as const,
   dollars: 15000000,
-  day: 19100
+  day
 });
 
 /** Six records: each origin, one in construction, one complete with every day set, one no lot. */
@@ -132,13 +145,13 @@ export function miniAffordableRecords(): AffordableRecord[] {
       origin: 'call',
       procurement: 'NOFA',
       days: {
-        acquired: 18800,
-        entitled: 19000,
+        acquired: 19450,
+        entitled: 19600,
         permitIssued: null,
         constructionStart: null,
         placedInService: null
       },
-      loans: [{ kind: 'predevelopment', day: 18900, dollars: 2000000 }],
+      loans: [{ kind: 'predevelopment', day: 19500, dollars: 2000000 }],
       applications: [
         {
           programme: 'federal-tax-credits',
@@ -171,10 +184,10 @@ export function miniAffordableRecords(): AffordableRecord[] {
         acquired: 18000,
         entitled: 18400,
         permitIssued: 18900,
-        constructionStart: 19000,
+        constructionStart: 19100,
         placedInService: null
       },
-      applications: [award('federal-tax-credits-2022-r2')]
+      applications: [award('federal-tax-credits-2022-r2', 19050)]
     }),
     record(4, {
       status: 'complete',
@@ -182,12 +195,12 @@ export function miniAffordableRecords(): AffordableRecord[] {
       days: {
         acquired: 17000,
         entitled: 17400,
-        permitIssued: 17800,
-        constructionStart: 18000,
-        placedInService: 18900
+        permitIssued: 19200,
+        constructionStart: 19500,
+        placedInService: 20300
       },
       loans: [{ kind: 'finalGap', day: 17900, dollars: 9000000 }],
-      applications: [award('federal-tax-credits-2023-r1')]
+      applications: [award('federal-tax-credits-2023-r1', 19450)]
     }),
     record(5, { status: 'preConstruction', lots: [], origin: null, cityCapital: null }),
     record(6, {

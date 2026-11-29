@@ -1560,6 +1560,35 @@ npm run check</code></pre>
     </ol>
   </section>
 
+  <section id="sec-task-12">
+    <h2>Task 12: The score takes the three new event kinds (ruling contracts-7)</h2>
+    <p>Delivers row S1</p>
+    <p>§sec-design-types now says a switch over event kinds that would throw at run time on <code>'ready'</code>, <code>'round'</code> or <code>'committed'</code> gets a case that does nothing for them. <code>fileEvent</code> in <code>src/lib/sim/world/score/series.ts</code> (line 436) sends an unknown kind to <code>fileOther</code>, which throws for a row that is not a master (line 513).</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/score/series.ts</code> (one case in <code>fileEvent</code> that returns for the three; nothing else in the file)</li>
+      <li>Test: a new spec file, <code>src/lib/sim/world/score/series.new-kinds.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>WorldEvent</code>'s three kinds (Task 3).</li>
+      <li>Produces: nothing new.</li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write the test <code>'the series takes ready, round and committed for a non-master row without throwing'</code>. Build the series the way <code>series.spec.ts</code> does on the mini city. Feed one event of each of the three kinds for a non-master row, between ordinary events of a step. Expect no throw, and expect the series' output to equal the output with the three events left out.</li>
+      <li id="t12-s2"><input type="checkbox"> Run it and see it throw <code>world-score: row … gets …</code>.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/series.new-kinds.spec.ts</code></pre>
+      </li>
+      <li id="t12-s3"><input type="checkbox"> Add <code>case 'ready': case 'round': case 'committed': return;</code> to <code>fileEvent</code>, with a one-line comment that money-results files them.</li>
+      <li id="t12-s4"><input type="checkbox"> Run the score suite and the type check.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score
+npm run check</code></pre>
+        Expected: PASS; 0 errors.</li>
+      <li id="t12-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git commit -m "fix(sim): the score's series takes the money event kinds without filing them" -- src/lib/sim/world/score/series.ts src/lib/sim/world/score/series.new-kinds.spec.ts</code></pre>
+      </li>
+    </ol>
+  </section>
+
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <ol>
