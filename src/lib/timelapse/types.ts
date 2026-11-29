@@ -8,6 +8,8 @@ import type { CarModel } from '../sim/cars/types';
 import type { BonusModel, ChoiceModel, HeightTimeModel, OutlookSet } from '../sim/choice/types';
 
 export type { Day } from './time';
+// re-exported so the calibration parser keeps its import list (model.test.ts AC-7)
+export { isRoundSettingId } from './round-setting-id';
 
 // T2: stages, pathways and exits.
 
