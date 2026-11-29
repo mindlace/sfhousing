@@ -272,7 +272,7 @@ export interface InFlightProject {
       <pre><code data-lang="ts">// src/lib/timelapse/types.ts
 export interface AffordableModel {
   /** Stage tables of affordable projects on the ministerial route. A stage absent reads the market's. */
-  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete'&gt;, Transition&gt;&gt;;
+  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete' | 'permitIssued'&gt;, Transition&gt;&gt;;
   /** Days from a bond award to construction start, as recorded. */
   closingDays: { days: number[]; provenance: Provenance };
   predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
@@ -368,12 +368,14 @@ export interface Calibration {
         <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
         <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme.</li>
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
+        <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
         <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
-        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
+        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds: its own <code>odds</code> are 0 of 0. One application wins at most one award from the two.</li>
         <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
         <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the programme's money under the policy (E6), never above 1.</li>
         <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
         <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
+        <li>Every programme but one riding behind has <code>odds.decided</code> of at least 1, and <code>odds.awarded</code> from 0 to <code>decided</code>.</li>
         <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
       </ul>
     </section>
@@ -1020,7 +1022,11 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
         <li>The calibration's parser (<code>src/lib/timelapse/model.ts</code>) accepts <code>affordable</code> and <code>rounds</code>, and checks them as strictly as it checks <code>bonus</code> and <code>outlooks</code>: every field, its type and its bounds, with the path in the message.</li>
         <li>It takes <code>affordableRoutes</code> and <code>baselineFunding.roster</code> as optional. A calibration with them parses to the same object as today.</li>
         <li>The calibration's retired keys stay in the types and the parser until <code>closing</code> removes them.</li>
-        <li>A <code>rounds</code> is refused when its <code>settings.default</code> is not in its list, when its <code>addedState</code> is no programme's pool, when two programmes name one pool, or when a programme rides on a pool that is no programme's or that itself rides.</li>
+        <li>A <code>rounds</code> is refused when its <code>settings.default</code> is not in its list, when its <code>addedState</code> is no programme's pool or is a pool that rides, when two programmes name one pool, or when a programme rides on its own pool, on a pool that is no programme's or on one that itself rides.</li>
+        <li>A rider is refused when <code>closes</code> is true or when it carries a calendar of its own: <code>recorded</code>, <code>yearly</code> and <code>caps</code> must be empty, <code>leadDays</code> 0 and <code>startWithin</code> null. One riding behind must have odds of 0 of 0.</li>
+        <li>Every other programme's <code>odds.decided</code> is a whole number of at least 1, and <code>odds.awarded</code> a whole number from 0 to <code>decided</code>.</li>
+        <li>An <code>affordable</code> whose <code>transitions</code> has a <code>permitIssued</code> or a <code>complete</code> table is refused.</li>
+        <li>The other bounds: days and counts of homes are whole numbers, days at least 0 and homes at least 1; dollars and <code>own.perYear</code> are at least 0; <code>call.minHomes</code> is at most <code>call.maxHomes</code>; a <code>yearly</code> month is 1 to 12 and its day 1 to 31; <code>recorded</code> is strictly ascending; <code>caps</code> ascend by <code>from</code>; a setting's multiples are at least 0 and keyed by programmes' pools; setting ids are unique and pass <code>parseRoundSetting</code>.</li>
         <li>The projects parser accepts <code>affordable</code> on a project and on a phase.</li>
         <li>The document's strict parse, lenient load and open accept <code>rounds</code> through <code>parseRoundSetting</code>. It is written in the envelope's key order and is absent when absent.</li>
         <li>The server's codec for schema 4 documents keeps <code>rounds</code> on publish, rebase and retitle, and refuses one that <code>parseRoundSetting</code> refuses.</li>

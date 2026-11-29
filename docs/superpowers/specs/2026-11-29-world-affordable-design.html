@@ -76,7 +76,7 @@ export interface InFlightProject {
       <pre><code data-lang="ts">// src/lib/timelapse/types.ts
 export interface AffordableModel {
   /** Stage tables of affordable projects on the ministerial route. A stage absent reads the market's. */
-  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete'&gt;, Transition&gt;&gt;;
+  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete' | 'permitIssued'&gt;, Transition&gt;&gt;;
   /** Days from a bond award to construction start, as recorded. */
   closingDays: { days: number[]; provenance: Provenance };
   predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
