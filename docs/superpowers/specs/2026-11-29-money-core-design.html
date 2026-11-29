@@ -261,8 +261,8 @@ export interface Part {
 }
 
 export function moneyOf(world: World): MoneyPools;
-/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them. */
-export function initPools(world: World, statics: Statics, frame: PolicyFrame): void;
+/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them; its ledger events go to `out`. */
+export function initPools(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void;
 /** System 2: the frame's arrivals to balance pools. */
 export function arrive(ctx: StepCtx): void;
 /** The dollars balance pool `pool` (frame index) holds free. */
@@ -305,18 +305,23 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <ul>
         <li><code>World.pools</code> has one row per balance pool of the frame. A round pool has no row: its money is its bookings and its ledger events.</li>
         <li><code>priceRow</code> prices with <code>fundBundle</code>, kind <code>affordable</code>, the month's terms, at the cost step in force that month.</li>
-        <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown, at the same cost step. That binning is tier 4, as it is today.</li>
+        <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown. That binning is tier 4, as it is today.</li>
+        <li>A binned row is priced at the same cost step as a row with an option: its prototype's cost multiple is that prototype's anchor's cost per home at the month's price step over the anchor's cost per home at the dataset's price step, the ratio <code>optionPrototype</code> gives an option at that anchor. Tier 4, as the binning.</li>
         <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>
         <li><code>commitCity</code> and <code>payCity</code> split their dollars across the City tier's pools in proportion to the shares of their grant programmes on offer. A short pool gives what it has and the rest is split again among the others: today's one-pot rule (<code>src/lib/sim/world/rules/funding.ts</code>). Within a pool the dollars are split across its programmes by their shares.</li>
-        <li><code>commitCity</code> adds to the pools' <code>committed</code> and the row's <code>held</code>, makes the bookings, writes a <code>commit</code> ledger event for each pool, and adds its dollars plus the row's <code>paid</code>, and the row's homes, to <code>gapDollars</code> and <code>gapHomes</code>: the City's whole part of the project. <code>initPools</code> adds nothing to those two.</li>
-        <li><code>payCity</code> writes a <code>commit</code> and a <code>spend</code> of the same dollars on the same day, adds them to the row's <code>paid</code> and <code>granted</code>, and leaves no booking.</li>
+        <li><code>commitCity</code> adds to the pools' <code>committed</code> and the row's <code>held</code>, makes the bookings, writes a <code>commit</code> ledger event for each booking, and adds its dollars plus the row's <code>paid</code>, and the row's homes, to <code>gapDollars</code> and <code>gapHomes</code>: the City's whole part of the project. <code>initPools</code> adds nothing to those two.</li>
+        <li><code>payCity</code> writes, for each City programme its split gives dollars, a <code>commit</code> and a <code>spend</code> of those dollars on the same day. It adds the whole to the row's <code>paid</code> and <code>granted</code>, and leaves no booking.</li>
+        <li>Every ledger event names its pool and its programme, as today's do: the score classes an event by its programme's instrument.</li>
         <li><code>bookRound</code> makes a booking and writes a <code>commit</code> ledger event against the round pool. It moves no balance.</li>
         <li>Every booking adds its programme to the row's <code>programmes</code>, kept in the frame's programme order, and its dollars to the row's <code>granted</code>, <code>lent</code> and <code>guaranteed</code>.</li>
         <li><code>moneyOnEvent</code> spends a row's grants and lends its loans when it enters construction, takes its <code>held</code> to 0 there, and when it completes repays its loans and releases its guarantees' reserves, with today's amounts, order and ledger events. An affordable row never exits, so nothing is released or lost.</li>
-        <li><code>initPools</code> splits each recorded row's <code>cityCommitted</code> as <code>commitCity</code> does, without the throw: a pool may start below 0 free and commits nothing more until its arrivals bring it above.</li>
+        <li>A recorded row loads with its <code>cityCommitted</code> already in its <code>held</code> (E1). <code>initPools</code> splits that <code>held</code> across the City tier as <code>commitCity</code> splits a commitment: it adds to the pools' <code>committed</code>, makes the bookings and writes their ledger events, and leaves the row's <code>held</code> as loaded.</li>
+        <li>It splits without the throw: a pool may start below 0 free and commits nothing more until its arrivals bring it above.</li>
+        <li><code>initPools</code> adds a recorded row's loaded <code>paid</code> to its <code>granted</code>, with no booking and no ledger event: that money left the City's sources before the dataset date.</li>
         <li><code>initPools</code> books to each recorded affordable row not yet in construction the programmes on offer of each pool in its <code>awarded</code> (D1), on the dataset date, at the part <code>priceRow</code> gives for the programmes it holds. So a recorded award is held like one won in the run.</li>
+        <li><code>initPools</code> writes its ledger events to <code>out</code>'s <code>ledger</code>, dated the dataset date, in row order and within a row in the frame's programme order. It sends no world event.</li>
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
-        <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
+        <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and <code>granted</code>, off its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each booking it lowers. So a row's <code>granted</code> stays the sum of its grants booked and paid.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
         <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: it lists <code>offeredOf</code> for each pool of the frame's <code>closing</code> (E6), in the frame's programme order.</li>
         <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
@@ -332,7 +337,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <ul>
         <li><code>moneyOf</code> returns <code>world.pools</code> as <code>MoneyPools</code>, and throws when <code>initPools</code> has not run.</li>
         <li><code>initPools</code> makes one row per balance pool of the frame, in the frame's order, every counter 0.</li>
-        <li>It then holds each recorded row's <code>cityCommitted</code> and books each recorded award, as E7 says, pricing under the frame it is given. Its ledger events are dated on the dataset date.</li>
+        <li>It then holds each recorded row's <code>cityCommitted</code> and books each recorded award, as E7 says, pricing under the frame it is given. Its ledger events are dated on the dataset date and go to the sink it is given; with a sink that has no <code>ledger</code> it writes none.</li>
         <li>The frame's pools are the same in every frame of a timeline, so a row's index is its pool's for the whole run.</li>
         <li><code>arrive</code> books each entry of the frame's <code>arrivals</code>, in list order, with an <code>in</code> ledger event; an entry of 0 dollars is skipped.</li>
         <li><code>availableOf</code> reads the pool's definition in the month's frame for its leverage.</li>
@@ -345,6 +350,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <ul>
         <li><code>priceRow</code> makes one bundle item per programme of <code>set</code>, from the programme's instrument and its pool's kind in the month's frame, and prices them with <code>fundBundle</code>.</li>
         <li>The cost step is the frame's <code>choiceStep</code>, the view's own when the frame gives none.</li>
+        <li>For a binned row, with <code>id</code> the prototype <code>prototypeFor</code> gives, the cost multiple is <code>anchors[id].costPerHome</code> of the price step in force at that cost step over the same of the choice model's first price step. At a ratio of 1 the shipped prototype is used as it is.</li>
         <li>A row's homes and stories are its latest: the last revision's, else the start's.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
         <li><code>closingOf</code> lists the programmes on offer from each pool of the frame's <code>closing</code>, in the frame's programme order. It reads nothing but the frame.</li>
@@ -359,10 +365,10 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>A booking records the row, the programme and pool ids, the instrument kind and its four amounts.</li>
         <li><code>bookPart</code> adds a grant's or a loan's dollars, or a guarantee's reserve, to its pool's <code>committed</code>, with a <code>commit</code> ledger event.</li>
         <li><code>commitCity</code> makes one booking per City programme that gets dollars from the split.</li>
-        <li><code>releaseCity</code> lowers those bookings in proportion to their dollars, in whole dollars that sum to the release.</li>
+        <li><code>releaseCity</code> lowers those bookings in proportion to their dollars, in whole dollars that sum to the release, and the row's <code>granted</code> by the same sum.</li>
         <li>A part of 0 dollars makes no booking and no event.</li>
         <li>The row's <code>programmes</code> column is rewritten on each booking as the ids it holds, in the frame's programme order, joined with a comma.</li>
-        <li>Ledger events of one call are written in the frame's programme order.</li>
+        <li>A call writes one ledger event per booking it makes or lowers, each with its pool and programme, in the frame's programme order.</li>
       </ul>
     </section>
 
@@ -389,7 +395,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li><code>initPools</code>: balance pools only, in order; a recorded commitment split across the City tier; a pool left below 0 free.</li>
+      <li><code>initPools</code>: balance pools only, in order; a recorded commitment split across the City tier with the row's <code>held</code> left as loaded and its <code>granted</code> its bookings plus its loaded <code>paid</code>; a pool left below 0 free.</li>
       <li><code>arrive</code>: counters and <code>in</code> events; a round pool never arrives.</li>
       <li><code>cityPot</code>: a pool below 0 counts as 0; a pool switched off is not in the pot.</li>
       <li>The split: in proportion to shares; a short pool gives what it has and the rest is split again; whole dollars that sum to the ask.</li>
@@ -399,7 +405,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li><code>payCity</code>: a <code>commit</code> and a <code>spend</code> of the same dollars, no booking; false and nothing changed when short.</li>
       <li><code>bookRound</code>: a booking and a <code>commit</code> event, no counter moved.</li>
       <li><code>closingOf</code>: the lead pool's programmes while it pays; the pool behind's when the lead is switched off; none when neither pays; the same in a month with no round.</li>
-      <li><code>priceRow</code>: parts and <code>covered</code> equal to <code>fundBundle</code> on the same items; a row with an option against one priced by the binning; a later cost step prices higher; unknown stories price as B.</li>
+      <li><code>priceRow</code>: parts and <code>covered</code> equal to <code>fundBundle</code> on the same items; a row with an option against one priced by the binning; a later cost step prices a row with an option and a binned row higher, each by its own ratio; unknown stories price as B.</li>
       <li><code>moneyOnEvent</code>: at construction and at completion, for a grant, a loan, a guarantee and a round booking; nothing on any other event.</li>
       <li>The ledger's identities for a balance pool hold after a run of bookings, a construction and a completion (<code>docs/dev/finance-score.md</code>).</li>
       <li>A world cloned after bookings behaves identically.</li>
