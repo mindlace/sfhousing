@@ -29,7 +29,7 @@ export interface MoneyPools extends PoolColumns {
   outLoan: Float64Array;
   lostLoan: Float64Array;
   lostGuarantee: Float64Array;
-  /** The City's gap commitments made in the run: their dollars and their rows' homes. */
+  /** The City's gap commitments made in the run, less what settling has released: their dollars and their rows' homes. */
   gapDollars: number;
   gapHomes: number;
   /** Bookings: one per programme booked to a project row with events still to come, in booking order. */
@@ -669,6 +669,7 @@ export function releaseCity(ctx: StepCtx, row: number, day: Day, dollars: Dollar
   });
   for (const k of drop.sort((a, b) => b - a)) dropBooking(money, k);
   p.held[row] -= dollars;
+  money.gapDollars -= dollars;
   p.granted[row] -= dollars;
 }
 
