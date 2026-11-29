@@ -113,8 +113,10 @@ rounded-full, buildings' sentence rounded-lg ([map-interfaces.md](map-interfaces
 (`rewardCards` in `src/lib/game/reward-cards.ts`). It holds five things and nothing else: the
 kind's colour and icon art (`reward-art`), the kind's name, the policy's name (its `h2`, which
 names the `article`), one figure (`reward-figure`, written by `figureText`; none when the card has
-no figure) and one line. Props: `card`, `face` (`'up'` or `'down'`) and `shown` (the figure's
-counted value, default its amount). The root carries `data-kind` (`zoning`, `permitting`, `money`,
+no figure) and one line. Props: `card`, `face` (`'up'` or `'down'`), `shown` (the figure's
+counted value, default its amount) and `turning` (face up but still turning: the back stays drawn
+until the turn ends). The face carries a shine (`reward-shine`, `aria-hidden`) that waits off the
+card until an animation crosses it. The root carries `data-kind` (`zoning`, `permitting`, `money`,
 or `every` for "Every policy", which takes the accent) and `data-face`.
 
 - **Two faces.** Face up shows the card. Face down shows the back (`reward-back`, hidden from
