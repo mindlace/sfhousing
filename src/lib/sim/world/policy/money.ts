@@ -317,8 +317,11 @@ function roundParts(
   };
 
   const rounds: FrameRound[] = [];
+  // The round days this month of each holder, and of each pool riding with it.
+  const daysOf = new Map<number, Day[]>();
   for (const h of t.holders) {
     const days = roundDays(h.prog, when.asOf, when.m);
+    for (const q of [h.pool, ...h.with]) daysOf.set(q, days);
     for (const day of days) {
       const { payer, money } = payerOf(h.pool, day);
       if (payer < 0) continue;
@@ -348,7 +351,19 @@ function roundParts(
     }
   }
   rounds.sort((a, b) => a.day - b.day || a.pool - b.pool);
-  const closing = t.closers.map((q) => payerOf(q, when.first).payer).filter((q) => q >= 0);
+  // A closing programme's payer at its first round this month that has one, read on the round's
+  // day; in a month that holds none of its rounds, on the month's first day.
+  const closing = t.closers
+    .map((q) => {
+      const days = daysOf.get(q) ?? [];
+      if (days.length === 0) return payerOf(q, when.first).payer;
+      for (const day of days) {
+        const { payer } = payerOf(q, day);
+        if (payer >= 0) return payer;
+      }
+      return -1;
+    })
+    .filter((q) => q >= 0);
 
   const key: [string, number, number][] = [];
   for (let q = 0; q < n; q++)
