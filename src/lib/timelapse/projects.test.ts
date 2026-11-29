@@ -5,10 +5,12 @@ import {
   ProjectsFormatError,
   SCORE_ONLY_QUALITY_ID,
   parseProjectsFile,
+  type AffordableInFlight,
   type InFlightProject,
   type ProjectsFile,
   type QualityRuleRef
 } from './projects';
+import { miniAffordable } from '../sim/world/fixtures/money-mini';
 import type { Day } from './time';
 import type { Pathway, Provenance, Stage, TierUnits } from './types';
 
@@ -38,6 +40,7 @@ interface RowInFlightProject {
         stories?: number | null;
         storiesTier?: 1 | null;
         maxStories?: number | null;
+        affordable?: boolean;
       }[]
     | null;
   daHeights?: {
@@ -55,6 +58,7 @@ interface RowInFlightProject {
     change: 'refiled' | 'resized';
     source: { dataset: string; id: string };
   }[];
+  affordable?: AffordableInFlight;
 }
 type RowQualityRuleRef = {
   id: string;
@@ -1165,5 +1169,60 @@ describe('ProjectsFormatError', () => {
     expect(e.name).toBe('ProjectsFormatError');
     expect(e.path).toBe('projects[3].history.filed');
     expect(e.message).toBe('projects.json projects[3].history.filed: bad');
+  });
+});
+
+describe('affordable on a project and a phase', () => {
+  function thrownPath(f: ProjectsFile): string | null {
+    try {
+      parseProjectsFile(f);
+    } catch (e) {
+      if (e instanceof ProjectsFormatError) return e.path;
+      throw e;
+    }
+    return null;
+  }
+
+  it('accepts an affordable project', () => {
+    const f = validFile();
+    f.projects[0].affordable = miniAffordable()[0];
+    expect(parseProjectsFile(f)).toBe(f);
+  });
+
+  it('accepts a multi-phase project with an affordable phase', () => {
+    const f = validFile();
+    f.projects[2].phases = [
+      {
+        units: 100,
+        parcelIds: ['0003001'] as ParcelId[],
+        plannedPermitFiled: null,
+        source: null,
+        affordable: true
+      }
+    ];
+    expect(parseProjectsFile(f)).toBe(f);
+  });
+
+  it('refuses an origin of city', () => {
+    const f = validFile();
+    f.projects[0].affordable = {
+      ...miniAffordable()[0],
+      origin: 'city' as unknown as 'call'
+    };
+    expect(thrownPath(f)).toBe('projects[0].affordable.origin');
+  });
+
+  it('refuses a phase affordable that is not a boolean', () => {
+    const f = validFile();
+    f.projects[2].phases = [
+      {
+        units: 100,
+        parcelIds: ['0003001'] as ParcelId[],
+        plannedPermitFiled: null,
+        source: null,
+        affordable: 'yes' as unknown as boolean
+      }
+    ];
+    expect(thrownPath(f)).toBe('projects[2].phases[0].affordable');
   });
 });
