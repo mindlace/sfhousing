@@ -554,6 +554,71 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     await expect.element(timeline()).toHaveAttribute('data-phase', 'settled');
   });
 
+  describe('the settle slide of the target flag', () => {
+    /** Settles a reveal after the win's gift, with the page's motion set to `pref`; returns the
+     *  animations that were started on the goal flag. */
+    async function settleWith(
+      motion: 'full' | 'reduced',
+      pref: 'reduce' | 'no-preference'
+    ): Promise<Animation[]> {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: pref }]
+      });
+      const game = game0();
+      const gift0 = new GiftReveal({ name: 'gift', cards: [], landings: [], motion });
+      const ongift = vi.fn(
+        (w: { goalMonth: Day | null }) =>
+          game.takeWin({ goalMonth: w.goalMonth, on: new Set(), datasetVersion: 'fixture-0' }).ok
+      );
+      await opened({ game, goalAmount: amount, ongift, gift: gift0 }, LONG);
+      await keysTo(K);
+      await expect.poll(state).toBe('win');
+      await gift().click();
+      const started: Animation[] = [];
+      const animate = Element.prototype.animate;
+      const spy = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+        this: Element,
+        ...args: Parameters<Element['animate']>
+      ) {
+        const a = animate.apply(this, args);
+        if (this.getAttribute('data-testid') === 'tl-goal-flag') started.push(a);
+        return a;
+      });
+      try {
+        gift0.settle();
+        await expect.poll(state).toBe('pending');
+        await expect
+          .element(page.getByTestId('tl-goal-flag'))
+          .toHaveTextContent(`Target ${fmt(M[K])}`);
+        // The slide starts a tick after the settle; wait for the page to be idle on it.
+        await tick();
+        await new Promise<void>((done) => requestAnimationFrame(() => done()));
+        return started;
+      } finally {
+        spy.mockRestore();
+        await cdp().send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }]
+        });
+      }
+    }
+
+    it('with full motion the flag slides once, by one animation', async () => {
+      const started = await settleWith('full', 'no-preference');
+      expect(started).toHaveLength(1);
+      expect(['running', 'finished']).toContain(started[0].playState);
+    });
+
+    it('a full reveal under a reduced-motion preference does not slide the flag', async () => {
+      const started = await settleWith('full', 'reduce');
+      expect(started).toHaveLength(0);
+    });
+
+    it('with reduced motion the flag does not slide', async () => {
+      const started = await settleWith('reduced', 'reduce');
+      expect(started).toHaveLength(0);
+    });
+  });
+
   it('a gift ongift declines leaves the win standing', async () => {
     const ongift = vi.fn(() => false);
     await opened({ game: game0(), goalAmount: amount, ongift }, LONG);

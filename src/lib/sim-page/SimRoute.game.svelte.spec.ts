@@ -794,17 +794,22 @@ describe('SimRoute in a game: taking a win', () => {
     expect(status().elements()).toHaveLength(0);
   });
 
-  it('no money data: the bond card has no row; focus and the count follow the landed rows', async () => {
+  /** Round 0's game open on a calibration with no public money: two cards get a row. */
+  async function openedWithoutMoney(game: GameStore, mem: Storage): Promise<void> {
     const noMoney = structuredClone(fixtureCalibrationWithoutMarket());
     delete noMoney.baselineFunding;
-    const mem = new MemoryStorage();
-    const game = seed(mem, 0);
     mount(game, mem, noMoney);
     await expect.poll(() => w()?.lastOf('openTimeline')).toBeTruthy();
     w().emit(compiledMsg(1, LONG));
     w().emit(filledMsg(1, 0, WINDOW_MONTHS + 1, {}));
     await expect.poll(() => debug().filledThrough).toBe(WINDOW_MONTHS);
     await inTool();
+  }
+
+  it('no money data: the bond card has no row; focus and the count follow the landed rows', async () => {
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
     await seeWin();
     await gift().click();
     await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
@@ -872,9 +877,10 @@ describe('SimRoute in a game: taking a win', () => {
 
   it('full motion: Accept lands each card, then settles with focus on the last New', async () => {
     await media('no-preference');
+    // Two landings, not three (no public money): the three-card run is RewardDialog's own spec's.
     const mem = new MemoryStorage();
     const game = seed(mem, 0);
-    await openedLong(game, mem);
+    await openedWithoutMoney(game, mem);
     await seeWin();
     await gift().click();
     // The opening is the dialog's own spec's; a press skips it to Accept, and the landing runs
@@ -888,10 +894,45 @@ describe('SimRoute in a game: taking a win', () => {
     await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
     await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
     await expect.element(dialog()).not.toBeInTheDocument();
-    await expect.element(newButton('housing-bond')).toHaveFocus();
-    for (const id of ['transit-rail', 'sb423-clock', 'housing-bond'])
+    await expect.element(newButton('sb423-clock')).toHaveFocus();
+    for (const id of ['transit-rail', 'sb423-clock'])
       expect(row(id).hasAttribute('data-withheld')).toBe(false);
     await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
+  });
+
+  it('the width crossing md mid-landing settles for the new width', async () => {
+    await media('no-preference');
+    await page.viewport(1280, 800);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await accept().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    await page.viewport(375, 812);
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+    const flying = document
+      .getAnimations()
+      .filter(
+        (a) =>
+          a.effect instanceof KeyframeEffect &&
+          a.effect.target?.closest('[data-testid=reward-card]')
+      );
+    expect(flying).toHaveLength(0);
+    expect(document.querySelectorAll('[data-testid=reward-card]')).toHaveLength(0);
+    // Below md the new rows read as counts on the kind lines.
+    for (const kind of ['zoning', 'permitting'])
+      await expect
+        .element(page.getByTestId(`tl-kind-${kind}`).getByTestId('tl-new-count'))
+        .toHaveTextContent('1 new');
   });
 
   it('after the gift each offered policy is fixed and reads New', async () => {
