@@ -3,9 +3,19 @@ import type { Day } from '$lib/timelapse/time';
 import { isCityTier } from '$lib/sim/finance/instruments';
 import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import type { Statics } from '../statics';
-import type { PoolColumns, StepCtx, StepSink, World, WorldEvent } from '../types';
+import {
+  BACKING_CITY,
+  FIN_BUILDING,
+  ORIGIN_PIPELINE,
+  type LedgerEvent,
+  type PoolColumns,
+  type StepCtx,
+  type StepSink,
+  type World,
+  type WorldEvent
+} from '../types';
 import { splitPot } from '../rules/funding';
-import { offeredOf } from './price';
+import { heldOf, offeredOf, priceRow } from './price';
 
 /** `World.pools` under the money system: the balance pools and every row's bookings. */
 export interface MoneyPools extends PoolColumns {
@@ -53,9 +63,11 @@ export function moneyOf(world: World): MoneyPools {
 
 const BOOKING_ROWS = 8;
 
-/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them. */
+/**
+ * The balance pools of `frame`, and each recorded row's `cityCommitted` held in them; its ledger
+ * events go to `out`, dated the dataset date.
+ */
 export function initPools(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void {
-  void [statics, out];
   const fin = frame.finance;
   const ids: string[] = [];
   if (fin) {
@@ -86,6 +98,111 @@ export function initPools(world: World, statics: Statics, frame: PolicyFrame, ou
     mGuaranteed: new Float64Array(BOOKING_ROWS)
   };
   world.pools = money;
+  if (fin) holdRecorded(world, statics, frame, out);
+}
+
+/**
+ * The context `initPools` prices and books with, on the dataset date: `world`, `statics`, `frame`
+ * and `out` as given, month 0 and seed 0, `firstDay` and `lastDay` the dataset date. Every other
+ * member throws when touched: only the money functions read it, and they read none of those.
+ * Private to `initPools`.
+ */
+function initCtx(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): StepCtx {
+  const no = (name: string) => (): never => {
+    throw new Error(`initPools: its context has no ${name}`);
+  };
+  return {
+    world,
+    statics,
+    frame,
+    out,
+    month: 0,
+    seed: 0,
+    firstDay: statics.asOf,
+    lastDay: statics.asOf,
+    get due(): never {
+      return no('due')();
+    },
+    get timeline(): never {
+      return no('timeline')();
+    },
+    startProject: no('startProject'),
+    displace: no('displace'),
+    startAffordable: no('startAffordable'),
+    release: no('release')
+  };
+}
+
+/**
+ * Each recorded affordable row, ascending (rows of origin `ORIGIN_PIPELINE` whose project has
+ * `affordable`): its loaded `paid` added to `granted`, with no booking and no event. Before
+ * construction, its loaded `held` split across the City tier as `commitCity` splits it, uncapped
+ * and leaving `held` and the gap counters as they are, then each programme on offer of its
+ * `awarded` pools booked at its `priceRow` part over those and the programmes it holds. In
+ * construction, no booking: its programmes are those of its `awarded` pools and, City-backed, of
+ * the City tier. A row's ledger events are written in frame programme order (money-core-2, -3).
+ */
+function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void {
+  const fin = frame.finance!;
+  const money = moneyOf(world);
+  const p = world.projects;
+  const day = statics.asOf;
+  const made: LedgerEvent[] = [];
+  const ctx = initCtx(world, statics, frame, {
+    event: out.event,
+    ledger: out.ledger ? (e) => made.push(e) : undefined
+  });
+  const progIndex = new Map(fin.programmes.map((g, i) => [g.id, i]));
+  const poolIndex = new Map(fin.pools.map((d, i) => [d.id, i]));
+  const awardedProgs = (pools: readonly string[]): number[] => {
+    const progs: number[] = [];
+    for (const id of pools) {
+      const q = poolIndex.get(id);
+      if (q !== undefined) progs.push(...offeredOf(fin, q));
+    }
+    return progs;
+  };
+  for (let row = 0; row < p.n; row++) {
+    if (p.origin[row] !== ORIGIN_PIPELINE) continue;
+    const rec = statics.projects[p.src[row]]?.affordable;
+    if (!rec) continue;
+    p.granted[row] += p.paid[row];
+    const awarded = awardedProgs(rec.awarded);
+    if (p.fin[row] >= FIN_BUILDING) {
+      const ids = new Set(awarded);
+      if (p.backing[row] === BACKING_CITY) {
+        for (const w of cityWeights(fin)) for (const g of offeredOf(fin, w.pool)) ids.add(g);
+      }
+      for (const g of [...ids].sort((a, b) => a - b)) {
+        noteProgramme(world, fin, row, fin.programmes[g].id);
+      }
+      continue;
+    }
+    const held = p.held[row];
+    whole('initPools', held);
+    if (held > 0) {
+      for (const s of splitCity(money, fin, held, false)!) {
+        const q = rowOfPool(money, fin.pools[s.pool].id);
+        book(ctx, row, day, s.prog, grantOf(s.dollars), q);
+      }
+    }
+    if (awarded.length > 0) {
+      const set = [...new Set([...heldOf(ctx, row), ...awarded])].sort((a, b) => a - b);
+      const { parts } = priceRow(ctx, row, set);
+      const want = new Set(awarded);
+      for (const part of parts) {
+        if (!want.has(part.programme)) continue;
+        const q = rowOfPool(money, fin.programmes[part.programme].pool);
+        book(ctx, row, day, part.programme, part, q);
+      }
+    }
+    if (out.ledger && made.length > 0) {
+      const at = (e: LedgerEvent) => progIndex.get(e.programme ?? '') ?? fin.programmes.length;
+      made.sort((a, b) => at(a) - at(b));
+      for (const e of made) out.ledger(e);
+      made.length = 0;
+    }
+  }
 }
 
 /** The world's row of balance pool `id`; -1 for a round pool (it has none). */

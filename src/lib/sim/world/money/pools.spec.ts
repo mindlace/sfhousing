@@ -13,8 +13,22 @@ import {
   affordableRow,
   sink
 } from './test/hand';
-import { emptyWorld } from '../columns';
-import type { LedgerEvent, WorldEvent } from '../types';
+import type { AffordableInFlight } from '$lib/timelapse/projects';
+import { addProject, emptyWorld } from '../columns';
+import type { Statics } from '../statics';
+import {
+  BACKING_CITY,
+  BACKING_OWN,
+  FIN_BUILDING,
+  FIN_COMMITTED,
+  FIN_SEEKING,
+  NO_BTYPE,
+  ORIGIN_PIPELINE,
+  type LedgerEvent,
+  type StepSink,
+  type World,
+  type WorldEvent
+} from '../types';
 import {
   arrive,
   availableOf,
@@ -661,5 +675,135 @@ describe('a world cloned after bookings', () => {
     expect(w2).toEqual(a.world);
     expect(s2.events).toEqual(a.events);
     expect(a.events.length).toBeGreaterThan(0);
+  });
+});
+
+/** Three recorded projects: copies of the hand statics' first with `affordable`. */
+const REC_BASE: AffordableInFlight = {
+  origin: 'call',
+  cityBacked: true,
+  cityCommitted: 0,
+  cityPaid: 0,
+  awarded: [],
+  bondAward: null,
+  lost: 0,
+  site: null
+};
+const RECORDED: Statics = {
+  ...statics,
+  projects: [
+    { ...REC_BASE, cityCommitted: 1_000_000, cityPaid: 200_000, awarded: ['st-ahsc'] },
+    { ...REC_BASE, cityPaid: 300_000, awarded: ['st-ahsc', 'fed-credits'] },
+    { ...REC_BASE, origin: 'own' as const, cityBacked: false }
+  ].map((affordable) => ({ ...statics.projects[0], affordable }))
+};
+
+/** A recorded row by hand, of `src`, 40 homes at 8 stories. */
+function recordedRow(
+  world: World,
+  src: number,
+  backing: number,
+  fin: number,
+  held: number,
+  paid: number
+) {
+  const p = world.projects;
+  const row = addProject(p);
+  p.origin[row] = ORIGIN_PIPELINE;
+  p.src[row] = src;
+  p.kind[row] = 1;
+  p.units[row] = 40;
+  p.stories[row] = 8;
+  p.btype[row] = NO_BTYPE;
+  p.backing[row] = backing;
+  p.fin[row] = fin;
+  p.held[row] = held;
+  p.paid[row] = paid;
+  return row;
+}
+
+/** A world with R1, R2 and R3 and the hand frame, after `initPools` with `out`. */
+function recorded(out: StepSink, over: Parameters<typeof handFinance>[0] = {}) {
+  const world = emptyWorld(0);
+  const r1 = recordedRow(world, 0, BACKING_CITY, FIN_COMMITTED, 1_000_000, 200_000);
+  const r2 = recordedRow(world, 1, BACKING_CITY, FIN_BUILDING, 0, 300_000);
+  const r3 = recordedRow(world, 2, BACKING_OWN, FIN_SEEKING, 0, 0);
+  const frame = frameWith(handFinance(over));
+  initPools(world, RECORDED, frame, out);
+  return { world, frame, r1, r2, r3, m: moneyOf(world) };
+}
+
+describe('initPools with recorded rows', () => {
+  const at0 = (pool: string, programme: string, dollars: number): LedgerEvent => ({
+    day: statics.asOf,
+    pool,
+    programme,
+    kind: 'commit',
+    dollars
+  });
+  it('splits a recorded commitment across the City tier and leaves pools below 0', () => {
+    const s = sink();
+    const { world, frame, r1, r2, m } = recorded(s.out);
+    const ctx = ctxOf(world, frame, s.out);
+    expect(Array.from(m.committed.subarray(0, m.n))).toEqual([428_571, 428_572, 0, 142_857]);
+    expect(availableOf(ctx, 0)).toBe(-428_571);
+    expect(cityPot(ctx)).toBe(0);
+    const p = world.projects;
+    expect(p.held[r1]).toBe(1_000_000);
+    expect([m.gapDollars, m.gapHomes]).toEqual([0, 0]);
+    expect(p.granted[r1]).toBe(8_092_200);
+    expect(p.granted[r2]).toBe(300_000);
+    expect(s.events).toEqual([
+      at0('c-bond', 'c-bond-grant', 428_571),
+      at0('st-ahsc', 'st-ahsc-grant', 6_892_200),
+      at0('c-gr', 'c-gr-grant-a', 142_857),
+      at0('c-gr', 'c-gr-grant-b', 285_715),
+      at0('c-tax', 'c-tax-grant', 142_857)
+    ]);
+  });
+  it('a recorded State award is booked from the start and heldOf lists it', () => {
+    const s = sink();
+    const { world, frame, r1, m } = recorded(s.out);
+    const k = Array.from({ length: m.mN }, (_, i) => i).filter(
+      (i) => m.mRow[i] === r1 && m.mProg[i] === 'st-ahsc-grant'
+    );
+    expect(k).toHaveLength(1);
+    expect([m.mPool[k[0]], m.mInstr[k[0]], m.mGrant[k[0]]]).toEqual(['st-ahsc', 0, 6_892_200]);
+    expect(heldOf(ctxOf(world, frame, s.out), r1)).toEqual([0, 1, 2, 3, 7]);
+    expect(s.events.find((e) => e.programme === 'st-ahsc-grant')?.day).toBe(statics.asOf);
+  });
+  it('a recorded row in construction has programmes and no booking', () => {
+    const s = sink();
+    const { world, frame, r2, m } = recorded(s.out);
+    expect(Array.from(m.mRow.subarray(0, m.mN))).not.toContain(r2);
+    expect(heldOf(ctxOf(world, frame, s.out), r2)).toEqual([]);
+    expect(world.projects.programmes[r2]).toBe(
+      'c-bond-grant,st-ahsc-grant,c-gr-grant-a,c-gr-grant-b,fed-credits-grant,c-tax-grant'
+    );
+  });
+  it("a sponsor's own row with nothing recorded gets nothing", () => {
+    const { world, r3, m } = recorded(sink().out);
+    expect(Array.from(m.mRow.subarray(0, m.mN))).not.toContain(r3);
+    expect(world.projects.programmes[r3]).toBe('');
+    expect(world.projects.granted[r3]).toBe(0);
+  });
+  it('writes no events to a sink with no ledger, and moves the same counters', () => {
+    const a = recorded(sink().out);
+    const b = recorded(NOWHERE);
+    expect(b.m).toEqual(a.m);
+    expect(b.world).toEqual(a.world);
+  });
+  it('commits nothing more until arrivals bring a pool above 0', () => {
+    const s = sink();
+    const first = recorded(s.out, { arrivals: [{ pool: 0, day: DAY, dollars: 400_000 }] });
+    const ctx = ctxOf(first.world, first.frame, s.out);
+    arrive(ctx);
+    expect(cityPot(ctx)).toBe(0);
+    const row = affordableRow(first.world, 10, 4);
+    expect(() => commitCity(ctx, row, DAY, 1)).toThrow(/commitCity/);
+    const more = frameWith(handFinance({ arrivals: [{ pool: 0, day: DAY, dollars: 100_000 }] }));
+    const ctx2 = ctxOf(first.world, more, s.out);
+    arrive(ctx2);
+    expect(cityPot(ctx2)).toBe(71_429);
   });
 });
