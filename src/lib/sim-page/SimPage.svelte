@@ -363,7 +363,8 @@
   /**
    * The landing is over. Skipped (or under reduced motion, where nothing flew): every row shows,
    * from md every kind that got a row opens, and the row focus goes to is brought into view (from
-   * md the last new row, below md the first kind's line). Then the reveal settles; the dialog closes on that.
+   * md the last new row, below md the first kind's line). Then the reveal settles; the dialog
+   * closes on that.
    */
   async function giftSettled(how: 'landed' | 'skipped'): Promise<void> {
     const r = reveal;

@@ -915,8 +915,13 @@ describe('SimRoute in a game: taking a win', () => {
     await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
     await accept().click();
     await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    // Only the dialog's finishAll jumps a running flight to its end: the landing would otherwise
+    // run on by itself.
+    const finish = vi.spyOn(Animation.prototype, 'finish');
+    onTestFinished(() => finish.mockRestore());
     await page.viewport(375, 812);
     await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    expect(finish).toHaveBeenCalled();
     await expect.element(dialog()).not.toBeInTheDocument();
     expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
     const flying = document
