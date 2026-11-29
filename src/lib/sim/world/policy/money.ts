@@ -117,7 +117,10 @@ export function recordedYearly(pool: Pool): number {
   return count === 0 ? 0 : sum / count;
 }
 
-/** The day after the same date a year before `day` (29 February from 28 February): the first day of the twelve months ending on `day`. */
+/**
+ * The first day of the twelve months ending on `day`: the day after its date a year earlier
+ * (28 February when that year has no 29 February).
+ */
 function yearWindowFrom(day: Day): Day {
   const dt = new Date(day * 86_400_000);
   const y = dt.getUTCFullYear() - 1;
@@ -134,7 +137,10 @@ interface RoundTables {
   programmePool: Int32Array;
   /** The setting's multiple on each pool's odds, by frame pool index; 1 for none. */
   multiple: Float64Array;
-  /** Each baseline round pool's `recordedYearly` from the input's pools, by frame pool index; 0 for others. */
+  /**
+   * Each baseline round pool's `recordedYearly` from the input's pools, by frame pool index; 0
+   * for others.
+   */
   recorded: Float64Array;
   /** The baseline pools riding behind each pool, ascending, by frame pool index. */
   behind: number[][];
@@ -289,7 +295,10 @@ function roundParts(
   };
   /** Dollars over a pool's recorded yearly inflow; 0 when that is 0. */
   const share = (dollars: number, q: number) => (t.recorded[q] > 0 ? dollars / t.recorded[q] : 0);
-  /** The added State pools funding the programme of pool `q` on `day`, in frame order, each with its money. */
+  /**
+   * The added State pools funding the programme of pool `q` on `day`, in frame order, each with
+   * its money.
+   */
   const fundersOf = (q: number, day: Day): [number, number][] =>
     t.addedState.flatMap((a): [number, number][] => {
       if (t.programmePool[a] !== q) return [];
@@ -313,15 +322,18 @@ function roundParts(
     for (const day of days) {
       const { payer, money } = payerOf(h.pool, day);
       if (payer < 0) continue;
-      // An added federal pool's boost on a round whose programme closes, while it has a programme on offer.
+      // An added federal pool's boost on a round whose programme closes, while it has a programme
+      // on offer.
       let boost = 1;
       if (h.prog.closes)
         for (const f of t.addedFederal) boost *= 1 + share(addedMoney(f, day), h.pool);
       const riders: FrameRound['riders'] = [];
+      // A rider is listed only while it pays itself; its money then adds its programme's added
+      // State pools' share.
       for (const r of h.with) {
-        const rider = payerOf(r, day);
-        if (rider.payer >= 0)
-          riders.push({ pool: r, odds: oddsOf(t.progs[r]!, t.multiple[r] * rider.money) });
+        if (pays[r] !== 1) continue;
+        const { money: riderMoney } = payerOf(r, day);
+        riders.push({ pool: r, odds: oddsOf(t.progs[r]!, t.multiple[r] * riderMoney) });
       }
       rounds.push({
         pool: h.pool,

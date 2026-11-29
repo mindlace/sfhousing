@@ -469,4 +469,27 @@ describe('the money frame under rounds', () => {
     ]);
     expect(frame.scale[CITY_GR]).toBe(2);
   });
+
+  it('a rider is listed only while it pays; added State money then raises its odds', () => {
+    const fed = (doc: SimPolicy4, f: Finance = fin) =>
+      frameOn(doc, dayOf(2027, 3, 15), f).frame.rounds.find((r) => r.pool === FED)!;
+    const renew = addState('renew-state-tax-credits', [yearly(AS_OF + 1, 10_000_000)]);
+    // scaled to 0: not listed though an added State pool of its programme has money
+    const zero = baselinePolicy('b', [{ pool: 'state-tax-credits', from: AS_OF + 1, scale: 0 }]);
+    expect(fed(miniDoc(zero, renew)).riders).toEqual([]);
+    // switched off by the input: not listed either
+    const offIn = { ...fin, off: [{ pool: 'state-tax-credits', from: AS_OF, to: null }] };
+    expect(fed(miniDoc(renew), offIn).riders).toEqual([]);
+    // paying: its own odds 1 of 4 times 1 plus half its recorded yearly inflow
+    expect(fed(miniDoc(renew)).riders).toEqual([{ pool: STC, odds: 0.375 }]);
+  });
+
+  it("the policy's scale on a baseline pool leaves its recorded yearly inflow unchanged", () => {
+    // PROP1 at scale 0.5: the added pool's 20 million is still over the recorded 20 million
+    const doc = miniDoc(
+      baselinePolicy('b', [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0.5 }]),
+      addState('u-s', [yearly(AS_OF + 1, 20_000_000)])
+    );
+    expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.75);
+  });
 });
