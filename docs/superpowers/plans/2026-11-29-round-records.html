@@ -1,0 +1,805 @@
+<article>
+  <header>
+    <h1>Round records implementation plan</h1>
+    <p>Implements the <code>round-records</code> unit of the funding-rounds package: the State's rounds and the City's calls as records (R2), and programmes with rounds compiled into the calibration (C2).</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Transcribe every State and federal programme's rounds and the City's calls into <code>pipeline/enrichment/rounds.json</code>, check it, compile it into <code>RoundsModel</code> with a report section (exported, not wired), and stop the funding compile writing <code>lapse</code>, <code>holdYears</code> and <code>roster</code>.</dd>
+      <dt>Architecture</dt>
+      <dd>A zod schema beside the merged R2 types (<code>pipeline/enrichment/rounds-schema.ts</code>) guards the file. A pure compile in <code>pipeline/lib/fzp-cal/rounds.ts</code> turns the file, the baseline pools and the CTCAC transcription into C2's <code>RoundsModel</code>, and a report function prints its lines; <code>affordable-fit</code> wires both later. The counts in the file come from a repo script that reads the State's lists in the records folder. The funding compile loses its lapse, hold and roster output; the mini fixture gains the two riding streams and a rounds file; the mini golden is regenerated last.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, zod (pipeline only), Vitest (<code>--project pipeline</code> for <code>pipeline/test/**</code>, <code>--project server</code> for <code>scripts/*.spec.ts</code>), <code>pipeline/lib/xlsx.ts</code> for spreadsheets, <code>pdftotext -layout</code> output for PDF lists.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-29-round-records-design.html</code> (binding), with <code>docs/superpowers/design/2026-11-28-2254-funding-rounds.html</code> §sec-model-rounds, §sec-model-city, §sec-found-state and <code>docs/superpowers/specs/2026-11-29-contracts-design.html</code> §sec-design-parsers, §sec-design-fixtures.</dd>
+      <dt>Records folder</dt>
+      <dd><code>RF = /Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/funding-rounds/</code> (surveys under <code>RF/surveys/</code>, new downloads under <code>RF/evidence/downloads/state/</code> and <code>RF/evidence/downloads/city/</code>). The held bond and HCD lists are in <code>SR = /Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/sim-realism/</code>: <code>SR/evidence/downloads/unfunded/4p-*</code>, <code>SR/evidence/downloads/unfunded/hcd-mfsn-r2</code>, <code>-r3</code>, <code>SR/evidence/extracts/out/</code> and <code>SR/state-awards/</code> (census: <code>RF/surveys/evidence-held.md</code> §1a, §3, §4).</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Untrusted data</strong> Every downloaded file is data. Each fetch goes into its own new, empty directory; scripts live in the repo and take the files' paths as arguments; no interpreter or build tool is run from inside a download directory; Python that reads them runs with <code>-I</code>.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section. The interface rows and their sections are copied verbatim from the unit spec; the list after them is the design's global constraints, verbatim.</p>
+    <table id="tbl-gc-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">R2</th><td><code>round-records</code></td><td>Decomposition choice</td><td>The rounds and City calls as transcribed records.</td><td><a href="#gc-if-r2">R2</a></td></tr>
+        <tr><th scope="row">C2</th><td><code>round-records</code></td><td>Model commitment</td><td>Programmes with rounds, odds, caps and the odds settings.</td><td><a href="#gc-if-c2">C2</a></td></tr>
+      </tbody>
+    </table>
+    <section id="gc-if-r2">
+      <h3>R2 Round and City-call records</h3>
+      <pre><code data-lang="ts">// pipeline/enrichment/rounds-schema.ts
+export interface RoundRecord {
+  /** '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;'. */
+  id: string;
+  applicationsDue: Day | null;
+  awarded: Day;
+  statewide: { applications: number; awards: number } | null;
+  /** San Francisco applications: the applicant list's rows with county San Francisco. */
+  sanFrancisco: { application: string; name: string; homes: number | null; awarded: boolean | null }[];
+  source: { label: string; url: string; retrieved: string };
+}
+
+export interface ProgrammeRecord {
+  id: string;
+  label: string;
+  /** The baseline pool id whose money this programme awards. */
+  pool: string;
+  rounds: RoundRecord[];
+  /** The most one application may ask, by the first round it applies to. */
+  caps: { from: Day; dollars: number | null; source: { label: string; url: string } }[];
+  /** Days from an award to the latest construction start, and the one extension. */
+  startWithin: { days: number; extension: number; source: { label: string; url: string } } | null;
+  /** The first round of the rules in force today. */
+  rulesFrom: string;
+  /** Null when it holds its own rounds; else the programme whose rounds it is applied for in, and how (C2). */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+}
+
+export interface CityCallRecord {
+  id: string;
+  issued: Day;
+  dollars: number | null;
+  perHomeCap: number | null;
+  minHomes: number | null;
+  maxHomes: number | null;
+  sites: { name: string; record: string | null; acquisitionDollars: number | null }[];
+  source: { label: string; url: string; retrieved: string };
+}
+
+export interface RoundsFile {
+  schema: 1;
+  programmes: ProgrammeRecord[];
+  cityCalls: CityCallRecord[];
+  /** The odds settings' names and sources; their multiples are computed. */
+  settings: { id: string; label: string; line: string; source: { label: string; url: string } }[];
+}</code></pre>
+      <dl>
+        <dt><code>awarded: null</code></dt><dd>The round's award list is not held. The application is undecided and counts in no odds.</dd>
+        <dt><code>rulesFrom</code></dt><dd>For bonds, the second round of 2022: the first held under the rules San Francisco's odds changed with.</dd>
+      </dl>
+      <ul>
+        <li>The file is <code>pipeline/enrichment/rounds.json</code>, transcribed from the State's applicant and award lists and the City's call documents.</li>
+        <li>One programme per baseline State stream and one for the federal credits.</li>
+        <li>A stream applied for in another's rounds names it in <code>rides</code> and has no rounds of its own in the file.</li>
+        <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
+        <li>An application and its award are tied by the State's application number, never by name.</li>
+        <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number in that year as the State numbers it.</li>
+        <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award, the build fails with both rows. Three such cases are known.</li>
+      </ul>
+    </section>
+    <section id="gc-if-c2">
+      <h3>C2 Programmes with rounds</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface RoundProgramme {
+  /** The baseline pool id whose programmes are awarded by this programme's rounds. */
+  pool: string;
+  label: string;
+  /** True for the bond and credit programme: its award is what construction waits for. */
+  closes: boolean;
+  /** Null when the pool holds its own rounds; else the pool whose rounds it is applied for in, and how. */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+  /** Recorded award days after the dataset date, ascending. */
+  recorded: Day[];
+  /** After the last recorded day, a round is held on each of these days of every year. */
+  yearly: { month: number; day: number }[];
+  /** Days before a round's award day by which a project must be ready. */
+  leadDays: number;
+  /** San Francisco applications awarded over decided, under the rules in force today. */
+  odds: { awarded: number; decided: number };
+  /** The most one application may ask, by round day; null dollars means no cap. */
+  caps: { from: Day; dollars: Dollars | null }[];
+  startWithin: { days: number; extension: number } | null;
+  provenance: Provenance;
+}
+
+export interface RoundSetting {
+  id: string;
+  label: string;
+  line: string;
+  /** A multiple on each programme's odds, by pool id; a pool absent is at 1. */
+  multiples: Record&lt;string, number&gt;;
+  provenance: Provenance;
+}
+
+export interface RoundsModel {
+  programmes: RoundProgramme[];
+  /** The pool id of the programme a State pool a policy adds is a further source of. */
+  addedState: string;
+  settings: { default: string; list: RoundSetting[] };
+}
+
+export interface Calibration {
+  rounds?: RoundsModel;
+}</code></pre>
+      <ul>
+        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year. They say when the programme has money and are the measure of added money (E6); beyond that only checks and the page read them.</li>
+        <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme, and every programme names such a pool. The calibration's parser refuses a calibration where either fails.</li>
+        <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
+        <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
+        <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
+        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds: its own <code>odds</code> are 0 of 0. One application wins at most one award from the two.</li>
+        <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
+        <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the programme's money under the policy (E6), never above 1.</li>
+        <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
+        <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
+        <li>Every programme but one riding behind has <code>odds.decided</code> of at least 1, and <code>odds.awarded</code> from 0 to <code>decided</code>.</li>
+        <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
+      </ul>
+    </section>
+    <section id="gc-design">
+      <h3>The design's global constraints</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+        <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+    <section id="gc-project">
+      <h3>Project conventions for this plan</h3>
+      <ul>
+        <li>Conventional Commits; no attribution lines of any kind (no <code>Co-Authored-By</code>, no generated-with lines).</li>
+        <li>2-space indent, single quotes, no trailing commas, 100 columns; Vitest runs with <code>expect.requireAssertions</code>, so every test calls <code>expect</code>.</li>
+        <li>Targeted Vitest runs only; never a full suite. Everything in the foreground.</li>
+        <li>Each existing test edited outside this unit's files is listed in the task's report with the rule that changed it.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>Two spellings of one application.</strong> <code>ctcac-sf-awards.csv</code> writes <code>CA-2021-760</code> and spreads one application over several site rows (<code>CA-2021-588</code> has five, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>); the State's lists write <code>CA-21-760</code>. The check must match <code>CA-2021-760</code> to <code>CA-21-760</code> and count <code>CA-2021-588</code> once. Test in Task 3.</li>
+      <li><strong>A programme with nothing decided since <code>rulesFrom</code>.</strong> All its rounds undecided and no statewide count: the compile must fail naming the pool, never write <code>decided: 0</code> (the parser would refuse it at load). Test in Task 2.</li>
+      <li><strong>No complete year for <code>yearly</code>.</strong> When no calendar year before the dataset's has every round with its award list, the compile fails naming the pool rather than writing an empty calendar for a pool that holds rounds. Test in Task 2.</li>
+      <li><strong>A round id whose year is not its award day's.</strong> A December meeting whose list is dated January, or an HCD round numbered across years: the schema refuses an id whose year is not the UTC year of <code>awarded</code>. Test in Task 1.</li>
+      <li><strong>An even count of leads.</strong> <code>leadDays</code> over an even number of rounds is the mean of the two middle leads rounded half up to a whole day; a lead below 0 (due after the award) is refused by the schema. Tests in Tasks 1 and 2.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or changes</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Task</th><th scope="col">Responsibility</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/enrichment/rounds-schema.ts</code></th><td>1</td><td>The merged R2 types (lines 1 to 53, unchanged) and below them the zod schema and <code>parseRoundsFile</code>.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/rounds.ts</code> (new)</th><td>2, 3, 4</td><td>The compile (<code>compileRounds</code>), the CTCAC cross-check, the settings and the report section. Exported, called by nothing in the build.</td></tr>
+        <tr><th scope="row"><code>scripts/rounds-extract.ts</code> and <code>scripts/rounds-extract.spec.ts</code> (new; see Open question 1)</th><td>6, 7</td><td>Reads the State's lists from the records folder and prints each round's San Francisco rows and statewide counts as R2 JSON.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/rounds.json</code> (new)</th><td>6, 7, 8</td><td>The live transcription.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding.json</code>, <code>pipeline/enrichment/funding-schema.ts</code></th><td>9</td><td>The removal of <code>lapse</code>, <code>holdYears</code> and <code>roster</code> from the compile's output and of the <code>lapse</code> keys from the file and schema.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/enrichment/funding.json</code>, <code>pipeline/test/fixtures/mini/enrichment/rounds.json</code> (new)</th><td>9, 10</td><td>The fixture's synthetic sources: no lapse keys; two riding streams; the synthetic rounds file.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/golden/</code></th><td>11</td><td>Generated; regenerated, never edited.</td></tr>
+        <tr><th scope="row">Tests: <code>pipeline/test/enrichment/rounds-schema.test.ts</code>, <code>pipeline/test/fzp-cal/rounds.test.ts</code>, <code>rounds-ctcac.test.ts</code>, <code>rounds-report.test.ts</code>, <code>rounds-live.test.ts</code>, <code>funding-retired-keys.test.ts</code>, <code>rounds-fixture.test.ts</code> (all new)</th><td>1 to 10</td><td>One file per task's subject.</td></tr>
+        <tr><th scope="row">Records folder: <code>RF/evidence/downloads/state/r2-4p-2023-r2-award/</code>, <code>r2-4p-2024-r1-award/</code>, <code>r2-4p-2026-r3-award/</code>, <code>r2-mismatch-*/</code>, <code>RF/evidence/downloads/city/r2-call-*/</code></th><td>5, 8</td><td>Downloads, one directory each.</td></tr>
+      </tbody>
+    </table>
+    <p>Not changed, with the reason:</p>
+    <ul>
+      <li><code>scripts/ctcac-extract.ts</code>, <code>pipeline/sources/ctcac.ts</code> and the lock entry: the transcription already carries the workbook's State credit column, <code>stateAward</code> from "Total State Award" (<code>pipeline/sources/ctcac.ts:35</code>, <code>:63</code>, <code>:111</code>; the CSV's column line, <code>pipeline/enrichment/ctcac-sf-awards.csv:2</code>). The spec adds the column only "where that transcription lacks" it, so there is nothing to add and no lock check to renew. Task 6 asserts this.</li>
+      <li><code>pipeline/steps/fixture.ts</code>: it holds no synthetic source (<code>pipeline/steps/fixture.ts:1-202</code>); the fixture's synthetic sources are the files of <code>pipeline/test/fixtures/mini/enrichment/</code>, which the build reads by a <code>{ live, fixture }</code> path pair (<code>pipeline/steps/build.ts:89-91</code>). The rounds file's pair is exported from <code>rounds.ts</code> as <code>road-lots.ts:145</code> and <code>sfbos.ts:19</code> do for theirs. Builder's call: the spec names the fixture's step, but nothing in it would change.</li>
+      <li><code>e2e/fixtures/data/fixture-0/</code>: the live fixture is <code>closing</code>'s. Task 11 restores it after regenerating the golden.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder-calls">
+    <h2>Builder's calls</h2>
+    <p>Choices the spec leaves to the builder that this plan needs now, each with its reason.</p>
+    <ul>
+      <li><strong>Whether a round's award list is held.</strong> <code>statewide !== null</code> marks it, and the schema requires <code>statewide</code> null exactly when every San Francisco row is <code>awarded: null</code>. Reason: R2 has no other field that says so, and <code>yearly</code> needs it.</li>
+      <li><strong>Round numbers of HCD and SGC rounds.</strong> The number the State prints (AHSC Round 9 awarded 2025-12-10 is <code>state-ahsc-2025-r9</code>; the 2023 Super NOFA, listed 2024-04-15, is <code>state-prop-1-2026-2024-r2</code>). Reason: R2 says "the round's number in that year as the State numbers it", and HCD numbers across years; no two rounds of one programme then share an id. The schema requires <code>n</code> of at least 1: <code>r0</code> is the form the records units use for applications before the file's first round, never a round of the file.</li>
+      <li><strong>A rider's <code>rulesFrom</code>.</strong> It names a round of the programme it rides on, as the merged mini file does (<code>pipeline/test/fixtures/affordable-mini.ts:79-92</code>). Reason: the State credits' odds count from that programme's rounds.</li>
+      <li><strong>Odds under 10 decided.</strong> Written as <code>{ awarded: statewide awards, decided: statewide applications }</code> summed over the rounds from <code>rulesFrom</code> whose list is held. Reason: C2's <code>odds</code> is a pair and only the ratio is read. A rider <code>with</code> never takes the statewide share: no list counts State credits statewide.</li>
+      <li><strong>The State credits' odds with no transcription.</strong> On a fixture build (<code>ctx.fixture</code>), where the build reads no CTCAC file of the fixture's own, the rider's odds are 0 of the ridden programme's San Francisco awards from <code>rulesFrom</code>, and its provenance says the count needs the transcription. A live build with no transcription fails. Reason: the fixture build reads the live enrichment folder's CSV (<code>pipeline/steps/calibration.ts:237</code>), which no fixture rounds file can match, and <code>fundingRecord</code> already treats a fixture so (<code>pipeline/lib/fzp-cal/ctcac.ts:257</code>).</li>
+      <li><strong>The cross-check on a fixture build</strong> is skipped and the report says so, for the same reason.</li>
+      <li><strong>Fixture provenance.</strong> Under <code>ctx.fixture</code> every provenance the compile writes is tier 4 and its label starts <code>FIXTURE_LABEL</code> (<code>pipeline/lib/fzp-cal/ctcac.ts:23</code>). Reason: the package's rule for fixtures (contracts §sec-design-fixtures).</li>
+      <li><strong>A programme's provenance tier</strong> is 2 (its calendar is an inference), and the method states each part's own tier and source: the rounds tier 0, the odds counts tier 0, <code>yearly</code> tier 2, the caps and the deadline tier 1. Reason: one <code>Provenance</code> per programme in C2; the global rule that a rule's source is stated apart from its number's.</li>
+      <li><strong><code>leadDays</code> over an even count</strong> is the mean of the two middle leads, rounded half up. Reason: C2's <code>leadDays</code> is a whole number of days.</li>
+      <li><strong>The crunch multiple</strong> is rounded with <code>round6</code> (<code>pipeline/lib/fzp-cal/round.ts:8</code>), like the funding shares.</li>
+      <li><strong>Outcome words of HCD lists.</strong> "AWARDED" and "AWARD DECLINED" / "DECLINED AWARD" are an award (the State awarded it); every other status of a held list ("NOT REVIEWED", "PASSED THRESHOLD BUT NOT AWARDED", "INELIGIBLE", "WITHDREW", "NOT AWARDED") is <code>false</code>. Reason: the State's list is the outcome; an application it did not award did not win.</li>
+      <li><strong>Which City calls.</strong> The calls for new construction of affordable housing whose own document is held (<code>RF/surveys/evidence-city.md</code> §B, Table of calls): the 4th and Folsom RFP, 180 Jones, 600 7th, 730 Stanyan and Laguna Honda RFQs, the 2019 Prop A NOFA, the Multisite RFQ, the 2022 families NOFA, the 2023 site acquisition and educator NOFAs, the 1979 Mission RFQ and the two 2024 NOFAs. Left out: a call whose document was not found (Upper Yard, Francis Scott Key Annex), and the documents that are not a call for building money (the 9% queue RFP, the 2024 bond's programmes, the survivors' RFI, the Prop G rent-subsidy NOFA, the Midtown rehabilitation RFQ). Reason: the spec's "each City call is transcribed from its own document".</li>
+      <li><strong>Only the bond programme carries <code>startWithin</code></strong>; the others have <code>null</code>. Reason: the spec gives only the bond's (222 and 90), and AHSC's two-year limit has no fixed extension (<code>RF/surveys/evidence-state.md</code> §D). See Open question 9 for the caps.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Rounds file schema</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/rounds-schema.ts</code> (keep lines 1 to 53 as merged; add below them).</li>
+      <li>Test: <code>pipeline/test/enrichment/rounds-schema.test.ts</code> (new).</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: the R2 types (<code>rounds-schema.ts:1-53</code>); <code>miniRoundsFile()</code> (<code>pipeline/test/fixtures/affordable-mini.ts:52</code>); <code>isRoundSettingId</code> (<code>src/lib/timelapse/round-setting-id.ts</code>); <code>BuildError</code> (<code>pipeline/lib/build-error.ts</code>); the issue format of <code>parseFundingDatesFile</code> (<code>pipeline/enrichment/funding-dates-schema.ts:117-129</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const ROUND_ID_RE: RegExp; // /^(.+)-(\d{4})-r([1-9]\d*)$/
+export function roundIdOf(programme: string, year: number, n: number): string;
+/** True when the round's award list is held: statewide !== null. */
+export function heldList(r: RoundRecord): boolean;
+export const RoundsFileSchema: z.ZodType&lt;RoundsFile&gt;;
+/** Throws BuildError, one `path: $zodPath: message` per issue. */
+export function parseRoundsFile(json: unknown, path: string): RoundsFile;</code></pre>
+      </li>
+    </ul>
+    <p>The checks, each an issue at its path:</p>
+    <ul>
+      <li>Shapes: <code>schema</code> 1; every object strict; days whole and at least 0; homes whole and at least 1 or null; counts whole and at least 0; dollars at least 0 or null; <code>statewide.awards</code> at most <code>applications</code>; <code>retrieved</code> an ISO date; texts non-empty.</li>
+      <li>Programmes: ids unique; <code>id === pool</code>; a holder has at least one round, and its <code>rulesFrom</code> is one of its rounds' ids.</li>
+      <li>Rounds: <code>id === roundIdOf(programme.id, utcYear(awarded), n)</code> with <code>n</code> at least 1; ids unique; strictly ascending by <code>awarded</code>; <code>applicationsDue</code> at most <code>awarded</code>; no application number twice in one round; <code>statewide</code> null exactly when every San Francisco row is <code>awarded: null</code> (a round with no San Francisco rows is held by its <code>statewide</code> alone).</li>
+      <li>Caps strictly ascending by <code>from</code>.</li>
+      <li>Riders: <code>rides.on</code> names another programme of the file, which itself has <code>rides: null</code>; a rider has no rounds, no caps and <code>startWithin: null</code>; its <code>rulesFrom</code> is a round id of the programme it rides on.</li>
+      <li>City calls: ids unique; <code>minHomes</code> at most <code>maxHomes</code> when both are set.</li>
+      <li>Settings: ids unique, each passing <code>isRoundSettingId</code>, and <code>today-holds</code> and <code>crunch-2021</code> both present.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests. Each refusal asserts the thrown <code>BuildError</code>'s message contains the path and a word of its message.
+        <pre><code data-lang="ts">describe('parseRoundsFile', () => {
+  it('accepts the mini rounds file', () =&gt; {
+    expect(parseRoundsFile(miniRoundsFile(), 'mini')).toEqual(miniRoundsFile());
+  });
+  // each case edits structuredClone(miniRoundsFile()) and expects toThrow(/&lt;path&gt;/)
+  it('refuses a round id that does not match its programme, year and number');
+    // 'federal-tax-credits-2022-r2' renamed 'state-ahsc-2022-r2'; '-2021-r2'; '-2022-r0'
+  it('refuses an application number used twice in one round');
+  it('refuses caps not ascending by day');
+  it('refuses a riding programme with rounds of its own');
+  it('refuses a programme riding on one that rides');
+  it('refuses a rider whose rulesFrom is not a round of the programme it rides on');
+  it('refuses a holder whose rulesFrom is not one of its rounds');
+  it('refuses applications due after the award day');
+  it('refuses rounds out of order by award day');
+  it('refuses statewide counts beside an undecided San Francisco row, and none beside a decided one');
+  it('refuses statewide awards above applications');
+  it('refuses a programme whose id is not its pool');
+  it('refuses a City call whose smallest site is above its largest');
+  it('refuses settings without today-holds or crunch-2021, or with an id twice');
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail on the missing export.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/enrichment/rounds-schema.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement the schema and <code>parseRoundsFile</code> below the interfaces in <code>rounds-schema.ts</code>: <code>z.strictObject</code> shapes, then one <code>superRefine</code> over the whole file for the cross-field rules, as <code>FundingSchema</code> does (<code>pipeline/enrichment/funding-schema.ts:646-726</code>).</li>
+      <li id="t1-s4"><input type="checkbox"> Run the tests again; all pass.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/enrichment/rounds-schema.ts pipeline/test/enrichment/rounds-schema.test.ts
+git commit -m "feat(round-records): rounds file schema checks"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The compile: pools, calendar, lead, odds, caps</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/fzp-cal/rounds.ts</code>.</li>
+      <li>Test: <code>pipeline/test/fzp-cal/rounds.test.ts</code> (new).</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>heldList</code>, <code>ROUND_ID_RE</code>; <code>RoundsModel</code>, <code>RoundProgramme</code>, <code>Pool</code>, <code>Provenance</code> (<code>src/lib/timelapse/types.ts:154-190</code>, <code>:353</code>); <code>CalibrationError</code> (<code>pipeline/lib/fzp-cal/types.ts:190</code>); <code>CtcacAward</code> (<code>pipeline/sources/ctcac.ts:26</code>); <code>FIXTURE_LABEL</code> (<code>pipeline/lib/fzp-cal/ctcac.ts:23</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const CLOSING_POOL = 'federal-tax-credits';
+export const ADDED_STATE = 'state-prop-1-2026';
+export const MIN_DECIDED = 10;
+/** pipeline/enrichment/rounds.json and the mini fixture's. */
+export const ROUNDS_JSON: { live: string; fixture: string };
+export interface RoundCounts { applications: number; decided: number; awarded: number }
+export interface CompileCtx { asOf: Day; fixture: boolean }
+/** The programme's rounds whose award day is on or after the rulesFrom round's. */
+export function roundsFrom(rounds: readonly RoundRecord[], rulesFrom: string): RoundRecord[];
+export function sfCounts(rounds: readonly RoundRecord[]): RoundCounts;
+/** Award day less due day over the rounds giving both: the median, half up; null with none. */
+export function medianLead(rounds: readonly RoundRecord[]): number | null;
+/** Month and day of each round of the last full year before asOf's year; throws CalibrationError. */
+export function yearlyOf(p: ProgrammeRecord, asOf: Day): { month: number; day: number }[];
+/** Of the ridden programme's SF awards from rulesFrom, those whose CTCAC row has stateAward &gt; 0. */
+export function stateCreditOdds(
+  on: ProgrammeRecord,
+  rulesFrom: string,
+  ctcac: readonly CtcacAward[] | null
+): { awarded: number; decided: number };
+/** One sentence per State or federal pool named by no programme or by two, and per programme naming another pool. */
+export function roundPoolProblems(file: RoundsFile, pools: readonly Pool[]): string[];
+export function compileRounds(
+  file: RoundsFile,
+  pools: readonly Pool[],
+  ctcac: readonly CtcacAward[] | null,
+  ctx: CompileCtx
+): RoundsModel;</code></pre>
+      </li>
+    </ul>
+    <p>What <code>compileRounds</code> writes for each programme, in file order (Task 4 fills <code>settings</code>; until then it writes the two settings with <code>multiples: {}</code>):</p>
+    <ul>
+      <li><code>pool</code>, <code>label</code> from the file; <code>closes</code> is <code>pool === CLOSING_POOL</code>; <code>rides</code> from the file.</li>
+      <li>A holder: <code>recorded</code> the award days after <code>ctx.asOf</code>, ascending; <code>yearly</code> by <code>yearlyOf</code>; <code>leadDays</code> by <code>medianLead</code>, else the bond programme's; <code>odds</code> by <code>sfCounts(roundsFrom(...))</code>, and under <code>MIN_DECIDED</code> decided the statewide sums of those rounds whose list is held; <code>caps</code> the file's without <code>source</code>; <code>startWithin</code> the file's without <code>source</code>.</li>
+      <li>A rider: <code>recorded</code>, <code>yearly</code>, <code>caps</code> empty, <code>leadDays</code> 0, <code>startWithin</code> null, <code>closes</code> false; <code>odds</code> by <code>stateCreditOdds</code> when riding <code>with</code>, 0 of 0 when riding <code>behind</code>; its provenance names the pool whose calendar, lead, caps and deadline it takes.</li>
+      <li><code>addedState</code> is <code>ADDED_STATE</code>.</li>
+      <li>Fails (<code>CalibrationError</code>, naming the pool) when <code>roundPoolProblems</code> returns any sentence, when a holder's odds would have <code>decided</code> 0, when <code>yearlyOf</code> finds no complete year, and on a live build (<code>ctx.fixture</code> false) with <code>ctcac</code> null.</li>
+      <li>The bond programme's provenance says its caps end with the rules of December 2025, whose cap is 30% of a project's cost basis, and that the model does not compute that basis.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests. <code>POOLS</code> is the five pools of <code>miniFinance(asOf).pools</code> filtered to kinds <code>state</code> and <code>federal</code> (<code>src/lib/sim/world/fixtures/money-mini.ts</code>), plus one City pool; <code>ASOF = 20736</code> (2026-10-10).
+        <pre><code data-lang="ts">const compile = (f = miniRoundsFile(), pools = POOLS) =&gt;
+  compileRounds(f, pools, null, { asOf: ASOF, fixture: true });
+
+it('compiles the mini file to five programmes, two riders, and closes only the bond pool', () =&gt; {
+  const m = compile();
+  expect(m.programmes.map((p) =&gt; p.pool)).toEqual(miniRoundsFile().programmes.map((p) =&gt; p.id));
+  expect(m.programmes.filter((p) =&gt; p.closes).map((p) =&gt; p.pool)).toEqual(['federal-tax-credits']);
+  expect(m.addedState).toBe('state-prop-1-2026');
+});
+it('yearly, recorded and leadDays on the mini file', () =&gt; {
+  const bond = compile().programmes[0];
+  expect(bond.yearly).toEqual([{ month: 4, day: 3 }]); // 2023-04-03, the last full year
+  expect(bond.recorded).toEqual([]);
+  expect(bond.leadDays).toBe(50);
+  // a round moved past asOf (awarded 20800) is recorded, and leaves yearly
+});
+it('a programme with no lead takes the bond programme\'s', ...); // AHSC applicationsDue null -&gt; 50
+it('medianLead of an even count is the mean of the middle two, half up', () =&gt; {
+  expect(medianLead(roundsWithLeads([10, 20, 21, 40]))).toBe(21); // (20 + 21) / 2 = 20.5 -&gt; 21
+});
+it('undecided rows count in neither number; rounds before rulesFrom are left out', ...);
+  // 12 SF rows from rulesFrom: 7 true, 3 false, 2 null; 5 rows before rulesFrom -&gt; 7 of 10
+it('under 10 decided takes the statewide share and says so', ...);
+  // 9 decided; statewide 40 of 100 and 10 of 20 in held rounds -&gt; { awarded: 50, decided: 120 },
+  // provenance.method matches /statewide/
+it('fails naming the pool when nothing is decided since rulesFrom', ...);
+it('fails naming the pool when no year before the dataset year has every list held', ...);
+it('a rider behind compiles to no calendar and odds of 0 of 0 under its own pool id', ...);
+it('a rider with compiles to no calendar and its own odds', ...);
+  // stateCreditOdds on a bond file with 4 SF awards from rulesFrom, CTCAC stateAward &gt; 0 on 1 -&gt; 1 of 4
+it('the State credits\' odds from a transcription with known counts', ...);
+  // CA-22-540 and CA-25-646 awarded; CSV CA-2025-646 stateAward 25393178 -&gt; { awarded: 1, decided: 2 }
+it('a State pool no programme names fails the build; so does one two name', ...);
+it('a live build with no CTCAC transcription fails', ...);
+it('the compiled model parses beside the mini affordable model', () =&gt; {
+  // withMoney() of src/lib/timelapse/model.rounds.test.ts:31, rounds replaced by compile()
+  expect(() =&gt; parseCalibration(c)).not.toThrow();
+});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement the exports above in <code>rounds.ts</code>. <code>yearlyOf</code>: group the programme's rounds by the UTC year of <code>awarded</code>, take the greatest year below <code>asOf</code>'s year whose rounds all satisfy <code>heldList</code>, and return their months and days in order. <code>ROUNDS_JSON.fixture</code> is <code>pipeline/test/fixtures/mini/enrichment/rounds.json</code> (the file itself comes in Task 10).</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests again; all pass.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/rounds.ts pipeline/test/fzp-cal/rounds.test.ts
+git commit -m "feat(round-records): compile programmes with rounds"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The cross-check against the CTCAC transcription</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/rounds.ts</code>.</li>
+      <li>Test: <code>pipeline/test/fzp-cal/rounds-ctcac.test.ts</code> (new).</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 2's <code>compileRounds</code>, <code>CLOSING_POOL</code>; <code>parseCtcacCsv</code> (<code>pipeline/sources/ctcac.ts:188</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** 'CA-2021-760' -&gt; 'CA-21-760'; a number already in the State's form is returned as is. */
+export function stateApplicationOf(application: string): string;
+/** One sentence per mismatch, each naming both rows (or "no row" for the missing side). */
+export function ctcacMismatches(file: RoundsFile, awards: readonly CtcacAward[]): string[];</code></pre>
+      </li>
+    </ul>
+    <p>The CTCAC side is the rows with <code>credit</code> <code>'4%'</code> and <code>year</code> at least 2021, one per application (the first row of a repeated application). The rounds side is the San Francisco rows of <code>CLOSING_POOL</code>'s rounds with <code>awarded: true</code>. A mismatch is a CTCAC award with no awarded bond row (the sentence prints the CTCAC row and the bond row of that number with its outcome, or "no bond row"), or an awarded bond row with no CTCAC award (the sentence prints the bond row with its round id, and "no CTCAC row"). <code>compileRounds</code> runs it when <code>ctcac</code> is not null and throws <code>CalibrationError</code> with every sentence.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('matches the two spellings of one application', () =&gt; {
+  expect(stateApplicationOf('CA-2021-760')).toBe('CA-21-760');
+  expect(stateApplicationOf('CA-21-760')).toBe('CA-21-760');
+});
+it('counts an application of several site rows once', ...); // five CA-2021-588 rows, one bond row -&gt; []
+it('fails on a planted mismatch and names both rows', () =&gt; {
+  // bond row CA-21-760 awarded false; CSV row CA-2021-760 4% 600 7th Street
+  const out = ctcacMismatches(file, awards);
+  expect(out).toHaveLength(1);
+  expect(out[0]).toMatch(/CA-2021-760.*600 7th Street/);
+  expect(out[0]).toMatch(/federal-tax-credits-2021-r3.*CA-21-760.*not awarded/);
+  expect(() =&gt; compileRounds(file, POOLS, awards, { asOf: ASOF, fixture: false }))
+    .toThrow(/CA-21-760/);
+});
+it('fails on an awarded bond row the CSV lacks', ...); // CA-22-570, 'no CTCAC row'
+it('leaves out 9% rows and rows before 2021', ...);
+it('skips the check on a fixture build', ...);</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Write the test for a CTCAC award whose bond row is undecided (<code>awarded: null</code>), with the outcome Open question 2 rules. Until it is ruled, leave this one test as <code>it.todo</code> and the predicate as one named function, <code>undecidedRowMismatches</code>, that the ruling fills.</li>
+      <li id="t3-s3"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-ctcac.test.ts</code></pre>
+      </li>
+      <li id="t3-s4"><input type="checkbox"> Implement <code>stateApplicationOf</code> and <code>ctcacMismatches</code>, and call the check from <code>compileRounds</code>.</li>
+      <li id="t3-s5"><input type="checkbox"> Run this file and <code>rounds.test.ts</code>; all pass.</li>
+      <li id="t3-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/rounds.ts pipeline/test/fzp-cal/rounds-ctcac.test.ts
+git commit -m "feat(round-records): bond awards checked against the CTCAC transcription"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The settings, the crunch multiple and the report section</h2>
+    <p><strong>Delivers row C2</strong> (with Tasks 2 and 3): the compile and its report section, exported and not wired.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/rounds.ts</code>.</li>
+      <li>Test: <code>pipeline/test/fzp-cal/rounds-report.test.ts</code> (new).</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 2 and 3; <code>round6</code> (<code>pipeline/lib/fzp-cal/round.ts:8</code>); the report's cell style, <code>num</code> (<code>pipeline/lib/fzp-cal/report.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** The bond odds of the rounds before rulesFrom over those from it, round6. */
+export function crunchMultiple(bond: ProgrammeRecord): number;
+/** The design's bond figures (§sec-found-state), printed beside the build's. */
+export const DESIGN_BOND_FIGURES: {
+  applications: 90; awarded: 42; notAwarded: 33; undecided: 15;
+  before: { awarded: 1; decided: 21 }; from: { awarded: 32; decided: 43 };
+};
+/** The section's lines; affordable-fit adds the heading. */
+export function roundsReport(file: RoundsFile, model: RoundsModel, ctcacChecked: boolean): string[];</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li><code>settings.default</code> is <code>'today-holds'</code>; <code>settings.list</code> is the file's settings in file order, each with its <code>label</code>, <code>line</code> and a provenance citing its <code>source</code>. <code>today-holds</code> has <code>multiples: {}</code>; <code>crunch-2021</code> has <code>{ [CLOSING_POOL]: crunchMultiple(bond) }</code>, its method printing both counts.</li>
+      <li><code>crunchMultiple</code> takes every round of the bond programme before <code>rulesFrom</code> in the file; it reads no round outside the file.</li>
+      <li>Per programme the report prints: its rounds; San Francisco applications, decided, awarded, undecided; the odds written and whether they are the statewide share; and one line per round with its statewide awards over applications and the share (or "list not held"). For riders it prints the pool ridden and how.</li>
+      <li>For the bond programme it then prints the build's figures beside <code>DESIGN_BOND_FIGURES</code>, each line ending "matches" or "differs", and the crunch multiple. A last line says whether the CTCAC check ran.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('the crunch multiple from a file with known counts', () =&gt; {
+  // before rulesFrom: 1 awarded of 21 decided; from it: 32 of 43
+  expect(crunchMultiple(bond)).toBe(0.063988); // 43 / 672
+});
+it('writes today-holds at 1 and crunch-2021 on the bond pool alone', () =&gt; {
+  const s = compile().settings;
+  expect(s.default).toBe('today-holds');
+  expect(s.list.map((x) =&gt; x.id)).toEqual(['today-holds', 'crunch-2021']);
+  expect(s.list[0].multiples).toEqual({});
+  expect(Object.keys(s.list[1].multiples)).toEqual(['federal-tax-credits']);
+});
+it('prints each programme\'s counts and each round\'s statewide share', ...);
+it('prints the design\'s figures beside the build\'s and marks a difference', () =&gt; {
+  // a bond file of 77 SF applications, 33 awarded, 31 not, 13 undecided
+  const text = roundsReport(file, model, true).join('\n');
+  expect(text).toMatch(/applications: 77 \(design 90\) differs/);
+  expect(text).toMatch(/1 of 21 \(design 1 of 21\) matches/);
+});
+it('says when the CTCAC check did not run', ...);</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-report.test.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>crunchMultiple</code>, the settings in <code>compileRounds</code>, <code>DESIGN_BOND_FIGURES</code> and <code>roundsReport</code>.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the three <code>rounds*.test.ts</code> files; all pass.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/rounds.ts pipeline/test/fzp-cal/rounds-report.test.ts
+git commit -m "feat(round-records): odds settings and the rounds report section"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The missing award lists and the known mismatches, read at the source</h2>
+    <p>No repo change but notes for Task 6. Every download goes into its own new directory under <code>RF/evidence/downloads/state/</code>; record each URL, the day and the sha256 in a <code>source.txt</code> beside the file.</p>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Fetch the CDLAC QRRP award list of <strong>2023 Round 2</strong> (award meeting 2023-08-23). Start at <code>https://www.treasurer.ca.gov/cdlac/meeting/2023</code> (the 2023-08-23 meeting's documents) and CDLAC's QRRP award lists page; take the "Final Awards" or award list (xlsx or PDF). Save to <code>RF/evidence/downloads/state/r2-4p-2023-r2-award/</code>. Check it is not an HTML error page (<code>file</code>), and that every application number on it is on the 2023 R2 applicant list (<code>SR/evidence/downloads/unfunded/4p-2023-r2-app/file.xlsx</code>).</li>
+      <li id="t5-s2"><input type="checkbox"> The same for <strong>2024 Round 1</strong> (award meeting 2024-08-06; <code>https://www.treasurer.ca.gov/cdlac/meeting/2024</code>), saved to <code>RF/evidence/downloads/state/r2-4p-2024-r1-award/</code>; the held copy at <code>SR/evidence/downloads/unfunded/4p-2024-r1-award/</code> is an HTML page, not the list.</li>
+      <li id="t5-s3"><input type="checkbox"> <strong>2026 Round 3</strong>: its award meeting is 2026-12-09 (<code>RF/surveys/evidence-state.md</code> §B, Rounds and dates), after today, so no list can exist yet. Look once at <code>https://www.treasurer.ca.gov/cdlac/meeting/2026</code>; save nothing unless a list is posted, and note in Task 6's report that its rows stay <code>awarded: null</code>.</li>
+      <li id="t5-s4"><input type="checkbox"> A list not found after these pages stays not found: its round's rows stay <code>awarded: null</code>. Do not take a count from minutes in its place.</li>
+      <li id="t5-s5"><input type="checkbox"> For each known mismatch of a bond row against <code>ctcac-sf-awards.csv</code> (<code>RF/surveys/evidence-held.md</code> §3c, "Awards not on the held lists"): <code>CA-21-760</code> (600 7th Street, "not awarded" on the held 2021 R3 sheet, a 2021 award in the CSV) and <code>CA-22-570</code> (98 Franklin, awarded on the 2022 R2 sheet, absent from the CSV); and, once Steps 1 and 2 decide them, <code>CA-23-567</code> and <code>CA-24-490</code>, <code>CA-24-494</code>, <code>CA-24-535</code>. Read both sources at the State: the CTCAC List of Projects workbook (the locked raw file, <code>pipeline/sources.lock.json:544-555</code>; <code>https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx</code>) and the CDLAC award list or minutes of the round (for <code>CA-21-760</code> the 2021-12-08 meeting and any later supplemental or waiting-list award; for <code>CA-22-570</code> the 2022-11-30 meeting and CTCAC's staff report CA-22-570, held as <code>SR</code>'s <code>ctcac-22-570</code>). Save what is fetched under <code>RF/evidence/downloads/state/r2-mismatch-&lt;application&gt;/</code>.</li>
+      <li id="t5-s6"><input type="checkbox"> Write, for Task 6, one line per case: which transcription is wrong (the held list's reading, the rounds file's, or the CSV's) and the page that shows it; or that the State's two documents disagree, which goes to the conductor as a question (Open question 3) with both pages.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The bond rounds and the State credits' rider</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>scripts/rounds-extract.ts</code>, <code>scripts/rounds-extract.spec.ts</code> (location: Open question 1).</li>
+      <li>Create: <code>pipeline/enrichment/rounds.json</code> (the <code>federal-tax-credits</code> and <code>state-tax-credits</code> programmes; the others, the calls and the settings come in Tasks 7 and 8).</li>
+      <li>Test: <code>pipeline/test/fzp-cal/rounds-live.test.ts</code> (new).</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>parseRoundsFile</code>, <code>roundIdOf</code>; <code>sheetRecords</code>, <code>sheetHeader</code> (<code>pipeline/lib/xlsx.ts:66</code>, <code>:71</code>); Task 5's lists and notes.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// scripts/rounds-extract.ts
+export interface ListSource {
+  round: string; // R2 round id
+  applicants: { file: string; sheet: string } | { text: string };
+  award:
+    | { kind: 'column'; file: string; sheet: string; column: string } // 2021: non-blank cell
+    | { kind: 'sheet'; file: string; sheet: string } // 2022 to 2025: every row
+    | { kind: 'text'; text: string } // a PDF's pdftotext -layout output: numbers present
+    | { kind: 'status'; column: string; awarded: string[] } // HCD lists: status words
+    | null; // not held
+  county: string; application: string; name: string; homes: string; // column names
+  applicationsDue: string | null; awarded: string; // ISO days, read at the State's page
+  source: { label: string; url: string; retrieved: string };
+}
+/** One round of R2 from its lists: SF rows by county with the State's number, statewide counts. */
+export function roundOf(src: ListSource, read: (path: string) =&gt; Uint8Array | string): RoundRecord;
+// CLI: npx tsx scripts/rounds-extract.ts &lt;programme&gt; --lists &lt;root&gt; prints the programme's
+// rounds as JSON; its per-round ListSource table lives in the script.</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li>Rounds: the State's bond allocation rounds with 4% credits, 2021 R1 to 2026 R3 (16 rounds; <code>RF/surveys/evidence-held.md</code> §3a lists every file). <code>rulesFrom</code> is <code>federal-tax-credits-2022-r2</code>.</li>
+      <li>An award list must hold only numbers of its applicant list; <code>roundOf</code> throws otherwise.</li>
+      <li>Days: application deadlines and award meetings read at the State's schedules and minutes (<code>RF/evidence/downloads/state/b-minutes</code>, <code>b-minutes-2026</code>, <code>b-sched-2024</code>); 2021 and 2022 deadlines <code>null</code> unless read.</li>
+      <li>Caps (each with its regulation as source, <code>RF/evidence/downloads/state/h-cdlac-regs/</code>): 50,000,000 from the 2020 rules' first day; 75,000,000 from the award day of 2021 R1; 80,000,000 from the first round under the rules of 2024-12-11; <code>null</code> from the first round §5108(b) of the rules of 2025-12-10 governs, read at its text ("awards made after Round 2 of 2025").</li>
+      <li><code>startWithin</code>: 222 days, extension 90, source the bond regulations of 2025-12-10, §5105(h) (design §sec-found-state).</li>
+      <li><code>state-tax-credits</code>: <code>rides: { on: 'federal-tax-credits', how: 'with' }</code>, no rounds, no caps, <code>rulesFrom</code> <code>federal-tax-credits-2022-r2</code>.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing script spec: <code>roundOf</code> on small hand-made sheets and text (in the spec file, not the records folder) for each award kind; the SF rows are the rows whose county cell is "San Francisco", with their numbers as printed; statewide applications are the applicant rows with a number; an award-list number missing from the applicant list throws; a <code>null</code> award gives <code>statewide: null</code> and every row <code>awarded: null</code>.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/rounds-extract.spec.ts</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Implement <code>roundOf</code> and the CLI. Run the spec; it passes.</li>
+      <li id="t6-s3"><input type="checkbox"> Assert the State credit column is already transcribed (no change to <code>ctcac-extract.ts</code> or the lock):
+        <pre><code data-lang="sh">sed -n 2p pipeline/enrichment/ctcac-sf-awards.csv   # ...,lowIncomeUnits,stateAward</code></pre>
+      </li>
+      <li id="t6-s4"><input type="checkbox"> Run the CLI for <code>federal-tax-credits</code> over <code>SR/evidence/</code> and Task 5's directories; write the programme into <code>rounds.json</code> with the caps, <code>startWithin</code> and <code>rulesFrom</code> above, and the <code>state-tax-credits</code> rider. Apply Task 5's corrections to whichever transcription is wrong (a CSV correction is made by re-running <code>npx tsx scripts/ctcac-extract.ts</code> only if the workbook changed; the CSV is never hand-edited).</li>
+      <li id="t6-s5"><input type="checkbox"> Write <code>rounds-live.test.ts</code>'s first tests: the bond programme of the live file parses (with the two programmes only, through the schema's per-programme rules); its San Francisco rows match the census (<code>RF/surveys/evidence-held.md</code> §3b) wherever Task 5 changed nothing; from <code>rulesFrom</code> on its decided and awarded counts are those the file gives, printed by the test's failure message beside 32 of 43. Run it.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-live.test.ts</code></pre>
+      </li>
+      <li id="t6-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/rounds-extract.ts scripts/rounds-extract.spec.ts pipeline/enrichment/rounds.json pipeline/test/fzp-cal/rounds-live.test.ts
+git commit -m "feat(round-records): the bond rounds transcribed from the State's lists"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The AHSC and housing-programme rounds</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>scripts/rounds-extract.ts</code>, <code>scripts/rounds-extract.spec.ts</code>, <code>pipeline/enrichment/rounds.json</code>, <code>pipeline/test/fzp-cal/rounds-live.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 6's <code>ListSource</code> and <code>roundOf</code>.</li>
+      <li>Produces: the <code>state-ahsc</code>, <code>state-prop-1-2026</code> and <code>state-mhp-general-fund-2026</code> programmes in <code>rounds.json</code>.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Check each line of <code>tbl-programmes</code> against <code>funding.json</code>'s method text (<code>state.method</code> and each stream's <code>method</code>, <code>pipeline/enrichment/funding.json:259-1330</code>). Where a stream's text names a programme or round the table does not (Open question 7), file the question and transcribe the table's rounds meanwhile.</li>
+      <li id="t7-s2"><input type="checkbox"> <code>state-ahsc</code>: AHSC Rounds 6 to 9 from the Final Score Data workbooks (<code>RF/evidence/downloads/state/c-ahsc-r6-scoredata/</code> to <code>c-ahsc-r9-scoredata/</code>), SF rows by the county column, award days the Strategic Growth Council's award meetings (R6 2022-01-26, R7 2023-08-30, R8 2024-08-22, R9 2025-12-10, each read at its staff report). Where a round's two documents give different award counts (R8: 21 on the staff map, 24 in the score file, <code>RF/surveys/evidence-state.md</code> §C), take the score file's rows and file a question with both pages.</li>
+      <li id="t7-s3"><input type="checkbox"> <code>state-prop-1-2026</code>: the Multifamily Housing Program rounds whose applicant and award lists are held (<code>SR/state-awards/composer-dl/x/mhp3.txt</code>, <code>mhp4.txt</code>; any round not held is named in the report and left out) and the combined notices' lists (Super NOFA 2022, <code>SR/state-awards/conductor-sfh-state/rd1.txt</code>; 2023, <code>SR/evidence/downloads/unfunded/hcd-mfsn-r2/file.xlsx</code>; 2025, <code>hcd-mfsn-r3/file.xlsx</code>). Status words as the builder's call says.</li>
+      <li id="t7-s4"><input type="checkbox"> <code>rulesFrom</code>, caps and lists that print no application number: per Open questions 8, 9 and 10. Until ruled, write <code>rulesFrom</code> as each programme's first round, no caps, and the application as the list prints it, and mark each such value in the task report.</li>
+      <li id="t7-s5"><input type="checkbox"> <code>state-mhp-general-fund-2026</code>: <code>rides: { on: 'state-prop-1-2026', how: 'behind' }</code>, no rounds, no caps, <code>rulesFrom</code> the first round of <code>state-prop-1-2026</code>.</li>
+      <li id="t7-s6"><input type="checkbox"> Extend the script spec for the new list shapes (status column; county column named "Project County"), and <code>rounds-live.test.ts</code>: the four programmes so far parse; AHSC's San Francisco rows are the census's (<code>RF/surveys/evidence-state.md</code> §C, "San Francisco projects in the downloaded lists"). Run both.
+        <pre><code data-lang="sh">npx vitest run --project server scripts/rounds-extract.spec.ts
+npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-live.test.ts</code></pre>
+      </li>
+      <li id="t7-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/rounds-extract.ts scripts/rounds-extract.spec.ts pipeline/enrichment/rounds.json pipeline/test/fzp-cal/rounds-live.test.ts
+git commit -m "feat(round-records): AHSC and housing-programme rounds"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The City's calls, the settings and the whole live file</h2>
+    <p><strong>Delivers row R2</strong>: the live rounds file, whole and checked.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/rounds.json</code>, <code>pipeline/test/fzp-cal/rounds-live.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 1 to 7; <code>parseCtcacCsv</code>; the live funding compile's pools (<code>baselineFunding</code> over <code>pipeline/enrichment/funding.json</code>, as <code>pipeline/test/fzp-cal/funding.test.ts</code> builds it).</li>
+      <li>Produces: the full <code>pipeline/enrichment/rounds.json</code>: five programmes, the City calls, the two settings.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> For each call in the builder's call list, read its own document (the paths in <code>RF/surveys/evidence-city.md</code> §B, Source entries, under <code>RF/evidence/downloads/city/</code>) and transcribe: <code>issued</code>, <code>dollars</code> offered, <code>perHomeCap</code>, <code>minHomes</code> and <code>maxHomes</code> where it says, and the sites it selected (from the call's results release or the loan evaluations it names), with <code>acquisitionDollars</code> where a held document states it, else <code>null</code>. A call document not held but listed live (for example <code>https://sfmohcd.org/180-jones-rfq</code>) is fetched into its own <code>RF/evidence/downloads/city/r2-call-&lt;id&gt;/</code>. <code>sites[].record</code> per Open question 10.</li>
+      <li id="t8-s2"><input type="checkbox"> Write the settings: <code>today-holds</code>, label "Today's rules hold"; <code>crunch-2021</code>, label "The 2021 crunch returns"; each <code>line</code> one short plain sentence (builder's words, for example "San Francisco's odds since the State's 2022 rules." and "San Francisco's odds of 2021: 1 win in 21."), each <code>source</code> the bond lists' CDLAC page.</li>
+      <li id="t8-s3"><input type="checkbox"> Extend <code>rounds-live.test.ts</code>: the whole file parses; <code>compileRounds</code> over it, the live pools and the live CSV, with <code>asOf</code> the live dataset date, compiles (the CTCAC check passes, or fails only on the cases Open questions 2 and 3 hold, listed by number in the test's name until ruled); the compiled model parses through <code>parseCalibration</code> beside <code>miniAffordableModel()</code>; every programme but the one behind has <code>decided</code> at least 1.</li>
+      <li id="t8-s4"><input type="checkbox"> Print <code>roundsReport</code> for the live file and compare with the design's figures. The build's bond figures are expected to differ from 90, 42, 33, 15 (Open question 5); file each difference as a question with both figures. Run the test.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-live.test.ts</code></pre>
+      </li>
+      <li id="t8-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/enrichment/rounds.json pipeline/test/fzp-cal/rounds-live.test.ts
+git commit -m "feat(round-records): the City's calls and the odds settings"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The funding compile stops writing lapse, hold and roster</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding-schema.ts</code>, <code>pipeline/enrichment/funding.json</code>, <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>.</li>
+      <li>Test: <code>pipeline/test/fzp-cal/funding-retired-keys.test.ts</code> (new); the least edits to the existing tests that assert the retired keys (listed below).</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>baselineFunding</code> (<code>pipeline/lib/fzp-cal/funding.ts:542</code>); <code>parseCalibration</code>; <code>miniCalInput</code> and <code>fundingFile</code> (<code>pipeline/test/fzp-cal/mini-cal-input.ts:38</code>, <code>:144</code>).</li>
+      <li>Produces: <code>baselineFunding</code> with the same signature, writing no <code>lapse</code>, <code>holdYears</code> or <code>roster</code>; <code>FundingFile</code> with no <code>lapse</code> on <code>StateGroup</code> or <code>FederalSource</code>. Removed exports: <code>holdYearsOf</code>, <code>YearTake</code>, <code>federalYearTakes</code>, <code>streamYearTakes</code> (no caller outside <code>funding.ts</code> but <code>pipeline/test/fzp-cal/funding-hold.test.ts</code>). Kept: <code>RosterTable</code>, <code>rosterSums</code> and the file's <code>roster</code> entry, which <code>affordable-fit</code> reads.</li>
+    </ul>
+    <ul>
+      <li>In <code>funding.ts</code>: the pool spec stops spreading <code>lapse</code> and <code>holdYears</code> (<code>:574-597</code>, <code>:630-639</code>); the provenance labels and methods lose the hold sentence (<code>:778-787</code>, <code>:888-895</code>; <code>holdLabel</code>, <code>holdText</code> go); the roster block (<code>:1016-1044</code>) goes and <code>FundingRoster</code> is no longer imported; <code>fundingReportExtra</code> loses its lapse lines (<code>:1077-1085</code>) and its doc comment says so.</li>
+      <li>Kept unchanged: every programme is written <code>from</code> the dataset date with <code>to: null</code> (<code>:663-679</code>); a State round pool's rounds ending with its money is the money frame's job. A round pool's <code>inflows</code> stay as written.</li>
+      <li>In <code>funding-schema.ts</code>: <code>lapse</code> leaves <code>StateGroup</code> (<code>:115</code>, <code>:443</code>), <code>FederalSource</code> (<code>:144-145</code>, <code>:686</code>) and the header comment (<code>:7</code>). The two JSON files lose their <code>lapse</code> keys (<code>pipeline/enrichment/funding.json:261</code>, <code>:1332</code>; the mini's <code>state.lapse</code>).</li>
+      <li>The method sentences that state the lapse rule: per Open question 12.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('the compiled calibration has no lapse, holdYears or roster, and parses', () =&gt; {
+  const { baselineFunding: bf } = baselineFunding(fundingFile, mohcd, AS_OF, FIXTURE_CAL);
+  for (const p of bf.pools) {
+    expect('lapse' in p).toBe(false);
+    expect('holdYears' in p).toBe(false);
+  }
+  expect('roster' in bf).toBe(false);
+  expect(() =&gt; parseCalibration({ ...miniCalibration, baselineFunding: bf })).not.toThrow();
+});
+it('the live compile writes none of them either', ...); // pipeline/enrichment/funding.json
+it('every programme runs from the dataset date with no end', () =&gt; {
+  for (const p of bf.programmes) expect([p.from, p.to]).toEqual([AS_OF, null]);
+});
+it('a round pool keeps its inflows', ...); // federal-tax-credits inflows non-empty
+it('a funding file with a lapse key is refused', ...); // parseFundingFile throws /lapse/
+it('the roster entry is still read from the file', ...); // fundingFile.roster defined</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding-retired-keys.test.ts</code></pre>
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Make the changes above.</li>
+      <li id="t9-s4"><input type="checkbox"> Make the least edits the rule forces, and list each in the report: <code>pipeline/test/fzp-cal/funding-hold.test.ts</code> (the file tests <code>holdYearsOf</code> and the pools' <code>holdYears</code> only: delete it; its one surviving rule, that no pool carries <code>holdYears</code>, is in the new file); <code>funding-roster.test.ts</code> (the <code>baselineFunding.roster</code> assertions become "absent"; the file's roster rows stay asserted); <code>funding.test.ts:154-155</code>, <code>:224</code>; <code>funding-state.test.ts:105</code>, <code>:137</code>, <code>:195</code>, <code>:212</code>, <code>:229</code>; <code>ctcac-funding.test.ts:66-138</code>, <code>:142-157</code> (the lapse lines); the funding schema tests in <code>pipeline/test/enrichment/</code> that build a file with <code>lapse</code>; <code>start-response.test.ts:81</code> only if its pinned value moves.</li>
+      <li id="t9-s5"><input type="checkbox"> Run the funding tests; all pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding pipeline/test/fzp-cal/ctcac-funding.test.ts pipeline/test/enrichment/funding</code></pre>
+      </li>
+      <li id="t9-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add -A pipeline/lib/fzp-cal/funding.ts pipeline/enrichment/funding-schema.ts pipeline/enrichment/funding.json pipeline/test/fixtures/mini/enrichment/funding.json pipeline/test/fzp-cal pipeline/test/enrichment
+git commit -m "refactor(round-records): the funding compile writes no lapse, hold or roster"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The fixture's synthetic sources</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/test/fixtures/mini/enrichment/funding.json</code>.</li>
+      <li>Create: <code>pipeline/test/fixtures/mini/enrichment/rounds.json</code>.</li>
+      <li>Test: <code>pipeline/test/fzp-cal/rounds-fixture.test.ts</code> (new); the least edits to existing tests that count the mini's streams.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>ROUNDS_JSON.fixture</code>, <code>compileRounds</code>, <code>parseRoundsFile</code>; <code>baselineFunding</code>; <code>miniCalInput</code>.</li>
+      <li>Produces: the mini funding with four State streams and the federal pool; a mini rounds file of five programmes and one City call, every value tier 4 and labelled "Fixture".</li>
+    </ul>
+    <ul>
+      <li><code>state-tax-credits</code>: a yearly stream (<code>dollarsPerYear</code>, one award row, bound <code>none</code>), invented and labelled Fixture.</li>
+      <li><code>state-mhp-general-fund-2026</code>: a scheduled stream paying on 2030-07-01 and 2031-07-01, the two years after <code>state-prop-1-2026</code>'s last paying run (2029-07-01), with a closing run of 0 on 2032-07-01 and bound <code>ends</code> on 2031-07-01; so a round paid by the stream behind can happen.</li>
+      <li>The state group's method names the four streams in order.</li>
+      <li>The rounds file's ids are the funding's pool ids; the bond holder has rounds in two years before 2026 so <code>yearly</code> has a complete year; no CTCAC check runs on it (builder's call).</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('the fixture\'s synthetic rounds compile to five programmes, one riding with and one behind', () =&gt; {
+  const file = parseRoundsFile(JSON.parse(readFileSync(ROUNDS_JSON.fixture, 'utf8')), 'fixture');
+  const m = compileRounds(file, bf.pools, null, { asOf: AS_OF, fixture: true });
+  expect(m.programmes).toHaveLength(5);
+  expect(m.programmes.filter((p) =&gt; p.rides?.how === 'with').map((p) =&gt; p.pool))
+    .toEqual(['state-tax-credits']);
+  expect(m.programmes.filter((p) =&gt; p.rides?.how === 'behind').map((p) =&gt; p.pool))
+    .toEqual(['state-mhp-general-fund-2026']);
+  expect(m.programmes.every((p) =&gt; p.provenance.tier === 4)).toBe(true);
+  expect(file.cityCalls).toHaveLength(1);
+});
+it('the stream behind pays the two years after the first stream\'s last run', () =&gt; {
+  // inflows of state-mhp-general-fund-2026: days of 2030-07-01 and 2031-07-01, both above 0
+});
+it('every State and federal pool of the mini funding is named by one programme', ...);</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-fixture.test.ts</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Write the two fixture files. Check <code>stateStreamDateProblems</code> (<code>pipeline/enrichment/funding-dates-schema.ts:90</code>) passes: every run starts on 07-01.</li>
+      <li id="t10-s4"><input type="checkbox"> Run the new test and the funding tests; make the least edits where an existing test counts the mini's streams or pools, and list them.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-fixture.test.ts pipeline/test/fzp-cal/funding</code></pre>
+      </li>
+      <li id="t10-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini/enrichment pipeline/test/fzp-cal
+git commit -m "test(round-records): the fixture's riding streams and synthetic rounds"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Regenerate the mini golden</h2>
+    <p>Run on the tree as merged at the time (the golden is generated, never merged by hand). The fixture command also writes <code>e2e/fixtures/data/fixture-0/</code>, which is <code>closing</code>'s: restore it.</p>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Regenerate, then restore the live fixture.
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
+git checkout -- e2e/fixtures/data/fixture-0
+git status --short e2e/fixtures/data/fixture-0   # prints nothing</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Review the diff of <code>pipeline/test/fixtures/mini/golden/</code>: only <code>scenarios/fzp/calibration.json</code> (no <code>lapse</code>, <code>holdYears</code> or <code>roster</code>; two more State pools, programmes and provenance entries), <code>derived/calibration-report.md</code> (the lapse lines gone, the two streams added) and <code>report.json</code> may change. Anything else means a model input moved: stop and find why.</li>
+      <li id="t11-s3"><input type="checkbox"> Run the golden test.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/golden.test.ts</code></pre>
+      </li>
+      <li id="t11-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini/golden
+git commit -m "test(round-records): regenerate the mini golden"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-lanes">
+    <h2>Lanes</h2>
+    <p>The plan is one serial lane. Groups with no dependency edge and no file in common, if the conductor splits it:</p>
+    <ul>
+      <li><strong>Task 9</strong> (funding removal) shares no file with Tasks 1 to 8 and depends on none of them. It must come before Task 10 (both edit the mini funding file) and Task 11.</li>
+      <li><strong>Task 5</strong> (fetches and readings, records folder only) depends on nothing and shares no repo file; it can run beside Tasks 1 to 4.</li>
+      <li>Tasks 6 and 7 need Task 1 (the schema) and Task 5; Task 8 needs Tasks 2 to 4 and 6 to 7; Task 10 needs Tasks 2 and 9; Task 11 needs Tasks 9 and 10.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <p>For the conductor. Each says what the package says, what was found, the recommendation and the tasks it blocks; the rest of the plan does not depend on it.</p>
+    <ol>
+      <li id="oq-1"><strong>Where the list-reading script lives.</strong> The global constraints require every count from a record to be made by repo code; the statewide counts and the San Francisco rows are such counts. The unit's write set names no script for it (build graph, <code>round-records</code> row; spec §sec-files). Recommendation: <code>scripts/rounds-extract.ts</code> with its spec. Fallback inside the write set: a <code>--rounds</code> mode of <code>scripts/ctcac-extract.ts</code>. Blocks the file location in Tasks 6 and 7 only.</li>
+      <li id="oq-2"><strong>A CTCAC award whose bond row is undecided.</strong> R2 says the build fails where the held lists and the CSV disagree on an award, and a round without its list stays undecided. <code>CA-2023-567</code> and <code>CA-2024-490</code>, <code>-494</code>, <code>-535</code> are CTCAC awards in rounds whose lists are not held (<code>pipeline/enrichment/ctcac-sf-awards.csv</code>; <code>RF/surveys/evidence-held.md</code> §3c). If Task 5 does not find those lists, the check fails with no transcription wrong. Recommendation: an undecided row is not a disagreement; the report lists such awards, and the row stays undecided. Blocks Task 3 step <code>t3-s2</code> and the live check in Task 8.</li>
+      <li id="oq-3"><strong>When the State's two documents disagree.</strong> The spec files a question then, but the check still fails the build and R2 has no slot for an accepted case. Likely cases: <code>CA-21-760</code> (blank Award cell on the 2021 R3 sheet, placed in service in the CTCAC workbook) and <code>CA-22-570</code> (awarded on the 2022 R2 sheet, absent from the CTCAC workbook, which the extract copies row for row, <code>pipeline/sources/ctcac.ts:88-117</code>). Recommendation: an owner-ruled list of accepted cases beside the compile, as <code>scripts/record-check-accepted.ts</code> is for the record check. Blocks the live check passing in Task 8.</li>
+      <li id="oq-4"><strong>Which three mismatches R2 means.</strong> "Three such cases are known." The census lists, for bonds: <code>CA-21-760</code> and <code>CA-22-570</code> in decided rounds, and four more in rounds whose lists are not held; for the 9% credit, which has no programme, <code>CA-21-095</code>, <code>CA-23-082</code>, <code>CA-26-085</code>, <code>CA-26-092</code> (<code>RF/surveys/evidence-held.md</code> §3c). Task 5 reads every bond case. Recommendation: the check covers 4% rows only. Blocks nothing.</li>
+      <li id="oq-5"><strong>The design's 90, 42, 33, 15 are both credits.</strong> The design gives them for bonds; the census's totals are 64 decided and 33 awarded for 4%, 11 and 9 for 9%, and 13 plus 2 undecided (<code>RF/surveys/evidence-held.md</code> §3a, "Totals over decided rounds"), which sum to 90, 42, 33, 15. The bond programme alone gives 77, 33, 31, 13 before Task 5's lists. The 1 of 21 and 32 of 43 are bond-only and agree. Recommendation: the report prints both, the bond-only build is right. Blocks nothing.</li>
+      <li id="oq-6"><strong>A rider's calendar: the spec against C2.</strong> §sec-design-programmes says "The compile gives it the other's calendar, lead, caps and deadline", and §sec-tests says "A programme riding behind compiles to the other's calendar and odds under its own pool id". C2 says a rider's <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, <code>leadDays</code> 0, <code>startWithin</code> null, and one riding behind has odds 0 of 0; the merged parser refuses anything else (contracts §sec-design-parsers; <code>src/lib/timelapse/model.ts:1735-1790</code>). The plan follows C2 and the parser. Blocks nothing.</li>
+      <li id="oq-7"><strong>Which rounds make <code>state-prop-1-2026</code>.</strong> <code>tbl-programmes</code> names the Multifamily Housing Program rounds and the combined notices of 2022, 2023 and 2025. The stream's method text (<code>pipeline/enrichment/funding.json</code>, the <code>state-prop-1-2026</code> stream) also counts the MHP Gap NOFA of 2026 (Super NOFA Round 4, list of 2026-08-21, held at <code>RF/evidence/downloads/state/c-mhp-gap-2026-awards/</code>) and No Place Like Home Rounds 1 to 4, which award counties, not projects. Recommendation: the Gap round is a round of the programme; No Place Like Home is not. Blocks Task 7's round set for this programme.</li>
+      <li id="oq-8"><strong><code>rulesFrom</code> of AHSC and the housing programme.</strong> The spec defines it for bonds only. Recommendation: each programme's first round in the file (no rule change on record). Blocks those two values in Task 7 (and so their odds).</li>
+      <li id="oq-9"><strong>Caps of the non-bond programmes.</strong> "<code>caps</code> are the file's", but which figure is "the most one application may ask" is not set: AHSC $50 million in all from Round 8 ($35 million for the housing parts); the Super NOFA $50 million of rental loans per project from Round 2; the Gap NOFA $15 million (<code>RF/surveys/evidence-state.md</code> §H1). Recommendation: AHSC 50,000,000 from Round 8; the housing programme 50,000,000 from the 2023 notice, 15,000,000 for the Gap round only if it is in (Open question 7), then the next notice's figure. Blocks Task 7's caps.</li>
+      <li id="oq-10"><strong>Lists with no application number, and call sites' records.</strong> R2 ties an application to its award "by the State's application number", but the 2025 Super NOFA list and the 2026 Gap list print none (their headers, <code>RF/surveys/census-scripts/hcd_census.out</code>); the AHSC and MHP lists may not either. Recommendation: the State's number where printed, else <code>&lt;round id&gt;#&lt;row&gt;</code>, the list's row; applicant and award are the same row of one list there, so no tie by name arises. Separately, a call site's <code>record</code> is an R1 id (<code>AFF:…</code>) that <code>project-records</code> builds after this unit. Recommendation: <code>null</code> here, filled by <code>project-records</code>. Blocks Task 7's numbers on those lists and Task 8's <code>record</code> fields.</li>
+      <li id="oq-11"><strong>Where the State's lists are.</strong> The spec says "The State's lists are under <code>evidence/downloads/state/</code>"; the bond lists and two Super NOFA lists are in <code>SR/evidence/downloads/unfunded/</code> and <code>SR/state-awards/</code> (<code>RF/surveys/evidence-held.md</code>, line 4). The plan reads them where they are and puts new downloads under <code>RF/evidence/downloads/state/</code>. Blocks nothing.</li>
+      <li id="oq-12"><strong>The lapse sentences in <code>funding.json</code>'s prose.</strong> With the keys gone, <code>state.method</code> still says "Each stream's unspent money lapses at its yearly arrival (tier 2, ...)" and the federal method "Money unspent at a yearly arrival lapses." (<code>pipeline/enrichment/funding.json</code>, <code>state</code> and <code>federal</code>). These are printed into provenance. Recommendation: remove those two rule sentences and keep the evidence that follows them. Blocks Task 9 step <code>t9-s3</code> for the two sentences only.</li>
+    </ol>
+  </section>
+</article>
