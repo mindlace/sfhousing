@@ -366,7 +366,7 @@ export interface Calibration {
 }</code></pre>
       <ul>
         <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
-        <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme.</li>
+        <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme, and every programme names such a pool. The calibration's parser refuses a calibration where either fails.</li>
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
         <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
         <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
@@ -1026,6 +1026,7 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
         <li>Frame: <code>roundDays</code>, <code>oddsOf</code>, <code>capOn</code>.</li>
         <li>Money: every function of <code>money/pools.ts</code> and <code>money/price.ts</code> (E7); <code>wins</code> and <code>holdRounds</code> (E3); <code>fundedPerYear</code>, <code>callHomes</code>, <code>lendPredevelopment</code>, <code>commitGaps</code>, <code>settleGaps</code>, <code>holdSiteCall</code> (E4); <code>startOwn</code> (E5); <code>createMoneySystem</code> (E2).</li>
         <li>Score: <code>perFundedHome</code>.</li>
+        <li>Each stub's throw is asserted in a line or a block of its own, apart from the assertions of its signature, so the unit that writes over the stub removes that one assertion and nothing else.</li>
       </ul>
     </section>
 
@@ -1036,11 +1037,14 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
         <li>It takes <code>affordableRoutes</code> and <code>baselineFunding.roster</code> as optional. A calibration with them parses to the same object as today.</li>
         <li>The calibration's retired keys stay in the types and the parser until <code>closing</code> removes them.</li>
         <li>A <code>rounds</code> is refused when its <code>settings.default</code> is not in its list, when its <code>addedState</code> is no programme's pool or is a pool that rides, when two programmes name one pool, or when a programme rides on its own pool, on a pool that is no programme's or on one that itself rides.</li>
+        <li>A calibration with <code>rounds</code> is refused, at <code>rounds.programmes</code>, when a pool of <code>baselineFunding</code> of kind <code>state</code> or <code>federal</code> is named by no programme, or when a programme names a pool that is not one of those. The parser reads <code>baselineFunding.pools</code> for it.</li>
         <li>A rider is refused when <code>closes</code> is true or when it carries a calendar of its own: <code>recorded</code>, <code>yearly</code> and <code>caps</code> must be empty, <code>leadDays</code> 0 and <code>startWithin</code> null. One riding behind must have odds of 0 of 0.</li>
         <li>Every other programme's <code>odds.decided</code> is a whole number of at least 1, and <code>odds.awarded</code> a whole number from 0 to <code>decided</code>.</li>
         <li>An <code>affordable</code> whose <code>transitions</code> has a <code>permitIssued</code> or a <code>complete</code> table is refused.</li>
         <li>The other bounds: days and counts of homes are whole numbers, days at least 0 and homes at least 1; dollars and <code>own.perYear</code> are at least 0; <code>call.minHomes</code> is at most <code>call.maxHomes</code>; a <code>yearly</code> month is 1 to 12 and its day 1 to 31; <code>recorded</code> is strictly ascending; <code>caps</code> ascend by <code>from</code>; a setting's multiples are at least 0 and keyed by programmes' pools; setting ids are unique and pass <code>parseRoundSetting</code>.</li>
         <li>The projects parser accepts <code>affordable</code> on a project and on a phase.</li>
+        <li>The projects parser's id pattern (<code>PROJECT_ID_RE</code>, <code>src/lib/timelapse/projects.ts</code>) also accepts <code>AFF:</code> followed by one or more characters that are not a colon: D1's recorded affordable projects.</li>
+        <li>The calibration parser checks K1's fields of <code>FundingRecord</code> where they are present, beside today's: <code>awardedHomesPerYear</code> and both ends of <code>awardedHomesThreeYearRange</code> at least 0, the range ascending; each share's two counts whole numbers at least 0, the part no more than the whole; each <code>pipelineHomes</code> entry's <code>homes</code> at least 0 and its <code>asOf</code> a text; <code>monthsSiteToConstruction.low</code> at least 0 and no more than <code>high</code>. Each is optional until <code>closing</code>.</li>
         <li>The document's strict parse, lenient load and open accept <code>rounds</code> through <code>parseRoundSetting</code>. It is written in the envelope's key order and is absent when absent.</li>
         <li>The server's codec for schema 4 documents keeps <code>rounds</code> on publish, rebase and retitle, and refuses one that <code>parseRoundSetting</code> refuses.</li>
         <li>R2's and R1's types are written in their pipeline files. Their schema checks are <code>round-records</code>' and <code>project-records</code>'.</li>
@@ -1082,10 +1086,12 @@ export function roundEntity(pool: string): number; // fnv1a32('r:' + pool)</code
       <li>Each throwing stub throws its message; the two neutral stubs return their values.</li>
       <li><code>parseRoundSetting</code>: accepts <code>today-holds</code>; refuses the empty string, 41 characters, an upper-case letter, a space and a non-string.</li>
       <li>The calibration parser: the fixture's calibration parses to the same object as before; with the mini <code>affordable</code> and <code>rounds</code> added it parses and returns them; each refusal named above is refused with its path; a calibration without <code>affordableRoutes</code> or <code>roster</code> parses.</li>
-      <li>The projects parser: a project and a phase with <code>affordable</code> parse; a wrong <code>origin</code> is refused.</li>
+      <li>The projects parser: a project and a phase with <code>affordable</code> parse; a wrong <code>origin</code> is refused; an id <code>AFF:CA-2024-501</code> parses and <code>AFF:</code> alone is refused.</li>
+      <li>K1's fields: a funding record with them parses; one with a share whose part exceeds its whole, or a range out of order, is refused with its path; one without them parses as today.</li>
       <li>The document: one with <code>rounds</code> round-trips through parse, serialise and the server's codec; one without is byte-identical to today's.</li>
       <li>A new world's new columns hold their neutral values, and survive <code>structuredClone</code>.</li>
-      <li>The whole unit suite and <code>npm run check</code> pass with no other test changed, apart from a golden that prints every column.</li>
+      <li>The whole unit suite and <code>npm run check</code> pass.</li>
+      <li>No existing test's behaviour or expectation changes. The edits the new types force are allowed and are these: the exact list of the hooks' context keys gains <code>startAffordable</code> and <code>release</code>; a test that restates a type field by field gains the new optional fields; every hand-made <code>StepCtx</code> gains the two throwing members; a golden that prints every column gains the new ones.</li>
     </ul>
   </section>
 

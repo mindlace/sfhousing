@@ -389,6 +389,8 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/world/money/pools.ts</code>, <code>src/lib/sim/world/money/price.ts</code>.</li>
+      <li><code>src/lib/sim/world/money/test/hand.ts</code>: the hand-made world, rows and finance frame its two spec files share. It is imported by tests only, and builds on the contracts' <code>money-mini.ts</code> where that holds what a test needs.</li>
+      <li>A later money unit may import <code>hand.ts</code> and does not edit it; what it lacks, that unit makes in a helper of its own beside it.</li>
     </ul>
   </section>
 
