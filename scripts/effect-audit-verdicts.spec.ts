@@ -80,6 +80,7 @@ describe('verdict list', () => {
   });
 
   it("holds the shipped list to its entries' rules", () => {
+    expect(VERDICTS.length).toBeGreaterThan(0);
     expect(verdictList(VERDICTS)).toBe(VERDICTS);
     expect(new Set(VERDICTS.map((v) => v.key)).size).toBe(VERDICTS.length);
     for (const v of VERDICTS) {
