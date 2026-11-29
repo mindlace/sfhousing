@@ -55,11 +55,21 @@ const { addedStoriesOf, bonusArgOf, ruleOf } = affordableModule;
 const { DueList, eachFreeLot, planDueWith, plannedMonth } = dueModule;
 const { enterStage, reanchor, rowSpeed } = stageModule;
 const { monthFirstDay, monthLastDay } = monthsModule;
-const { bonusOpenOn, createProjects, dueMonthOf, followProject, markReady, rowStaticsOf } =
-  pipelineModule;
+const {
+  bonusOpenOn,
+  createProjects,
+  dueMonthOf,
+  enterConstruction,
+  followProject,
+  markReady,
+  rowStaticsOf,
+  waitsForMoney
+} = pipelineModule;
 const { initDraw, lotEntity, oddsStepOf, ordinaryStart, skipBound } = ratesModule;
 const {
   END_ALIVE,
+  FIN_AWARDED,
+  FIN_BUILDING,
   FIN_NONE,
   FIN_SEEKING,
   LOT_DONE,
@@ -73,6 +83,7 @@ const {
 
 const S = STAGE_ORDER.length;
 const SI = Object.fromEntries(STAGE_ORDER.map((s, i) => [s, i])) as Record<Stage, number>;
+const PERMIT_ISSUED = SI.permitIssued;
 /** The choice row of one start, grown as needed (one start at a time). */
 let cum = new Float32Array(64);
 
@@ -651,9 +662,34 @@ function stepCtx(
       if (!ctx.inMonth) throw new Error("startAffordable: only from the money system's month");
       return startRow(lot, day, null, null, start, false);
     },
-    release() {
+    release(row, day) {
       if (!ctx.inMonth) throw new Error("release: only from the money system's month");
-      throw new Error('not implemented: release');
+      const p = world.projects;
+      if (!(Number.isInteger(row) && row >= 0 && row < p.n) || p.fin[row] === FIN_NONE) {
+        throw new Error(`release: row ${row} is not an affordable row`);
+      }
+      if (!waitsForMoney(world, row)) {
+        throw new Error(`release: row ${row} is not waiting at permitIssued`);
+      }
+      const issued = p.entered[row * S + PERMIT_ISSUED];
+      if (issued > day) {
+        throw new Error(`release: row ${row}'s permit was issued on ${issued}, after day ${day}`);
+      }
+      if (p.fin[row] !== FIN_AWARDED) {
+        throw new Error(`release: row ${row} is not awarded (fin ${p.fin[row]})`);
+      }
+      if (day < firstDay || day > lastDay) {
+        throw new RangeError(`release: day ${day} is outside month ${month}`);
+      }
+      if (day < p.closing[row]) {
+        throw new Error(`release: day ${day} is before row ${row}'s closing ${p.closing[row]}`);
+      }
+      p.fin[row] = FIN_BUILDING;
+      // `x.out` is the money tee here (system 5), so the row's events reach `onProjectEvent`.
+      const mark = x.freed.length;
+      enterConstruction(x, row, day);
+      followProject(x, row, lastDay, put);
+      planFreed(mark);
     }
   };
   // What the hooks get: exactly a `StepCtx`, with nothing of the core's own state behind it.
@@ -696,7 +732,8 @@ function stepCtx(
  *
  * Rule 12: every live row whose speed under the new frame differs is re-anchored on the month's
  * first day and put at the month of its new leave (this month when the carried end lands in it,
- * so the row is stepped by system 3 below).
+ * so the row is stepped by system 3 below). An affordable row waiting for money at its permit
+ * (`waitsForMoney`) is skipped: its wait is for money, not for a permit.
  */
 function policyChanged(ctx: Step): void {
   const { world, list: due, statics, timeline, frame, month, x, hook } = ctx;
@@ -743,7 +780,8 @@ function policyChanged(ctx: Step): void {
   }
   const p = world.projects;
   for (let row = 0; row < p.n; row++) {
-    if (p.endKind[row] !== END_ALIVE) continue;
+    // A row waiting for money at its permit is not moved by a speed change (E1).
+    if (p.endKind[row] !== END_ALIVE || waitsForMoney(world, row)) continue;
     const speed = rowSpeed(world, row, frame);
     if (speed === p.speed[row]) continue;
     reanchor(world, row, ctx.firstDay, speed);

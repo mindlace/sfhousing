@@ -14,6 +14,7 @@ import { precomputeOf } from './input/build';
 import type { SimInput } from './input/types';
 import type { PolicyTimeline } from './policy/frame';
 import { lotEntity } from './rates';
+import { waitsForMoney } from './pipeline';
 import { enterStage, reviseOnEntry } from './stage';
 import { staticsOf, type Statics } from './statics';
 import { miniInput } from './test/mini';
@@ -37,6 +38,8 @@ import {
 } from './test/timeline';
 import {
   BACKING_CITY,
+  FIN_AWARDED,
+  FIN_BUILDING,
   FIN_NONE,
   FIN_SEEKING,
   LOT_HELD,
@@ -61,6 +64,7 @@ import {
 } from './world.golden.cases';
 
 const SEED = 3;
+const PERMIT_ISSUED = STAGE_ORDER.indexOf('permitIssued');
 const input = affordableInput();
 const statics = staticsOf(input);
 const funded = frameOf(input, { finance: EMPTY_FINANCE });
@@ -85,6 +89,21 @@ function runMoney(
     step: m.step,
     plan: m.planDue
   });
+}
+
+/**
+ * Awards and releases every row waiting at its permit (E1's wait), on the first day it may: the
+ * month's first day, or its permit day when later. Call it from `month`.
+ */
+function releaseWaiting(ctx: StepCtx): void {
+  const p = ctx.world.projects;
+  for (let row = 0; row < p.n; row++) {
+    if (!waitsForMoney(ctx.world, row)) continue;
+    const day = Math.max(ctx.firstDay, p.entered[row * STAGE_ORDER.length + PERMIT_ISSUED]);
+    p.fin[row] = FIN_AWARDED;
+    p.closing[row] = day;
+    ctx.release(row, day);
+  }
 }
 
 const strip = (events: (WorldEvent & { month: number })[]): WorldEvent[] =>
@@ -332,7 +351,9 @@ describe('startAffordable', () => {
     expect(caught['sys3 release']).toEqual(
       new Error("release: only from the money system's month")
     );
-    expect(caught['month release']).toEqual(new Error('not implemented: release'));
+    expect(caught['month release']).toEqual(
+      new Error(`release: row ${row} is not waiting at permitIssued`)
+    );
     expect(caught['outside before']).toBeInstanceOf(RangeError);
     expect(caught['outside after']).toBeInstanceOf(RangeError);
     const firstDay = (caught['outside before'] as Error).message;
@@ -347,6 +368,47 @@ describe('startAffordable', () => {
     expect(caught.live).toEqual(
       new Error(`startAffordable: lot ${caught.lot} is not free (state ${LOT_LIVE})`)
     );
+  });
+
+  it("onProjectEvent inside month cannot start or release, and month's own calls stay open", () => {
+    const fake = new FakeMoney();
+    const caught: Record<string, unknown> = {};
+    let inMonth = false;
+    let row = -1;
+    fake.onEvent = (ctx, e) => {
+      if (!inMonth || e.kind !== 'start' || 'start' in caught) return;
+      const lot = buildableLot(ctx);
+      for (const [name, f] of [
+        ['start', () => ctx.startAffordable(lot, e.day, startOf(ctx, lot))],
+        ['release', () => ctx.release(e.row, e.day)]
+      ] as const) {
+        try {
+          f();
+          caught[name] = 'no throw';
+        } catch (err) {
+          caught[name] = err;
+        }
+      }
+    };
+    fake.onMonth = (ctx) => {
+      if (ctx.month !== 1) return;
+      inMonth = true;
+      const lot = buildableLot(ctx);
+      row = ctx.startAffordable(lot, ctx.firstDay, startOf(ctx, lot));
+      // Back in `month` after the hook: release is open again (and refuses a row in its first stage).
+      try {
+        ctx.release(row, ctx.firstDay);
+      } catch (err) {
+        caught.after = err;
+      }
+      inMonth = false;
+    };
+    runMoney(fake, 1, new Recorder());
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(fake.events.filter((e) => e.kind === 'start').map((e) => e.row)).toEqual([row]);
+    expect(caught.start).toEqual(new Error("startAffordable: only from the money system's month"));
+    expect(caught.release).toEqual(new Error("release: only from the money system's month"));
+    expect(caught.after).toEqual(new Error(`release: row ${row} is not waiting at permitIssued`));
   });
 
   it('refuses a second start on the lot the same month', () => {
@@ -424,6 +486,7 @@ describe('startAffordable', () => {
       const fake = new FakeMoney();
       let row = -1;
       fake.onMonth = (ctx) => {
+        releaseWaiting(ctx);
         if (ctx.month !== 1) return;
         const lot = buildableLot(ctx);
         row = ctx.startAffordable(lot, ctx.firstDay, startOf(ctx, lot));
@@ -467,7 +530,8 @@ describe('startAffordable', () => {
       }
     }
     p.certain[row] = 1;
-    expect(p.fin[row]).toBe(FIN_SEEKING);
+    // Released from its wait at the permit and built: still an affordable row.
+    expect(p.fin[row]).toBe(FIN_BUILDING);
     expect(stages).toBeGreaterThan(0);
     expect({ exits, revised }).toEqual({ exits: 0, revised: 0 });
     expect(marketExits).toBeGreaterThan(0);
@@ -544,6 +608,7 @@ describe('withMoney', () => {
   it('passes exactly the events of affordable rows to onProjectEvent, the start included', () => {
     const fake = new FakeMoney();
     fake.onMonth = (ctx) => {
+      releaseWaiting(ctx);
       if (ctx.month % 12 !== 1) return;
       const lot = buildableLot(ctx);
       if (lot >= 0) ctx.startAffordable(lot, ctx.firstDay + 1, startOf(ctx, lot));

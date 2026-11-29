@@ -94,6 +94,7 @@ const SI = Object.fromEntries(STAGE_ORDER.map((s, i) => [s, i])) as Record<Stage
 const PRE_APPLICATION = SI.preApplication;
 const ENTITLED = SI.entitled;
 const PERMIT_FILED = SI.permitFiled;
+const PERMIT_ISSUED = SI.permitIssued;
 const COMPLETE = SI.complete;
 const CONSTRUCTION = SI.construction;
 const PLANNING: readonly Stage[] = ['preApplication', 'filed', 'entitled'];
@@ -522,7 +523,9 @@ export function followProject(
   put: (row: number) => void
 ): void {
   const p = x.w.projects;
-  while (p.endKind[row] === END_ALIVE && p.leave[row] <= lastDay) leaveStage(x, row);
+  while (p.endKind[row] === END_ALIVE && p.leave[row] <= lastDay && !waitsForMoney(x.w, row)) {
+    leaveStage(x, row);
+  }
   while (p.phaseNext[row] > 0 && p.phaseDay[row] <= lastDay) {
     const phase = filePhase(x, row);
     followProject(x, phase, lastDay, put);
@@ -530,9 +533,19 @@ export function followProject(
   put(row);
 }
 
-/** The model month in which `row` is next due, or 0 when nothing is left for it. */
+/** True for an affordable row alive at permitIssued: it waits for money, draws no time and is never due. */
+export function waitsForMoney(w: World, row: number): boolean {
+  const p = w.projects;
+  return p.fin[row] !== FIN_NONE && p.endKind[row] === END_ALIVE && p.stage[row] === PERMIT_ISSUED;
+}
+
+/**
+ * The model month in which `row` is next due, or 0 when nothing is left for it (a row waiting for
+ * money is never due: only `release` moves it).
+ */
 export function dueMonthOf(w: World, asOf: Day, row: number): number {
   const p = w.projects;
+  if (waitsForMoney(w, row)) return 0;
   if (p.endKind[row] === END_ALIVE) return monthOfDay(asOf, p.leave[row]);
   if (p.phaseNext[row] > 0) return monthOfDay(asOf, p.phaseDay[row]);
   return 0;
@@ -579,6 +592,21 @@ function leaveStage(x: Sys3, row: number): void {
     planPhases(x, row);
     return;
   }
+  enterNext(x, row, n, day, s === PRE_APPLICATION);
+}
+
+/** Enters construction on `day`: the entry, 'enter', the held lots demolished, the stage drawn. */
+export function enterConstruction(x: Sys3, row: number, day: Day): void {
+  enterNext(x, row, CONSTRUCTION, day, false);
+}
+
+/**
+ * Enters stage `n` of the row on `day` (leaving a stage, or released into construction): the
+ * entry, `'enter'`, readiness, the held lots demolished on construction, the end on complete, the
+ * filing day when `fromPre` (it leaves preApplication), the revision, the stage drawn.
+ */
+function enterNext(x: Sys3, row: number, n: number, day: Day, fromPre: boolean): void {
+  const p = x.w.projects;
   p.entered[row * S + n] = day;
   x.out.event({ kind: 'enter', row, day, stage: STAGE_ORDER[n] });
   markReady(x, row, n, day);
@@ -588,7 +616,7 @@ function leaveStage(x: Sys3, row: number): void {
     endRow(x, row, END_COMPLETE, day, n);
     return;
   }
-  if (s === PRE_APPLICATION && p.filed[row] === NO_DAY) p.filed[row] = day;
+  if (fromPre && p.filed[row] === NO_DAY) p.filed[row] = day;
   if (reviseOnEntry(x.w, row, n, day, x.frame)) {
     const last = p.revLast[row];
     const st = p.revStories[last];
