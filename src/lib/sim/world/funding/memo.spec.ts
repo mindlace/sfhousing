@@ -77,8 +77,8 @@ const CHANGE = 120;
 const RECORDED: Record<string, string> = {
   'synthCity baseline 1': 'f6f98d7b/29232',
   'synthCity baseline 2': '54edb1cd/29078',
-  'synthCity bench 1': 'dbd472f2/29812',
-  'synthCity bench 2': '74d3197d/29774',
+  'synthCity bench 1': 'f688715c/29603',
+  'synthCity bench 2': 'f78b3c78/29635',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'

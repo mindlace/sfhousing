@@ -353,7 +353,7 @@ Rule notes (amendments to spec sections 4.6 and 4.10.2 found on the live data):
 
 ## Re-file reviews
 
-`pipeline/enrichment/refiles.json` (schema `pipeline/enrichment/refiles-schema.ts`) holds one reviewed label per re-file candidate, a pair of Planning records that may be one project filed again: `refile` ties them into one history (`pr.history.refiled`), `not-a-project` drops the later as paperwork (`pr.projects.not-a-project`), `unrelated` leaves both. The projects step reads it (`pipeline/steps/projects.ts`, absent: no reviews) and `deriveProjects` applies it (`pipeline/project-records/refile.ts`); a review whose `inputHash` differs from its candidate's is ignored and the candidate is listed as unreviewed in the build report. It is committed and part of the dataset-version hash. `npm run pipeline -- refiles` lists the candidates still to review. The rules, the candidates and the counts are in [bonus.md](bonus.md), "Re-filed projects". On `2026-11-28-31c227cb`: 85 candidates, 50 tied, 26 unrelated, 8 not a project, 0 unreviewed, 11 at low confidence.
+`pipeline/enrichment/refiles.json` (schema `pipeline/enrichment/refiles-schema.ts`) holds one reviewed label per re-file candidate, a pair of Planning records that may be one project filed again: `refile` ties them into one history (`pr.history.refiled`), `addition` keeps both and counts the later's added homes once (`pr.units.addition`), `unrelated` leaves both. The projects step reads it (`pipeline/steps/projects.ts`, absent: no reviews) and `deriveProjects` applies it (`pipeline/project-records/refile.ts`); a review whose `inputHash` differs from its candidate's is ignored and the candidate is listed as unreviewed in the build report. It is committed and part of the dataset-version hash. `npm run pipeline -- refiles` lists the candidates still to review. The rules, the candidates and the counts are in [bonus.md](bonus.md), "Re-filed projects". On `2026-11-28-f5e0c65e`: 85 candidates, 50 tied, 6 additions, 29 unrelated, 0 unreviewed, 11 at low confidence.
 
 ## Funding enrichment
 
@@ -363,7 +363,10 @@ Refinements (each a `BuildError`):
 
 - `perHome` parts sum to `total`: "perHome parts must sum to total".
 - `city.sources` dollars, over the sources without a `schedule`, sum to `city.total`: "city sources must sum to total, over the sources without a schedule".
-- Ids (`city.sources[].id`, `state.id`, `federal.id`) are unique, match `^[a-z0-9][a-z0-9-]{0,30}$` and do not start `u-`. Ids are stable: stored policies name them, so one is never renamed or reused, and a source that ends moves its id to `retiredIds`.
+- Ids (`city.sources[].id`, `state.streams[].id`, `state.ended[].id`, `federal.id`, `state.id`;
+  `fundingIdsOf`) are unique, match `^[a-z0-9][a-z0-9-]{0,30}$` and do not start `u-`. Ids are
+  stable: stored policies name them, so one is never renamed or reused, and a source that ends moves
+  its id to `retiredIds`.
 - No current id is in `retiredIds`: "funding id <x> is retired and cannot be reused".
 - `debt` is set exactly when `kind` is `goBond` or `cop`.
 - `awards.years` is non-empty, ascending and unique, and every award row's `year` is in it.

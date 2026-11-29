@@ -78,16 +78,16 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * the market diagnostics and own-basis residuals; re-taken when the report gained section 19,
  * Building over the limit (the report digest only: this input has no bonus law, so the section
  * says no bonus model was written); re-taken when state money became a group of streams, each
- * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster.
+ * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster; re-taken when the pools gained holdYears (their lapse keeps up to holdYears less 1 arrivals).
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: '692dee0a1d4fd5e5baa7c9d936b3c0e8012041b254b3d78ec56c3c071be4cc57',
-    report: 'd1b830f12d216d14d250b9d052a2d27d5b3ee500a948a4bf4f982a7bd01c31fc'
+    json: '1b97c8d87d429237414f80ca0312bc4bce0042a67f7604bcb4b65da8700c7e5b',
+    report: '64ba2fe09ec2d8fd3b32329c5bddcf2bfb6a4110128564344e0c889cd35a0039'
   },
   LIVE_DIGEST: {
-    json: 'e6e60de9a9486b92f8a9bdb438f323c0a13165a159b0ef7512097aef07f75d29',
-    report: '7ba6521ba6b386e34b7dc290cbe55e899e66b72f00875942a8db3f67cd5f7ccb'
+    json: '30481ae2cafad0a3522954d336c80ff46ec2e7672025152cce5a7551bac20dfe',
+    report: '18c9de5c23e764639f78025236fd6b1e081c65b55d29f088f53f3384f073c905'
   }
 };
 

@@ -163,9 +163,9 @@ type WorldSetting =
 
 ## Current law under each outlook
 
-On dataset <!-- closing-figure: dataset version -->:
+On dataset <!-- closing-figure: dataset version on the final dataset -->:
 
-| Outlook                    | Net homes at the window's end                              | Goal month                                                      |
-| -------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------- |
-| `controller-low` (default) | <!-- closing-figure: current law homes, controller-low --> | <!-- closing-figure: current law goal month, controller-low --> |
-| `today-holds`              | <!-- closing-figure: current law homes, today-holds -->    | <!-- closing-figure: current law goal month, today-holds -->    |
+| Outlook                    | Net homes at the window's end                                                   | Goal month                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `controller-low` (default) | <!-- closing-figure: current law homes, controller-low on the final dataset --> | <!-- closing-figure: current law goal month, controller-low on the final dataset --> |
+| `today-holds`              | <!-- closing-figure: current law homes, today-holds on the final dataset -->    | <!-- closing-figure: current law goal month, today-holds on the final dataset -->    |

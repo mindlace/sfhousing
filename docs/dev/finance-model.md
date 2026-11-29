@@ -37,7 +37,7 @@ Evidence table).
 | B    | mid-rise, Type III, 85 ft     | 8         | 130     | 736,700       | 152,000            |
 | C    | high-rise, Type I, 135 ft     | 13        | 227     | 857,700       | 206,000            |
 | D    | high-rise, Type I, 245 ft     | 24        | 341     | 918,700       | 292,000            |
-| E    | small low-rise, Type V, 45 ft | 4         | 13      | 929,700       | 353,000            |
+| E    | small low-rise, Type V, 45 ft | 4         | 13      | 959,700       | 353,000            |
 
 `costPerHome` excludes land. `shortfallPerHome` is the negation of the Controller's residual land
 value per unit.

@@ -52,6 +52,14 @@ without a schedule. A scheduled source's inflows come from `scheduleInflows`; it
 and opening are not read. Live, `city-housing-trust-fund-2026` (Proposition C, 2026) is the one
 scheduled source; its first money arrives 1 July 2028, so the implied check leaves its pool out.
 
+A state stream may carry a `schedule` too, in place of `dollarsPerYear`. Its paying runs are equal
+(the stream's total over the number of runs, rounded half up), its bound is `ends` on its last
+paying run, and it must close with one run of 0 a year after that, so what is unawarded
+lapses. Live,
+`state-prop-1-2026` (five runs, 2028 to 2032) and `state-mhp-general-fund-2026` (one run, 2028)
+carry one ([finance-data.md](finance-data.md), The state streams). Each stream's entry arrives on
+1 July and its `ends` agrees with its bound.
+
 ## The report (section 20)
 
 `fundingDatesReport` writes `## 20. Funding dates` of the calibration report, only when the file has
@@ -60,8 +68,9 @@ entries:
 - one line per source: arrives, opening and tier, ends basis, each with its cite;
 - `city-debt opening: … record not found` when City debt has no opening;
 - the Proposition C line: `in current law (certified; …)` or `(latest count, not yet certified; …)`;
-- the State Proposition 1 line: in force and not modelled, not in force, or `statewide result not
-read; not modelled`;
+- the State Proposition 1 line: `in force, modelled as state-prop-1-2026` with
+  `(latest count, not yet certified; …)` or `(certified; …)`; `not in force; …`; or
+  `statewide result not read; not modelled`;
 - `corrected <id>: <before> → <after> (<cite>)` per `CORRECTED_BOUNDS`;
 - `warning: …` per disagreement between an entry's basis and its bound's kind;
 - each pool's inflows by month over the first two years.
@@ -98,6 +107,10 @@ first, and `shasum -a 256` the rest; put the hash in the test.
 - **Proposition C (2026)**: `PROP_C_RECORD` is the latest count (Summary Report 13, 23 November 2026,
   tier 2). Certification is due **3 December 2026**: then set `certified: true`, cite the certified
   result and raise the HTF bounds' tier and method to it.
-- **State Proposition 1 (2026)**: `STATE_PROP_1_RECORD` has `passed: null` (the Secretary of
-  State's results site refused a non-browser client). When the Statement of Vote is published, set
-  `passed` and its cite.
+- **State Proposition 1 (2026)**: `STATE_PROP_1_RECORD` has `passed: true` and
+  `certified: false` (the Secretary of State's unofficial results of 27 November 2026, all
+  precincts reporting, the ballots left far fewer than the margin), so the stream
+  `state-prop-1-2026` and its bound are tier 2. Certification is due **11 December 2026**: then set
+  `certified: true`, cite the certified result and raise the stream and its bound to tier 1; if the
+  certified result shows the measure failed, set `passed` to false. Issue 170 tracks this and
+  Proposition C's revisit; nothing in the build forces it.

@@ -17,7 +17,7 @@ import {
   type TierUnits
 } from './types';
 
-/** A size the project had before its present one (re-file links; typed, nothing sets it yet). */
+/** A size the project had before its present one (re-file links, `recordedSizes`). */
 export interface RecordedSize {
   units: number;
   stories: number | null;

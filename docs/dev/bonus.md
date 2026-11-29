@@ -16,9 +16,14 @@ funded sizes it changes are [finance-levers.md](finance-levers.md).
 ```ts
 interface BonusModel {
   room: Record<'market' | 'affordable', Record<PrototypeId, number>>;
+  storyRoom: Record<PrototypeId, number>;
   takeUp: Record<'market' | 'affordable', { upTo: number[]; share: number[] }>;
   localProgramStacks: boolean;
-  provenance: Record<'room' | 'takeUp' | 'localProgramStacks', Provenance>;
+  nearTransit: { addedStories: number; lots: string } | null;
+  provenance: Record<
+    'room' | 'storyRoom' | 'takeUp' | 'localProgramStacks' | 'nearTransit',
+    Provenance
+  >;
 }
 ```
 
@@ -44,6 +49,31 @@ Type I up to the C anchor's stories, D above).
 - Near transit, modelled: an all-affordable bonus on a lot within 805 metres of a major transit stop
   has no density cap (§65915(f)(3)(D)(ii)) and up to three more stories (§65915(d)(2)(D)).
 
+### The near-transit rule (`nearTransit`)
+
+`nearTransitOf` (`pipeline/lib/fzp-cal/bonus.ts`) writes `{ addedStories, lots }` when
+`bonus-law.json`'s statute block holds the rule (its `nearTransitRules`, `nearTransitStories`,
+`majorTransitStop` and `majorStopBusIntervalMinutes`, all four or none), else null. `addedStories`
+is 3, the statute's own number (§65915(d)(2)(D)); the `nearTransit` provenance is tier 2, since its
+lots are an inference from the statute's definition on the transit network. `lots` is a base64 bit
+set over the rows of `parcels.bin`: a lot is in it when it lies within `NEAR_TRANSIT_METRES` (805,
+half a mile) of a major transit stop (`nearTransitBits`). A major transit stop (`majorStopPoints`,
+Public Resources Code §21064.3 by way of §65915(o)(5) and §21155(b)) is a stop on a pattern of any
+mode but bus, or a bus stop where two or more routes each run at least 60 ÷ 20 = 3 peak trips an
+hour. Ferry terminals and planned stops are out of scope. On `2026-11-28-f5e0c65e` the set holds
+97.45% of the dataset's lots (151,067 of 155,020) and 98.10% of the lots open to the bonus (57,587
+of 58,700): the cohort, more than the place, sets the rule's reach.
+
+The engine reads the set with `nearTransitOn` (`src/lib/sim/world/pipeline.ts`). It applies only to
+an affordable-cohort bonus: a funded affordable start (`sizeIn`, `funding/clocks.ts`) and an
+affordable recorded project in flight (`bonusCapsOf`). Given `addedStories`, `bonusEnvelope`
+(`src/lib/sim/choice/bonus.ts`) takes as its stories the larger of the story room's and the limit
+plus 3, and as its cap the larger of the ordinary cap and the most homes any option above the limit
+within those stories holds: no density cap, and never fewer homes than the ordinary bonus. Both stay
+within the lot's physical maximum. A near-transit pick is taken only for more homes (`pickBonus`):
+its candidates hold more than the in-limit option the same size draw picks, so with none the start
+keeps that in-limit size.
+
 ### The take-up
 
 The share of starts that take the bonus, by band of the most homes an in-limit building holds (the
@@ -61,7 +91,14 @@ the records in each band.
   (`bonusProblems`).
 - fixture-0's model has the law's room and `takeUp` `[0]` in one band for both cohorts
   (`fixtureBonus`): no bonus fires on the fixture.
-- Live bands: <!-- closing-figure: live take-up bands and shares by cohort, with record counts -->.
+- Live bands (`2026-11-28-f5e0c65e`): up to 9 homes 0.152985 (41 of 268 records over), 10 to 49
+  0.416667 (35 of 84), 50 and more 0.410959 (30 of 73). The affordable cohort has too few counted
+  records and takes the market's bands.
+- Known limit (ruling closing-31): a multi-building project's permit can set a record against the
+  whole project's primary parcel. On `2026-11-28-8c36a64c`: 11 in-year site-part records, 2 over;
+  take-up 0.150376/0.416667/0.410959 against left out 0.151163/0.416667/0.422535; largest
+  over-limit share change +0.0125. No record-check line changes outcome. A later build that moves a
+  band or an over-limit target by more than one standard error is a question.
 
 ### `localProgramStacks`
 
@@ -84,8 +121,10 @@ the Local Program lots where the bonus would allow more homes than the envelope.
   `localProgramStacks` is false. A frame with no compile behind it closes it there too.
 - **The envelope**: `bonusEnvelope` takes `base`, the most homes an in-limit option holds after the
   lot's cap; `cap = round(base × (1 + room))` with the room of the prototype the base's option
-  prices as at the frame's cost step; `stories`, the lot's physical maximum. Null when no in-limit
-  option gains a home over the existing ones, or no option above the limit holds more than them.
+  prices as at the frame's cost step; `stories = round(limit × (1 + storyRoom))` of the same
+  prototype, never above the lot's physical maximum. Near transit, the rule above widens both. Null
+  when no in-limit option gains a home over the existing ones, or no option above the limit holds
+  more than them.
 - **The draw**: an ordinary start draws its size (`P.SIZE`) among the in-limit options as before.
   Then, with a model and the gate open, it draws `P.BONUS` (index 0 of the same stream) and
   `takesBonus` compares it with its base's band share. A start that takes it chooses among the
@@ -140,33 +179,65 @@ later, label, confidence: 'high' | 'low', reason, inputHash }`.
   history under the later's id: the earlier's stage days before the later's first recorded day,
   then the later's; units at first filing the earlier's; everything else the later's; rule
   `pr.history.refiled`. Chains apply in order of first recorded day. The earlier leaves flight.
-- `not-a-project`: the later record is paperwork on the earlier project. It writes no history and no
-  in-flight project (`pr.projects.not-a-project`); the earlier stands.
+- `addition`: the later record adds homes to the building the earlier one proposes or built, by a
+  filing of its own. Both projects stay; the later carries `pr.units.addition`, has no `resized`
+  entry and gives the resize fit no first pair. In flight beside its in-flight earlier and with more
+  units than it, the later's existing homes are at least the earlier's units, so the two count the
+  building's homes once. Counted as `refiles.additions`.
 - `unrelated`: two projects. Nothing changes.
+
+`refiles.json` holds 71 reviews labelled `addition`. On `2026-11-28-f5e0c65e`, 6 of them act
+(`refiles.additions`), 11 homes: 81 Ervine +2, three on Twin Peaks +1 each, 65 Fresno +5 and 97
+Leland +1 (the 97 Leland pair in flight at 8 homes, not 15).
 
 A review applies only while its `inputHash` is the candidate's; otherwise the candidate is
 unreviewed, treated as unrelated and listed in the build report. A review whose pair is not a
 candidate applies to nothing. The schema refuses equal ids, an unknown label, an empty reason, a
-hash that is not 64 hex digits, and two `refile` reviews sharing an earlier or a later. Reviews are
+hash that is not 64 hex digits, two `refile` reviews sharing an earlier or a later, and two
+`addition` reviews sharing a later. Reviews are
 added by hand or a labelling run, never by the build.
 
 `npm run pipeline -- refiles` prints the candidates with no current review from the build report of
 the tree's dataset version, each with both records and the hash to record; it changes nothing and
 exits 2 with no report.
 
-The build's counts on dataset <!-- closing-figure: dataset version -->:
+The build's counts on dataset `2026-11-28-f5e0c65e`:
 
-- `refiles.candidates`: <!-- closing-figure: refiles.candidates -->
-- `refiles.tied`: <!-- closing-figure: refiles.tied -->
-- `refiles.notProjects`: <!-- closing-figure: refiles.notProjects -->
-- `refiles.unrelated`: <!-- closing-figure: refiles.unrelated -->
-- `refiles.unreviewed`: <!-- closing-figure: refiles.unreviewed -->
-- `refiles.lowConfidence`: <!-- closing-figure: refiles.lowConfidence -->
+- `refiles.candidates`: 85
+- `refiles.tied`: 50
+- `refiles.additions`: 6 (of the 71 reviews labelled `addition`)
+- `refiles.unrelated`: 29
+- `refiles.unreviewed`: 0
+- `refiles.lowConfidence`: 11
 
 Low-confidence reviews (listed in the build report as `refiles: low confidence …`):
-<!-- closing-figure: low-confidence reviews list -->
+
+- refile PRJ:2016-000556PRJ → PRJ:2018-001982PRJ (284 Roosevelt Way)
+- refile PRJ:2017-004921PRJ → PRJ:2024-000223PRJ (650 Harrison St)
+- refile PRJ:2020-001600PRJ → PRJ:2020-002325PRJ (no address, 94131)
+- refile PRJ:2021-010891PRJ → PRJ:2026-007180PRJ (2513 Irving St)
+- refile PRJ:2021-012570PRJ → PRJ:2022-011376PRJ (424 Texas St)
+- refile PRJ:2022-000613PRJ → PRJ:2025-011975PRJ (249 Pennsylvania Ave)
+- unrelated PRJ:2016-011099PRJ → PRJ:2024-008190PRJ (1010 and 1000 Broadway)
+- unrelated PRJ:2016-011104PRJ → PRJ:2024-008190PRJ (1623 Taylor St and 1000 Broadway)
+- unrelated PRJ:2017-016050PRJ → PRJ:2024-002394PRJ (49 Hopkins Ave)
+- unrelated PRJ:2018-014766PRJ → PRJ:2025-004954PRJ (1045 and 1027 Clayton St)
+- unrelated PRJ:2025-011323PRJ → PRJ:2025-011852PRJ (no address, 94105; 329 Bryant St)
 
 ### Earlier sizes in flight
+
+**The second site test** (`markSiteParts`, `derive.ts`; rulings conductor-13 and refile-links-15).
+A project with a new-construction permit of its own and fewer homes at permit filing than its
+present filing proposed, on one of whose parcels another project holds a new-construction permit
+filed on or after its first recorded day, carries `pr.units.site-part`: its permit count is one
+building's, so it gets no `resized` entry. Another project is any other, in flight or not, whatever
+its permit's status; one in the same refile chain is the same project.
+
+**Known limit: weak fires.** On `2026-11-28-f5e0c65e` the test fires nine times where the other
+project may not be a second building of the site: 1275 Fell, 2608 Post, 384 Holladay, 1100 25th St,
+2011 Bayshore, 445-701 Wawona, "0 V", 43-45 Lansing and PRJ:2006.0625. Each loses a `resized`
+entry it may deserve. The rule is not narrowed now; if refile-links has another round, the
+condition to add is that the other project's permit proposes at least one home.
 
 `recordedSizes` gives a project in flight its `sizes` (`RecordedSize`,
 `src/lib/timelapse/projects.ts`), oldest first: one `refiled` entry per filing it replaced (that

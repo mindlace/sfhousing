@@ -1,5 +1,5 @@
 // The effect audit (A1): which policy effects the model gives, and which of them a verdict says
-// are real. Types and stubs for now; the checks come with the unit that owns them.
+// are real: the runs' rows by subject and horizon, the flags, their keys and the verdict rules.
 import type { Offender } from '../money-monotone';
 import type { BuildingType } from '../../src/lib/sim/choice/types';
 import { utcParts } from '../../src/lib/fzp/time';

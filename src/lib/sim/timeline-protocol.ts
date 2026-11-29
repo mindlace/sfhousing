@@ -100,7 +100,7 @@ export type OpenTimelineRequest = {
   rev: Rev;
   manifest: Manifest;
   policy: SimPolicy4;
-  /** K3: the whole world setting; absent means the dataset's default outlook. Not read yet. */
+  /** K3: the whole world setting; absent means the dataset's default outlook. */
   world?: WorldSetting;
   lots: Record<string, ParcelId[]>;
   months: number;
@@ -152,7 +152,7 @@ export type SetPolicyRequest = {
   type: 'setPolicy';
   rev: Rev;
   policy: SimPolicy4;
-  /** K3: the whole world setting, as on `OpenTimelineRequest`. Not read yet. */
+  /** K3: the whole world setting, as on `OpenTimelineRequest`. */
   world?: WorldSetting;
   lots: Record<string, ParcelId[]>;
 };

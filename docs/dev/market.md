@@ -158,27 +158,27 @@ section 11):
   `costCoefficient` 11.4345, `priceCoefficient` 2.01297.
 - `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.64737.
 
-**Live values** (dataset `2026-11-28-31c227cb`; calibration report section 11):
+**Live values** (dataset `2026-11-28-f5e0c65e`; calibration report section 11):
 
 | year | observed | affordable cohort | private | implied (published hazard) | hold-out predicted |
 | ---- | -------- | ----------------- | ------- | -------------------------- | ------------------ |
-| 2023 | 33       | 2                 | 31      | 53.3143                    | 57.1246            |
-| 2024 | 39       | 4                 | 35      | 53.37                      | 57.1892            |
-| 2025 | 53       | 3                 | 50      | 48.6162                    | 52.6115            |
+| 2023 | 33       | 2                 | 31      | 59.3333                    | 70.1632            |
+| 2024 | 39       | 4                 | 35      | 59.4513                    | 70.3305            |
+| 2025 | 53       | 3                 | 50      | 54.8354                    | 65.956             |
 
-- `today.all` = -0.217045; `today.private` = -0.291769 (`observed` 125, private 116; `implied`
-  155.3).
+- `today.all` = -0.328555; `today.private` = -0.403279 (`observed` 125, private 116; `implied`
+  173.62).
 - The recent starts by cohort: affordable 9, private 110, no Planning record 4, counts not
   recorded 2.
-- Reproduction check: 125.007 against 125 observed. Hold-out (report only): 166.925 predicted,
-  ln(125 / 166.925) = -0.289232.
-- `persistence.yearly` 0.652609, standard error 0.183364, 18 year pairs (tier 2).
-- `slope.perCostShare` 1.55003: mean gain 0.648526 over `typicalUncoveredShare` 0.418396, over 201
+- Reproduction check: 125.011 against 125 observed. Hold-out (report only): 206.45 predicted,
+  ln(125 / 206.45) = -0.501743.
+- `persistence.yearly` 0.66499, standard error 0.18103, 18 year pairs (tier 2).
+- `slope.perCostShare` 1.25918: mean gain 0.526836 over `typicalUncoveredShare` 0.418396, over 201
   priced private starts of 2021-2025 (124 typed, 77 binned). Cross-checks: `costCoefficient`
-  11.4345, `priceCoefficient` 1.97698, `fromResidual` 0.697352. `valueOverCost` against the
+  11.4345, `priceCoefficient` 1.97698, `fromResidual` 0.96387. `valueOverCost` against the
   slope's cost share: r = -0.1205.
-- `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 1.07229, so the build warns
-  (`market: today.all -0.217045 differs from the Controller cross-check -1.28933 by more than 1`).
+- `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.960775, under 1, so no market
+  warning.
 
 **Acceptance 7.3.** `|today.all - (-0.643571)| <= 0.10` (tier 4 tolerance). Outcome: met. The live
 value is -0.64196, 0.00161 from the expectation; observed is 129 as expected, and `implied` is
