@@ -356,6 +356,7 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>Several added federal pools move the odds once: by 1 plus their money at the round together over the recorded yearly inflow. Two pools of a size move a round's odds as one pool of twice the size does, as added State pools do.</li>
         <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
         <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
@@ -527,6 +528,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>The round setting travels as E2 says. Its field joins the two requests and their guards in <code>src/lib/sim/timeline-protocol.ts</code>.</li>
         <li><code>TimelineClient</code> keeps the last setting given beside the last world, and sends it on <code>open</code>, on <code>setPolicy</code> and whenever it opens again.</li>
         <li>The host hands the setting to the runner with <code>world</code>. The runner's input in force is the loaded input with the world setting applied, then the round setting; its key covers both.</li>
+        <li>The money track's own throws, on a setting its model lacks and on an added State pool with no programme, stay plain errors and are not changed: the runner refuses the first before a track is built (E2), and the calibration's parser refuses a rounds model that could cause the second (C2).</li>
         <li>The page's callers of <code>open</code> and <code>setPolicy</code> are not changed by this unit: until <code>money-page</code> passes the setting, every run is on the dataset's default.</li>
       </ul>
     </section>

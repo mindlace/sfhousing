@@ -163,6 +163,7 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>Several added federal pools move the odds once: by 1 plus their money at the round together over the recorded yearly inflow. Two pools of a size move a round's odds as one pool of twice the size does, as added State pools do.</li>
         <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
         <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
@@ -248,7 +249,7 @@ export function reconcileRoundSetting(
         <li>A round's <code>pays</code> is its own pool when that pays; else the first pool riding behind it that pays; else the first added State pool that funds it, in the document's order.</li>
         <li>A round whose own pool pays nothing is still held while a pool riding behind it pays or an added State pool funds it.</li>
         <li>A round's <code>riders</code> lists each pool riding with the round's pool that pays, with its odds: its programme's, times the setting's multiple for the rider's pool, times the rider's money by the same rule.</li>
-        <li>An added federal pool's boost is 1 plus its inflows dated in the twelve months ending on the round's day over the bond and credit pool's recorded yearly inflow. It multiplies that round's odds. The boost is 1 in a month when the pool has no programme on offer or is switched off.</li>
+        <li>An added federal pool's boost is 1 plus its inflows dated in the twelve months ending on the round's day over the bond and credit pool's recorded yearly inflow. It multiplies that round's odds. The boost is 1 in a month when the pool has no programme on offer or is switched off. Several such pools give one boost: 1 plus the sum of their shares, never a product of boosts.</li>
         <li>An added State pool named <code>renew-</code> and a baseline round pool's id funds the rounds of that pool's programme; every other added State pool funds those of <code>addedState</code>'s.</li>
         <li>The frame's id is computed as E6 says. Two months that differ only in arrivals, round days or a balance pool's scale share an id.</li>
       </ul>
@@ -304,6 +305,7 @@ export function reconcileRoundSetting(
       <li>Riders: a pool riding with is listed while it pays; a round is held for a pool switched off while one rides behind it, with <code>pays</code> the pool behind; a scale on the pool behind moves that round's odds and not the odds of a round its lead pays; no rider has a round of its own.</li>
       <li>The recorded yearly inflow: a source without end has its yearly dollars; five yearly runs their mean; a run of 0 is left out; a single dated inflow counts with its dollars; a pool with no inflow above 0 has 0, and an added pool then moves its odds by nothing.</li>
       <li>An added federal pool that is switched off, or has no programme on offer in the round's month, leaves that round's odds alone.</li>
+      <li>Two added federal pools of a size boost a round's odds as one pool of twice the size does.</li>
       <li>An added federal pool: no round, no arrival; the bond pool's odds raised for the rounds in the twelve months from each inflow, and not above 1.</li>
       <li>The id: equal for months differing in arrivals, round days or a balance pool's scale; different when a round pool's multiple or scale differs.</li>
       <li>The <code>state</code> scale entry reaches every State round pool.</li>
