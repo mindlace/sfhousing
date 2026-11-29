@@ -23,11 +23,12 @@ import {
   seedRuns,
   staleEdit,
   tabTo,
+  toEnd,
   updating,
   waitResult,
   waitSim
 } from './helpers/play';
-import { installPolicyHold, openKind, slider, waitFilled } from './helpers/run';
+import { installPolicyHold, openKind, waitFilled } from './helpers/run';
 import { gotoEditor, gotoHydrated, openHeaderMenu, paintOnce } from './helpers/sharing';
 
 /**
@@ -123,12 +124,6 @@ async function roundPage(page: Page, state: Partial<GameState>): Promise<void> {
   await waitSim(page);
   await frameMap(page);
   await waitFilled(page);
-}
-
-/** The ruler's End: the playhead at the window's last month, every month seen. */
-async function toEnd(page: Page): Promise<void> {
-  await slider(page).focus();
-  await page.keyboard.press('End');
 }
 
 test.use({ reducedMotion: 'reduce' });

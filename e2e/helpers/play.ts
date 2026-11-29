@@ -8,7 +8,7 @@ import { SAVES_KEY, saveKey } from '../../src/lib/game/saves';
 import type { GameState } from '../../src/lib/game/state';
 import type { Day } from '../../src/lib/timelapse/time';
 import { seedGame, seedGoalAmount } from './game';
-import { holdPolicy, openKind } from './run';
+import { holdPolicy, openKind, slider } from './run';
 import { FRAME, jumpAndIdle, openHeaderMenu, type Win } from './sharing';
 
 /** The first day of a calendar month, as a `Day` (whole days since 1970-01-01, UTC). */
@@ -107,6 +107,15 @@ export async function frameMap(page: Page): Promise<void> {
   await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
   await page.waitForFunction(() => !!(window as Win).__sfhMap?.map);
   await jumpAndIdle(page, FRAME);
+}
+
+/** The game as a round-0 game in its runs, the state the journeys of the first win seed. */
+export const ROUND_0_RUNS: Partial<GameState> = { phase: 'runs', round: 0 };
+
+/** The ruler's End: the playhead at the window's last month, every month seen. */
+export async function toEnd(page: Page): Promise<void> {
+  await slider(page).focus();
+  await page.keyboard.press('End');
 }
 
 /** The pinned goal (`GoalHeadline`'s root, which carries `data-state`). */
