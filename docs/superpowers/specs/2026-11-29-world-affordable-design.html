@@ -121,6 +121,7 @@ export function fitAffordable(
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
         <li>The compile stops writing <code>affordableRoutes</code>: every affordable project is on the ministerial route. The key leaves the types in <code>closing</code>.</li>
         <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
+        <li><code>affordable</code> and <code>rounds</code> (C2) are present together or absent together. The calibration's parser refuses one without the other, so the engine never runs rounds without a closing lag.</li>
       </ul>
     </section>
 
@@ -245,10 +246,11 @@ export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
         <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
         <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
-        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
+        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
-        <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, no row is awarded or released, and an affordable row waits at its permit.</li>
+        <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
         <li><code>structuredClone(world)</code> is a full copy, and a restored world steps identically.</li>
@@ -383,7 +385,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         </li>
         <li><code>startAffordable</code> and <code>release</code> may be called only from <code>month</code>. Called from another hook they throw.</li>
         <li>Each event of an affordable row, from systems 3, 5 and 6 and from a chain <code>month</code> started, goes to <code>onProjectEvent</code> just after it is sent, the <code>'start'</code> of a row included.</li>
-        <li>In a month whose frame has <code>finance</code> null no hook is called.</li>
+        <li>A timeline has <code>finance</code> in every month or in none (E2). With none, no hook is called in any month and <code>create</code> is not called.</li>
         <li><code>planDue</code> under <code>withMoney</code> plans as the unfunded world does.</li>
         <li>The car system sees every event, as today.</li>
       </ul>
@@ -409,7 +411,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <li>The wait: a row that enters <code>permitIssued</code> draws no time there and stays, with no event, for 24 months; a speed change or a timer policy in that time does not move it; a market row at <code>permitIssued</code> draws its time as before.</li>
       <li><code>release</code>: each throw; the <code>'enter'</code> on the day given; the lot's existing homes demolished; the row followed to completion.</li>
       <li>Loading: each <code>fin</code> case; a row loaded awarded gets a closing day; an affordable phase takes its columns when it files; its gap to the next is one of <code>affordable.phaseGap.days</code>, and today's with no model.</li>
-      <li><code>withMoney</code>: the order of hook calls in one step, with a fake that records them; which events reach <code>onProjectEvent</code>; no call in a month with <code>finance</code> null.</li>
+      <li><code>withMoney</code>: the order of hook calls in one step, with a fake that records them; which events reach <code>onProjectEvent</code>; no call at all on a timeline with <code>finance</code> null, <code>create</code> included.</li>
       <li>With a <code>MoneySystem</code> that does nothing, a run under <code>withMoney</code> gives every market row the same events as the unfunded world, on the golden cases.</li>
       <li>A frame change under <code>withMoney</code> replans the same lots as the unfunded world.</li>
       <li>A world cloned mid-run, with a row waiting, steps identically to the original.</li>
