@@ -98,6 +98,8 @@ export interface FrameRound {
   /** The pool that pays its award: `pool`, else the first pool riding behind it that pays, else the first added State pool that funds the round. */
   pays: number;
   day: Day;
+  /** The days before `day` by which a row must be ready, and a City-backed row committed. */
+  leadDays: number;
   closes: boolean;
   /** The odds of one application to this round, at the programme's money on its day. */
   odds: number;
@@ -127,6 +129,8 @@ export interface FinanceFrame {
    * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
    */
   programmePool: Int32Array;
+  /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
+  closing: number[];
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -160,6 +164,9 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
         <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A round's <code>leadDays</code> are its pool's programme's.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>.</li>
+        <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>So a policy that scales a pool riding behind moves the odds of the rounds it pays, and a policy that adds State money moves a programme's odds by its dollars: a source the size of the recorded yearly inflow doubles them while a baseline pool pays, and carries them alone once none does.</li>
@@ -228,6 +235,8 @@ export function reconcileRoundSetting(
         <li>A pool's recorded yearly inflow is read from the dataset's baseline pool, before the policy's <code>scales</code> are applied: the mean of its yearly arrivals above 0.</li>
         <li>An added State pool has no entry of its own. It funds a round of its programme when it has a programme on offer, is not switched off, and has an inflow dated in the twelve months ending on the round's day.</li>
         <li><code>programmePool</code> is built once for the timeline, as E6 says.</li>
+        <li>An entry's <code>leadDays</code> is its pool's programme's, from the input's rounds model.</li>
+        <li><code>closing</code> is built every month by the rule that gives a round its <code>pays</code>, for each programme with <code>closes</code> true; it is empty when none pays.</li>
         <li><code>scale</code> is the pool's scale on the month's first day as today's rule gives it: the latest of its <code>scales</code> entries, its own and the <code>state</code> entry's, on or before that day (<code>runsOf</code>, <code>src/lib/sim/levers/finance.ts</code>); 1 with none.</li>
         <li>A round's <code>pays</code> is its own pool when that pays; else the first pool riding behind it that pays; else the first added State pool that funds it, in the document's order.</li>
         <li>A round whose own pool pays nothing is still held while a pool riding behind it pays or an added State pool funds it.</li>
@@ -284,6 +293,8 @@ export function reconcileRoundSetting(
       <li>An added federal pool: no round, no arrival; the bond pool's odds raised for the rounds in the twelve months from each inflow, and not above 1.</li>
       <li>The id: equal for months differing in arrivals, round days or a balance pool's scale; different when a round pool's multiple or scale differs.</li>
       <li>The <code>state</code> scale entry reaches every State round pool.</li>
+      <li><code>closing</code>: the bond pool in a month with no round; empty when it is switched off or scaled to 0; equal to the <code>pays</code> of a closing round in a month that holds one.</li>
+      <li>A round entry's <code>leadDays</code> equals its programme's.</li>
       <li>With no <code>rounds</code> in the input, the track's frames equal today's on the golden policies.</li>
       <li><code>reconcileRoundSetting</code>: kept, dropped, absent, no rounds.</li>
       <li>A document with a <code>market</code> programme reconciles without it and gives the notice.</li>
