@@ -191,10 +191,10 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
       <ul>
         <li>The catalogue's third round offers <code>regional-bond</code> where it offered <code>revolving-fund</code>, which joins the retired list. A saved game that won it still loads; its policy is dropped as P1 says.</li>
         <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond: San Francisco's share of the measure, in the issuances its plan gives.</li>
-        <li>The share and the issuance schedule are read from the regional authority's own plan for the 2024 measure. If the plan does not give a county share, the unit files a question and the preset stays unavailable.</li>
+        <li>The share and the issuance schedule are read from the regional authority's own plan for the 2024 measure. If the plan does not give a county share, the unit files a question and the preset stays unavailable. What the third round offers for good is then the owner's to rule.</li>
         <li>Its earliest start is the next election that could carry it plus the lag past measures showed, by the rule the last package made for every preset.</li>
         <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, and moves its programme's odds as any added State money does (E6): the renewal of a pool that holds the rounds keeps them at their odds, and the renewal of a smaller source riding behind it adds that source's share of them.</li>
-        <li>Renewals are offered in the open game's Add money menu. The catalogue's twelve stay twelve.</li>
+        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none but one, as a fallback: while the regional bond is unavailable its third round offers the renewal of the City's housing bond, a policy ruling 8 admits. The catalogue's twelve stay twelve either way.</li>
         <li>A renewal's pool has the id <code>renew-</code> followed by the ending pool's id.</li>
         <li><code>src/lib/sim-page/funding-presets.ts</code> lists <code>REGIONAL_BOND</code> when it is not null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
         <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
@@ -214,7 +214,8 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
         <li>Its inflows are the plan's issuances, each on 1 July of its year where the plan gives a year and no day.</li>
         <li>It carries no City debt service: the limit statements on the City's debt do not count it.</li>
         <li>Its entry in <code>EARLIEST</code> follows the rule the funding-dates package made: after an election, with the lag past regional or State housing bonds showed between the vote and the first money. The unit sources the lag as that package's entries are sourced.</li>
-        <li>If the plan gives no county share, the unit files a question, leaves <code>REGIONAL_BOND</code> null, and the third round offers the renewal of the City's housing bond, <code>renew-city-debt</code>, until the ruling.</li>
+        <li>If the plan gives no county share, the unit files a question, leaves <code>REGIONAL_BOND</code> null, and the third round offers the renewal of the City's housing bond, <code>renew-city-debt</code>, until the ruling. The question says the third round's policy is the owner's to choose.</li>
+        <li>That fallback needs <code>renewalPresets</code> to give <code>renew-city-debt</code> on the dataset: the City's housing bond must end inside the window. The unit checks it on the mini fixture and the live calibration. Where it does not, the unit says so in the same question and leaves the third round as it found it; it never ships a catalogue of eleven.</li>
       </ul>
     </section>
 
@@ -229,7 +230,7 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
         <li>A renewal's preset id is <code>renew-</code> and the pool's id, and so is the id of the pool it adds. Its name is "Renew: " and the source's label.</li>
         <li>Its earliest start is the day after the source ends; a bond's is no earlier than its <code>EARLIEST</code> entry allows for a new bond.</li>
         <li>Each renewal's provenance cites the ending source's own entry and is tier 1 or 2 as that entry is.</li>
-        <li>Renewals are offered in the open game only. The catalogue's twelve stay twelve.</li>
+        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none, but for the regional bond's one fallback (G1); its twelve stay twelve.</li>
       </ul>
     </section>
 
