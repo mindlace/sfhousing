@@ -11,7 +11,7 @@
       <dt>Goal</dt>
       <dd>Replace the stubs <code>roundDays</code>, <code>oddsOf</code>, <code>capOn</code> (<code>src/lib/sim/world/policy/round-days.ts:5-24</code>) and <code>reconcileRoundSetting</code> (<code>src/lib/timeline/round-setting.ts:13-19</code>); make the money track (<code>src/lib/sim/world/policy/money.ts</code>) build E6's frame when the input's finance has <code>rounds</code>; make <code>buildFinance</code> carry the rounds model and the setting; and carry the setting through the document's open with its notice.</dd>
       <dt>Architecture</dt>
-      <dd>The dataset input gains <code>finance.rounds</code> and <code>finance.roundSetting</code> (the dataset's default) when the calibration has rounds (<code>src/lib/sim/world/input/build.ts:89-99</code>). <code>buildFinance</code> (<code>src/lib/sim/levers/finance.ts:368-413</code>) keeps both, takes a document's setting id, and drops <code>market</code> programmes, all only under rounds. <code>createMoneyTrack</code> keeps today's code path untouched when <code>base.rounds</code> is undefined (pinned by a snapshot recorded before any edit) and otherwise builds the round frame from the month's levers, the in-force <code>FinanceIndex</code> and timeline-constant tables built once (round flags, <code>programmePool</code>, recorded yearly inflows). The document side is pure: <code>reconcileRoundSetting</code>, a <code>'rounds-reset'</code> notice beside <code>'outlook-reset'</code> in <code>src/lib/timeline/session4.ts</code>, and the market drop in the reconcile.</dd>
+      <dd>The dataset input gains <code>finance.rounds</code> and <code>finance.roundSetting</code> (the dataset's default) when the calibration has rounds (<code>src/lib/sim/world/input/build.ts:89-99</code>). <code>buildFinance</code> (<code>src/lib/sim/levers/finance.ts:368-413</code>) carries both from the input it is given, takes a setting id in place of the input's, and under rounds drops <code>market</code> programmes. The unit ends at the input: the track reads <code>input.finance.roundSetting</code> alone. <code>createMoneyTrack</code> keeps today's code path untouched when <code>base.rounds</code> is undefined (pinned by a snapshot recorded before any edit) and otherwise builds the round frame from the month's levers, the in-force <code>FinanceIndex</code> and timeline-constant tables built once (round flags, <code>programmePool</code>, recorded yearly inflows). The document side is pure: <code>reconcileRoundSetting</code>, a <code>'rounds-reset'</code> notice beside <code>'outlook-reset'</code> in <code>src/lib/timeline/session4.ts</code>, and the market drop in the reconcile, which removes a fund policy left with no programme.</dd>
       <dt>Tech Stack</dt>
       <dd>TypeScript, Vitest project <code>server</code> (<code>vite.config.ts:57-59</code>, includes <code>src/**/*.{test,spec}.ts</code>). Run a spec with <code>npx vitest run --project server &lt;file&gt;</code>.</dd>
       <dt>Spec</dt>
@@ -208,7 +208,8 @@ export function reconcileRoundSetting(
         <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds money to a State programme, whose odds rise in proportion to its dollars (E6). It holds no balance and no round of its own.</li>
         <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds in proportion to its dollars (E6). It pays no project itself.</li>
         <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
-        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset. The notice the page gives today for changes to public money its data cannot run lists it on a line of its own: "&lt;label&gt;: removed (public money funds affordable homes only)".</li>
+        <li>A fund policy that drop leaves with no programme in any of its spans is dropped from the document, and the pool it added goes with it.</li>
         <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
         <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
       </ul>
@@ -252,24 +253,24 @@ export function reconcileRoundSetting(
       <li><strong>Builder's call:</strong> <code>closing</code> for a month with no closing round is evaluated on the month's first day; in a month with one, it is that round's <code>pays</code> (the first such round when two fall in one month).</li>
       <li><strong>Builder's call:</strong> <code>scaleOn</code> takes the latest entry with <code>from</code> on or before the day among the pool's own and, for a baseline pool of kind <code>state</code>, the <code>state</code> entry; on a tie the pool's own entry wins, as the more specific.</li>
       <li><strong>Builder's call:</strong> the frame key under rounds adds, for each pool with <code>round</code> 1, its id, the setting's multiple and its month's scale as separate numbers, so a changed multiple or scale always changes the id.</li>
-      <li><strong>Builder's call:</strong> <code>buildFinance</code> with no <code>rounds</code> in <code>base</code> ignores a setting id (the reconcile already turns it absent, so the page never sends one).</li>
-      <li><strong>Builder's call:</strong> the market drop on reconcile and in <code>buildFinance</code> applies only when the calibration (or input) has rounds; otherwise the published documents would run differently on today's live data, against the byte-for-byte rule.</li>
-      <li><strong>Builder's call:</strong> when a fund policy's added pool is left with no programme, every span of that policy is removed and the policy kept with <code>spans: []</code>: a fund span with <code>pool: null</code> under a <code>u-</code> selector is refused by <code>src/lib/timeline/parse4.ts:321-326</code>, an empty span list is valid (<code>parse4.ts:309</code>), and the programme ids are the same in every span (<code>checkFundSpan</code>), so the emptiness is uniform.</li>
+      <li><strong>Builder's call:</strong> <code>buildFinance</code> given a setting id on an input with no <code>rounds</code> throws, as for any id the calibration lacks; with no id it builds today's input. The page never sends one there, since the reconcile turns the id absent.</li>
+      <li><strong>Builder's call:</strong> <code>buildFinance</code> leaves market programmes out only when the input has <code>rounds</code>: the spec's "with a calibration that has no rounds it builds today's input". The reconcile's drop has no such condition; the spec states none.</li>
+      <li><strong>Builder's call:</strong> a programme id whose definition is <code>market</code> in any span is dropped from every span of its policy, as <code>dropGapped</code> drops a term gap (<code>src/lib/timeline/reconcile4.ts:217-252</code>): a fund policy's spans must hold the same programme ids (<code>parse4.ts:355-358</code>), so a per-span drop could leave a document strict parse refuses.</li>
       <li><strong>Builder's call:</strong> <code>roundDays</code>' <code>yearly[].month</code> is 1-based (the fixture's federal rounds are 3 and 9, March and September).</li>
     </ul>
   </section>
 
-  <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <aside data-kind="question"><strong>OPEN QUESTION 1: no unit carries the document's setting to the worker.</strong> The setting reaches the money track only through <code>input.finance.roundSetting</code>. The document's <code>rounds</code> crosses to the worker on no message today: <code>OpenTimelineRequest</code> and <code>SetPolicyRequest</code> carry <code>world</code> only (<code>src/lib/sim/timeline-protocol.ts:103-104,155-156</code>), and the runner applies it with <code>applyOutlook</code> (<code>src/lib/sim/world/runner/runner.ts:538-541</code>). Carrying <code>rounds</code> needs <code>timeline-protocol.ts</code>, <code>runner/runner.ts</code>, <code>host.ts</code> and the page's session, none in this unit's writes. This plan makes the receiving end ready: a runner sets <code>finance.roundSetting</code> on the world's input and the track, its key and <code>buildFinance</code>'s check follow. <strong>Recommendation:</strong> give the plumbing to <code>money-page</code>, which adds the control and is the first unit whose setting can change (it would add <code>rounds?: string</code> beside <code>world</code> on both requests and set <code>finance.roundSetting</code> where <code>applyOutlook</code> runs).</aside>
-    <aside data-kind="question"><strong>OPEN QUESTION 2: <code>src/lib/timeline/reconcile4.ts</code>.</strong> The schema 4 reconcile passes <code>reconcileFunding</code> a fund span's programmes with <code>pools: []</code> (<code>reconcile4.ts:132-158</code>), so dropping "a pool left with no programme" and reporting a market drop on a schema 4 document can only happen there. <strong>Recommendation:</strong> allow it as part of "the document's reconcile"; Task 6 plans the edit (the least change in <code>reconcileMoneyPools</code>).</aside>
-    <aside data-kind="question"><strong>OPEN QUESTION 3: <code>src/lib/sim-page/funding-copy.ts</code>.</strong> "The notice the page gives today" is <code>'funding-dropped'</code>, whose detail line is chosen by <code>reason</code> with <code>'term'</code> as the fallback (<code>funding-copy.ts:325-329</code>): a <code>'market'</code> reason would read as a missing market term. <strong>Recommendation:</strong> allow one branch in <code>fundingNotices</code>: <code>`${g.label}: removed (public money here pays affordable homes only)`</code>. Task 6 plans it.</aside>
+  <section id="sec-boundaries">
+    <h2>Where this unit ends</h2>
+    <ul>
+      <li>This unit ends at the input. <code>input/build.ts</code> puts <code>finance.rounds</code> and the default <code>finance.roundSetting</code> on the dataset's input; <code>buildFinance</code> carries both and takes an id in place of the input's; the money track reads <code>input.finance.roundSetting</code> alone. Putting the document's setting on the worker's input (the messages, host and runner) is <code>money-system</code>'s (E2); sending it from the page is <code>money-page</code>'s (U1). Nothing in <code>src/lib/sim/world/host.ts</code> changes: the finance input is built in the worker (<code>input/build.ts:89-99</code>) and no message carries it.</li>
+      <li>The document's reconcile is <code>src/lib/sim-page/funding-reconcile.ts</code> (<code>reconcileFunding</code>) and <code>src/lib/timeline/reconcile4.ts</code> (the schema 4 policy, which passes a fund span's programmes with <code>pools: []</code>, <code>reconcile4.ts:132-158</code>); the dropped programme's line is in <code>src/lib/sim-page/funding-copy.ts</code> (<code>fundingNotices</code>, 311-345).</li>
+    </ul>
   </section>
 
   <section id="sec-contradictions">
     <h2>Spec and code</h2>
     <ul>
-      <li>The spec puts "the worker's guard" of the finance input in <code>src/lib/sim/world/host.ts</code> (<code>sec-files</code>, <code>sec-design-input</code>). There is none: <code>host.ts</code> never reads <code>finance</code>; the input is built inside the worker from the dataset (<code>input/build.ts:89-99</code>); and the message guards <code>openTimelineProblem</code> and <code>setPolicyProblem</code> (<code>src/lib/sim/timeline-protocol.ts:247-264</code>) check no finance key and refuse no unknown key. Nothing is planned for it; the two keys are carried by <code>build.ts</code> (Task 2).</li>
       <li>E6's text says <code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> leave the frame and the input; Out of scope gives that to the cut-over. This plan keeps them on the no-rounds path and writes no <code>lapses</code> or <code>rosterHomes</code> under rounds.</li>
       <li>The <code>renew-</code> pool ids E6 reads (game-policies' <code>renew-state-ahsc</code>) are refused by today's parser, which requires an added pool id to start <code>u-</code> (<code>src/lib/sim/levers/finance.ts:75-80</code>, used for every fund span by <code>parse4.ts:184-199</code>). The frame handles them; parsing them is for <code>game-policies</code>.</li>
       <li>The size limit already counts <code>rounds</code>: <code>simDoc4Problems</code> measures <code>serializeSimDoc4(d)</code> (<code>src/lib/timeline/sim-doc4.ts:111-112</code>), which serializes every key. Task 5 pins it with a test; no code changes.</li>
@@ -298,7 +299,8 @@ export function reconcileRoundSetting(
       <li><code>src/lib/timeline/round-setting.ts</code>: <code>reconcileRoundSetting</code> (Task 5). Specs <code>round-setting.spec.ts</code>, <code>round-setting.published.spec.ts</code> (new, Task 6).</li>
       <li><code>src/lib/timeline/session4.ts</code>: the open's <code>'rounds-reset'</code> notice (Task 5). Spec <code>session4.rounds.spec.ts</code> (new).</li>
       <li><code>src/lib/sim-page/funding-reconcile.ts</code>: reason <code>'market'</code> (Task 6). Spec <code>funding-reconcile.spec.ts</code>.</li>
-      <li><code>src/lib/timeline/reconcile4.ts</code> (OPEN QUESTION 2) and <code>src/lib/sim-page/funding-copy.ts</code> (OPEN QUESTION 3): Task 6, with their specs.</li>
+      <li><code>src/lib/timeline/reconcile4.ts</code>: a fund policy left with no programme dropped, its added pool with it (Task 6). Spec <code>reconcile4.spec.ts</code>.</li>
+      <li><code>src/lib/sim-page/funding-copy.ts</code>: the <code>'market'</code> line (Task 6). Spec <code>funding-copy.spec.ts</code>.</li>
     </ul>
     <p>Order: E6 is on the package's critical path (<code>money-system</code> waits on it alone), so Tasks 1 to 4 deliver it first; P1 is small and independent of the frame, Tasks 5 and 6.</p>
   </section>
@@ -371,7 +373,7 @@ git commit -m "feat(money-frame): the round calendar"</code></pre>
     <h3 id="t2-interfaces">Interfaces</h3>
     <ul>
       <li>Consumes: <code>RoundsModel</code> (C2); <code>miniFinance</code>, <code>miniRoundsModel</code> (<code>src/lib/sim/world/fixtures/money-mini.ts</code>); <code>LeverFormatError</code>.</li>
-      <li>Produces: <code>buildFinance(base: SimInput['finance'], f: FinanceLevers, asOf: Day, roundSetting?: string): SimInput['finance']</code>. With <code>base.rounds</code>: the result carries <code>rounds: base.rounds</code> and <code>roundSetting: roundSetting ?? base.roundSetting</code>, throws <code>LeverFormatError('rounds', `no round setting ${id} in this data`)</code> for an id not in <code>rounds.settings.list</code>, leaves out every programme with <code>reach: 'market'</code> (baseline and added) and every pool such a drop leaves with no programme (a pool that had none stays), with that pool's <code>off</code> spans; returns <code>base</code> itself when the levers are empty, the setting is absent or <code>base</code>'s, and no programme is market. Without <code>base.rounds</code>: exactly today's.</li>
+      <li>Produces: <code>buildFinance(base: SimInput['finance'], f: FinanceLevers, asOf: Day, roundSetting?: string): SimInput['finance']</code>. It throws <code>LeverFormatError('rounds', `no round setting ${id} in this data`)</code> for an id not in <code>base.rounds?.settings.list</code> (every id when <code>base</code> has no <code>rounds</code>). With <code>base.rounds</code>: the result carries <code>rounds: base.rounds</code> and <code>roundSetting: roundSetting ?? base.roundSetting</code>, leaves out every programme with <code>reach: 'market'</code> (baseline and added) and every pool such a drop leaves with no programme (a pool that had none stays), with that pool's <code>off</code> spans; returns <code>base</code> itself when the levers are empty, the setting is absent or <code>base</code>'s, and no programme is market. Without <code>base.rounds</code> and with no id: exactly today's.</li>
       <li>Produces: <code>scaleOn(entries: FinanceLevers['baselineScale'], pool: Pick&lt;Pool, 'id' | 'kind'&gt;, asOf: Day, day: Day): number</code>, the baseline pool's scale on <code>day</code> by <code>runsOf</code> over its own entries and, for kind <code>state</code>, the <code>state</code> entries; 1 with none.</li>
       <li>Produces: <code>buildSimInput</code>'s <code>finance</code> gains <code>rounds: calibration.rounds</code> and <code>roundSetting: calibration.rounds.settings.default</code> when <code>calibration.rounds</code> is defined; no keys otherwise.</li>
     </ul>
@@ -403,8 +405,8 @@ it('leaves out market programmes and a pool they empty', () =&gt; {
 });
 it("with no rounds it builds today's input", () =&gt; {
   const today = baselineFixture(FIXTURE_AS_OF).finance;
-  expect(buildFinance(today, EMPTY, FIXTURE_AS_OF, 'crunch-2021')).toBe(today);
-  expect(buildFinance(today, levers, FIXTURE_AS_OF, 'crunch-2021')).toEqual(buildFinance(today, levers, FIXTURE_AS_OF));
+  expect(buildFinance(today, EMPTY, FIXTURE_AS_OF)).toBe(today);
+  expect(() =&gt; buildFinance(today, EMPTY, FIXTURE_AS_OF, 'crunch-2021')).toThrow(/no round setting crunch-2021/);
   expect('rounds' in buildFinance(today, levers, FIXTURE_AS_OF)!).toBe(false);
   expect(buildFinance(today, levers, FIXTURE_AS_OF)!.programmes.some((g) =&gt; g.reach === 'market')).toBe(true);
 });
@@ -421,7 +423,7 @@ it('scaleOn: own entries, the state entry, and a tie', () =&gt; {
       <li id="t2-s2"><input type="checkbox"> Run and see them fail.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/levers/finance.spec.ts src/lib/sim/world/input/build.spec.ts</code></pre>
       </li>
-      <li id="t2-s3"><input type="checkbox"> Implement <code>scaleOn</code> and the <code>buildFinance</code> changes in <code>finance.ts</code>: keep today's body for <code>base.rounds === undefined</code> byte for byte (the <code>isEmpty</code> shortcut included); under rounds, validate the setting first, then build as today and filter programmes and pools last. Add the two keys in <code>build.ts</code> with a spread like the roster's (<code>build.ts:98</code>).</li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>scaleOn</code> and the <code>buildFinance</code> changes in <code>finance.ts</code>: check a given setting id first; then keep today's body for <code>base.rounds === undefined</code> byte for byte (the <code>isEmpty</code> shortcut included); under rounds, then build as today and filter programmes and pools last. Add the two keys in <code>build.ts</code> with a spread like the roster's (<code>build.ts:98</code>).</li>
       <li id="t2-s4"><input type="checkbox"> Run both specs and <code>src/lib/sim/levers/apply.spec.ts</code>; all pass.</li>
       <li id="t2-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add src/lib/sim/levers/finance.ts src/lib/sim/levers/finance.spec.ts src/lib/sim/world/input/build.ts src/lib/sim/world/input/build.spec.ts
@@ -440,7 +442,7 @@ git commit -m "feat(money-frame): the money input carries rounds and the setting
     <h3 id="t3-interfaces">Interfaces</h3>
     <ul>
       <li>Consumes: Task 1's <code>roundDays</code>, <code>oddsOf</code>, <code>capOn</code>; Task 2's <code>buildFinance(base, levers, asOf, base.roundSetting)</code> and <code>scaleOn</code>; <code>financeIndexOf</code>, <code>isOff</code>, <code>isOffered</code>, <code>inflowArrivals</code> (<code>src/lib/sim/world/rules/funding.ts:44,281,374,383</code>); fixtures <code>baselinePolicy</code>, <code>fundPolicy</code>, <code>miniDoc</code>, <code>off</code>, <code>AS_OF</code> (<code>src/lib/sim/world/policy/test/fixtures.ts</code>), <code>miniFinance(AS_OF)</code> and <code>miniRoundsModel</code> (money-mini).</li>
-      <li>Produces: <code>createMoneyTrack(doc, input)</code>, unchanged signature; with <code>input.finance.rounds</code> every frame has <code>round</code>, <code>rounds</code>, <code>scale</code>, <code>programmePool</code>, <code>closing</code> set, <code>arrivals</code> for balance pools only, and no <code>lapses</code> or <code>rosterHomes</code>. The setting used is <code>input.finance.roundSetting</code> (OPEN QUESTION 1). Frame pool indices on <code>miniFinance</code>: <code>FED 0, AHSC 1, PROP1 2, STC 3, MHP 4, CITY_GR 5, CITY_BOND 6</code>, added pools from 7 in document order (as <code>src/lib/sim/world/money/test/rounds.ts</code> names them).</li>
+      <li>Produces: <code>createMoneyTrack(doc, input)</code>, unchanged signature; with <code>input.finance.rounds</code> every frame has <code>round</code>, <code>rounds</code>, <code>scale</code>, <code>programmePool</code>, <code>closing</code> set, <code>arrivals</code> for balance pools only, and no <code>lapses</code> or <code>rosterHomes</code>. The setting used is <code>input.finance.roundSetting</code> alone. Frame pool indices on <code>miniFinance</code>: <code>FED 0, AHSC 1, PROP1 2, STC 3, MHP 4, CITY_GR 5, CITY_BOND 6</code>, added pools from 7 in document order (as <code>src/lib/sim/world/money/test/rounds.ts</code> names them).</li>
     </ul>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Before touching <code>money.ts</code>, write <code>money.today.spec.ts</code>: <code>'with no rounds in the input the frames are today\'s'</code>. For each golden policy set, on <code>baselineFixture(AS_OF).finance</code> and on <code>miniFinance(AS_OF)</code> with <code>rounds</code> and <code>roundSetting</code> deleted, step months 1 to 120 and <code>expect(frames.map(toJson)).toMatchSnapshot()</code>, where <code>toJson</code> turns typed arrays into arrays and keeps <code>key</code>. The golden policies: the empty document; <code>baselinePolicy</code> scaling one City pool, the <code>state</code> entry and the federal pool (one entry at 0, one at 1.5, from month 13); a fund policy adding a pool with a yearly inflow and one grant; the same switched <code>off</code>; a terms policy; a fund policy whose span starts at month 24 and ends at month 60.</li>
@@ -501,7 +503,13 @@ it("the id: same across arrivals, round days and a balance pool's scale; not acr
   expect(frameOn(city, dayOf(2026, 11, 1)).key).toBe(frameOn(city, dayOf(2027, 1, 20)).key);
   const ahsc = miniDoc(baselinePolicy('b', [{ pool: 'state-ahsc', from: dayOf(2026, 12, 1), scale: 2 }]));
   expect(frameOn(ahsc, dayOf(2026, 11, 1)).key).not.toBe(frameOn(ahsc, dayOf(2027, 1, 20)).key);
-  expect(frameOn(miniDoc(), dayOf(2026, 11, 1)).key).not.toBe(frameOn(miniDoc(), dayOf(2026, 11, 1), { ...fin, roundSetting: 'crunch-2021' }).key);
+});
+it("a changed setting in the input changes the id of every frame in which it changes a round pool's multiple", () =&gt; {
+  // a third setting 'ahsc-one' with multiples { 'state-ahsc': 1 } changes no multiple
+  const keys = (setting: string) =&gt; Array.from({ length: 24 }, (_, k) =&gt; frameOn(miniDoc(), monthFirstDay(AS_OF, k + 1), { ...withSetting('ahsc-one'), roundSetting: setting }).key);
+  const today = keys('today-holds');
+  keys('crunch-2021').forEach((k, i) =&gt; expect(k).not.toBe(today[i]));
+  expect(keys('ahsc-one')).toEqual(today);
 });</code></pre>
       </li>
       <li id="t3-s5"><input type="checkbox"> Run and see them fail (the frame has no <code>rounds</code>).
@@ -687,36 +695,49 @@ git commit -m "feat(money-frame): reconcile the document's round setting on open
   <section id="sec-task-6">
     <h2>Task 6: Market programmes on reconcile, and the published documents</h2>
     <p>Delivers row P1.</p>
-    <aside data-kind="warning"><strong>Gated</strong> Steps t6-s3's edits to <code>reconcile4.ts</code> and <code>funding-copy.ts</code> wait on OPEN QUESTIONS 2 and 3. Without the rulings, do the <code>funding-reconcile.ts</code> part and the published-document spec, and stop with the question.</aside>
     <ul>
       <li>Modify: <code>src/lib/sim-page/funding-reconcile.ts</code> (<code>FundingLoadReport.droppedProgrammes[].reason</code> at 24, <code>reconcileFunding</code> at 33-67)</li>
-      <li>Modify (OPEN QUESTION 2): <code>src/lib/timeline/reconcile4.ts</code> (<code>reconcileMoneyPools</code>, 132-158)</li>
-      <li>Modify (OPEN QUESTION 3): <code>src/lib/sim-page/funding-copy.ts:325-329</code></li>
+      <li>Modify: <code>src/lib/timeline/reconcile4.ts</code> (<code>reconcileMoneyPools</code> at 132-158, <code>reconcilePolicy4</code> at 254-299)</li>
+      <li>Modify: <code>src/lib/sim-page/funding-copy.ts:325-329</code></li>
       <li>Test: <code>src/lib/sim-page/funding-reconcile.spec.ts</code>, <code>src/lib/timeline/reconcile4.spec.ts</code>, <code>src/lib/sim-page/funding-copy.spec.ts</code>, <code>src/lib/timeline/round-setting.published.spec.ts</code> (new)</li>
     </ul>
     <h3 id="t6-interfaces">Interfaces</h3>
     <ul>
-      <li>Consumes: Task 2's <code>buildFinance</code>, Tasks 3 and 4's track, Task 5's open; <code>openSimDoc4</code>, <code>moneyLeversOf</code>, <code>inForceAt</code> (<code>src/lib/sim/world/policy/combine.ts</code>); the stored documents <code>src/lib/sim-page/fixtures/schema2/{painted,profile,default-record}.json</code> and <code>painted4Text()</code> (<code>src/lib/server/test/sim-docs.ts:44</code>).</li>
-      <li>Produces: <code>reason: 'pool' | 'term' | 'market'</code> (term null for market); under a calibration with <code>rounds</code>, a programme with <code>reach: 'market'</code> dropped on reconcile, reported once per id; a fund policy whose added pool is left with no programme kept with <code>spans: []</code>.</li>
+      <li>Consumes: Task 2's <code>buildFinance</code>, Tasks 3 and 4's track, Task 5's open; <code>openSimDoc4</code>, <code>openShared</code>, <code>moneyLeversOf</code>, <code>inForceAt</code> (<code>src/lib/sim/world/policy/combine.ts</code>); the stored documents <code>src/lib/sim-page/fixtures/schema2/{painted,profile,default-record}.json</code> and <code>painted4Text()</code> (<code>src/lib/server/test/sim-docs.ts:44</code>).</li>
+      <li>Produces: <code>reason: 'pool' | 'term' | 'market'</code> (<code>term</code> null for market); <code>reconcileFunding</code> drops every <code>reach: 'market'</code> programme with reason <code>'market'</code>, on any calibration; <code>reconcilePolicy4</code> then removes from <code>kinds.money</code> a fund policy left with no programme in any of its spans, whether it added a pool or paid from a baseline one, its added pool going with it, and keeps a span left with none beside a span that keeps one; <code>fundingNotices</code> gives reason <code>'market'</code> the line <code>`${g.label}: removed (public money funds affordable homes only)`</code> in <code>'funding-dropped'</code>, the other reasons' lines unchanged.</li>
     </ul>
     <ol>
       <li id="t6-s1"><input type="checkbox"> Write the failing tests.
         <pre><code data-lang="ts">// funding-reconcile.spec.ts
-it('drops a market programme under rounds, and keeps it without', () =&gt; {
-  const r = reconcileFunding(withMarketProgramme, calWithRounds);
+it('drops a market programme with reason market', () =&gt; {
+  const r = reconcileFunding(withMarketProgramme, cal);
   expect(r.report.droppedProgrammes).toEqual([{ id: 'u-mkt', label: 'Market grant', pool: 'u-a', reason: 'market', term: null }]);
-  expect(reconcileFunding(withMarketProgramme, calNoRounds).funding).toBe(withMarketProgramme);
+  expect(r.funding.programmes.map((g) =&gt; g.id)).toEqual(['u-aff']);
 });
 // reconcile4.spec.ts
-it('a fund policy left with no programme loses its spans; one with others keeps its pool', () =&gt; {
-  const { doc, report } = reconcilePolicy4(docWith(marketOnly('u-m'), mixed('u-a')), calWithRounds, AS_OF);
-  expect(doc.kinds.money[0].spans).toEqual([]);
-  expect(doc.kinds.money[1].spans[0].what).toMatchObject({ pool: { id: 'u-a' }, programmes: [{ id: 'u-aff' }] });
+it('a fund policy of market programmes only is gone, its pool with it', () =&gt; {
+  const { doc, report } = reconcilePolicy4(docWith(marketOnly('u-m'), mixed('u-a')), cal, AS_OF);
+  expect(doc.kinds.money.map((p) =&gt; p.id)).toEqual(['mixed']);
+  expect(JSON.stringify(doc)).not.toContain('"u-m"');
   expect(report.funding.droppedProgrammes.map((d) =&gt; [d.id, d.reason])).toEqual([['u-mkt-m', 'market'], ['u-mkt-a', 'market']]);
 });
+it('one with an affordable programme beside keeps that programme and its pool', () =&gt; {
+  const { doc } = reconcilePolicy4(docWith(mixed('u-a')), cal, AS_OF);
+  expect(doc.kinds.money[0].spans[0].what).toMatchObject({ pool: { id: 'u-a' }, programmes: [{ id: 'u-aff' }] });
+});
+it('a fund policy paying from a baseline pool with market programmes only is gone', () =&gt; {
+  const { doc } = reconcilePolicy4(docWith(marketOnBaseline('city-a')), cal, AS_OF);
+  expect(doc.kinds.money).toEqual([]);
+});
+it('a span left with none beside a span that keeps one stays', () =&gt; {
+  // two spans; a 'pool'-reason drop empties the first only (hand-built, bypassing the parser)
+  const { doc } = reconcilePolicy4(docWith(twoSpans), cal, AS_OF);
+  expect(doc.kinds.money[0].spans.map((x) =&gt; x.what.tag === 'fund' &amp;&amp; x.what.programmes.length)).toEqual([0, 1]);
+});
 // funding-copy.spec.ts
-it('names a market programme dropped', () =&gt; {
-  expect(fundingNotices({ upgradedFrom: null, droppedScales: [], droppedProgrammes: [{ id: 'u-mkt', label: 'Market grant', pool: 'u-a', reason: 'market', term: null }], unusable: false })[0].details).toEqual(['Market grant: removed (public money here pays affordable homes only)']);
+it("a market programme dropped has its own line, not a missing term's", () =&gt; {
+  const n = fundingNotices({ upgradedFrom: null, droppedScales: [], droppedProgrammes: [{ id: 'u-mkt', label: 'Market grant', pool: 'u-a', reason: 'market', term: null }], unusable: false });
+  expect(n[0].details).toEqual(['Market grant: removed (public money funds affordable homes only)']);
 });
 // round-setting.published.spec.ts
 it.each(PUBLISHED)('%s still parses, loads and builds', (_name, text) =&gt; {
@@ -733,20 +754,22 @@ it.each(PUBLISHED)('%s still parses, loads and builds', (_name, text) =&gt; {
 });
 it('a document with a market programme opens without it, with the notice', () =&gt; {
   const r = openShared(MARKET_DOC_TEXT, dsRounds);
-  expect(r.ok &amp;&amp; r.notices.find((n) =&gt; n.id === 'funding-dropped')?.details).toContain('Market grant: removed (public money here pays affordable homes only)');
+  const lines = r.ok ? r.notices.find((n) =&gt; n.id === 'funding-dropped')?.details : undefined;
+  expect(lines).toContain('Market grant: removed (public money funds affordable homes only)');
+  expect(lines?.some((l) =&gt; l.includes('market term'))).toBe(false);
 });</code></pre>
-        <code>MARKET_DOC_TEXT</code> is the last schema 4 document below. <code>PUBLISHED</code> lists the three schema 2 fixtures (the record's <code>plan</code> for <code>default-record.json</code>), a schema 3 document carrying <code>maxFunding()</code> (<code>simDoc</code>, <code>sim-docs.ts:59</code>), <code>painted4Text()</code>, and a schema 4 document with a <code>state</code> scale entry and a fund policy adding a <code>u-</code> State pool with an affordable and a market programme. <code>dsRounds</code> is a calibration whose <code>baselineFunding</code> holds <code>miniFinance()</code>'s pools and programmes, with <code>market: miniMarket()</code> and <code>rounds: miniRoundsModel()</code>.
+        <code>cal</code> is the calibration of <code>reconcile4.spec.ts</code>, unchanged (the drop has no rounds condition). The <code>'pool'</code> drop is per span (<code>reconcile4.ts:137-156</code>), so <code>twoSpans</code> is a baseline-paying fund policy whose first span's programme names a pool the data lacks. <code>MARKET_DOC_TEXT</code> is the last schema 4 document below. <code>PUBLISHED</code> lists the three schema 2 fixtures (the record's <code>plan</code> for <code>default-record.json</code>), a schema 3 document carrying <code>maxFunding()</code> (<code>simDoc</code>, <code>sim-docs.ts:59</code>), <code>painted4Text()</code>, and a schema 4 document with a <code>state</code> scale entry and a fund policy adding a <code>u-</code> State pool with an affordable and a market programme. <code>dsRounds</code> is a calibration whose <code>baselineFunding</code> holds <code>miniFinance()</code>'s pools and programmes, with <code>market: miniMarket()</code> and <code>rounds: miniRoundsModel()</code>.
       </li>
       <li id="t6-s2"><input type="checkbox"> Run and see them fail.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/funding-reconcile.spec.ts src/lib/timeline/reconcile4.spec.ts src/lib/sim-page/funding-copy.spec.ts src/lib/timeline/round-setting.published.spec.ts</code></pre>
       </li>
-      <li id="t6-s3"><input type="checkbox"> Implement: in <code>reconcileFunding</code>, before the pool and term checks, drop a <code>reach: 'market'</code> programme with reason <code>'market'</code> when <code>cal.rounds</code> is defined; in <code>reconcileMoneyPools</code>, after the drop, a fund span whose added pool (<code>what.pool !== null</code>) is left with no programme marks the policy, whose spans then become <code>[]</code>; in <code>fundingNotices</code>, the <code>'market'</code> line before the <code>'term'</code> fallback.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement: in <code>reconcileFunding</code>, drop a <code>reach: 'market'</code> programme with reason <code>'market'</code> before the pool and term checks; in <code>reconcilePolicy4</code>, drop a market id from every span of its policy, then, after the term-gap drop, remove each fund policy none of whose spans holds a programme (the report keeps one entry per id and reason, as today); in <code>fundingNotices</code>, the <code>'market'</code> line before the <code>'term'</code> fallback.</li>
       <li id="t6-s4"><input type="checkbox"> Run the four specs and every spec under <code>src/lib/timeline</code> and <code>src/lib/sim-page</code> that is not a Svelte spec; all pass. Then <code>npm run check</code> and <code>npm run lint</code>.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline src/lib/sim-page</code></pre>
       </li>
       <li id="t6-s5"><input type="checkbox"> Commit. This completes P1.
         <pre><code data-lang="sh">git add src/lib/sim-page/funding-reconcile.ts src/lib/sim-page/funding-reconcile.spec.ts src/lib/timeline/reconcile4.ts src/lib/timeline/reconcile4.spec.ts src/lib/sim-page/funding-copy.ts src/lib/sim-page/funding-copy.spec.ts src/lib/timeline/round-setting.published.spec.ts
-git commit -m "feat(money-frame): drop market programmes on reconcile under rounds"</code></pre>
+git commit -m "feat(money-frame): drop market programmes and the fund policies they empty on reconcile"</code></pre>
       </li>
     </ol>
   </section>
