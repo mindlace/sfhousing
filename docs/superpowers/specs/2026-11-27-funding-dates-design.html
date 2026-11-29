@@ -118,6 +118,7 @@ inflows: Inflow[];
 debt: { rate: number; termYears: number } | null;
 leverage: number;
 lapse?: 'yearly';
+holdYears?: number;
 }
 
 export interface FundingRecord {
@@ -158,7 +159,8 @@ export function fundingRecord(input: CalInput): FundingRecord | undefined;
 // scripts/lib/funding-checks.ts
 export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
     <dl>
-      <dt><code>lapse</code></dt><dd>Money unspent and uncommitted on an arrival date of the pool's yearly inflow is lost and booked as lapsed.</dd>
+      <dt><code>lapse</code></dt><dd>On an arrival date of the pool's yearly inflow, money unspent and uncommitted above what the pool may keep is lost and booked as lapsed.</dd>
+      <dt><code>holdYears</code></dt><dd>How many of a year's arrivals a lapsing pool may hold at once: the largest year's take in its record over the mean year's. Absent, 1: the pool keeps nothing.</dd>
       <dt><code>FundingCheck</code></dt><dd>The type of <code>baselineFunding.check</code>.</dd>
       <dt><code>FundingRoster</code></dt><dd>The type of <code>baselineFunding.roster</code>, which is optional: the City's new 100% affordable homes not yet in construction, the developments they are in, and the day of the count. Its <code>homes</code> reach the engine as <code>rosterHomes</code>, an optional number in <code>SimInput</code>'s <code>finance</code>. Absent, the line has no cap.</dd>
       <dt><code>waitingHomes</code></dt><dd>Each record of the stock waiting for money: the 2023 pipeline snapshot and the December 2025 report.</dd>
@@ -174,15 +176,15 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];
       <li>With no state award the City tier's gap is larger by it, and the application is awarded if the City tier covers that gap within its ceiling.</li>
       <li>An affordable application is awarded only when the set it keeps covers its whole uncovered cost. One left partly uncovered, because the City tier is capped at <code>CITY_GAP_CEILING</code> or because a required programme is not offered, waits as one short of money does. A market application is awarded on any kept set whose level is above 0.</li>
       <li>The baseline federal pool and each state stream's pool lapse. No other pool does.</li>
-      <li>A lapsing pool lapses on each arrival date of its yearly inflow. An opening amount is not an arrival.</li>
-      <li>Money released back to a lapsing pool lapses at the next arrival date like any other balance.</li>
+      <li>On each arrival date of its yearly inflow a lapsing pool keeps of its unspent, uncommitted money at most <code>holdYears</code> less 1, times that day's arrival, and the rest lapses; with the arrival it then holds at most <code>holdYears</code> arrivals. An arrival of 0 keeps nothing. An opening amount is not an arrival.</li>
+      <li>Money released back to a lapsing pool is part of its balance at the next arrival date like any other.</li>
       <li>The ledger identity for a pool gains a term for lapsed dollars, and a lapse is a ledger event.</li>
-      <li>The line is the City's roster. An affordable application joins it only while the homes of the affordable applications already waiting are fewer than <code>rosterHomes</code>, and never when it asks more of the lapsing federal pool than the pool's largest arrival. One turned away has spent its chance, as one whose month has no bundle has. A waiting application that a later policy puts over that size keeps its place; while it is over, its homes are not counted for this rule and serving passes it over.</li>
+      <li>The line is the City's roster. An affordable application joins it only while the homes of the affordable applications already waiting are fewer than <code>rosterHomes</code>, and never when it asks more of the lapsing federal pool than the pool can hold, <code>holdYears</code> times its largest arrival. One turned away has spent its chance, as one whose month has no bundle has. A waiting application that a later policy puts over that size keeps its place; while it is over, its homes are not counted for this rule and serving passes it over.</li>
         <li>A waiting application keeps its place in the line for as long as it waits. None expires, and none is cancelled.</li>
       <li>The City commits in line order, and its gap is the last money sized. In a month's serving the waiting affordable applications are read in order, and the City commits to each whose gap the City tier covers on what its earlier commitments in that serving left. The first it cannot cover ends its commitments for that serving: no later affordable application takes City-tier money in it. A market application in its place sees every pool less what the awards before it in that serving took and less the City money committed before it, and the end of the City's commitments does not bind it.</li>
       <li>An application with the City's commitment is awarded when the federal pool, on what the awards before it in that serving left, pays what it asks. It takes federal money, and a state award, only then.</li>
       <li>An application with the City's commitment that the federal pool cannot pay is not awarded. Nothing is committed or spent for it, the City money it would take is not offered to later applications in that serving, and at the next serving it is read in its place again.</li>
-      <li>An application that could not be awarded whatever the pools held is passed over, takes no commitment and does not end the City's commitments: one the City ceiling caps, one whose federal programme is not offered, and one that asks more of the federal pool than the pool's largest arrival under the policy in force. Nor does one whose gap asks nothing of the City tier end them.</li>
+      <li>An application that could not be awarded whatever the pools held is passed over, takes no commitment and does not end the City's commitments: one the City ceiling caps, one whose federal programme is not offered, and one that asks more of the federal pool than the pool can hold under the policy in force. Nor does one whose gap asks nothing of the City tier end them.</li>
       <li>The federal level and its yearly figures are derived in the pipeline from the pinned workbook of awards.</li>
       <li>State money is a group of dated streams. Each is a pool of its own with its own award per home, both computed from the State's own award lists.</li>
       <li>In a policy, an entry in <code>baselineScale</code> or <code>off</code> that names the pool <code>state</code> applies to every state stream's pool. Nothing on the page writes one; it is read for a policy published, or a game saved, with one.</li>
