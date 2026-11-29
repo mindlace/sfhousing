@@ -512,7 +512,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>The uses of the affordable latent's draw purposes. The purposes' numbers are retired, never reused.</li>
         <li>Every engine read of a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code> and <code>affordableRoutes</code>. The keys themselves stay in the calibration's types and parser, optional, until <code>closing</code>: the pipeline's code and the fixture still carry them.</li>
         <li>Every reader of a removed field, wherever it is. The unit greps for each removed name and lists the files it changed in its report.</li>
-        <li>That includes the money units' own files: <code>src/lib/sim/world/money/pools.ts</code> and <code>src/lib/sim/world/money/test/hand.ts</code> build a context with <code>displace</code> and a frame with <code>slope</code>. The unit removes those members and changes nothing else in them.</li>
+        <li>That includes the money units' own files, their test helpers among them: <code>src/lib/sim/world/money/pools.ts</code>, <code>money/test/hand.ts</code>, <code>money/test/rounds.ts</code> and any helper a later money unit adds there build a context with <code>displace</code> or a frame with <code>slope</code>. The unit removes those members and changes nothing else in them.</li>
         <li>The <code>'displaced'</code> event, <code>Schedule.funding.displaced</code>, the <code>lapse</code> ledger kind and every score field stay for <code>money-results</code>, which follows. Nothing sends or writes them after this unit.</li>
       </ul>
     </section>
@@ -542,6 +542,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
     <ul>
       <li>The order of the eight steps, with each piece replaced by a recorder.</li>
       <li>A City-backed project end to end on the mini fixture: a site bought in July, its predevelopment loan, ready, a State award, the City's commitment, a bond round lost, the next won, the closing lag, construction, completion, with the ledger's events in order.</li>
+      <li>A round programme that lends and one that guarantees, each on the mini model with its instrument changed: the application's ask is the loan's dollars and the guarantee's reserve, the award books them, the loan is lent at construction and repaid at completion, and the reserve released.</li>
       <li>A sponsor's own project end to end: it arises, becomes ready, wins a bond round, builds, and takes no City money.</li>
       <li>A recorded project loaded committed applies, without a new commitment, to the first bond round whose day is at least its <code>leadDays</code> after the dataset date; a row the City commits applies to no bond round whose day is less than its <code>leadDays</code> after the commitment.</li>
       <li>Release: on the closing day when the permit was issued earlier; on the permit's day when it is later; with no time drawn at <code>permitIssued</code>; never before the month's first day; never on a run with no <code>finance</code>.</li>
