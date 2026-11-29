@@ -3,7 +3,7 @@
 // #sec-files-new): the page rendered through SimRoute under a provided GameStore, the store and
 // the page's autosave on one memory storage. The real SimPage and TimelineMode run over a fake
 // timeline worker; SimMap is a stub.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { tick } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { cdp, page, userEvent } from 'vitest/browser';
@@ -703,7 +703,17 @@ describe('SimRoute in a game: taking a win', () => {
     await expect.element(gift()).not.toBeInTheDocument();
   });
 
-  it('Accept (reduced): every kind with a row opens from md, the first new row shows, focus on the last New', async () => {
+  it('Accept (reduced): every kind with a row opens from md, the last new row shows, focus on it', async () => {
+    // Short, so the rows box scrolls and the first new row and the last cannot both show.
+    await page.viewport(1280, 480);
+    // Focus scrolls what it lands on into view: stop that, so the scroll under test is the reveal's.
+    const focus = HTMLElement.prototype.focus;
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      focus.call(this, { preventScroll: true });
+    });
+    onTestFinished(() => spy.mockRestore());
     const mem = new MemoryStorage();
     const game = seed(mem, 0);
     await openedLong(game, mem);
@@ -717,6 +727,11 @@ describe('SimRoute in a game: taking a win', () => {
           ?.getAttribute('aria-expanded')
       ).toBe('true');
     expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+    // The last landed row is in the rows box's visible rect: focus on its New did not scroll it away.
+    const box = page.getByTestId('tl-rows').element().getBoundingClientRect();
+    const last = newButton('housing-bond').element().getBoundingClientRect();
+    expect(last.top).toBeGreaterThanOrEqual(box.top);
+    expect(last.bottom).toBeLessThanOrEqual(box.bottom);
     await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
     await expect.element(rulerFlag()).toHaveTextContent(`Target ${formatShortMonthYear(M[K])}`);
     await expect

@@ -362,8 +362,8 @@
 
   /**
    * The landing is over. Skipped (or under reduced motion, where nothing flew): every row shows,
-   * from md every kind that got a row opens, and the first new row is brought into view (below md
-   * the kind lines). Then the reveal settles; the dialog closes on that.
+   * from md every kind that got a row opens, and the row focus goes to is brought into view (from
+   * md the last new row, below md the first kind's line). Then the reveal settles; the dialog closes on that.
    */
   async function giftSettled(how: 'landed' | 'skipped'): Promise<void> {
     const r = reveal;
@@ -373,8 +373,10 @@
       r.release(targets.flatMap((t) => t.policyIds));
       await tick();
       if (wide.current) for (const t of targets) timeline?.openKind(t.kind);
-      const first = targets[0];
-      if (first !== undefined) await timeline?.revealRow(first.kind, first.policyIds[0], 'instant');
+      // The row focus goes to is the one on show: from md the last landed row, below md the
+      // first landed kind's line.
+      const shown = wide.current ? targets.at(-1) : targets[0];
+      if (shown !== undefined) await timeline?.revealRow(shown.kind, shown.policyIds[0], 'instant');
     }
     r.settle();
   }
