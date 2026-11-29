@@ -1,10 +1,13 @@
 <!--
   A reward card (docs/dev/ui-parts.md, Reward card): five things and nothing else, the kind's
   colour and icon art, the kind's name, the policy's name (its heading), one figure and one line.
-  From md it stands upright (art on top); below md it lies flat (art at the left). Face down it
-  shows the back (the accent, crossed stripes, the gift) and its face is hidden from assistive
-  tech, the article unnamed. `shown` draws the figure at a counted value; it defaults to the figure's amount. The
-  title and figure use the two Barlow faces (`loadRewardFonts` before the card shows).
+  From md it stands upright (art on top); below md it lies flat (art at the left). Its two faces
+  are the two sides of one turned card (preserve-3d, each backface hidden): face down the article
+  is turned over, shows the back (the accent, crossed stripes, the gift), its face is hidden from
+  assistive tech and the article is unnamed. `turning` keeps the back drawn while a turn animates
+  the article from face down to face up. `shown` draws the figure at a counted value; it defaults
+  to the figure's amount. The title and figure use the two Barlow faces (`loadRewardFonts` before
+  the card shows). The shine (`reward-shine`) waits off the card for an animation to cross it.
 -->
 <script lang="ts">
   import '@fontsource/barlow-semi-condensed/latin-600.css';
@@ -16,9 +19,11 @@
     card: RewardCardData;
     face: 'up' | 'down';
     shown?: number;
+    /** Face up but still turning: the back stays drawn until the turn ends. */
+    turning?: boolean;
   }
 
-  let { card, face, shown }: RewardCardProps = $props();
+  let { card, face, shown, turning = false }: RewardCardProps = $props();
 
   const headingId = $props.id();
   const figure = $derived(card.figure === null ? null : figureText(card.figure, shown));
@@ -29,10 +34,14 @@
   data-kind={card.kind ?? 'every'}
   data-face={face}
   aria-labelledby={face === 'up' ? headingId : undefined}
-  class="reward-card relative flex h-full flex-row overflow-hidden rounded-lg bg-surface text-ink shadow-xl ring-1 ring-line md:flex-col dark:bg-surface-dark dark:text-ink-dark dark:ring-line-dark"
+  class="reward-card relative h-full"
 >
   <div
-    class={['contents', face === 'down' && 'invisible']}
+    data-testid="reward-face"
+    class={[
+      'face relative flex h-full flex-row overflow-hidden rounded-lg bg-surface text-ink shadow-xl ring-1 ring-line md:flex-col dark:bg-surface-dark dark:text-ink-dark dark:ring-line-dark',
+      face === 'down' && 'invisible'
+    ]}
     aria-hidden={face === 'down' ? 'true' : undefined}
     inert={face === 'down'}
   >
@@ -70,12 +79,17 @@
       {/if}
       <p class="text-sm leading-snug text-ink-muted dark:text-ink-dark-muted">{card.line}</p>
     </div>
+    <span
+      data-testid="reward-shine"
+      aria-hidden="true"
+      class="shine pointer-events-none absolute inset-0"
+    ></span>
   </div>
   <div
     data-testid="reward-back"
     aria-hidden="true"
-    hidden={face === 'up'}
-    class="back absolute inset-0 grid place-items-center rounded-lg bg-accent text-on-accent dark:bg-accent-dark dark:text-on-accent-dark"
+    hidden={face === 'up' && !turning}
+    class="back absolute inset-0 grid place-items-center rounded-lg bg-accent text-on-accent shadow-xl dark:bg-accent-dark dark:text-on-accent-dark"
   >
     <svg viewBox="0 0 16 16" fill="none" class="size-10">
       <path d={GIFT_PATH} stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
@@ -89,6 +103,14 @@
   .reward-card {
     --k: var(--color-accent);
     --on-k: var(--color-on-accent);
+    transform-style: preserve-3d;
+  }
+  .reward-card[data-face='down'] {
+    transform: rotateY(180deg);
+  }
+  .face,
+  .back {
+    backface-visibility: hidden;
   }
   .reward-card[data-kind='zoning'] {
     --k: var(--color-kind-zoning);
@@ -143,7 +165,17 @@
     font-family: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
     font-weight: 700;
   }
+  .shine {
+    transform: translateX(-130%);
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      rgb(255 255 255 / 0.45) 50%,
+      transparent 65%
+    );
+  }
   .back {
+    transform: rotateY(180deg);
     background-image:
       repeating-linear-gradient(
         45deg,

@@ -13,6 +13,50 @@ export const GIFT_POP_MS = 480;
 export const ROW_FLASH_MS = 1400;
 export const PILL_POP_MS = 360;
 
+/** The box (beat 2): it scales in, shakes, its lid comes up, confetti fly out. */
+export const BOX_IN_MS = 320;
+export const BOX_SHAKE_MS = 440;
+export const LID_OPEN_MS = 280;
+export const CONFETTI_COUNT = 28;
+/** Each confetto flies for this, plus up to CONFETTI_SPREAD_MS more. */
+export const CONFETTI_MS = 800;
+export const CONFETTI_SPREAD_MS = 400;
+
+/** The deal (beat 3): the cards fly out of the box face down, one after another; the box fades. */
+export const DEAL_MS = 520;
+export const DEAL_GAP_MS = 90;
+export const BOX_FADE_MS = 320;
+export const BOX_FADE_DELAY_MS = 200;
+
+/** The turn (beat 4): each card turns over; from its half turn, its icon draws (path by path), a
+ *  shine crosses and its figure counts up. */
+export const TURN_MS = 560;
+export const TURN_GAP_MS = 200;
+export const ICON_DRAW_MS = 520;
+export const ICON_STROKE_GAP_MS = 80;
+export const SHINE_MS = 700;
+export const COUNT_MS = 600;
+
+/** Accept pops in (beat 5), as a New pill does. */
+export const ACCEPT_POP_MS = PILL_POP_MS;
+
+/** The landing (beat 6): the backdrop clears; below md the cards first shrink and drop; each card
+ *  flies to its row. */
+export const BACKDROP_MS = 300;
+export const ROW_DROP_MS = 380;
+/** The cards' scale below md while they wait at the bottom. */
+export const ROW_DROP_SCALE = 0.5;
+export const FLIGHT_MS = 520;
+/** A card ends its flight this far into its row at most (px), at this scale and opacity. */
+export const FLIGHT_INSET_PX = 90;
+export const FLIGHT_SCALE = 0.1;
+export const FLIGHT_OPACITY = 0.4;
+
+/** The lid's spring: overshoots more than the box. */
+export const EASE_LID = 'cubic-bezier(.2,.9,.3,1.5)';
+/** The confetti: fast out, long glide. */
+export const EASE_CONFETTI = 'cubic-bezier(.1,.7,.3,1)';
+
 /** Overshoots a little: the gift pop and the box. */
 export const EASE_OUT_BACK = 'cubic-bezier(.2,.9,.3,1.25)';
 /** A soft settle. */
