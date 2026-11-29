@@ -106,3 +106,31 @@ the stroke chip (always `shape="chip"` and `still`, whatever its words: a stroke
 it), and Activity's refused starter (a card). Map-view's failure messages keep the map palette
 (`.sim-map-panel`) but follow the same shapes: parcels' one line is
 rounded-full, buildings' sentence rounded-lg ([map-interfaces.md](map-interfaces.md)).
+
+## Reward card
+
+`src/lib/game/ui/RewardCard.svelte` is the card the gift's box deals, one per new policy
+(`rewardCards` in `src/lib/game/reward-cards.ts`). It holds five things and nothing else: the
+kind's colour and icon art (`reward-art`), the kind's name, the policy's name (its `h2`, which
+names the `article`), one figure (`reward-figure`, written by `figureText`; none when the card has
+no figure) and one line. Props: `card`, `face` (`'up'` or `'down'`) and `shown` (the figure's
+counted value, default its amount). The root carries `data-kind` (`zoning`, `permitting`, `money`,
+or `every` for "Every policy", which takes the accent) and `data-face`.
+
+- **Two faces.** Face up shows the card. Face down shows the back (`reward-back`, hidden from
+  assistive tech): the accent, two crossed stripe patterns and the gift; the face is then hidden
+  and inert.
+- **Two layouts.** From md it stands upright, the art on top; below md it lies flat, the art at
+  the left, so three stack on a phone. The card fills the size its parent gives it.
+- **Colours.** The kind tokens in `layout.css` (`--color-kind-zoning`, `-permitting`, `-money`,
+  `-world`, `--color-on-kind`, each with its `-dark` partner); the timeline's `--k-*` read the same
+  tokens, so a card matches the bars of the row it lands on. The art is the kind's fill with the
+  icon in on-kind; the kind's name and the figure are in the kind colour on `surface` /
+  `surface-dark`, at AA in both themes. The icons (`reward-icons.ts`) are stroked paths on a 48 by
+  48 box, each with `pathLength="1"` so it can draw.
+- **Barlow.** The title is Barlow Semi Condensed 600 and the figure Barlow Condensed 700 with
+  tabular figures, each falling back to the system stack. The faces are used on this card only.
+  Call `loadRewardFonts()` (`reward-fonts.ts`, never rejects) before the card shows, so a figure
+  does not change width while it counts. The font files come from the `@fontsource` packages and
+  ship with the app, served from its own origin under the existing CSP (`font-src 'self'`); Barlow
+  is credited in `SOFTWARE`.

@@ -388,11 +388,11 @@
 <style>
   .tl {
     --lab: 92px;
-    --k-zoning: #2f5fc4;
-    --k-permitting: #8f5a12;
-    --k-money: #1f7a55;
-    --k-world: #5f5f66;
-    --on-k: #ffffff;
+    --k-zoning: var(--color-kind-zoning);
+    --k-permitting: var(--color-kind-permitting);
+    --k-money: var(--color-kind-money);
+    --k-world: var(--color-kind-world);
+    --on-k: var(--color-on-kind);
     /* A pool's level (LevelFill): the empty part darkens the bar under light text and lightens it
        under dark text, so the text only gains contrast; held words dim to --level-dim. */
     --level-empty: rgb(0 0 0 / 0.35);
@@ -561,11 +561,11 @@
     .tl {
       color: var(--color-ink-dark);
       /* Fills reach 3:1 on the dark surface and its raised tone; the text on them 4.5:1. */
-      --k-zoning: #7aa2f0;
-      --k-permitting: #d9a24e;
-      --k-money: #4fb98a;
-      --k-world: #a0a0a8;
-      --on-k: #1c1d1f;
+      --k-zoning: var(--color-kind-zoning-dark);
+      --k-permitting: var(--color-kind-permitting-dark);
+      --k-money: var(--color-kind-money-dark);
+      --k-world: var(--color-kind-world-dark);
+      --on-k: var(--color-on-kind-dark);
       --level-empty: rgb(255 255 255 / 0.35);
     }
     .lab {

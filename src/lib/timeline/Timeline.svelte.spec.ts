@@ -139,6 +139,11 @@ const all = <T extends Element = HTMLElement>(sel: string) => [
   ...document.querySelectorAll<T>(sel)
 ];
 const barsOf = (kind: string) => all(`[data-testid=tl-kind-${kind}] [data-testid=tl-bar]`);
+/** A stylesheet value that names a theme token (`var(--color-…)`), read through to the token. */
+const throughTokens = (value: string) =>
+  value.replace(/^var\((--color-[\w-]+)\)$/, (_, name: string) =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  );
 
 describe('Timeline rows', () => {
   it('renders closed kinds as miniatures with a count and +', async () => {
@@ -680,7 +685,7 @@ describe('Timeline rows', () => {
           /(^|\s)\.tl[.\s{]|^\.tl$/.test(r.selectorText)
         ) {
           for (const n of r.style)
-            if (n.startsWith('--')) vars.set(n, r.style.getPropertyValue(n).trim());
+            if (n.startsWith('--')) vars.set(n, throughTokens(r.style.getPropertyValue(n).trim()));
         }
       }
     };
@@ -1011,7 +1016,10 @@ describe("a pool's level in its bar", () => {
         else if (r instanceof CSSStyleRule && own.test(r.selectorText)) {
           for (const n of r.style)
             if (n.startsWith('--'))
-              vars[dark ? 'dark' : 'light'].set(n, r.style.getPropertyValue(n).trim());
+              vars[dark ? 'dark' : 'light'].set(
+                n,
+                throughTokens(r.style.getPropertyValue(n).trim())
+              );
         }
       }
     };
@@ -1074,6 +1082,17 @@ describe("a game's limits", () => {
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-color-scheme', value: 'light' }]
     });
+  });
+
+  it("an open Zoning row's bar is the zoning kind colour, light and dark", async () => {
+    await setup();
+    await kindButton('Zoning').click();
+    const [bar] = barsOf('zoning');
+    expect(getComputedStyle(bar).backgroundColor).toBe('rgb(47, 95, 196)');
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: 'dark' }]
+    });
+    expect(getComputedStyle(bar).backgroundColor).toBe('rgb(122, 162, 240)');
   });
 
   it('no kind has a locked lane; a kind that does not open has no +', async () => {

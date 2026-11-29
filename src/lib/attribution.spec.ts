@@ -75,6 +75,17 @@ describe('SOFTWARE credits', () => {
     });
   });
 
+  it('credits Barlow, the reward card faces, self-hosted from @fontsource', () => {
+    expect(SOFTWARE).toContainEqual({
+      name: 'Barlow',
+      license: 'OFL-1.1',
+      url: 'https://github.com/jpt/barlow'
+    });
+    const deps = pkg.dependencies as Record<string, string>;
+    expect(deps['@fontsource/barlow-condensed']).toBeDefined();
+    expect(deps['@fontsource/barlow-semi-condensed']).toBeDefined();
+  });
+
   it('keeps the fdlibm notice through minification', () => {
     const src = readFileSync(new URL('./timelapse/math.ts', import.meta.url), 'utf8');
     expect(src.startsWith('/*!')).toBe(true);
