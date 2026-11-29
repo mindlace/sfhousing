@@ -38,7 +38,8 @@ export const RDAY: Day = monthFirstDay(asOf, 2) + 14;
 /**
  * miniFinance's pools and programmes plus 'renew-state-ahsc' (kind 'state', grant share 0.2),
  * everything offered; round [1,1,1,1,1,0,0,1]; programmePool [0,1,2,3,2,-1,-1,1]; closing [FED];
- * rounds []; scale 1; terms resolveTerms(MARKET_TERMS). `share` overrides a programme's grant share.
+ * rounds []; scale 1; terms resolveTerms(MARKET_TERMS). `share` overrides a programme's grant
+ * share.
  */
 export function roundFinance(
   over: Partial<FinanceFrame> = {},
@@ -73,7 +74,10 @@ export function roundFinance(
   };
 }
 
-/** frameWith(fin) with calibration.affordable = miniAffordableModel() unless `affordable` is false. */
+/**
+ * frameWith(fin) with calibration.affordable = miniAffordableModel() unless `affordable` is
+ * false.
+ */
 export function roundFrame(fin: FinanceFrame, affordable = true): PolicyFrame {
   if (!affordable) return frameWith(fin);
   return frameWith(fin, {
@@ -87,7 +91,10 @@ export function entry(over: Partial<FrameRound> & Pick<FrameRound, 'pool' | 'clo
   return { pays: over.pool, day: RDAY, leadDays: 90, odds: 1, cap: null, riders: [], ...over };
 }
 
-/** An empty world, initPools on `frame`, a recording sink and ctxOf(world, frame, out, 2) with `st`. */
+/**
+ * An empty world, initPools on `frame`, a recording sink and ctxOf(world, frame, out, 2) with
+ * `st`.
+ */
 export function roundWorld(
   frame: PolicyFrame,
   st?: Statics
@@ -153,7 +160,10 @@ export function recorded(
   return { row, statics: { ...st, projects: [...st.projects, project] } };
 }
 
-/** The City tier's granted dollars when `row` is priced over closingOf ∪ heldOf ∪ the City pools' offered. */
+/**
+ * The City tier's granted dollars when `row` is priced over closingOf ∪ heldOf ∪ the City pools'
+ * offered.
+ */
 export function cityPartOf(ctx: StepCtx, row: number): Dollars {
   const fin = ctx.frame.finance!;
   const city = [...offeredOf(fin, CITY_GR), ...offeredOf(fin, CITY_BOND)];
