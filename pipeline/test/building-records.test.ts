@@ -3,7 +3,17 @@
 import { describe, expect, it } from 'vitest';
 import { MONTH_DAYS } from '../../src/lib/timelapse/time';
 import type { ProjectHistory } from '../../src/lib/timelapse/types';
-import { aboveTopCostRatio, recordTargets, type ParcelsForRecords } from '../lib/building-records';
+import {
+  LIMIT_BUCKETS,
+  aboveTopCostRatio,
+  medianTarget,
+  overLimitTargets,
+  recordTargets,
+  stageBandTarget,
+  type ParcelsForRecords
+} from '../lib/building-records';
+import type { ChoiceRecord } from '../lib/fzp-cal/choice-fit';
+import type { TimedSpell } from '../lib/fzp-cal/height-time';
 import type { PermitRow } from '../lib/fzp-cal/types';
 import { isoToDay } from '../project-records/multiphase';
 
@@ -110,9 +120,11 @@ describe('recordTargets on 40 histories', () => {
       [4, 10],
       [7, 30]
     ]);
-    // the ≤ 7 band: 10, 20, ..., 300 days; median 155, quartiles 82.5 and 227.5, IQR 145
+    // the ≤ 7 band: 10, 20, ..., 300 days, all completed; the Kaplan-Meier median is the first
+    // length at which the estimate is 0.5 or less, 150 (the 15th of 30); quartiles 82.5 and
+    // 227.5, IQR 145
     const b7 = c[1];
-    expect(b7.stat).toBeCloseTo(155 / MONTH_DAYS, 9);
+    expect(b7.stat).toBeCloseTo(150 / MONTH_DAYS, 9);
     const se = (1.25 * 145) / (1.35 * Math.sqrt(30)) / MONTH_DAYS;
     expect(b7.se).toBeCloseTo(se, 9);
     expect(b7.tol).toBeCloseTo(2 * se, 9);
@@ -291,5 +303,132 @@ describe('aboveTopCostRatio', () => {
     expect(r.n[0]).toBe(0);
     expect(r.provenance.tier).toBe(4);
     expect(r.provenance.label).toContain('invented');
+  });
+});
+
+function choiceRec(stories: number, existing = 1, above = true): ChoiceRecord {
+  return {
+    options: [
+      { type: 'V', form: 'walkup', stories: 5, homes: 10, plates: 1 },
+      ...(above
+        ? [{ type: 'III' as const, form: 'podium' as const, stories: 9, homes: 30, plates: 1 }]
+        : [])
+    ],
+    locationValue: 1,
+    limit: 5,
+    stories,
+    existing,
+    cap: null,
+    year: 2020
+  };
+}
+const overStories = [6, 7, 8, 9];
+const forty: ChoiceRecord[] = [
+  ...Array.from({ length: 24 }, () => choiceRec(5)),
+  ...Array.from({ length: 16 }, (_, i) => choiceRec(overStories[i % 4]))
+];
+const sixteenRatios = Array.from({ length: 16 }, (_, i) => overStories[i % 4] / 5);
+
+describe('overLimitTargets', () => {
+  it('40 counted records, 16 over: share 0.4 within two binomial errors', () => {
+    const t = overLimitTargets(forty, ASOF).find((b) => b.upTo === 6)!;
+    expect(t.share.stat).toBeCloseTo(0.4, 12);
+    expect(t.share.n).toBe(40);
+    expect(t.share.tol).toBeCloseTo(2 * Math.sqrt((0.4 * 0.6) / 40), 12);
+    expect(t.share.checked).toBe(true);
+  });
+  it('the ratio is the median of the 16 over records, unchecked', () => {
+    const t = overLimitTargets(forty, ASOF).find((b) => b.upTo === 6)!;
+    expect(t.ratio.stat).toBeCloseTo(medianTarget(sixteenRatios).stat, 12);
+    expect(t.ratio.n).toBe(16);
+    expect(t.ratio.tol).toBeCloseTo(medianTarget(sixteenRatios).tol, 12);
+    expect(t.ratio.checked).toBe(false);
+  });
+  it('a bucket of 20 has an unchecked share', () => {
+    expect(
+      overLimitTargets(forty.slice(0, 20), ASOF).find((b) => b.upTo === 6)!.share.checked
+    ).toBe(false);
+  });
+  it('records that do not count toward the take-up are not counted', () => {
+    const t = overLimitTargets([...forty, choiceRec(5, 1, false), choiceRec(9, 10)], ASOF);
+    expect(t.find((b) => b.upTo === 6)!.share.n).toBe(40);
+  });
+  it('one entry per limit bucket, an empty one neutral', () => {
+    const t = overLimitTargets([], ASOF);
+    expect(t.map((b) => b.upTo)).toEqual([...LIMIT_BUCKETS]);
+    expect(t.every((b) => b.share.n === 0 && !b.share.checked && b.ratio.n === 0)).toBe(true);
+  });
+  it('recordTargets leaves overLimit empty', () => {
+    expect(recordTargets([], [], NO_PARCELS, ASOF).overLimit).toEqual([]);
+  });
+});
+
+describe('stage band targets: the Kaplan-Meier median (height-time spec, stage targets)', () => {
+  const spells = (count: number, months: number, done: boolean): TimedSpell[] =>
+    Array.from({ length: count }, () => ({ x: months * MONTH_DAYS, done }));
+
+  it('ten completed at 20 months and ten open at 30 give 20: the estimate is 0.5 there', () => {
+    const t = stageBandTarget(4, [...spells(10, 20, true), ...spells(10, 30, false)]);
+    expect(t.upTo).toBe(4);
+    expect(t.stat).toBeCloseTo(20, 9);
+    expect(t.n).toBe(10);
+  });
+
+  it('six at 20, six at 40 and eight open at 30 give 40 where the completed-only median is 30', () => {
+    const xs = [...spells(6, 20, true), ...spells(6, 40, true), ...spells(8, 30, false)];
+    const t = stageBandTarget(7, xs);
+    expect(t.stat).toBeCloseTo(40, 9);
+    const completedOnly = medianTarget(
+      xs.filter((s) => s.done).map((s) => s.x),
+      MONTH_DAYS
+    );
+    expect(completedOnly.stat).toBeCloseTo(30, 9);
+  });
+
+  it('takes n and the tolerance from the completed spells alone', () => {
+    const done = [...spells(20, 10, true), ...spells(20, 30, true)];
+    const t = stageBandTarget(4, [...done, ...spells(30, 50, false)]);
+    const completedOnly = medianTarget(
+      done.map((s) => s.x),
+      MONTH_DAYS
+    );
+    expect(t.n).toBe(40);
+    expect(t.se).toBeCloseTo(completedOnly.se, 12);
+    expect(t.tol).toBeCloseTo(completedOnly.tol, 12);
+    expect(t.checked).toBe(true);
+  });
+
+  it('a band that never reaches 0.5 has a null stat and is unchecked', () => {
+    const t = stageBandTarget(4, [...spells(40, 20, true), ...spells(50, 30, false)]);
+    expect(t.stat).toBeNull();
+    expect(t.n).toBe(40);
+    expect(t.checked).toBe(false);
+  });
+});
+
+describe('recordTargets: stage bands by Kaplan-Meier', () => {
+  /** A permit-only history at 3 stories whose construction began 2019-06-01 and is still open. */
+  const open = (id: string): ProjectHistory => {
+    const h = hist(id, 3, 4, 0);
+    const fcd = d('2019-06-01');
+    return {
+      ...h,
+      entered: { permitFiled: fcd - 300, permitIssued: fcd - 100, construction: fcd },
+      end: { kind: 'open', lastObserved: ASOF }
+    };
+  };
+
+  it('writes a band with no median to the targets with a null stat, unchecked', () => {
+    // ≤ 4: nine completed (300 days) and eleven still open years later
+    const hs = [
+      ...Array.from({ length: 9 }, (_, i) => hist(`c${i}`, 3, 4, 300)),
+      ...Array.from({ length: 11 }, (_, i) => open(`o${i}`))
+    ];
+    const c4 = recordTargets(hs, [], NO_PARCELS, ASOF).stageMonths.construction.find(
+      (b) => b.upTo === 4
+    )!;
+    expect(c4.stat).toBeNull();
+    expect(c4.checked).toBe(false);
+    expect(c4.n).toBe(9);
   });
 });

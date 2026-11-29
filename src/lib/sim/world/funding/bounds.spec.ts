@@ -3,11 +3,10 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { dayOf } from '$lib/sim/world/dates';
-import { asksOf, inflowArrivals } from '$lib/sim/world/rules/funding';
+import { asksOf } from '$lib/sim/world/rules/funding';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { LEGACY_UNCAPPED_DOLLARS, parseCalibration } from '$lib/timelapse/model';
-import type { Day } from '$lib/timelapse/time';
 import { DEFAULT_POLICY4, type SimPolicy4 } from '$lib/timeline/policy4';
 import { monthFirstDay, monthOfDay } from '../months';
 import type { PolicyTimeline } from '../policy/frame';
@@ -27,12 +26,6 @@ const LEGACY_PATH = new URL(
   '../../../timelapse/fixtures/calibration-uncapped.json',
   import.meta.url
 );
-
-/** The `k`th anniversary of `asOf` (k = 0 is `asOf`), by `inflowArrivals`' rule. */
-function anniversary(asOf: Day, k: number): Day {
-  const yearly = { kind: 'yearly' as const, from: asOf, to: null, dollarsPerYear: 1 };
-  return inflowArrivals(yearly, asOf, asOf + 366 * (k + 1))[k];
-}
 
 const insOf = (ledger: readonly LedgerEvent[], pool: string) =>
   ledger.filter((e) => e.kind === 'in' && e.pool === pool);
@@ -84,18 +77,18 @@ describe('fixture-0 bounds', () => {
     ).length;
   });
 
-  it("city-debt's last arrival is 500,000 on its second anniversary", () => {
+  it("city-debt's last arrival is 500,000 on 2029-07-01, its third arrival date", () => {
     const last = insOf(ledger, 'city-debt').at(-1)!;
-    expect(last.day).toBe(anniversary(input.asOf, 2));
+    expect(last.day).toBe(dayOf(2029, 7, 1));
     expect(last.dollars).toBe(500_000);
   });
 
-  it("city-impact-fees' last arrival is on its first anniversary", () => {
-    expect(insOf(ledger, 'city-impact-fees').at(-1)!.day).toBe(anniversary(input.asOf, 1));
+  it("city-impact-fees' last arrival is on 2028-07-01, its second arrival date", () => {
+    expect(insOf(ledger, 'city-impact-fees').at(-1)!.day).toBe(dayOf(2028, 7, 1));
   });
 
-  it("city-housing-trust-fund's last arrival is on 2042-10-10", () => {
-    expect(insOf(ledger, 'city-housing-trust-fund').at(-1)!.day).toBe(dayOf(2042, 10, 10));
+  it("city-housing-trust-fund's last arrival is on 2042-07-01", () => {
+    expect(insOf(ledger, 'city-housing-trust-fund').at(-1)!.day).toBe(dayOf(2042, 7, 1));
   });
 
   it('city-redevelopment and city-housing-stability-fund receive nothing and have no programme', () => {
@@ -107,13 +100,16 @@ describe('fixture-0 bounds', () => {
   });
 
   it("the continuing pools receive money in the window's last twelve months", () => {
-    for (const id of ['city-ocoh', 'city-general-fund', 'state', FEDERAL]) {
-      const late = insOf(ledger, id).filter((e) => {
+    const late = (id: string) =>
+      insOf(ledger, id).filter((e) => {
         const m = monthOfDay(input.asOf, e.day);
         return m >= MONTHS - 11 && m <= MONTHS;
       });
-      expect(late.length, id).toBeGreaterThan(0);
+    // the state streams with no end continue; a scheduled one does not
+    for (const id of ['city-ocoh', 'city-general-fund', 'state-ahsc', FEDERAL]) {
+      expect(late(id).length, id).toBeGreaterThan(0);
     }
+    expect(late('state-prop-1-2026')).toEqual([]);
   });
 
   it('at least one funded start happens in the first year', () => {

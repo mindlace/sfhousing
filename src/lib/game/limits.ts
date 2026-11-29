@@ -1,7 +1,7 @@
 // What a game may run and edit: the rounds offered so far, the editable policies and the end.
 import { STOP_TYPES, type StopType } from '$lib/sim/levers/brushes';
 import type { Policy, PolicyKind, SimPolicy4 } from '$lib/timeline/policy4';
-import { CATALOGUE, POLICY_KEYS, isPolicyKey, keyOf, type PolicyKey } from './catalogue/rounds';
+import { KNOWN, POLICY_KEYS, isPolicyKey, keyOf, type PolicyKey } from './catalogue/rounds';
 import type { GameState } from './state';
 
 export interface Limits {
@@ -10,7 +10,8 @@ export interface Limits {
   /** A finished game: every lever but painted zoning; every catalogue policy editable. */
   whole: boolean;
   own: boolean;
-  /** Rounds 1..round, plus editable. */
+  /** Rounds 1..round (a retired entry of those rounds too: a saved game holding one runs it),
+   *  plus editable. */
   offered: ReadonlySet<PolicyKey>;
   /** Every key when whole. */
   editable: ReadonlySet<PolicyKey>;
@@ -36,10 +37,10 @@ export function limitsOf(s: GameState): Limits {
   const whole = s.finished;
   const editable = new Set<PolicyKey>(whole ? POLICY_KEYS : s.editable.filter(isPolicyKey));
   const offered = new Set<PolicyKey>(editable);
-  for (const e of CATALOGUE) if (e.round <= s.round) offered.add(e.key);
+  for (const e of KNOWN) if (e.round <= s.round) offered.add(e.key);
   const stops = new Set<StopType>(whole ? STOP_TYPES : []);
   let money = false;
-  for (const e of CATALOGUE) {
+  for (const e of KNOWN) {
     if (!offered.has(e.key)) continue;
     if (e.kind === 'zoning') for (const t of e.stopTypes) stops.add(t);
     if (e.kind === 'money') money = true;

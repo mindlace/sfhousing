@@ -2,7 +2,7 @@
 
 The score numbers for the simulation, read from the step engine's world events: a per-world series by calendar month, chunks for the plan's world against its twin, the page's `TimelineView`, and the project card. Design: `docs/superpowers/specs/` (world-score; rule numbers are its rules). Pure TypeScript, worker-safe. Policy frames come from [policy-timeline.md](policy-timeline.md).
 
-Money, tiers and limit statements are built; the funded card fields are not yet. See Tiers, Money, Funded worlds and Known gaps.
+Money, tiers, limit statements and the card's funding, bonus and size fields are built. See Tiers, Money, Funded worlds and Known gaps.
 
 ## Files
 
@@ -80,7 +80,7 @@ The shown `displacedHomes` series and the ratio's displaced term differ in timin
 
 ## Homes waiting for money
 
-The count is the homes in the applications waiting in the funding line (`waitingHomes`, `funding/system.ts`). A row marked `gone` is not counted, nor is a row whose lot is no longer free (`LOT_DONE`, `LOT_LIVE`, `LOT_HELD`; the same lazy guard as the serve step's). A lot with two applications counts once, by the larger. A row whose lot has no lot row is counted. A world without funding columns counts 0.
+The count is the homes in the applications waiting in the funding line (`waitingHomes`, `funding/system.ts`). A row marked `gone` is not counted, nor is a row whose lot is not free (`LOT_DONE`, `LOT_LIVE`, `LOT_HELD`; the same lazy guard as the serve step's). A lot with two applications counts once, by the larger. A row whose lot has no lot row is counted. A world without funding columns counts 0.
 
 The funding system's `shadow` hook (system 7) calls `recordWaiting` after `stepShadows`, once per funded step, so the count is the one the month ends with: nothing in the step changes the line after it. It is kept in the world's line (`waitHomes` by model month, `waitThrough` the last month recorded), not in the series: the series reads events, and a waiting application is not a row and sends none. A month with no funded step (the core calls no hook in a month whose frame has no `finance`) keeps the last value, and `waitingAt(world, m)` (`funding/columns.ts`, reads only the columns) gives `waitHomes[min(m, waitThrough)]`; it throws `RangeError` for a month that is not whole or past `world.month`, and is 0 for a world without funding columns.
 
@@ -106,19 +106,26 @@ The plan world's answer to `parcelSummary`: the lot's record, envelope and limit
 | `record(parcelId)`                            | neighborhood, land use, eligible, underwater, existing units; `null` throws, so check it first                                                                                                          |
 | `buildable(parcelId, allowed, existingUnits)` | stories the lot can build under `allowed`: the host's typology generate call (`g\|<id>\|<allowed>` memo), else `lotBuildableStories`; `null` where neither builds, passed through to `limits.buildable` |
 
+The card copies a simulated schedule's `kind`, `funding` and `bonus` (`within`), and a pipeline
+project's recorded `sizes` (a phase shows none: its sizes are its master's) (`projectCard`,
+`score/project-card.ts`). From them `sizeChangeLines` (`src/lib/fzp/card.ts`) gives the card's
+upsized, re-filed and resized lines, on every day the card shows ([bonus.md](bonus.md), "The
+card's lines").
+
 The lot-limits line comes from `limitsOf(frame, parcelId)` (owner and protection from the frame's attribution; a protected lot reads FZP with nothing buildable). So `frame` must be `timeline.frameAt(max(1, monthOfDay(asOf, day)))` of a compiled timeline: a hand-built frame throws for an eligible lot. The `SimInput` the card reads is memoised per statics and per frame object, with `newScale` from `policy/lookups`.
 
 ## Funded worlds
 
 What money and tiers read, from world-funding as merged (shadows and `'displaced'` events, policy-change remake and lapse included). Paths under `src/lib/sim/`.
 
-- **Ledger.** `StepSink.ledger?(e)` (`world/types.ts:152-155`) gets a `LedgerEvent` (`world/types.ts`): `{ day, pool, programme, kind, dollars }`, kind `in | commit | spend | repay | loss | release`. No project row. `createWorld` sends none (`funding/system.ts:26-31`); a month whose frame has `finance` null calls no hook (`world/world.ts:220`). So the plan world's ledger since month 0 is every step's entries from month 1, in order.
-  - `in` (programme null): system 2, from `frame.finance.arrivals`, 0 dollars skipped (`funding/pools.ts:32-45`). Month 1 holds the dataset date.
+- **Ledger.** `StepSink.ledger?(e)` (`world/types.ts:152-155`) gets a `LedgerEvent` (`world/types.ts`): `{ day, pool, programme, kind, dollars }`, kind `in | commit | spend | repay | loss | release | lapse`. No project row. `createWorld` sends none (`funding/system.ts:26-31`); a month whose frame has `finance` null calls no hook (`world/world.ts:220`). So the plan world's ledger since month 0 is every step's entries from month 1, in order.
+  - `in` (programme null): system 2, from `frame.finance.arrivals`, 0 dollars skipped (`funding/pools.ts`). Month 1 holds the dataset date.
+  - `lapse` (programme null): system 2, on each of `frame.finance.lapses`' days, a lapsing pool's available dollars above what it may keep (`keptOnLapse`), before that day's `in` ([finance-engine.md](finance-engine.md), "The federal lapse").
   - `commit`: on the award day, before `startProject` (`funding/serve.ts:60-62`, `funding/pools.ts:61-101`). The `'award'` world event comes after the chain `startProject` began (`funding/serve.ts:67`).
   - `spend` on entering construction; `repay`, `release`, `loss` at `'end'`, on the event's day, sorted within the event as today (`funding/pools.ts:118-193`).
   - Days do not ascend within a month (system order). `poolSeries` takes the ledger as is (`funding/funded.spec.ts:231-266`).
-- **Row columns** (`world/types.ts:109-117`, written by `startProject`, `world/world.ts:382-390`): `funded` (1 on a funded start), `kind` (0 market, 1 affordable), `applied`, `granted`, `lent`, `guaranteed` (project dollars), `programmes` (ids joined with `,`, paying ones only). `certain` (`world/world.ts:363`). Size from `units`/`stories` and the revision table: a simulated row's units and stories are its chosen option's (building-choice, [building-choice.md](building-choice.md)), and `level` (the option index, the latest after a revision), `btype` and `optCap` say which. `dispN`, `dispRow`, `dispDay`, `dispUnits` (`world/types.ts:125-129`): one entry per shadow that displaced homes, on its `'displaced'` event's day. `scheduleAt` reads them into `Schedule.funding` (`world/read.ts:80-90`).
-- **Pools** (`funding/columns.ts:48-72`, through `fundOf(world)`): per pool id `received`, `committed`, `spentGrant`, `outLoan`, `lostLoan`, `lostGuarantee`; money rows `mRow`… for awards with events to come.
+- **Row columns** (`world/types.ts:109-117`, written by `startProject`, `world/world.ts:382-390`): `funded` (1 on a funded start), `kind` (0 market, 1 affordable), `applied`, `granted`, `lent`, `guaranteed` (project dollars), `programmes` (ids joined with `,`, paying ones only). `certain` (`world/world.ts:363`). Size from `units`/`stories` and the revision table: a simulated row's units and stories are its chosen option's (building-choice, [building-choice.md](building-choice.md)), and `level` (the option index, the latest after a revision), `btype` and `optCap` say which; a bonus row also holds `bonusBase`, `withinUnits`, `withinStories` and `limitStories` ([world-core.md](world-core.md)), which `bonusOf` reads into `Schedule.bonus`. `dispN`, `dispRow`, `dispDay`, `dispUnits` (`world/types.ts:125-129`): one entry per shadow that displaced homes, on its `'displaced'` event's day. `scheduleAt` reads them into `Schedule.funding` (`world/read.ts:80-90`).
+- **Pools** (`funding/columns.ts:48-72`, through `fundOf(world)`): per pool id `received`, `committed`, `spentGrant`, `outLoan`, `lostLoan`, `lostGuarantee`, `lapsed`; money rows `mRow`… for awards with events to come.
 - **`FinanceFrame`**: `timeline.frameAt(m).finance` (`world/policy/frame.ts:32-43`), null without money; `frameMoney(timeline, frame)` indexes it (`funding/frame-money.ts`). `scoreStaticsOf` builds the tier table from it (see Tiers).
 - **Building one in a test** (`funding/test/fixtures.ts`): `fundedMini()` (:33), `benchFunded(benchInput())` (:47, Node), the live city's `liveInput(dir)` already carries baseline `finance` when its calibration has `market` and `baselineFunding` (`input/build.ts`). Then `oneMoneyTimeline(input, input.finance!)` (:104) and `runFunded(staticsOf(input), timeline, seed, through, { afterStep })` (:230) for `{ world, events, ledger }`; `withFunding(createFundingSystem())` for your own feed. `randomFinance(seed)` (:155) for loans, guarantees, losses; `checkStep` (`funding/test/identities.ts:45`) for E1-E7.
 
@@ -132,7 +139,6 @@ Bench `synthCity`, quiet machine, lock held, 2026-11-13, after the perf pass and
 
 ## Known gaps
 
-- The funded card fields are not built.
 - `perAddedHome` uses the plan world's money, not the plan effect (ruled 2026-11-13). Its denominator is `fundedHomes - displacedHomesCompleted` (see Money), not the shown `displacedHomes`, which also holds funded projects still building or that dropped out.
 - A money change mid-window re-makes or lapses waiting applications; none of that reaches the series. An application is not a project row: only an award starts a row and sends one `'award'`, so funded homes, tiers and the award day the tiers read are per funded row (`score/lapse.spec.ts`).
 - A project's `'award'` world event arrives after the stage events of the chain `startProject` begins (it runs synchronously). Read awards by project row, never by position relative to stage events.

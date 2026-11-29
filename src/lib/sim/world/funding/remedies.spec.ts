@@ -3,6 +3,7 @@
 // scan (`serveLine(ctx, { grouped: false })`), and asks the award rule fewer times.
 import { describe, expect, it, vi } from 'vitest';
 import { withFederalYearly } from '$lib/sim/world/fixtures/mini-finance';
+import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf, type Statics } from '../statics';
@@ -18,8 +19,10 @@ import { createFundingSystem } from './system';
 import {
   benchMoney,
   fundedMini,
+  moneyTimeline,
   oneMoneyTimeline,
   randomFinance,
+  randomTwoStreams,
   type MonthEvent
 } from './test/fixtures';
 
@@ -137,6 +140,41 @@ describe('8a: grouped serving awards the same rows on the same days as the direc
       expect(copy).toEqual(world);
     }
   );
+});
+
+describe('8a under the City committing in order: two state streams, a roster on odd seeds', () => {
+  const input = fundedMini();
+  const statics = staticsOf(input);
+  let awarded = 0;
+  let viaB = 0;
+  let passed = 0;
+
+  it.each(seeds(12))(
+    'mini city, random finance %i with two state streams, 240 months: same events, ledger, world',
+    (n) => {
+      // A hand-made roster (test values) on odd seeds; none on even ones.
+      const finance = {
+        ...randomTwoStreams(n),
+        ...(n % 2 === 1 ? { rosterHomes: 30 + 7 * n } : {})
+      };
+      const timeline = moneyTimeline({ ...input, finance }, DEFAULT_POLICY4);
+      const a = run(directSystem(), statics, timeline, n, 240);
+      const b = run(createFundingSystem(), statics, timeline, n, 240);
+      expect(b.events).toEqual(a.events);
+      expect(b.ledger).toEqual(a.ledger);
+      expect(b.world).toEqual(a.world);
+      awarded += awards(a);
+      viaB += a.ledger.filter((e) => e.kind === 'commit' && e.pool === 'st-b').length;
+      // federal money no award spent
+      passed += a.ledger.filter((e) => e.kind === 'lapse' && e.pool === 'fx').length;
+    }
+  );
+
+  it('over the 12 finances: awards were made, some with the second stream, and federal money lapsed', () => {
+    expect(awarded).toBeGreaterThan(0);
+    expect(viaB).toBeGreaterThan(0);
+    expect(passed).toBeGreaterThan(0);
+  });
 });
 
 describe('the line index', () => {

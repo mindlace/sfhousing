@@ -9,6 +9,7 @@ import {
   uncoveredPerHome,
   type BundleItem
 } from '$lib/sim/finance';
+import { requiredAbsentShare } from '$lib/sim/world/rules/funding';
 import { baselineFixture, FIXTURE_AS_OF } from '$lib/sim/levers/fixtures/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
@@ -143,19 +144,30 @@ describe('state-double', () => {
   });
 });
 
-describe('a pool switched off', () => {
-  it('state-off leaves the bundle without the state item', () => {
-    const f = withPreset('state-off');
-    expect(f.baselineScale[0].scale).toBe(0);
-    const out = run(entries(f, { dropPool: f.baselineScale[0].pool }));
-    expect(out.coverage).toBeCloseTo(0.862581, 6);
-    expect(out.certain).toBe(false);
-  });
+/** `run` as the engine and the page price it: the required grants not offered are held back. */
+function runHeldBack(f: FinanceLevers, es: Entry[]) {
+  const absent = requiredAbsentShare(
+    [...baseline.pools, ...f.pools],
+    [...baseline.programmes, ...f.programmes],
+    new Set(es.map((e) => e.id)),
+    'affordable'
+  );
+  return fundBundle(
+    es.map((e) => e.item),
+    'affordable',
+    proto,
+    terms,
+    { requiredAbsentShare: absent }
+  );
+}
 
+describe('a pool switched off', () => {
   it('federal-credits-off leaves the bundle without the federal item', () => {
     const f = withPreset('federal-credits-off');
     expect(f.baselineScale[0].scale).toBe(0);
-    const out = run(entries(f, { dropPool: f.baselineScale[0].pool }));
+    const out = runHeldBack(f, entries(f, { dropPool: f.baselineScale[0].pool }));
+    // P2: the federal credits are required, so their share is held back and the City tier does
+    // not stand in for them; coverage is below the old City-filled 0.706178.
     expect(out.coverage).toBeCloseTo(0.48567, 6);
     expect(out.certain).toBe(false);
   });

@@ -104,7 +104,7 @@ describe('initiationLogit', () => {
     for (let i = 0; i < p.count; i++) {
       if (p.hostable[i] !== 1) continue;
       const f = {} as Record<FeatureId, number>;
-      const choice = { potentialRatio: 1.5, storiesGap: 2, choiceMargin: 0.1 };
+      const choice = { potentialRatio: 1.5, storiesGap: 2, choiceMargin: 0.1, valueOverCost: 1.2 };
       for (const term of m.terms) f[term.feature] = featureValue(p, i, term.feature, choice);
       expect(1 / (1 + exp(-initiationLogit(m, f)))).toBe(initiationHazard(m, f));
       seen++;
@@ -808,12 +808,34 @@ describe('parseCalibration', () => {
       const { uncapped: _u, ...rest } = p;
       expect(cal.baselineFunding!.pools[i]).toEqual(rest);
     });
-    expect({ ...cal, baselineFunding: { ...cal.baselineFunding, pools: [] } }).toEqual({
+    // The neutral reads (a dataset from before the new keys): the sections that gain one.
+    const filled = ['initiation', 'market'];
+    expect(raw.choice).toBeUndefined();
+    expect(cal.initiation).toEqual({ ...raw.initiation, valueLagMonths: 0, keptFalls: [] });
+    expect(cal.market).toEqual({
+      ...raw.market,
+      persistence: expect.objectContaining({ yearly: 1, standardError: 0, years: 0 }),
+      slope: {
+        ...raw.market.slope,
+        crossChecks: {
+          ...raw.market.slope.crossChecks,
+          fromResidual: raw.market.slope.perCostShare
+        }
+      }
+    });
+    expect({
+      ...cal,
+      initiation: undefined,
+      market: undefined,
+      baselineFunding: { ...cal.baselineFunding, pools: [] }
+    }).toEqual({
       ...raw,
+      initiation: undefined,
+      market: undefined,
       baselineFunding: { ...raw.baselineFunding, pools: [] }
     });
     for (const k of Object.keys(raw)) {
-      if (k === 'baselineFunding') continue;
+      if (k === 'baselineFunding' || filled.includes(k)) continue;
       expect((cal as any)[k]).toBe(raw[k]);
     }
     for (const k of Object.keys(raw.baselineFunding)) {
@@ -1098,12 +1120,14 @@ describe('parseCalibration', () => {
         provenance: src()
       },
       crossCheck: { logOdds: -0.5, provenance: { ...prov, tier: 3 } },
+      persistence: { yearly: 1, standardError: 0, years: 0, provenance: prov },
       slope: {
         perCostShare: 1.2,
         provenance: src(),
         crossChecks: {
           costCoefficient: -0.4,
           priceCoefficient: 0.7,
+          fromResidual: 1.2,
           provenance: { ...prov, tier: 3 }
         }
       }
@@ -1118,10 +1142,16 @@ describe('parseCalibration', () => {
         provenance: prov
       },
       crossCheck: { logOdds: 0, provenance: prov },
+      persistence: { yearly: 1, standardError: 0, years: 0, provenance: prov },
       slope: {
         perCostShare: 1,
         provenance: prov,
-        crossChecks: { costCoefficient: 0, priceCoefficient: 0, provenance: prov }
+        crossChecks: {
+          costCoefficient: 0,
+          priceCoefficient: 0,
+          fromResidual: 1,
+          provenance: prov
+        }
       }
     });
     const withMarket = (m: unknown): any => ({ ...clone(), market: m });
@@ -1247,10 +1277,10 @@ describe('parseCalibration', () => {
         'expected a number in [-10, 10], got 11'
       ],
       [
-        'perCostShare 0',
-        (m) => (m.slope.perCostShare = 0),
+        'perCostShare NaN',
+        (m) => (m.slope.perCostShare = NaN),
         'market.slope.perCostShare',
-        'expected a positive number, got 0'
+        'expected a finite number'
       ],
       [
         'today.provenance.sources []',
@@ -1294,7 +1324,7 @@ describe('parseCalibration', () => {
     expect(specifiers.length).toBeGreaterThan(0);
     for (const sp of specifiers)
       expect(sp).toMatch(
-        /^(\.\/(types|time|math)|\.\.\/sim\/finance\/(instruments|debt)|\.\.\/sim\/cars\/types)$/
+        /^(\.\/(types|time|math)|\.\.\/sim\/finance\/(instruments|debt)|\.\.\/sim\/(cars|choice)\/types)$/
       );
     expect(src).not.toContain('zod');
   });
@@ -1393,6 +1423,54 @@ describe('affordableRoutes and baselineFunding', () => {
     const noMarket = { ...clone(), baselineFunding: fixtureFunding() };
     expect(noMarket.market).toBeUndefined();
     expect(parseCalibration(noMarket)).toBe(noMarket);
+  });
+
+  it("accepts the state group's provenance entry after the programmes' entry", () => {
+    const f = fixtureFunding();
+    f.provenance.push(f.provenance[0]);
+    const c = { ...clone(), affordableRoutes: fallbackRoutes(), baselineFunding: f };
+    expect(parseCalibration(c)).toBe(c);
+  });
+
+  describe("the roster's data", () => {
+    const roster = (): any => ({
+      homes: 9421,
+      developments: 38,
+      asOf: '2025-07-01',
+      provenance: { ...prov, tier: 1, n: 6, window: ['2025-07-01', '2025-07-01'] }
+    });
+    const withRoster = (r: any): any => ({
+      ...clone(),
+      baselineFunding: { ...fixtureFunding(), roster: r }
+    });
+
+    it('a calibration with a roster parses; one without parses and has no roster', () => {
+      const c = withRoster(roster());
+      expect(parseCalibration(c).baselineFunding!.roster).toEqual(roster());
+      const without = { ...clone(), baselineFunding: fixtureFunding() };
+      expect(parseCalibration(without).baselineFunding!.roster).toBeUndefined();
+    });
+
+    const bad: [string, (r: any) => void, string, string][] = [
+      ['homes 0', (r) => (r.homes = 0), 'homes', 'expected a positive integer, got 0'],
+      ['homes not whole', (r) => (r.homes = 1.5), 'homes', 'expected a positive integer, got 1.5'],
+      [
+        'developments missing',
+        (r) => delete r.developments,
+        'developments',
+        'expected a positive integer, got undefined'
+      ],
+      ['asOf not a day', (r) => (r.asOf = '2025-02-30'), 'asOf', 'expected an ISO date'],
+      ['provenance tier 1 without n', (r) => delete r.provenance.n, 'provenance.n', 'expected n'],
+      ['an extra key', (r) => (r.total = 1), 'total', 'unexpected key']
+    ];
+    it.each(bad)('rejects a roster with %s', (_name, spoil, at, message) => {
+      const r = roster();
+      spoil(r);
+      const e = rejection(withRoster(r));
+      expect(e.path).toBe(`baselineFunding.roster.${at}`);
+      expect(e.message).toContain(message);
+    });
   });
 
   const cases: [string, (c: any) => void, string, string][] = [
@@ -1494,7 +1572,17 @@ describe('affordableRoutes and baselineFunding', () => {
       'eight provenances',
       (c) => c.baselineFunding.provenance.pop(),
       'baselineFunding.provenance',
-      "expected 9 entries (one per pool, then the programmes' tiers and minHomes), got 8"
+      "expected 9 or 10 entries (one per pool, then the programmes' tiers and minHomes, then optionally the state group's), got 8"
+    ],
+    [
+      'eleven provenances',
+      (c) =>
+        c.baselineFunding.provenance.push(
+          c.baselineFunding.provenance[0],
+          c.baselineFunding.provenance[0]
+        ),
+      'baselineFunding.provenance',
+      "expected 9 or 10 entries (one per pool, then the programmes' tiers and minHomes, then optionally the state group's), got 11"
     ],
     [
       'affordableRoutes summing to 0.9',

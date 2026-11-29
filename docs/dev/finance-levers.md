@@ -47,9 +47,46 @@ For a stretch of a baseline pool's `baselineScale` entries at scale 0, `buildFin
 
 The test that pins it is `'scale 0 then 1 on a pool: one off span, no arrival inside it'` in `src/lib/sim/levers/finance.spec.ts`. Its neighbours pin scale 0 to the end (`to: null`), scale 0 on the federal pool (an off span, its earlier arrivals kept) and a scale of 1.5 on the federal pool (its inflow scaled from the entry's day).
 
+## What the engine does with added money
+
+- **Added pools are dropped when short.** The award rule tells a baseline pool from an added one by
+  its `u-` id: an added pool of any kind, like every City-tier pool, is left out of a set when
+  short, as is a state stream's pool, while a short baseline federal pool keeps an affordable
+  application waiting and a short baseline bank pool waits when it holds a grant of the set
+  (`poolRuleOf`). An added state grant is a state award like a stream's: an application takes at
+  most one, trying the dataset's streams first, then a policy's added state grants. An added grant
+  on a City-tier pool joins the City tier and share-fills the gap left with the baseline's City
+  grants, never above `CITY_GAP_CEILING` a home, and the City tier never pays the part of a
+  baseline required grant the set lacks ([finance-engine.md](finance-engine.md), "The award rule").
+- **Only the dataset's pools lapse.** An added pool takes no `lapse` key (the parser rejects it). A
+  baseline pool with `lapse: 'yearly'` loses its unspent money above `holdYears − 1` times the
+  arrival on the dataset's own yearly arrival days, unscaled and whatever `baselineScale` or an off
+  span does to its inflows; what it keeps scales with the arrival as the policy in force scales it
+  ([finance-engine.md](finance-engine.md), "The federal lapse").
+- **No expiry.** A waiting application keeps its place for as long as it waits, whatever money it
+  waits for ([finance-engine.md](finance-engine.md), Waiting).
+- **The roster is the dataset's.** `rosterHomes` reaches every frame from the input's baseline
+  (`policy/money.ts`); no lever sets it. The size rule reads what the federal pool can hold under
+  the month's policy, `holdYears` times its largest arrival, so scaling the federal pool moves it
+  ([finance-engine.md](finance-engine.md), Joining).
+- **The state group.** A `baselineScale` entry whose `pool` is `state` applies to every state
+  stream's pool, and so does the off span a scale of 0 makes, so a policy or a game that holds a
+  retired preset (`state-double`, `state-off`) runs as it reads. Nothing on the page writes such an
+  entry.
+- **Dates.** The baseline's inflows arrive on the dated arrivals of `funding-dates.json`, with an
+  opening on the dataset date where a source has one ([funding-dates.md](funding-dates.md));
+  `baselineScale` scales those arrivals as they fall.
+- **The bonus on a funded size.** A funded latent's size is drawn as an ordinary start's, and where
+  the density bonus is open (`bonusArgOf`, `bonusOpenOn`) the same draw and `P.BONUS` may give a
+  bonus size (`sizeIn` → `pickBonus`); the largest a funded lot can take is the bonus envelope's
+  cap (`largestFundedSize`, with the larger of the C and D rooms). Its income tiers: a funded
+  affordable project takes its paying programmes' tiers whatever its size; a funded market bonus
+  project takes `inclusionaryUnits` of its base, the rest above moderate
+  ([finance-score.md](finance-score.md), [bonus.md](bonus.md)).
+
 ## The twin and `bare()`
 
-`bare()` in `apply.ts` keeps stripping only `newProjects` and `inFlightScale`; `market` and `finance` pass through `applyPolicies` and `bare()` unchanged, and a test asserts both survive `baseZoning` and `planOf` by identity with timers set. `twinInput` is unchanged in form: the `'preFzp'` twin is `bare(applyPolicies([baseZoning], base))`, carrying `base.finance`; the `'fzp'` twin is `planOf(base, ctx, DEFAULT_LEVERS, r)`, whose empty `finance` returns `base.finance` by identity (step 2). So both twins run the unscaled baseline on the sourced terms with no `off` span, under the same market, and the memo key stays (base, ctx, compare): the twin depends on the levers only through `compare`. Typed terms reach the plan only.
+`bare()` in `apply.ts` strips only `newProjects` and `inFlightScale`; `market` and `finance` pass through `applyPolicies` and `bare()` unchanged, and a test asserts both survive `baseZoning` and `planOf` by identity with timers set. In `twinInput` the `'preFzp'` twin is `bare(applyPolicies([baseZoning], base))`, carrying `base.finance`; the `'fzp'` twin is `planOf(base, ctx, DEFAULT_LEVERS, r)`, whose empty `finance` returns `base.finance` by identity (step 2). So both twins run the unscaled baseline on the sourced terms with no `off` span, under the same market, and the memo key stays (base, ctx, compare): the twin depends on the levers only through `compare`. Typed terms reach the plan only.
 
 `compileLevers` keeps `compare: isDefaultPolicy(p) ? 'preFzp' : 'fzp'`; `funding` is part of the policy, so any scale entry, added pool or programme, or typed term makes it non-default and compares it with FZP as written on the baseline funding (a typed term alone changes the plan: `lossOnExit` applies to the baseline's grants too).
 

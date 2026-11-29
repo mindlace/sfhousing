@@ -1,7 +1,15 @@
 // Instrument arithmetic: grant-equivalents, coverage, certainty and validation (spec 4.4, 4.5).
 // Pure; relative imports only.
 import type { Dollars, Instrument, PoolKind, ProjectKind, TermKey } from '../../timelapse/types';
-import { AFFORDABLE, costPerHome, uncoveredPerHome, type Prototype } from './prototypes';
+import {
+  AFFORDABLE,
+  BLA,
+  costPerHome,
+  deepFreeze,
+  uncoveredPerHome,
+  type Prototype
+} from './prototypes';
+import type { Sourced } from './evidence';
 import {
   AVERAGE_DRAWN,
   isResolvedTerms,
@@ -11,6 +19,18 @@ import {
 } from './terms';
 
 export const CERTAIN_TOLERANCE = 1e-9;
+
+/** The most City funding one affordable home takes: the top of MOHCD's tier estimates. */
+export const CITY_GAP_CEILING: Sourced<Dollars> = deepFreeze({
+  value: 490_000,
+  provenance: {
+    tier: 1,
+    label: "City funding per affordable home, top of MOHCD's tier estimates",
+    sources: [BLA],
+    method:
+      "Exhibit O: MOHCD's tier estimates are $405,000 to $490,000 a home; the top is the ceiling."
+  }
+});
 
 /** A project is certain when its coverage reaches 1, to within floating-point noise. */
 export function isCertain(coverage: number): boolean {
@@ -250,20 +270,51 @@ export function tierOf(poolKind: PoolKind): 0 | 1 | 2 {
   }
 }
 
+/** The City tier: grants on these pools share-fill the residual gap (P1). `bank` is outside it. */
+export function isCityTier(poolKind: PoolKind): boolean {
+  return (
+    poolKind === 'goBond' ||
+    poolKind === 'cop' ||
+    poolKind === 'generalRevenue' ||
+    poolKind === 'dedicatedTax'
+  );
+}
+
+export interface BundleOptions {
+  /** Share of the uncovered cost that required grants absent from the bundle would pay (0 to 1). */
+  requiredAbsentShare?: number;
+}
+
+/** Pricing groups: 0 federal, 1 state, 2 `bank`, 3 the City tier. */
+function groupOf(poolKind: PoolKind): 0 | 1 | 2 | 3 {
+  const tier = tierOf(poolKind);
+  if (tier < 2) return tier as 0 | 1;
+  return isCityTier(poolKind) ? 3 : 2;
+}
+
 /**
- * Prices a bundle per home in three tiers, federal, state, then the City (spec 4.5, row F8).
- * Within a tier, loans and guarantees count first at full value; the tier's grants then fit
- * in what remains of the uncovered cost or are scaled by one fraction to cover exactly it.
+ * Prices a bundle per home (spec 4.5, row F8; money-limited P1). Loans and guarantees count at
+ * full value. Federal, state and then `bank` grants fit in what remains of the uncovered cost or
+ * are scaled by one fraction to cover exactly it: federal and state grants after their own loans,
+ * bank grants after bank and City loans. The City tier's grants (`goBond`, `cop`,
+ * `generalRevenue`, `dedicatedTax`) are then scaled by one factor, up or down, to pay exactly the
+ * gap left, less `requiredAbsentShare` of the uncovered cost held for required grants absent
+ * from the bundle, never above CITY_GAP_CEILING dollars a home.
  */
 export function fundBundle(
   items: readonly BundleItem[],
   kind: ProjectKind,
   p: Prototype,
-  terms: MarketTerms | ResolvedTerms
+  terms: MarketTerms | ResolvedTerms,
+  opts: BundleOptions = {}
 ): BundleFunding {
   const t = resolved(terms);
-  const tiers = items.map((item) => tierOf(item.poolKind));
+  const groups = items.map((item) => groupOf(item.poolKind));
   for (const item of items) checkPriceable(item.instrument, t);
+  const absent = opts.requiredAbsentShare ?? 0;
+  if (!Number.isFinite(absent) || absent < 0 || absent > 1) {
+    throw new RangeError(`requiredAbsentShare must be between 0 and 1; got ${absent}`);
+  }
   if (items.length === 0) return { items: [], grantEquivalent: 0, coverage: 0, certain: false };
 
   const U = uncoveredPerHome(kind, p);
@@ -278,19 +329,19 @@ export function fundBundle(
   // No public money needed (the value covers cost and land): nothing is offered, nothing paid.
   if (U === 0) return { items: out, grantEquivalent: 0, coverage: 0, certain: false };
 
-  // First pass: each tier's loan-and-guarantee total L_t and grant total S, in input order.
-  const L = [0, 0, 0];
-  const S = [0, 0, 0];
+  // First pass: each group's loan-and-guarantee total L and grant total S, in input order.
+  const L = [0, 0, 0, 0];
+  const S = [0, 0, 0, 0];
   items.forEach(({ instrument: inst }, i) => {
-    const tier = tiers[i];
+    const group = groups[i];
     const o = out[i];
     if (inst.kind === 'grant') {
       o.granted = inst.share * U;
-      S[tier] += o.granted;
+      S[group] += o.granted;
       return;
     }
     o.grantEquivalent = exactGrantEquivalent(inst, kind, p, t);
-    L[tier] += o.grantEquivalent;
+    L[group] += o.grantEquivalent;
     if (inst.kind === 'loan') {
       o.lent = inst.costShare * C;
     } else {
@@ -299,25 +350,38 @@ export function fundBundle(
     }
   });
 
-  // Second pass: price each tier's grants against what remains.
+  // Second pass: federal, state, then bank grants fit or scale against what remains.
   let R = U;
   let total = 0;
-  const factor = [1, 1, 1];
-  for (let tier = 0; tier < 3; tier++) {
-    total += L[tier];
-    R = Math.max(0, R - L[tier]);
-    if (S[tier] <= R) {
-      total += S[tier];
-      R -= S[tier];
+  const factor = [1, 1, 1, 1];
+  const fitOrScale = (group: 0 | 1 | 2) => {
+    if (S[group] <= R) {
+      total += S[group];
+      R -= S[group];
     } else {
-      factor[tier] = R / S[tier];
+      factor[group] = R / S[group];
       total += R;
       R = 0;
     }
+  };
+  for (const group of [0, 1] as const) {
+    total += L[group];
+    R = Math.max(0, R - L[group]);
+    fitOrScale(group);
+  }
+  total += L[2] + L[3];
+  R = Math.max(0, R - L[2] - L[3]);
+  fitOrScale(2);
+  // The City tier pays exactly the gap left, never what absent required grants would pay,
+  // never above the ceiling.
+  if (S[3] > 0) {
+    const gap = Math.min(Math.max(0, R - absent * U), CITY_GAP_CEILING.value);
+    factor[3] = gap / S[3];
+    total += gap;
   }
   items.forEach(({ instrument: inst }, i) => {
     if (inst.kind !== 'grant') return;
-    out[i].granted *= factor[tiers[i]];
+    out[i].granted *= factor[groups[i]];
     out[i].grantEquivalent = out[i].granted;
   });
 

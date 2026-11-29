@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { SCORE_ONLY_QUALITY_ID, parseProjectsFile } from '../../../src/lib/timelapse/projects';
-import { QUALITY_RULES, qualityRule, type QualityRule } from '../../lib/quality';
+import { QUALITY_RULES, checkQuality, qualityRule, type QualityRule } from '../../lib/quality';
 import { PR, PR_RULES } from '../../lib/quality-rules/pr';
 import { T3_ONLY_QUALITY, historyQuality } from '../../project-records/assemble';
 import { carriedFiledUnits } from '../../project-records/inflight';
@@ -166,6 +166,27 @@ const TABLE: Record<string, Spec> = {
     label:
       "A Planning record's home count of zero was replaced by the next recorded count (building permit, else completion)"
   },
+  'pr.units.filed-earliest': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 2,
+    valueTier: 2,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label: "A project's home count at first filing is its earliest Planning record's"
+  },
+  'pr.units.site-part': {
+    kind: 'shape',
+    action: 'drop',
+    tier: 3,
+    valueTier: null,
+    unitsWeighted: false,
+    warnShare: 0.01,
+    failShare: 0.1,
+    label:
+      "A project with a permit on another site, or with fewer homes at permit filing beside another project's new-construction permit on its parcel, has no change of size"
+  },
   'pr.projects.superseded': {
     kind: 'shape',
     action: 'drop',
@@ -175,6 +196,29 @@ const TABLE: Record<string, Spec> = {
     warnShare: 0.01,
     failShare: 0.1,
     label: 'A Planning case refiled for the same address replaces the earlier one'
+  },
+  'pr.history.refiled': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    unitsWeighted: false,
+    label: 'A project filed again as a new Planning record is one history from its first filing',
+    // Ruling closing-17: a tier-4 check bound (owner's assumption), not the kind default.
+    warnShare: 0.03,
+    failShare: 0.1
+  },
+  'pr.units.addition': {
+    kind: 'shape',
+    action: 'replace',
+    tier: 3,
+    valueTier: 2,
+    unitsWeighted: false,
+    label:
+      "A record that adds homes to an earlier project's building; in flight beside it, it counts only the homes beyond it",
+    // Ruling refile-links-16: a tier-4 check bound (owner's assumption), not the kind default.
+    warnShare: 0.03,
+    failShare: 0.1
   },
   'pr.units.capacity': {
     kind: 'outlier',
@@ -353,6 +397,31 @@ describe('pr.* registry (spec §4.11)', () => {
     expect(QUALITY_RULES.filter((r) => r.owner === 'project-records').map((r) => r.id)).toEqual(
       IDS
     );
+  });
+
+  it('pr.units.site-part counts the projects the two site tests can compare', () => {
+    expect(qualityRule(PR.unitsSitePart).denominator).toBe(
+      'histories of projects whose Planning record has an address and a block-lot and one of whose new-construction permits has an address and a block-lot, together with the histories of projects with a new-construction permit of their own'
+    );
+  });
+
+  it('pr.history.refiled warns above 3% and fails above 10% of the histories', () => {
+    const counts: Record<string, number> = {};
+    deriveProjects(baseInput(), { counts });
+    const judged = (fired: number) => {
+      const c = {
+        ...counts,
+        'quality.pr.history.refiled.fired': fired,
+        'quality.pr.history.refiled.of': 100
+      };
+      const q = checkQuality(c, { shares: true });
+      const mine = (xs: string[]) => xs.filter((x) => x.startsWith('pr.history.refiled:'));
+      return { warnings: mine(q.warnings).length, failures: mine(q.failures).length };
+    };
+    expect(judged(3)).toEqual({ warnings: 0, failures: 0 });
+    expect(judged(4)).toEqual({ warnings: 1, failures: 0 });
+    expect(judged(10)).toEqual({ warnings: 1, failures: 0 });
+    expect(judged(11)).toEqual({ warnings: 0, failures: 1 });
   });
 
   it('labels are generic: no permit number, PRJ, PRX or block-lot', () => {

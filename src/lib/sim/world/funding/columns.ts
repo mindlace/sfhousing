@@ -27,7 +27,10 @@ export interface FundLine extends LineColumns {
   btype: Uint8Array;
   /** The cost step the size was drawn at: its frame's `choiceStep`, else the dataset date's. */
   cstep: Uint16Array;
-  /** A market row's price tag (`line-price.ts` priceTag): PriceKey and price step; '' affordable. */
+  /**
+   * The row's price tag (`line-price.ts` rowPriceTag): a market row's PriceKey and price step, an
+   * affordable row's cost multiple.
+   */
   price: string[];
   units: Int32Array;
   stories: Float64Array;
@@ -79,6 +82,8 @@ export interface FundPools extends PoolColumns {
   outLoan: Float64Array;
   lostLoan: Float64Array;
   lostGuarantee: Float64Array;
+  /** Dollars lapsed so far (`moneyIn`'s lapse days). */
+  lapsed: Float64Array;
   /** Day and model month of the latest money that reached the pool (arrival, release, repayment). */
   moneyDay: Int32Array;
   moneyMonth: Int32Array;
@@ -115,8 +120,8 @@ const LINE_ROWS = [
 const SPELLS = ['spellLot', 'spellKind', 'spellK', 'spellR'];
 const SHADOWS = ['shadowLot', 'shadowRow', 'shadowK', 'shadowR', 'shadowExisting', 'shadowMonth'];
 const POOL_ROWS = [
-  'id', 'received', 'committed', 'spentGrant', 'outLoan', 'lostLoan', 'lostGuarantee', 'moneyDay',
-  'moneyMonth', 'closedDay'
+  'id', 'received', 'committed', 'spentGrant', 'outLoan', 'lostLoan', 'lostGuarantee', 'lapsed',
+  'moneyDay', 'moneyMonth', 'closedDay'
 ]; // prettier-ignore
 const SHUTS = ['shutRow', 'shutFrom', 'shutTo'];
 const MONEY_ROWS = [
@@ -203,6 +208,7 @@ function emptyPools(): FundPools {
     outLoan: new Float64Array(0),
     lostLoan: new Float64Array(0),
     lostGuarantee: new Float64Array(0),
+    lapsed: new Float64Array(0),
     moneyDay: new Int32Array(0),
     moneyMonth: new Int32Array(0),
     mN: 0,

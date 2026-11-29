@@ -21,7 +21,7 @@ import { staticsOf, type Statics } from '../statics';
 import { IDENTITY } from '../test/timeline';
 import { LOT_FREE, type FundingSystem, type StepCtx, type StepSink, type World } from '../types';
 import { withFunding } from '../world';
-import { applyLots, joinLine, spellsOf } from './apply';
+import { applyLots, joinLine, planLotMonth, spellsOf } from './apply';
 import { kindClock } from './clocks';
 import { KIND_AFFORDABLE, KIND_MARKET, fundOf, spellOf, type FundLine } from './columns';
 import { frameMoney, sameMoney } from './frame-money';
@@ -201,6 +201,16 @@ const poolOf = (id: string, inflows: Inflow[]): Pool => ({
   leverage: 1
 });
 
+/**
+ * An added pool of kind `federal` (P2): dropped when short like any added pool, and priced before
+ * the City tier, so a grant of share 1 on it covers a home alone, as a City grant capped at
+ * CITY_GAP_CEILING cannot.
+ */
+const federalPoolOf = (id: string, inflows: Inflow[]): Pool => ({
+  ...poolOf(id, inflows),
+  kind: 'federal'
+});
+
 const grantOf = (id: string, pool: string, share: number, from: Day, minHomes = 1): Programme => ({
   id,
   label: id,
@@ -236,7 +246,7 @@ const ONE_A_YEAR = 9_000_000;
 const xDoc = (months: [number, number | null][]) =>
   fundDoc(
     tAsOf,
-    poolOf('u-x', [{ kind: 'yearly', from: tAsOf, to: null, dollarsPerYear: ONE_A_YEAR }]),
+    federalPoolOf('u-x', [{ kind: 'yearly', from: tAsOf, to: null, dollarsPerYear: ONE_A_YEAR }]),
     [grantOf('gx', 'u-x', 1, tAsOf)],
     months
   );
@@ -442,20 +452,23 @@ describe('rule 16 continued: ending the spent programme', () => {
   const t = oneMoneyTimeline(tiny, tiny.finance!);
 
   it.each([1, 2, 3])(
-    'seed %i: nothing waits on the spent pool; the programme ends with no commit after it',
+    'seed %i: the rest wait on the spent pool; the programme ends with no commit after it',
     (seed) => {
-      // Rule 16 as amended: the spent City pool is left out of the award, not waited on.
       const { sys, joined } = spied(false);
       const w = worldOf(sys, s, t, seed);
       w.stepTo(m - 1);
       const was = joined.filter((j) => j.month < m);
       expect(was.length).toBeGreaterThan(1);
       for (const a of was) expect(a.bundle).toBe('t-fed,t-state,t-city');
-      // every application before m is awarded: none waits on t-city
-      expect(waiting(fundOf(w.world).line)).toEqual([]);
+      // P2: the spent City pool is dropped, and federal and state alone leave part of the cost
+      // uncovered, so every application after the first award waits
       const awarded = w.events.filter((e) => e.kind === 'award').length;
-      expect(awarded).toBe(was.length);
-      // the City once inflow pays one award; the later ones are on 't-fed,t-state'
+      expect(awarded).toBe(1);
+      const waits = waiting(fundOf(w.world).line);
+      expect(waits.length).toBeGreaterThan(0);
+      expect(waits.length).toBeLessThanOrEqual(was.length - awarded);
+      for (const a of waits) expect(a.bundle).toBe('t-fed,t-state,t-city');
+      // the City once inflow pays the one award, with the federal and state shares
       expect(commitsTo(w.ledger, 't-city').length).toBe(1);
       expect(commitsTo(w.ledger, 't-fed').length).toBe(awarded);
       expect(commitsTo(w.ledger, 't-state').length).toBe(awarded);
@@ -704,25 +717,30 @@ describe('an application whose lot-month began before a change of money', () => 
     const ample: Inflow[] = [{ kind: 'yearly', from: q.asOf, to: null, dollarsPerYear: 1e12 }];
     const docA = fundDoc(
       q.asOf,
-      poolOf('u-a', ample),
+      federalPoolOf('u-a', ample),
       [grantOf('gA', 'u-a', 0.99, q.asOf)],
       [[1, c - 1]]
     );
     const docB = fundDoc(
       q.asOf,
-      poolOf('u-b', ample),
+      federalPoolOf('u-b', ample),
       [grantOf('gB', 'u-b', 0.98, q.asOf)],
       [[c, null]]
     );
     const money = [...docA.kinds.money, ...docB.kinds.money];
     const t = moneyTimeline(hot, { schema: 4, kinds: { zoning: [], permitting: [], money } });
     const lot = 2;
+    const other = 0;
+    const tRoster = moneyTimeline(
+      { ...hot, finance: { ...hot.finance!, rosterHomes: 10 } },
+      { schema: 4, kinds: { zoning: [], permitting: [], money } }
+    );
     const r = monthFirstDay(q.asOf, c - 1) + 15;
     const firstDay = monthFirstDay(q.asOf, c);
 
     /** A funded world whose `lot` is free since `r`, and month `c`'s context on it. */
-    const setUp = (seed: number) => {
-      const world = withFunding(createFundingSystem()).createWorld(hs, t, seed, { event() {} });
+    const setUp = (seed: number, tl: PolicyTimeline = t) => {
+      const world = withFunding(createFundingSystem()).createWorld(hs, tl, seed, { event() {} });
       const li = ensureLot(world.lots, lot, hs.asOf);
       world.lots.r[li] = r;
       world.month = c - 1;
@@ -737,8 +755,8 @@ describe('an application whose lot-month began before a change of money', () => 
           drop() {}
         },
         statics: hs,
-        timeline: t,
-        frame: t.frameAt(c),
+        timeline: tl,
+        frame: tl.frameAt(c),
         month: c,
         seed,
         out: { event() {} },
@@ -822,6 +840,34 @@ describe('an application whose lot-month began before a change of money', () => 
       expect(b.puts).toEqual([[lot, c]]);
       applyLots(b.ctx, Int32Array.of(lot));
       expect(rowOf(lineB)).toEqual(want);
+
+      // Turned away after that respell (review I1, ruling 19): with the roster held full by
+      // another lot's row, the gB application the respell gave is turned away; its kind's spell
+      // moves to the next month's first day, so it is planned for a later month, not lost.
+      const d = setUp(seed, tRoster);
+      const lineD = fundOf(d.world).line;
+      joinLine(lineD, c - 1, [
+        {
+          lot: other,
+          kind: KIND_AFFORDABLE,
+          applied: firstDay - 2,
+          keyDay: firstDay - 2,
+          key: lineKey(firstDay - 2, hs.rank[other], 'affordable'),
+          bundle: 'gB',
+          f: c0.f,
+          btype: c0.btype,
+          cstep: c0.cstep,
+          price: c0.price,
+          units: 10,
+          stories: c0.stories,
+          level: c0.level,
+          viewMonth: c
+        }
+      ]);
+      applyLots(d.ctx, Int32Array.of(lot));
+      expect(rowOf(lineD)).toBeNull();
+      expect(spellOf(lineD, lot, KIND_AFFORDABLE, 0)).toBe(monthLastDay(q.asOf, c));
+      expect(planLotMonth(d.ctx, lot)).toBeGreaterThan(c);
     }
     expect(found).toBeGreaterThan(0);
   });

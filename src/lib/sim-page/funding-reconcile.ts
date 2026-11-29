@@ -35,11 +35,14 @@ export function reconcileFunding(
   cal: Calibration
 ): { funding: FinanceLevers; report: Omit<FundingLoadReport, 'upgradedFrom'> } {
   const baseline = new Set((cal.baselineFunding?.pools ?? []).map((p) => p.id));
+  // In a policy the pool name `state` is the state group for scale entries only (never a
+  // programme's pool): kept while the data has any state pool.
+  const hasState = (cal.baselineFunding?.pools ?? []).some((p) => p.kind === 'state');
   const terms = resolveTerms(MARKET_TERMS, f.terms);
 
   const droppedScales: FundingLoadReport['droppedScales'] = [];
   const baselineScale = f.baselineScale.filter((s) => {
-    if (baseline.has(s.pool)) return true;
+    if (baseline.has(s.pool) || (s.pool === 'state' && hasState)) return true;
     droppedScales.push({ pool: s.pool, from: s.from });
     return false;
   });

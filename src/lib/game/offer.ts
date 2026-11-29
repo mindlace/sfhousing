@@ -1,5 +1,5 @@
 // The round catalogue's policies as documents: what is offered, and the reach check's documents.
-import { fundingPresets } from '$lib/sim-page/funding-presets';
+import { fundingPresets, presetStartMonth } from '$lib/sim-page/funding-presets';
 import { PRESETS } from '$lib/sim-page/timing';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { monthFirstDay } from '$lib/sim/world/months';
@@ -8,6 +8,7 @@ import { AddLimitError, addPolicy, type AddChoice } from '$lib/timeline/add';
 import { DEFAULT_POLICY4, type Policy, type SimPolicy4 } from '$lib/timeline/policy4';
 import {
   CATALOGUE,
+  KNOWN,
   keyIds,
   keyOf,
   keyOfId,
@@ -31,7 +32,8 @@ function offered(entry: RoundEntry, cal: Calibration): boolean {
 
 /**
  * `doc` with `entry`'s policies added at the end of its kind, `on` as given, in force from
- * monthFirstDay(cal.asOf, 1) with no end, each labelled `entry.label`. Transit: one policy with id
+ * monthFirstDay(cal.asOf, 1) with no end (a money entry from its preset's earliest month,
+ * presetStartMonth), each labelled `entry.label`. Transit: one policy with id
  * `entry.key`, preset null, where { tag: 'transit', stopTypes }, one bands span. Presets:
  * addPolicy's policies with keyIds' ids (`housing-bond`, `housing-bond-2`, ...), so the key
  * survives an edit that clears the preset. `doc` itself when a policy with that key is already there, the dataset does
@@ -71,7 +73,12 @@ export function addEntry(
       : { kind: 'money', what: 'preset', preset: entry.preset };
   try {
     const w = { asOf: cal.asOf, months: WINDOW_MONTHS };
-    const added = addPolicy(doc, choice, { w, month: 1, cal }).doc;
+    let month = 1;
+    if (entry.kind === 'money') {
+      const preset = fundingPresets(cal).find((p) => p.id === entry.preset && p.available)!;
+      month = presetStartMonth(preset, cal.asOf, WINDOW_MONTHS);
+    }
+    const added = addPolicy(doc, choice, { w, month, cal }).doc;
     const had = doc.kinds[entry.kind].length;
     // The key's ids (keyOfId): the key outlives an edit that clears the preset.
     const ids = keyIds(entry.key, added.kinds[entry.kind].length - had, idsOf(doc));
@@ -120,8 +127,9 @@ export function keyedById(doc: SimPolicy4): SimPolicy4 {
 }
 
 /**
- * Every entry of rounds 1..round, and every key in `also`, missing from `doc`, added off; first,
- * keyedById, so a policy keyed by its preset keeps its key through an edit.
+ * Every offered entry of rounds 1..round, and every known key in `also` (a retired one too),
+ * missing from `doc`, added off; first, keyedById, so a policy keyed by its preset keeps its key
+ * through an edit.
  */
 export function offerThrough(
   doc: SimPolicy4,
@@ -131,8 +139,9 @@ export function offerThrough(
 ): SimPolicy4 {
   const extra = new Set(also);
   let out = keyedById(doc);
-  for (const e of CATALOGUE) {
-    if (e.round <= round || extra.has(e.key)) out = addEntry(out, e, cal, false);
+  for (const e of KNOWN) {
+    const inOffer = e.round <= round && CATALOGUE.includes(e);
+    if (inOffer || extra.has(e.key)) out = addEntry(out, e, cal, false);
   }
   return out;
 }
@@ -141,7 +150,7 @@ export function offerThrough(
 export function catalogueDoc(cal: Calibration, keys: readonly PolicyKey[]): SimPolicy4 {
   const want = new Set<string>(keys);
   let out = DEFAULT_POLICY4;
-  for (const e of CATALOGUE) if (want.has(e.key)) out = addEntry(out, e, cal, true);
+  for (const e of KNOWN) if (want.has(e.key)) out = addEntry(out, e, cal, true);
   return out;
 }
 

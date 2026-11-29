@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_MEASURES, OPEN_LIMITS, within, type Limits } from '$lib/game/limits';
-import { dateMeasure, fundingPresets } from '$lib/sim-page/funding-presets';
+import { dateMeasure, fundingPresets, offeredPresets } from '$lib/sim-page/funding-presets';
 import { DEFAULT_BANDS } from '$lib/sim-page/policy';
 import { limitsWith } from './test/limits';
 import { baselineFixture, fundingOnly } from '$lib/sim/levers/fixtures/finance';
@@ -186,6 +186,16 @@ describe('addChoices', () => {
     expect(money.some((c) => c.kind === 'money' && c.what === 'preset')).toBe(true);
   });
 
+  it('offers no retired preset: state-double is in no add menu, though it resolves by id', () => {
+    const presets = addChoices('money', cal, DEFAULT_POLICY4).flatMap((c) =>
+      c.choice.kind === 'money' && c.choice.what === 'preset' ? [c.choice.preset] : []
+    );
+    expect(presets.length).toBeGreaterThan(0);
+    expect(presets).not.toContain('state-double');
+    expect(presets).not.toContain('state-off');
+    expect(fundingPresets(cal).find((p) => p.id === 'state-double')!.available).toBe(true);
+  });
+
   it('zoning offers transit, paint and the protections not already in the document', () => {
     const all = addChoices('zoning', cal, DEFAULT_POLICY4).map((c) => c.choice);
     expect(all).toEqual([
@@ -246,9 +256,10 @@ describe('addChoices under limits', () => {
     money: true
   });
   const whole = limitsWith({ whole: true });
+  // Offered presets only: state-off stays a free measure a game runs, but no game adds it.
   const freeLabels = () =>
-    fundingPresets(cal)
-      .filter((p) => p.available && FREE_MEASURES.includes(p.id))
+    offeredPresets(fundingPresets(cal))
+      .filter((p) => FREE_MEASURES.includes(p.id))
       .map((p) => p.label);
   const labels = (kind: PolicyKind, l: Limits = OPEN_LIMITS) =>
     addChoices(kind, cal, DEFAULT_POLICY4, l).map((c) => c.label);

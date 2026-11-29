@@ -1,0 +1,73 @@
+<article>
+  <header>
+    <h1>Start response: pool every fall</h1>
+    <p>An amendment to the start-response plan for ruling closing-28: the start model pools every fall in the three features a policy or an outlook moves, so it ships with no kept fall.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task by task. Steps are checklist items. Progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>For <code>potentialRatio</code>, <code>storiesGap</code> and <code>valueOverCost</code>, <code>fitPooled</code> pools a falling neighbouring pair of bins whatever the size of the fall, and refits until none of the three curves falls. <code>keptFalls</code> is empty on every model the fit writes.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-27-start-response-design.html</code> at package commit 28b28b40: §sec-purpose, §sec-if-s1, §sec-design-pooling, §sec-design-slope and §sec-tests. Read them in the package worktree <code>.claude/worktrees/sim-realism</code>; the spec text is the authority.</dd>
+      <dt>Starting state</dt>
+      <dd>The plan <code>docs/superpowers/plans/2026-11-27-start-response.html</code> is complete and merged (S1 at 15355713). This branch merged <code>superconductor/sim-realism</code> at 34b608c9. Today <code>fitPooled</code> (<code>pipeline/lib/fzp-cal/initiation.ts:289-339</code>) pools a fall only when it is at most <code>POOL_STANDARD_ERRORS = 2</code> (<code>:78</code>) standard errors of the difference, and keeps a larger one.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <ul>
+      <li>The S1 contract (spec §sec-if-s1) is unchanged. The <code>KeptFall</code> type and the <code>InitiationModel.keptFalls</code> field stay. An entry on a model built some other way is still a kept-fall flag of the effect audit, so <code>scripts/lib/effect-audit.*</code> keeps its own reading of <code>keptFalls</code>.</li>
+      <li><code>fitLogit</code> still returns the covariance. The report lists every pooling with its fall and the standard error of the difference before it was pooled.</li>
+      <li><code>POOL_STANDARD_ERRORS</code> no longer decides anything.</li>
+      <li>A slope of 0 or less is a <code>marketReportExtra</code> line and the build goes on; it is never a calibration error.</li>
+      <li>Tests: run only the touched test files, plus <code>npx vitest run --project pipeline pipeline/test/golden.test.ts</code>. Run <code>npm run check</code> with 0 errors. Never run the whole of <code>test:unit</code> or <code>test:e2e</code>, and never stop a server on port 4173.</li>
+      <li>Other units' tests that pin the old fit's shape may be set to what this change produces, in that expectation only, and each one is listed in the report. Anything beyond that is a question.</li>
+      <li>Conventional Commits. No attribution trailers.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Pool every fall</h2>
+    <p>§sec-design-pooling: for the three features in order, with bins from lowest to highest, the first neighbouring pair whose higher bin's coefficient is below the lower's is merged into one bin, whatever the size of the fall. The model is refitted and the scan starts again. The scan ends when a full pass finds no fall in any of the three.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/initiation.ts</code> (<code>fitPooled</code>, <code>POOL_STANDARD_ERRORS</code>, the method text in <code>fittedProvenance</code> near <code>:733</code>, the report lines near <code>:905-925</code>)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/start-model.test.ts</code>, <code>pipeline/test/fzp-cal/initiation-basis.test.ts</code>, <code>pipeline/test/fzp-cal/start-response.test.ts</code></li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests first (§sec-tests). A synthetic panel with a fall of one standard error pools the two bins, and so does one with a fall of five. Repeated pooling ends with no falling coefficient in any of the three features. <code>keptFalls</code> is empty. <code>poolings</code> records each fall and its standard error before pooling. No feature but the three is touched. Remove the test of <code>POOL_STANDARD_ERRORS</code> and the case where a fall is kept.</li>
+      <li id="t1-s2"><input type="checkbox"> Run them and watch them fail.</li>
+      <li id="t1-s3"><input type="checkbox"> Change <code>fitPooled</code> so it pools every fall, return <code>keptFalls: []</code> and remove <code>POOL_STANDARD_ERRORS</code>. Rewrite the provenance method text to state the rule as it is (every fall pooled and refitted until none falls, and the count of falls pooled), and drop the kept count.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the touched tests and <code>npm run check</code>, then commit.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Consumers and the slope tests</h2>
+    <p>§sec-design-slope: every fall in <code>valueOverCost</code> is pooled, so the slope is never negative. A slope of 0 is a report line and the build goes on.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/initiation.ts:921</code> (the <code>Kept fall</code> report lines), and <code>pipeline/lib/fzp-cal/market.ts</code> only where its slope text or code assumes a kept fall</li>
+      <li>Test: <code>pipeline/test/fzp-cal/market.test.ts</code> (the test near <code>:629</code>, "is negative on a model with a kept fall, and builds")</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Replace the negative-slope test with the §sec-tests case: build the start model through <code>fitPooled</code> from a panel whose <code>valueOverCost</code> bins fall before pooling, and show the slope is not negative. Keep the case where a slope of 0 builds and prints its report line.</li>
+      <li id="t2-s2"><input type="checkbox"> Bring the <code>Kept fall</code> report lines and any market text that assumes a kept fall into line with the spec. Leave effect-audit's reading of <code>keptFalls</code> as it is.</li>
+      <li id="t2-s3"><input type="checkbox"> Run the touched tests and <code>golden.test.ts</code>. A failure there that only reflects generated output owed to regeneration is listed, not fixed. Then commit.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Regeneration on this unit's turn</h2>
+    <p>The fit moves the fixture's calibration. Run this task only when the conductor sends this unit's regeneration turn and the head to merge.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Merge the head the conductor names with <code>git merge --no-ff --no-edit</code>.</li>
+      <li id="t3-s2"><input type="checkbox"> Regenerate <code>fixture-0</code>, the mini golden and the goldens with their documented commands. Read each diff against this change.</li>
+      <li id="t3-s3"><input type="checkbox"> Update the <code>start-response.test.ts</code> "equals what it was" hash pins and say so in the report. Run <code>golden.test.ts</code> and the touched tests, then commit.</li>
+    </ol>
+  </section>
+</article>

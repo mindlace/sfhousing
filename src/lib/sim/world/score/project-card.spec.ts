@@ -1039,3 +1039,66 @@ describe('projectCard: kind and funding (finance-engine spec 4.12, section 6 tes
     }
   });
 });
+
+describe('projectCard: bonus and recorded sizes', () => {
+  const sizes = [
+    {
+      units: 30,
+      stories: 5,
+      until: d(2019, 1, 1),
+      change: 'refiled' as const,
+      source: { dataset: 'a', id: '1' }
+    },
+    {
+      units: 45,
+      stories: null,
+      until: d(2020, 1, 1),
+      change: 'refiled' as const,
+      source: { dataset: 'b', id: '2' }
+    }
+  ];
+  const withSizes = (id: string) => {
+    const { ctx } = mkCtx();
+    ctx.rows.set(id, { ...ctx.rows.get(id)!, sizes: structuredClone(sizes) });
+    return ctx;
+  };
+
+  it('copies the bonus size within the limit, not the schedule object', () => {
+    const within = { units: 40, stories: 6 };
+    const s = sched({
+      projectId: 'sim:3512008:0',
+      origin: 'simulated',
+      parcelIds: ['3512008'],
+      entered: { filed: AS_OF + 3 },
+      bonus: { base: 50, within }
+    });
+    const c = projectCard(s, AS_OF + 5, mkCtx().ctx);
+    expect(c.bonus).toEqual({ within });
+    expect(c.bonus!.within).not.toBe(within);
+    expect(c.bonus).not.toHaveProperty('base');
+  });
+
+  it('copies the pipeline row sizes entry by entry', () => {
+    const ctx = withSizes(P.construction);
+    const c = projectCard(construction(), AS_OF, ctx);
+    expect(c.sizes).toEqual(sizes);
+    const row = ctx.rows.get(P.construction)!.sizes!;
+    expect(c.sizes![0]).not.toBe(row[0]);
+    expect(c.sizes![0].source).not.toBe(row[0].source);
+  });
+
+  it('gives a phase and a project with neither field no key', () => {
+    const ctx = withSizes(P.entitled3);
+    const phase: Schedule['phase'] = { masterId: P.entitled3, index: 1, of: 3, start: 'estimated' };
+    const p = projectCard(
+      sched({ projectId: `${P.entitled3}:phase:1`, phase, entered: { filed: AS_OF + 3 } }),
+      AS_OF + 5,
+      ctx
+    );
+    const plain = projectCard(construction(), AS_OF, mkCtx().ctx);
+    for (const c of [p, plain]) {
+      expect('sizes' in c).toBe(false);
+      expect('bonus' in c).toBe(false);
+    }
+  });
+});

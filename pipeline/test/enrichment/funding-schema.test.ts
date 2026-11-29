@@ -20,13 +20,19 @@ const POOL_IDS = [
   'city-housing-stability-fund',
   'city-impact-fees',
   'city-housing-trust-fund',
-  'city-redevelopment'
+  'city-redevelopment',
+  'city-housing-trust-fund-2026'
 ];
 
 /** The Housing Trust Fund's end: the Charter's last fiscal year (spec, the data). */
-const HTF_PIN = ['ends', '2043-06-30', 2];
-/** The state bound: none found in a primary (spec, the data). */
-const STATE_PIN = ['none', null, 2];
+const HTF_PIN = ['ends', '2058-06-30', 2];
+/** The state streams, in the group's order (money-limited §sec-design-state). */
+const STREAM_IDS = [
+  'state-ahsc',
+  'state-prop-1-2026',
+  'state-mhp-general-fund-2026',
+  'state-tax-credits'
+];
 
 function pages(v: unknown, out: unknown[] = []): unknown[] {
   if (Array.isArray(v)) v.forEach((x) => pages(x, out));
@@ -38,11 +44,11 @@ function pages(v: unknown, out: unknown[] = []): unknown[] {
   return out;
 }
 
-/** Every source's id and bound, City sources first, then state and federal. */
+/** Every source's id and bound, City sources first, then the state streams and federal. */
 function boundsOf(f: FundingFile): [string, Bound][] {
   return [
     ...f.city.sources.map((s): [string, Bound] => [s.id, s.bound]),
-    [f.state.id, f.state.bound],
+    ...f.state.streams.map((s): [string, Bound] => [s.id, s.bound]),
     [f.federal.id, f.federal.bound]
   ];
 }
@@ -55,14 +61,18 @@ const pinOf = (b: Bound): [string, string | number | null, number] => [
 ];
 
 describe('funding.json', () => {
-  it('parses at schema 2 with the nine pinned ids, in order, and a page on every cite, bound cites included', () => {
+  it('parses at schema 2 with the ten pinned ids, in order, and a page on every cite, bound cites included', () => {
     const f = parseFundingFile(load(LIVE), 'funding.json');
     expect(f.schema).toBe(2);
     expect(f.retiredIds).toEqual([]);
     expect(f.city.sources.map((s) => s.id)).toEqual(POOL_IDS);
     expect(f.state.id).toBe('state');
     expect(f.federal.id).toBe('federal-tax-credits');
-    expect(boundsOf(f).map(([id]) => id)).toEqual([...POOL_IDS, 'state', 'federal-tax-credits']);
+    expect(boundsOf(f).map(([id]) => id)).toEqual([
+      ...POOL_IDS,
+      ...STREAM_IDS,
+      'federal-tax-credits'
+    ]);
     const all = pages(f);
     expect(all.length).toBeGreaterThan(20);
     for (const p of all) expect(typeof p === 'string' && p.length > 0).toBe(true);
@@ -82,21 +92,26 @@ describe('funding.json', () => {
     expect(pins['city-housing-stability-fund']).toEqual(['remaining', 0, 1]);
     expect(pins['city-housing-trust-fund']).toEqual(HTF_PIN);
     expect(pins['city-redevelopment']).toEqual(['remaining', 0, 1]);
-    expect(pins['state']).toEqual(STATE_PIN);
+    expect(pins['state-ahsc']).toEqual(['none', null, 1]);
+    expect(pins['state-prop-1-2026']).toEqual(['ends', '2032-07-01', 2]);
+    expect(pins['state-mhp-general-fund-2026']).toEqual(['ends', '2028-07-01', 2]);
+    expect(pins['state-tax-credits']).toEqual(['none', null, 1]);
     expect(pins['federal-tax-credits']).toEqual(['none', null, 2]);
     expect(pins['city-impact-fees']).toEqual(['remaining', 45_158_744, 2]);
     expect(f.city.sources.map((s) => s.dollarsPerYear)).toEqual([
-      80_500_000, 48_600_000, 21_800_000, 14_900_000, 34_800_000, 27_400_000, 6_000_000
+      80_500_000, 48_600_000, 21_800_000, 14_900_000, 34_800_000, 27_400_000, 6_000_000, 60_000_000
     ]);
-    expect(f.state.dollarsPerYear).toBe(150_000_000);
-    expect(f.state.tier).toBe(2);
+    expect(f.state.streams.map((s) => s.dollarsPerYear ?? s.schedule![0].dollarsPerYear)).toEqual([
+      65_964_133, 80_773_858, 12_401_263, 8_392_421
+    ]);
+    for (const s of f.state.streams) expect(s.tier).toBe(2);
     for (const s of f.city.sources) expect(s.note.endsWith('Held level (OD-F3).')).toBe(false);
   });
 
-  it('sets the federal ceiling to 1,274 homes times 443,108', () => {
+  it('sets the federal level to the mean 729 homes a year times 443,108', () => {
     const f = parseFundingFile(load(LIVE), 'funding.json');
-    expect(f.federal.dollarsPerYear).toBe(1274 * 443_108);
-    expect(f.federal.dollarsPerYear).toBe(564_519_592);
+    expect(f.federal.dollarsPerYear).toBe(729 * 443_108);
+    expect(f.federal.dollarsPerYear).toBe(323_025_732);
   });
 
   it('has the expected award sums', () => {
@@ -105,10 +120,13 @@ describe('funding.json', () => {
       f.awards.rows
         .filter((r) => r.year === year && (!newOnly || r.newConstruction))
         .reduce((a, r) => a + r.homes, 0);
-    expect(f.awards.rows).toHaveLength(19);
-    expect([sum(2024, true), sum(2025, true), sum(2024, false), sum(2025, false)]).toEqual([
-      1274, 686, 1384, 839
+    expect(f.awards.rows).toHaveLength(46);
+    expect(f.awards.years.map((y) => sum(y, true))).toEqual([
+      820, 677, 976, 283, 571, 566, 1261, 681
     ]);
+    expect(f.awards.years.map((y) => sum(y, false))).toEqual(
+      f.awards.years.map((y) => sum(y, true))
+    );
   });
 
   it('fixture twin parses at schema 2 with the live ids and kinds, every kind of bound and Fixture: labels', () => {
@@ -129,17 +147,23 @@ describe('funding.json', () => {
       ['remaining', 2_000_000],
       ['ends', '2043-06-30'],
       ['remaining', 0],
+      ['ends', '2043-06-30'],
       ['none', null],
+      ['ends', '2029-07-01'],
       ['none', null]
     ]);
-    expect([...fx.city.sources.map((s) => s.dollarsPerYear), fx.state.dollarsPerYear]).toEqual([
-      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 3_000_000
+    expect([
+      ...fx.city.sources.map((s) => s.dollarsPerYear),
+      fx.state.streams[0].dollarsPerYear
+    ]).toEqual([
+      1_500_000, 1_200_000, 600_000, 400_000, 1_000_000, 800_000, 500_000, 600_000, 3_000_000
     ]);
-    expect(fx.federal.dollarsPerYear).toBe(13_293_240);
+    expect(fx.federal.dollarsPerYear).toBe(11_077_700);
     expect(fx.city.sources.map((s) => [s.id, s.kind])).toEqual(
       live.city.sources.map((s) => [s.id, s.kind])
     );
     expect(fx.state.id).toBe(live.state.id);
+    expect(fx.state.streams.map((s) => s.id)).toEqual(STREAM_IDS.slice(0, 2));
     expect(fx.federal.id).toBe(live.federal.id);
     expect({ ...fx.perHome, cite: null }).toEqual({ ...live.perHome, cite: null });
     const citeLabels: string[] = [];
@@ -181,7 +205,7 @@ describe('funding.json', () => {
     ],
     [
       'a duplicate id',
-      (f) => (f.state.id = 'city-debt'),
+      (f) => (f.state.streams[0].id = 'city-debt'),
       'funding ids must be unique, at most 31 characters of a-z, 0-9 and -, and not start u-'
     ],
     [
@@ -200,8 +224,8 @@ describe('funding.json', () => {
       'debt must be set exactly for goBond and cop'
     ],
     [
-      'award year 2023',
-      (f) => (f.awards.rows[0].year = 2023),
+      'award year 2026',
+      (f) => (f.awards.rows[0].year = 2026),
       "every award row's year must be in awards.years"
     ],
     [
@@ -247,7 +271,11 @@ describe('funding.json', () => {
       (f) => delete f.city.sources[0].bound,
       '$.city.sources[0].bound'
     ],
-    ['a state with no bound', (f) => delete f.state.bound, '$.state.bound'],
+    [
+      'a state stream with no bound',
+      (f) => delete f.state.streams[0].bound,
+      '$.state.streams[0].bound'
+    ],
     ['a federal with no bound', (f) => delete f.federal.bound, '$.federal.bound'],
     [
       'bound tier 4',
@@ -289,11 +317,11 @@ describe('funding.json', () => {
     [
       'federal.dollarsPerYear + 1',
       (f) => (f.federal.dollarsPerYear += 1),
-      'federal.dollarsPerYear must be the most new-construction homes awarded in one year times ' +
-        'perHome.federal'
+      'federal.dollarsPerYear must be the mean new-construction homes awarded a year, rounded ' +
+        'half up, times perHome.federal'
     ],
     ['a federal.uncapped key', (f) => (f.federal.uncapped = {}), '$.federal: '],
-    ['state tier 4', (f) => (f.state.tier = 4), '$.state.tier'],
+    ['state stream tier 4', (f) => (f.state.streams[0].tier = 4), '$.state.streams[0].tier'],
     ['federal tier 0', (f) => (f.federal.tier = 0), '$.federal.tier'],
     [
       'no city sources',

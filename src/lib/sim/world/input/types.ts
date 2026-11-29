@@ -5,7 +5,7 @@ import type { OptionTable } from '$lib/data/option-table';
 import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import type { GeneratedBuilding } from '$lib/generator';
 import type { Target } from '$lib/scoreboard';
-import type { InFlightProject } from '$lib/timelapse/projects';
+import type { InFlightProject, RecordedSize } from '$lib/timelapse/projects';
 import type { Day } from '$lib/timelapse/time';
 import type {
   Calibration,
@@ -75,6 +75,12 @@ export interface Schedule {
     displaced: number;
     certain: boolean;
   };
+  /**
+   * A start that took the density bonus: `base` the most homes an in-limit option holds after the
+   * cap; `within` the in-limit option the same size draw picks (the project without the bonus).
+   * Read from the bonus row's columns (`bonusOf`, `columns.ts`).
+   */
+  bonus?: { base: number; within: { units: number; stories: number } };
 }
 export type SimInput = {
   parcels: ScenarioParcels; // decoded T11
@@ -116,6 +122,9 @@ export type SimInput = {
     off: { pool: string; from: Day; to: Day | null }[];
     slope: number;
     terms: ResolvedTerms;
+    // The City's roster (money-limited sec-design-p4): an affordable application joins the funding
+    // line only while the affordable homes waiting are fewer than this. Absent: no cap.
+    rosterHomes?: number;
   };
 };
 
@@ -136,6 +145,10 @@ export type ProjectCard = {
   kind?: 'affordable';
   /** F10: copied from the schedule */
   funding?: { programmes: string[]; certain: boolean };
+  /** Copied from the schedule's `bonus.within` (`projectCard`). */
+  bonus?: { within: { units: number; stories: number } };
+  /** Copied from the recorded project's earlier sizes (`projectCard`). */
+  sizes?: RecordedSize[];
   localProgram: boolean; // the project's parcel is a Local Program parcel and the project is simulated
   lookups: 'inFlight' | 'fresh'; // the chance table of the calibration it runs on: fresh for a simulated project and a pipeline row at preApplication at asOf (newProjects), else inFlight
   /** Months to add to the real months in `stage` before reading `chance` (in-flight rescale). */
@@ -202,6 +215,8 @@ export interface TimelineScore {
       repaid: number[];
       lost: number[]; // every `loss` event, including grants paid to projects that then dropped out
       lostCredit: number[]; // the part of `lost` that is loan principal and guarantee reserves
+      /** Dollars lapsed in each month (not cumulative). */
+      lapsed: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];

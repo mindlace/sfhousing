@@ -9,7 +9,13 @@
 import { FREE_MEASURES, OPEN_LIMITS, isGiven, type Limits } from '$lib/game/limits';
 import type { LimitKind } from '$lib/sim-page/funding-copy';
 import { DEFAULT_POLICY, type SimPolicy } from '$lib/sim-page/policy';
-import { addPreset, dateMeasure, fundingPresets, nextAddedId } from '$lib/sim-page/funding-presets';
+import {
+  addPreset,
+  dateMeasure,
+  fundingPresets,
+  nextAddedId,
+  offeredPresets
+} from '$lib/sim-page/funding-presets';
 import { PRESETS, resolvePreset, timingLabel, type PresetId } from '$lib/sim-page/timing';
 import { newLayer } from '$lib/sim-page/transit-edit';
 import { FINANCE_LIMITS } from '$lib/sim/levers/finance';
@@ -115,8 +121,7 @@ export function addChoices(
     case 'money': {
       if (!hasMoney(cal)) return [];
       // In a game before the end, only the free measures; kindOpen made `money` true.
-      const given = fundingPresets(cal)
-        .filter((p) => p.available)
+      const given = offeredPresets(fundingPresets(cal))
         .filter((p) => limits.open || limits.whole || FREE_MEASURES.includes(p.id))
         .map((p) => ({
           choice: { kind, what: 'preset' as const, preset: p.id },

@@ -74,7 +74,8 @@ function zeroPool(p: PoolRow): PoolRow {
     spent: 0,
     repaid: 0,
     lost: 0,
-    lostCredit: 0
+    lostCredit: 0,
+    lapsed: 0
   };
 }
 

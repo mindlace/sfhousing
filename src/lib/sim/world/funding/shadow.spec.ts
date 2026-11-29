@@ -35,7 +35,7 @@ import {
 } from '../types';
 import { withFunding } from '../world';
 import { joinLine } from './apply';
-import { sizeIn } from './clocks';
+import { bonusArgOf, sizeIn } from './clocks';
 import { KIND_AFFORDABLE, addShadow, fundOf, poolRowOf, setSpell, spellOf } from './columns';
 import { serveLine } from './serve';
 import { stepShadows } from './shadow';
@@ -250,7 +250,7 @@ describe('shadow starts under a second cost step', () => {
     const { input: two, t, from } = withCostStep();
     const st = staticsOf(two);
     expect(two.options).toBe(input.options);
-    expect(t.frameAt(COST_MONTH).view.pre.byStep).toHaveLength(2);
+    expect(t.frameAt(COST_MONTH).view.pre.choice.from).toHaveLength(2);
     let matched = 0;
     // starts on or after the step's day in a month whose frame still reads step 0
     let between = 0;
@@ -574,8 +574,10 @@ describe('shadows by hand', () => {
       if (e === null || e.month < 2) continue;
       expect(e.units).toBeNull();
       const g = timeline.frameAt(e.month);
-      const uS = drawOn(streamOf(seedHash(SEED), lotEntity(statics, lot), 0), P.SIZE, 0);
-      expect(sizeIn(g.view, g.choiceStep, lot, top, uS)).toBeNull();
+      const stream = streamOf(seedHash(SEED), lotEntity(statics, lot), 0);
+      const uS = drawOn(stream, P.SIZE, 0);
+      const bonus = bonusArgOf(g, statics, lot, drawOn(stream, P.BONUS, 0), 'market');
+      expect(sizeIn(g.view, g.choiceStep, lot, top, uS, 'market', bonus)).toBeNull();
       const world = freshWorld();
       const { line } = fundOf(world);
       addShadow(line, lot, fundedRow(world, lot, 0), 0, asOf, top);

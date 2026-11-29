@@ -1,6 +1,7 @@
 // Stage-calibration invariants V25-V27 (spec §4.10), as pure functions over the parsed
 // calibration.json: each returns the problems found, [] when the invariant holds. V28 and V29 are
-// measured by the calibration step (it needs the in-memory computation) and passed through.
+// measured by the calibration step (it needs the in-memory computation) and passed through, as is
+// V42, the problems hooks over the calibration's output (calibrationHookProblems).
 import { mulberry32 } from '../../../src/lib/generator/seed';
 import {
   CalibrationFormatError,
@@ -22,6 +23,26 @@ import {
   type Stage,
   type Transition
 } from '../../../src/lib/timelapse/types';
+import { bonusProblems } from './bonus';
+import type { CalOutput } from './calibrate';
+import { costPartsProblems } from './cost-parts';
+import { fundingDatesProblems } from './funding-dates';
+import { initiationProblems } from './initiation';
+import { outlooksProblems } from './outlooks';
+
+/**
+ * V42: every problems hook's sentences, in the contracts spec's order (initiation, cost parts,
+ * outlooks, bonus, funding dates); [] when no hook finds a problem. Any sentence fails the build.
+ */
+export function calibrationHookProblems(out: CalOutput): string[] {
+  return [
+    ...initiationProblems(out),
+    ...costPartsProblems(out),
+    ...outlooksProblems(out),
+    ...bonusProblems(out),
+    ...fundingDatesProblems(out)
+  ];
+}
 
 /** The size cap for calibration.json (spec §4.10 V25), 256 KB. */
 export const CALIBRATION_MAX_BYTES = 262144;
@@ -45,8 +66,9 @@ export function parseCalibrationText(json: string): { cal: Calibration } | { err
  * V25's build-side funding checks (finance-data spec 4.10; finite-funding spec, V25's funding
  * rule), which `parseCalibration` cannot see: the programmes are exactly one `baseline-<pool id>`
  * per pool with at least one inflow, in pool order, each on that pool; at least one programme
- * exists; every grant share is above 0; the shares sum to at most 1,000,000 millionths, and to
- * exactly 1,000,000 when every pool has an inflow. A `live` build has `affordableRoutes` at tier 0
+ * exists; every grant share is above 0; what one application can take is at most 1,000,000
+ * millionths: the federal and City shares together, and the federal share with the largest state
+ * stream's (ruling state-streams-12). A `live` build has `affordableRoutes` at tier 0
  * or the tier 4 fallback (method `Only …`), which the calibration step always warns about on a
  * live build. `detail` states the outcomes and names the pools with no programme; an absent key is
  * ok and says so.
@@ -79,20 +101,35 @@ export function fundingOutcomes(
         problems.push(`baselineFunding programme ${p.id} has a share of 0`);
       }
     }
-    const millionths = Math.round(
-      bf.programmes.reduce(
-        (a, p) => a + (p.instrument.kind === 'grant' ? p.instrument.share : 0),
-        0
-      ) * 1e6
+    // What one application can take (ruling state-streams-12): the federal share and the City
+    // shares; the federal share and the largest state stream's share (one state award at most).
+    const kindOf = new Map(bf.pools.map((p) => [p.id, p.kind]));
+    const shareOf = (p: (typeof bf.programmes)[number]) =>
+      p.instrument.kind === 'grant' ? p.instrument.share : 0;
+    const sumOf = (keep: (kind: string | undefined) => boolean) =>
+      bf.programmes.filter((p) => keep(kindOf.get(p.pool))).reduce((a, p) => a + shareOf(p), 0);
+    const federal = sumOf((k) => k === 'federal');
+    const cityShares = sumOf((k) => k !== 'federal' && k !== 'state');
+    const stateMax = Math.max(
+      0,
+      ...bf.programmes.filter((p) => kindOf.get(p.pool) === 'state').map(shareOf)
     );
+    const millionths = Math.round((federal + cityShares) * 1e6);
+    const withState = Math.round((federal + stateMax) * 1e6);
     if (millionths > 1e6) {
-      problems.push(`baselineFunding shares sum to ${millionths} millionths, over 1000000`);
-    } else if (unfunded.length === 0 && millionths !== 1e6) {
-      problems.push(`baselineFunding shares sum to ${millionths} millionths, not 1000000`);
+      problems.push(
+        `baselineFunding federal and City shares sum to ${millionths} millionths, over 1000000`
+      );
+    }
+    if (withState > 1e6) {
+      problems.push(
+        `baselineFunding federal and largest state shares sum to ${withState} millionths, over 1000000`
+      );
     }
     detail.push(
       `baselineFunding ${bf.pools.length} pools, ${bf.programmes.length} programmes; ` +
-        `shares ${millionths} millionths` +
+        `federal and City shares ${millionths} millionths, federal and largest state ` +
+        `${withState}` +
         (unfunded.length > 0 ? `; no programme for ${unfunded.join(', ')}` : '')
     );
   }

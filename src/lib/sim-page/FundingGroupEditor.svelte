@@ -1,7 +1,7 @@
 <!--
   The editor of one of today's funding groups (funding-ui spec 4.5, items 1 to 5), expanded in
   place under its row in the Funding tab:
-  1. "Sources" (City only): each City pool and the money it receives in the year from asOf
+  1. "Sources" (City, and State with more than one stream): each pool and the money it receives in the year from asOf
      (poolYearAmount), its own dated changes, and its own "+ Change from a date".
   2. "Dated changes": scaleLines, a City-wide change as one "City money" line, each with Remove.
   3. "+ Change from a date": the inline entry (From month and year; "Amount, % of today's"),
@@ -69,6 +69,8 @@
 
   const f = $derived(policy.funding);
   const isCity = $derived(group.group === 'city');
+  // The City group, and the State group with more than one stream, list their streams as sources.
+  const hasSources = $derived(isCity || (group.group === 'state' && group.pools.length > 1));
   const lines = $derived(scaleLines(f, baseline, group.group));
   const poolById = $derived(new Map(group.pools.map((p) => [p.id, p])));
 
@@ -261,7 +263,7 @@
 {/snippet}
 
 <div bind:this={root} data-funding-editor class="flex flex-col gap-3 px-1 pt-1 pb-2">
-  {#if isCity}
+  {#if hasSources}
     <section class="flex flex-col gap-1">
       <h4 class="font-semibold">Sources</h4>
       <ul class="flex flex-col gap-2">
@@ -291,21 +293,23 @@
             class="flex flex-wrap items-center gap-x-2"
           >
             <span
-              >{#if isCity}<span class="font-medium">{l.name}</span>:
+              >{#if hasSources}<span class="font-medium">{l.name}</span>:
               {/if}{l.text}</span
             >
             <button
               type="button"
               data-scale-remove
               class={link}
-              aria-label={removeChangeName(l.from, isCity ? l.name : null)}
+              aria-label={removeChangeName(l.from, hasSources ? l.name : null)}
               onclick={() => remove(i)}>Remove</button
             >
           </li>
         {/each}
       </ul>
     {/if}
-    {@render change(groupTarget, null)}
+    {#if !(hasSources && !isCity)}
+      {@render change(groupTarget, null)}
+    {/if}
   </section>
 
   <section class="flex flex-col gap-1">

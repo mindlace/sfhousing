@@ -24,7 +24,12 @@ import {
 } from '$lib/sim/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { CITY_POOL_KINDS } from '$lib/sim/world/score/finance';
-import { inflowArrivals } from '$lib/sim/world/rules/funding';
+import {
+  firstStreamOnly,
+  inflowArrivals,
+  requiredAbsentShare,
+  streamPoolsOf
+} from '$lib/sim/world/rules/funding';
 import {
   formatDollars,
   formatDollarsExact,
@@ -132,17 +137,19 @@ export function poolsOf(f: FinanceLevers, baseline: Baseline | undefined): Pool[
 }
 
 /** The latest `baselineScale` entry for `pool` at or before `day`, or undefined. */
-function entryAt(f: FinanceLevers, pool: string, day: Day) {
+function entryAt(f: FinanceLevers, pool: string, day: Day, kind?: Pool['kind']) {
   let best: FinanceLevers['baselineScale'][number] | undefined;
   for (const e of f.baselineScale) {
-    if (e.pool === pool && e.from <= day && (best === undefined || e.from >= best.from)) best = e;
+    // An entry naming `state` is the state group: it holds for every state-kind pool.
+    const names = e.pool === pool || (kind === 'state' && e.pool === 'state');
+    if (names && e.from <= day && (best === undefined || e.from >= best.from)) best = e;
   }
   return best;
 }
 
 /** A pool is off on `day` when its latest entry at or before `day` has scale 0 (F7). */
-export function isOff(f: FinanceLevers, pool: string, day: Day): boolean {
-  return entryAt(f, pool, day)?.scale === 0;
+export function isOff(f: FinanceLevers, pool: string, day: Day, kind?: Pool['kind']): boolean {
+  return entryAt(f, pool, day, kind)?.scale === 0;
 }
 
 const termsOf = (f: FinanceLevers) => resolveTerms(MARKET_TERMS, f.terms);
@@ -165,7 +172,7 @@ export function bundleOn(
   for (const g of [...(baseline?.programmes ?? []), ...f.programmes]) {
     if (g.reach !== 'affordable' || g.from > day || (g.to !== null && g.to < day)) continue;
     const pool = pools.get(g.pool);
-    if (pool === undefined || isOff(f, pool.id, day)) continue;
+    if (pool === undefined || isOff(f, pool.id, day, pool.kind)) continue;
     const missing = missingTerms(g.instrument, terms);
     if (missing.length > 0) {
       needsTerm.push({ id: g.id, term: missing[0] });
@@ -177,14 +184,38 @@ export function bundleOn(
   return { programmes, items, needsTerm };
 }
 
-/** `bundleOn(day)` priced by `fundBundle` for an affordable home. */
+/**
+ * `bundleOn(day)` priced by `fundBundle` for an affordable home, as the award rule prices it: the
+ * share of the required federal grant not offered that day is held back from the City, and of the
+ * state streams offered that day only the first's award is priced, as an application served with
+ * every pool full would have it (sec-design-state-awards).
+ */
 export function priceOn(
   f: FinanceLevers,
   baseline: Baseline | undefined,
   day: Day
 ): { programmes: Programme[]; funding: BundleFunding } {
-  const { programmes, items } = bundleOn(f, baseline, day);
-  return { programmes, funding: fundBundle(items, 'affordable', PROTOTYPES[0], termsOf(f)) };
+  const pools = poolsOf(f, baseline);
+  const on = bundleOn(f, baseline, day);
+  const streams = streamPoolsOf(pools, on.programmes);
+  const keep = firstStreamOnly(
+    streams,
+    on.programmes.map((_, i) => i)
+  );
+  const programmes = keep.map((i) => on.programmes[i]);
+  const items = keep.map((i) => on.items[i]);
+  const absent = requiredAbsentShare(
+    pools,
+    [...(baseline?.programmes ?? []), ...f.programmes],
+    new Set(programmes.map((g) => g.id)),
+    'affordable'
+  );
+  return {
+    programmes,
+    funding: fundBundle(items, 'affordable', PROTOTYPES[0], termsOf(f), {
+      requiredAbsentShare: absent
+    })
+  };
 }
 
 /** Sums of `grantEquivalent` and `lent` over the priced items whose pool is in `group`. */
@@ -308,14 +339,16 @@ export function baselineGroups(f: FinanceLevers, baseline: Baseline, asOf: Day):
     const ids = new Set(pools.map((p) => p.id));
     const amounts = pools.map((p) => poolYearAmount(f, p, asOf));
     const sums = groupSums(f, baseline, priced, group);
-    const dates = f.baselineScale.filter((e) => ids.has(e.pool)).map((e) => e.from);
+    const dates = f.baselineScale
+      .filter((e) => ids.has(e.pool) || (group === 'state' && e.pool === 'state'))
+      .map((e) => e.from);
     out.push({
       group,
       name: GROUP_NAME[group],
       pools,
       perYear: amounts.reduce<number>((s, a) => s + (a ?? 0), 0),
       noCeiling: amounts.every((a) => a === null),
-      off: pools.every((p) => isOff(f, p.id, asOf)),
+      off: pools.every((p) => isOff(f, p.id, asOf, p.kind)),
       perHome: Math.round(sums.perHome),
       lentPerHome: Math.round(sums.lent),
       changesFrom: dates.length === 0 ? null : Math.min(...dates),
@@ -346,7 +379,11 @@ export function scaleLines(f: FinanceLevers, baseline: Baseline, group: GroupId)
   const pools = baseline.pools.filter((p) => groupOf(p.kind) === group);
   const order = new Map(pools.map((p, i) => [p.id, i]));
   const byId = new Map(pools.map((p) => [p.id, p]));
-  const entries = f.baselineScale.filter((e) => order.has(e.pool));
+  // An entry naming `state` is the one "State money" row, whatever the number of streams.
+  // A pool literally named `state` (today's single stream) keeps its own label.
+  const stateGroup = (e: { pool: string }) =>
+    group === 'state' && e.pool === 'state' && !order.has('state');
+  const entries = f.baselineScale.filter((e) => order.has(e.pool) || stateGroup(e));
   const used = new Set<(typeof entries)[number]>();
   const raw: Omit<ScaleLine, 'text' | 'backOn'>[] = [];
   if (group === 'city') {
@@ -369,18 +406,21 @@ export function scaleLines(f: FinanceLevers, baseline: Baseline, group: GroupId)
   }
   for (const e of entries) {
     if (used.has(e)) continue;
+    const whole = stateGroup(e);
     raw.push({
       group,
       pools: [e.pool],
-      name: byId.get(e.pool)!.label,
+      name: whole ? 'State money' : byId.get(e.pool)!.label,
       from: e.from,
       scale: e.scale
     });
   }
-  raw.sort((a, b) => a.from - b.from || order.get(a.pools[0])! - order.get(b.pools[0])!);
+  const rank = (l: { pools: string[] }) => order.get(l.pools[0]) ?? -1;
+  raw.sort((a, b) => a.from - b.from || rank(a) - rank(b));
   return raw.map((l) => {
     const when = `From ${formatMonthYear(l.from)}`;
-    const prevZero = l.pools.every((id) => entryAt(f, id, l.from - 1)?.scale === 0);
+    const kind = group === 'state' ? 'state' : undefined;
+    const prevZero = l.pools.every((id) => entryAt(f, id, l.from - 1, kind)?.scale === 0);
     const text =
       l.scale === 0
         ? `${when}: switched off`
@@ -807,10 +847,11 @@ export function tiersSource(
   const s = fieldSource(g, 'tiers', presets, 'generalRevenue');
   if (s.kind !== 'choice') return s;
   const base = baseline.programmes.find((x) => x.reach === 'affordable')?.tiers;
-  // The income mix's provenance is the baseline's last entry: the pipeline emits
-  // `[...poolProvenance, mixProvenance]` (pipeline/lib/fzp-cal/funding.ts, `baselineFunding`), and
-  // `fundingPresets` reads the same entry for the presets' `minHomes` and `tiers`.
-  const prov = baseline.provenance.at(-1);
+  // The income mix's provenance is the programmes' entry, after the pools' own: the pipeline emits
+  // `[...poolProvenance, mixProvenance]` (pipeline/lib/fzp-cal/funding.ts, `baselineFunding`) and
+  // the State group's entry after it, so it is at index `pools.length`, as `fundingPresets` reads
+  // it for the presets' `minHomes` and `tiers`.
+  const prov = baseline.provenance[baseline.pools.length];
   const t = g.tiers;
   if (base && prov && INCOME_TIERS.every((k) => Math.abs(base[k] - t[k]) < 1e-9))
     return { kind: 'sourced', provenance: prov };
@@ -1026,16 +1067,22 @@ export function termRows(
 /**
  * The baseline provenance a group's editor lists (4.5 item 5): the entries the pipeline labels
  * "{pool label}: …" for the group's pools, then the entries that name no baseline pool (the
- * income mix and smallest size), which hold for every group.
+ * income mix and smallest size), which hold for every group. The state group's own entry, the
+ * last after the programmes' entry and present only with state streams, is the State group's
+ * alone (state-streams-13).
  */
 export function groupProvenance(baseline: Baseline, group: GroupId): Provenance[] {
   const names = (pools: Pool[]) => pools.map((p) => `${p.label}:`);
   const own = names(baseline.pools.filter((p) => groupOf(p.kind) === group));
   const all = names(baseline.pools);
   const has = (pv: Provenance, prefixes: string[]) => prefixes.some((n) => pv.label.includes(n));
+  const stateEntry =
+    baseline.provenance.length === baseline.pools.length + 2
+      ? baseline.provenance[baseline.pools.length + 1]
+      : undefined;
   return [
     ...baseline.provenance.filter((pv) => has(pv, own)),
-    ...baseline.provenance.filter((pv) => !has(pv, all))
+    ...baseline.provenance.filter((pv) => !has(pv, all) && (pv !== stateEntry || group === 'state'))
   ];
 }
 

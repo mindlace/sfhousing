@@ -17,6 +17,7 @@ import {
   nextAddedId,
   nextCalendar,
   nextFiscal,
+  offeredPresets,
   pastItems,
   valueSource,
   yearsAfter
@@ -81,6 +82,7 @@ const ids = [
   'revolving-fund',
   'public-bank',
   'state-bond-2026',
+  'state-bond-next',
   'state-off',
   'state-double',
   'federal-support',
@@ -92,58 +94,55 @@ const TABLE: Record<string, [label: string, group: string, description: string]>
   'housing-bond': [
     'A housing bond',
     'city',
-    "A City bond, repaid with interest over 20 years, that shares the City's part of each new affordable home with today's City money, so more homes get built while there are projects waiting for money; it needs a two-thirds vote."
+    "A City bond, repaid with interest over 20 years, toward the City's part of each new affordable home; it needs a two-thirds vote."
   ],
   'general-revenue': [
     'General revenue, yearly',
     'city',
-    "More City general-fund money every year for 30 years, shared with today's City money toward new affordable homes, so more homes get built each year while there are projects waiting for money."
+    "More City general-fund money every year for 30 years toward the City's part of each new affordable home."
   ],
   'htf-2026': [
     'Housing Trust Fund increase (Proposition C, 2026)',
     'city',
-    'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35; it is not offered until the result is certified.'
+    'The Housing Trust Fund increase voters passed in November 2026, rising to $60 million more a year by 2034-35.'
   ],
   'revolving-fund': [
     'A revolving construction-loan fund',
     'city',
-    'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the saving on each home is small, so it adds only a few private starts, and the loan size is a guess, not from any source.'
+    'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.'
   ],
   'public-bank': [
     'The SF public bank, as planned',
     'bank',
-    "The planned public bank's lending to affordable housing over its first five years at its planned rate; each loan saves a project little, so it stretches City money only slightly, and the loan size is a guess, not from any source."
+    "The planned public bank's lending to affordable housing over its first five years at its planned rate; the loan size is a guess, not from any source."
   ],
   'state-bond-2026': [
     'State housing bond (Proposition 1, 2026)',
     'state',
-    "The state housing bond passed in November 2026; it is not offered because the result is not certified and San Francisco's share is not published, so to try an amount of your own, add a state source yourself."
+    'The state housing bond passed in November 2026; to try an amount of your own, add a state source yourself.'
   ],
-  'state-off': [
-    'No state money from a date',
+  'state-off': ['No state money from a date', 'state', 'No state money from a date you choose.'],
+  'state-bond-next': [
+    'Second state housing bond',
     'state',
-    'No state money from a date you choose, so new affordable homes are no longer fully paid for and far fewer of them start.'
+    'A second state bond the size of Proposition 1 (2026).'
   ],
   'state-double': [
     'State money doubled from a date',
     'state',
-    "Twice today's state money for ten years from a date you choose; on its own this adds no homes while the City's money is the limit, so pair it with more City or federal money."
+    "Twice today's state money for ten years."
   ],
   'federal-support': [
     'Federal support from a year',
     'federal',
-    "A new yearly federal grant for ten years from a year you choose that pays the City's part of each affordable home while it lasts; no law provides it yet, so the amount is your own."
+    "A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own."
   ],
   'federal-credits-off': [
     'Federal tax credits withdrawn from a date',
     'federal',
-    'Federal tax credits withdrawn from a date you choose, which shows how few affordable homes start when the City and the state cannot cover what the credits paid.'
+    'Federal tax credits withdrawn from a date you choose.'
   ],
-  'regional-bond': [
-    'A regional bond',
-    'state',
-    'A Bay Area housing bond; it is not offered until a measure is put to voters.'
-  ]
+  'regional-bond': ['A regional bond', 'state', 'A Bay Area housing bond.']
 };
 
 describe('the list', () => {
@@ -155,6 +154,12 @@ describe('the list', () => {
     }
   });
 
+  it('describes what each preset is, not what it does', () => {
+    const list = fundingPresets(cal).filter((p) => p.id !== 'htf-2026');
+    for (const p of list)
+      expect(p.description).not.toMatch(/homes? (get )?built|adds|start\b|so more|shows how/);
+  });
+
   it('offers what the table offers and gives each other preset its reason', () => {
     const avail = Object.fromEntries(
       fundingPresets(cal).map((p) => [p.id, [p.available, p.reason]])
@@ -162,10 +167,11 @@ describe('the list', () => {
     expect(avail).toEqual({
       'housing-bond': [true, undefined],
       'general-revenue': [true, undefined],
-      'htf-2026': [false, 'Not yet certified (passed November 2026).'],
+      'htf-2026': [false, 'In current law (Proposition C, 2026)'],
       'revolving-fund': [true, undefined],
       'public-bank': [true, undefined],
-      'state-bond-2026': [false, "Not yet certified, and San Francisco's share is not published."],
+      'state-bond-2026': [false, 'In current law (Proposition 1, 2026)'],
+      'state-bond-next': [false, 'This dataset has no state bond to copy'],
       'state-off': [true, undefined],
       'state-double': [true, undefined],
       'federal-support': [true, undefined],
@@ -315,7 +321,7 @@ describe('available presets', () => {
     });
   });
 
-  it('state-off, state-double, federal-credits-off scale a baseline pool', () => {
+  it('state-off, state-double and federal-credits-off scale a baseline pool', () => {
     expect(get('state-off').baselineScale).toEqual([{ pool: 'state', from: jul(2027), scale: 0 }]);
     expect(get('state-double').baselineScale).toEqual([
       { pool: 'state', from: jul(2027), scale: 2 },
@@ -495,17 +501,17 @@ describe('every preset ends', () => {
       }
     const text = (id: string) => list.find((x) => x.id === id)!.description;
     expect(text('general-revenue')).toBe(
-      "More City general-fund money every year for 30 years, shared with today's City money toward new affordable homes, so more homes get built each year while there are projects waiting for money."
+      "More City general-fund money every year for 30 years toward the City's part of each new affordable home."
     );
-    expect(text('state-double')).toBe(
-      "Twice today's state money for ten years from a date you choose; on its own this adds no homes while the City's money is the limit, so pair it with more City or federal money."
-    );
+    expect(text('state-double')).toBe("Twice today's state money for ten years.");
     expect(text('federal-support')).toBe(
-      "A new yearly federal grant for ten years from a year you choose that pays the City's part of each affordable home while it lasts; no law provides it yet, so the amount is your own."
+      "A new yearly federal grant for ten years from a year you choose toward the City's part of each affordable home; no law provides it yet, so the amount is your own."
     );
     expect(list.find((x) => x.id === 'htf-2026')!.reason).toBe(
-      'Not yet certified (passed November 2026).'
+      'In current law (Proposition C, 2026)'
     );
+    expect(list.find((x) => x.id === 'htf-2026')!.available).toBe(false);
+    expect(text('htf-2026')).not.toMatch(/certif/i);
   });
 
   it('a measure started on 29 February: general revenue still pays 30 times', () => {
@@ -534,7 +540,7 @@ describe('unavailable presets', () => {
     expect(fundingPresets(none as Calibration).every((p) => !p.available)).toBe(true);
   });
 
-  it('state-off says there is no state pool', () => {
+  it('state-off, state-double and federal-support say there is no state pool', () => {
     const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
     const c = {
       ...cal,
@@ -549,7 +555,7 @@ describe('unavailable presets', () => {
     expect(get('federal-credits-off', c).available).toBe(true);
   });
 
-  it('federal-support needs a state arrival from asOf', () => {
+  it('federal-support needs state money without an end', () => {
     const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
     const withState = (inflows: Inflow[]): Calibration => ({
       ...cal,
@@ -560,25 +566,94 @@ describe('unavailable presets', () => {
     });
     expect(get('federal-support', withState([]))).toMatchObject({
       available: false,
-      reason: "This data's state pool has no money to start from."
+      reason: 'This data has no state money without an end.'
     });
     const past: Inflow = { kind: 'once', day: FIXTURE_AS_OF - 10, dollars: 5 };
     expect(get('federal-support', withState([past])).available).toBe(false);
   });
 
-  it("federal-support is offered on once-only state money, with that payment's dollars", () => {
+  describe('federal-support amount (closing-35)', () => {
     const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
-    const once: Inflow = { kind: 'once', day: FIXTURE_AS_OF + 30, dollars: 7_000_000 };
-    const c: Calibration = {
+    const statePool = bf.pools.find((p) => p.kind === 'state')!;
+    const stateWith = (...inflowSets: Inflow[][]): Calibration => ({
       ...cal,
       baselineFunding: {
         ...bf,
-        pools: bf.pools.map((p) => (p.kind === 'state' ? { ...p, inflows: [once] } : p))
+        pools: [
+          ...bf.pools.filter((p) => p.kind !== 'state'),
+          ...inflowSets.map((inflows, k) => ({ ...statePool, id: `state-${k}`, inflows }))
+        ]
       }
+    });
+    const open = (d: number): Inflow => ({
+      kind: 'yearly',
+      from: FIXTURE_AS_OF,
+      to: null,
+      dollarsPerYear: d
+    });
+    const ends = (d: number): Inflow => ({
+      kind: 'yearly',
+      from: FIXTURE_AS_OF,
+      to: FIXTURE_AS_OF + 800,
+      dollarsPerYear: d
+    });
+    const once: Inflow = { kind: 'once', day: FIXTURE_AS_OF + 30, dollars: 7_000_000 };
+
+    it('sums every yearly inflow with no end across the state pools', () => {
+      const c = stateWith(
+        [open(65_964_133), ends(9_000_000), once],
+        [ends(5_000_000), open(8_392_421)]
+      );
+      const p = get('federal-support', c);
+      expect(p.available).toBe(true);
+      expect(p.pools[0].inflows[0]).toMatchObject({
+        kind: 'yearly',
+        dollarsPerYear: 74_356_554
+      });
+    });
+
+    it('is unavailable on once-only or all-ending state money', () => {
+      const reason = 'This data has no state money without an end.';
+      expect(get('federal-support', stateWith([once]))).toMatchObject({
+        available: false,
+        reason
+      });
+      expect(get('federal-support', stateWith([ends(1_000_000)], [once]))).toMatchObject({
+        available: false,
+        reason
+      });
+    });
+
+    it('says there is no state pool without one', () => {
+      expect(get('federal-support', stateWith())).toMatchObject({
+        available: false,
+        reason: 'This data has no state pool.'
+      });
+    });
+
+    it('labels its amount provenance', () => {
+      expect(FEDERAL_SUPPORT_AMOUNT_PROVENANCE.label).toBe(
+        "A federal grant as large as the State's continuing money (custom, not sourced)"
+      );
+    });
+  });
+
+  it("a preset's minHomes and tiers provenance is the programmes' entry, not the group's", () => {
+    const bf = baselineFixture(FIXTURE_AS_OF).baselineFunding;
+    const entry = (label: string) => ({ ...bf.provenance[0], label });
+    const named = bf.provenance.map((_, k) => entry(`entry-${k}`));
+    const n = bf.pools.length;
+    const withGroup: Calibration = {
+      ...cal,
+      baselineFunding: { ...bf, provenance: [...named, entry('state-group')] }
     };
-    const p = get('federal-support', c);
-    expect(p.available).toBe(true);
-    expect(p.pools[0].inflows[0]).toMatchObject({ kind: 'yearly', dollarsPerYear: 7_000_000 });
+    const without: Calibration = { ...cal, baselineFunding: { ...bf, provenance: named } };
+    expect(named[n].label).toBe(`entry-${n}`);
+    expect(get('housing-bond', withGroup).provenance).toContainEqual(named[n]);
+    expect(get('housing-bond', withGroup).provenance.map((x) => x.label)).not.toContain(
+      'state-group'
+    );
+    expect(get('housing-bond', without).provenance).toContainEqual(named[n]);
   });
 
   it('federal-credits-off says there is no federal pool', () => {
@@ -681,26 +756,28 @@ describe('addPreset and nextAddedId', () => {
   });
 
   it('replaces a same-day scale entry and keeps baselineScale sorted', () => {
-    const off = get('state-off');
+    const off = get('federal-credits-off');
     const day = off.baselineScale[0].from;
     const start: FinanceLevers = {
       ...empty(),
       baselineScale: [
         { pool: 'federal', from: day, scale: 3 },
-        { pool: 'state', from: day, scale: 5 },
-        { pool: 'state', from: day + 100, scale: 2 }
+        { pool: 'federal', from: day + 100, scale: 2 },
+        { pool: 'state', from: day, scale: 5 }
       ]
     };
     const f = addPreset(start, off);
     expect(f.baselineScale).toEqual([
-      { pool: 'federal', from: day, scale: 3 },
-      { pool: 'state', from: day, scale: 0 },
-      { pool: 'state', from: day + 100, scale: 2 }
+      { pool: 'federal', from: day, scale: 0 },
+      { pool: 'federal', from: day + 100, scale: 2 },
+      { pool: 'state', from: day, scale: 5 }
     ]);
-    const g = addPreset(addPreset(empty(), get('state-double')), off);
+    const double = get('state-double');
+    const from = double.baselineScale[0].from;
+    const g = addPreset({ ...empty(), baselineScale: [{ pool: 'state', from, scale: 5 }] }, double);
     expect(g.baselineScale).toEqual([
-      { pool: 'state', from: day, scale: 0 },
-      { pool: 'state', from: yearsAfter(day, 10), scale: 1 }
+      { pool: 'state', from, scale: 2 },
+      { pool: 'state', from: yearsAfter(from, 10), scale: 1 }
     ]);
   });
 
@@ -725,7 +802,7 @@ describe('addPreset and nextAddedId', () => {
     let f = addPreset(addPreset(empty(), p), p);
     f = { ...f, pools: f.pools.filter((x) => x.id !== 'u-housing-bond-1') };
     expect(nextAddedId(f, 'housing-bond')).toBe('u-housing-bond-3');
-    expect(nextAddedId(empty(), 'state-off')).toBe('u-state-off-1');
+    expect(nextAddedId(empty(), 'federal-credits-off')).toBe('u-federal-credits-off-1');
   });
 });
 
@@ -978,8 +1055,12 @@ type FundEffect = Extract<Effect, { tag: 'fund' }>;
 type Scales = Extract<Effect, { tag: 'scales' }>;
 
 /** A given measure the way addPreset of the timeline builds it: ids `u-<id>-1`, default dates. */
-function measure(presetId: string, spans: { from: number; to: number | null }[]): Policy {
-  const p = get(presetId);
+function measure(
+  presetId: string,
+  spans: { from: number; to: number | null }[],
+  c: Calibration = cal
+): Policy {
+  const p = get(presetId, c);
   const label = p.label;
   if (p.pools.length === 1) {
     const pool = p.pools[0];
@@ -1145,5 +1226,186 @@ describe('dateMeasure', () => {
     const mixed = { ...measure('state-double', [{ from: S, to: null }]), preset: 'public-bank' };
     expect(() => dateMeasure(mixed, cal)).not.toThrow();
     expect(dateMeasure(mixed, cal)).toBe(mixed);
+  });
+});
+
+// The second state housing bond and the two state presets that are gone (money-limited spec,
+// sec-design-state-bond; sec-tests "The second state housing bond"). The dataset is hand-made:
+// today's fixture with a `state-prop-1-2026` stream of five paying runs of 80,773,858 from
+// 2028-07-01, then a closing run of 0 (test values in the stream's shape).
+describe('the second state housing bond', () => {
+  const PROP1 = 'state-prop-1-2026';
+  const RUN = 80_773_858;
+  const SHARE = 0.093755;
+  const streamProv = {
+    tier: 2 as const,
+    label: 'State housing bond (Proposition 1, 2026)',
+    sources: [{ label: 'law', url: 'https://example.org/prop1' }],
+    method: 'Five runs.'
+  };
+  const withProp1 = (): Calibration => {
+    const bf = structuredClone(baselineFixture(FIXTURE_AS_OF).baselineFunding);
+    const stream: Pool = {
+      id: PROP1,
+      kind: 'state',
+      label: 'State housing bond (Proposition 1, 2026)',
+      inflows: [
+        { kind: 'yearly', from: dayOf(2028, 7, 1), to: dayOf(2032, 7, 1), dollarsPerYear: RUN },
+        { kind: 'once', day: dayOf(2033, 7, 1), dollars: 0 }
+      ],
+      debt: null,
+      leverage: 1,
+      lapse: 'yearly'
+    };
+    const prog: Programme = {
+      ...structuredClone(bf.programmes.find((g) => g.pool === 'state')!),
+      id: `baseline-${PROP1}`,
+      label: 'Proposition 1: grant',
+      pool: PROP1,
+      instrument: { kind: 'grant', share: SHARE },
+      from: dayOf(2028, 7, 1),
+      minHomes: 5
+    };
+    const n = bf.pools.length;
+    return {
+      ...cal,
+      baselineFunding: {
+        ...bf,
+        pools: [...bf.pools, stream],
+        programmes: [...bf.programmes, prog],
+        provenance: [...bf.provenance.slice(0, n), streamProv, ...bf.provenance.slice(n)]
+      }
+    };
+  };
+  const arrivals = (p: Pool) =>
+    p.inflows
+      .flatMap((f) =>
+        inflowArrivals(f, 0, LAST_DAY).map((d) => [
+          d,
+          f.kind === 'once' ? f.dollars : f.dollarsPerYear
+        ])
+      )
+      .sort((a, b) => a[0] - b[0]);
+
+  it('the offered presets hold state-bond-next and neither state-off nor state-double', () => {
+    const offered = offeredPresets(fundingPresets(withProp1())).map((p) => p.id);
+    expect(offered).toContain('state-bond-next');
+    expect(offered).not.toContain('state-off');
+    expect(offered).not.toContain('state-double');
+  });
+
+  it('state-off is retired: it resolves by id and switches state money off, and no menu offers it', () => {
+    const off = get('state-off');
+    expect(off).toMatchObject({
+      label: 'No state money from a date',
+      description: 'No state money from a date you choose.',
+      group: 'state',
+      available: true,
+      retired: true,
+      pools: [],
+      programmes: []
+    });
+    // It names the `state` group: every state stream's pool.
+    expect(off.baselineScale).toEqual([{ pool: 'state', from: nextFiscal(cal.asOf), scale: 0 }]);
+    expect(offeredPresets(fundingPresets(cal)).map((p) => p.id)).not.toContain('state-off');
+  });
+
+  it('state-double is retired: it resolves by id and runs, and no menu offers it', () => {
+    const double = get('state-double');
+    expect(double).toMatchObject({
+      label: 'State money doubled from a date',
+      description: "Twice today's state money for ten years.",
+      available: true,
+      retired: true
+    });
+    expect(double.baselineScale.length).toBeGreaterThan(0);
+    const offered = offeredPresets(fundingPresets(cal)).map((p) => p.id);
+    expect(offered).not.toContain('state-double');
+    expect(offered).toContain('housing-bond');
+    expect(
+      fundingPresets(cal)
+        .filter((p) => p.retired)
+        .map((p) => p.id)
+    ).toEqual(['state-off', 'state-double']);
+  });
+
+  it('adds a state pool with the stream’s runs from the first month, yearly, at its share', () => {
+    const c = withProp1();
+    const p = get('state-bond-next', c);
+    expect(p).toMatchObject({
+      available: true,
+      label: 'Second state housing bond',
+      description: 'A second state bond the size of Proposition 1 (2026).',
+      group: 'state',
+      baselineScale: []
+    });
+    expect(p.pools).toHaveLength(1);
+    const pool = p.pools[0];
+    expect(pool).toMatchObject({ kind: 'state', debt: null, leverage: 1 });
+    expect(pool.lapse).toBeUndefined();
+    const first = nextFiscal(cal.asOf);
+    expect(arrivals(pool)).toEqual([0, 1, 2, 3, 4].map((k) => [yearsAfter(first, k), RUN]));
+    expect(p.programmes).toHaveLength(1);
+    expect(p.programmes[0]).toMatchObject({
+      pool: pool.id,
+      reach: 'affordable',
+      instrument: { kind: 'grant', share: SHARE },
+      from: first,
+      to: null,
+      minHomes: 5
+    });
+    // its provenance is the stream's, its method adding the policy's premise
+    expect(p.provenance).toHaveLength(1);
+    expect(p.provenance[0]).toMatchObject({
+      tier: 2,
+      label: streamProv.label,
+      sources: streamProv.sources
+    });
+    expect(p.provenance[0].method).toMatch(/^Five runs\. .*second measure of the same size/);
+  });
+
+  it("starts from the policy's first month", () => {
+    const S = dayOf(2030, 2, 11);
+    const p = fundingPresets(withProp1(), S).find((x) => x.id === 'state-bond-next')!;
+    expect(arrivals(p.pools[0])).toEqual([0, 1, 2, 3, 4].map((k) => [yearsAfter(S, k), RUN]));
+    expect(p.programmes[0].from).toBe(S);
+  });
+
+  it('copies runs of differing sizes in their order', () => {
+    const c = withProp1();
+    const stream = c.baselineFunding!.pools.find((q) => q.id === PROP1)!;
+    stream.inflows = [
+      { kind: 'once', day: dayOf(2029, 7, 1), dollars: 7 },
+      { kind: 'once', day: dayOf(2028, 7, 1), dollars: 5 },
+      { kind: 'yearly', from: dayOf(2030, 7, 1), to: dayOf(2031, 7, 1), dollarsPerYear: 9 }
+    ];
+    const S = dayOf(2030, 2, 11);
+    const p = fundingPresets(c, S).find((x) => x.id === 'state-bond-next')!;
+    expect(arrivals(p.pools[0])).toEqual([
+      [S, 5],
+      [yearsAfter(S, 1), 7],
+      [yearsAfter(S, 2), 9],
+      [yearsAfter(S, 3), 9]
+    ]);
+  });
+
+  it('is unavailable with its reason on a dataset with no state-prop-1-2026 pool', () => {
+    expect(get('state-bond-next')).toMatchObject({
+      available: false,
+      reason: 'This dataset has no state bond to copy',
+      pools: [],
+      programmes: []
+    });
+  });
+
+  it('adds through addPreset, the lever parser and buildFinance, and is re-dated by dateMeasure', () => {
+    const c = withProp1();
+    const f = addPreset(empty(), get('state-bond-next', c));
+    expect(parseFinanceLevers(structuredClone(f), 'finance')).toEqual(f);
+    expect(f.pools[0].id).toBe('u-state-bond-next-1');
+    const S = dayOf(2031, 4, 9);
+    const p = measure('state-bond-next', [{ from: S, to: null }], c);
+    const d = dateMeasure(p, c);
+    expect(arrivals(fundOf(d).pool!)).toEqual([0, 1, 2, 3, 4].map((k) => [yearsAfter(S, k), RUN]));
   });
 });

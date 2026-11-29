@@ -676,6 +676,59 @@ describe('buildFinance: scaling a pool', () => {
   });
 });
 
+describe('buildFinance: the pool state is every state stream', () => {
+  const Y27 = dayOf(2027, 1, 1);
+  const streams = (): Fin => {
+    const base = fixture();
+    const state = poolOf(base, 'state');
+    expect(state.kind).toBe('state');
+    const copy = (id: string): Pool => ({ ...structuredClone(state), id });
+    base.pools = [...base.pools.filter((p) => p.id !== 'state'), copy('state-a'), copy('state-b')];
+    return base;
+  };
+  const dollarsAfter = (p: Pool) =>
+    p.inflows.flatMap((i) => (i.kind === 'once' ? [i.dollars] : [i.dollarsPerYear]));
+
+  it('state-double scales each stream pool', () => {
+    const base = streams();
+    const out = buildFinance(base, scales({ pool: 'state', from: A, scale: 2 }), A)!;
+    for (const id of ['state-a', 'state-b']) {
+      expect(dollarsAfter(poolOf(out, id))).toEqual(
+        dollarsAfter(poolOf(base, id)).map((d) => d * 2)
+      );
+    }
+    expect(out.off).toEqual(base.off);
+  });
+
+  it('state-off switches each stream off, with a span per stream', () => {
+    const base = streams();
+    const out = buildFinance(base, scales({ pool: 'state', from: Y27, scale: 0 }), A)!;
+    expect(out.off).toEqual([
+      ...base.off,
+      { pool: 'state-a', from: Y27, to: null },
+      { pool: 'state-b', from: Y27, to: null }
+    ]);
+  });
+
+  it('leaves a pool of another kind alone', () => {
+    const base = streams();
+    const out = buildFinance(base, scales({ pool: 'state', from: A, scale: 2 }), A)!;
+    expect(poolOf(out, 'city-b')).toEqual(poolOf(base, 'city-b'));
+  });
+
+  it('a single pool named state runs as before', () => {
+    const base = fixture();
+    const out = buildFinance(base, scales({ pool: 'state', from: Y27, scale: 0 }), A)!;
+    expect(out.off).toEqual([...base.off, { pool: 'state', from: Y27, to: null }]);
+  });
+
+  it('still refuses a pool that is neither a state stream nor in the data', () => {
+    expect(
+      fails(() => buildFinance(streams(), scales({ pool: 'nope', from: A, scale: 2 }), A))
+    ).not.toBeNull();
+  });
+});
+
 describe('buildFinance: off spans', () => {
   const X = A + 200;
   const Y = dayOf(2030, 3, 15);

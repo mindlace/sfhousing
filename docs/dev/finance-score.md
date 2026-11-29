@@ -44,7 +44,10 @@ here. The cases, in this order:
    home `unrecorded`; an id missing from `ctx.programmes` throws, because the ids come from the
    same input and a miss is a defect.
 2. **Any other simulated project** (a private one, funded or not): `inclusionaryUnits(units)` of the
-   finance model, the rest `aboveModerate`. The rates are held at their November 2026 level for the
+   finance model, the rest `aboveModerate`. A density-bonus project (`Schedule.bonus`) takes
+   `inclusionaryUnits(min(units, bonus.base))`: the on-site affordable homes of its base, the most
+   homes it could build within the limit; its other homes are above moderate (tier 4, invented, its
+   own entry in `TIER_SOURCES`). The rates are held at their November 2026 level for the
    whole run and the tenure is rental (`ASSUMED_TENURE`), so the schedule's dates do not enter.
 3. **A pipeline project** (a phase and an unenriched multi-phase row included):
    `unrecorded = min(affordableHomes, units)`, the rest `aboveModerate`. A null or absent
@@ -100,14 +103,15 @@ data. Each tier's `fraction[i]` is `(baseline + completed[i]) / target.units`, u
 The plan world's ledger (see [finance-engine.md](finance-engine.md), "The
 ledger protocol") feeds the series. The events, one per programme of a project, `in` with `programme: null`:
 
-| Moment                            | Event                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------ |
-| An inflow arrives                 | `in`                                                                                 |
-| A funded project is awarded       | `commit` of its grant, loan principal and guarantee reserve                          |
-| It enters construction            | `spend` (the grant is paid, the loan principal goes out)                             |
-| It exits before construction      | `release` of what is committed                                                       |
-| It completes                      | `repay` (loan), `release` (guarantee reserve)                                        |
-| It exits after construction began | grant: `loss`; loan: `loss` and `repay` of the rest; guarantee: `loss` and `release` |
+| Moment                            | Event                                                                                    |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| An inflow arrives                 | `in`                                                                                     |
+| A funded project is awarded       | `commit` of its grant, loan principal and guarantee reserve                              |
+| It enters construction            | `spend` (the grant is paid, the loan principal goes out)                                 |
+| It exits before construction      | `release` of what is committed                                                           |
+| It completes                      | `repay` (loan), `release` (guarantee reserve)                                            |
+| It exits after construction began | grant: `loss`; loan: `loss` and `repay` of the rest; guarantee: `loss` and `release`     |
+| A lapsing pool's yearly arrival   | `lapse` of its unspent, uncommitted money above what it may keep, before that day's `in` |
 
 An event is classed by the instrument of its `programme` in `finance.programmes` (`poolSeries`
 throws on an unknown pool or programme: a defect). Within a day the engine orders them `in`, then
@@ -115,7 +119,7 @@ the money events of awarded projects (`spend`, `repay`, `loss`, release), then `
 guarantee's release comes before its loss, so the availability identity holds after every event.
 Only that order of events within a day matters to the series, which are end-of-month sums.
 
-Each pool gets seven series, one value per month at its end, in whole constant dollars, in
+Each pool gets eight series, one value per month at its end, in whole constant dollars, in
 `finance.pools` order. With `C, R, S, P, L` the cumulative `commit`, `release`, `spend`, `repay`,
 `loss` and a subscript for the instrument:
 
@@ -128,8 +132,10 @@ Each pool gets seven series, one value per month at its end, in whole constant d
 | `repaid`     | cumulative | `P`                                               |
 | `lost`       | cumulative | `L_grant + L_loan + L_guarantee`: every `loss`    |
 | `lostCredit` | cumulative | `L_loan + L_guarantee`                            |
+| `lapsed`     | per month  | `lapse` dollars of the month                      |
 
-`committed` and `out` are amounts outstanding; the other five are cumulative. **`lost` counts every
+`committed` and `out` are amounts outstanding; `lapsed` is the month's own; the other five are
+cumulative. A `lapse` event takes no instrument and enters no other series. **`lost` counts every
 `loss` event**, grants paid to projects that then dropped out during construction included (they are
 also in `spent`; the series says how much was spent on homes never finished). **`lostCredit`** holds
 only loan and guarantee losses and is what `publicSpent`, the City helpers and the engine's
@@ -141,7 +147,8 @@ available-money identity use, so a lost grant is never counted twice.
   are never negative.
 - I2. `C = R + S + committed`.
 - I3. `S_loan = out + repaid + L_loan`.
-- I4. For every pool, `leverage x received - committed - spent - out - lostCredit >= 0`.
+- I4. For every pool, `leverage x received - committed - spent - out - lostCredit - (lapsed through
+the month) >= 0`.
 - I5. `lost = lostCredit + L_grant`, and `L_grant <= spent`.
 
 [finance-engine.md](finance-engine.md)'s table maps E1 to E5 to I1 to I5; E6 is retired and E7 has
@@ -261,9 +268,9 @@ difference is 0, and `limits` is `[]`.
 
 `TIER_SOURCES` (the page's "Homes by income level"), in order: the RHNA tier targets (tier 1); funded
 affordable homes (tier 2; the equal-weight fallback named a tier 4 convention); private projects
-(`INCLUSIONARY` and `ASSUMED_TENURE` provenance from the finance model; tier 2, the weaker of the two); pipeline projects (tier
-0, the `affordableHomes` convention above); existing homes (tier 2); the baseline. **Builder's
-call:** entry 6 is a constant tier 0 statement, because a constant cannot hold dataset data: the
+(`INCLUSIONARY` and `ASSUMED_TENURE` provenance from the finance model; tier 2, the weaker of the two); density-bonus projects
+(tier 4, invented: the base's on-site homes); pipeline projects (tier 0, the `affordableHomes`
+convention above); existing homes (tier 2); the baseline. **Builder's call:** entry 7 is a constant tier 0 statement, because a constant cannot hold dataset data: the
 dataset's own `rhnaCompletedNet.provenance` and `tierBaselineLabel(since)` are rendered beside it
 by the page. If that is wrong, the alternative is a function `tierSources(rhna)`, which
 changes the export's shape.

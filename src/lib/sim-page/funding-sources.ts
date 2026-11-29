@@ -4,6 +4,7 @@
 // choose is a starting value at tier 4, labelled "custom, not sourced". `funding-presets.ts` reads
 // these by name, and `valueSource` reads the same names to say where a stored value came from.
 import { dayOf } from '$lib/sim/world/dates';
+import type { Day } from '$lib/timelapse/time';
 import type { Dollars, Inflow, PoolKind, Provenance } from '$lib/timelapse/types';
 import type { Evidence, Sourced } from './timing-sources';
 
@@ -176,12 +177,13 @@ export const PUBLIC_BANK_COST_SHARE: Sourced<number> = {
   provenance: customStart('A tenth of the building cost', 'the plan gives no loan-to-cost.')
 };
 
-/** Federal support's yearly amount: the user's; its start is as much as the state gives today. */
+/** Federal support's yearly amount: the user's; its start is the State's continuing money. */
 export const FEDERAL_SUPPORT_AMOUNT_PROVENANCE: Provenance = customStart(
-  'A federal grant as large as the state gives today',
+  "A federal grant as large as the State's continuing money",
   'no enacted programme gives an amount (digest section 6: the 2026 ROAD to Housing Act ' +
-    "appropriates nothing). The start is the baseline state pool's first yearly amount (tier 2, " +
-    'F12), so it reads "as much as the state gives today".'
+    "appropriates nothing). The start is the sum of the yearly amounts of the dataset's state " +
+    'streams with no end, each at tier 2, with bond money and one-time money left out because ' +
+    'they end.'
 );
 /** The first year federal support starts: the partner's example, ruling R5. A starting value. */
 export const FEDERAL_SUPPORT_START_PROVENANCE: Provenance = customStart(
@@ -316,3 +318,249 @@ export const POOL_KIND_DEFAULTS: Record<
   state: { debt: null, leverage: null, loanRate: unsourcedRate },
   federal: { debt: null, leverage: null, loanRate: unsourcedRate }
 };
+
+/** What must happen before a preset's first money, and the months from it to that money. */
+export interface EarliestStart {
+  after: 'election' | 'city-budget' | 'state-budget' | 'federal-year' | 'now';
+  lagMonths: number;
+  provenance: Provenance;
+}
+
+const READ = 'read 2026-11-27';
+
+const elec = (section: number) => ({
+  label: `California Elections Code section ${section}`,
+  url: `https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=ELEC&sectionNum=${section}`
+});
+const GOB_SUMMARY = {
+  label:
+    'City and County of San Francisco, General Obligation Bonds Project Summary, 30 September 2026',
+  url: 'https://media.api.sf.gov/documents/08c._GOB_Project_Summary_2027_September_2026.pdf'
+};
+const SF_CHARTER_9_100 = {
+  label: 'San Francisco Charter section 9.100, Budget Process Ordinances',
+  url: 'https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_charter/0-0-0-882'
+};
+const GOV_13290 = {
+  label: 'California Government Code section 13290',
+  url: 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=13290'
+};
+const USC_31_1102 = {
+  label: '31 U.S.C. section 1102, Fiscal year',
+  url: 'https://www.law.cornell.edu/uscode/text/31/1102'
+};
+const SOS_SOV_2018 = {
+  label: 'California Secretary of State, General Election - Statement of Vote, November 6, 2018',
+  url: 'https://www.sos.ca.gov/elections/prior-elections/statewide-election-results/general-election-november-6-2018/statement-vote'
+};
+const HCD_MHP_AWARDS_2019 = {
+  label:
+    'California Department of Housing and Community Development, "Announces $262 Million in ' +
+    'Awards for Affordable Multifamily Housing Developments", 20 December 2019',
+  url: 'https://www.hcd.ca.gov/about-hcd/newsroom/california-department-of-housing-and-community-development-announces-262-million-awards-affordable-multifamily-housing-developments'
+};
+const HCD_MHP_NOFA_2019 = {
+  label: 'California Department of Housing and Community Development, 2019 Amended MHP NOFA',
+  url: 'https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/2019-AMENDED-MHP-NOFA.pdf'
+};
+const SF_BUDGET_TIMELINE = {
+  label: 'City and County of San Francisco, Budget process timeline',
+  url: 'https://www.sf.gov/step-by-step--budget-process-timeline'
+};
+
+const SIX_MONTH_RULE =
+  "The six months before a budget or an election can count are invented: the City's budget " +
+  `timeline (sf.gov, ${READ}) says "Departments submit their proposed budgets by February 21" ` +
+  'and "By June 1 every year, the Mayor will submit a full proposed budget", the process ' +
+  'beginning in December, but states no deadline for new spending or a measure before 1 July ' +
+  "or a ballot. Tier 4, and so the entry is tier 4 (the worse of the lag's tier and this " +
+  "rule's).";
+
+/** An entry whose `after` is not 'now': its lag's source and the six-month rule, folded. */
+const earliest = (
+  after: Exclude<EarliestStart['after'], 'now'>,
+  lagMonths: number,
+  lagLabel: string,
+  sources: { label: string; url: string }[],
+  lagMethod: string
+): EarliestStart => ({
+  after,
+  lagMonths,
+  provenance: {
+    tier: 4,
+    label:
+      `${lagLabel}; six months to decide first, which the City's budget timeline does not ` +
+      'state (invented)',
+    sources: [...sources, SF_BUDGET_TIMELINE],
+    method: `${lagMethod} ${SIX_MONTH_RULE}`
+  }
+});
+
+const CITY_YEAR =
+  `San Francisco Charter section 9.100(a) (${READ}): "The fiscal year for the City and County ` +
+  'shall commence on the first day of July of each year". The appropriation is the budget\'s, ' +
+  'so the lag is 0 (tier 0, law).';
+
+/** By preset id. A preset with no entry starts at once. */
+export const EARLIEST: Record<string, EarliestStart> = {
+  'housing-bond': earliest(
+    'election',
+    11,
+    'Eleven months from election day to the first bond sale, the median of the 2015, 2019 ' +
+      "and 2024 housing bonds in the City's General Obligation Bonds Project Summary",
+    [GOB_SUMMARY],
+    `GOB Project Summary, 30 September 2026 (${READ}): row [10] 2015 Affordable Housing Bonds, ` +
+      'authorised 11/03/15, first series 2016F issued 11/1/16 (11 whole months); row [13] 2019 ' +
+      'Affordable Housing Bonds, authorised 11/05/19, first series 2021A issued 3/30/21 (16); ' +
+      'row [16] 2024 Affordable Housing Bonds, authorised 03/05/24, first series 2025D issued ' +
+      '1/30/2025 (10). The median of 10, 11 and 16 is 11 (tier 2: arithmetic on tier 1 ' +
+      'records, read as the lag of a future bond).'
+  ),
+  'general-revenue': earliest(
+    'city-budget',
+    0,
+    "The appropriation is the budget's, from 1 July (San Francisco Charter section 9.100(a))",
+    [SF_CHARTER_9_100],
+    CITY_YEAR
+  ),
+  'revolving-fund': earliest(
+    'city-budget',
+    0,
+    "The appropriation is the budget's, from 1 July (San Francisco Charter section 9.100(a))",
+    [SF_CHARTER_9_100],
+    CITY_YEAR
+  ),
+  'federal-support': earliest(
+    'federal-year',
+    0,
+    "The appropriation is the fiscal year's, from 1 October (31 U.S.C. section 1102)",
+    [USC_31_1102],
+    `31 U.S.C. section 1102 (${READ}): "The fiscal year of the Treasury begins on October 1 of ` +
+      'each year and ends on September 30 of the following year." The appropriation is the ' +
+      "fiscal year's, so the lag is 0 (tier 0, law)."
+  ),
+  'state-bond-next': earliest(
+    'election',
+    13,
+    'Thirteen months from election day to the first Multifamily Housing Program awards, the ' +
+      "2018 state housing bond's, in the Secretary of State's Statement of Vote and the " +
+      "Department of Housing and Community Development's award announcement",
+    [SOS_SOV_2018, HCD_MHP_AWARDS_2019, HCD_MHP_NOFA_2019],
+    `Secretary of State, Statement of Vote (${READ}): "General Election - Statement of Vote, ` +
+      'November 6, 2018"; its State Ballot Measures table gives Proposition 1, "Bonds to Fund ' +
+      'Veteran & Affordable Housing", State Totals Yes 6,751,018 (56.2%), No 5,258,157 ' +
+      `(43.8%). HCD announcement (${READ}), dated "December 20, 2019", "Second Awards from ` +
+      'Voter-Approved, Proposition 1": HCD "awarded more than $262 million from the Multifamily ' +
+      'Housing Program"; "The Multifamily Housing Program awards are funded from Proposition 1 ' +
+      '- the Veterans and Affordable Housing Bond Act of 2018 - which California voters ' +
+      'approved on November 6, 2018". The 2019 Amended MHP NOFA (HCD, August 1, 2019) calls ' +
+      'that round "the first funding round (Round 1) under the Guidelines", funded by ' +
+      'Proposition 1, with "Award Announcements December 2019". The first awards from the ' +
+      'bond, on July 17, 2019, were from the separate Supportive Housing Multifamily Housing ' +
+      'Program, which the NOFA lists apart from MHP. From 2018-11-06 to 2019-12-20 is 13 whole ' +
+      'calendar months (tier 1 records, one past bond read as the lag of a future one).'
+  ),
+  'state-double': earliest(
+    'state-budget',
+    0,
+    "The appropriation is the budget's, from 1 July (Government Code section 13290)",
+    [GOV_13290],
+    `Government Code section 13290 (${READ}): "The fiscal year shall commence on the first day ` +
+      'of July." The appropriation is the budget\'s, so the lag is 0 (tier 0, law).'
+  ),
+  'public-bank': earliest(
+    'city-budget',
+    2,
+    "Two months, the Municipal Finance Corporation plan's organizational phase after the " +
+      "City's approval",
+    [HRA_CORPORATION],
+    `HR&A Municipal Finance Corporation plan (${READ}), p. 57: pre-opening costs "assuming a ` +
+      'two-month organizational phase after approval by the City", paid "with the capital ' +
+      'appropriated by the City for the MFC". The lag is read from that phase, after the ' +
+      "City's approval and before the corporation lends. The plan dates no first loan more " +
+      'finely. Its pp. 34-35 add that the partner network is built before opening, "to ' +
+      'generate the required loan volume from the MFC\'s commencement of operations" (tier ' +
+      '3, a consultant projection). The lender in years 1 to 3 is the non-depository ' +
+      'corporation, as in PUBLIC_BANK_HOUSING; the depository bank follows in year 4.'
+  )
+};
+
+/** The scheduled statewide election days through 2040, ascending. */
+export const ELECTION_DAYS: Sourced<Day[]> = {
+  value: [
+    dayOf(2026, 6, 2),
+    dayOf(2026, 11, 3),
+    dayOf(2028, 3, 7),
+    dayOf(2028, 11, 7),
+    dayOf(2030, 6, 4),
+    dayOf(2030, 11, 5),
+    dayOf(2032, 3, 2),
+    dayOf(2032, 11, 2),
+    dayOf(2034, 6, 6),
+    dayOf(2034, 11, 7),
+    dayOf(2036, 3, 4),
+    dayOf(2036, 11, 4),
+    dayOf(2038, 6, 8),
+    dayOf(2038, 11, 2),
+    dayOf(2040, 3, 6),
+    dayOf(2040, 11, 6)
+  ],
+  provenance: {
+    tier: 0,
+    label:
+      'Statewide primary and general election days, 2026 to 2040, as the Elections Code sets them',
+    sources: [elec(1000), elec(1001), elec(1201), elec(1202)],
+    method:
+      `Elections Code, ${READ} (each as amended by Stats. 2020, Ch. 111). Section 1001: the ` +
+      'statewide elections are "An election held in November of an even-numbered year" and "An ' +
+      'election held in June of an even-numbered year that is not evenly divisible by four and ' +
+      'in March of each even-numbered year that is evenly divisible by four." Section 1201: the ' +
+      'statewide direct primary is "on the first Tuesday after the first Monday in June of each ' +
+      'even-numbered year that is not evenly divisible by four and on the first Tuesday after ' +
+      'the first Monday in March in each even-numbered year that is evenly divisible by four." ' +
+      'Section 1202: in a year divisible by four the presidential primary is consolidated with ' +
+      'it, "held on the first Tuesday after the first Monday in March." Section 1000(e): the ' +
+      'November election is "The first Tuesday after the first Monday in November". No section ' +
+      'sets a year-specific primary for 2026 to 2040. Each day is that Tuesday in its year. ' +
+      'Special statewide elections are called case by case and are not listed.'
+  }
+};
+
+/** `d` moved `n` calendar months on, the day of month kept (held to the month's last day). */
+export function calendarMonthsOn(d: Day, n: number): Day {
+  const at = new Date(d * 86_400_000);
+  const y = at.getUTCFullYear();
+  const m = at.getUTCMonth() + n;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Math.round(Date.UTC(y, m, Math.min(at.getUTCDate(), last)) / 86_400_000);
+}
+
+/**
+ * The day an earliest start's money could first arrive: its event's day (the first 1 July, or 1
+ * October for `federal-year`, or the first of `electionDays` on or after, at least six months
+ * after `asOf`) plus `lagMonths` calendar months, day of month kept. `asOf` for a preset that
+ * starts at once; `null` when no listed election day is far enough out.
+ */
+export function earliestStartDay(
+  earliest: EarliestStart,
+  asOf: Day,
+  electionDays: readonly Day[] = ELECTION_DAYS.value
+): Day | null {
+  if (earliest.after === 'now') return asOf;
+  const six = calendarMonthsOn(asOf, 6);
+  const onOrAfter = (month: number, day: number): Day => {
+    const y = new Date(six * 86_400_000).getUTCFullYear();
+    const c = dayOf(y, month, day);
+    return c >= six ? c : dayOf(y + 1, month, day);
+  };
+  let event: Day | undefined;
+  if (earliest.after === 'federal-year') event = onOrAfter(10, 1);
+  else if (earliest.after === 'election') event = electionDays.find((d) => d >= six);
+  else event = onOrAfter(7, 1);
+  return event === undefined ? null : calendarMonthsOn(event, earliest.lagMonths);
+}
+
+/** `earliestStartDay`, `null` for a preset that starts at once (it has no line to show). */
+export function earliestDay(earliest: EarliestStart, asOf: Day): Day | null {
+  return earliest.after === 'now' ? null : earliestStartDay(earliest, asOf);
+}

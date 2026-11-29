@@ -51,12 +51,34 @@ const CHANGE = 120;
  * options.bin and are re-recorded with it. The synthCity values were re-recorded on 2026-11-27 for
  * pricing by option (building-choice Task 10): a funded application is priced by its option's type
  * and stories instead of the binning, so some awards and their days move (counts within 0.3%).
+ * The synthCity values were re-recorded on 2026-11-27 for prototype E's cost of 959,700 (cost
+ * parts): E's anchor moves, so some starts and awards move (counts within 0.2%).
+ * The synthCity values were re-recorded on 2026-11-27 for share-fill (money-limited P1): the City
+ * tier's grants pay the whole gap left, up to CITY_GAP_CEILING, so some awards and their days move
+ * (counts within 2.5% lower). The synthCity values were re-recorded on 2026-11-27 for the
+ * money-limited award rule (P2): a short federal or state pool keeps the row waiting, the City
+ * never stands in for a required grant, and an affordable row is awarded only at full coverage, so
+ * fewer lots start (counts about 30% lower). The synthCity values were re-recorded on 2026-11-27 on
+ * the merge of the two: P1 and P2's rules with prototype E's cost (counts within 0.6%). The
+ * synthCity bench values were re-recorded on 2026-11-28 for P2's "a market award never delays a
+ * start": a market row whose lot starts ordinarily earlier in the award's month is not awarded, so
+ * some awards and starts move (counts 0.2% higher; the baseline values did not move). The
+ * synthCity values were re-recorded on 2026-11-28 for P4 with the waiting expiry removed: no
+ * application loses its place, so some awards and their days move (counts within 0.9%). The
+ * synthCity values were re-recorded on 2026-11-28 for City money last and one state award or none
+ * (sec-design-city-last, sec-design-state-awards): a waiting affordable row holds its federal money
+ * before the City pays, and no home requires state money, so some awards and their days move
+ * (counts within 0.4%; baseline seed 1 did not move). The synthCity values were re-recorded on
+ * 2026-11-28 for the City committing in line order and the roster's size rule (sec-design-city-last,
+ * sec-design-p4): the first application the City cannot cover ends its commitments in a serving,
+ * and an application asking the federal pool more than its largest arrival does not join, so some
+ * awards and their days move (counts 0.4% to 0.9% lower; the bench input has no roster).
  */
 const RECORDED: Record<string, string> = {
-  'synthCity baseline 1': 'a718f663/42134',
-  'synthCity baseline 2': 'fed62ec3/42512',
-  'synthCity bench 1': 'd9de43c9/43896',
-  'synthCity bench 2': '827c2441/44428',
+  'synthCity baseline 1': 'f6f98d7b/29232',
+  'synthCity baseline 2': '54edb1cd/29078',
+  'synthCity bench 1': 'f688715c/29603',
+  'synthCity bench 2': 'f78b3c78/29635',
   'live 1': '6fc8002e/6097',
   'live 2': '641fdd82/6626',
   'live 3': 'b6d521ff/5982'
@@ -171,14 +193,21 @@ const ZONE = 30;
 const TIERS = { veryLow: 0.5, low: 0.5, moderate: 0, aboveModerate: 0 };
 
 const CTX = miniCompileCtx({ finance: true, windowMonths: W });
-/** The mini city whose own programmes open after the run: the added grant is all there is. */
+/**
+ * The mini city whose own programmes open after the run, but for its federal grant: the added
+ * grant is the City's part (P2: a required federal grant not offered keeps every affordable row
+ * waiting, so it stays offered).
+ */
 const INPUT: SimInput = (() => {
   const fin = CTX.input.finance!;
   const later = CTX.input.asOf + 100_000;
   return {
     ...CTX.input,
     calibration: miniCalibrationWithRoutes(),
-    finance: { ...fin, programmes: fin.programmes.map((g) => ({ ...g, from: later })) }
+    finance: {
+      ...fin,
+      programmes: fin.programmes.map((g) => (g.id === 'federal-grant' ? g : { ...g, from: later }))
+    }
   };
 })();
 
