@@ -767,6 +767,12 @@ describe('an application whose lot-month began before a change of money', () => 
         },
         displace() {
           throw new Error('no displacement here');
+        },
+        startAffordable() {
+          throw new Error('not implemented: startAffordable');
+        },
+        release() {
+          throw new Error('not implemented: release');
         }
       };
       return { world, ctx, puts };
@@ -923,6 +929,12 @@ describe('serve finds only applications the frame offers', () => {
         },
         displace() {
           throw new Error('no displacement here');
+        },
+        startAffordable() {
+          throw new Error('not implemented: startAffordable');
+        },
+        release() {
+          throw new Error('not implemented: release');
         }
       };
       expect(() => serveLine(ctx, { grouped })).toThrow(/does not offer/);

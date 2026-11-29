@@ -37,6 +37,16 @@ export const NO_STOP = 255;
 /** `btype` of a row with no option (recorded rows, masters and phases). */
 export const NO_BTYPE = 255;
 
+export const BACKING_NONE = 0;
+export const BACKING_CITY = 1;
+export const BACKING_OWN = 2;
+/** Money states of an affordable row, ascending. */
+export const FIN_NONE = 0; // a market row
+export const FIN_SEEKING = 1; // not yet committed or awarded
+export const FIN_COMMITTED = 2; // the City's gap is committed
+export const FIN_AWARDED = 3; // it holds its bond and credit award
+export const FIN_BUILDING = 4; // it has entered construction
+
 export type Column =
   Int32Array | Uint32Array | Uint16Array | Uint8Array | Float64Array | number[] | string[];
 
@@ -146,6 +156,22 @@ export interface ProjectColumns {
   guaranteed: Float64Array;
   /** Ids joined with ','. */
   programmes: string[];
+  backing: Uint8Array;
+  fin: Uint8Array;
+  /** The day it first held its land-use approvals; NO_DAY before. */
+  ready: Int32Array;
+  /** The day of its bond and credit award; NO_DAY before. */
+  awarded: Int32Array;
+  /** The earliest day it may enter construction once awarded; NO_DAY before. */
+  closing: Int32Array;
+  /** Bond and credit rounds applied to and lost. */
+  lost: Uint8Array;
+  /** City dollars committed to it and not yet spent. */
+  held: Float64Array;
+  /** City dollars already paid to it: its site and its predevelopment loan. */
+  paid: Float64Array;
+  /** The day the City committed its gap; NO_DAY before, and on a row the City never commits. */
+  committedOn: Int32Array;
   revLast: Int32Array;
   /** Rows used in the revision side table (like `n`). */
   revN: number;
@@ -182,7 +208,10 @@ export type WorldEvent =
   | { kind: 'end'; row: number; day: Day; how: 'complete' | 'exit' | 'entitled' }
   | { kind: 'phaseFiled'; row: number; day: Day; phase: number }
   | { kind: 'award'; row: number; day: Day }
-  | { kind: 'displaced'; row: number; lot: number; day: Day; units: number };
+  | { kind: 'displaced'; row: number; lot: number; day: Day; units: number }
+  | { kind: 'ready'; row: number; day: Day }
+  | { kind: 'round'; row: number; day: Day; pool: string; won: boolean }
+  | { kind: 'committed'; row: number; day: Day; dollars: number };
 
 export interface StepSink {
   event(e: WorldEvent): void;
@@ -211,6 +240,16 @@ export interface FundedStart {
   guaranteed: number;
   certain: boolean;
   pathway: Pathway | null;
+}
+
+/** A start the money side decides. */
+export interface AffordableStart {
+  backing: typeof BACKING_CITY | typeof BACKING_OWN;
+  view: ZoningView;
+  /** The option started: its index in the lot's row of the option table. */
+  f: number;
+  units: number;
+  stories: number;
 }
 
 /** What a hook is handed during a step (S12). `frame` is `timeline.frameAt(month)`. */
@@ -255,6 +294,10 @@ export interface StepCtx {
    * `'displaced'`. Throws unless `row` is a funded start on `lot` and `day` falls in this month.
    */
   displace(row: number, lot: number, day: Day, units: number): void;
+  /** Begins an affordable project on `lot` on `day` and returns its row. */
+  startAffordable(lot: number, day: Day, start: AffordableStart): number;
+  /** Lets a waiting affordable row enter construction on `day`. */
+  release(row: number, day: Day): void;
 }
 
 /**
@@ -297,6 +340,18 @@ export interface FundingSystem {
   beforeStep?(world: World, statics: Statics, timeline: PolicyTimeline): PolicyTimeline;
   /** The timeline the world plans under; changes nothing. Absent: `timeline`. */
   timelineOf?(world: World, statics: Statics, timeline: PolicyTimeline): PolicyTimeline;
+}
+
+/** The money system's hook; see `withMoney` in `world.ts`. */
+export interface MoneySystem {
+  /** At the end of createWorld, with frameAt(1): sets the pools and the recorded commitments. */
+  create(world: World, statics: Statics, frame: PolicyFrame): void;
+  /** System 2: the month's arrivals to balance pools. */
+  moneyIn(ctx: StepCtx): void;
+  /** Just after it is sent, each event of an affordable row. */
+  onProjectEvent(ctx: StepCtx, e: WorldEvent): void;
+  /** System 5, every month. */
+  month(ctx: StepCtx): void;
 }
 
 /**

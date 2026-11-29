@@ -60,6 +60,12 @@ function ctxOf(world: World, seed: number, month: number, t: PolicyTimeline = ti
     },
     displace() {
       throw new Error('no displacement here');
+    },
+    startAffordable() {
+      throw new Error('not implemented: startAffordable');
+    },
+    release() {
+      throw new Error('not implemented: release');
     }
   };
 }

@@ -172,6 +172,12 @@ function harness(world: World, month: number, t: PolicyTimeline) {
     },
     displace() {
       throw new Error('no displacement here');
+    },
+    startAffordable() {
+      throw new Error('not implemented: startAffordable');
+    },
+    release() {
+      throw new Error('not implemented: release');
     }
   };
   return { ctx, starts, ledger };

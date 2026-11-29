@@ -11,7 +11,7 @@ import {
 import { scheduleAt } from './read';
 import { staticsOf } from './statics';
 import { miniInput } from './test/mini';
-import { END_ALIVE, LOT_FREE, NO_DAY, NO_STOP, ORIGIN_SIM } from './types';
+import { BACKING_NONE, END_ALIVE, FIN_NONE, LOT_FREE, NO_DAY, NO_STOP, ORIGIN_SIM } from './types';
 
 function shuffled(n: number): number[] {
   const a = Array.from({ length: n }, (_, i) => i);
@@ -175,4 +175,29 @@ it("puts the bonus on a simulated row's schedule only when it has one", () => {
   const plain = scheduleAt(w, statics, rows[1], day);
   expect(plain).not.toBeNull();
   expect('bonus' in plain!).toBe(false);
+});
+
+it('a new row holds the money columns neutral, past the first growth and through structuredClone', () => {
+  const w = emptyWorld(0);
+  for (let i = 0; i < 200; i++) addProject(w.projects);
+  const check = (p: typeof w.projects) => {
+    for (const r of [0, 63, 64, 199]) {
+      expect(p.backing[r]).toBe(BACKING_NONE);
+      expect(p.fin[r]).toBe(FIN_NONE);
+      expect(p.ready[r]).toBe(NO_DAY);
+      expect(p.awarded[r]).toBe(NO_DAY);
+      expect(p.closing[r]).toBe(NO_DAY);
+      expect(p.committedOn[r]).toBe(NO_DAY);
+      expect(p.lost[r]).toBe(0);
+      expect(p.held[r]).toBe(0);
+      expect(p.paid[r]).toBe(0);
+    }
+  };
+  check(w.projects);
+  const p = w.projects;
+  for (const c of [p.backing, p.fin, p.ready, p.awarded, p.closing, p.lost, p.held, p.paid]) {
+    expect(c.length).toBe(p.origin.length);
+  }
+  expect(p.committedOn.length).toBe(p.origin.length);
+  check(structuredClone(w).projects);
 });
