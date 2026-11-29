@@ -871,7 +871,8 @@ export interface Verdict {
 key: string;
 mechanism: string;
 evidence: string;
-tier: 0 | 1 | 2 | 3;
+tier: 0 | 1 | 2 | 3 | 4;
+limit?: true;
 ruled: string;
 dataset: string;
 }
@@ -930,9 +931,11 @@ export const VERDICTS: readonly Verdict[];</code></pre>
       <li><code>kept-fall</code>: each entry of the start model's <code>keptFalls</code>.</li>
       <li><code>off-differs</code>: a round's document with every policy off whose series differs from current law's in any month.</li>
       <li>A verdict says a flagged effect is real. Its evidence is tier 3 or better.</li>
+        <li>A stated limit is an entry with <code>limit</code> true and tier 4: a flagged effect the owner has ruled a known limit of the model. Its <code>evidence</code> names the owner's ruling. An entry at tier 4 without <code>limit</code>, and one with <code>limit</code> at any other tier, is refused when the list is loaded.</li>
+        <li>A flag is answered by a verdict or by a stated limit for the dataset. The report prints the stated limits apart from the verdicts, with their count.</li>
       <li>A flagged effect with no such evidence is an artifact. An artifact is a defect: it is fixed in the unit that owns its mechanism, and no verdict is written for it.</li>
       <li><code>off-differs</code> is always a defect and takes no verdict.</li>
-      <li>The command exits 1 when a flag has no verdict for the dataset, and prints each verdict that matches no flag so it can be removed.</li>
+      <li>The command exits 1 when a flag has neither a verdict nor a stated limit for the dataset, and prints each entry that matches no flag so it can be removed.</li>
       <li>It prints the plan's effect at December 2045 beside 8,504 to 14,646, and each zoning subject beside the outside bounds, as report lines.</li>
       <li>It runs before every dataset upload, after the record check and before the reach check.</li>
       <li><code>docs/dev/policy-effects.md</code> holds the verdicts for a reader, one row a flag.</li>
