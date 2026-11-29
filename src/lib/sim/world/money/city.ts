@@ -13,7 +13,15 @@ import {
   type StepCtx,
   type World
 } from '../types';
-import { availableOf, bookPart, cityPot, commitCity, payCity, type Part } from './pools';
+import {
+  availableOf,
+  bookPart,
+  cityPot,
+  commitCity,
+  payCity,
+  releaseCity,
+  type Part
+} from './pools';
 import { closingOf, heldOf, offeredOf, priceRow } from './price';
 
 /** Entries of a row's `entered` columns: one per stage of `STAGE_ORDER`. */
@@ -195,10 +203,42 @@ export function commitGaps(ctx: StepCtx): void {
   }
 }
 
-/** Brings the City's held gap down to what each row awarded this month still needs. */
+/**
+ * System: settling a gap at the award. Each row, in row order, with `BACKING_CITY` and `awarded`
+ * in the month is priced over the sorted union of what it holds and what the City tier's balance
+ * pools offer; the City tier's granted parts are what the City still owes, `city`. The row keeps
+ * `city` less what it was paid, never below 0, and what it holds above that goes back to the pools
+ * (`releaseCity`, on the award's day). A row whose price rose keeps its commitment; one whose City
+ * part fell below what was paid is released down to 0, no further. Nothing with no affordable
+ * model or no finance.
+ *
+ * Tier 4, the model's own (city-money spec, "Settling a gap at the award": the record's
+ * preliminary gap commitment, then the final gap loan).
+ */
 export function settleGaps(ctx: StepCtx): void {
-  void ctx;
-  throw new Error('not implemented: settleGaps');
+  if (!modelOf(ctx)) return;
+  const fin = ctx.frame.finance!;
+  const p = ctx.world.projects;
+  const cityPools: number[] = [];
+  for (let q = 0; q < fin.pools.length; q++) {
+    if (fin.round?.[q] !== 1 && isCityTier(fin.pools[q].kind)) cityPools.push(q);
+  }
+  for (let row = 0; row < p.n; row++) {
+    if (p.backing[row] !== BACKING_CITY) continue;
+    if (p.awarded[row] < ctx.firstDay || p.awarded[row] > ctx.lastDay) continue;
+    const set = new Set(heldOf(ctx, row));
+    for (const q of cityPools) for (const g of offeredOf(fin, q)) set.add(g);
+    let city = 0;
+    for (const part of priceRow(
+      ctx,
+      row,
+      [...set].sort((a, b) => a - b)
+    ).parts) {
+      if (cityPools.includes(poolOf(fin, part.programme))) city += part.granted;
+    }
+    const keep = Math.max(0, city - p.paid[row]);
+    if (keep < p.held[row]) releaseCity(ctx, row, p.awarded[row], p.held[row] - keep);
+  }
 }
 
 export function holdSiteCall(ctx: StepCtx): void {

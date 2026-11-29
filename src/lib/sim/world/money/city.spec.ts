@@ -5,6 +5,7 @@ import { dayOf } from '../dates';
 import { monthOfDay } from '../months';
 import {
   BACKING_OWN,
+  FIN_AWARDED,
   FIN_COMMITTED,
   FIN_SEEKING,
   NO_DAY,
@@ -14,12 +15,12 @@ import {
   type LedgerEvent,
   type StepCtx
 } from '../types';
-import { commitGaps, lendPredevelopment } from './city';
+import { commitGaps, lendPredevelopment, settleGaps } from './city';
 import { bookRound, cityPot, moneyOf, payCity } from './pools';
 import { closingOf, heldOf, offeredOf, priceRow } from './price';
 import { busyWorld, cityCtx, cityModel, cityRow, cityWorld, withModel } from './test/city';
-import { ARRIVALS, DAY, asOf, frameWith, handFinance } from './test/hand';
-import { AHSC, CITY_BOND, CITY_GR, FED, RDAY, applicant, roundFinance } from './test/rounds';
+import { ARRIVALS, DAY, STEPPED, asOf, frameWith, handFinance } from './test/hand';
+import { AHSC, CITY_BOND, CITY_GR, FED, RDAY, STC, applicant, roundFinance } from './test/rounds';
 
 const sum = (events: LedgerEvent[]): Dollars => events.reduce((a, e) => a + e.dollars, 0);
 
@@ -244,16 +245,132 @@ describe('commitGaps', () => {
   });
 });
 
+describe('settleGaps', () => {
+  const POOLS = [FED, STC, CITY_GR, CITY_BOND];
+  const fin = () =>
+    roundFinance(
+      {
+        arrivals: [
+          { pool: CITY_GR, day: DAY, dollars: 20_000_000 },
+          { pool: CITY_BOND, day: DAY, dollars: 20_000_000 }
+        ]
+      },
+      { [FED]: 0.5 }
+    );
+
+  /** A 60-home applicant on the City money, committed by `commitGaps`. */
+  function committed() {
+    const w = cityWorld(fin());
+    const row = applicant(w.world);
+    commitGaps(w.ctx);
+    w.ledger.length = 0;
+    return { ...w, row };
+  }
+
+  /** Awards `row` the given parts of its price on RDAY. */
+  function awarded(w: ReturnType<typeof committed>, pick: number[]): void {
+    const parts = priceRow(w.ctx, w.row, POOLS).parts;
+    for (const i of pick) bookRound(w.ctx, w.row, RDAY, parts[i]);
+    w.world.projects.awarded[w.row] = RDAY;
+    w.world.projects.fin[w.row] = FIN_AWARDED;
+  }
+
+  it('lowers the held gap by State credits won with the bond award, with release events', () => {
+    const w = committed();
+    const p = w.world.projects;
+    expect(p.held[w.row]).toBe(25_845_750);
+    awarded(w, [0, 1]);
+    const from = w.ledger.length;
+    settleGaps(w.ctx);
+    expect(p.held[w.row]).toBe(15_507_450);
+    expect(w.ledger.slice(from)).toEqual([
+      {
+        day: RDAY,
+        pool: 'city-general',
+        programme: 'city-general-grant',
+        kind: 'release',
+        dollars: 5_169_150
+      },
+      {
+        day: RDAY,
+        pool: 'city-bond',
+        programme: 'city-bond-grant',
+        kind: 'release',
+        dollars: 5_169_150
+      }
+    ]);
+  });
+
+  it('keeps the commitment of a row whose price rose', () => {
+    const early = cityWorld(fin(), { base: STEPPED });
+    const row = applicant(early.world);
+    commitGaps(early.ctx);
+    const p = early.world.projects;
+    expect(p.held[row]).toBe(25_845_750);
+    const later = cityCtx(early.world, withModel(frameWith(fin(), STEPPED, 1), cityModel()));
+    const parts = priceRow(later.ctx, row, POOLS).parts;
+    expect(parts[2].granted + parts[3].granted).toBe(29_400_000);
+    bookRound(later.ctx, row, RDAY, parts[0]);
+    p.awarded[row] = RDAY;
+    p.fin[row] = FIN_AWARDED;
+    const from = later.ledger.length;
+    settleGaps(later.ctx);
+    expect(p.held[row]).toBe(25_845_750);
+    expect(later.ledger.slice(from)).toEqual([]);
+  });
+
+  it('releases all of held, no more, when the final City part is below what was paid', () => {
+    const w = cityWorld(fin());
+    const row = applicant(w.world);
+    const p = w.world.projects;
+    payCity(w.ctx, row, RDAY, 20_000_000);
+    commitGaps(w.ctx);
+    expect(p.held[row]).toBe(5_845_750);
+    awarded({ ...w, row, ledger: w.ledger }, [0, 1]);
+    expect(() => settleGaps(w.ctx)).not.toThrow();
+    expect([p.held[row], p.paid[row]]).toEqual([0, 20_000_000]);
+  });
+
+  it('visits no row awarded before this month and no own row', () => {
+    const w = committed();
+    const p = w.world.projects;
+    awarded(w, [1]);
+    p.awarded[w.row] = asOf;
+    const own = applicant(w.world, { backing: BACKING_OWN });
+    p.awarded[own] = RDAY;
+    p.fin[own] = FIN_AWARDED;
+    p.held[own] = 1_000;
+    const from = w.ledger.length;
+    settleGaps(w.ctx);
+    expect(p.held[w.row]).toBe(25_845_750);
+    expect(p.held[own]).toBe(1_000);
+    expect(w.ledger.slice(from)).toEqual([]);
+  });
+
+  it('changes nothing when called twice in a month', () => {
+    const w = committed();
+    awarded(w, [0, 1]);
+    settleGaps(w.ctx);
+    const after = structuredClone(w.world);
+    const from = w.ledger.length;
+    settleGaps(w.ctx);
+    expect(w.world).toEqual(after);
+    expect(w.ledger.length).toBe(from);
+  });
+});
+
 describe('with no affordable model or no finance', () => {
   /** The month of 1 July 2027, when a site call would run. */
   const CALL = monthOfDay(asOf, dayOf(2027, 7, 1));
   const FNS: [string, (ctx: StepCtx) => void][] = [
     ['lendPredevelopment', lendPredevelopment],
-    ['commitGaps', commitGaps]
+    ['commitGaps', commitGaps],
+    ['settleGaps', settleGaps]
   ];
 
   it.each(FNS)('%s leaves the world and the sink untouched with no affordable model', (_, fn) => {
     const b = busyWorld(handFinance({ arrivals: ARRIVALS }), { model: null, month: CALL });
+    b.world.projects.held[3] = 1_000;
     const before = structuredClone(b.world);
     fn(b.ctx);
     expect(b.world).toEqual(before);
@@ -263,6 +380,7 @@ describe('with no affordable model or no finance', () => {
   it.each(FNS)('%s leaves the world and the sink untouched with no finance', (_, fn) => {
     const b = busyWorld(handFinance({ arrivals: ARRIVALS }), { month: CALL });
     const c = cityCtx(b.world, withModel(frameWith(null), cityModel()), { month: CALL });
+    b.world.projects.held[3] = 1_000;
     const before = structuredClone(b.world);
     fn(c.ctx);
     expect(b.world).toEqual(before);
