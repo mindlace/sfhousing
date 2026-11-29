@@ -447,23 +447,26 @@ These nine lines are listed in `scripts/record-check-accepted.ts`, and the recor
 as `accepted`. Figures are on `2026-11-28-ecffeb9a`. The height lines rest on ruling closing-21
 (2026-11-28): each misses short and stays accepted only while its bucket's share over the limit, on
 lots open to the bonus, passes or is a report line, and no bonus start stands above its envelope's
-stories (the shares hold on this dataset: 0.187, 0.404 and 0.368 pass at ≤ 4, ≤ 6 and ≤ 8; ≤ 12 and
-above 12 are report lines). The reasons are closing-21's: **beyond the bonus envelope** (records
+stories. Both hold on this dataset: 0.187, 0.404 and 0.368 pass at ≤ 4, ≤ 6 and ≤ 8, ≤ 12 and
+above 12 are report lines, and no bonus start stands above its envelope (0 of 83 in months 1 to
+120, 0 of 504 to 2066; `.superpowers/sdd/2026-11-27-closing.html/rejudge-final2.md`). The reasons are closing-21's: **beyond the bonus envelope** (records
 built over their limit by waivers, special use districts or the near-transit increase stand taller
 than any envelope; any bucket), **no room above the limit** (a tall-limit lot's options end at its
 physical maximum; above 12 stories only) and **today's market** (ordinary starts build lower against
 their limit than the records within theirs). Under closing-24 today's market covers a bucket's line
 only when the same line over starts within their limit also misses short against records within
-theirs: it did at ≤ 4 and ≤ 6 when ruled (the record check's within-limit lines set those records
-against every start, not the starts within their limit). `homes per project ≤ 7 stories` rests on today's market (the
+theirs: at ≤ 6 the starts within their limit read 0.706 (n 42) against the bound 0.748 for the mean
+and 0.238 against 0.253 for the share at 0.9 or more (the same re-judging). The record check's own
+within-limit report lines set those records against every start. `homes per project ≤ 7 stories` rests on today's market (the
 owner's ruling of 2026-11-27, dataset `2026-11-27-247eaa0b`) under the one rule conductor-12 sets
 for every bucket's homes per project, each part judged on the two-standard-error median tolerance:
-its within-limit line misses short, the line passes with the within-limit starts at the records'
-within-limit median, the share-over-limit and envelope conditions hold, and it still misses with
-the funded starts restored. `Type I share 8 to 12 stories` rests on ruling closing-29: prototype B,
+its within-limit line misses short (20.0, n 33, against 53, bound 31.13), the line passes with the
+within-limit starts at the records' within-limit median (54.3 against the bound 34.6), the
+share-over-limit and envelope conditions hold, and it still misses with the funded starts restored
+(no funded start differs). `Type I share 8 to 12 stories` rests on ruling closing-29: prototype B,
 which prices 8 stories, is a modified Type III, so a start may take Type III there; it stays only
-while every non-Type-I start in the band is Type III at exactly 8 stories (on this dataset 3 of the
-band's 23 starts are Type III, none Type V). `over limit ≤ 4: median stories ÷ limit` passes on this
+while every non-Type-I start in the band is Type III at exactly 8 stories (on this dataset the band's 23
+starts are 20 Type I and 3 Type III at exactly 8 stories). `over limit ≤ 4: median stories ÷ limit` passes on this
 dataset and is off the list: an accepted median line that passes is removed, and one that misses
 again on its recorded reason goes back by a ruling (closing-34, closing-36).
 
