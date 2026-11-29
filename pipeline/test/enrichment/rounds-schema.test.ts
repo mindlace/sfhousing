@@ -245,6 +245,30 @@ describe('parseRoundsFile', () => {
     );
   });
 
+  it('refuses a programme id, a round id and a City call id used twice', () => {
+    refusal(
+      (f) => {
+        f.programmes[1].id = f.programmes[0].id;
+      },
+      /programmes\[1\]\.id/,
+      /federal-tax-credits appears twice/
+    );
+    refusal(
+      (f) => {
+        rounds(f)[1].id = rounds(f)[0].id;
+      },
+      /programmes\[0\]\.rounds\[1\]\.id/,
+      /federal-tax-credits-2022-r2 appears twice/
+    );
+    refusal(
+      (f) => {
+        f.cityCalls.push({ ...f.cityCalls[0] });
+      },
+      /cityCalls\[1\]\.id/,
+      /city-call-2023 appears twice/
+    );
+  });
+
   it('refuses an unknown field and a fractional day', () => {
     refusal(
       (f) => {
