@@ -5,6 +5,7 @@ import { PATHWAYS, STAGE_ORDER } from '$lib/timelapse/types';
 import { addProject, emptyWorld } from './columns';
 import { miniAffordable } from './fixtures/money-mini';
 import { MINI_AS_OF, MINI_PROJECTS } from './fixtures/mini-projects';
+import { miniAffordableModel } from './fixtures/money-mini';
 import type { SimInput } from './input/types';
 import type { PolicyTimeline } from './policy/frame';
 import {
@@ -389,6 +390,16 @@ describe('loading a recorded affordable project in a money world', () => {
     }
   });
 
+  it('refuses an empty closing-day table on a row loaded awarded', () => {
+    const m = miniAffordableModel();
+    const model = { ...m, closingDays: { ...m.closingDays, days: [] } };
+    const input = affordableInput({
+      model,
+      projects: d1({ [M.permitFiled]: { bondAward: MINI_AS_OF - 30 } })
+    });
+    expect(() => load(input)).toThrow('calibration.affordable.closingDays.days is empty');
+  });
+
   it('a row loaded part-way through a stage leaves it after the dataset date', () => {
     const input = affordableInput({ projects: d1() });
     for (const seed of SEEDS) {
@@ -423,7 +434,7 @@ describe('loading a recorded affordable project in a money world', () => {
     expect(rec.events.some((e) => e.row === r && e.kind === 'start')).toBe(true);
   });
 
-  it('draws no exit and no revision over 1,000 seeds', () => {
+  it('draws no exit and no revision over 20 full runs and 1,000 draws per stage', () => {
     const input = affordableInput({ projects: d1() });
     const s = staticsOf(input);
     const tl = financed(input);
@@ -596,6 +607,13 @@ describe('affordable phases', () => {
       expect(c.gap).toBe(today[Math.floor(c.u * today.length)]);
     }
     expect(differs).toBeGreaterThan(0);
+  });
+
+  it('refuses an empty phase-gap table where an affordable pair reads it', () => {
+    const m = miniAffordableModel();
+    const model = { ...m, phaseGap: { ...m.phaseGap, days: [] } };
+    const input = affordableInput({ model, phases: { [M.entitled3]: [1, 2] } });
+    expect(() => gapOf(input, true, 2)).toThrow('calibration.affordable.phaseGap.days is empty');
   });
 
   it("the gap of an affordable phase to a market one is today's", () => {

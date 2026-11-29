@@ -385,6 +385,9 @@ function loadRecorded(x: Sys3, row: number, ip: InFlightProject, a: AffordableIn
   else if (a.bondAward !== null) {
     p.fin[row] = FIN_AWARDED;
     const days = x.frame.calibration.affordable?.closingDays.days;
+    if (days !== undefined && days.length === 0) {
+      throw new Error('calibration.affordable.closingDays.days is empty');
+    }
     const u = drawOn(p.stream[row], P.CLOSING, 0);
     const lag = days === undefined ? 0 : days[Math.floor(u * days.length)];
     p.closing[row] = Math.max(asOf, a.bondAward + lag);
@@ -528,6 +531,9 @@ export function phaseDaysOf(x: Sys3, master: number): Int32Array {
       const u = drawOn(streamOf(x.sh, entity, i), P.PHASE_GAP, 0);
       const base = Math.max(i === 1 ? E : prev, asOf);
       const both = i >= 2 && phases[j - 1].affordable === true && phases[j].affordable === true;
+      if (both && affordableGaps?.length === 0) {
+        throw new Error('calibration.affordable.phaseGap.days is empty');
+      }
       const g = both && affordableGaps !== undefined ? affordableGaps : gaps;
       F_i = base + 1 + g[Math.floor(u * g.length)];
     }
