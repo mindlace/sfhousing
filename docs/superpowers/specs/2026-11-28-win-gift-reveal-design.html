@@ -431,10 +431,29 @@
     <ul>
       <li><strong>No new runtime dependency.</strong> The prototype uses only CSS and the Web
         Animations API; Svelte's own transitions are also fine.</li>
-      <li><strong>No new font.</strong> The prototype sets card titles and figures in Barlow
-        from Google Fonts. The app has no web font and its CSP allows none; the cards use the
-        app's system stack, with weight and size doing the work. A self-hosted face is a
-        separate decision.</li>
+      <li><strong>Barlow, self-hosted (owner, 2026-11-28: "bring barlow in").</strong> The cards
+        use the prototype's faces: Barlow Semi Condensed 600 for the policy's name and Barlow
+        Condensed 700 for the figure, each with the system stack as fallback and
+        <code>font-display: swap</code>.
+        <ul>
+          <li>The font files ship with the app (for example the
+            <code>@fontsource/barlow-semi-condensed</code> and
+            <code>@fontsource/barlow-condensed</code> packages, Latin subset, those two weights
+            only) and are served from the app's own origin.</li>
+          <li><strong>The CSP needs no change for this</strong> (my call, differing from the
+            owner's "update the csp"): <code>font-src</code> is already <code>'self'</code> in
+            <code>svelte.config.js</code>. Loading from Google Fonts instead would mean adding
+            two third-party hosts to <code>style-src</code> and <code>font-src</code> and
+            sending every visitor's address to Google; self-hosting matches how the map's
+            glyphs are already served.</li>
+          <li>Barlow is under the SIL Open Font License; it gets a credit in the
+            <code>SOFTWARE</code> list in <code>src/lib/attribution.ts</code>.</li>
+          <li>The faces are used on the reward card only. Using them elsewhere is a separate
+            decision.</li>
+          <li>The dialog must not open before the two faces have loaded or failed
+            (<code>document.fonts.load</code>), so the figures do not change width mid-count.</li>
+        </ul>
+      </li>
       <li><strong>Tests wait on state.</strong> The sequence exposes its current beat as an
         attribute (for example <code>data-phase</code> on the dialog and on the timeline), and
         ends each beat on the animations' own <code>finished</code> promises, so Vitest and
