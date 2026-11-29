@@ -91,7 +91,7 @@ export interface AffordableBuilding {
 }
 /** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
 export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
-/** The option of the most homes, at most `homes`, an affordable project may build on free `lot`; null when none. */
+/** The option of the most homes, at most `homes` and more than the lot's existing homes, an affordable project may build on free `lot`; the lowest index on a tie; null when none. */
 export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;
 
 // src/lib/sim/world/world.ts
@@ -101,18 +101,22 @@ export function withMoney(
   cars?: CarSystem | null
 ): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };</code></pre>
       <dl>
-        <dt><code>kind</code></dt><dd>As today: 1 on an affordable row, simulated or recorded.</dd>
+        <dt><code>kind</code></dt><dd>1 on an affordable row, simulated or recorded. Until the cut-over the funding line's funded affordable starts carry 1 too, with <code>fin</code> <code>FIN_NONE</code>.</dd>
+        <dt>An affordable row</dt><dd>In this row and in E2 to E7, a row whose <code>fin</code> is not <code>FIN_NONE</code>. The wait at the permit, the affordable stage tables, <code>ready</code> and the events passed to <code>onProjectEvent</code> are all keyed on <code>fin</code>, never on <code>kind</code>.</dd>
         <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
         <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
       </dl>
       <ul>
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
+        <li>Affordable rows exist only in a money world: one made and stepped under <code>withMoney</code> with a money system, on a timeline whose frames have <code>finance</code>. There a recorded project with <code>affordable</code>, and an affordable phase when it files, take this row's columns.</li>
+        <li>In any other world (the unfunded world, <code>withFunding</code>, <code>withMoney</code> with no money system, a timeline with no finance) no row is an affordable row. A recorded project with <code>affordable</code> and an affordable phase load and run exactly as they do today, with <code>fin</code> <code>FIN_NONE</code>. So no row waits at a permit where nothing can release it.</li>
         <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
         <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
         <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
         <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
         <li>It never exits and is never revised: its <code>certain</code> is 1 and its <code>rule</code> <code>RULE_NONE</code>, simulated or recorded.</li>
-        <li><code>ready</code> is set on the day it enters <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage; a row loaded at or past that stage is ready on the dataset date.</li>
+        <li><code>ready</code> is set on the day the row first enters a stage at or past its pathway's ready stage: <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage. A row loaded at or past that stage is ready on the dataset date.</li>
+        <li>So a phase, which files into <code>permitFiled</code> under its site's approvals, is ready on its filing day.</li>
         <li>The world sends <code>'ready'</code> (S1) just after the <code>'enter'</code> that made the row ready, and with <code>createWorld</code>'s opening events for a row loaded ready.</li>
         <li>An affordable row at <code>permitIssued</code> draws no stage time there and is on no due list: its time from permit to construction is its wait for money (M3). A change of speed does not move it.</li>
         <li><code>release</code> throws unless the row is affordable, is at <code>permitIssued</code> with its permit issued on or before <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
@@ -125,7 +129,7 @@ export function withMoney(
         <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
         <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> and <code>applied</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. With no <code>bondAward</code>, <code>applied</code> loads <code>NO_DAY</code> and the row's first application in the run sets it. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
-        <li>Where a site has no schedule, the days from an affordable phase to the next are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today. With no affordable model they are today's.</li>
+        <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
         <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
         <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
@@ -162,7 +166,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A City commitment is spent as today, at construction.</li>
         <li>A row's first bond and credit application sets <code>applied</code> to that round's day.</li>
         <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
-        <li>A lost bond and credit round adds one to <code>lost</code>. The row applies to the next round.</li>
+        <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
         <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
         <li>Every application sends a <code>'round'</code> event (S1).</li>
       </ul>
