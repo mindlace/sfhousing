@@ -58,7 +58,8 @@ const GROUPS: readonly VerdictGroup[] = [
       'homes, forward; the replacements complete after December 2030.',
     evidence:
       "SF Planning's Housing Inventory counts units demolished in the year they are " +
-      'demolished, apart from completions; net additions are completions less demolitions.',
+      'demolished, apart from completions; net additions are completions less demolitions ' +
+      '(2025 Housing Inventory, Table 2 "Net Change in Number of Units", p.17).',
     tier: 2,
     ruled: RULED,
     dataset: FINAL_DATASET,
@@ -206,7 +207,7 @@ const GROUPS: readonly VerdictGroup[] = [
       'The federal pool is short in a year after earlier awards that the added money ' +
       'enabled (lot 7326013, 78 homes, February 2033).',
     evidence:
-      "the owner's ruling closing-40 (2026-11-28): lumpy-year and line-order effects " + 'accepted',
+      "the owner's ruling closing-40 (2026-11-28): lumpy-year and line-order effects accepted",
     tier: 4,
     limit: true,
     ruled: RULED,
@@ -260,7 +261,7 @@ const GROUPS: readonly VerdictGroup[] = [
       "The line's order, with the carry-over in the chain: awards the state bond brings " +
       'forward spend the City pot and the federal carry sooner, so later rows wait a year.',
     evidence:
-      "the owner's ruling closing-40 (2026-11-28): lumpy-year and line-order effects " + 'accepted',
+      "the owner's ruling closing-40 (2026-11-28): lumpy-year and line-order effects accepted",
     tier: 4,
     limit: true,
     ruled: RULED,
