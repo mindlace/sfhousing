@@ -136,7 +136,7 @@ export function miniRoundsModel(): RoundsModel {
         'State MHP general fund',
         'behind',
         'state-prop-1-2026',
-        { awarded: 1, decided: 2 }
+        { awarded: 0, decided: 0 }
       )
     ],
     addedState: 'state-prop-1-2026',
