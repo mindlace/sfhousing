@@ -216,7 +216,8 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li><code>commitGaps</code> takes ready, uncommitted City-backed rows in order of <code>ready</code>, then row. It commits a row's gap when the pot holds it, and passes over a row it cannot cover.</li>
         <li>A row is priced for its gap (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and every affordable programme on offer from a balance pool.</li>
         <li>A pool riding with a closing round is not in that bundle: its money is not known until the award. <code>settleGaps</code> takes it off the gap when it is won.</li>
-        <li>A programme of a balance pool outside the City tier (a <code>bank</code> pool, an added <code>federal</code> one) joins that bundle only while its pool holds its part. The row is priced again without one that does not, until every such programme left fits.</li>
+        <li>A programme of a balance pool outside the City tier joins that bundle only while its pool holds its part. Such a pool is a <code>bank</code> pool: every State and federal pool is a round pool (C2, E6). The row is priced again without a programme whose pool does not hold its part, until every such programme left fits.</li>
+        <li>A pool holds a programme's part when its free dollars cover what <code>bookPart</code> would hold for that part and for the pool's parts before it in the frame's programme order. So of one pool's programmes the later leaves first, and <code>bookPart</code> never throws at a commitment.</li>
         <li>A row's gap is the City tier's part of that bundle, to the City's ceiling per home, less the City dollars already paid to the row (<code>paid</code>), never below 0. The City's money for a site and for predevelopment is part of what it puts into a project, not an addition to it.</li>
         <li>The City commits only when the bundle covers the row's whole cost. A row the ceiling leaves short waits for a State award.</li>
         <li>A commitment holds the gap (<code>commitCity</code>, E7), books the parts of the other balance pools (<code>bookPart</code>), sets <code>fin</code> to <code>FIN_COMMITTED</code> and <code>committedOn</code> to its day, and sends <code>'committed'</code> with the City's dollars. A gap of 0 is committed with no dollars.</li>
@@ -511,6 +512,9 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>commitGaps</code> visits the rows with <code>BACKING_CITY</code>, <code>fin</code> <code>FIN_SEEKING</code> and <code>ready</code> set, in order of <code>ready</code>, then row.</li>
         <li>It prices each as E4 says, on the month's last day, and takes the row's <code>paid</code> off the City's part.</li>
         <li>The closing programmes in that bundle are <code>closingOf</code>'s. A pool riding with the bond round, the State's tax credits, is not among them.</li>
+        <li>The bundle starts as the closing programmes, the programmes the row holds, and <code>offeredOf</code> of every balance pool, City tier or not, in the frame's programme order.</li>
+        <li>The pools outside the City tier are fitted so: price the row; walk its parts in the bundle's order, adding to a total for each such pool what <code>bookPart</code> would hold for the part; take out of the bundle the first programme whose pool's total passes <code>availableOf</code>, and start again. It ends when no total passes.</li>
+        <li>The row's gap and its <code>covered</code> are read from that last price.</li>
         <li>A row is covered when its price's <code>covered</code> is true and <code>cityPot</code> holds its gap.</li>
         <li>A covered row is committed on the month's last day, and that day is its <code>committedOn</code>. An uncovered row is passed over and visited again next month.</li>
         <li>The pot is read again after each commitment, so a later row sees what the earlier ones took.</li>
@@ -570,6 +574,7 @@ return dollars / n / gapPerHome;</code></pre>
       <li>A row paid for its site and predevelopment is committed its City part less those dollars, and the two sum to the City part.</li>
       <li>Commitments: order by <code>ready</code>; a row the pot cannot cover is passed over and the next is committed; a row the ceiling leaves short is committed after a State award covers it; a gap of 0 commits through <code>commitCity</code> with 0 dollars, and the gap counters gain the row's <code>paid</code> and homes; <code>'committed'</code> carries the City's dollars; <code>committedOn</code> is the commitment's day.</li>
       <li>A bank pool's loan joins the bundle while its pool holds it and is left out when it does not; the gap rises accordingly.</li>
+      <li>A bank pool that holds each of two programmes' parts and not both keeps the earlier in the frame's order, and <code>bookPart</code> does not throw.</li>
       <li>Settling: a row that wins State credits with its bond award has its held gap lowered by them, with a <code>release</code> event; a row whose price rose keeps its commitment.</li>
       <li>A call that could buy more than 255 sites buys 255 and throws nothing.</li>
       <li>The site call: only in July's month; buys until the homes reach <code>callHomes</code>; ends when the pot cannot pay the site drawn; admits no lot outside the size limits; never draws a lot twice.</li>
