@@ -381,7 +381,11 @@ describe('baselineFunding on the live file', () => {
     expect(state.method).toContain('The first inflow is on 2026-11-10');
     expect(state.method).toContain(boundSentence(ahsc.bound, bf.pools[8].inflows, AS_OF, TODAY));
     expect(state.method).toContain('then yearly on that date. On each arrival date it keeps');
-    expect(state.method.endsWith("which is the next package's.")).toBe(true);
+    expect(
+      state.method.endsWith(
+        "the model's stand-in for statewide rounds, which it does not yet model."
+      )
+    ).toBe(true);
     expect(state.sources[state.sources.length - 1]).toEqual({
       label: `${ahsc.bound.cite.label}, ${ahsc.bound.cite.page}`,
       url: ahsc.bound.cite.url
@@ -399,7 +403,11 @@ describe('baselineFunding on the live file', () => {
     expect(federal.method.startsWith(`${live.federal.method} ${award} Share: `)).toBe(true);
     expect(federal.method).toContain(` ${fedSentence} The first inflow is on `);
     expect(federal.method).toContain(' FY2024-25 dollars, not adjusted. On each arrival date ');
-    expect(federal.method.endsWith("which is the next package's.")).toBe(true);
+    expect(
+      federal.method.endsWith(
+        "the model's stand-in for statewide rounds, which it does not yet model."
+      )
+    ).toBe(true);
     expect(federal.method).not.toContain('evidence digest');
     expect(federal.sources).toEqual([
       {

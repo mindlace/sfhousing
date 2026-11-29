@@ -93,6 +93,11 @@ describe('holdYears from the record', () => {
     expect(provenance.method).toContain('1.7289');
     expect(provenance.method).toContain("The mechanism is the model's own, tier 4");
     expect(provenance.method).toContain('San Francisco has no pool of federal or state money.');
+    expect(provenance.method).toContain(
+      'A pool that fills at the mean year and holds at most the best one is the ' +
+        "model's stand-in for statewide rounds, which it does not yet model."
+    );
+    expect(provenance.method).not.toContain('package');
     expect(provenance.tier).toBe(2);
   });
 

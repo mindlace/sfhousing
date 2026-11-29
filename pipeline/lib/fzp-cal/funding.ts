@@ -433,8 +433,7 @@ function holdText(takes: readonly YearTake[], holdYears: number, unit: 'homes' |
     "The mechanism is the model's own, tier 4: San Francisco has no pool of federal or state " +
     'money. Its projects apply to statewide rounds and win or lose them, and what they do not ' +
     "win goes to other cities' projects. A pool that fills at the mean year and holds at most " +
-    'the best one stands in for that until awards are made round by round, which is the next ' +
-    "package's."
+    "the best one is the model's stand-in for statewide rounds, which it does not yet model."
   );
 }
 
