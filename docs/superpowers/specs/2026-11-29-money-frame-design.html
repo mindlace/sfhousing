@@ -1,0 +1,291 @@
+<article>
+  <header>
+    <h1>Money frame: a month's money, the round calendar, and the document's money policies under rounds</h1>
+    <p>What the policy gives the money step each month, and the round setting in the document.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>The <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-rounds">funding-rounds design</a> turns State and federal pools into programmes with rounds (M4) and makes the rounds' odds a visible setting (ruling 6). This unit puts both into the month's frame and the run's input, and carries the setting in the policy document.</p>
+    <ul>
+      <li>It owns rows E6 and P1.</li>
+      <li>It builds against <code>contracts</code>: C2's types and the mini rounds model. It waits on no other unit.</li>
+      <li>Until the cut-over it serves two engines: with no <code>rounds</code> in the input the frame is today's, to the byte.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>E6 and P1 are this unit's. C2 is read.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">C2</th><td><code>round-records</code></td><td>Model commitment</td><td>Programmes with rounds, odds, caps and the odds settings.</td><td><a href="#sec-if-c2">C2</a></td></tr>
+        <tr><th scope="row">E6</th><td><code>money-frame</code></td><td>Decomposition choice</td><td>A month's money frame and the run's money input.</td><td><a href="#sec-if-e6">E6</a></td></tr>
+        <tr><th scope="row">P1</th><td><code>money-frame</code></td><td>Model commitment</td><td>The policy document's money policies under rounds.</td><td><a href="#sec-if-p1">P1</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-c2">
+      <h3>C2 Programmes with rounds</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface RoundProgramme {
+  /** The baseline pool id whose programmes are awarded by this programme's rounds. */
+  pool: string;
+  label: string;
+  /** True for the bond and credit programme: its award is what construction waits for. */
+  closes: boolean;
+  /** Null when the pool holds its own rounds; else the pool whose rounds it is applied for in, and how. */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+  /** Recorded award days after the dataset date, ascending. */
+  recorded: Day[];
+  /** After the last recorded day, a round is held on each of these days of every year. */
+  yearly: { month: number; day: number }[];
+  /** Days before a round's award day by which a project must be ready. */
+  leadDays: number;
+  /** San Francisco applications awarded over decided, under the rules in force today. */
+  odds: { awarded: number; decided: number };
+  /** The most one application may ask, by round day; null dollars means no cap. */
+  caps: { from: Day; dollars: Dollars | null }[];
+  startWithin: { days: number; extension: number } | null;
+  provenance: Provenance;
+}
+
+export interface RoundSetting {
+  id: string;
+  label: string;
+  line: string;
+  /** A multiple on each programme's odds, by pool id; a pool absent is at 1. */
+  multiples: Record&lt;string, number&gt;;
+  provenance: Provenance;
+}
+
+export interface RoundsModel {
+  programmes: RoundProgramme[];
+  /** The pool id whose calendar and odds an added State pool takes. */
+  addedState: string;
+  settings: { default: string; list: RoundSetting[] };
+}
+
+export interface Calibration {
+  rounds?: RoundsModel;
+}</code></pre>
+      <ul>
+        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
+        <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme.</li>
+        <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
+        <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
+        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
+        <li><code>lapse</code> and <code>holdYears</code> leave <code>Pool</code>, and <code>roster</code> leaves <code>baselineFunding</code>.</li>
+        <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the policy's scale, never above 1.</li>
+        <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
+        <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
+        <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e6">
+      <h3>E6 The money frame and the run's money input</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/policy/frame.ts
+export interface FrameRound {
+  /** The pool that holds the round, by pool index. */
+  pool: number;
+  day: Day;
+  closes: boolean;
+  odds: number;
+  cap: Dollars | null;
+  /** The pools applied for in this round beside its own, with their odds this month. */
+  riders: { pool: number; how: 'with' | 'behind'; odds: number }[];
+}
+
+export interface FinanceFrame {
+  /** Same ids in the same order in every frame of one timeline. */
+  pools: Pool[];
+  programmes: Programme[];
+  /** 1 when programme g is in force on the month's first day and its pool is not switched off. */
+  offered: Uint8Array;
+  terms: ResolvedTerms;
+  /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
+  round: Uint8Array;
+  /** Money reaching a balance pool on a day of this month. */
+  arrivals: { pool: number; day: Day; dollars: number }[];
+  /** The rounds held this month, ascending by day then pool. */
+  rounds: FrameRound[];
+  /** The policy's scale on each pool this month, by pool index; 1 for none. */
+  scale: Float64Array;
+}
+
+// src/lib/sim/world/policy/round-days.ts
+/** The award days of `p`'s rounds that fall in model month `month`. */
+export function roundDays(p: RoundProgramme, asOf: Day, month: number): Day[];
+/** The odds of one application: awarded / decided times `multiple`, never above 1. */
+export function oddsOf(p: RoundProgramme, multiple: number): number;
+/** The cap on one application at a round held on `day`; null for none. */
+export function capOn(p: RoundProgramme, day: Day): Dollars | null;
+
+// src/lib/sim/world/input/types.ts, in SimInput:
+//   finance?: {
+//     pools: Pool[];
+//     programmes: Programme[];
+//     off: { pool: string; from: Day; to: Day | null }[];
+//     terms: ResolvedTerms;
+//     rounds: RoundsModel;
+//     /** The round setting's id. */
+//     roundSetting: string;
+//   };</code></pre>
+      <ul>
+        <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
+        <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
+        <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it has a programme on offer. A rider is listed in the round only while it has one.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the pool that month, never above 1. A rider's are its own programme's, by the same rule.</li>
+        <li>A pool switched off or scaled to 0 holds no round and rides in none.</li>
+        <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
+        <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-p1">
+      <h3>P1 The policy document's money policies</h3>
+      <pre><code data-lang="ts">// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+  schema: 4;
+  kind: 'sim';
+  datasetVersion: string;
+  title?: string;
+  world?: WorldSetting;
+  /** The round setting's id; absent means the dataset's default. */
+  rounds?: string;
+  policy: SimPolicy4;
+}
+
+// src/lib/timeline/round-setting.ts
+export function parseRoundSetting(v: unknown, path: string): string;
+export function reconcileRoundSetting(
+  id: string | undefined,
+  cal: Calibration
+): { rounds: string | undefined; dropped: boolean };</code></pre>
+      <ul>
+        <li>The money policies' shape is unchanged: every document published before this package parses and loads.</li>
+        <li>A <code>scales</code> entry on a round pool scales its odds from that day. On a balance pool it scales arrivals, as today. The entry <code>state</code> names every State round pool, as today.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds a round pool. Its <code>inflows</code> give the days it runs from and to; its dollars are not a balance.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds while its inflows run (E6). It pays no project itself.</li>
+        <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
+        <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
+        <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-calendar">
+      <h3>The round calendar</h3>
+      <ul>
+        <li><code>roundDays</code> gives the programme's <code>recorded</code> days in the month, and after the last recorded day, each <code>yearly</code> day in the month.</li>
+        <li>A <code>yearly</code> day of 29 February falls on 28 February in a year without it.</li>
+        <li><code>oddsOf</code> is <code>awarded / decided</code> times the multiple, capped at 1; 0 when <code>decided</code> is 0.</li>
+        <li><code>capOn</code> is the <code>dollars</code> of the last entry of <code>caps</code> whose <code>from</code> is on or before the day; null with none.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-frame">
+      <h3>The frame</h3>
+      <ul>
+        <li>The money track (<code>src/lib/sim/world/policy/money.ts</code>) builds E6's frame when the input's <code>finance</code> has <code>rounds</code>.</li>
+        <li><code>arrivals</code> hold balance pools only. A round pool's inflows reach no balance.</li>
+        <li><code>rounds</code> holds one entry per round day of the month, for each round pool with a programme on offer.</li>
+        <li>An entry's <code>odds</code> is <code>oddsOf</code> with the multiple: the setting's for the pool times the pool's <code>scale</code> that month.</li>
+        <li>An added State pool holds rounds on <code>addedState</code>'s calendar from the day of its first inflow to the day of its last, both included.</li>
+        <li><code>scale</code> is the pool's scale on the month's first day as today's rule gives it: the latest of its <code>scales</code> entries, its own and the <code>state</code> entry's, on or before that day (<code>runsOf</code>, <code>src/lib/sim/levers/finance.ts</code>); 1 with none.</li>
+        <li>A round's <code>riders</code> lists each pool riding on the round's pool that has a programme on offer, with its odds: its programme's, times the setting's multiple for the rider's pool, times the rider's scale.</li>
+        <li>A round whose own pool has nothing on offer is still held while a pool riding behind it has.</li>
+        <li>An added federal pool's boost is 1 plus its inflows dated in the round's calendar year over the bond and credit pool's recorded yearly inflow. It multiplies the odds of that pool's rounds in that year.</li>
+        <li>An added State pool named <code>renew-</code> and a baseline round pool's id holds rounds on that pool's calendar, at its odds.</li>
+        <li>The frame's id is computed as E6 says. Two months that differ only in arrivals, round days or a balance pool's scale share an id.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-input">
+      <h3>The run's input</h3>
+      <ul>
+        <li><code>buildFinance</code> (<code>src/lib/sim/levers/finance.ts</code>) adds <code>rounds</code> from the calibration and <code>roundSetting</code> from the document's <code>rounds</code>, the dataset's default when absent.</li>
+        <li>With a calibration that has no <code>rounds</code> it builds today's input.</li>
+        <li>A programme whose <code>reach</code> is <code>market</code> is left out of the input, and a pool left with no programme with it.</li>
+        <li>A setting id the calibration lacks throws in <code>buildFinance</code>; the page reconciles before it builds.</li>
+        <li>The worker's guard (<code>docs/dev/finance-levers.md</code>) accepts the two new keys.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-doc">
+      <h3>The document</h3>
+      <ul>
+        <li><code>reconcileRoundSetting</code> returns the id when the calibration's settings list has it, and absent with <code>dropped: true</code> when it does not. An absent id, or a calibration with no <code>rounds</code>, returns absent and <code>dropped: false</code>.</li>
+        <li>A dropped setting gives the open's notice <code>'rounds-reset'</code>, in the live region the Outlook's reset uses (<code>docs/dev/outlook.md</code>). Its text is "Rounds reset: this data has no such setting."</li>
+        <li>Reconciling a document drops a programme whose <code>reach</code> is <code>market</code> and a pool it leaves empty, with the notice the page gives today for a programme its data cannot run.</li>
+        <li>A changed setting changes the frames' ids, so the worker answers it as it answers any policy edit.</li>
+        <li>The size limit counts <code>rounds</code>.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/sim/world/policy/money.ts</code>, <code>src/lib/sim/world/policy/round-days.ts</code>.</li>
+      <li><code>src/lib/sim/levers/finance.ts</code>; <code>src/lib/sim/world/input/</code> for finance.</li>
+      <li><code>src/lib/timeline/round-setting.ts</code>; the document's reconcile and its open notices.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li><code>roundDays</code>: recorded days; yearly days after them; none before the dataset date; the leap day.</li>
+      <li><code>oddsOf</code> and <code>capOn</code> at their edges.</li>
+      <li>The frame: a round pool has rounds and no arrivals; a balance pool the reverse; a pool switched off, or scaled to 0, holds no round; a scale of 2 on odds of 0.6 gives 1.</li>
+      <li>An added State pool: rounds inside its inflows' days only, on <code>addedState</code>'s calendar; one named <code>renew-state-ahsc</code> on <code>state-ahsc</code>'s.</li>
+      <li>Riders: listed while on offer; a round held for a pool with nothing on offer while one rides behind it; no round of its own for a rider.</li>
+      <li>An added federal pool: no round, no arrival; the bond pool's odds raised in the years its inflows run, and not above 1.</li>
+      <li>The id: equal for months differing in arrivals, round days or a balance pool's scale; different when a round pool's multiple or scale differs.</li>
+      <li>The <code>state</code> scale entry reaches every State round pool.</li>
+      <li>With no <code>rounds</code> in the input, the track's frames equal today's on the golden policies.</li>
+      <li><code>reconcileRoundSetting</code>: kept, dropped, absent, no rounds.</li>
+      <li>A document with a <code>market</code> programme reconciles without it and gives the notice.</li>
+      <li>Every document in the published-document test set still parses, loads and builds.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Holding a round: <code>rounds-engine</code>.</li>
+      <li>The setting's control on the page: <code>money-page</code>.</li>
+      <li>Removing <code>slope</code>, <code>lapses</code> and <code>rosterHomes</code>: the cut-over.</li>
+    </ul>
+  </section>
+</article>

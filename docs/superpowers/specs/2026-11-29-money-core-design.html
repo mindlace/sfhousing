@@ -1,0 +1,402 @@
+<article>
+  <header>
+    <h1>Money core: the balance pools, a row's bookings and its price</h1>
+    <p>What the rounds, the City and the cut-over all stand on, built once.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>In the <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-sequence">funding-rounds design</a> a project's money comes in a sequence (M3): a State award, the City's commitment, a bond award, each booked to the same row and spent when it builds. The rounds and the City both book and both price, so this unit builds that once.</p>
+    <ul>
+      <li>It owns row E7.</li>
+      <li>It builds against <code>contracts</code> and waits on no other unit. Its tests make worlds and rows by hand.</li>
+      <li>It ports from today's engine, which stays in place: <code>src/lib/sim/world/funding/pools.ts</code> (the counters, <code>moneyOnEvent</code>), <code>funding/line-price.ts</code> (<code>sizedPrototype</code>) and the one-pot split in <code>src/lib/sim/world/rules/funding.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>E7 is this unit's. E1 gives the columns it writes and E6 the frame it reads.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">E1</th><td><code>world-affordable</code></td><td>Model commitment</td><td>An affordable row from its first day; construction waits for money.</td><td><a href="#sec-if-e1">E1</a></td></tr>
+        <tr><th scope="row">E6</th><td><code>money-frame</code></td><td>Decomposition choice</td><td>A month's money frame and the run's money input.</td><td><a href="#sec-if-e6">E6</a></td></tr>
+        <tr><th scope="row">E7</th><td><code>money-core</code></td><td>Decomposition choice</td><td>Balance pools, a row's bookings and price, money at stage events.</td><td><a href="#sec-if-e7">E7</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-e1">
+      <h3>E1 The affordable project in the world</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export const BACKING_NONE = 0;
+export const BACKING_CITY = 1;
+export const BACKING_OWN = 2;
+/** Money states of an affordable row, ascending. */
+export const FIN_NONE = 0;       // a market row
+export const FIN_SEEKING = 1;    // not yet committed or awarded
+export const FIN_COMMITTED = 2;  // the City's gap is committed
+export const FIN_AWARDED = 3;    // it holds its bond and credit award
+export const FIN_BUILDING = 4;   // it has entered construction
+
+export interface ProjectColumns {
+  // every column it has today, then:
+  backing: Uint8Array;
+  fin: Uint8Array;
+  /** The day it first held its land-use approvals; NO_DAY before. */
+  ready: Int32Array;
+  /** The day of its bond and credit award; NO_DAY before. */
+  awarded: Int32Array;
+  /** The earliest day it may enter construction once awarded; NO_DAY before. */
+  closing: Int32Array;
+  /** Bond and credit rounds applied to and lost. */
+  lost: Uint8Array;
+  /** City dollars committed to it and not yet spent. */
+  held: Float64Array;
+  /** City dollars already paid to it: its site and its predevelopment loan. */
+  paid: Float64Array;
+}
+
+/** A start the money side decides. */
+export interface AffordableStart {
+  backing: typeof BACKING_CITY | typeof BACKING_OWN;
+  view: ZoningView;
+  /** The option started: its index in the lot's row of the option table. */
+  f: number;
+  units: number;
+  stories: number;
+}
+
+export interface StepCtx {
+  // world, due, statics, timeline, frame, month, seed, out, firstDay, lastDay: as today
+  /** Begins an affordable project on `lot` on `day` and returns its row. */
+  startAffordable(lot: number, day: Day, start: AffordableStart): number;
+  /** Lets a waiting affordable row enter construction on `day`. */
+  release(row: number, day: Day): void;
+}
+
+// src/lib/sim/world/affordable.ts
+/** A building of an affordable project on a lot: an option, its homes and its stories. */
+export interface AffordableBuilding {
+  f: number;
+  units: number;
+  stories: number;
+}
+/** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
+export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
+/** The option of the most homes, at most `homes`, an affordable project may build on free `lot`; null when none. */
+export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;
+
+// src/lib/sim/world/world.ts
+/** The core with the money system plugged in; with `money` null, the world with no public money. */
+export function withMoney(
+  money: MoneySystem | null,
+  cars?: CarSystem | null
+): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };</code></pre>
+      <dl>
+        <dt><code>kind</code></dt><dd>As today: 1 on an affordable row, simulated or recorded.</dd>
+        <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
+        <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
+      </dl>
+      <ul>
+        <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
+        <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
+        <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
+        <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
+        <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
+        <li>It never exits and is never revised: its <code>certain</code> is 1 and its <code>rule</code> <code>RULE_NONE</code>, simulated or recorded.</li>
+        <li><code>ready</code> is set on the day it enters <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage; a row loaded at or past that stage is ready on the dataset date.</li>
+        <li>The world sends <code>'ready'</code> (S1) just after the <code>'enter'</code> that made the row ready, and with <code>createWorld</code>'s opening events for a row loaded ready.</li>
+        <li>A row waiting at <code>permitIssued</code> is on no due list, and a later change of speed does not move the day its stage time ran out.</li>
+        <li><code>release</code> throws unless the row is affordable, waits at <code>permitIssued</code> with its stage time run out by <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
+        <li><code>release</code> sets <code>fin</code> to <code>FIN_BUILDING</code> and sends the <code>'enter'</code> of construction on <code>day</code>.</li>
+        <li>It then follows the row to the month's end, as a stage entry does today.</li>
+        <li>Each event of an affordable row a step sends, whichever system sends it, is passed to the money system's <code>onProjectEvent</code> just after it is sent.</li>
+        <li>An affordable row that would leave <code>permitIssued</code> waits there. It enters construction only through <code>release</code>, on a day no earlier than its <code>closing</code> day and the day its stage time ran out.</li>
+        <li><code>startAffordable</code> throws unless the lot has no row or is free and <code>day</code> falls in this month.</li>
+        <li><code>StepCtx.displace</code> and the world's side table of displaced homes (<code>dispN</code> and its columns) are removed with the cut-over (ruling 9). No shadow of a lot's market start is kept.</li>
+        <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
+        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
+        <li>An affordable phase is filed as today and takes these columns when it files.</li>
+        <li>Where a site has no schedule, the days from an affordable phase to the next are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today. With no affordable model they are today's.</li>
+        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
+        <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
+        <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
+        <li><code>withFunding</code> stays beside it, unchanged, until the cut-over removes it.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e6">
+      <h3>E6 The money frame and the run's money input</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/policy/frame.ts
+export interface FrameRound {
+  /** The pool that holds the round, by pool index. */
+  pool: number;
+  day: Day;
+  closes: boolean;
+  odds: number;
+  cap: Dollars | null;
+  /** The pools applied for in this round beside its own, with their odds this month. */
+  riders: { pool: number; how: 'with' | 'behind'; odds: number }[];
+}
+
+export interface FinanceFrame {
+  /** Same ids in the same order in every frame of one timeline. */
+  pools: Pool[];
+  programmes: Programme[];
+  /** 1 when programme g is in force on the month's first day and its pool is not switched off. */
+  offered: Uint8Array;
+  terms: ResolvedTerms;
+  /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
+  round: Uint8Array;
+  /** Money reaching a balance pool on a day of this month. */
+  arrivals: { pool: number; day: Day; dollars: number }[];
+  /** The rounds held this month, ascending by day then pool. */
+  rounds: FrameRound[];
+  /** The policy's scale on each pool this month, by pool index; 1 for none. */
+  scale: Float64Array;
+}
+
+// src/lib/sim/world/policy/round-days.ts
+/** The award days of `p`'s rounds that fall in model month `month`. */
+export function roundDays(p: RoundProgramme, asOf: Day, month: number): Day[];
+/** The odds of one application: awarded / decided times `multiple`, never above 1. */
+export function oddsOf(p: RoundProgramme, multiple: number): number;
+/** The cap on one application at a round held on `day`; null for none. */
+export function capOn(p: RoundProgramme, day: Day): Dollars | null;
+
+// src/lib/sim/world/input/types.ts, in SimInput:
+//   finance?: {
+//     pools: Pool[];
+//     programmes: Programme[];
+//     off: { pool: string; from: Day; to: Day | null }[];
+//     terms: ResolvedTerms;
+//     rounds: RoundsModel;
+//     /** The round setting's id. */
+//     roundSetting: string;
+//   };</code></pre>
+      <ul>
+        <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
+        <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
+        <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it has a programme on offer. A rider is listed in the round only while it has one.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the pool that month, never above 1. A rider's are its own programme's, by the same rule.</li>
+        <li>A pool switched off or scaled to 0 holds no round and rides in none.</li>
+        <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
+        <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e7">
+      <h3>E7 Money the units share</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/money/pools.ts
+/** `World.pools` under the money system: the balance pools and every row's bookings. */
+export interface MoneyPools extends PoolColumns {
+  n: number;
+  /** Balance pool ids, in the frame's order. */
+  id: string[];
+  received: Float64Array;
+  /** Dollars held by commitments not yet spent. */
+  committed: Float64Array;
+  spentGrant: Float64Array;
+  outLoan: Float64Array;
+  lostLoan: Float64Array;
+  lostGuarantee: Float64Array;
+  /** The City's gap commitments made in the run: their dollars and their rows' homes. */
+  gapDollars: number;
+  gapHomes: number;
+  /** Bookings: one per programme booked to a project row with events still to come, in booking order. */
+  mN: number;
+  mRow: Int32Array;
+  mProg: string[];
+  mPool: string[];
+  mInstr: Uint8Array;
+  mGrant: Float64Array;
+  mLent: Float64Array;
+  mReserve: Float64Array;
+  mGuaranteed: Float64Array;
+}
+
+/** One programme's part of a priced row, in project dollars. */
+export interface Part {
+  /** The programme's index in the frame. */
+  programme: number;
+  granted: Dollars;
+  lent: Dollars;
+  reserve: Dollars;
+  guaranteed: Dollars;
+}
+
+export function moneyOf(world: World): MoneyPools;
+/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them. */
+export function initPools(world: World, statics: Statics, frame: PolicyFrame): void;
+/** System 2: the frame's arrivals to balance pools. */
+export function arrive(ctx: StepCtx): void;
+/** The dollars balance pool `pool` (frame index) holds free. */
+export function availableOf(ctx: StepCtx, pool: number): Dollars;
+/** The dollars the City tier's balance pools hold free together, a pool below 0 counting as 0. */
+export function cityPot(ctx: StepCtx): Dollars;
+/** Holds `dollars` of the City tier for `row`. Throws when the pot is short. */
+export function commitCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void;
+/** Pays `dollars` from the City tier to `row` as a grant spent on `day`. False, and nothing paid, when the pot is short. */
+export function payCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): boolean;
+/** Returns `dollars` of `row`'s held City money to the pools they were held in. Throws above its `held`. */
+export function releaseCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void;
+/** Books a balance pool's programme outside the City tier to `row`. Throws when its pool is short. */
+export function bookPart(ctx: StepCtx, row: number, day: Day, part: Part): void;
+/** Books a round programme's award to `row`. */
+export function bookRound(ctx: StepCtx, row: number, day: Day, part: Part): void;
+/** The money an affordable row's stage event moves. */
+export function moneyOnEvent(ctx: StepCtx, e: WorldEvent): void;
+
+// src/lib/sim/world/money/price.ts
+/** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
+export function offeredOf(frame: FinanceFrame, pool: number): number[];
+/** The frame programmes `row` holds a booking of. */
+export function heldOf(ctx: StepCtx, row: number): number[];
+/** A row priced over a set of programmes. */
+export interface RowPrice {
+  /** One part for each programme of the set, in the set's order. */
+  parts: Part[];
+  /** Whether the parts cover the row's whole cost. */
+  covered: boolean;
+}
+/** Prices `row` this month over the frame programmes `set`. */
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;</code></pre>
+      <dl>
+        <dt>The City tier</dt><dd>The balance pools of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> and <code>dedicatedTax</code>, as <code>isCityTier</code> says today.</dd>
+        <dt>Free dollars</dt><dd>Leverage times received, less committed, spent grants, loans out and losses: today's rule, with no lapse.</dd>
+      </dl>
+      <ul>
+        <li><code>World.pools</code> has one row per balance pool of the frame. A round pool has no row: its money is its bookings and its ledger events.</li>
+        <li><code>priceRow</code> prices with <code>fundBundle</code>, kind <code>affordable</code>, the month's terms, at the cost step in force that month.</li>
+        <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown, at the same cost step. That binning is tier 4, as it is today.</li>
+        <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>
+        <li><code>commitCity</code> and <code>payCity</code> split their dollars across the City tier's pools in proportion to the shares of their grant programmes on offer. A short pool gives what it has and the rest is split again among the others: today's one-pot rule (<code>src/lib/sim/world/rules/funding.ts</code>). Within a pool the dollars are split across its programmes by their shares.</li>
+        <li><code>commitCity</code> adds to the pools' <code>committed</code> and the row's <code>held</code>, makes the bookings, writes a <code>commit</code> ledger event for each pool, and adds its dollars plus the row's <code>paid</code>, and the row's homes, to <code>gapDollars</code> and <code>gapHomes</code>: the City's whole part of the project. <code>initPools</code> adds nothing to those two.</li>
+        <li><code>payCity</code> writes a <code>commit</code> and a <code>spend</code> of the same dollars on the same day, adds them to the row's <code>paid</code> and <code>granted</code>, and leaves no booking.</li>
+        <li><code>bookRound</code> makes a booking and writes a <code>commit</code> ledger event against the round pool. It moves no balance.</li>
+        <li>Every booking adds its programme to the row's <code>programmes</code>, kept in the frame's programme order, and its dollars to the row's <code>granted</code>, <code>lent</code> and <code>guaranteed</code>.</li>
+        <li><code>moneyOnEvent</code> spends a row's grants and lends its loans when it enters construction, takes its <code>held</code> to 0 there, and when it completes repays its loans and releases its guarantees' reserves, with today's amounts, order and ledger events. An affordable row never exits, so nothing is released or lost.</li>
+        <li><code>initPools</code> splits each recorded row's <code>cityCommitted</code> as <code>commitCity</code> does, without the throw: a pool may start below 0 free and commits nothing more until its arrivals bring it above.</li>
+        <li><code>initPools</code> books to each recorded affordable row not yet in construction the programmes on offer of each pool in its <code>awarded</code> (D1), on the dataset date, at the part <code>priceRow</code> gives for the programmes it holds. So a recorded award is held like one won in the run.</li>
+        <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
+        <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
+        <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
+        <li>A programme whose <code>reach</code> is <code>market</code> is on offer to no row.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-pools">
+      <h3>Pools</h3>
+      <ul>
+        <li><code>moneyOf</code> returns <code>world.pools</code> as <code>MoneyPools</code>, and throws when <code>initPools</code> has not run.</li>
+        <li><code>initPools</code> makes one row per balance pool of the frame, in the frame's order, every counter 0.</li>
+        <li>It then holds each recorded row's <code>cityCommitted</code> and books each recorded award, as E7 says, pricing under the frame it is given. Its ledger events are dated on the dataset date.</li>
+        <li>The frame's pools are the same in every frame of a timeline, so a row's index is its pool's for the whole run.</li>
+        <li><code>arrive</code> books each entry of the frame's <code>arrivals</code>, in list order, with an <code>in</code> ledger event; an entry of 0 dollars is skipped.</li>
+        <li><code>availableOf</code> reads the pool's definition in the month's frame for its leverage.</li>
+        <li>Every counter is whole dollars.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-price">
+      <h3>Pricing a row</h3>
+      <ul>
+        <li><code>priceRow</code> makes one bundle item per programme of <code>set</code>, from the programme's instrument and its pool's kind in the month's frame, and prices them with <code>fundBundle</code>.</li>
+        <li>The cost step is the frame's <code>choiceStep</code>, the view's own when the frame gives none.</li>
+        <li>A row's homes and stories are its latest: the last revision's, else the start's.</li>
+        <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
+        <li><code>heldOf</code> maps the row's bookings to the frame's programme indices, ascending. A booking whose programme the frame no longer has is left out.</li>
+        <li>Pricing changes nothing in the world.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-book">
+      <h3>Booking</h3>
+      <ul>
+        <li>A booking records the row, the programme and pool ids, the instrument kind and its four amounts.</li>
+        <li><code>bookPart</code> adds a grant's or a loan's dollars, or a guarantee's reserve, to its pool's <code>committed</code>, with a <code>commit</code> ledger event.</li>
+        <li><code>commitCity</code> makes one booking per City programme that gets dollars from the split.</li>
+        <li><code>releaseCity</code> lowers those bookings in proportion to their dollars, in whole dollars that sum to the release.</li>
+        <li>A part of 0 dollars makes no booking and no event.</li>
+        <li>The row's <code>programmes</code> column is rewritten on each booking as the ids it holds, in the frame's programme order, joined with a comma.</li>
+        <li>Ledger events of one call are written in the frame's programme order.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-events">
+      <h3>Money at stage events</h3>
+      <ul>
+        <li><code>moneyOnEvent</code> acts on the <code>'enter'</code> of construction and on an <code>'end'</code> by completion, for a row with bookings. Every other event does nothing.</li>
+        <li>At construction a balance pool's grant moves from <code>committed</code> to <code>spentGrant</code> and a loan from <code>committed</code> to <code>outLoan</code>, each with a <code>spend</code> event.</li>
+        <li>A round pool's booking writes its <code>spend</code> event at construction and moves no balance.</li>
+        <li>At completion a loan is repaid to its pool and a guarantee's reserve released, with <code>repay</code> and <code>release</code> events, and the row's bookings are dropped.</li>
+        <li>Events of one call are ordered as today's are: by kind, then programme.</li>
+        <li>With no ledger on the sink the counters still move.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/sim/world/money/pools.ts</code>, <code>src/lib/sim/world/money/price.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li><code>initPools</code>: balance pools only, in order; a recorded commitment split across the City tier; a pool left below 0 free.</li>
+      <li><code>arrive</code>: counters and <code>in</code> events; a round pool never arrives.</li>
+      <li><code>cityPot</code>: a pool below 0 counts as 0; a pool switched off is not in the pot.</li>
+      <li>The split: in proportion to shares; a short pool gives what it has and the rest is split again; whole dollars that sum to the ask.</li>
+      <li><code>commitCity</code>: the counters, <code>held</code>, the bookings, the events, the gap counters; the throw when short.</li>
+      <li><code>releaseCity</code>: <code>held</code>, the bookings and the pools' <code>committed</code> fall by the release; the <code>release</code> events; the throw above <code>held</code>; what is spent at construction is what is left.</li>
+      <li>A recorded row with a State award holds its booking from the start, and <code>heldOf</code> lists it; a recorded row in construction has programmes and no booking.</li>
+      <li><code>payCity</code>: a <code>commit</code> and a <code>spend</code> of the same dollars, no booking; false and nothing changed when short.</li>
+      <li><code>bookRound</code>: a booking and a <code>commit</code> event, no counter moved.</li>
+      <li><code>priceRow</code>: parts and <code>covered</code> equal to <code>fundBundle</code> on the same items; a row with an option against one priced by the binning; a later cost step prices higher; unknown stories price as B.</li>
+      <li><code>moneyOnEvent</code>: at construction and at completion, for a grant, a loan, a guarantee and a round booking; nothing on any other event.</li>
+      <li>The ledger's identities for a balance pool hold after a run of bookings, a construction and a completion (<code>docs/dev/finance-score.md</code>).</li>
+      <li>A world cloned after bookings behaves identically.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Deciding who is booked: <code>rounds-engine</code> and <code>city-money</code>.</li>
+      <li>A release or a loss: an affordable row never exits.</li>
+      <li>A lapse, a hold, a pool closing.</li>
+      <li>Removing <code>funding/pools.ts</code>: the cut-over.</li>
+    </ul>
+  </section>
+</article>

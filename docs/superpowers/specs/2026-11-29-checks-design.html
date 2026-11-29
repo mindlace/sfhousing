@@ -1,0 +1,208 @@
+<article>
+  <header>
+    <h1>Checks: the record check's money lines, the audit's verdicts and the speed tests</h1>
+    <p>What the forecast is held to once money is rounds and projects.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>The record check holds current law's first ten years to the record; the effect audit flags a policy whose effect has no mechanism outside the model; the speed tests hold the forecast to a bar the last package missed. The <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-speed">funding-rounds design</a> changes what each one reads (M3, M4, M9).</p>
+    <ul>
+      <li>This unit owns row K1.</li>
+      <li>It needs S1: the run's events and score.</li>
+      <li>It writes the checks and tests them on fixtures. Running them on the live dataset, and ruling what they find, is <code>closing</code>'s.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>K1 is this unit's. S1 is read.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">S1</th><td><code>money-results</code></td><td>Model commitment</td><td>Events, ledger, score series, homes waiting, the card.</td><td><a href="#sec-if-s1">S1</a></td></tr>
+        <tr><th scope="row">K1</th><td><code>checks</code></td><td>Model commitment</td><td>The record check's money lines and the speed bars.</td><td><a href="#sec-if-k1">K1</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-s1">
+      <h3>S1 Results</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
+
+export type WorldEvent =
+  // start, enter, revise, end, phaseFiled, award: as today, then:
+  | { kind: 'ready'; row: number; day: Day }
+  | { kind: 'round'; row: number; day: Day; pool: string; won: boolean }
+  | { kind: 'committed'; row: number; day: Day; dollars: number };
+
+// src/lib/sim/world/input/types.ts, in TimelineScore['money']:
+//   pools[]: every field it has today except `lapsed`, then:
+//     round: boolean;
+//     applications: number[];   // per month, for a round pool
+//     awards: number[];         // per month, for a round pool
+//   waiting: number[];          // homes ready and not yet awarded, at the month's end
+//   pipeline: number[];         // affordable homes not yet in construction, at the month's end
+
+// src/lib/sim/world/score/finance.ts
+/** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
+export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null;
+
+// src/lib/sim/world/score/types.ts, in MoneyView:
+//   perFundedHome: { all: number | null; city: number | null };
+//   perFundedHomeByMonth: { all: (number | null)[]; city: (number | null)[] };
+
+// src/lib/sim/world/input/types.ts, in ProjectCard:
+//   funding: {
+//     programmes: string[];
+//     backing: 'city' | 'own';
+//     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
+//   } | null;</code></pre>
+      <ul>
+        <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
+        <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
+        <li><code>fundedHomes</code> counts homes from the bond and credit award, as today.</li>
+        <li><code>perFundedHome</code> is <code>publicSpent</code>, or the City's part of it, over <code>fundedHomes</code>, rounded to whole dollars; null when no funded home is complete. The <code>ByMonth</code> series read it at each month, and entry <code>filledThrough</code> equals <code>perFundedHome</code>.</li>
+        <li>Removed from the score, its series, chunks and views (ruling 9): the <code>'displaced'</code> event, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>, <code>displacedShare</code>, <code>displacedShareByMonth</code>, <code>perAddedHome</code> and <code>perAddedHomeByMonth</code>.</li>
+        <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
+        <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
+        <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
+        <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
+        <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
+        <li>The ledger's identities hold for balance pools. For a round pool, committed equals awards less spent.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-k1">
+      <h3>K1 Checks</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface FundingRecord {
+  /** Homes with a bond and credit award a year, 2018 to the dataset year. */
+  awardedHomesPerYear: number;
+  awardedHomesThreeYearRange: [number, number];
+  /** Of projects awarded, the share that won on the first application. */
+  firstTryShare: { awarded: number; first: number };
+  /** Of homes awarded, those with no City capital. */
+  ownShare: { homes: number; own: number };
+  /** Of City-backed awards, those holding State housing money. */
+  stateMoneyShare: { awards: number; withState: number };
+  /** The City's count of its pre-construction pipeline, new construction only. */
+  pipelineHomes: { homes: number; asOf: string }[];
+  monthsSiteToConstruction: { low: number; high: number };
+  provenance: Provenance[];
+}</code></pre>
+      <ul>
+        <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
+        <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
+        <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
+        <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
+        <li>The money-monotone report runs on the new preset set and stays a report.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-lines">
+      <h3>The record check's money lines</h3>
+      <table id="tbl-lines">
+        <caption>Money lines of the record check</caption>
+        <thead>
+          <tr><th scope="col">Line</th><th scope="col">From the run</th><th scope="col">Beside</th><th scope="col">Gate</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Homes awarded a year</th><td>Homes of rows with an <code>'award'</code>, by the award's year, over the first three whole calendar years.</td><td><code>awardedHomesThreeYearRange</code></td><td>Yes</td></tr>
+          <tr><th scope="row">First-try share</th><td>Of rows awarded, those with no bond round lost.</td><td><code>firstTryShare</code></td><td>No</td></tr>
+          <tr><th scope="row">Own share</th><td>Of homes awarded, those of sponsors' own rows.</td><td><code>ownShare</code></td><td>No</td></tr>
+          <tr><th scope="row">State money share</th><td>Of City-backed rows awarded, those holding a State housing programme.</td><td><code>stateMoneyShare</code></td><td>No</td></tr>
+          <tr><th scope="row">Pipeline</th><td><code>pipeline</code> at the third December.</td><td><code>pipelineHomes</code></td><td>No</td></tr>
+          <tr><th scope="row">Site to construction</th><td>Months from <code>'start'</code> to construction, for rows started in the window.</td><td><code>monthsSiteToConstruction</code></td><td>No</td></tr>
+          <tr><th scope="row">Award to construction</th><td>Days from <code>'award'</code> to construction, the longest and the median.</td><td>The programme's <code>startWithin</code></td><td>No</td></tr>
+          <tr><th scope="row">Round dollars a year</th><td>Each round pool's committed dollars by year.</td><td>The pool's recorded yearly inflow</td><td>No</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><code>scripts/lib/funding-checks.ts</code> computes the lines from a run's events and score, keeping its signature for the record check's caller.</li>
+        <li>The gated line fails when the run's three-year sum is outside the range. Every other line prints its two values and never fails.</li>
+        <li>A line whose record field is absent from the dataset prints "no record" and does not fail.</li>
+        <li>The lines the check prints today about the line of applications, waits, lapses and pools in awards are removed.</li>
+        <li><code>scripts/record-check-accepted.ts</code> loses its entries for removed lines. No new entry is added here.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-audit">
+      <h3>The effect audit</h3>
+      <ul>
+        <li><code>scripts/effect-audit-verdicts.ts</code> is emptied: every verdict and every stated limit goes, as K1 says. The new dataset's flags are ruled afresh.</li>
+        <li>The audit's own code changes only where it read a removed field.</li>
+        <li>The flags the new dataset raises are traced and ruled by <code>closing</code>, by the last package's rule: a policy with no effect or a negative one is kept only when its mechanism exists outside the model, and an artifact is a defect. No stated limit is carried over.</li>
+        <li><code>scripts/money-monotone.ts</code> runs over the new preset list, renewals left out, and stays a report.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-speed">
+      <h3>Speed</h3>
+      <ul>
+        <li>The bar is the design's M9: no more than 1.5 times <code>main</code> at <code>50601298</code> on the whole-window fill, the first filled cells, and an edit settling.</li>
+        <li>The funded-month speed test is rewritten for the money system: a month with rounds, commitments and a site call, on a world made from the mini fixture's affordable rows repeated until it holds 400 of them, against the same bar it holds today.</li>
+        <li>The live bars in <code>host.perf.spec.ts</code> keep their numbers.</li>
+        <li>A test asserts the property the speed rests on: in a month where only money changed, the due list is not replanned.</li>
+        <li>This unit runs no timing as evidence. <code>closing</code> measures on a quiet machine.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>scripts/lib/funding-checks.ts</code>, <code>scripts/record-check.ts</code> for the money lines, <code>scripts/record-check-accepted.ts</code>.</li>
+      <li><code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/money-monotone.ts</code>.</li>
+      <li>The speed tests: the funded-month test and <code>host.perf.spec.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Each line on a hand-made run, against a hand count.</li>
+      <li>The gate: inside the range passes; below and above fail with the two values in the message.</li>
+      <li>An award's day is its <code>'award'</code> event: a row awarded in its fourth year is not counted, whenever it started.</li>
+      <li>A dataset with no K1 fields prints "no record" on every line and exits as it would with no money lines.</li>
+      <li>The verdict list loads and is empty.</li>
+      <li>The money-monotone report runs on the mini calibration.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Computing K1's record: <code>affordable-fit</code>.</li>
+      <li>Running the checks on the live dataset, the verdicts and the measurements: <code>closing</code>.</li>
+      <li>The reach check's own code.</li>
+    </ul>
+  </section>
+</article>

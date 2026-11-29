@@ -1,0 +1,441 @@
+<article>
+  <header>
+    <h1>World affordable: an affordable project in the world from the day its site is secured</h1>
+    <p>Its row, its held site, its stages running whatever its money, and construction waiting for its award.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>Today a funded project's row is made on its award day (<code>src/lib/sim/world/world.ts</code>, <code>startRow</code>), so nothing runs before the award. The <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-project">funding-rounds design</a> makes the project the unit (M1, M2): it exists once its site is secured, runs its approvals, and waits at its permit for money.</p>
+    <ul>
+      <li>This unit owns row E1.</li>
+      <li>It builds against <code>contracts</code> and waits on no other unit. It tests with a fake <code>MoneySystem</code> and the mini fixtures.</li>
+      <li>The engine that runs today stays whole: <code>withFunding</code>, <code>startProject</code>'s funded form and every test of them are untouched.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>E1 is this unit's. E2 is the hook it calls. D1 and C1 are what it loads and reads. S1 is shown for the <code>'ready'</code> event.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">D1</th><td><code>project-records</code></td><td>Model commitment</td><td>Recorded affordable projects and phases in the dataset.</td><td><a href="#sec-if-d1">D1</a></td></tr>
+        <tr><th scope="row">C1</th><td><code>affordable-fit</code></td><td>Model commitment</td><td>The fitted affordable model in the calibration.</td><td><a href="#sec-if-c1">C1</a></td></tr>
+        <tr><th scope="row">E1</th><td><code>world-affordable</code></td><td>Model commitment</td><td>An affordable row from its first day; construction waits for money.</td><td><a href="#sec-if-e1">E1</a></td></tr>
+        <tr><th scope="row">E2</th><td><code>money-system</code></td><td>Decomposition choice</td><td>The hook the world calls each month.</td><td><a href="#sec-if-e2">E2</a></td></tr>
+        <tr><th scope="row">S1</th><td><code>money-results</code></td><td>Model commitment</td><td>Events, ledger, score series, homes waiting, the card.</td><td><a href="#sec-if-s1">S1</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-d1">
+      <h3>D1 Recorded affordable projects in the dataset</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/projects.ts
+export interface AffordableInFlight {
+  origin: 'call' | 'site' | 'own';
+  /** False for a sponsor's own project. */
+  cityBacked: boolean;
+  /** City dollars committed and not yet spent at the dataset date. */
+  cityCommitted: Dollars;
+  /** City dollars already paid to it at the dataset date: its acquisition and predevelopment loans. */
+  cityPaid: Dollars;
+  /** Programme pool ids already awarded to it, the bond and credit programme's included. */
+  awarded: string[];
+  /** The day of its bond and credit award; null when it has none. */
+  bondAward: Day | null;
+  /** Bond and credit rounds it applied to and lost, on record. */
+  lost: number;
+  /** The multi-phase site's name; null when it is on none. */
+  site: string | null;
+}
+
+export interface InFlightProject {
+  // every field it has today, then:
+  /** Present exactly on a new 100% affordable project of the City's list or the State's awards. */
+  affordable?: AffordableInFlight;
+}
+// and in a phase of `phases`:
+//   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
+      <ul>
+        <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
+        <li>A pre-construction record with no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>preApplication</code> when none.</li>
+        <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
+        <li><code>cityCommitted</code> is the record's gap loans approved less the amount the report shows spent; 0 when it is in construction.</li>
+        <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
+        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF agreements, the Treasure Island housing plan, the Mission Bay block. A site with no plan on record keeps the fallback.</li>
+        <li>A rehabilitation or preservation row is not loaded.</li>
+        <li>The fixture carries at least one City-backed project waiting for money, one awarded, one sponsor's own, and one site with an affordable phase.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-c1">
+      <h3>C1 The fitted affordable model</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface AffordableModel {
+  /** Stage tables of affordable projects on the ministerial route. A stage absent reads the market's. */
+  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete'&gt;, Transition&gt;&gt;;
+  /** Days from a bond award to construction start, as recorded. */
+  closingDays: { days: number[]; provenance: Provenance };
+  predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
+  /** What the City pays for a site it buys, per home. */
+  acquisitionPerHome: { dollars: Dollars; provenance: Provenance };
+  /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
+  gapPerHome: { dollars: Dollars; provenance: Provenance };
+  yearsToConstruction: { years: number; provenance: Provenance };
+  /** The homes a City call's site may hold. */
+  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** Terms of the draw among admitted lots; null means an even draw. */
+  siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
+  /** Sponsors' own projects: how many a year, and the homes of each on record. */
+  own: { perYear: number; homes: number[]; provenance: Provenance };
+  /** Days between successive affordable phases of one site. */
+  phaseGap: { days: number[]; provenance: Provenance };
+}
+
+export interface Calibration {
+  // every key it has today except `affordableRoutes`, then:
+  affordable?: AffordableModel;
+}
+
+// pipeline/lib/fzp-cal/affordable-fit.ts
+export function fitAffordable(
+  records: AffordableRecord[],
+  spells: Spell[],
+  rounds: RoundsFile,
+  ctx: { asOf: Day; fixture: boolean }
+): AffordableModel;</code></pre>
+      <dl>
+        <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
+        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records.</dd>
+        <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
+      </dl>
+      <ul>
+        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so.</li>
+        <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
+        <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
+        <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
+        <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
+        <li><code>affordableRoutes</code> leaves the calibration: every affordable project is on the ministerial route.</li>
+        <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e1">
+      <h3>E1 The affordable project in the world</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export const BACKING_NONE = 0;
+export const BACKING_CITY = 1;
+export const BACKING_OWN = 2;
+/** Money states of an affordable row, ascending. */
+export const FIN_NONE = 0;       // a market row
+export const FIN_SEEKING = 1;    // not yet committed or awarded
+export const FIN_COMMITTED = 2;  // the City's gap is committed
+export const FIN_AWARDED = 3;    // it holds its bond and credit award
+export const FIN_BUILDING = 4;   // it has entered construction
+
+export interface ProjectColumns {
+  // every column it has today, then:
+  backing: Uint8Array;
+  fin: Uint8Array;
+  /** The day it first held its land-use approvals; NO_DAY before. */
+  ready: Int32Array;
+  /** The day of its bond and credit award; NO_DAY before. */
+  awarded: Int32Array;
+  /** The earliest day it may enter construction once awarded; NO_DAY before. */
+  closing: Int32Array;
+  /** Bond and credit rounds applied to and lost. */
+  lost: Uint8Array;
+  /** City dollars committed to it and not yet spent. */
+  held: Float64Array;
+  /** City dollars already paid to it: its site and its predevelopment loan. */
+  paid: Float64Array;
+}
+
+/** A start the money side decides. */
+export interface AffordableStart {
+  backing: typeof BACKING_CITY | typeof BACKING_OWN;
+  view: ZoningView;
+  /** The option started: its index in the lot's row of the option table. */
+  f: number;
+  units: number;
+  stories: number;
+}
+
+export interface StepCtx {
+  // world, due, statics, timeline, frame, month, seed, out, firstDay, lastDay: as today
+  /** Begins an affordable project on `lot` on `day` and returns its row. */
+  startAffordable(lot: number, day: Day, start: AffordableStart): number;
+  /** Lets a waiting affordable row enter construction on `day`. */
+  release(row: number, day: Day): void;
+}
+
+// src/lib/sim/world/affordable.ts
+/** A building of an affordable project on a lot: an option, its homes and its stories. */
+export interface AffordableBuilding {
+  f: number;
+  units: number;
+  stories: number;
+}
+/** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
+export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
+/** The option of the most homes, at most `homes`, an affordable project may build on free `lot`; null when none. */
+export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;
+
+// src/lib/sim/world/world.ts
+/** The core with the money system plugged in; with `money` null, the world with no public money. */
+export function withMoney(
+  money: MoneySystem | null,
+  cars?: CarSystem | null
+): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };</code></pre>
+      <dl>
+        <dt><code>kind</code></dt><dd>As today: 1 on an affordable row, simulated or recorded.</dd>
+        <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
+        <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
+      </dl>
+      <ul>
+        <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
+        <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
+        <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
+        <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
+        <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
+        <li>It never exits and is never revised: its <code>certain</code> is 1 and its <code>rule</code> <code>RULE_NONE</code>, simulated or recorded.</li>
+        <li><code>ready</code> is set on the day it enters <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage; a row loaded at or past that stage is ready on the dataset date.</li>
+        <li>The world sends <code>'ready'</code> (S1) just after the <code>'enter'</code> that made the row ready, and with <code>createWorld</code>'s opening events for a row loaded ready.</li>
+        <li>A row waiting at <code>permitIssued</code> is on no due list, and a later change of speed does not move the day its stage time ran out.</li>
+        <li><code>release</code> throws unless the row is affordable, waits at <code>permitIssued</code> with its stage time run out by <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
+        <li><code>release</code> sets <code>fin</code> to <code>FIN_BUILDING</code> and sends the <code>'enter'</code> of construction on <code>day</code>.</li>
+        <li>It then follows the row to the month's end, as a stage entry does today.</li>
+        <li>Each event of an affordable row a step sends, whichever system sends it, is passed to the money system's <code>onProjectEvent</code> just after it is sent.</li>
+        <li>An affordable row that would leave <code>permitIssued</code> waits there. It enters construction only through <code>release</code>, on a day no earlier than its <code>closing</code> day and the day its stage time ran out.</li>
+        <li><code>startAffordable</code> throws unless the lot has no row or is free and <code>day</code> falls in this month.</li>
+        <li><code>StepCtx.displace</code> and the world's side table of displaced homes (<code>dispN</code> and its columns) are removed with the cut-over (ruling 9). No shadow of a lot's market start is kept.</li>
+        <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
+        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
+        <li>An affordable phase is filed as today and takes these columns when it files.</li>
+        <li>Where a site has no schedule, the days from an affordable phase to the next are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today. With no affordable model they are today's.</li>
+        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
+        <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
+        <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
+        <li><code>withFunding</code> stays beside it, unchanged, until the cut-over removes it.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e2">
+      <h3>E2 The money system's hook</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export interface MoneySystem {
+  /** At the end of createWorld, with frameAt(1): sets the pools and the recorded commitments. */
+  create(world: World, statics: Statics, frame: PolicyFrame): void;
+  /** System 2: the month's arrivals to balance pools. */
+  moneyIn(ctx: StepCtx): void;
+  /** Just after it is sent, each event of an affordable row. */
+  onProjectEvent(ctx: StepCtx, e: WorldEvent): void;
+  /** System 5, every month. */
+  month(ctx: StepCtx): void;
+}
+
+// src/lib/sim/world/money/system.ts
+export function createMoneySystem(): MoneySystem;</code></pre>
+      <ul>
+        <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the City's commitments (E4); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); releases to construction.</li>
+        <li>A row is released on the later of its closing day and the day its permit stage ran out, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
+        <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
+        <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
+        <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
+        <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
+        <li><code>structuredClone(world)</code> is a full copy, and a restored world steps identically.</li>
+        <li>The directory <code>src/lib/sim/world/funding/</code> and <code>src/lib/sim/world/rules/funding.ts</code>'s line and stream rules are removed with the cut-over; the pricing in <code>src/lib/sim/finance/</code> stays.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-s1">
+      <h3>S1 Results</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
+
+export type WorldEvent =
+  // start, enter, revise, end, phaseFiled, award: as today, then:
+  | { kind: 'ready'; row: number; day: Day }
+  | { kind: 'round'; row: number; day: Day; pool: string; won: boolean }
+  | { kind: 'committed'; row: number; day: Day; dollars: number };
+
+// src/lib/sim/world/input/types.ts, in TimelineScore['money']:
+//   pools[]: every field it has today except `lapsed`, then:
+//     round: boolean;
+//     applications: number[];   // per month, for a round pool
+//     awards: number[];         // per month, for a round pool
+//   waiting: number[];          // homes ready and not yet awarded, at the month's end
+//   pipeline: number[];         // affordable homes not yet in construction, at the month's end
+
+// src/lib/sim/world/score/finance.ts
+/** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
+export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null;
+
+// src/lib/sim/world/score/types.ts, in MoneyView:
+//   perFundedHome: { all: number | null; city: number | null };
+//   perFundedHomeByMonth: { all: (number | null)[]; city: (number | null)[] };
+
+// src/lib/sim/world/input/types.ts, in ProjectCard:
+//   funding: {
+//     programmes: string[];
+//     backing: 'city' | 'own';
+//     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
+//   } | null;</code></pre>
+      <ul>
+        <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
+        <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
+        <li><code>fundedHomes</code> counts homes from the bond and credit award, as today.</li>
+        <li><code>perFundedHome</code> is <code>publicSpent</code>, or the City's part of it, over <code>fundedHomes</code>, rounded to whole dollars; null when no funded home is complete. The <code>ByMonth</code> series read it at each month, and entry <code>filledThrough</code> equals <code>perFundedHome</code>.</li>
+        <li>Removed from the score, its series, chunks and views (ruling 9): the <code>'displaced'</code> event, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>, <code>displacedShare</code>, <code>displacedShareByMonth</code>, <code>perAddedHome</code> and <code>perAddedHomeByMonth</code>.</li>
+        <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
+        <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
+        <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
+        <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
+        <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
+        <li>The ledger's identities hold for balance pools. For a round pool, committed equals awards less spent.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-start">
+      <h3>Starting a row</h3>
+      <ul>
+        <li><code>startAffordable</code> makes the row as <code>startRow</code> makes a simulated one: the lot's attempt and stream, <code>ORIGIN_SIM</code>, the option's type, its bonus columns, a base revision entry, the lot <code>LOT_LIVE</code> with this row as its project.</li>
+        <li>Its first stage is drawn as today on the <code>streamlined</code> pathway.</li>
+        <li>It sets <code>kind</code> 1, <code>backing</code> from the start, <code>fin</code> <code>FIN_SEEKING</code>, <code>certain</code> 1 and <code>rule</code> <code>RULE_NONE</code>. <code>funded</code> stays 0.</li>
+        <li>It sends <code>'start'</code> and the first <code>'enter'</code>, then follows the row to the month's end, as a start does today.</li>
+        <li>The lot is never freed: the row never exits, and a completed row leaves its lot done.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-buildings">
+      <h3>The buildings</h3>
+      <ul>
+        <li><code>src/lib/sim/world/affordable.ts</code> holds <code>affordableBuilding</code> and <code>affordableUpTo</code>.</li>
+        <li><code>affordableBuilding</code> is <code>sizeIn</code> for the affordable cohort, moved here with the helpers it needs. <code>src/lib/sim/world/funding/clocks.ts</code> then imports it from here, so the two engines size alike while both exist.</li>
+        <li>Both read the frame of <code>ctx.month</code>: its view, its cost step and its bonus model.</li>
+        <li>Both return null for a lot that is not free.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-stages">
+      <h3>Stages</h3>
+      <ul>
+        <li><code>enterStage</code> reads <code>affordable.transitions</code> for an affordable row's stage when the row's calibration has that stage's table, and the market's table for the row's pathway otherwise. A simulated row reads the frame's <code>newCalibration</code>, a recorded one its <code>calibration</code>, as today.</li>
+        <li>A calibration with no <code>affordable</code> gives every stage the market's table.</li>
+        <li>Timer policies scale an affordable row's stage as they scale any row on its pathway.</li>
+        <li>The height band's multiplier applies as today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-gate">
+      <h3>The wait at the permit</h3>
+      <ul>
+        <li>When an affordable row's <code>permitIssued</code> stage ends, the row stays in that stage. No event is sent, and the row is put on no due list.</li>
+        <li>The day its stage time ran out is its <code>leave</code>, kept as it was on that day. A speed change re-anchors only rows whose stage time has not run out.</li>
+        <li><code>release</code> is the only way into construction. It demolishes the lot's existing homes and draws the construction stage as a stage entry does today.</li>
+        <li>A market row is untouched by any of this: a row with <code>kind</code> 0 leaves <code>permitIssued</code> as today.</li>
+        <li>An affordable row loaded already in construction is <code>FIN_BUILDING</code> and never waits.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-recorded">
+      <h3>Recorded projects and phases</h3>
+      <ul>
+        <li>A recorded project with <code>affordable</code> loads as today, then takes <code>kind</code> 1, <code>certain</code> 1, <code>rule</code> <code>RULE_NONE</code>, and the columns E1 lists from D1.</li>
+        <li><code>backing</code> is <code>BACKING_CITY</code> when <code>cityBacked</code>, else <code>BACKING_OWN</code>.</li>
+        <li><code>fin</code> is <code>FIN_BUILDING</code> in construction; else <code>FIN_AWARDED</code> with a <code>bondAward</code>; else <code>FIN_COMMITTED</code> with <code>cityCommitted</code> above 0; else <code>FIN_SEEKING</code>.</li>
+        <li>A row loaded <code>FIN_AWARDED</code> has <code>awarded</code> its <code>bondAward</code>, <code>funded</code> 1, and <code>closing</code> that day plus a draw from <code>closingDays</code>, never before the dataset date. The draw is <code>P.CLOSING</code> at index 0 on the row's stream, the one a row awarded in the run uses.</li>
+        <li><code>lost</code> loads from D1's <code>lost</code>.</li>
+        <li>The bookings of a recorded row's awards are <code>money-core</code>'s, made when the pools are set up.</li>
+        <li>The stage draws of a recorded affordable row are those of a certain row: time only, no exit.</li>
+        <li>A master's phase with <code>affordable</code> true, when it files, takes <code>kind</code> 1, <code>BACKING_CITY</code>, <code>FIN_SEEKING</code>, <code>certain</code> 1 and <code>RULE_NONE</code>.</li>
+        <li>The gap from an affordable phase to the next, on a site with no schedule, is drawn as E1 says from <code>affordable.phaseGap.days</code>.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-plug">
+      <h3>The plug</h3>
+      <ul>
+        <li><code>withMoney</code> shares the core with <code>withFunding</code>; the two differ only in the hook they call.</li>
+        <li>Under <code>withMoney</code> the step runs these, in order:
+          <ol>
+            <li>A frame change, replanning as the unfunded world does.</li>
+            <li><code>moneyIn</code>.</li>
+            <li>The stages due, then the car system's month.</li>
+            <li>The lots due, planned as the unfunded world plans them.</li>
+            <li><code>month</code>.</li>
+            <li>The lots set aside start, unless a project started on the lot this month.</li>
+          </ol>
+        </li>
+        <li><code>startAffordable</code> and <code>release</code> may be called only from <code>month</code>. Called from another hook they throw.</li>
+        <li>Each event of an affordable row, from systems 3, 5 and 6 and from a chain <code>month</code> started, goes to <code>onProjectEvent</code> just after it is sent, the <code>'start'</code> of a row included.</li>
+        <li>In a month whose frame has <code>finance</code> null no hook is called.</li>
+        <li><code>planDue</code> under <code>withMoney</code> plans as the unfunded world does.</li>
+        <li>The car system sees every event, as today.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/sim/world/world.ts</code>, <code>stage.ts</code>, <code>pipeline.ts</code>, <code>holds.ts</code>, <code>columns.ts</code>, <code>due.ts</code>, <code>affordable.ts</code>.</li>
+      <li><code>src/lib/sim/world/funding/clocks.ts</code>, for the one import of the moved function.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li><code>startAffordable</code>: the row's columns; the lot held; the throw on a lot that is not free and on a day outside the month; a second start on the lot the same month is refused.</li>
+      <li>A market start never takes a lot an affordable row holds, over a run of the whole window.</li>
+      <li>An affordable row draws no exit and no revision over 1,000 seeds.</li>
+      <li>Stage tables: a stage with an affordable table reads it; one without reads the market's; a calibration with no <code>affordable</code> reads the market's throughout.</li>
+      <li><code>ready</code> and <code>'ready'</code>: on entering <code>entitled</code>; on entering <code>permitFiled</code> on a pathway without it; at the dataset date for a row loaded past it, with the opening events.</li>
+      <li>The wait: a row whose permit stage ends stays, with no event, for 24 months; a speed change in that time does not move its day.</li>
+      <li><code>release</code>: each throw; the <code>'enter'</code> on the day given; the lot's existing homes demolished; the row followed to completion.</li>
+      <li>Loading: each <code>fin</code> case; a row loaded awarded gets a closing day; an affordable phase takes its columns when it files; its gap to the next is one of <code>affordable.phaseGap.days</code>, and today's with no model.</li>
+      <li><code>withMoney</code>: the order of hook calls in one step, with a fake that records them; which events reach <code>onProjectEvent</code>; no call in a month with <code>finance</code> null.</li>
+      <li>With a <code>MoneySystem</code> that does nothing, a run under <code>withMoney</code> gives every market row the same events as the unfunded world, on the golden cases.</li>
+      <li>A frame change under <code>withMoney</code> replans the same lots as the unfunded world.</li>
+      <li>A world cloned mid-run, with a row waiting, steps identically to the original.</li>
+      <li>Every existing test passes unchanged.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Anything the money system decides: who starts, who is committed, who wins, who is released.</li>
+      <li>Removing <code>withFunding</code>, <code>startProject</code>'s funded form, <code>displace</code> and the side table: the cut-over, in <code>money-system</code>.</li>
+      <li>A project cancelled, and a project whose building changes while it waits.</li>
+      <li>Phases for a simulated project.</li>
+    </ul>
+  </section>
+</article>

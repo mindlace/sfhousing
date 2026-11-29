@@ -1,0 +1,375 @@
+<article>
+  <header>
+    <h1>Money page: rounds on the Funding tab, in Details and on the card</h1>
+    <p>The page says "round", "applied" and "awarded", and never "pool", "line" or "queue".</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>The page today shows State and federal money as balances that run short, lapse and close. Under the <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-rounds">funding-rounds design</a> that money is won in rounds, the odds are a setting the reader can see (ruling 6), and a project's card can say where it stands.</p>
+    <ul>
+      <li>This unit owns row U1.</li>
+      <li>It needs S1, for what a run reports; P1, for the setting in the document; and E6, for a programme's next round and its odds.</li>
+      <li>Its tests are component and unit tests on fixtures of the score. The e2e specs that need public money on the fixture are <code>closing</code>'s.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>U1 is this unit's. S1, P1 and E6 are read; C2 gives the settings and the programmes' labels.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">C2</th><td><code>round-records</code></td><td>Model commitment</td><td>Programmes with rounds, odds, caps and the odds settings.</td><td><a href="#sec-if-c2">C2</a></td></tr>
+        <tr><th scope="row">E6</th><td><code>money-frame</code></td><td>Decomposition choice</td><td>A month's money frame and the run's money input.</td><td><a href="#sec-if-e6">E6</a></td></tr>
+        <tr><th scope="row">P1</th><td><code>money-frame</code></td><td>Model commitment</td><td>The policy document's money policies under rounds.</td><td><a href="#sec-if-p1">P1</a></td></tr>
+        <tr><th scope="row">S1</th><td><code>money-results</code></td><td>Model commitment</td><td>Events, ledger, score series, homes waiting, the card.</td><td><a href="#sec-if-s1">S1</a></td></tr>
+        <tr><th scope="row">U1</th><td><code>money-page</code></td><td>Decomposition choice</td><td>The page's money views and the presets.</td><td><a href="#sec-if-u1">U1</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-c2">
+      <h3>C2 Programmes with rounds</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface RoundProgramme {
+  /** The baseline pool id whose programmes are awarded by this programme's rounds. */
+  pool: string;
+  label: string;
+  /** True for the bond and credit programme: its award is what construction waits for. */
+  closes: boolean;
+  /** Null when the pool holds its own rounds; else the pool whose rounds it is applied for in, and how. */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+  /** Recorded award days after the dataset date, ascending. */
+  recorded: Day[];
+  /** After the last recorded day, a round is held on each of these days of every year. */
+  yearly: { month: number; day: number }[];
+  /** Days before a round's award day by which a project must be ready. */
+  leadDays: number;
+  /** San Francisco applications awarded over decided, under the rules in force today. */
+  odds: { awarded: number; decided: number };
+  /** The most one application may ask, by round day; null dollars means no cap. */
+  caps: { from: Day; dollars: Dollars | null }[];
+  startWithin: { days: number; extension: number } | null;
+  provenance: Provenance;
+}
+
+export interface RoundSetting {
+  id: string;
+  label: string;
+  line: string;
+  /** A multiple on each programme's odds, by pool id; a pool absent is at 1. */
+  multiples: Record&lt;string, number&gt;;
+  provenance: Provenance;
+}
+
+export interface RoundsModel {
+  programmes: RoundProgramme[];
+  /** The pool id whose calendar and odds an added State pool takes. */
+  addedState: string;
+  settings: { default: string; list: RoundSetting[] };
+}
+
+export interface Calibration {
+  rounds?: RoundsModel;
+}</code></pre>
+      <ul>
+        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
+        <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme.</li>
+        <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
+        <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
+        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
+        <li><code>lapse</code> and <code>holdYears</code> leave <code>Pool</code>, and <code>roster</code> leaves <code>baselineFunding</code>.</li>
+        <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the policy's scale, never above 1.</li>
+        <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
+        <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
+        <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e6">
+      <h3>E6 The money frame and the run's money input</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/policy/frame.ts
+export interface FrameRound {
+  /** The pool that holds the round, by pool index. */
+  pool: number;
+  day: Day;
+  closes: boolean;
+  odds: number;
+  cap: Dollars | null;
+  /** The pools applied for in this round beside its own, with their odds this month. */
+  riders: { pool: number; how: 'with' | 'behind'; odds: number }[];
+}
+
+export interface FinanceFrame {
+  /** Same ids in the same order in every frame of one timeline. */
+  pools: Pool[];
+  programmes: Programme[];
+  /** 1 when programme g is in force on the month's first day and its pool is not switched off. */
+  offered: Uint8Array;
+  terms: ResolvedTerms;
+  /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
+  round: Uint8Array;
+  /** Money reaching a balance pool on a day of this month. */
+  arrivals: { pool: number; day: Day; dollars: number }[];
+  /** The rounds held this month, ascending by day then pool. */
+  rounds: FrameRound[];
+  /** The policy's scale on each pool this month, by pool index; 1 for none. */
+  scale: Float64Array;
+}
+
+// src/lib/sim/world/policy/round-days.ts
+/** The award days of `p`'s rounds that fall in model month `month`. */
+export function roundDays(p: RoundProgramme, asOf: Day, month: number): Day[];
+/** The odds of one application: awarded / decided times `multiple`, never above 1. */
+export function oddsOf(p: RoundProgramme, multiple: number): number;
+/** The cap on one application at a round held on `day`; null for none. */
+export function capOn(p: RoundProgramme, day: Day): Dollars | null;
+
+// src/lib/sim/world/input/types.ts, in SimInput:
+//   finance?: {
+//     pools: Pool[];
+//     programmes: Programme[];
+//     off: { pool: string; from: Day; to: Day | null }[];
+//     terms: ResolvedTerms;
+//     rounds: RoundsModel;
+//     /** The round setting's id. */
+//     roundSetting: string;
+//   };</code></pre>
+      <ul>
+        <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
+        <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
+        <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it has a programme on offer. A rider is listed in the round only while it has one.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the pool that month, never above 1. A rider's are its own programme's, by the same rule.</li>
+        <li>A pool switched off or scaled to 0 holds no round and rides in none.</li>
+        <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
+        <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-p1">
+      <h3>P1 The policy document's money policies</h3>
+      <pre><code data-lang="ts">// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+  schema: 4;
+  kind: 'sim';
+  datasetVersion: string;
+  title?: string;
+  world?: WorldSetting;
+  /** The round setting's id; absent means the dataset's default. */
+  rounds?: string;
+  policy: SimPolicy4;
+}
+
+// src/lib/timeline/round-setting.ts
+export function parseRoundSetting(v: unknown, path: string): string;
+export function reconcileRoundSetting(
+  id: string | undefined,
+  cal: Calibration
+): { rounds: string | undefined; dropped: boolean };</code></pre>
+      <ul>
+        <li>The money policies' shape is unchanged: every document published before this package parses and loads.</li>
+        <li>A <code>scales</code> entry on a round pool scales its odds from that day. On a balance pool it scales arrivals, as today. The entry <code>state</code> names every State round pool, as today.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds a round pool. Its <code>inflows</code> give the days it runs from and to; its dollars are not a balance.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds while its inflows run (E6). It pays no project itself.</li>
+        <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
+        <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
+        <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-s1">
+      <h3>S1 Results</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
+
+export type WorldEvent =
+  // start, enter, revise, end, phaseFiled, award: as today, then:
+  | { kind: 'ready'; row: number; day: Day }
+  | { kind: 'round'; row: number; day: Day; pool: string; won: boolean }
+  | { kind: 'committed'; row: number; day: Day; dollars: number };
+
+// src/lib/sim/world/input/types.ts, in TimelineScore['money']:
+//   pools[]: every field it has today except `lapsed`, then:
+//     round: boolean;
+//     applications: number[];   // per month, for a round pool
+//     awards: number[];         // per month, for a round pool
+//   waiting: number[];          // homes ready and not yet awarded, at the month's end
+//   pipeline: number[];         // affordable homes not yet in construction, at the month's end
+
+// src/lib/sim/world/score/finance.ts
+/** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
+export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null;
+
+// src/lib/sim/world/score/types.ts, in MoneyView:
+//   perFundedHome: { all: number | null; city: number | null };
+//   perFundedHomeByMonth: { all: (number | null)[]; city: (number | null)[] };
+
+// src/lib/sim/world/input/types.ts, in ProjectCard:
+//   funding: {
+//     programmes: string[];
+//     backing: 'city' | 'own';
+//     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
+//   } | null;</code></pre>
+      <ul>
+        <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
+        <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
+        <li><code>fundedHomes</code> counts homes from the bond and credit award, as today.</li>
+        <li><code>perFundedHome</code> is <code>publicSpent</code>, or the City's part of it, over <code>fundedHomes</code>, rounded to whole dollars; null when no funded home is complete. The <code>ByMonth</code> series read it at each month, and entry <code>filledThrough</code> equals <code>perFundedHome</code>.</li>
+        <li>Removed from the score, its series, chunks and views (ruling 9): the <code>'displaced'</code> event, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>, <code>displacedShare</code>, <code>displacedShareByMonth</code>, <code>perAddedHome</code> and <code>perAddedHomeByMonth</code>.</li>
+        <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
+        <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
+        <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
+        <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
+        <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
+        <li>The ledger's identities hold for balance pools. For a round pool, committed equals awards less spent.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-u1">
+      <h3>U1 The page</h3>
+      <p>No shared type beyond S1 and P1. What the page shows:</p>
+      <ul>
+        <li>The Funding tab keeps its City group as it is. The State and federal groups show each programme's next round, its odds and its dated changes, and no balance, level or "ran out".</li>
+        <li>The round setting sits beside the Outlook, with the same controls: a named choice, its one line, and its source on demand.</li>
+        <li>Details' money rows drop "Lapsed" and the closed-pool lines, and add, per round programme, applications and awards to the playhead's month.</li>
+        <li>Details' money rows drop "Added homes", the line "Private homes these projects took the place of" and its sources (ruling 9). The per-home figures read "per funded home" in Details and in Activity, and the note under them says only that the figure is high early and falls as projects finish.</li>
+        <li>No page text says "displaced" of homes a project did not demolish.</li>
+        <li>The card's funding line reads: who backs it, the programmes that fund it, and where it stands: site held, ready, City money committed, applied and lost with the count, awarded.</li>
+        <li>The coverage disclosure's two sentences about a source running short and closing are replaced by one on rounds.</li>
+        <li>A money policy's bar on the timeline shows a level only for a balance pool.</li>
+        <li>The presets: <code>revolving-fund</code> is retired; <code>regional-bond</code> becomes available; one renewal is offered for each baseline source whose money ends inside the window (G1).</li>
+        <li>Copy stays short, and says "round", "applied", "awarded"; never "pool", "line" or "queue".</li>
+        <li>Every changed view meets the accessibility checklist of <code>docs/dev/accessibility.md</code>.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+    <p>Page text is short: the owner's standing rule is the headline in the bar, details behind a tap, and no sentence the reader can infer. Every string below is the string.</p>
+
+    <section id="sec-design-setting">
+      <h3>The round setting</h3>
+      <ul>
+        <li>It sits beside the Outlook and is built from the Outlook's control (<code>docs/dev/outlook.md</code>): a named choice, its one line, its source on demand.</li>
+        <li>Its label is "State and federal rounds". The choices' names and lines are the dataset's (<code>RoundSetting.label</code>, <code>.line</code>).</li>
+        <li>Choosing one writes <code>rounds</code> into the document; choosing the default removes the key.</li>
+        <li>It is hidden when the dataset has no rounds model, and follows the Outlook's rule for when a game limits it.</li>
+        <li>In the read-only view it shows the choice and cannot be changed.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-tab">
+      <h3>The Funding tab</h3>
+      <ul>
+        <li>The City group is unchanged.</li>
+        <li>A pool that rides on another has no row of its own for rounds: its label is listed under the programme it rides on.</li>
+        <li>A State or federal programme's row shows its label, then "Next round: March 2027", then "Wins 74%": its odds under the setting and the policy in force at the playhead, as a whole percent.</li>
+        <li>A programme that holds no round at the playhead, because it is switched off or has ended, shows "No round" in place of both.</li>
+        <li>A dated change to a programme reads as it does today for a City source.</li>
+        <li>No balance, level or "ran out" is shown for a round programme.</li>
+        <li>The coverage disclosure's two sentences on a source running short and closing become one: "State and federal money is won in rounds; a project that loses applies to the next."</li>
+        <li>On the timeline, a money policy's bar shows a level only for a balance pool.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-details">
+      <h3>Details and Activity</h3>
+      <ul>
+        <li>Details' money rows drop "Lapsed" and the closed-pool lines.</li>
+        <li>"Added homes" and the line on private homes are already gone: <code>money-results</code> removed them with the fields they read. This unit's test that no view says "displaced" holds the removal.</li>
+        <li>For each round programme with an application so far, one row: its label, then "12 applied · 9 awarded", counted to the playhead's month.</li>
+        <li>The homes-waiting row reads "Waiting for an award: 1,240 homes", from <code>waiting</code>; below it "Not yet building: 5,310 homes", from <code>pipeline</code>.</li>
+        <li>The per-home rows read "City money: $412,000 per funded home · $1.2B spent so far" and "All public money: … per funded home · … spent so far", and "no homes funded yet" for null.</li>
+        <li>The note under them reads "High early in the forecast; falls as projects finish."</li>
+        <li>The funded-homes row reads "Funded homes finished: 3,420."</li>
+        <li>Activity's per-home label is "Per funded home".</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-card">
+      <h3>The card</h3>
+      <ul>
+        <li>An affordable project's funding line has three parts joined by " · ": who backs it, its programmes' labels, and where it stands.</li>
+        <li>Who backs it: "City-backed" or "Sponsor's own".</li>
+        <li>Where it stands is read from the card's last step:
+          <ul>
+            <li>"Site held".</li>
+            <li>"Ready to apply".</li>
+            <li>"City money committed".</li>
+            <li>"Applied, lost 2", with the count of bond and credit rounds lost.</li>
+            <li>"Awarded".</li>
+          </ul>
+        </li>
+        <li>With no programme yet, the middle part is left out.</li>
+        <li>The line that said a project's money was not certain is removed.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-presets">
+      <h3>Presets</h3>
+      <ul>
+        <li><code>revolving-fund</code> leaves the Add money menu and joins the retired presets, which a stored policy can still name.</li>
+        <li>The menu gains a group "Renew a source that ends", listing <code>renewalPresets(cal)</code>; the group is absent when the list is empty.</li>
+        <li>A preset that adds State money describes itself as more rounds won, not a balance.</li>
+        <li>The <code>regional-bond</code> preset's definition and the renewals' are <code>game-policies</code>', in <code>src/lib/sim-page/funding-renewals.ts</code>. This unit does not write that file or <code>funding-sources.ts</code>.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>src/lib/sim-page/</code>: the Funding tab, its view model, the policy summary, the presets' list and menu.</li>
+      <li><code>src/lib/fzp/</code>: the money views, the money sources and the card's lines.</li>
+      <li><code>src/lib/timeline/</code>: the money copy, the level on a policy's bar, Details, Activity, and the round setting's control.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>The setting: renders the dataset's choices; writes and removes the key; hidden with no rounds model; read-only in the read-only view.</li>
+      <li>A programme's row at odds 0.74, 1 and with no round; the next round's month from the calendar.</li>
+      <li>Details: the applied and awarded counts at two playhead months; the two waiting rows; the per-home rows at a value and at null.</li>
+      <li>The card's line for each of the five states and both backings.</li>
+      <li>The Add money menu without <code>revolving-fund</code>, with and without renewals.</li>
+      <li>No rendered text in these views holds "pool", "line", "queue", "lapse" or "displaced".</li>
+      <li><code>expectNoA11yViolations</code> on each changed view (<code>docs/dev/accessibility.md</code>); the setting is reachable and operable by keyboard; touch targets are at least 24 px.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>The game's catalogue and its tuning: <code>game-policies</code>.</li>
+      <li>The e2e journeys and the docs: <code>closing</code>.</li>
+      <li>A list of every application on the page: the card and Details carry what is shown.</li>
+    </ul>
+  </section>
+</article>

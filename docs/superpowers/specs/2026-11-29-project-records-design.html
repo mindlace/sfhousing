@@ -1,0 +1,331 @@
+<article>
+  <header>
+    <h1>Project records: one record per affordable project, and the recorded projects in the dataset</h1>
+    <p>The City's lists, MOHCD's reports and the State's workbook and staff reports, joined by code into a record the fit and the dataset read.</p>
+  </header>
+
+  <section id="sec-purpose">
+    <h2>Purpose</h2>
+    <p>Today the pipeline reads the City's affordable pipeline for one count and 45 rows' income mix. This unit builds the per-project record the model of the <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-pipeline">funding-rounds design</a> rests on (M1, M3, M6, M7), and writes the recorded affordable projects into the dataset.</p>
+    <ul>
+      <li>It owns rows R1 and D1.</li>
+      <li>It builds against the types and the mini fixture of <code>contracts</code>, and waits on no other unit.</li>
+      <li>The surveys behind it are in the run's records folder: <code>surveys/evidence-held.md</code> sections 2, 5 and 7, and <code>surveys/evidence-city.md</code> sections A, E and G. Every download they cite is under <code>evidence/downloads/</code> there.</li>
+    </ul>
+  </section>
+
+  <section id="sec-interfaces">
+    <h2>Interfaces</h2>
+    <p>R1 and D1 are this unit's. R2 is shown for the ids R1 uses; this unit reads no rounds file.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">R1</th><td><code>project-records</code></td><td>Decomposition choice</td><td>One joined record per affordable project, in the pipeline.</td><td><a href="#sec-if-r1">R1</a></td></tr>
+        <tr><th scope="row">R2</th><td><code>round-records</code></td><td>Decomposition choice</td><td>The rounds and City calls as transcribed records.</td><td><a href="#sec-if-r2">R2</a></td></tr>
+        <tr><th scope="row">D1</th><td><code>project-records</code></td><td>Model commitment</td><td>Recorded affordable projects and phases in the dataset.</td><td><a href="#sec-if-d1">D1</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-r1">
+      <h3>R1 The affordable project record</h3>
+      <pre><code data-lang="ts">// pipeline/lib/affordable-records/types.ts
+export type LoanKind =
+  'acquisition' | 'predevelopment' | 'preliminaryGap' | 'finalGap' | 'additionalGap';
+
+export interface RecordedApplication {
+  /** A programme id of R2. */
+  programme: string;
+  /** A round id of R2. */
+  round: string;
+  outcome: 'awarded' | 'notAwarded' | 'unknown';
+  dollars: number | null;
+  /** The day of the award or the decision, as the source prints it. */
+  day: Day | null;
+}
+
+export interface AffordableRecord {
+  /** 'AFF:&lt;the City's project id&gt;', or 'AFF:&lt;State application number&gt;' when the City lists none. */
+  id: string;
+  name: string;
+  lots: ParcelId[];
+  homes: number;
+  newConstruction: boolean;
+  /** The multi-phase site's name as the City's list prints it. */
+  site: string | null;
+  /** How the site was secured, as MOHCD's report prints it. */
+  procurement: string | null;
+  origin: 'call' | 'site' | 'own' | null;
+  /** Whether a State staff report's sources list City capital; null when none was read. */
+  cityCapital: boolean | null;
+  sponsor: string | null;
+  status: 'preConstruction' | 'construction' | 'complete';
+  days: {
+    acquired: Day | null;
+    entitled: Day | null;
+    permitIssued: Day | null;
+    constructionStart: Day | null;
+    placedInService: Day | null;
+  };
+  loans: { kind: LoanKind; day: Day; dollars: number }[];
+  applications: RecordedApplication[];
+  /** The id of the same project in projects.json, when the records link them. */
+  inFlightId: string | null;
+  sources: { dataset: string; id: string }[];
+  quality: string[];
+}
+
+// pipeline/lib/affordable-records/build.ts
+export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
+  records: AffordableRecord[];
+  report: AffordableRecordsReport;
+};</code></pre>
+      <dl>
+        <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
+        <dt><code>origin</code></dt><dd><code>call</code> for a named funding call, <code>site</code> for a development agreement, public land or a dedicated site, <code>own</code> when <code>cityCapital</code> is false; null when the sources do not say.</dd>
+        <dt><code>AffordableRaw</code></dt><dd>The locked sources: the City's pipeline and portfolio lists, the State's workbook, and the two transcriptions below.</dd>
+      </dl>
+      <ul>
+        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
+        <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
+        <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
+        <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
+        <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
+        <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
+        <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is not <code>other:</code> and whose programme or round the rounds file lacks.</li>
+        <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
+        <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
+        <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-r2">
+      <h3>R2 Round and City-call records</h3>
+      <pre><code data-lang="ts">// pipeline/enrichment/rounds-schema.ts
+export interface RoundRecord {
+  /** '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;'. */
+  id: string;
+  applicationsDue: Day | null;
+  awarded: Day;
+  statewide: { applications: number; awards: number } | null;
+  /** San Francisco applications: the applicant list's rows with county San Francisco. */
+  sanFrancisco: { application: string; name: string; homes: number | null; awarded: boolean | null }[];
+  source: { label: string; url: string; retrieved: string };
+}
+
+export interface ProgrammeRecord {
+  id: string;
+  label: string;
+  /** The baseline pool id whose money this programme awards. */
+  pool: string;
+  rounds: RoundRecord[];
+  /** The most one application may ask, by the first round it applies to. */
+  caps: { from: Day; dollars: number | null; source: { label: string; url: string } }[];
+  /** Days from an award to the latest construction start, and the one extension. */
+  startWithin: { days: number; extension: number; source: { label: string; url: string } } | null;
+  /** The first round of the rules in force today. */
+  rulesFrom: string;
+  /** Null when it holds its own rounds; else the programme whose rounds it is applied for in, and how (C2). */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+}
+
+export interface CityCallRecord {
+  id: string;
+  issued: Day;
+  dollars: number | null;
+  perHomeCap: number | null;
+  minHomes: number | null;
+  maxHomes: number | null;
+  sites: { name: string; record: string | null; acquisitionDollars: number | null }[];
+  source: { label: string; url: string; retrieved: string };
+}
+
+export interface RoundsFile {
+  schema: 1;
+  programmes: ProgrammeRecord[];
+  cityCalls: CityCallRecord[];
+  /** The odds settings' names and sources; their multiples are computed. */
+  settings: { id: string; label: string; line: string; source: { label: string; url: string } }[];
+}</code></pre>
+      <dl>
+        <dt><code>awarded: null</code></dt><dd>The round's award list is not held. The application is undecided and counts in no odds.</dd>
+        <dt><code>rulesFrom</code></dt><dd>For bonds, the second round of 2022: the first held under the rules San Francisco's odds changed with.</dd>
+      </dl>
+      <ul>
+        <li>The file is <code>pipeline/enrichment/rounds.json</code>, transcribed from the State's applicant and award lists and the City's call documents.</li>
+        <li>One programme per baseline State stream and one for the federal credits.</li>
+        <li>A stream applied for in another's rounds names it in <code>rides</code> and has no rounds of its own in the file.</li>
+        <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
+        <li>An application and its award are tied by the State's application number, never by name.</li>
+        <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number in that year as the State numbers it.</li>
+        <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award, the build fails with both rows. Three such cases are known.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-d1">
+      <h3>D1 Recorded affordable projects in the dataset</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/projects.ts
+export interface AffordableInFlight {
+  origin: 'call' | 'site' | 'own';
+  /** False for a sponsor's own project. */
+  cityBacked: boolean;
+  /** City dollars committed and not yet spent at the dataset date. */
+  cityCommitted: Dollars;
+  /** City dollars already paid to it at the dataset date: its acquisition and predevelopment loans. */
+  cityPaid: Dollars;
+  /** Programme pool ids already awarded to it, the bond and credit programme's included. */
+  awarded: string[];
+  /** The day of its bond and credit award; null when it has none. */
+  bondAward: Day | null;
+  /** Bond and credit rounds it applied to and lost, on record. */
+  lost: number;
+  /** The multi-phase site's name; null when it is on none. */
+  site: string | null;
+}
+
+export interface InFlightProject {
+  // every field it has today, then:
+  /** Present exactly on a new 100% affordable project of the City's list or the State's awards. */
+  affordable?: AffordableInFlight;
+}
+// and in a phase of `phases`:
+//   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
+      <ul>
+        <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
+        <li>A pre-construction record with no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>preApplication</code> when none.</li>
+        <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
+        <li><code>cityCommitted</code> is the record's gap loans approved less the amount the report shows spent; 0 when it is in construction.</li>
+        <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
+        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF agreements, the Treasure Island housing plan, the Mission Bay block. A site with no plan on record keeps the fallback.</li>
+        <li>A rehabilitation or preservation row is not loaded.</li>
+        <li>The fixture carries at least one City-backed project waiting for money, one awarded, one sponsor's own, and one site with an affordable phase.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-design-sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>The City's pipeline list and portfolio list are fetched and locked as the pipeline's other DataSF sources are (<code>docs/dev/pipeline.md</code>).</li>
+        <li>MOHCD's reports to the Board under Administrative Code 109.3: 16 of 25 are held. The other nine are looked for at the Board's file and MOHCD's site; one not found is named in the report with where it was looked for.</li>
+        <li>The State's staff reports for San Francisco applications are held for the awards of 2018 to 2025. One not held for an award in the workbook is fetched, or named as missing.</li>
+        <li>Every document a transcription reads is saved under the records folder's <code>evidence/downloads/</code>, and the transcription's row names the file, the report and the page.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-transcriptions">
+      <h3>The transcriptions</h3>
+      <ul>
+        <li><code>pipeline/enrichment/mohcd-reports.json</code>, with its check in <code>mohcd-reports-schema.ts</code>: one entry per report and project, as R1 says.</li>
+        <li><code>pipeline/enrichment/staff-reports.json</code>, with <code>staff-reports-schema.ts</code>: one entry per application, its permanent and construction sources as printed, each a name and dollars.</li>
+        <li><code>pipeline/enrichment/affordable-links.json</code>, with <code>affordable-links-schema.ts</code>: the joins no rule makes.</li>
+        <li>A table that a script can read from the document's text is read by a script kept in <code>pipeline/lib/affordable-records/</code>. A table read by hand is entered as printed. Either way the entry carries its page.</li>
+        <li>A staff report's source counts as City capital when its printed name is MOHCD, OCII, the City and County, or a City fund by name. The list of names counted is in the schema file, each with the report it was first seen in. A lease the City pays, as at 833 Bryant, is not capital and is noted in <code>quality</code>.</li>
+        <li>A programme of a State application is written as its pool id when R2 lists it (<code>federal-tax-credits</code>, <code>state-tax-credits</code>, <code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-mhp-general-fund-2026</code>), and as <code>other:</code> with the printed name otherwise.</li>
+        <li>An application to the Multifamily Housing Program or a combined housing notice is written as <code>state-prop-1-2026</code>, the stream that pays that programme today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-build">
+      <h3>The build</h3>
+      <ul>
+        <li><code>buildAffordableRecords</code> is called once the project records are derived. This unit exports it and does not touch the calibration's assembly: <code>affordable-fit</code> wires the call and passes on the records and the report.</li>
+        <li>A record's <code>status</code> is the City's list's construction status: the list's stages before construction are <code>preConstruction</code>.</li>
+        <li>A record the City's list does not carry is <code>complete</code> when the State's workbook gives it a placed-in-service date, else <code>construction</code> when a MOHCD report or the permit records give a construction start, else <code>preConstruction</code>.</li>
+        <li><code>homes</code> is the City's list's count; the State's workbook's where the City lists none.</li>
+        <li><code>newConstruction</code> is false for a row the City's list marks rehabilitation or preservation.</li>
+        <li><code>inFlightId</code> is set when a lot of the record is a lot of a project in the derived project records, or the links file says so.</li>
+        <li><code>origin</code> follows R1. The mapping from a printed procurement source to <code>call</code> or <code>site</code> is a table in <code>pipeline/lib/affordable-records/</code>, one line per distinct printed value, and a value not in the table fails the build.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-dataset">
+      <h3>The dataset's recorded projects</h3>
+      <ul>
+        <li>Only a record with <code>newConstruction</code> true and <code>status</code> not <code>complete</code> reaches the dataset. A complete record serves the fit alone.</li>
+        <li>The stage of a new <code>AFF:</code> project is the latest of its recorded days: <code>construction</code>, else <code>permitIssued</code>, else <code>entitled</code>, else <code>preApplication</code>. Its stage is entered on that day, and on <code>acquired</code>, or the dataset date when that is null, for <code>preApplication</code>.</li>
+        <li><code>cityBacked</code> is false exactly when <code>origin</code> is <code>own</code>.</li>
+        <li>A record whose <code>origin</code> is null and whose <code>cityCapital</code> is not false loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise. The report counts these as "origin not stated".</li>
+        <li><code>awarded</code> holds the pool id of each application awarded whose programme R2 lists.</li>
+        <li><code>bondAward</code> is the <code>day</code> of the awarded <code>federal-tax-credits</code> application.</li>
+        <li><code>lost</code> is the count of the record's <code>federal-tax-credits</code> applications not awarded.</li>
+        <li><code>cityCommitted</code> follows D1. "Spent" is the report's drawn or disbursed column; where a report prints none, nothing is taken as spent before construction.</li>
+        <li><code>cityPaid</code> is the record's acquisition and predevelopment loans approved on or before the dataset date.</li>
+        <li>The multi-phase schedules D1 asks for are transcribed into <code>multiphase.json</code> from each site's own plan, every phase row citing its document and page.</li>
+        <li>The fixture's synthetic sources gain the rows D1 lists. The fixture dataset itself is rebuilt by <code>closing</code>.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-report">
+      <h3>The report</h3>
+      <p>This unit exports a function that prints <code>AffordableRecordsReport</code> as a report section; <code>affordable-fit</code> adds it to the calibration report. The report holds, each as a field:</p>
+      <ul>
+        <li>The City's list: its rows, its new 100% affordable projects and their homes, those with a block and lot, and the rows and sites that are multi-phase.</li>
+        <li>Records by <code>origin</code>, and by printed procurement source.</li>
+        <li>Records with no City capital, with their homes.</li>
+        <li>Loans kept from an earlier report.</li>
+        <li>Records with no lot, with their homes; records whose origin is not stated; reports and staff reports not found.</li>
+        <li>Records by how many bond and credit applications they made before an award.</li>
+      </ul>
+      <p>The design quotes 190 rows, 57 projects with 7,079 homes, 46 with a block and lot, 40 rows in 14 sites, and four buildings with no City capital. Where the build's count differs, the report prints both and the unit files a question.</p>
+    </section>
+  </section>
+
+  <section id="sec-files">
+    <h2>Files</h2>
+    <ul>
+      <li><code>pipeline/lib/affordable-records/</code>: <code>build.ts</code>, the readers and the procurement table.</li>
+      <li><code>pipeline/enrichment/</code>: the three transcriptions and their schema files; <code>multiphase.json</code>.</li>
+      <li>The pipeline's source list and lock for the two City lists; the removal of the pinned 2023 date.</li>
+      <li><code>pipeline/project-records/</code>: the in-flight assembly, for D1.</li>
+      <li>The fixture's synthetic sources.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Tests</h2>
+    <ul>
+      <li>Joining: by lot; by address when no lot matches; by the links file when neither does; a name alone never joins.</li>
+      <li>Each build failure of R1, with its message naming the rows.</li>
+      <li>A day after the dataset date is left out; a loan absent from a later report is kept and counted.</li>
+      <li><code>cityCapital</code>: true, false and null, from staff reports with and without a City source, and with a City lease only.</li>
+      <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded.</li>
+      <li><code>cityCommitted</code>: gap loans less spent; 0 in construction.</li>
+      <li>An unmapped procurement value fails the build.</li>
+      <li>The schema checks refuse an entry with no page, an unknown loan kind, and an awarded bond application with no day on a record not in construction.</li>
+      <li>The mini fixture's six records build to the expected in-flight projects.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+  </section>
+
+  <section id="sec-out-of-scope">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>The rounds file and its odds: <code>round-records</code>.</li>
+      <li>Anything fitted from the records: <code>affordable-fit</code>.</li>
+      <li>Rehabilitation and preservation rows, beyond not loading them.</li>
+      <li>How the engine loads an affordable project: <code>world-affordable</code>.</li>
+    </ul>
+  </section>
+</article>
