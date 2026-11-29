@@ -342,11 +342,27 @@ describe('loading a recorded affordable project in a money world', () => {
     expect(loadWith({ [M.construction]: { cityCommitted: 1 } })).toThrow(/cityCommitted/);
     expect(loadWith({ [M.permitFiled]: { lost: 256 } })).toThrow(M.permitFiled);
     expect(loadWith({ [M.permitFiled]: { lost: 256 } })).toThrow(/lost/);
+    for (const v of [-1, 1.5]) {
+      expect(loadWith({ [M.permitFiled]: { lost: v } })).toThrow(M.permitFiled);
+      expect(loadWith({ [M.permitFiled]: { lost: v } })).toThrow(/lost/);
+    }
     const ok = load(affordableInput({ projects: d1({ [M.permitFiled]: { lost: 255 } }) }));
     expect(ok.w.projects.lost[rowOf(ok.w, ok.statics, M.permitFiled)]).toBe(255);
     // outside a money world the loader reads none of it
     const bad = affordableInput({ projects: d1({ [es]: { cityCommitted: 0.5, lost: 999 } }) });
     expect(() => createWorld(staticsOf(bad), financed(bad), SEED, NOWHERE)).not.toThrow();
+  });
+
+  it('a row loaded in construction keeps closing NO_DAY, funded 1 with a bond award', () => {
+    const { w, statics: s } = load(
+      affordableInput({ projects: d1({ [M.construction]: { bondAward: MINI_AS_OF - 400 } }) })
+    );
+    const co = rowOf(w, s, M.construction);
+    expect([w.projects.fin[co], w.projects.closing[co], w.projects.funded[co]]).toEqual([
+      FIN_BUILDING,
+      NO_DAY,
+      1
+    ]);
   });
 
   it('a row loaded awarded gets its closing day, never before the dataset date', () => {
