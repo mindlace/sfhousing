@@ -527,7 +527,38 @@ check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its te
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result on the final dataset: <!-- closing-figure: reach-check output on the final dataset, each policy's and each round's effect -->
+Result on `2026-11-28-ecffeb9a` (goal 82,069 homes; cars on), both exit 0. Every policy reaches
+the goal in January 2045 on `controller-low` (the default outlook) and in September 2051 on
+`today-holds`; current law in August 2051 and March 2065. Each cell is the goal month, the months
+earlier than what it is compared with (current law alone; the rounds before in its round) and the
+homes by October 2066 against it:
+
+| Policy                        | Alone, `controller-low`       | In its round, `controller-low` | Alone, `today-holds`         | In its round, `today-holds`  |
+| ----------------------------- | ----------------------------- | ------------------------------ | ---------------------------- | ---------------------------- |
+| Taller near BART and Caltrain | Feb 2051, 6 earlier, +3,681   | Feb 2051, 6 earlier, +3,681    | Jun 2062, 33 earlier, +1,487 | Jun 2062, 33 earlier, +1,487 |
+| SB 423 clock                  | Apr 2051, 4 earlier, +837     | Apr 2051, 4 earlier, +837      | Dec 2064, 3 earlier, +295    | Dec 2064, 3 earlier, +295    |
+| Housing bond                  | Apr 2051, 4 earlier, +211     | Apr 2051, 4 earlier, +211      | Sep 2063, 18 earlier, +1,023 | Sep 2063, 18 earlier, +1,023 |
+| Taller near Muni Metro        | Oct 2050, 10 earlier, +10,587 | May 2049, 11 earlier, +8,641   | Mar 2061, 48 earlier, +2,640 | Jul 2058, 34 earlier, +1,957 |
+| Benchmark permits             | Oct 2050, 10 earlier, +6,294  | Aug 2049, 8 earlier, +5,988    | Jun 2063, 21 earlier, +580   | Jan 2061, 4 earlier, +232    |
+| General revenue               | Nov 2050, 9 earlier, +3,445   | Feb 2049, 14 earlier, +1,837   | Jan 2062, 38 earlier, +2,657 | Feb 2057, 51 earlier, +2,678 |
+| Taller near bus               | Apr 2049, 28 earlier, +12,713 | Jun 2046, 14 earlier, +5,663   | Nov 2059, 64 earlier, +3,381 | Feb 2055, 13 earlier, +2,732 |
+| Revolving fund                | Aug 2051, no change, −11      | Aug 2047, no change, −5        | Mar 2065, no change, +4      | Mar 2056, no change, +0      |
+| Federal support               | Dec 2050, 8 earlier, +722     | May 2047, 3 earlier, +445      | Jun 2063, 21 earlier, +1,280 | May 2055, 10 earlier, +1,987 |
+| No discretionary review       | Feb 2051, 6 earlier, +2,158   | Jan 2045, 19 earlier, +5,866   | Mar 2063, 24 earlier, +1,268 | Nov 2051, 30 earlier, +2,608 |
+| Public bank                   | Aug 2051, no change, +2       | Aug 2046, no change, +0        | Mar 2065, no change, +0      | May 2054, no change, −718    |
+| Second state housing bond     | Feb 2051, 6 earlier, +235     | Jun 2046, 2 earlier, +579      | Aug 2064, 7 earlier, +696    | Mar 2054, 2 earlier, +1,038  |
+
+| Rounds, all on | `controller-low`                           | `today-holds`                              |
+| -------------- | ------------------------------------------ | ------------------------------------------ |
+| 1              | Apr 2050, 16 months earlier, 121,483 homes | May 2061, 46 months earlier, 87,780 homes  |
+| 2              | Aug 2047, 32 months earlier, 138,396 homes | Mar 2056, 62 months earlier, 92,501 homes  |
+| 3              | Aug 2046, 12 months earlier, 145,499 homes | May 2054, 22 months earlier, 96,785 homes  |
+| 4              | Jan 2045, 19 months earlier, 151,944 homes | Sep 2051, 32 months earlier, 100,981 homes |
+
+To judge: the revolving fund, 11 fewer homes alone and 5 in its round (`controller-low`); the public
+bank in its round, 718 fewer (`today-holds`). Both are stated limits of the model
+([policy-effects.md](policy-effects.md)). Goal months are sensitive to the line's order at the
+grain of single projects; that page gives this dataset's two cases.
 
 ## Words
 

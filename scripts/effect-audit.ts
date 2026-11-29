@@ -26,7 +26,10 @@ import { openEngine, parseSourceArgs, type DataSource } from './lib/engine-runne
 import { VERDICTS } from './effect-audit-verdicts';
 import {
   AuditDefect,
+  answerLines,
+  answerOf,
   auditExit,
+  isStatedLimit,
   auditOf,
   flagDetailLines,
   monthName,
@@ -288,7 +291,10 @@ function reportOf(gathered: Gathered, rows: readonly EffectRow[]): string[] {
   });
 }
 
-/** Runs the audit. 0: every flag has a verdict; 1: one has none; 2: it could not run. */
+/**
+ * Runs the audit. 0: every flag has a verdict or a stated limit; 1: one has neither; 2: it could
+ * not run.
+ */
 export async function main(
   argv: string[],
   io: AuditIo = CONSOLE_IO,
@@ -315,17 +321,25 @@ export async function main(
 
     const lines: string[] = [];
     const flagLines: string[] = [];
+    let byLimit = 0;
+    let without = 0;
     for (const f of flags) {
-      const has = verdicts.some((v) => verdictMatches(v, f.key, dataset));
+      const v = answerOf(f.key, verdicts, dataset);
+      const answer = !v ? 'no verdict or limit' : isStatedLimit(v) ? 'stated limit' : 'verdict';
+      if (!v) without += 1;
+      else if (isStatedLimit(v)) byLimit += 1;
       flagLines.push(
-        `Flag ${f.key}: ${group(f.homes)} homes, ${has ? 'verdict' : 'no verdict'}`,
+        `Flag ${f.key}: ${group(f.homes)} homes, ${answer}`,
         ...flagDetailLines(gathered.runs, rows, f)
       );
       lines.push(...flagDetailLines(gathered.runs, rows, f));
     }
-    const unmatchedLines = unmatched.map((v) => `Verdict matches no flag: ${v.key}`);
+    const answers = answerLines(flags, verdicts, dataset);
+    const unmatchedLines = unmatched.map(
+      (v) => `${isStatedLimit(v) ? 'Stated limit' : 'Verdict'} matches no flag: ${v.key}`
+    );
     const report = reportOf(gathered, rows);
-    lines.push(...unmatchedLines, ...report);
+    lines.push(...answers, ...unmatchedLines, ...report);
 
     if (json) {
       io.out(
@@ -346,12 +360,13 @@ export async function main(
     } else {
       io.out(`Dataset ${dataset}`);
       for (const l of flagLines) io.out(l);
+      for (const l of answers) io.out(l);
       for (const l of unmatchedLines) io.out(l);
       for (const l of report) io.out(l);
-      const without = flags.filter(
-        (f) => !verdicts.some((v) => verdictMatches(v, f.key, dataset))
-      ).length;
-      io.out(`${flags.length} flags, ${without} without a verdict`);
+      io.out(
+        `${flags.length} flags: ${flags.length - byLimit - without} by a verdict, ` +
+          `${byLimit} by a stated limit, ${without} without either`
+      );
     }
     return exit;
   } catch (e) {

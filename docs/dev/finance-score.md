@@ -103,15 +103,15 @@ data. Each tier's `fraction[i]` is `(baseline + completed[i]) / target.units`, u
 The plan world's ledger (see [finance-engine.md](finance-engine.md), "The
 ledger protocol") feeds the series. The events, one per programme of a project, `in` with `programme: null`:
 
-| Moment                            | Event                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------ |
-| An inflow arrives                 | `in`                                                                                 |
-| A funded project is awarded       | `commit` of its grant, loan principal and guarantee reserve                          |
-| It enters construction            | `spend` (the grant is paid, the loan principal goes out)                             |
-| It exits before construction      | `release` of what is committed                                                       |
-| It completes                      | `repay` (loan), `release` (guarantee reserve)                                        |
-| It exits after construction began | grant: `loss`; loan: `loss` and `repay` of the rest; guarantee: `loss` and `release` |
-| A lapsing pool's yearly arrival   | `lapse` of its unspent, uncommitted money, before that day's `in`                    |
+| Moment                            | Event                                                                                    |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| An inflow arrives                 | `in`                                                                                     |
+| A funded project is awarded       | `commit` of its grant, loan principal and guarantee reserve                              |
+| It enters construction            | `spend` (the grant is paid, the loan principal goes out)                                 |
+| It exits before construction      | `release` of what is committed                                                           |
+| It completes                      | `repay` (loan), `release` (guarantee reserve)                                            |
+| It exits after construction began | grant: `loss`; loan: `loss` and `repay` of the rest; guarantee: `loss` and `release`     |
+| A lapsing pool's yearly arrival   | `lapse` of its unspent, uncommitted money above what it may keep, before that day's `in` |
 
 An event is classed by the instrument of its `programme` in `finance.programmes` (`poolSeries`
 throws on an unknown pool or programme: a defect). Within a day the engine orders them `in`, then

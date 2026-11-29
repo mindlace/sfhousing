@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, dayOf, firstOfMonth, isoOf } from '../../src/lib/sim/world/dates';
 import type { Day } from '../../src/lib/timelapse/time';
-import { VERDICTS } from '../effect-audit-verdicts';
+import { FINAL_DATASET, VERDICTS } from '../effect-audit-verdicts';
 import {
   AuditDefect,
+  answerLines,
+  answerOf,
   auditExit,
   auditOf,
   classOf,
   CONTROLLER_2045,
   flagDetailLines,
   horizonsOf,
+  isStatedLimit,
   LOT_CLASSES,
   partAt,
   OUTSIDE_BOUNDS,
@@ -17,6 +20,7 @@ import {
   reportLines,
   seriesMonths,
   unmatchedVerdicts,
+  verdictMatches,
   worstProjects,
   type AuditProject,
   type AuditRun,
@@ -74,8 +78,12 @@ function runsOf(comparison: AuditRun, subjects: AuditRuns['subjects']): AuditRun
 }
 
 describe('effect audit', () => {
-  it('keeps the lot classes and the verdict list', () => {
-    expect(VERDICTS).toEqual([]);
+  it("keeps the lot classes and holds the shipped list to its entries' rules", () => {
+    for (const v of VERDICTS) {
+      expect(v.dataset).toBe(FINAL_DATASET);
+      expect(isStatedLimit(v) || (v.limit === undefined && v.tier <= 3)).toBe(true);
+    }
+    expect(new Set(VERDICTS.map((v) => v.key)).size).toBe(VERDICTS.length);
     expect(LOT_CLASSES).toEqual([
       'same',
       'retimed',
@@ -323,6 +331,70 @@ describe('effect audit', () => {
     expect(auditExit([flag], [verdict], 'd')).toBe(0);
     expect(auditExit([flag], [verdict], 'other')).toBe(1);
     expect(auditExit([], [], 'd')).toBe(0);
+  });
+
+  const entry = (over: Partial<Verdict> = {}): Verdict => ({
+    key: 'k',
+    mechanism: 'm',
+    evidence: "the owner's ruling r",
+    tier: 4,
+    limit: true,
+    ruled: 'r',
+    dataset: 'd',
+    ...over
+  });
+
+  it('answers a key by a stated limit, and never by a tier 4 entry without limit', () => {
+    const flag = { key: 'k', subject: 's', kind: 'no-effect' as const, horizon: 'h', homes: 1 };
+    const limit = entry();
+    expect(isStatedLimit(limit)).toBe(true);
+    expect(verdictMatches(limit, 'k', 'd')).toBe(true);
+    expect(verdictMatches(limit, 'k', 'other')).toBe(false);
+    expect(auditExit([flag], [limit], 'd')).toBe(0);
+    const bare = { ...limit, limit: undefined };
+    expect(isStatedLimit(bare)).toBe(false);
+    expect(verdictMatches(bare, 'k', 'd')).toBe(false);
+    expect(auditExit([flag], [bare], 'd')).toBe(1);
+    const low = entry({ tier: 3 });
+    expect(isStatedLimit(low)).toBe(false);
+    expect(verdictMatches(low, 'k', 'd')).toBe(false);
+    expect(answerOf('k', [limit], 'd')).toBe(limit);
+    expect(answerOf('k', [bare, low], 'd')).toBeUndefined();
+  });
+
+  it('prints the stated limits apart from the verdicts, with their count', () => {
+    const f = (key: string): Flag => ({
+      key,
+      subject: 's',
+      kind: 'money-drop',
+      horizon: 'h',
+      homes: -1
+    });
+    const flags = [f('a'), f('b'), f('c'), f('d')];
+    const list: Verdict[] = [
+      entry({
+        key: 'a',
+        tier: 2,
+        limit: undefined,
+        mechanism: 'demolition',
+        evidence: 'inventory'
+      }),
+      entry({ key: 'b', mechanism: 'one big project', evidence: "the owner's ruling x" }),
+      entry({ key: 'c', mechanism: 'one big project', evidence: "the owner's ruling x" }),
+      entry({ key: 'gone', mechanism: 'stale', evidence: "the owner's ruling y" })
+    ];
+    expect(answerLines(flags, list, 'd')).toEqual([
+      'Verdicts: 1 flag',
+      '  1 flag, tier 2: demolition (inventory)',
+      'Stated limits: 2 flags',
+      "  2 flags: one big project (the owner's ruling x)",
+      'Unanswered: 1 flag'
+    ]);
+    expect(answerLines([], [], 'd')).toEqual([
+      'Verdicts: 0 flags',
+      'Stated limits: 0 flags',
+      'Unanswered: 0 flags'
+    ]);
   });
 });
 

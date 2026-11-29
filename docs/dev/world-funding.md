@@ -99,8 +99,9 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   key order. Order is (month applied, key); `applied` orders nothing.
 - **Joining** (`admit`, `roster.ts`): an affordable application joins only while the homes waiting
   (rows over the size rule not counted) are under `rosterHomes`, and never when it asks the federal
-  pool more than its largest arrival this month. One turned away is not joined and gets no retry in
-  that attempt ([finance-engine.md](finance-engine.md), Joining).
+  pool more than it can hold this month (`holdYears` times its largest arrival). One turned away is
+  not joined; its kind starts a new spell on the next month's first day, on the same draws
+  ([finance-engine.md](finance-engine.md), Joining).
 - **Once-a-month scan** (rule 10): `serve` runs once after the month's applications joined; money
   that moves after it waits for next month. Money returned during the scan (a release or repayment
   by an award's chain) waits for next month's scan too, and does not set the pool's money day;
@@ -110,7 +111,8 @@ writing**, or the index goes stale silently (a write without a bump is not detec
   or the end of the City's commitments.
 - **Award rule** (rule 16 as amended 2026-11-25; money-limited P2): `awardSet` and `awardPasses`
   (`rules/funding.ts`) take the state award `chooseStream` gives (one stream's or none), then
-  leave every programme of a short City-tier, state or added pool out, in rounds; a short required
+  leave every programme of a short state or added pool, or of the City tier when its one pot is
+  short, out, in rounds; a short required
   pool (the baseline federal pool), or a short baseline bank pool holding a grant of the set, keeps
   the application waiting. What is left is awarded when it is not empty and
   passes for its kind: an affordable set at full coverage, a market set at a level above 0
@@ -130,8 +132,9 @@ writing**, or the index goes stale silently (a write without a bump is not detec
 - **Every pool pays only from what it received** (rule 12): `availableOf` (`pools.ts`) is
   `leverage × received − committed − spentGrant − outLoan − lostLoan − lostGuarantee − lapsed` for
   every pool, the federal pool included; it has no infinite case. On each of the frame's lapse days
-  (`finance.lapses`) `moneyIn` books a lapsing pool's available dollars as `lapsed`, with a `lapse`
-  event, before that day's arrivals ([finance-engine.md](finance-engine.md), The federal lapse). The money track
+  (`finance.lapses`) `moneyIn` books a lapsing pool's available dollars above what it may keep
+  (`keptOnLapse`: `holdYears` less 1 times that day's arrival) as `lapsed`, with a `lapse` event,
+  before that day's arrivals ([finance-engine.md](finance-engine.md), The federal lapse). The money track
   (`policy/money.ts`) makes arrivals for every pool of the frame, and a release or repayment to
   any pool of the frame is returned money (rule 10).
 - **Money events at stage events** (rule 13): `moneyOnEvent` writes spend and lend on entering
@@ -212,7 +215,10 @@ order, cheap ones first. The pool closes when:
 3. no money row of it is a loan or a guarantee (no loan out, no reserve held);
 4. some waiting row of a free lot, whose bundle (as the frame offers it whole) holds a programme
    of the pool, asks it more than 0, and no such row asks it for serving's available money or
-   less (`asksOf` for the whole bundle; `spentAmong`: one ask that fits holds the pool open).
+   less (`asksOf` for the whole bundle; `spentAmong`: one ask that fits holds the pool open). The
+   City tier is one pot (`closingAsks`): a City pool's part of a gap asks it at most a dollar, so
+   a City-tier pool past its last arrival closes only when it holds less than a dollar (ruling
+   money-limited-engine-19).
 
 **Where the check runs.** In system 5, inside `serveLine`'s `holdingReturns`, after the scan's last
 row (`serveLine(ctx, { closing })`): money returned during the scan has not reached the pool, and

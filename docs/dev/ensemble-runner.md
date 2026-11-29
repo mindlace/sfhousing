@@ -156,7 +156,25 @@ After warming per (row, revision) (`measure-1.md` §13, quiet, HEAD fc81bd7e): f
 
 ### On the merged model
 
-Fill and heap on the final dataset beside `main`'s, `ensemble-measure.ts --case host` (ballpark where so measured): <!-- closing-figure: fill (first cells, first filled, whole-window fill) and heap, closing tree on the final dataset beside main's -->
+**Known cost of this package** (ruling closing-41: "Merge now, speed in the next package"). Quiet
+machine, Apple M5 Pro, Node 24.2.0; `ensemble-measure.ts`, two runs each; this tree on
+`2026-11-28-ecffeb9a` beside `main` 50601298 on `2026-11-27-247eaa0b`:
+
+| Measure (`--case host`, unless named)                       | Merged model | `main`   |
+| ----------------------------------------------------------- | ------------ | -------- |
+| First cells                                                 | 2.0 s        | 1.27 s   |
+| First filled                                                | 5.2 s        | 1.36 s   |
+| Whole-window fill                                           | 12.6 s       | 3.5 s    |
+| Edit settled                                                | 10.2 s       | 2.4 s    |
+| Peak heap + buffers, filled with copies (`--case ensemble`) | 446.5 MB     | 406.1 MB |
+| Heap + buffers at baseline (`--case ensemble`)              | 349.3 MB     | 348.5 MB |
+
+The fill is 3.6 times `main`'s, over the 1.5 times rule, which the owner waived for this package;
+the peak memory is 1.10 times `main`'s, under it.
+Profile (money-limited-engine's funding profile, rough figures; `ensemble-measure.ts`'s per-month
+step sums both worlds): about nine tenths of the step with money on is the whole city planned again
+when the frame changes, in the months a pool closes and at the yearly market steps (18 of 958
+world-months), and serving the line is about a twentieth. Speed is the next package's.
 
 ## Known limits
 

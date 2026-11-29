@@ -120,7 +120,7 @@ What money and tiers read, from world-funding as merged (shadows and `'displaced
 
 - **Ledger.** `StepSink.ledger?(e)` (`world/types.ts:152-155`) gets a `LedgerEvent` (`world/types.ts`): `{ day, pool, programme, kind, dollars }`, kind `in | commit | spend | repay | loss | release | lapse`. No project row. `createWorld` sends none (`funding/system.ts:26-31`); a month whose frame has `finance` null calls no hook (`world/world.ts:220`). So the plan world's ledger since month 0 is every step's entries from month 1, in order.
   - `in` (programme null): system 2, from `frame.finance.arrivals`, 0 dollars skipped (`funding/pools.ts`). Month 1 holds the dataset date.
-  - `lapse` (programme null): system 2, on each of `frame.finance.lapses`' days, a lapsing pool's available dollars, before that day's `in` ([finance-engine.md](finance-engine.md), "The federal lapse").
+  - `lapse` (programme null): system 2, on each of `frame.finance.lapses`' days, a lapsing pool's available dollars above what it may keep (`keptOnLapse`), before that day's `in` ([finance-engine.md](finance-engine.md), "The federal lapse").
   - `commit`: on the award day, before `startProject` (`funding/serve.ts:60-62`, `funding/pools.ts:61-101`). The `'award'` world event comes after the chain `startProject` began (`funding/serve.ts:67`).
   - `spend` on entering construction; `repay`, `release`, `loss` at `'end'`, on the event's day, sorted within the event as today (`funding/pools.ts:118-193`).
   - Days do not ascend within a month (system order). `poolSeries` takes the ledger as is (`funding/funded.spec.ts:231-266`).
