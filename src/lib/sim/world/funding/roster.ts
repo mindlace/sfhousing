@@ -1,8 +1,8 @@
 // The City's roster (money-limited spec, sec-design-p4): who joins the funding line. An affordable
 // application joins only while the affordable homes already waiting are fewer than `rosterHomes`,
-// and never when it asks more of the baseline federal pool than that pool's largest arrival under
-// the policy in force that month. One turned away has spent its chance: it is not joined, and its
-// clock, which has a single pass per attempt, never gives it another day in that attempt.
+// and never when it asks more of the baseline federal pool than that pool can hold under the
+// policy in force that month: its holdYears times its largest arrival. One turned away is not
+// joined; its kind starts a new spell that month (`applyLots`) and applies again when it comes.
 import {
   POOL_REQUIRED,
   asksOf,
@@ -39,11 +39,19 @@ export function largestArrival(pool: Pool, from: Day): number {
   return most;
 }
 
-/** By the month's money frame, then its first day: the largest arrival of each required pool. */
+/**
+ * What `pool` can hold from `from` on (sec-design-p3, sec-design-p4): `holdYears` (absent, 1)
+ * times its largest arrival.
+ */
+export function holdOf(pool: Pool, from: Day): number {
+  return (pool.holdYears ?? 1) * largestArrival(pool, from);
+}
+
+/** By the month's money frame, then its first day: what each required pool can hold. */
 const limits = new WeakMap<FinanceFrame, Map<Day, Map<number, number>>>();
 
 /**
- * The largest arrival from `from` on of each required (baseline federal) pool, read from `fin`,
+ * What each required (baseline federal) pool can hold from `from` on (`holdOf`), read from `fin`,
  * the money frame of the month (`ctx.frame.finance`): the definition in force that month, scaled
  * as its policy scales it. Not from `fm.fin`: a `FrameMoney` is shared by every frame of one id,
  * and the frame id leaves inflows out, so a policy that only scales a pool shares it with the
@@ -61,7 +69,7 @@ export function federalLimits(
   if (m === undefined) {
     m = new Map();
     for (let q = 0; q < fin.pools.length; q++)
-      if (fm.index.poolRule[q] === POOL_REQUIRED) m.set(q, largestArrival(fin.pools[q], from));
+      if (fm.index.poolRule[q] === POOL_REQUIRED) m.set(q, holdOf(fin.pools[q], from));
     byDay.set(from, m);
   }
   return m;

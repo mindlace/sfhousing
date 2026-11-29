@@ -21,7 +21,7 @@ import { staticsOf, type Statics } from '../statics';
 import { IDENTITY } from '../test/timeline';
 import { LOT_FREE, type FundingSystem, type StepCtx, type StepSink, type World } from '../types';
 import { withFunding } from '../world';
-import { applyLots, joinLine, spellsOf } from './apply';
+import { applyLots, joinLine, planLotMonth, spellsOf } from './apply';
 import { kindClock } from './clocks';
 import { KIND_AFFORDABLE, KIND_MARKET, fundOf, spellOf, type FundLine } from './columns';
 import { frameMoney, sameMoney } from './frame-money';
@@ -730,12 +730,17 @@ describe('an application whose lot-month began before a change of money', () => 
     const money = [...docA.kinds.money, ...docB.kinds.money];
     const t = moneyTimeline(hot, { schema: 4, kinds: { zoning: [], permitting: [], money } });
     const lot = 2;
+    const other = 0;
+    const tRoster = moneyTimeline(
+      { ...hot, finance: { ...hot.finance!, rosterHomes: 10 } },
+      { schema: 4, kinds: { zoning: [], permitting: [], money } }
+    );
     const r = monthFirstDay(q.asOf, c - 1) + 15;
     const firstDay = monthFirstDay(q.asOf, c);
 
     /** A funded world whose `lot` is free since `r`, and month `c`'s context on it. */
-    const setUp = (seed: number) => {
-      const world = withFunding(createFundingSystem()).createWorld(hs, t, seed, { event() {} });
+    const setUp = (seed: number, tl: PolicyTimeline = t) => {
+      const world = withFunding(createFundingSystem()).createWorld(hs, tl, seed, { event() {} });
       const li = ensureLot(world.lots, lot, hs.asOf);
       world.lots.r[li] = r;
       world.month = c - 1;
@@ -750,8 +755,8 @@ describe('an application whose lot-month began before a change of money', () => 
           drop() {}
         },
         statics: hs,
-        timeline: t,
-        frame: t.frameAt(c),
+        timeline: tl,
+        frame: tl.frameAt(c),
         month: c,
         seed,
         out: { event() {} },
@@ -835,6 +840,34 @@ describe('an application whose lot-month began before a change of money', () => 
       expect(b.puts).toEqual([[lot, c]]);
       applyLots(b.ctx, Int32Array.of(lot));
       expect(rowOf(lineB)).toEqual(want);
+
+      // Turned away after that respell (review I1, ruling 19): with the roster held full by
+      // another lot's row, the gB application the respell gave is turned away; its kind's spell
+      // moves to the next month's first day, so it is planned for a later month, not lost.
+      const d = setUp(seed, tRoster);
+      const lineD = fundOf(d.world).line;
+      joinLine(lineD, c - 1, [
+        {
+          lot: other,
+          kind: KIND_AFFORDABLE,
+          applied: firstDay - 2,
+          keyDay: firstDay - 2,
+          key: lineKey(firstDay - 2, hs.rank[other], 'affordable'),
+          bundle: 'gB',
+          f: c0.f,
+          btype: c0.btype,
+          cstep: c0.cstep,
+          price: c0.price,
+          units: 10,
+          stories: c0.stories,
+          level: c0.level,
+          viewMonth: c
+        }
+      ]);
+      applyLots(d.ctx, Int32Array.of(lot));
+      expect(rowOf(lineD)).toBeNull();
+      expect(spellOf(lineD, lot, KIND_AFFORDABLE, 0)).toBe(monthLastDay(q.asOf, c));
+      expect(planLotMonth(d.ctx, lot)).toBeGreaterThan(c);
     }
     expect(found).toBeGreaterThan(0);
   });

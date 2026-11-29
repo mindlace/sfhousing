@@ -490,7 +490,11 @@ function waitingRows(world: World): Record<string, unknown>[] {
   return out;
 }
 
-/** The baseline pool of the baseline case: one arrival of ONE_PROJECT in month 2. */
+/**
+ * The baseline pool of the baseline case: one arrival of ONE_PROJECT in month 2. A bank pool: a
+ * City pool is one pot with the others and closes only under a dollar (ruling 19), so the case
+ * takes a pool that closes on its own asks.
+ */
 const B_POOL = 'b-close';
 /** The months the switched-off comparison runs: only the case's pool closes in them. */
 const CASE_MONTHS = 24;
@@ -501,7 +505,12 @@ const baselineInput: SimInput = (() => {
     ...fin,
     pools: [
       ...fin.pools,
-      { ...closePool([once(monthFirstDay(asOf, 2), ONE_PROJECT)]), id: B_POOL, label: B_POOL }
+      {
+        ...closePool([once(monthFirstDay(asOf, 2), ONE_PROJECT)]),
+        id: B_POOL,
+        label: B_POOL,
+        kind: 'bank'
+      }
     ],
     programmes: [
       ...fin.programmes,
