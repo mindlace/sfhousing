@@ -135,7 +135,7 @@ export interface Calibration {
   rounds?: RoundsModel;
 }</code></pre>
       <ul>
-        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
+        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year. They say when the programme has money and are the measure of added money (E6); beyond that only checks and the page read them.</li>
         <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme, and every programme names such a pool. The calibration's parser refuses a calibration where either fails.</li>
         <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
         <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
@@ -224,7 +224,7 @@ export interface Calibration {
     <ul>
       <li><code>pipeline/enrichment/rounds.json</code> and the checks in <code>rounds-schema.ts</code>.</li>
       <li><code>pipeline/lib/fzp-cal/rounds.ts</code>, which exports the compile and the report section. <code>affordable-fit</code> calls both from the calibration's assembly and its report.</li>
-      <li>The fixture's synthetic sources, in the fixture's step: its funding gains a State credit stream riding with the federal credits and a second housing-programme stream riding behind the first, and its rounds file covers the five programmes and one City call.</li>
+      <li>The fixture's synthetic sources, in the fixture's step: its funding gains a State credit stream riding with the federal credits and a second housing-programme stream riding behind the first and paying for two years after the first's last run, and its rounds file covers the five programmes and one City call.</li>
       <li><code>scripts/ctcac-extract.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, the workbook's source check in <code>pipeline/sources/</code> and its entry in the sources' lock, where the State credit column is added.</li>
       <li><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding.json</code> and <code>funding-schema.ts</code>, for the removal.</li>
     </ul>
@@ -257,6 +257,7 @@ export interface Calibration {
       <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
       <li>The policy document published before this package still parses, loads and runs.</li>
       <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
       <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
       <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
       <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>

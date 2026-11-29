@@ -127,10 +127,17 @@ describe('round 4 and the retired state-double', () => {
     expect(double.every((p) => p.on)).toBe(true);
     // The round's new policy is offered beside it, off.
     expect(shown.kinds.money.some((p) => keyOf(p) === 'state-bond-next' && !p.on)).toBe(true);
-    // It runs: the limits keep it, and reconciling leaves the document as it is.
+    // It runs: the limits keep it, and reconciling leaves the document as it is less its
+    // revolving fund (public money funds affordable homes only).
     const ran = runnable(shown, limitsOf(state));
     expect(ran.kinds.money.filter((p) => keyOf(p) === 'state-double')).toEqual(double);
-    expect(reconcilePolicy4(ran, cal, cal.asOf).doc).toBe(ran);
+    expect(reconcilePolicy4(ran, cal, cal.asOf).doc).toEqual({
+      ...ran,
+      kinds: {
+        ...ran.kinds,
+        money: ran.kinds.money.filter((p) => keyOf(p) !== 'revolving-fund')
+      }
+    });
     // Before round 4 it is not offered, so it does not run.
     const r3 = runnable(shown, limitsOf({ ...state, round: 3 }));
     expect(r3.kinds.money.some((p) => keyOf(p) === 'state-double')).toBe(false);

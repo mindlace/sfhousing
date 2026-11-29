@@ -27,20 +27,12 @@ import { closingOf, heldOf, offeredOf, priceRow, type RowPrice } from './price';
 import { holdRounds } from './rounds';
 import { createMoneySystem } from './system';
 
-const x = {} as never;
-
-it.each([
-  ['fundedPerYear', () => fundedPerYear(x, 0, 0, 0)],
-  ['callHomes', () => callHomes(0, 0, 0)],
-  ['lendPredevelopment', () => lendPredevelopment(x)],
-  ['commitGaps', () => commitGaps(x)],
-  ['settleGaps', () => settleGaps(x)],
-  ['holdSiteCall', () => holdSiteCall(x)],
-  ['startOwn', () => startOwn(x)],
-  ['createMoneySystem', () => createMoneySystem()]
-])('each money stub throws its name', (name, call) => {
-  expect(call).toThrow(`not implemented: ${name}`);
-});
+it.each([['createMoneySystem', () => createMoneySystem()]])(
+  'each money stub throws its name',
+  (name, call) => {
+    expect(call).toThrow(`not implemented: ${name}`);
+  }
+);
 
 it('the money types and signatures are the spec blocks', () => {
   expectTypeOf<MoneyPools>().toExtend<PoolColumns>();

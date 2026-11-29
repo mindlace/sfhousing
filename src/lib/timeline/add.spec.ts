@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_MEASURES, OPEN_LIMITS, within, type Limits } from '$lib/game/limits';
 import { dateMeasure, fundingPresets, offeredPresets } from '$lib/sim-page/funding-presets';
+import { fundingNotices } from '$lib/sim-page/funding-copy';
 import { DEFAULT_BANDS } from '$lib/sim-page/policy';
 import { limitsWith } from './test/limits';
 import { baselineFixture, fundingOnly } from '$lib/sim/levers/fixtures/finance';
@@ -83,7 +84,20 @@ describe('addPolicy', () => {
         () => parsePolicy4(structuredClone(doc), { asOf }),
         JSON.stringify(choice)
       ).not.toThrow();
-      expect(reconcilePolicy4(doc, cal, asOf).doc, JSON.stringify(choice)).toBe(doc);
+      const rec = reconcilePolicy4(doc, cal, asOf);
+      const market = p!.spans.flatMap((s) =>
+        s.what.tag === 'fund' ? s.what.programmes.filter((g) => g.reach === 'market') : []
+      );
+      if (market.length === 0) {
+        expect(rec.doc, JSON.stringify(choice)).toBe(doc);
+        continue;
+      }
+      // Money-frame P1: a market programme is dropped on reconcile. Only revolving-fund offers
+      // one, on the menu until money-page retires it.
+      expect(choice).toMatchObject({ preset: 'revolving-fund' });
+      expect(fundingNotices({ upgradedFrom: null, ...rec.report.funding })[0].details).toContain(
+        `${market[0].label}: removed (public money funds affordable homes only)`
+      );
     }
   });
 

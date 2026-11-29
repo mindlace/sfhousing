@@ -3,7 +3,7 @@ import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import { dayOf } from '$lib/sim/world/dates';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import type { SimInput } from '$lib/sim/world/input/types';
-import type { Day, Pool } from '$lib/timelapse/types';
+import type { Day, Pool, Programme } from '$lib/timelapse/types';
 import {
   FIXTURE_AS_OF,
   baselineFixture,
@@ -17,8 +17,10 @@ import {
   LAST_DAY,
   MAX_DOLLARS,
   buildFinance,
-  parseFinanceLevers
+  parseFinanceLevers,
+  scaleOn
 } from './finance';
+import { miniFinance } from '$lib/sim/world/fixtures/money-mini';
 import { parsePolicy4 } from '$lib/timeline/parse4';
 import { DEFAULT_LEVERS, LeverFormatError, type FinanceLevers } from './types';
 
@@ -912,5 +914,157 @@ describe('buildFinance: order and purity', () => {
     );
     expect(() => buildFinance(base, zero, A)).not.toThrow();
     expect(base).toEqual(before);
+  });
+});
+
+describe('under rounds', () => {
+  const base = miniFinance(FIXTURE_AS_OF);
+  const EMPTY = empty();
+  const d1 = FIXTURE_AS_OF + 100;
+  const d2 = FIXTURE_AS_OF + 400;
+  const added = (id: string, kind: Pool['kind'] = 'generalRevenue'): Pool => ({
+    ...fundingOnly().pools[0],
+    id,
+    kind,
+    label: id
+  });
+  const affordable = (id: string, pool: string): Programme => ({
+    ...fundingOnly().programmes[0],
+    id,
+    pool
+  });
+  const market = (id: string, pool: string): Programme => ({
+    ...affordable(id, pool),
+    reach: 'market',
+    tiers: null
+  });
+  // added u-m holds only a market programme; u-a an affordable and a market one; u-z none
+  const levers: FinanceLevers = {
+    ...empty(),
+    pools: [added('u-m'), added('u-a'), added('u-z')],
+    programmes: [market('u-m-1', 'u-m'), affordable('u-a-1', 'u-a'), market('u-a-2', 'u-a')]
+  };
+  const renewLevers: FinanceLevers = {
+    ...empty(),
+    pools: [added('renew-state-ahsc', 'state')],
+    programmes: [affordable('renew-state-ahsc-grant', 'renew-state-ahsc')]
+  };
+
+  it('carries the rounds model and the dataset default', () => {
+    const r = buildFinance(base, fundingOnly(), FIXTURE_AS_OF)!;
+    expect(r.rounds).toBe(base.rounds);
+    expect(r.roundSetting).toBe('today-holds');
+    expect(buildFinance(base, fundingOnly(), FIXTURE_AS_OF, 'crunch-2021')!.roundSetting).toBe(
+      'crunch-2021'
+    );
+    expect(buildFinance(base, EMPTY, FIXTURE_AS_OF, 'crunch-2021')!.roundSetting).toBe(
+      'crunch-2021'
+    );
+  });
+  it('throws for a setting the data lacks', () => {
+    expect(() => buildFinance(base, EMPTY, FIXTURE_AS_OF, 'gone')).toThrow(LeverFormatError);
+    expect(() => buildFinance(base, EMPTY, FIXTURE_AS_OF, 'gone')).toThrow(/no round setting gone/);
+  });
+  it('returns base itself for empty levers and its own setting', () => {
+    expect(buildFinance(base, EMPTY, FIXTURE_AS_OF)).toBe(base);
+    expect(buildFinance(base, EMPTY, FIXTURE_AS_OF, 'today-holds')).toBe(base);
+  });
+  it('leaves out added market programmes and an added pool they empty', () => {
+    const r = buildFinance(base, levers, FIXTURE_AS_OF)!;
+    expect(r.programmes.some((g) => g.reach === 'market')).toBe(false);
+    expect(r.pools.map((p) => p.id)).toContain('u-a');
+    expect(r.pools.map((p) => p.id)).not.toContain('u-m');
+    // an added pool that had no programme stays
+    expect(r.pools.map((p) => p.id)).toContain('u-z');
+  });
+  it('takes a programme on an added pool whose id is not u-', () => {
+    const r = buildFinance(base, renewLevers, FIXTURE_AS_OF)!;
+    expect(r.pools.map((p) => p.id)).toContain('renew-state-ahsc');
+    expect(r.programmes.map((g) => g.pool)).toContain('renew-state-ahsc');
+    expect(() =>
+      buildFinance(baselineFixture(FIXTURE_AS_OF).finance, renewLevers, FIXTURE_AS_OF)
+    ).not.toThrow();
+  });
+  it("with no rounds it builds today's input", () => {
+    const today = baselineFixture(FIXTURE_AS_OF).finance;
+    expect(buildFinance(today, EMPTY, FIXTURE_AS_OF)).toBe(today);
+    expect(() => buildFinance(today, EMPTY, FIXTURE_AS_OF, 'crunch-2021')).toThrow(
+      /no round setting crunch-2021/
+    );
+    expect('rounds' in buildFinance(today, levers, FIXTURE_AS_OF)!).toBe(false);
+    expect('roundSetting' in buildFinance(today, levers, FIXTURE_AS_OF)!).toBe(false);
+    expect(
+      buildFinance(today, levers, FIXTURE_AS_OF)!.programmes.some((g) => g.reach === 'market')
+    ).toBe(true);
+  });
+  it('scaleOn: own entries, the state entry, and a tie', () => {
+    const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+    const fed = { id: 'federal-tax-credits', kind: 'federal' } as const;
+    const e = [
+      { pool: 'state', from: d1, scale: 0.5 },
+      { pool: 'state-ahsc', from: d2, scale: 2 }
+    ];
+    expect([
+      scaleOn(e, ahsc, FIXTURE_AS_OF, d1 - 1),
+      scaleOn(e, ahsc, FIXTURE_AS_OF, d1),
+      scaleOn(e, ahsc, FIXTURE_AS_OF, d2)
+    ]).toEqual([1, 0.5, 2]);
+    expect(scaleOn(e, fed, FIXTURE_AS_OF, d2)).toBe(1);
+    expect(
+      scaleOn(
+        [
+          { pool: 'state', from: d1, scale: 0.5 },
+          { pool: 'state-ahsc', from: d1, scale: 3 }
+        ],
+        ahsc,
+        FIXTURE_AS_OF,
+        d1
+      )
+    ).toBe(3);
+  });
+  it('scaleOn: the own entry wins a tie whatever the order', () => {
+    const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+    const e = [
+      { pool: 'state-ahsc', from: d1, scale: 3 },
+      { pool: 'state', from: d1, scale: 0.5 }
+    ];
+    expect(scaleOn(e, ahsc, FIXTURE_AS_OF, d1)).toBe(3);
+  });
+  it("scaled inflows agree with scaleOn when the state entry is later than the pool's own", () => {
+    const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+    const later = FIXTURE_AS_OF + 800;
+    // Sorted by pool as a parsed document is: `state` at a later day, `state-ahsc` earlier.
+    const baselineScale = [
+      { pool: 'state', from: later, scale: 2 },
+      { pool: 'state-ahsc', from: d1, scale: 0.5 }
+    ];
+    const r = buildFinance(base, { ...empty(), baselineScale }, FIXTURE_AS_OF)!;
+    const got = received(poolOf(r, 'state-ahsc'), FIXTURE_AS_OF);
+    const want = received(poolOf(base, 'state-ahsc'), FIXTURE_AS_OF);
+    const scales = new Set<number>();
+    for (const [day, dollars] of want) {
+      const s = scaleOn(baselineScale, ahsc, FIXTURE_AS_OF, day);
+      scales.add(s);
+      expect(got.get(day) ?? 0).toBe(Math.round(dollars * s));
+    }
+    expect([...scales].sort()).toEqual([0.5, 1, 2]);
+  });
+  it('a tie on from takes the own entry in buildFinance as in scaleOn', () => {
+    const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+    const baselineScale = [
+      { pool: 'state', from: d1, scale: 0.5 },
+      { pool: 'state-ahsc', from: d1, scale: 3 }
+    ];
+    const r = buildFinance(base, { ...empty(), baselineScale }, FIXTURE_AS_OF)!;
+    const got = received(poolOf(r, 'state-ahsc'), FIXTURE_AS_OF);
+    for (const [day, dollars] of received(poolOf(base, 'state-ahsc'), FIXTURE_AS_OF))
+      expect(got.get(day) ?? 0).toBe(
+        Math.round(dollars * scaleOn(baselineScale, ahsc, FIXTURE_AS_OF, day))
+      );
+    expect(scaleOn(baselineScale, ahsc, FIXTURE_AS_OF, d1 + 365)).toBe(3);
+    // `state-tax-credits` has only the state entry
+    expect(poolOf(r, 'state-tax-credits').inflows).not.toEqual(
+      poolOf(base, 'state-tax-credits').inflows
+    );
   });
 });

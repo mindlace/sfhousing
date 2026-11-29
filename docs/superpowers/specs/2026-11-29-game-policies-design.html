@@ -97,16 +97,25 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
-        <li>A baseline round pool's recorded yearly inflow is the mean of its yearly arrivals above 0 in the dataset, before any scale.</li>
+        <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
+        <li>So a source that runs without end has its yearly amount, a bond paid in five yearly runs has their mean, and a closing run of 0 is not counted.</li>
+        <li>A pool with no inflow above 0 has a recorded yearly inflow of 0, and added money then moves its programme's odds by nothing.</li>
         <li>An added pool's money at a round is its inflows dated in the twelve months ending on the round's day.</li>
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
-        <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
+        <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>Several added federal pools move the odds once: by 1 plus their money at the round together over the recorded yearly inflow. Two pools of a size move a round's odds as one pool of twice the size does, as added State pools do.</li>
+        <li>The frame's <code>pools</code> are the pools as the policies in force that month leave them, as today: a baseline pool's <code>inflows</code> already carry its <code>scales</code> entries, each from its day, and hold nothing in a run scaled to 0.</li>
+        <li><code>scale</code> is the pool's scale on the month's first day. It moves a round pool's odds. It is never multiplied into a pool's inflows or arrivals, which carry the scale already.</li>
+        <li>A baseline round pool's money at a round is its inflows in the frame dated in the twelve months ending on the round's day, as an added pool's is.</li>
+        <li>In the twelve months from the dataset date, a baseline round pool whose first inflow is dated in them has money from the dataset date: the arrival of its year before is not in the dataset. A pool whose first inflow is dated later has none before that day.</li>
+        <li>A pool pays a round when, in the round's month, it has a programme on offer, is not switched off and is not scaled to 0, and its money at the round is above 0.</li>
+        <li>So a source that ends holds its last round within twelve months of its last arrival above 0, and a source that begins in a later year holds none before it. A renewal dated a year after the last arrival (G1) takes the rounds on with no gap and no overlap. An inference from the data's own dates, tier 2.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
-        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays. Added State money of a rider's programme raises the rider's odds while it is listed and funds nothing in its place.</li>
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
-        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held, and on the month's first day in a month with none.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -114,7 +123,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A rider's odds are its own programme's, by the same rule: the rider's scale, plus the money of each added State pool of the rider's programme over the rider's recorded yearly inflow.</li>
         <li>One application wins at most one award from a programme, whichever of its pools pays.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days, an added pool's money at a round and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
-        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes. From the cut-over it builds no frame for such an input, and the run has no public money (E2).</li>
+        <li>That is every run on a dataset built before this package, the live fixture among them, until <code>closing</code> rebuilds it.</li>
         <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
       </ul>
     </section>
@@ -145,7 +155,8 @@ export function reconcileRoundSetting(
         <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds money to a State programme, whose odds rise in proportion to its dollars (E6). It holds no balance and no round of its own.</li>
         <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds in proportion to its dollars (E6). It pays no project itself.</li>
         <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
-        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset. The notice the page gives today for changes to public money its data cannot run lists it on a line of its own: "&lt;label&gt;: removed (public money funds affordable homes only)".</li>
+        <li>A fund policy that drop leaves with no programme in any of its spans is dropped from the document, and the pool it added goes with it.</li>
         <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
         <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
       </ul>
@@ -157,6 +168,8 @@ export function reconcileRoundSetting(
       <ul>
         <li>The Funding tab keeps its City group as it is. The State and federal groups show each programme's next round, its odds and its dated changes, and no balance, level or "ran out".</li>
         <li>The round setting sits beside the Outlook, with the same controls: a named choice, its one line, and its source on demand.</li>
+        <li>The page sends the document's reconciled setting to the worker with every open and every policy edit, beside the world setting (E2).</li>
+        <li>A programme's next round and its odds are read on the page from the money frames the page itself builds from the document, the calibration and the setting, as it builds a pool's level today. No message carries them.</li>
         <li>Details' money rows drop "Lapsed" and the closed-pool lines, and add, per round programme, applications and awards to the playhead's month.</li>
         <li>Details' money rows drop "Added homes", the line "Private homes these projects took the place of" and its sources (ruling 9). The per-home figures read "per funded home" in Details and in Activity, and the note under them says only that the figure is high early and falls as projects finish.</li>
         <li>No page text says "displaced" of homes a project did not demolish.</li>
@@ -179,10 +192,10 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
       <ul>
         <li>The catalogue's third round offers <code>regional-bond</code> where it offered <code>revolving-fund</code>, which joins the retired list. A saved game that won it still loads; its policy is dropped as P1 says.</li>
         <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond: San Francisco's share of the measure, in the issuances its plan gives.</li>
-        <li>The share and the issuance schedule are read from the regional authority's own plan for the 2024 measure. If the plan does not give a county share, the unit files a question and the preset stays unavailable.</li>
+        <li>The share and the issuance schedule are read from the regional authority's own plan for the 2024 measure. If the plan does not give a county share, the unit files a question and the preset stays unavailable. What the third round offers for good is then the owner's to rule.</li>
         <li>Its earliest start is the next election that could carry it plus the lag past measures showed, by the rule the last package made for every preset.</li>
-        <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, so its programme's rounds go on at their odds.</li>
-        <li>Renewals are offered in the open game's Add money menu. The catalogue's twelve stay twelve.</li>
+        <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, and moves its programme's odds as any added State money does (E6): the renewal of a pool that holds the rounds keeps them at their odds, and the renewal of a smaller source riding behind it adds that source's share of them.</li>
+        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none but one, as a fallback: while the regional bond is unavailable its third round offers the renewal of the City's housing bond, a policy ruling 8 admits. The catalogue's twelve stay twelve either way.</li>
         <li>A renewal's pool has the id <code>renew-</code> followed by the ending pool's id.</li>
         <li><code>src/lib/sim-page/funding-presets.ts</code> lists <code>REGIONAL_BOND</code> when it is not null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
         <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
@@ -202,7 +215,8 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
         <li>Its inflows are the plan's issuances, each on 1 July of its year where the plan gives a year and no day.</li>
         <li>It carries no City debt service: the limit statements on the City's debt do not count it.</li>
         <li>Its entry in <code>EARLIEST</code> follows the rule the funding-dates package made: after an election, with the lag past regional or State housing bonds showed between the vote and the first money. The unit sources the lag as that package's entries are sourced.</li>
-        <li>If the plan gives no county share, the unit files a question, leaves <code>REGIONAL_BOND</code> null, and the third round offers the renewal of the City's housing bond, <code>renew-city-debt</code>, until the ruling.</li>
+        <li>If the plan gives no county share, the unit files a question, leaves <code>REGIONAL_BOND</code> null, and the third round offers the renewal of the City's housing bond, <code>renew-city-debt</code>, until the ruling. The question says the third round's policy is the owner's to choose.</li>
+        <li>That fallback needs <code>renewalPresets</code> to give <code>renew-city-debt</code> on the dataset: the City's housing bond must end inside the window. The unit checks it on the mini fixture and the live calibration. Where it does not, the unit says so in the same question and leaves the third round as it found it; it never ships a catalogue of eleven.</li>
       </ul>
     </section>
 
@@ -212,11 +226,12 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
         <li><code>renewalPresets</code> returns one preset for each baseline pool whose last inflow is dated inside the forecast window and after the dataset date.</li>
         <li>A yearly source's renewal adds a pool of the same kind whose inflows continue the last yearly amount, each year from the year after its end to the window's end.</li>
         <li>A bond's renewal adds one more bond of the same total, issued on the same pattern of years after the first as the ending bond's.</li>
-        <li>A State round pool's renewal adds a State pool whose inflows are the ending pool's recorded yearly inflow each year, the first one year after the ending pool's last arrival above 0, to the window's end. Its pool id is <code>renew-</code> and the ending pool's id, so its programme's rounds go on at their odds (E6).</li>
+        <li>A State round pool's renewal adds a State pool whose inflows are the ending pool's recorded yearly inflow each year, the first one year after the ending pool's last arrival above 0, to the window's end. Its pool id is <code>renew-</code> and the ending pool's id, so it funds that pool's programme (E6). The ending pool pays its last round within twelve months of that last arrival, so the renewal takes the rounds on with no gap and no overlap.</li>
+        <li>The renewal of a pool that holds its programme's rounds keeps them at their odds. The renewal of a pool riding behind another adds its own share of the odds: its dollars over the recorded yearly inflow of the pool that holds the rounds.</li>
         <li>A renewal's preset id is <code>renew-</code> and the pool's id, and so is the id of the pool it adds. Its name is "Renew: " and the source's label.</li>
         <li>Its earliest start is the day after the source ends; a bond's is no earlier than its <code>EARLIEST</code> entry allows for a new bond.</li>
         <li>Each renewal's provenance cites the ending source's own entry and is tier 1 or 2 as that entry is.</li>
-        <li>Renewals are offered in the open game only. The catalogue's twelve stay twelve.</li>
+        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none, but for the regional bond's one fallback (G1); its twelve stay twelve.</li>
       </ul>
     </section>
 
@@ -225,6 +240,7 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
       <ul>
         <li>The third round's entry that offered <code>revolving-fund</code> offers <code>regional-bond</code>, at fixed values the preset gives.</li>
         <li><code>revolving-fund</code> joins the catalogue's retired list. A saved game that won it loads; its policy is dropped when the document is reconciled, with the page's notice, and its win stands.</li>
+        <li>Until this unit lands, the third round still offers <code>revolving-fund</code> and a reconcile drops it: the test of a running game's document (<code>src/lib/game/offer.spec.ts</code>) says so. With <code>regional-bond</code> in its place that test asserts again that the runnable document reconciles to itself, and every round offers three policies that run.</li>
         <li>The upgrade of a saved game changes no other entry.</li>
         <li>Each of the other five money policies is read again under rounds. One that scaled a State or federal pool now scales that programme's odds; its card's words say "wins more rounds", never "more money in the pool".</li>
         <li>The reach check on the new dataset is <code>closing</code>'s. Where a policy does not reach, the game's fixed values are tuned there, never the model.</li>
@@ -264,6 +280,7 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
       <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
       <li>The policy document published before this package still parses, loads and runs.</li>
       <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
       <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
       <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
       <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>

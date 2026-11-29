@@ -134,13 +134,28 @@ function reconcileMoneyPools(
   cal: Calibration,
   report: Policy4Report['funding']
 ): Policy {
+  // A programme that is a market one in any span is dropped from every span of its policy.
+  const market = new Set(
+    p.spans.flatMap((s) =>
+      s.what.tag === 'fund'
+        ? s.what.programmes.filter((g) => g.reach === 'market').map((g) => g.id)
+        : []
+    )
+  );
   const spans = p.spans.map((s) => {
     const w = s.what;
     if (w.tag !== 'scales' && w.tag !== 'fund') return s;
     const f: FinanceLevers = {
       baselineScale: w.tag === 'scales' ? w.entries : [],
       pools: [],
-      programmes: w.tag === 'fund' ? w.programmes : [],
+      programmes:
+        w.tag !== 'fund'
+          ? []
+          : market.size === 0
+            ? w.programmes
+            : w.programmes.map((g) =>
+                market.has(g.id) && g.reach !== 'market' ? { ...g, reach: 'market' as const } : g
+              ),
       terms: ALL_TYPED
     };
     const r = reconcileFunding(f, cal);
@@ -251,6 +266,12 @@ function dropGapped(
   });
 }
 
+/** Whether some span of a fund policy holds a programme, or a market programme. */
+const holds = (p: Policy, market = false): boolean =>
+  p.spans.some(
+    (s) => s.what.tag === 'fund' && s.what.programmes.some((g) => !market || g.reach === 'market')
+  );
+
 export function reconcilePolicy4(
   doc: SimPolicy4,
   cal: Calibration,
@@ -275,6 +296,9 @@ export function reconcilePolicy4(
   // Term gaps are found on the document the pool drops left.
   const gaps = programmeTermGaps({ ...doc, kinds: { ...doc.kinds, zoning, permitting, money } });
   if (gaps.length > 0) money = dropGapped(money, gaps, funding);
+  // A fund policy the market drop left with no programme in any span goes, its added pool with
+  // it (money-frame P1). One emptied by the other drops, or with none to begin with, stays.
+  money = money.filter((p, i) => !(holds(moneyIn[i], true) && !holds(p)));
   // A programme met in several spans is reported once per id and reason, a scale once per pool and day.
   funding.droppedProgrammes = funding.droppedProgrammes.filter(
     (d, i, all) => all.findIndex((e) => e.id === d.id && e.reason === d.reason) === i
