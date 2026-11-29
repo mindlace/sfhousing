@@ -1664,6 +1664,25 @@ describe('the reveal interface', () => {
     expect(document.getAnimations().length).toBe(0);
   });
 
+  it("flashRow's flash resolves to the kind's colour, not transparent", async () => {
+    const { view } = await setup({ policy: revealDoc, limits: round1 });
+    await timelineOf(view).revealRow('zoning', 'transit-rail', 'instant');
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+    const label = document.querySelector<HTMLElement>(
+      '[data-testid=tl-kind-zoning] [data-policy-id=transit-rail] > .lab'
+    )!;
+    const resting = getComputedStyle(label).backgroundColor;
+    const done = timelineOf(view).flashRow('zoning', 'transit-rail');
+    const flash = label.getAnimations()[0];
+    flash.pause();
+    flash.currentTime = 0;
+    const flashing = getComputedStyle(label).backgroundColor;
+    expect(flashing).not.toBe('rgba(0, 0, 0, 0)');
+    expect(flashing).not.toBe(resting);
+    flash.finish();
+    await done;
+  });
+
   it('flashRow below md flashes the kind line and pops its new count', async () => {
     const { view } = await setup({ policy: revealDoc, limits: round1 });
     await page.viewport(375, 812);

@@ -150,7 +150,11 @@ async function pausePlayback(page: Page): Promise<void> {
   await expect(play).not.toHaveAccessibleName('Pause');
 }
 
-/** Presses the gift and Accept through every explainer; returns the titles seen. */
+/**
+ * Presses the gift, waits for the reward dialog at Accept (reduced motion opens there), reads the
+ * cards' titles, presses Accept and waits for the dialog to leave the page and the timeline to
+ * settle; returns the titles.
+ */
 export async function takeGift(page: Page, by: 'pointer' | 'keys'): Promise<string[]> {
   const gift = page.getByTestId('goal-gift');
   if (by === 'pointer') await gift.click();
@@ -159,21 +163,18 @@ export async function takeGift(page: Page, by: 'pointer' | 'keys'): Promise<stri
     await tabBackTo(page, gift);
     await page.keyboard.press('Enter');
   }
-  const dialog = page.getByTestId('gift-dialog');
-  await expect(dialog).toBeVisible();
-  const step = dialog.getByTestId('gift-step');
-  const count = Number(/ of (\d+)$/.exec((await step.textContent()) ?? '')?.[1]);
-  if (!Number.isSafeInteger(count) || count < 1) throw new Error('takeGift: no step count');
-  const titles: string[] = [];
-  const accept = dialog.getByTestId('gift-accept');
-  for (let i = 1; i <= count; i++) {
-    await expect(step).toHaveText(`${i} of ${count}`);
-    titles.push(((await dialog.getByRole('heading', { level: 2 }).textContent()) ?? '').trim());
-    await expect(accept).toBeFocused();
-    if (by === 'pointer') await accept.click();
-    else await page.keyboard.press('Enter');
-  }
+  const dialog = page.getByTestId('reward-dialog');
+  await expect(dialog).toHaveAttribute('data-phase', 'accept');
+  const accept = dialog.getByTestId('reward-accept');
+  // Focused once the dialog is open (after its fonts): its cards are on show from then.
+  await expect(accept).toBeFocused();
+  const titles = (await dialog.getByRole('heading', { level: 2 }).allTextContents()).map((t) =>
+    t.trim()
+  );
+  if (by === 'pointer') await accept.click();
+  else await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('tl-timeline')).toHaveAttribute('data-phase', 'settled');
   return titles;
 }
 

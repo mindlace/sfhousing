@@ -15,6 +15,7 @@ import { formatShortMonthYear } from '$lib/fzp/format';
 import { callsOf, stub } from '$lib/fzp/test/sim-map-stub';
 import type { CameraFrame } from '$lib/map/types';
 import { dayFromUtc, utcParts } from '$lib/fzp/time';
+import { GiftReveal } from '$lib/game/reveal/gift-reveal.svelte';
 import { PENDING } from '$lib/game/rounds';
 import type { GameStore } from '$lib/game/store.svelte';
 import { pinnedWords, type PinnedCtx } from '$lib/game/ui/round-words';
@@ -91,7 +92,8 @@ type Over = Partial<{
   onstarter: (choice: AddChoice, label: string) => void;
   withInspector: boolean;
   inspectorOpen: boolean;
-  ongift: (w: { goalMonth: Day | null }) => boolean;
+  ongift: (w: { goalMonth: Day | null; name: string }) => boolean;
+  gift: GiftReveal;
 }>;
 
 let workers: FakeTimelineWorker[];
@@ -131,6 +133,7 @@ function setup(over: Over = {}) {
       ...(over.initialFrame ? { initialFrame: over.initialFrame } : {}),
       ...(over.onstarter ? { onstarter: over.onstarter } : {}),
       ...(over.ongift ? { ongift: over.ongift } : {}),
+      ...(over.gift ? { gift: over.gift } : {}),
       ...(over.withInspector !== undefined ? { withInspector: over.withInspector } : {}),
       ...(over.inspectorOpen !== undefined ? { inspectorOpen: over.inspectorOpen } : {})
     }
@@ -505,7 +508,10 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     );
     await keysTo(K);
     await gift().click();
-    expect(ongift).toHaveBeenCalledWith({ goalMonth: M[K] });
+    expect(ongift).toHaveBeenCalledWith({
+      goalMonth: M[K],
+      name: 'Open the gift: 3 new policies'
+    });
     await expect.poll(state).toBe('pending');
     await toEnd();
     await keysTo(K);
@@ -515,6 +521,33 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     await answer(2);
     await keysTo(K);
     await expect.poll(state).toBe('win');
+  });
+
+  it('a gift reveal holds the win and the target flag until it settles', async () => {
+    const game = game0();
+    const gift0 = new GiftReveal({ name: 'gift', cards: [], landings: [], motion: 'reduced' });
+    const ongift = vi.fn(
+      (w: { goalMonth: Day | null }) =>
+        game.takeWin({ goalMonth: w.goalMonth, on: new Set(), datasetVersion: 'fixture-0' }).ok
+    );
+    await opened({ game, goalAmount: amount, ongift, gift: gift0 }, LONG);
+    await keysTo(K);
+    await expect.poll(state).toBe('win');
+    const flag = () => page.getByTestId('tl-goal-flag');
+    const timeline = () => page.getByTestId('tl-timeline');
+    const before = flag().element().textContent;
+    await expect.element(timeline()).toHaveAttribute('data-phase', 'accept');
+    await gift().click();
+    expect(game.state.target).toBe(M[K]);
+    await tick();
+    // The game has moved on; the header and the ruler keep the win until the settle.
+    expect(state()).toBe('win');
+    expect(flag().element().textContent).toBe(before);
+    expect(before).not.toBe(`Target ${fmt(M[K])}`);
+    gift0.settle();
+    await expect.poll(state).toBe('pending');
+    await expect.element(flag()).toHaveTextContent(`Target ${fmt(M[K])}`);
+    await expect.element(timeline()).toHaveAttribute('data-phase', 'settled');
   });
 
   it('a gift ongift declines leaves the win standing', async () => {

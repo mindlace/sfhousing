@@ -459,6 +459,33 @@ describe('Playhead', () => {
     near(rect(goal.element()).right, lane.right, 'flush with the end');
   });
 
+  it('slideGoalFrom slides the goal flag from the old day to its own, in one animation', async () => {
+    const before = dayFromUtc(2050, 1, 1);
+    const after = dayFromUtc(2038, 8, 1);
+    const { view } = await setup({ goalDeadline: before, goalLabel: 'Target Jan 2050' });
+    await view.rerender({ goalDeadline: after, goalLabel: 'Target Aug 2038' });
+    const goal = byId('tl-goal-flag');
+    const sliding = view.component.slideGoalFrom(before);
+    const animations = goal.getAnimations();
+    expect(animations).toHaveLength(1);
+    const first = (animations[0].effect as KeyframeEffect).getKeyframes()[0];
+    const dx = Number(/translateX\((-?[\d.]+)px\)/.exec(String(first.transform))?.[1]);
+    // Later on the ruler before: the flag starts to the right of its place.
+    expect(dx).toBeGreaterThan(0);
+    await sliding;
+    expect(goal.getAnimations()).toHaveLength(0);
+  });
+
+  it('slideGoalFrom starts nothing with no flag or the same day', async () => {
+    const deadline = dayFromUtc(2038, 8, 1);
+    const { view } = await setup({ goalDeadline: deadline });
+    await view.component.slideGoalFrom(deadline);
+    expect(byId('tl-goal-flag').getAnimations()).toHaveLength(0);
+    await view.rerender({ goalDeadline: null });
+    await expect(view.component.slideGoalFrom(deadline)).resolves.toBeUndefined();
+    expect(document.getAnimations()).toHaveLength(0);
+  });
+
   it('draws no To beat flag and says no To beat sentence', async () => {
     await setup({ goalDeadline: dayFromUtc(2030, 11, 31) });
     expect(document.querySelector('[data-testid=tl-bar-flag]')).toBeNull();

@@ -168,6 +168,7 @@
   import SimKey from './SimKey.svelte';
   import { ROUNDS, roundEntries } from '$lib/game/catalogue/rounds';
   import { OPEN_LIMITS } from '$lib/game/limits';
+  import type { GiftReveal } from '$lib/game/reveal/gift-reveal.svelte';
   import { PENDING, judge, type Verdict } from '$lib/game/rounds';
   import type { GameStore } from '$lib/game/store.svelte';
   import { roundPanel } from '$lib/game/round-panel';
@@ -284,8 +285,15 @@
     /**
      * The gift was pressed on a win: the page takes it. True when taken (the pinned goal then
      * stays pending until the next change); false leaves the win standing. No prop: no gift.
+     * `name` is the gift's accessible name.
      */
-    ongift?: (w: { goalMonth: Day | null }) => boolean;
+    ongift?: (w: { goalMonth: Day | null; name: string }) => boolean;
+    /**
+     * The gift's reveal the page runs: its beat and withheld rows go to the timeline, and while it
+     * holds the goal, a gift taken here leaves the header and the ruler's flag as they were
+     * until it settles. Null: none.
+     */
+    gift?: GiftReveal | null;
     /**
      * Activity's starter is pressed: the page adds `choice` as its "+" menu does, announcing
      * "Added: {label}". Absent (read-only), Activity offers no starters.
@@ -370,6 +378,7 @@
     onmiss = undefined,
     onscore = undefined,
     ongift = undefined,
+    gift = null,
     onstarter = undefined,
     refusal = null,
     ondismissrefusal = undefined,
@@ -767,6 +776,29 @@
   const goalLabel = $derived(
     g && g.state.target !== null ? `Target ${formatShortMonthYear(g.state.target)}` : undefined
   );
+  /** The goal as it read when the gift was taken; the header and the ruler show it while `gift`
+   *  holds the goal. */
+  type GoalHold = { props: typeof goalProps; deadline: Day | null; label: string | undefined };
+  let goalHold = $state.raw<GoalHold | null>(null);
+  const holding = $derived(goalHold !== null && gift !== null && gift.holdsGoal ? goalHold : null);
+  const shownGoalProps = $derived(holding ? holding.props : goalProps);
+  const shownGoalDeadline = $derived(holding ? holding.deadline : goalDeadline);
+  const shownGoalLabel = $derived(holding ? holding.label : goalLabel);
+  const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+  // The settle: the hold goes, and with full motion the flag slides to the new target.
+  $effect(() => {
+    const r = gift;
+    if (r === null || r.phase !== 'settled') return;
+    untrack(() => {
+      const hold = goalHold;
+      if (hold === null) return;
+      goalHold = null;
+      const from = hold.deadline;
+      if (from === null || from === goalDeadline || r.motion !== 'full' || reducedMotion.current)
+        return;
+      void tick().then(() => playhead?.slideGoalFrom(from));
+    });
+  });
   // The held document goes once the numbers on show are current again.
   $effect(() => {
     if (!stale) untrack(() => (heldDoc = null));
@@ -1388,7 +1420,10 @@
   function takeGift(): void {
     const v = verdict;
     if (v.tag !== 'win' || !ongift) return;
-    if (ongift({ goalMonth: v.goalMonth })) held = 'taken';
+    const hold: GoalHold = { props: goalProps, deadline: goalDeadline, label: goalLabel };
+    if (!ongift({ goalMonth: v.goalMonth, name: goalProps?.words.gift ?? '' })) return;
+    held = 'taken';
+    if (gift?.holdsGoal) goalHold = hold;
   }
   // The scan: once the edit is answered, as the new view fills. It runs when the view or the
   // waiting state changes, never as the playhead moves; `scanned` resumes where it stopped.
@@ -1684,8 +1719,8 @@
 <!-- In a game the pinned item is GoalHeadline, its two root nodes straight in the header's pinned
      box (no wrapper), once the calibration is known. -->
 {#snippet scoreBar()}
-  {#if goalProps && calibration}
-    <GoalHeadline {...goalProps} panel={roundPanelPart} />
+  {#if shownGoalProps && calibration}
+    <GoalHeadline {...shownGoalProps} panel={roundPanelPart} />
   {:else if !g && session && calibration}
     <TimelineHeaderScore
       text={headText}
@@ -1767,8 +1802,8 @@
     bind:speed
     reached={reveal.reached}
     playFrom={playFromDay}
-    {goalDeadline}
-    {goalLabel}
+    goalDeadline={shownGoalDeadline}
+    goalLabel={shownGoalLabel}
     onday={handleDay}
   />
 {/snippet}
@@ -2014,6 +2049,8 @@
           {pinned}
           limits={g?.limits ?? OPEN_LIMITS}
           paneId={detailShown ? scoreControls : undefined}
+          withheld={gift?.withheld}
+          phase={gift?.phase ?? null}
         />
       </div>
 

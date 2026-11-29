@@ -47,9 +47,12 @@ import {
 
 type FzpWin = Win & { __sfhFzp?: SfhFzpDebug };
 
-/** The round-1 policies, in the order the explainers give them. */
+// The reward dialog opens at Accept and settles at once: the journeys wait on its states.
+test.use({ reducedMotion: 'reduce' });
+
+/** The round-1 policies, in the order the reward cards give them. */
 const ROUND_1 = ['Taller near BART and Caltrain', 'SB 423 clock', 'Housing bond'];
-/** The round-2 policies, in the order the explainers give them. */
+/** The round-2 policies, in the order the reward cards give them. */
 const ROUND_2 = ['Taller near Muni Metro', 'Benchmark permits', 'General revenue'];
 const RAIL = 'transit-rail';
 /** A rule's source code in the height limits is SRC_RULE0 + its index (src/lib/sim/levers/source.ts,
@@ -294,12 +297,12 @@ test.describe('by keyboard only', () => {
     await waitSim(page);
     await waitFilled(page);
 
-    // 2. The ruler's End: current law's win; the gift by keys, then focus on the goal.
+    // 2. The ruler's End: current law's win; the gift by keys, then focus on the rail rule's New.
     await tabTo(page, slider(page));
     await page.keyboard.press('End');
     await waitResult(page, 'win');
     expect(await takeGift(page, 'keys')).toEqual(ROUND_1);
-    await expect(page.getByTestId('goal-headline-button')).toBeFocused();
+    await expect(policyRow(page, RAIL).getByTestId('tl-policy-new')).toBeFocused();
     const one = await waitSaved(page, (s) => s.state.round === 1);
     expect(one.state.target).toBe(FIXTURE_LAW_MONTH);
   });

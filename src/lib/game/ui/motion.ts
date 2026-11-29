@@ -52,6 +52,9 @@ export const FLIGHT_INSET_PX = 90;
 export const FLIGHT_SCALE = 0.1;
 export const FLIGHT_OPACITY = 0.4;
 
+/** The settle: the ruler's goal flag slides from the old target to the new one. */
+export const GOAL_SLIDE_MS = 600;
+
 /** The lid's spring: overshoots more than the box. */
 export const EASE_LID = 'cubic-bezier(.2,.9,.3,1.5)';
 /** The icon drawing, the shine and the backdrop clearing: the platform's ease-out. */

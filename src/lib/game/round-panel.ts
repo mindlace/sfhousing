@@ -1,8 +1,8 @@
-// The round panel's text and the gift's explainers (pure).
+// The round panel's text (pure).
 import { formatShortMonthYear } from '$lib/fzp/format';
 import type { Day } from '$lib/timelapse/time';
 import type { Policy, SimPolicy4 } from '$lib/timeline/policy4';
-import { ROUNDS, bandsText, keyOf, roundEntries, rulesText } from './catalogue/rounds';
+import { ROUNDS, keyOf, roundEntries, rulesText } from './catalogue/rounds';
 import { monthsBetween, spanText } from './rounds';
 import type { GameState } from './state';
 import { roundName } from './ui/round-words';
@@ -11,12 +11,6 @@ export interface RoundPanelData {
   title: string;
   items: string[];
   earlier: string[];
-}
-
-export interface GiftItem {
-  title: string;
-  line: string;
-  rules: string;
 }
 
 const allPolicies = (doc: SimPolicy4): Policy[] => [
@@ -62,21 +56,4 @@ export function roundPanel(s: GameState, doc: SimPolicy4, legal: Day): RoundPane
     })
     .reverse();
   return { title: roundName(s.round, s.finished), items, earlier };
-}
-
-/**
- * After takeWin: the new round's entries (rules: bandsText of the fixed bands with a final period,
- * empty for the others, whose line is their rules), or [{ title: 'Every policy', ... }] when this
- * win finished the game; [] when it was finished before.
- */
-export function giftItems(before: GameState, after: GameState): GiftItem[] {
-  if (before.finished) return [];
-  if (after.finished) {
-    return [{ title: 'Every policy', line: 'Every lever is yours to add and edit.', rules: '' }];
-  }
-  return roundEntries(after.round).map((e) => ({
-    title: e.label,
-    line: e.line,
-    rules: e.kind === 'zoning' ? `${bandsText(e.bands, e)}.` : ''
-  }));
 }
