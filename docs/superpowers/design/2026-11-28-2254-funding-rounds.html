@@ -849,8 +849,8 @@ export function withMoney(
       <h3>E2 The money system's hook</h3>
       <pre><code data-lang="ts">// src/lib/sim/world/types.ts
 export interface MoneySystem {
-  /** At the end of createWorld, with frameAt(1): sets the pools and the recorded commitments. */
-  create(world: World, statics: Statics, frame: PolicyFrame): void;
+  /** At the end of createWorld, with frameAt(1) and createWorld's sink: sets the pools and the recorded commitments. */
+  create(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void;
   /** System 2: the month's arrivals to balance pools. */
   moneyIn(ctx: StepCtx): void;
   /** Just after it is sent, each event of an affordable row. */
@@ -866,6 +866,7 @@ export function createMoneySystem(): MoneySystem;</code></pre>
         <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
         <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
+        <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
         <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
@@ -1095,8 +1096,8 @@ export interface Part {
 }
 
 export function moneyOf(world: World): MoneyPools;
-/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them. */
-export function initPools(world: World, statics: Statics, frame: PolicyFrame): void;
+/** The balance pools of `frame`, and each recorded row's `cityCommitted` held in them; its ledger events go to `out`. */
+export function initPools(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void;
 /** System 2: the frame's arrivals to balance pools. */
 export function arrive(ctx: StepCtx): void;
 /** The dollars balance pool `pool` (frame index) holds free. */
@@ -1152,6 +1153,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>It splits without the throw: a pool may start below 0 free and commits nothing more until its arrivals bring it above.</li>
         <li><code>initPools</code> adds a recorded row's loaded <code>paid</code> to its <code>granted</code>, with no booking and no ledger event: that money left the City's sources before the dataset date.</li>
         <li><code>initPools</code> books to each recorded affordable row not yet in construction the programmes on offer of each pool in its <code>awarded</code> (D1), on the dataset date, at the part <code>priceRow</code> gives for the programmes it holds. So a recorded award is held like one won in the run.</li>
+        <li><code>initPools</code> writes its ledger events to <code>out</code>'s <code>ledger</code>, dated the dataset date, in row order and within a row in the frame's programme order. It sends no world event.</li>
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes on offer of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each pool.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
