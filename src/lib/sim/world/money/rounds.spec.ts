@@ -286,9 +286,12 @@ describe('the ask', () => {
     const got = held(w.ctx, w.events, true);
     expect(got).toHaveLength(1);
     expect(got[0]).toMatchObject({ day: RDAY + 10 });
-    const s = on({ rounds: [entry({ pool: FED, closes: true, cap: expected - 1 }), STATE] });
-    applicant(s.world);
-    expect(held(s.ctx, s.events, false)).toHaveLength(1);
+    // Another programme's closing round in the same call: FED's cap turns the row away, STC's
+    // round (no cap) still takes it.
+    const other = bond([{ cap: expected - 1 }, { pool: STC }]);
+    const both = held(other.ctx, other.events, true);
+    expect(both).toHaveLength(1);
+    expect(both[0]).toMatchObject({ row: other.row, pool: 'state-tax-credits' });
   });
 
   it('a round whose ask is 0 is not applied to', () => {
@@ -342,7 +345,9 @@ const kindsOf = (events: WorldEvent[]) => events.map((e) => e.kind);
 /** The closing day a bond win of `row` on `day` sets: day + the mini model's closingDays. */
 const closingFor = (stream: number, day: number) =>
   day + [120, 180, 240][Math.floor(drawOn(stream, P.CLOSING, 0) * 3)];
-/** roundFinance with STC made a federal pool and FED and STC at share 0.6: STC lowers FED's part. */
+/**
+ * roundFinance with STC made a federal pool and FED and STC at share 0.6: STC lowers FED's part.
+ */
 function fedStcFinance(over: Partial<FinanceFrame> = {}): FinanceFrame {
   const base = roundFinance({}, { [FED]: 0.6, [STC]: 0.6 });
   const pools = base.pools.map((d, q) => (q === STC ? { ...d, kind: 'federal' as const } : d));
@@ -631,8 +636,11 @@ describe('end to end on the mini model', () => {
     const own = applicant(w.world, { backing: BACKING_OWN, stream: 13 });
     const r = recorded(w.world, statics, ['state-ahsc']);
     const building = applicant(w.world, { fin: FIN_BUILDING, committedOn: RDAY - 90, stream: 15 });
+    // MHP, the pool riding behind Prop 1: a row holding its booking is awarded by Prop 1.
+    const behind = applicant(w.world, { stream: 16 });
+    bookRound(w.ctx, behind, asOf, grantPart(MHP, 1_000_000));
     const ctx = { ...w.ctx, statics: r.statics };
-    return { ...w, ctx, rows: { committed, uncommitted, own, recorded: r.row, building } };
+    return { ...w, ctx, rows: { committed, uncommitted, own, recorded: r.row, building, behind } };
   }
   const month = (ctx: StepCtx) => {
     holdRounds(ctx, false);
@@ -662,6 +670,18 @@ describe('end to end on the mini model', () => {
     expect(
       rounds.filter((e) => e.row === w.rows.own).map((e) => e.kind === 'round' && e.pool)
     ).toEqual(['federal-tax-credits']);
+    const poolsOf = (row: number) =>
+      rounds.filter((e) => e.row === row).map((e) => e.kind === 'round' && e.pool);
+    // mini() with every row: behind and uncommitted are set (absent only when alone).
+    expect(w.rows.behind).toBeDefined();
+    expect(w.rows.uncommitted).toBeDefined();
+    const behind = w.rows.behind!;
+    const uncommitted = w.rows.uncommitted!;
+    expect(poolsOf(behind)).toEqual(['state-ahsc']);
+    expect(poolsOf(uncommitted)).toEqual(['state-ahsc', 'state-prop-1-2026']);
+    const mhp = bookingsOf(w.ctx, behind).filter((b) => b.programme === MHP);
+    expect(mhp).toEqual([{ programme: MHP, granted: 1_000_000 }]);
+    expect(booked(w.ctx, behind)).not.toContain(PROP1);
   });
 
   it("one row's outcome is the same whatever other rows apply", () => {

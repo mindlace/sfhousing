@@ -43,11 +43,11 @@ function awardedBy(ctx: StepCtx, fin: FinanceFrame, row: number, pool: number): 
  * Whether `row` may apply to `r` (fin, backing, lead, commitment, awardedBy).
  *
  * The commitment rule, a City-backed row applying to a bond and credit round only once committed
- * at least `leadDays` before the round's day: the State requires a project's subsidies committed
- * at application (bond regulations, §5105(h)); the lead's length is the frame's `leadDays`. Every
- * other rule here (the lead on readiness, a State round only before the City commits, a
- * sponsor's own row on bond rounds only, no row at or past `FIN_AWARDED`) is tier 4, the model's
- * own (rounds-engine spec, E3).
+ * at least `leadDays` before the round's day, is tier 1: the State requires a project's subsidies
+ * committed at application (bond regulations, §5105(h)); the lead's length is the frame's
+ * `leadDays`. Every other rule here (the lead on readiness, a State round only before the City
+ * commits, a sponsor's own row on bond rounds only, no row at or past `FIN_AWARDED`) is tier 4,
+ * the model's own (rounds-engine spec, E3).
  */
 function applies(ctx: StepCtx, fin: FinanceFrame, row: number, r: FrameRound): boolean {
   const p = ctx.world.projects;
