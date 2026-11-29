@@ -30,7 +30,6 @@ import { createMoneySystem } from './system';
 const x = {} as never;
 
 it.each([
-  ['holdRounds', () => holdRounds(x, true)],
   ['fundedPerYear', () => fundedPerYear(x, 0, 0, 0)],
   ['callHomes', () => callHomes(0, 0, 0)],
   ['lendPredevelopment', () => lendPredevelopment(x)],
