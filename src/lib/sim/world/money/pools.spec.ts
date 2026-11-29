@@ -874,4 +874,44 @@ describe('initPools with recorded rows', () => {
       ['bank-guarantee', 'commit', m.mReserve[guarantee]]
     ]);
   });
+  /** The hand programmes on offer but every City grant programme (0, 2, 3, 7). */
+  const cityOff = () => {
+    const offered = new Uint8Array(PROGRAMMES.length).fill(1);
+    for (const g of [0, 2, 3, 7]) offered[g] = 0;
+    return { offered };
+  };
+  it('books a recorded commitment by shares with every City grant programme off', () => {
+    const s = sink();
+    const { world, r1, m } = recorded(s.out, cityOff());
+    expect(Array.from(m.committed.subarray(0, m.n))).toEqual([428_571, 428_572, 0, 142_857]);
+    const city = Array.from({ length: m.mN }, (_, i) => i)
+      .filter((i) => m.mRow[i] === r1 && m.mPool[i] !== 'st-ahsc')
+      .map((i) => [m.mProg[i], m.mGrant[i]]);
+    expect(city).toEqual([
+      ['c-bond-grant', 428_571],
+      ['c-gr-grant-a', 142_857],
+      ['c-gr-grant-b', 285_715],
+      ['c-tax-grant', 142_857]
+    ]);
+    expect(world.projects.held[r1]).toBe(1_000_000);
+  });
+  it('throws naming the row when the frame has no City grant programme', () => {
+    const keep = PROGRAMMES.filter((_, g) => ![0, 2, 3, 7].includes(g));
+    const over = { programmes: keep, offered: new Uint8Array(keep.length).fill(1) };
+    expect(() => recorded(sink().out, over)).toThrow(/initPools: row 0 holds 1000000 of City/);
+  });
+  it('releaseCity lowers a recorded commitment booked with every City grant programme off', () => {
+    const s = sink();
+    const { world, frame, r1, m } = recorded(s.out, cityOff());
+    s.events.length = 0;
+    const p = world.projects;
+    const granted = p.granted[r1];
+    releaseCity(ctxOf(world, frame, s.out), r1, DAY, 100_000);
+    expect(p.held[r1]).toBe(900_000);
+    expect(p.granted[r1]).toBe(granted - 100_000);
+    const committed = Array.from(m.committed.subarray(0, m.n));
+    expect(committed.reduce((a, b) => a + b, 0)).toBe(900_000);
+    expect(s.events.map((e) => e.kind)).toEqual(['release', 'release', 'release', 'release']);
+    expect(s.events.reduce((a, e) => a + e.dollars, 0)).toBe(100_000);
+  });
 });

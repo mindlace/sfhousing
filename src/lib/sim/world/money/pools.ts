@@ -161,6 +161,7 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
     event: out.event,
     ledger: out.ledger ? (e) => made.push(e) : undefined
   });
+  const recordedWeights = recordedCityWeights(fin);
   const progIndex = new Map(fin.programmes.map((g, i) => [g.id, i]));
   const poolIndex = new Map(fin.pools.map((d, i) => [d.id, i]));
   const awardedProgs = (pools: readonly string[]): number[] => {
@@ -191,7 +192,12 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
     const held = p.held[row];
     whole('initPools', held);
     if (held > 0) {
-      for (const s of splitCity(money, fin, held, false)!) {
+      if (recordedWeights.length === 0) {
+        throw new Error(
+          `initPools: row ${row} holds ${held} of City money and the frame has no City grant programme`
+        );
+      }
+      for (const s of splitCity(money, fin, held, false, recordedWeights)!) {
         const q = rowOfPool(money, fin.pools[s.pool].id);
         book(ctx, row, day, s.prog, grantOf(s.dollars), q);
       }
@@ -243,6 +249,34 @@ export function availableOf(ctx: StepCtx, pool: number): Dollars {
   if (q < 0)
     throw new RangeError(`availableOf: pool ${def.id} is a round pool and holds no balance`);
   return freeIn(money, def.leverage, q);
+}
+
+/** A City-tier balance pool with its grant programmes and their shares' sum. */
+type CityWeight = { pool: number; weight: number; progs: number[] };
+
+/**
+ * The City-tier balance pools with every affordable-reach grant programme the frame has, on offer
+ * or not, and their shares' sum: the weights of a recorded commitment (money-core-8). Market-reach
+ * programmes are left out: they reach no affordable row. In-run splits use `cityWeights`.
+ */
+function recordedCityWeights(fin: FinanceFrame): CityWeight[] {
+  const out: CityWeight[] = [];
+  for (let p = 0; p < fin.pools.length; p++) {
+    if (fin.round?.[p] === 1 || !isCityTier(fin.pools[p].kind)) continue;
+    const id = fin.pools[p].id;
+    const progs: number[] = [];
+    let weight = 0;
+    for (let g = 0; g < fin.programmes.length; g++) {
+      const prog = fin.programmes[g];
+      if (prog.pool !== id || prog.reach !== 'affordable' || prog.instrument.kind !== 'grant') {
+        continue;
+      }
+      progs.push(g);
+      weight += prog.instrument.share;
+    }
+    if (weight > 0) out.push({ pool: p, weight, progs });
+  }
+  return out;
 }
 
 /** The City-tier balance pools in the pot, in frame order, each with its grant programmes on offer and their shares' sum. */
@@ -342,15 +376,16 @@ function splitWhole(dollars: number, weights: readonly number[]): number[] {
  * `dollars` split over the City tier: by pool in proportion to the shares on offer, a short pool
  * giving what it holds and the rest split again (`splitPot`), then within a pool by its
  * programmes' shares. Only the programmes given dollars, in frame programme order. Null when
- * `capped` and the pot is short; uncapped, the parts by weight.
+ * `capped` and the pot is short; uncapped, the parts by weight. `pools` are the weights split
+ * over: those on offer by default, `recordedCityWeights` for a recorded commitment.
  */
 function splitCity(
   money: MoneyPools,
   fin: FinanceFrame,
   dollars: Dollars,
-  capped: boolean
+  capped: boolean,
+  pools: CityWeight[] = cityWeights(fin)
 ): { prog: number; pool: number; dollars: number }[] | null {
-  const pools = cityWeights(fin);
   const parts = splitWhole(
     dollars,
     pools.map((w) => w.weight)
