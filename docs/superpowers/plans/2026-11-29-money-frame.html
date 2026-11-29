@@ -160,10 +160,13 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
-        <li>A baseline round pool's recorded yearly inflow is the mean of its yearly arrivals above 0 in the dataset, before any scale.</li>
+        <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
+        <li>So a source that runs without end has its yearly amount, a bond paid in five yearly runs has their mean, and a closing run of 0 is not counted.</li>
+        <li>A pool with no inflow above 0 has a recorded yearly inflow of 0, and added money then moves its programme's odds by nothing.</li>
         <li>An added pool's money at a round is its inflows dated in the twelve months ending on the round's day.</li>
         <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
         <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
         <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
@@ -247,9 +250,8 @@ export function reconcileRoundSetting(
     <ul>
       <li><strong>Builder's call:</strong> <code>FinanceFrame.slope</code> is still written under rounds (the type requires it until the cut-over); <code>lapses</code> and <code>rosterHomes</code> are not, since E6's frame lists neither and a round pool holds no balance to lapse.</li>
       <li><strong>Builder's call:</strong> a pool is <em>added</em> when its id is not among <code>base.pools</code>, not by the <code>u-</code> prefix: game-policies' <code>renew-</code> ids do not start <code>u-</code>.</li>
-      <li><strong>Builder's call:</strong> a pool's recorded yearly inflow is the mean of <code>dollarsPerYear</code> over its dataset <code>yearly</code> inflows above 0 (one value per inflow; an open-ended inflow has no arrival count), 0 with none; a term divided by a recorded yearly inflow of 0 counts 0. On fixture-0, <code>state-prop-1-2026</code>'s three inflows 5M, 5M, 0 give 5M.</li>
       <li><strong>Builder's call:</strong> "the twelve months ending on the round's day" is the days after the same date a year before (29 February a year later read as 28 February) through the round's day, clipped to the dataset date; an added pool's inflows are those of its definition in force this month.</li>
-      <li><strong>Builder's call:</strong> an added federal pool boosts only while it has a programme on offer, the rule an added State pool funds by; the boost multiplies the round's odds, not a rider's.</li>
+      <li><strong>Builder's call:</strong> the added federal boost multiplies the round's odds, not a rider's.</li>
       <li><strong>Builder's call:</strong> <code>closing</code> for a month with no closing round is evaluated on the month's first day; in a month with one, it is that round's <code>pays</code> (the first such round when two fall in one month).</li>
       <li><strong>Builder's call:</strong> <code>scaleOn</code> takes the latest entry with <code>from</code> on or before the day among the pool's own and, for a baseline pool of kind <code>state</code>, the <code>state</code> entry; on a tie the pool's own entry wins, as the more specific.</li>
       <li><strong>Builder's call:</strong> the frame key under rounds adds, for each pool with <code>round</code> 1, its id, the setting's multiple and its month's scale as separate numbers, so a changed multiple or scale always changes the id.</li>
@@ -284,7 +286,7 @@ export function reconcileRoundSetting(
       <li>A dataset with no rounds model (today's live data): a reader expects every frame, frame id and finance input unchanged, whatever setting a document names. Pinned by Task 3's today's-frames snapshot and Task 2's <code>'with no rounds it builds today's input'</code>.</li>
       <li>A month holding two rounds of one programme, or rounds of two programmes on one day: a reader expects one entry per day and pool, ascending by day then pool. Task 3's <code>'rounds are ascending by day then pool'</code>.</li>
       <li>An added State pool whose policy ends between its inflow and a round: its programme is no longer on offer, so the round is not moved, though the inflow is inside the twelve months. Task 4's <code>'an added pool whose policy has ended no longer funds a round'</code>.</li>
-      <li>A recorded yearly inflow of 0 (a baseline round pool with no yearly inflow above 0): a reader expects odds from the scale alone, never Infinity or NaN. Task 4's <code>'a pool with no recorded yearly inflow takes no added money and no NaN'</code>.</li>
+      <li>A recorded yearly inflow of 0 (a baseline round pool with no inflow above 0): a reader expects odds from the scale alone, never Infinity or NaN. Task 4's <code>'a pool with no recorded yearly inflow takes no added money and no NaN'</code>.</li>
       <li>A stored document whose setting the dataset lacks, opened twice: the first open drops it with one notice, the second opens quietly. Task 5's <code>'a dropped setting is reported once'</code>.</li>
     </ol>
   </section>
@@ -526,7 +528,7 @@ it("a changed setting in the input changes the id of every frame in which it cha
       <li id="t3-s6"><input type="checkbox"> Run and see them fail (the frame has no <code>rounds</code>).
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy/money.rounds.spec.ts</code></pre>
       </li>
-      <li id="t3-s7"><input type="checkbox"> Implement in <code>money.ts</code> on one <code>month()</code> path: the pools, programmes, <code>offered</code>, arrivals and key are built by today's code for both cases, and the rounds parts are added where <code>base.rounds</code> is set (arrivals skip round pools, the key gains its <code>rounds</code> member); no copied <code>month()</code>. Under rounds, built once per track: the programme of each pool id; <code>round</code> (a baseline pool a programme names, or an added pool of kind <code>state</code> or <code>federal</code> by its first definition); <code>programmePool</code> as E6 says; each baseline pool's recorded yearly inflow from <code>base.pools</code>; the setting's multiples. Per month: <code>scale</code> by <code>scaleOn</code> for baseline pools, 1 for added; a pool <em>pays</em> when some programme on it is <code>offered</code> and its scale is above 0; for each baseline round pool with <code>rides === null</code> and each of its <code>roundDays</code>, an entry when it or a pool riding behind it pays, with <code>pays</code> in E6's order, <code>odds = oddsOf(prog, multiple × money)</code> where money is the paying baseline pool's scale (0 when none pays; Task 4 adds the rest), <code>cap = capOn</code>, <code>leadDays</code> and <code>closes</code> from the programme; <code>riders: []</code> (Task 4); sort by day then pool; <code>closing</code> per the decisions; arrivals skipping pools with <code>round</code> 1; the key as today's plus a <code>rounds</code> member of <code>[id, multiple, scale]</code> for each round pool.</li>
+      <li id="t3-s7"><input type="checkbox"> Implement in <code>money.ts</code> on one <code>month()</code> path: the pools, programmes, <code>offered</code>, arrivals and key are built by today's code for both cases, and the rounds parts are added where <code>base.rounds</code> is set (arrivals skip round pools, the key gains its <code>rounds</code> member); no copied <code>month()</code>. Under rounds, built once per track: the programme of each pool id; <code>round</code> (a baseline pool a programme names, or an added pool of kind <code>state</code> or <code>federal</code> by its first definition); <code>programmePool</code> as E6 says; the setting's multiples. Per month: <code>scale</code> by <code>scaleOn</code> for baseline pools, 1 for added; a pool <em>pays</em> when some programme on it is <code>offered</code> and its scale is above 0; for each baseline round pool with <code>rides === null</code> and each of its <code>roundDays</code>, an entry when it or a pool riding behind it pays, with <code>pays</code> in E6's order, <code>odds = oddsOf(prog, multiple × money)</code> where money is the paying baseline pool's scale (0 when none pays; Task 4 adds the rest), <code>cap = capOn</code>, <code>leadDays</code> and <code>closes</code> from the programme; <code>riders: []</code> (Task 4); sort by day then pool; <code>closing</code> per the decisions; arrivals skipping pools with <code>round</code> 1; the key as today's plus a <code>rounds</code> member of <code>[id, multiple, scale]</code> for each round pool.</li>
       <li id="t3-s8"><input type="checkbox"> Run <code>money.rounds.spec.ts</code>, <code>money.today.spec.ts</code> (without <code>-u</code>), <code>money.spec.ts</code> and <code>compile.spec.ts</code>; all pass and the snapshot is unchanged.</li>
       <li id="t3-s9"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add src/lib/sim/world/policy/money.ts src/lib/sim/world/policy/money.rounds.spec.ts src/lib/sim/world/input/build.spec.ts
@@ -545,10 +547,11 @@ git commit -m "feat(money-frame): the month's rounds in the money frame"</code><
     <h3 id="t4-interfaces">Interfaces</h3>
     <ul>
       <li>Consumes: Task 3's track and per-month tables.</li>
+      <li>Produces: <code>recordedYearly(pool: Pool): number</code>, exported from <code>money.ts</code>: the mean, over the pool's dataset inflows whose dollars are above 0 (before any scale), of each inflow's yearly dollars, a <code>yearly</code> inflow counting once with its <code>dollarsPerYear</code> however long it runs and a <code>once</code> inflow once with its <code>dollars</code>; 0 with none. Built once per track for each baseline round pool from <code>base.pools</code>.</li>
       <li>Produces: E6 complete: <code>pays</code> falling to an added State pool, the added pools' money in <code>odds</code>, <code>riders</code> with their odds, the added federal boost. Read by <code>money-system</code>, <code>money-page</code>, <code>game-policies</code> and <code>closing</code>.</li>
     </ul>
     <ol>
-      <li id="t4-s1"><input type="checkbox"> Write the failing tests. Helpers: <code>addState(id, inflows, months?)</code> and <code>addFederal(id, inflows)</code> are fund policies adding a pool of kind <code>state</code> or <code>federal</code> with one affordable grant on it (so it has a programme on offer), in force always unless <code>months</code> says otherwise; <code>addBalance(id)</code> adds a <code>goBond</code> pool with one grant; <code>yearly(from, dollars)</code> and <code>once(day, dollars)</code> are inflows. The first added pool is index 7.
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. Helpers: <code>addState(id, inflows, months?)</code> and <code>addFederal(id, inflows, months?, programme?)</code> are fund policies adding a pool of kind <code>state</code> or <code>federal</code> with one affordable grant on it (so it has a programme on offer; <code>programme</code> overrides the grant's fields, such as <code>to</code>), in force always unless <code>months</code> says otherwise; <code>addBalance(id)</code> adds a <code>goBond</code> pool with one grant; <code>yearly(from, dollars)</code> and <code>once(day, dollars)</code> are inflows. The first added pool is index 7.
         <pre><code data-lang="ts">it('an added State pool has no round entry and moves its programme by its dollars', () =&gt; {
   const full = frameOn(miniDoc(addState('u-s', [yearly(AS_OF + 1, 20_000_000)])), dayOf(2026, 11, 1)).frame;
   expect(full.rounds.map((r) =&gt; r.pool)).toEqual([PROP1]);
@@ -611,6 +614,28 @@ it('an added federal pool raises the bond round, holds none and gets no arrival'
   expect(frameOn(miniDoc(addFederal('u-f', [once(dayOf(2027, 1, 10), 20_000_000)])), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(1);
   expect(frameOn(small, dayOf(2028, 3, 15)).frame.rounds[0].odds).toBe(0.75);
 });
+it('the recorded yearly inflow', () =&gt; {
+  const at = (inflows: Inflow[]) =&gt; recordedYearly({ ...fin.pools[PROP1], inflows });
+  // a source without end has its yearly dollars
+  expect(at([yearly(AS_OF + 1, 20_000_000)])).toBe(20_000_000);
+  // five yearly runs their mean; a closing run of 0 is left out
+  const runs = [10, 20, 30, 40, 50].map((x, k) =&gt; ({ kind: 'yearly' as const, from: dayOf(2028 + k, 7, 1), to: dayOf(2028 + k, 7, 1), dollarsPerYear: x * 1_000_000 }));
+  expect(at([...runs, { kind: 'yearly', from: dayOf(2033, 7, 1), to: null, dollarsPerYear: 0 }])).toBe(30_000_000);
+  // a single dated inflow counts once with its dollars
+  expect(at([once(dayOf(2027, 1, 10), 7_000_000), yearly(AS_OF + 1, 20_000_000)])).toBe(13_500_000);
+  // a pool with no inflow above 0 has 0
+  expect(at([once(dayOf(2027, 1, 10), 0)])).toBe(0);
+  expect(at([])).toBe(0);
+});
+it('an added federal pool switched off, or with no programme on offer in the round\'s month, leaves its odds alone', () =&gt; {
+  const inflow = [once(dayOf(2027, 1, 10), 2_000_000)];
+  expect(frameOn(miniDoc(off(addFederal('u-f', inflow))), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+  // in force only to the month before the round: the inflow is in the window, the policy is not
+  const ends = monthOfDay(AS_OF, dayOf(2027, 3, 15)) - 1;
+  expect(frameOn(miniDoc(addFederal('u-f', inflow, [[1, ends]])), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+  // its one programme outside its dates in the round's month
+  expect(frameOn(miniDoc(addFederal('u-f', inflow, undefined, { to: dayOf(2027, 2, 1) })), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+});
 it('a pool with no recorded yearly inflow takes no added money and no NaN', () =&gt; {
   // miniFinance with state-prop-1-2026's inflows emptied
   const r = frameOn(miniDoc(addState('u-s', [yearly(AS_OF + 1, 20_000_000)])), dayOf(2026, 11, 1), noRecord('state-prop-1-2026')).frame.rounds[0];
@@ -620,12 +645,7 @@ it('a pool with no recorded yearly inflow takes no added money and no NaN', () =
       <li id="t4-s2"><input type="checkbox"> Run and see the new tests fail.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy/money.rounds.spec.ts</code></pre>
       </li>
-      <li id="t4-s3"><input type="checkbox"> Implement in <code>money.ts</code>: an added pool's money at a round (its in-force inflows' arrivals in the twelve months ending on the day, by <code>inflowArrivals</code>); an added State pool funds a round of the programme its <code>programmePool</code> names when it has a programme on offer and that money is above 0; the round is also held when one funds it, with <code>pays</code> the first such in frame order; the programme's money adds each funding pool's money over the round's pool's recorded yearly inflow; the federal boost multiplies the odds of a round whose programme <code>closes</code> before the cap, counted for an added federal pool while it has a programme on offer; each pool riding <code>with</code> the round's pool that pays is a rider, its odds by its own programme, the setting's multiple for its pool, its scale plus the money of added State pools whose <code>programmePool</code> is the rider over the rider's recorded yearly inflow; <code>closing</code> by the same <code>pays</code> rule.
-        <aside data-kind="note">Held on question money-frame-3.</aside>
-        The recorded yearly inflow divided by is the mean of <code>dollarsPerYear</code> over the dataset pool's <code>yearly</code> inflows above 0, and a term over a recorded yearly inflow of 0 counts 0.
-        <aside data-kind="note">Held on question money-frame-3.</aside>
-        An added federal pool boosts only while it has a programme on offer.
-      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement in <code>money.ts</code>: an added pool's money at a round (its in-force inflows' arrivals in the twelve months ending on the day, by <code>inflowArrivals</code>); an added State pool funds a round of the programme its <code>programmePool</code> names when it has a programme on offer and that money is above 0; the round is also held when one funds it, with <code>pays</code> the first such in frame order; the programme's money adds each funding pool's money over the round's pool's <code>recordedYearly</code>, a term that is 0 when that is 0 (no division by 0); the federal boost multiplies the odds of a round whose programme <code>closes</code> before the cap, counted only in a month when the added federal pool has a programme on offer and is not switched off (its boost is 1 otherwise); each pool riding <code>with</code> the round's pool that pays is a rider, its odds by its own programme, the setting's multiple for its pool, its scale plus the money of added State pools whose <code>programmePool</code> is the rider over the rider's recorded yearly inflow; <code>closing</code> by the same <code>pays</code> rule.</li>
       <li id="t4-s4"><input type="checkbox"> Run every money spec, <code>compile.spec.ts</code>, <code>roundtrip.spec.ts</code> and the world goldens; all pass, the today's snapshot unchanged.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy src/lib/sim/world/world.golden.test.ts src/lib/sim/world/funding/funded.golden.test.ts
 npm run check</code></pre>
