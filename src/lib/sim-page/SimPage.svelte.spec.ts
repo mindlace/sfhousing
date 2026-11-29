@@ -256,6 +256,41 @@ describe('SimPage editing', () => {
     await expect.poll(() => document.activeElement).toBe(add.element());
   });
 
+  // The "+" menu's add leaves the kinds as they are; Activity's starters open the added
+  // policy's kind from md (SimPage.openKind), and below md open no sheet.
+  describe('adding a policy opens its kind', () => {
+    const permittingToggle = () =>
+      page
+        .getByTestId('tl-kind-permitting')
+        .getByRole('button', { name: 'Permitting', exact: true });
+    const activity = () => page.getByTestId('tl-activity');
+    async function addStarter(): Promise<void> {
+      await activity().getByRole('button', { name: 'SB 423 approval clock' }).click();
+      await expect.poll(() => debug().policy.kinds.permitting.length).toBe(1);
+    }
+
+    it('from md a starter opens its kind', async () => {
+      await opened();
+      await expect.element(permittingToggle()).toHaveAttribute('aria-expanded', 'false');
+      await addStarter();
+      await expect.element(permittingToggle()).toHaveAttribute('aria-expanded', 'true');
+      const id = debug().policy.kinds.permitting[0].id;
+      await expect
+        .element(page.getByTestId('tl-kind-permitting').getByTestId('tl-policy'))
+        .toHaveAttribute('data-policy-id', id);
+    });
+
+    it('below md a starter opens no sheet', async () => {
+      await page.viewport(375, 812);
+      await opened();
+      await header().getByTestId('score-bar').click();
+      await page.getByTestId('tl-details').getByRole('button', { name: 'Activity' }).click();
+      await addStarter();
+      await expect.element(permittingToggle()).toHaveAttribute('aria-expanded', 'false');
+      expect(document.querySelector('[role=dialog][aria-label=Permitting]')).toBeNull();
+    });
+  });
+
   it('adding, switching off, removing and reordering a policy; undo and redo across those', async () => {
     stubTouchLaptop();
     await opened();

@@ -8,6 +8,11 @@ export const WIN_COUNT_MS = 500;
 export const RIPPLE_MS = 700;
 export const GIFT_POP_MS = 480;
 
+/** A card lands on its row: the row's label and lane flash in the kind's colour, its New pill
+ *  (below md the kind's new count) pops. */
+export const ROW_FLASH_MS = 1400;
+export const PILL_POP_MS = 360;
+
 /** Overshoots a little: the gift pop and the box. */
 export const EASE_OUT_BACK = 'cubic-bezier(.2,.9,.3,1.25)';
 /** A soft settle. */

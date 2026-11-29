@@ -57,7 +57,8 @@
     isFixed?: (p: Policy) => boolean;
     /** The pane a row's New and Edit open (PolicyRow). */
     paneId?: string;
-    /** Policy ids held back from the player: they do not count as New. */
+    /** Policy ids held back from the player: out of the count, the miniature and New; their rows
+     *  are laid out but hidden. */
     withheld?: ReadonlySet<string>;
   }
 
@@ -96,8 +97,10 @@
   const newId = $derived(`${countId}-new`);
   const newCount = $derived(newCountOf(policies, isFixed, isLocked, withheld));
   const showNew = $derived(!open && newCount > 0);
+  /** What the count and the miniature show: the kind's policies less the withheld ones. */
+  const shown = $derived(withheld ? policies.filter((p) => !withheld.has(p.id)) : policies);
   let plus = $state<HTMLButtonElement>();
-  const step = $derived(Math.min(7, 24 / Math.max(policies.length, 1)));
+  const step = $derived(Math.min(7, 24 / Math.max(shown.length, 1)));
   const fixedSelected = $derived(
     selected !== null && isFixedRef(selected) && selected.id === FIXED_ID && selected.kind === kind
   );
@@ -116,7 +119,7 @@
         <path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" />
       </svg>{label}
     </button>
-    <span class="count" id={countId} data-testid="tl-count">{policies.length}</span>
+    <span class="count" id={countId} data-testid="tl-count">{shown.length}</span>
     {#if showNew}
       <span class="new-count k-{kind}" id={newId} data-testid="tl-new-count"
         >{newCountText(newCount)}</span
@@ -153,7 +156,7 @@
         }}>{EMPTY_LANE[kind]}</button
       >
     {:else if !open}
-      {#each policies as p, i (p.id)}
+      {#each shown as p, i (p.id)}
         <div class="mini-policy" data-testid="tl-mini" class:off={!p.on} aria-hidden="true">
           {#each p.spans as s, j (j)}
             {@const b = barBox(s, asOf, windowEnd)}
@@ -204,6 +207,7 @@
         onselect={(r) => onselect(r)}
         {onedit}
         {paneId}
+        withheld={withheld?.has(p.id) ?? false}
       />
     {/each}
   {/if}

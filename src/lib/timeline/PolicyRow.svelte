@@ -43,6 +43,8 @@
     fixed?: boolean;
     /** The id of the pane New and Edit open (their `aria-controls`); none when it is not shown. */
     paneId?: string;
+    /** Held back until its card lands: laid out, but its cells are hidden. */
+    withheld?: boolean;
   }
 
   let {
@@ -63,7 +65,8 @@
     locked = false,
     note = null,
     fixed = false,
-    paneId = undefined
+    paneId = undefined,
+    withheld = false
   }: Props = $props();
 
   const level = $derived(levels?.byPolicy.get(policy.id) ?? null);
@@ -81,10 +84,12 @@
 
 <div
   class="contents"
+  class:withheld
   data-testid="tl-policy"
   data-policy-id={policy.id}
   data-off={!policy.on}
   data-locked={locked || undefined}
+  data-withheld={withheld || undefined}
 >
   <div class="lab" class:ctl={controls} class:off={!policy.on} class:noted={note !== null}>
     {#if controls}
@@ -156,6 +161,10 @@
 </div>
 
 <style>
+  /* Withheld: the row keeps its place, its cells show nothing (and so are out of reach). */
+  .withheld > :global(*) {
+    visibility: hidden;
+  }
   .lab {
     display: flex;
     align-items: center;

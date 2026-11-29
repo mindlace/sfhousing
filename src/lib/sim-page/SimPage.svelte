@@ -622,11 +622,7 @@
   /** From md, a kind that is closed opens, so the selected policy's row shows. */
   function openKind(kind: PolicyKind): void {
     if (!wide.current) return;
-    document
-      .querySelector<HTMLElement>(
-        `[data-testid="tl-kind-${kind}"] button.toggle[aria-expanded="false"]`
-      )
-      ?.click();
+    timeline?.openKind(kind);
   }
 
   // ---- strokes on the map ----

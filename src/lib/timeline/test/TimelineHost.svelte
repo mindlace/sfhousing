@@ -15,6 +15,9 @@
     height?: number;
   } = $props();
   let pinHeight = $state(0);
+  let timeline = $state<ReturnType<typeof Timeline>>();
+  /** The Timeline's exports, for the spec to call. */
+  export const view = () => timeline!;
 </script>
 
 <div
@@ -23,7 +26,7 @@
   data-testid="host-pin"
   data-pin-height={pinHeight}
 >
-  <Timeline {...props} goalShown={false} inForce={false} bind:pinHeight>
+  <Timeline bind:this={timeline} {...props} goalShown={false} inForce={false} bind:pinHeight>
     {#snippet playhead()}
       <div data-testid="ph-part" style="grid-column: 1 / -1">playhead</div>
     {/snippet}

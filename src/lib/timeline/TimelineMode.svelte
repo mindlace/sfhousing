@@ -1504,6 +1504,25 @@
     detailEl.scrollTop = 0;
     activityBox?.focus({ preventScroll: true });
   }
+
+  // The timeline's reveal interface (Timeline), for the page.
+  let timelineRows = $state<ReturnType<typeof Timeline>>();
+  export function openKind(kind: PolicyKind): void {
+    timelineRows?.openKind(kind);
+  }
+  export function closeSheet(): Promise<void> {
+    return timelineRows?.closeSheet() ?? Promise.resolve();
+  }
+  export function revealRow(
+    kind: PolicyKind,
+    policyId: string,
+    behavior: ScrollBehavior
+  ): Promise<HTMLElement | null> {
+    return timelineRows?.revealRow(kind, policyId, behavior) ?? Promise.resolve(null);
+  }
+  export function flashRow(kind: PolicyKind, policyId: string): Promise<void> {
+    return timelineRows?.flashRow(kind, policyId) ?? Promise.resolve();
+  }
   /**
    * What the one chart plots: Details switches it (bound), and it is Homes whenever Details is
    * not shown (SimDetails puts it back as it unmounts).
@@ -1972,6 +1991,7 @@
         data-testid="tl-lanes"
       >
         <Timeline
+          bind:this={timelineRows}
           {policy}
           {calibration}
           {asOf}
