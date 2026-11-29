@@ -254,15 +254,15 @@ above 0 gives none; with none the key is absent.
 - `Upsized with the density bonus: <homes>, <stories> to <homes>, <stories>`: a bonus start, from
   the in-limit option the same draw picked (`card.bonus.within`) to its size at the start.
 
-**Known limit: the in-limit size at the start's cost step.** A funded start's size is drawn when it
-applies (`src/lib/sim/world/funding/apply.ts:582`), and a re-make keeps its building and cost step
-(ruling closing-38), but the world recomputes the in-limit option at the start, on the start's cost
-step (`src/lib/sim/world/world.ts:379`, `:401-404`). So the stored in-limit size and the card's
-"Upsized with the density bonus" line read the start's cost step, not the draw's. On
-`2026-11-28-ecffeb9a` one near-transit bonus start (lot 147896, started 2065-07) builds 206 homes
-against a stored in-limit size of 212: drawn in 2045 at cost step 5, where the in-limit option was
-133 and the floor held, it started at cost step 10. In months 1 to 120 no bonus start of any kind
-is below its in-limit size.
+**Known limit: the in-limit size at the start's cost step.** A funded project that waited across
+cost steps compares its bonus size with the in-limit size at the step it starts in, so its
+"Upsized with the density bonus" line can stand on a building a few homes smaller than that later
+in-limit size: on `2026-11-28-ecffeb9a`, 206 against 212 on lot 147896 (applied 2045, started
+2065-07). It follows from two rules that both stand: the pick's floor holds at the size draw
+(closing-33; `src/lib/sim/world/funding/apply.ts:582`), and a waiting application keeps its
+building and cost step (closing-38), while the world recomputes the in-limit option at the start
+(`src/lib/sim/world/world.ts:379`, `:401-404`). In months 1 to 120 no bonus start is below its
+in-limit size.
 
 - `Re-filed: 62 → 89 homes, Aug 2026`: a `refiled` entry, linked to its record.
 - `Resized: 24 → 30 homes, Mar 2025, recorded`: a `resized` entry, linked to its record.
