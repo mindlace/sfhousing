@@ -176,8 +176,8 @@ export interface Calibration {
       </table>
       <ul>
         <li>The table is the composer's reading of the funding data's own method text (<code>pipeline/enrichment/funding.json</code>, the <code>state</code> group). The unit checks each line against that text and the lists, and files a question where a stream's programme is another.</li>
-        <li>A programme that rides has no rounds of its own in the file. The compile gives it the other's calendar, lead, caps and deadline, and its provenance says whose they are.</li>
-        <li>A programme riding behind another takes the other's odds.</li>
+        <li>A programme that rides has no rounds of its own in the file. The compile writes it with none of its own, as C2 says: an empty calendar and caps, a lead of 0 and no deadline. The frame gives it the other's at run time (E6). Its provenance says whose rounds it is applied for in.</li>
+        <li>A programme riding behind another takes the other's odds at run time; the compile writes its own as 0 of 0, which the calibration's parser requires.</li>
         <li>The State credits' odds are: of San Francisco's awarded bond applications from <code>rulesFrom</code> on, those whose row in the State's workbook carries a State credit. The count is made from the <code>stateAward</code> column of <code>ctcac-sf-awards.csv</code>, which the transcription already carries. The extract script, the workbook's source check and the lock are not changed for it.</li>
         <li>A round's San Francisco rows are the applicant list's rows whose county is San Francisco, each with the State's application number.</li>
         <li><code>scripts/rounds-extract.ts</code> reads each held list, given by its path, and prints the round's statewide counts and San Francisco rows as <code>rounds.json</code> holds them. Every count in the file is that script's; a list it cannot read is entered by hand as printed, with its page, and the script's report names it.</li>
@@ -230,7 +230,7 @@ export interface Calibration {
         <li>Two cases are accepted by ruling, each once the unit has read both documents and found them as stated: CA-21-760, with no award on the third round of 2021's list and placed in service in the workbook; CA-22-570, awarded on the second round of 2022's list and absent from the workbook. Any other disagreement of the two documents is a question.</li>
         <li>The fixture has its own transcription, <code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>, in the live one's format: its rows are the fixture rounds' awarded bond rows, some with a State credit and some without. The compile takes the transcription's rows as an argument, so a fixture build counts the State credits' odds and runs this check on the fixture's own, with every provenance tier 4 and labelled "Fixture".</li>
         <li>A build with no transcription to read fails.</li>
-        <li>The calibration report prints, per programme: rounds, San Francisco applications, decided, awarded, and the statewide share by round. The design quotes 90 applications, 42 awarded, 33 not, 15 undecided, and 1 of 21 then 32 of 43 for bonds. Where the build differs, the report prints both and the unit files a question.</li>
+        <li>The calibration report prints, per programme: rounds, San Francisco applications, decided, awarded, and the statewide share by round. The design quotes, for bonds with the 4% credit, 77 applications, 33 awarded, 31 not and 13 undecided, and 1 of 21 then 32 of 43. Its 90, 42, 33 and 15 count the 9% credit's lists too, which the file does not hold. Where the build differs, the report prints both and the unit files a question.</li>
       </ul>
     </section>
   </section>
@@ -256,7 +256,7 @@ export interface Calibration {
       <li><code>odds</code>: undecided rows count in neither number; rounds before <code>rulesFrom</code> are left out; under 10 decided gives the statewide share and says so.</li>
       <li><code>yearly</code>, <code>recorded</code> and <code>leadDays</code> on the mini file.</li>
       <li>The crunch multiple from a file with known counts.</li>
-      <li>A programme riding behind compiles to the other's calendar and odds under its own pool id; one riding with compiles to the other's calendar and its own odds.</li>
+      <li>A programme riding behind compiles with an empty calendar, a lead of 0 and odds of 0 of 0 under its own pool id; one riding with compiles with an empty calendar and its own odds. Both pass the calibration's parser.</li>
       <li>The State credits' odds from a transcription with known counts.</li>
       <li>The fixture's synthetic rounds compile to a model with five programmes, one riding with and one riding behind.</li>
       <li>The transcription's header names the <code>stateAward</code> column.</li>
