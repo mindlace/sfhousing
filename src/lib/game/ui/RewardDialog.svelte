@@ -42,6 +42,7 @@
     EASE_CONFETTI,
     EASE_FLIGHT,
     EASE_LID,
+    EASE_OUT,
     EASE_OUT_BACK,
     EASE_SOFT,
     FLIGHT_INSET_PX,
@@ -175,7 +176,7 @@
         opening.animate(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
           duration: ICON_DRAW_MS,
           delay: half + j * ICON_STROKE_GAP_MS,
-          easing: 'ease-out',
+          easing: EASE_OUT,
           fill: 'backwards'
         })
       );
@@ -186,7 +187,7 @@
         opening.animate(
           shine,
           [{ transform: 'translateX(-130%)' }, { transform: 'translateX(130%)' }],
-          { duration: SHINE_MS, delay: half, easing: 'ease-out' }
+          { duration: SHINE_MS, delay: half, easing: EASE_OUT }
         )
       );
     }
@@ -269,7 +270,8 @@
   async function showAccept(): Promise<void> {
     await tick();
     if (acceptButton === null) return;
-    acceptButton.focus({ preventScroll: true });
+    // Not preventScroll: where the dialog scrolls (a landscape phone), focus brings Accept into view.
+    acceptButton.focus();
     void opening.animate(acceptButton, [{ transform: 'scale(.3)' }, { transform: 'scale(1)' }], {
       duration: ACCEPT_POP_MS,
       easing: EASE_OUT_BACK
@@ -423,9 +425,12 @@
   {onmousedown}
   {oncancel}
   style:--backdrop-ms="{BACKDROP_MS}ms"
-  class="reward-dialog fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-3 outline-none"
+  style:--backdrop-ease={EASE_OUT}
+  class="reward-dialog fixed inset-0 m-0 size-full max-h-none max-w-none overflow-x-hidden overflow-y-auto overscroll-contain border-0 bg-transparent p-3 outline-none"
 >
-  <div class="relative grid size-full place-items-center">
+  <!-- Centred when it fits; taller than the viewport (a landscape phone, a zoomed page) it grows
+       from the top and the dialog scrolls, so Accept is always reachable. -->
+  <div class="relative grid min-h-full w-full place-items-center">
     {#if reveal.phase === 'box' || reveal.phase === 'deal'}
       <div class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
         <div class="relative">
@@ -499,7 +504,7 @@
   }
   .reward-dialog::backdrop {
     background-color: rgb(0 0 0 / 0.5);
-    transition: background-color var(--backdrop-ms) ease-out;
+    transition: background-color var(--backdrop-ms) var(--backdrop-ease);
   }
   .reward-dialog[data-phase='land']::backdrop,
   .reward-dialog[data-phase='settled']::backdrop {

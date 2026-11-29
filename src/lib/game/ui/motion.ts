@@ -54,6 +54,8 @@ export const FLIGHT_OPACITY = 0.4;
 
 /** The lid's spring: overshoots more than the box. */
 export const EASE_LID = 'cubic-bezier(.2,.9,.3,1.5)';
+/** The icon drawing, the shine and the backdrop clearing: the platform's ease-out. */
+export const EASE_OUT = 'ease-out';
 /** The confetti: fast out, long glide. */
 export const EASE_CONFETTI = 'cubic-bezier(.1,.7,.3,1)';
 

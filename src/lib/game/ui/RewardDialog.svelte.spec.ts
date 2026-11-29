@@ -69,6 +69,7 @@ const fullMotion = { motion: 'full' as const };
 const reducedMotion = { motion: 'reduced' as const };
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await media([
     { name: 'prefers-color-scheme', value: 'light' },
     { name: 'prefers-reduced-motion', value: 'reduce' }
@@ -76,6 +77,41 @@ afterEach(async () => {
 });
 
 const phase = () => page.getByTestId('reward-dialog');
+
+/** The duration of every Element.animate call from now on, in order. */
+function recordDurations(): number[] {
+  const durations: number[] = [];
+  const original = Element.prototype.animate;
+  vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+    this: Element,
+    keyframes,
+    options
+  ) {
+    durations.push(typeof options === 'number' ? options : Number(options?.duration ?? 0));
+    return original.call(this, keyframes, options);
+  });
+  return durations;
+}
+
+/** Where each card's flight ended (its slot's centre) beside where it was aimed: the target's
+ *  left, at most 90 px in, at its middle. */
+function recordFlightEnds(landed: ReturnType<typeof vi.fn>) {
+  const ends: { key: string; dx: number; dy: number }[] = [];
+  landed.mockImplementation((l: Landing) => {
+    if (l.target === null) return;
+    const card = document.querySelector(`[data-testid=reward-card][data-kind=${l.card.kind}]`)!;
+    const slot = card.parentElement!.getBoundingClientRect();
+    const target = document
+      .querySelector(`[data-testid=target-${l.target.kind}]`)!
+      .getBoundingClientRect();
+    ends.push({
+      key: l.card.key,
+      dx: slot.left + slot.width / 2 - (target.left + Math.min(target.width / 2, 90)),
+      dy: slot.top + slot.height / 2 - (target.top + target.height / 2)
+    });
+  });
+  return ends;
+}
 const accept = () => page.getByTestId('reward-accept');
 const dialogEl = () => document.querySelector<HTMLDialogElement>('[data-testid=reward-dialog]');
 const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
@@ -216,12 +252,22 @@ describe('RewardDialog', () => {
   });
 
   it('a press during the box jumps to accept with every card face up', async () => {
+    const durations = recordDurations();
     await mount(fullMotion);
     await waitPhase('box');
     await expect.element(phase()).toBeVisible();
+    let pressedAt = -1;
+    window.addEventListener('pointerdown', () => (pressedAt = durations.length), {
+      capture: true,
+      once: true
+    });
     await phase().click();
     await waitPhase('accept');
-    await expect.element(phase()).toHaveAttribute('data-phase', 'accept');
+    // Every step after the press ran at 0 ms: the box was skipped, not played out.
+    expect(pressedAt).toBeGreaterThanOrEqual(0);
+    const after = durations.slice(pressedAt);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.filter((ms) => ms !== 0)).toEqual([]);
     expect(page.getByTestId('reward-back').elements().filter(visible)).toHaveLength(0);
     expect(
       page
@@ -233,22 +279,35 @@ describe('RewardDialog', () => {
   });
 
   it('a repeated keydown does not skip', async () => {
+    const durations = recordDurations();
     await mount(fullMotion);
     await waitPhase('box');
+    // Shown (after its fonts), so the key reaches an open dialog mid-box.
+    await expect.element(phase()).toBeVisible();
+    expect(dialogEl()!.open).toBe(true);
     const seen = recordPhases();
+    const keyedAt = durations.length;
     dialogEl()!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })
     );
     await waitPhase('accept');
     expect(seen).toEqual(['box', 'deal', 'turn', 'accept']);
+    // The deal and the turn still played at their lengths.
+    expect(durations.slice(keyedAt).filter((ms) => ms > 0).length).toBeGreaterThan(0);
   });
 
   it('Accept lands each card in order, then the dialog closes', async () => {
     const { reveal, landed, onsettle, spot, gone } = await atAccept();
+    const ends = recordFlightEnds(landed);
     await accept().click();
     await waitPhase('land');
     await expect.element(accept()).not.toBeVisible();
     await gone;
+    expect(ends).toHaveLength(3);
+    for (const end of ends) {
+      expect(Math.abs(end.dx), end.key).toBeLessThan(1);
+      expect(Math.abs(end.dy), end.key).toBeLessThan(1);
+    }
     await expect.element(phase()).not.toBeInTheDocument();
     expect(reveal.phase).toBe('settled');
     expect(landed.mock.calls.map(([l]) => l.card.key)).toEqual([
@@ -267,6 +326,28 @@ describe('RewardDialog', () => {
     await gone;
     expect(landed).toHaveBeenCalledTimes(3);
     expect(onsettle).toHaveBeenCalledExactlyOnceWith('landed');
+  });
+
+  it('a landscape phone scrolls to Accept, and the cards still land on their targets', async () => {
+    const { landed, onsettle, gone } = await mount({
+      motion: 'full',
+      wide: false,
+      viewport: [667, 375]
+    });
+    const ends = recordFlightEnds(landed);
+    await waitPhase('accept');
+    const dialog = dialogEl()!;
+    // Taller than the viewport: the dialog scrolls rather than clipping Accept.
+    expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight);
+    await accept().click();
+    expect(dialog.scrollTop).toBeGreaterThan(0);
+    await gone;
+    expect(onsettle).toHaveBeenCalledExactlyOnceWith('landed');
+    expect(ends).toHaveLength(3);
+    for (const end of ends) {
+      expect(Math.abs(end.dx), end.key).toBeLessThan(1);
+      expect(Math.abs(end.dy), end.key).toBeLessThan(1);
+    }
   });
 
   it('a press during the landing settles at once: onsettle skipped', async () => {
@@ -355,7 +436,8 @@ describe('RewardDialog', () => {
     for (const [width, height] of [
       [1280, 800],
       [800, 600],
-      [375, 667]
+      [375, 667],
+      [667, 375]
     ]) {
       for (const landings of [one, four]) {
         const { view } = await atAccept({
@@ -364,18 +446,32 @@ describe('RewardDialog', () => {
           wide: width >= 768,
           viewport: [width, height]
         });
-        const parts = [...page.getByTestId('reward-card').elements(), accept().element()].map((e) =>
-          e.getBoundingClientRect()
-        );
         const where = `${landings.length} cards at ${width}x${height}`;
+        const dialog = dialogEl()!;
+        const fits = dialog.scrollHeight <= dialog.clientHeight;
+        // Only the landscape phone may be taller than the viewport; it scrolls, it never clips.
+        if (height >= 600) expect(fits, where).toBe(true);
+        if (!fits) dialog.scrollTop = dialog.scrollHeight;
+        const measure = () =>
+          [...page.getByTestId('reward-card').elements(), accept().element()].map((e) =>
+            e.getBoundingClientRect()
+          );
+        const parts = measure();
         expect(parts).toHaveLength(landings.length + 1);
-        for (const r of parts) {
+        // Accept is in view (scrolled to, when the content is taller than the viewport).
+        const button = parts.at(-1)!;
+        expect(button.top, where).toBeGreaterThanOrEqual(0);
+        expect(button.bottom, where).toBeLessThanOrEqual(height);
+        for (const r of fits ? parts : parts.slice(0, -1)) {
           expect(r.left, where).toBeGreaterThanOrEqual(0);
-          expect(r.top, where).toBeGreaterThanOrEqual(0);
           expect(r.right, where).toBeLessThanOrEqual(width);
-          expect(r.bottom, where).toBeLessThanOrEqual(height);
+          if (fits) {
+            expect(r.top, where).toBeGreaterThanOrEqual(0);
+            expect(r.bottom, where).toBeLessThanOrEqual(height);
+          }
         }
         const cards = parts.slice(0, -1);
+        if (width === 667 && landings.length === 4) expect(fits, where).toBe(false);
         if (width === 1280) {
           // One row.
           for (const r of cards) expect(r.top, where).toBe(cards[0].top);
