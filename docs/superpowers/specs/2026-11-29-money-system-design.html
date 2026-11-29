@@ -93,7 +93,7 @@ export interface AffordableBuilding {
 }
 /** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
 export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
-/** The option of the most homes, at most `homes`, an affordable project may build on free `lot`; null when none. */
+/** The option of the most homes, at most `homes` and more than the lot's existing homes, an affordable project may build on free `lot`; the lowest index on a tie; null when none. */
 export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;
 
 // src/lib/sim/world/world.ts
@@ -502,6 +502,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <h3>What is removed</h3>
       <ul>
         <li>The directory <code>src/lib/sim/world/funding/</code>, with its tests and goldens.</li>
+        <li>Before the directory goes, what the new engine imports from it moves out: <code>funding/line-price.ts</code>'s sized pricing, which <code>affordable.ts</code> and <code>money/price.ts</code> import, to <code>src/lib/sim/world/sized-price.ts</code>, and <code>funding/bonus-fixture.ts</code> to <code>src/lib/sim/world/fixtures/</code>. Their importers are repointed, and nothing else in those files changes.</li>
         <li>In <code>src/lib/sim/world/rules/funding.ts</code>: the line's rules, the award rule, the stream rules, the roster and the closing. What the page or the score still imports stays; the unit lists what it kept and why in its report.</li>
         <li><code>FundingSystem</code>, <code>FundedStart</code>, <code>withFunding</code>, <code>startProject</code>'s funded form, <code>StepCtx.displace</code>, the displacement side table, <code>World.line</code>, <code>LineColumns</code>, <code>WorldOptions.poolClosing</code>.</li>
         <li>The whole-city replan a money change caused, in <code>policyChanged</code>.</li>
