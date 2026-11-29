@@ -452,6 +452,25 @@ describe('the money frame under rounds', () => {
     expect(frameOn(leadOff, dayOf(2026, 10, 1), g).frame.closing).toEqual([FED, MHP]);
   });
 
+  it("closing: in a month holding a closing round, that round's pays on its own day", () => {
+    // PROP1 closes, it and MHP are scaled to 0, so an added State pool is its programme's only
+    // payer; its one inflow arrives on the round day, after the month's first day
+    const g = withProgramme('state-prop-1-2026', { closes: true });
+    const roundDay = dayOf(2026, 11, 1);
+    expect(monthFirstDay(AS_OF, monthOfDay(AS_OF, roundDay))).toBeLessThan(roundDay);
+    const doc = miniDoc(
+      baselinePolicy('b', [
+        { pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 },
+        { pool: 'state-mhp-general-fund-2026', from: AS_OF + 1, scale: 0 }
+      ]),
+      addState('u-s', [once(roundDay, 20_000_000)])
+    );
+    const { frame } = frameOn(doc, roundDay, g);
+    const round = frame.rounds.find((r) => r.pool === PROP1)!;
+    expect(round.pays).toBeGreaterThan(MHP);
+    expect(frame.closing).toEqual([FED, round.pays]);
+  });
+
   it('a City source scaled by 2 has its inflows doubled, its arrivals doubled once, and scale 2', () => {
     // month 12 holds the City pools' arrivals of 15 March 2027
     const doc = miniDoc(baselinePolicy('b', [{ pool: 'city-general', from: AS_OF + 1, scale: 2 }]));
