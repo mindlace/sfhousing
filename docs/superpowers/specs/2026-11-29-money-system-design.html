@@ -93,7 +93,7 @@ export interface AffordableBuilding {
 }
 /** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
 export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
-/** The option of the most homes, at most `homes`, an affordable project may build on free `lot`; null when none. */
+/** The option of the most homes, at most `homes` and more than the lot's existing homes, an affordable project may build on free `lot`; the lowest index on a tie; null when none. */
 export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;
 
 // src/lib/sim/world/world.ts
@@ -103,18 +103,22 @@ export function withMoney(
   cars?: CarSystem | null
 ): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };</code></pre>
       <dl>
-        <dt><code>kind</code></dt><dd>As today: 1 on an affordable row, simulated or recorded.</dd>
+        <dt><code>kind</code></dt><dd>1 on an affordable row, simulated or recorded. Until the cut-over the funding line's funded affordable starts carry 1 too, with <code>fin</code> <code>FIN_NONE</code>.</dd>
+        <dt>An affordable row</dt><dd>In this row and in E2 to E7, a row whose <code>fin</code> is not <code>FIN_NONE</code>. The wait at the permit, the affordable stage tables, <code>ready</code> and the events passed to <code>onProjectEvent</code> are all keyed on <code>fin</code>, never on <code>kind</code>.</dd>
         <dt><code>funded</code></dt><dd>1 from the row's bond and credit award on.</dd>
         <dt><code>applied</code></dt><dd>The day of its first bond and credit application.</dd>
       </dl>
       <ul>
         <li>An affordable row is made when its site is secured, at its first stage, with <code>fin</code> <code>FIN_SEEKING</code>. Its lot is held from that day.</li>
+        <li>Affordable rows exist only in a money world: one made and stepped under <code>withMoney</code> with a money system, on a timeline whose frames have <code>finance</code>. There a recorded project with <code>affordable</code>, and an affordable phase when it files, take this row's columns.</li>
+        <li>In any other world (the unfunded world, <code>withFunding</code>, <code>withMoney</code> with no money system, a timeline with no finance) no row is an affordable row. A recorded project with <code>affordable</code> and an affordable phase load and run exactly as they do today, with <code>fin</code> <code>FIN_NONE</code>. So no row waits at a permit where nothing can release it.</li>
         <li>A simulated affordable row runs on the <code>streamlined</code> pathway; a recorded one keeps its pathway. Either reads <code>calibration.affordable.transitions</code> for each stage that has a table, and the market's table for its pathway otherwise.</li>
         <li><code>affordableBuilding</code> is the size a funded affordable start takes today (<code>sizeIn</code> for the affordable cohort, <code>src/lib/sim/world/funding/clocks.ts</code>), on the lot's own size and bonus draws at the month's cost step.</li>
         <li><code>affordableUpTo</code> chooses among the options the lot's limit allows and, where the bonus model opens the lot, those its affordable bonus envelope allows.</li>
         <li><code>startAffordable</code> sets the bonus columns of a row whose option is above the lot's limit as a funded start does today.</li>
         <li>It never exits and is never revised: its <code>certain</code> is 1 and its <code>rule</code> <code>RULE_NONE</code>, simulated or recorded.</li>
-        <li><code>ready</code> is set on the day it enters <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage; a row loaded at or past that stage is ready on the dataset date.</li>
+        <li><code>ready</code> is set on the day the row first enters a stage at or past its pathway's ready stage: <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage. A row loaded at or past that stage is ready on the dataset date.</li>
+        <li>So a phase, which files into <code>permitFiled</code> under its site's approvals, is ready on its filing day.</li>
         <li>The world sends <code>'ready'</code> (S1) just after the <code>'enter'</code> that made the row ready, and with <code>createWorld</code>'s opening events for a row loaded ready.</li>
         <li>An affordable row at <code>permitIssued</code> draws no stage time there and is on no due list: its time from permit to construction is its wait for money (M3). A change of speed does not move it.</li>
         <li><code>release</code> throws unless the row is affordable, is at <code>permitIssued</code> with its permit issued on or before <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
@@ -125,9 +129,9 @@ export function withMoney(
         <li><code>startAffordable</code> throws unless the lot has no row or is free and <code>day</code> falls in this month.</li>
         <li><code>StepCtx.displace</code> and the world's side table of displaced homes (<code>dispN</code> and its columns) are removed with the cut-over (ruling 9). No shadow of a lot's market start is kept.</li>
         <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
-        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
+        <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> and <code>applied</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. With no <code>bondAward</code>, <code>applied</code> loads <code>NO_DAY</code> and the row's first application in the run sets it. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
-        <li>Where a site has no schedule, the days from an affordable phase to the next are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today. With no affordable model they are today's.</li>
+        <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
         <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
         <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
@@ -157,7 +161,7 @@ export function createMoneySystem(): MoneySystem;</code></pre>
         <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
-        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, no row is awarded or released, and an affordable row waits at its permit.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null only for a run whose input has no finance. With it null no hook is ever called, no pool exists, and no row is an affordable row (E1): a recorded affordable project runs as it does today.</li>
         <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
         <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
@@ -195,7 +199,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A City commitment is spent as today, at construction.</li>
         <li>A row's first bond and credit application sets <code>applied</code> to that round's day.</li>
         <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
-        <li>A lost bond and credit round adds one to <code>lost</code>. The row applies to the next round.</li>
+        <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
         <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
         <li>Every application sends a <code>'round'</code> event (S1).</li>
       </ul>
@@ -436,6 +440,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>
         <li><code>commitCity</code> and <code>payCity</code> split their dollars across the City tier's pools in proportion to the shares of their grant programmes on offer. A short pool gives what it has and the rest is split again among the others: today's one-pot rule (<code>src/lib/sim/world/rules/funding.ts</code>). Within a pool the dollars are split across its programmes by their shares.</li>
         <li><code>commitCity</code> adds to the pools' <code>committed</code> and the row's <code>held</code>, makes the bookings, writes a <code>commit</code> ledger event for each booking, and adds its dollars plus the row's <code>paid</code>, and the row's homes, to <code>gapDollars</code> and <code>gapHomes</code>: the City's whole part of the project. <code>initPools</code> adds nothing to those two.</li>
+        <li><code>commitCity</code> with 0 dollars is a commitment like any other: it adds the row's <code>paid</code> and its homes to the two counters, and makes no split, no booking and no ledger event. It never throws, whatever is on offer. A project the City backs and need add nothing to still counts in what the City commits per home.</li>
         <li><code>payCity</code> writes, for each City programme its split gives dollars, a <code>commit</code> and a <code>spend</code> of those dollars on the same day. It adds the whole to the row's <code>paid</code> and <code>granted</code>, and leaves no booking.</li>
         <li>Every ledger event names its pool and its programme, as today's do: the score classes an event by its programme's instrument.</li>
         <li><code>bookRound</code> makes a booking and writes a <code>commit</code> ledger event against the round pool. It moves no balance.</li>
@@ -444,13 +449,15 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>A recorded row loads with its <code>cityCommitted</code> already in its <code>held</code> (E1). <code>initPools</code> splits that <code>held</code> across the City tier as <code>commitCity</code> splits a commitment: it adds to the pools' <code>committed</code>, makes the bookings and writes their ledger events, and leaves the row's <code>held</code> as loaded.</li>
         <li>It splits without the throw: a pool may start below 0 free and commits nothing more until its arrivals bring it above.</li>
         <li><code>initPools</code> rounds nothing. It throws on a loaded <code>held</code> or <code>paid</code> that is not whole dollars: a defect the loader refuses first (D1).</li>
-        <li>It splits over the grant programmes of the City tier's pools that are in force on the dataset date, whether or not a policy has switched their pool off, by their shares. The money was committed before the dataset date: no policy undoes it, and a source that starts later holds none of it.</li>
+        <li>It splits over the grant programmes of the City tier's pools that reach affordable homes and are in force on the dataset date, whether or not a policy has switched their pool off, by their shares. The money was committed before the dataset date: no policy undoes it, and a source that starts later holds none of it.</li>
         <li>With no such programme in force on that date, <code>initPools</code> throws, naming the first row that holds City money: a dataset whose records hold City commitments has City sources.</li>
         <li><code>initPools</code> adds a recorded row's loaded <code>paid</code> to its <code>granted</code>, with no booking and no ledger event: that money left the City's sources before the dataset date.</li>
-        <li><code>initPools</code> books to each recorded affordable row not yet in construction the programmes of each pool in its <code>awarded</code> (D1) that are in force on the dataset date, whether or not a policy has switched the pool off. It books them on the dataset date, at the part <code>priceRow</code> gives for the programmes the row then holds. So a recorded award is held like one won in the run.</li>
+        <li><code>initPools</code> books to each recorded affordable row not yet in construction the programmes of each pool in its <code>awarded</code> (D1) that reach affordable homes and are in force on the dataset date, whether or not a policy has switched the pool off. So a recorded award is held like one won in the run.</li>
+        <li>It books a row's awards after its City split, on the dataset date, at the part <code>priceRow</code> gives over the closing programmes (<code>closingOf</code>), the programmes the row then holds and those awarded: the set an application in the run is priced over (E3).</li>
+        <li>A programme is in force on a day when its <code>from</code> is on or before that day and its <code>to</code> is null or on or after it.</li>
         <li>Each pool a record's <code>awarded</code> names is a round pool of the frame. <code>initPools</code> throws, naming the row and the pool, on one that is a balance pool or that the frame lacks: the City's money is the row's <code>held</code>, never an award, and a recorded award is not dropped unseen.</li>
         <li><code>initPools</code> writes its ledger events to <code>out</code>'s <code>ledger</code>, dated the dataset date, in row order and within a row in the frame's programme order. It sends no world event.</li>
-        <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes in force on the dataset date of its <code>awarded</code> pools and, when City-backed, of the City tier.</li>
+        <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes in force on the dataset date of its <code>awarded</code> pools and, when City-backed, of the City tier, those that reach affordable homes. Its <code>held</code> is 0 (D1), and the money it took before the dataset date is in no ledger event.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and <code>granted</code>, off its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each booking it lowers. So a row's <code>granted</code> stays the sum of its grants booked and paid.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
         <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: it lists <code>offeredOf</code> for each pool of the frame's <code>closing</code> (E6), in the frame's programme order.</li>
@@ -496,6 +503,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <h3>What is removed</h3>
       <ul>
         <li>The directory <code>src/lib/sim/world/funding/</code>, with its tests and goldens.</li>
+        <li>Before the directory goes, what the new engine imports from it moves out: <code>funding/line-price.ts</code>'s sized pricing, which <code>affordable.ts</code> and <code>money/price.ts</code> import, to <code>src/lib/sim/world/sized-price.ts</code>, and <code>funding/bonus-fixture.ts</code> to <code>src/lib/sim/world/fixtures/</code>. Their importers are repointed, and nothing else in those files changes.</li>
         <li>In <code>src/lib/sim/world/rules/funding.ts</code>: the line's rules, the award rule, the stream rules, the roster and the closing. What the page or the score still imports stays; the unit lists what it kept and why in its report.</li>
         <li><code>FundingSystem</code>, <code>FundedStart</code>, <code>withFunding</code>, <code>startProject</code>'s funded form, <code>StepCtx.displace</code>, the displacement side table, <code>World.line</code>, <code>LineColumns</code>, <code>WorldOptions.poolClosing</code>.</li>
         <li>The whole-city replan a money change caused, in <code>policyChanged</code>.</li>
@@ -503,6 +511,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>The uses of the affordable latent's draw purposes. The purposes' numbers are retired, never reused.</li>
         <li>Every engine read of a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code> and <code>affordableRoutes</code>. The keys themselves stay in the calibration's types and parser, optional, until <code>closing</code>: the pipeline's code and the fixture still carry them.</li>
         <li>Every reader of a removed field, wherever it is. The unit greps for each removed name and lists the files it changed in its report.</li>
+        <li>That includes the money units' own files: <code>src/lib/sim/world/money/pools.ts</code> and <code>src/lib/sim/world/money/test/hand.ts</code> build a context with <code>displace</code> and a frame with <code>slope</code>. The unit removes those members and changes nothing else in them.</li>
         <li>The <code>'displaced'</code> event, <code>Schedule.funding.displaced</code>, the <code>lapse</code> ledger kind and every score field stay for <code>money-results</code>, which follows. Nothing sends or writes them after this unit.</li>
       </ul>
     </section>
