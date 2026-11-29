@@ -146,10 +146,10 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row applies to a round when it is affordable, not yet awarded by that programme, and was ready at least <code>leadDays</code> before the round's day. The lead applies to every row, a sponsor's own included.</li>
         <li>A City-backed row applies to a bond and credit round only when its <code>committedOn</code> is also at least <code>leadDays</code> before the round's day: the State requires its subsidies committed at application (bond regulations, §5105(h)).</li>
         <li>A row applies only while its <code>fin</code> is below <code>FIN_AWARDED</code>. A row awarded, building or complete applies to nothing.</li>
-        <li>A row is awarded by a programme when it holds a booking of the round's pool or of a pool riding behind it.</li>
+        <li>A row is awarded by a programme when it holds a booking of any pool of that programme: the round's pool, a pool riding behind it, or an added State pool (<code>programmePool</code>, E6).</li>
         <li>A recorded row is also awarded by every pool its record's <code>awarded</code> names (D1), whether or not a booking was made for it.</li>
-        <li>A pool named <code>renew-</code> and another pool's id is the same programme as that pool: a row awarded by either applies to neither.</li>
-        <li>The round pays from the frame's <code>pays</code> pool: its own, or the first pool riding behind it when its own pays nothing.</li>
+        <li>A row applies to a programme's round once, whichever of the programme's pools pays it.</li>
+        <li>The round pays from the frame's <code>pays</code> pool (E6).</li>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>

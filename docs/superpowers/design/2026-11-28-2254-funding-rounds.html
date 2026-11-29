@@ -245,6 +245,7 @@
         <li>No city pool of State or federal money exists. Nothing arrives, lapses, is held or runs out.</li>
         <li>An application is bounded by the cap in force at its round.</li>
         <li>A policy that scales a programme's money scales its odds in proportion, never above 1. An inference, tier 2: more money makes more awards among the same applicants.</li>
+        <li>A policy that adds State money adds to a State programme's money, and the programme's odds rise in the same proportion. A project still wins at most one award from the programme.</li>
         <li>What a programme pays a project is what today's data gives: the credits' share of cost and each State stream's award. Each stream's yearly dollars to San Francisco become a check on the result, not a balance.</li>
       </ul>
     </section>
@@ -669,7 +670,7 @@ export interface RoundSetting {
 
 export interface RoundsModel {
   programmes: RoundProgramme[];
-  /** The pool id whose calendar and odds an added State pool takes. */
+  /** The pool id of the programme a State pool a policy adds is a further source of. */
   addedState: string;
   settings: { default: string; list: RoundSetting[] };
 }
@@ -684,7 +685,7 @@ export interface Calibration {
         <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
         <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds. One application wins at most one award from the two.</li>
         <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
-        <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the policy's scale, never above 1.</li>
+        <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the programme's money under the policy (E6), never above 1.</li>
         <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
         <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
         <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
@@ -835,10 +836,10 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row applies to a round when it is affordable, not yet awarded by that programme, and was ready at least <code>leadDays</code> before the round's day. The lead applies to every row, a sponsor's own included.</li>
         <li>A City-backed row applies to a bond and credit round only when its <code>committedOn</code> is also at least <code>leadDays</code> before the round's day: the State requires its subsidies committed at application (bond regulations, §5105(h)).</li>
         <li>A row applies only while its <code>fin</code> is below <code>FIN_AWARDED</code>. A row awarded, building or complete applies to nothing.</li>
-        <li>A row is awarded by a programme when it holds a booking of the round's pool or of a pool riding behind it.</li>
+        <li>A row is awarded by a programme when it holds a booking of any pool of that programme: the round's pool, a pool riding behind it, or an added State pool (<code>programmePool</code>, E6).</li>
         <li>A recorded row is also awarded by every pool its record's <code>awarded</code> names (D1), whether or not a booking was made for it.</li>
-        <li>A pool named <code>renew-</code> and another pool's id is the same programme as that pool: a row awarded by either applies to neither.</li>
-        <li>The round pays from the frame's <code>pays</code> pool: its own, or the first pool riding behind it when its own pays nothing.</li>
+        <li>A row applies to a programme's round once, whichever of the programme's pools pays it.</li>
+        <li>The round pays from the frame's <code>pays</code> pool (E6).</li>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
@@ -919,11 +920,11 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
 export interface FrameRound {
   /** The pool that holds the round, by pool index. */
   pool: number;
-  /** The pool that pays its award: `pool`, or the first pool riding behind it when `pool` pays nothing. */
+  /** The pool that pays its award: `pool`, else the first pool riding behind it that pays, else the first added State pool that funds the round. */
   pays: number;
   day: Day;
   closes: boolean;
-  /** The odds of one application this month, at the paying pool's scale. */
+  /** The odds of one application to this round, at the programme's money on its day. */
   odds: number;
   cap: Dollars | null;
   /** The pools riding with this round that pay this month, each with its odds. */
@@ -945,6 +946,12 @@ export interface FinanceFrame {
   rounds: FrameRound[];
   /** The policy's scale on each pool this month, by pool index; 1 for none. */
   scale: Float64Array;
+  /**
+   * The pool whose programme pool p is a source of, by pool index: p itself for a baseline round
+   * pool that rides behind none, the pool it rides behind, the pool an added State pool adds to;
+   * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
+   */
+  programmePool: Int32Array;
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -967,15 +974,23 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
 //   };</code></pre>
       <ul>
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
-        <li>An added State pool takes <code>addedState</code>'s calendar, lead and odds. One whose id is <code>renew-</code> followed by a baseline round pool's id takes that pool's instead.</li>
-        <li>An added federal pool holds no round and pays no project. While its inflows run, the bond and credit programme's odds are multiplied by 1 plus its yearly inflow over that programme's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
+        <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
+        <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
+        <li>A baseline round pool's recorded yearly inflow is the mean of its yearly arrivals above 0 in the dataset, before any scale.</li>
+        <li>An added pool's money at a round is its inflows dated in the twelve months ending on the round's day.</li>
+        <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
+        <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
         <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
-        <li>A round is held for a pool that rides on no other, while it or a pool riding behind it pays. Its <code>pays</code> is itself when it pays, else the first such pool behind it, in the data's order.</li>
+        <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
+        <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
         <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
-        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the scale the policy puts on the paying pool that month, never above 1. So a policy that scales a pool riding behind moves the odds of the rounds it pays.</li>
-        <li>A rider's odds are its own programme's, by the same rule at its own scale.</li>
-        <li>An added State pool's odds are <code>addedState</code>'s. Where both it and the baseline stream it copies pay a project, the project applies to each.</li>
-        <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
+        <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>So a policy that scales a pool riding behind moves the odds of the rounds it pays, and a policy that adds State money moves a programme's odds by its dollars: a source the size of the recorded yearly inflow doubles them while a baseline pool pays, and carries them alone once none does.</li>
+        <li>A rider's odds are its own programme's, by the same rule: the rider's scale, plus the money of each added State pool of the rider's programme over the rider's recorded yearly inflow.</li>
+        <li>One application wins at most one award from a programme, whichever of its pools pays.</li>
+        <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days, an added pool's money at a round and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
         <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
         <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
       </ul>
@@ -1107,8 +1122,8 @@ export function reconcileRoundSetting(
       <ul>
         <li>The money policies' shape is unchanged: every document published before this package parses and loads.</li>
         <li>A <code>scales</code> entry on a round pool scales its odds from that day. On a balance pool it scales arrivals, as today. The entry <code>state</code> names every State round pool, as today.</li>
-        <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds a round pool. Its <code>inflows</code> give the days it runs from and to; its dollars are not a balance.</li>
-        <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds while its inflows run (E6). It pays no project itself.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds money to a State programme, whose odds rise in proportion to its dollars (E6). It holds no balance and no round of its own.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds in proportion to its dollars (E6). It pays no project itself.</li>
         <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
         <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset, with the notice the page gives today for a programme its data cannot run. A pool left with no programme is dropped with it.</li>
         <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
@@ -1195,7 +1210,7 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
         <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond: San Francisco's share of the measure, in the issuances its plan gives.</li>
         <li>The share and the issuance schedule are read from the regional authority's own plan for the 2024 measure. If the plan does not give a county share, the unit files a question and the preset stays unavailable.</li>
         <li>Its earliest start is the next election that could carry it plus the lag past measures showed, by the rule the last package made for every preset.</li>
-        <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its rounds.</li>
+        <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, so its programme's rounds go on at their odds.</li>
         <li>Renewals are offered in the open game's Add money menu. The catalogue's twelve stay twelve.</li>
         <li>A renewal's pool has the id <code>renew-</code> followed by the ending pool's id.</li>
         <li><code>src/lib/sim-page/funding-presets.ts</code> lists <code>REGIONAL_BOND</code> when it is not null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
