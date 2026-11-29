@@ -449,7 +449,7 @@ as `accepted`. Figures are on `2026-11-28-ecffeb9a`. The height lines rest on ru
 lots open to the bonus, passes or is a report line, and no bonus start stands above its envelope's
 stories. Both hold on this dataset: 0.187, 0.404 and 0.368 pass at ≤ 4, ≤ 6 and ≤ 8, ≤ 12 and
 above 12 are report lines, and no bonus start stands above its envelope (0 of 83 in months 1 to
-120, 0 of 504 to 2066; `.superpowers/sdd/2026-11-27-closing.html/rejudge-final2.md`). The reasons are closing-21's: **beyond the bonus envelope** (records
+120, 0 of 504 to 2066, in the closing unit's re-judging on this dataset). The reasons are closing-21's: **beyond the bonus envelope** (records
 built over their limit by waivers, special use districts or the near-transit increase stand taller
 than any envelope; any bucket), **no room above the limit** (a tall-limit lot's options end at its
 physical maximum; above 12 stories only) and **today's market** (ordinary starts build lower against

@@ -57,7 +57,8 @@ sentence, the owner's ruling as its citation, tier 4, the day, the dataset and t
 
 On dataset `2026-11-28-ecffeb9a` (twelve offered policies, `controller-low`): 188 flags, 184
 `money-drop`, 3 `below-comparison`, 1 `no-effect`, 0 `off-differs`, in seven groups traced to their
-mechanism. One row a group; the exact keys are in the verdicts file. "Limit of the model" marks a
+mechanism. One row a group; the exact keys are in the verdicts file, where H1 and H3's 12 keys
+outside the channel are one group (closing-40) and H3's 12 channel keys another (closing-39). "Limit of the model" marks a
 stated limit or effect.
 
 | Group (flags)           | Outcome                                              | Subject                                                                                                                                                                     | Effect (homes)                                                                                                                                                                                                                                                                                                                                               | Mechanism                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Evidence (tier)                                                                                                                                                                                                                     |
@@ -73,7 +74,7 @@ stated limit or effect.
 
 Goal months are sensitive to the line's order at the grain of single projects. On this dataset:
 with lot 1118005's December 2026 application waiting instead of taking the closing-39 award, current
-law's goal months do not move, but the housing bond's moves from April to March 2051, federal
+law's goal months do not move, but others do, among them: the housing bond's moves from April to March 2051, federal
 support's from December to November 2050, round 1's from April to May 2050 and round 3's from
 August to June 2046 on `controller-low`, and round 1's from May 2061 to May 2060 and federal
 support's from June 2063 to September 2062 on `today-holds` (one counterfactual, not a ruled

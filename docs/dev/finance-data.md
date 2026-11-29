@@ -206,7 +206,7 @@ because `PoolKind` has no fee kind; the pool's `note` says it is a fee.
 **Provenance of a bound.** Each pool's entry states its end with the bound's citation. A City label
 reads "{label}: $X.X million a year, FY2024-25 ({end})", a yearly stream's "{label}: $X.X million a
 year, at most N.N years held ({end})", a scheduled stream's "{label}: dated, N runs of $X, at most
-N.N years held ({end})" (`holdYears` to one place; "lapsing yearly" at a ratio of 1), the federal "{label}: at most $X.X million a year ({end})", where `end` is
+N.N years held ({end})" (`holdYears` to one place; "lapsing yearly" at a ratio of 1), the federal "{label}: $X.X million a year, at most N.N years held ({end})", where `end` is
 "ends {on}", "ended {on}", "$X.X million left", "spent" or "no end" (`boundEnd`). The method carries
 `boundSentence`, one of five templates (ends, ended, remaining, spent, no end), each ending with
 "(tier {t}; {cite label}, {page})"; the inflow sentence is left out for a pool with no inflow. The

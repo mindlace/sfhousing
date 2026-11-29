@@ -416,8 +416,8 @@ homes. Sites that large are built in phases, which the model does not have. On
 `2026-11-28-ecffeb9a` the 1,014-home project on lot 4175028 (federal ask $449.3 million) heads the
 line for 18 to 204 months, depending on the money in force: it can be awarded only when an arrival
 meets a full year's carried remainder, and while it waits the smaller rows behind it spend each
-arrival. With general revenue added to current law the City awards nothing for about three years while it keeps its
-money for it. 108 of the effect audit's 188 flags are its award moving
+arrival. With general revenue added to current law it heads the line from January 2035 to June 2036,
+and the City's commitments end at it each month until it is covered. 108 of the effect audit's 188 flags are its award moving
 ([policy-effects.md](policy-effects.md)).
 
 **Known limit: the City pays the state's part without waiting for a state arrival** (ruling
@@ -426,7 +426,7 @@ MOHCD asks developers "to seek additional funding sources to reduce city costs" 
 of 2026-06-05, p. 46), so waiting for a state round is the sourced behaviour, which the next
 package's state rounds replace. On `2026-11-28-ecffeb9a` it decides one award in the money subsets
 (lot 1118005, 108 homes, December 2026, before any state stream has had an arrival); through the
-line's order it moves goal months by a month or two, and by a year in round 1 under `today-holds`
+line's order it moves goal months by up to nine months, and by a year in round 1 under `today-holds`
 ([policy-effects.md](policy-effects.md)).
 
 **Next package** (rulings closing-37a, closing-37b). Rounds at both levels: the City keeps its pool,
