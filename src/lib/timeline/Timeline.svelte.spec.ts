@@ -1435,3 +1435,96 @@ describe('Timeline policy rows: switch, New and Edit', () => {
     expect(all('[data-testid=tl-kind-zoning] button[data-testid^=tl-policy-]')).toHaveLength(0);
   });
 });
+
+describe('the New count on a closed kind', () => {
+  const round1 = limitsWith({
+    offered: new Set(['transit-rail', 'sb423-clock', 'housing-bond'] as const),
+    stops: new Set(['regionalRail'] as const),
+    money: true
+  });
+  const newDoc: SimPolicy4 = {
+    schema: 4,
+    kinds: {
+      zoning: [
+        { ...zoning, id: 'transit-rail', where: { tag: 'transit', stopTypes: ['regionalRail'] } }
+      ],
+      permitting: [{ ...permitting, id: 'sb423-clock' }],
+      money: [{ ...money, id: 'housing-bond' }]
+    }
+  };
+  const kindLine = (kind: string) => page.getByTestId(`tl-kind-${kind}`);
+  const countOf = (kind: string) => kindLine(kind).getByTestId('tl-new-count');
+  const KINDS = ['zoning', 'permitting', 'money'] as const;
+  const NAMES = { zoning: 'Zoning', permitting: 'Permitting', money: 'Public money' };
+
+  it('a closed kind with New rows says how many; opening it does not clear it', async () => {
+    await setup({ policy: newDoc, limits: round1 });
+    for (const kind of KINDS) await expect.element(countOf(kind)).toHaveTextContent('1 new');
+    await kindButton('Zoning').click();
+    await expect.element(kindButton('Zoning')).toHaveAttribute('aria-expanded', 'true');
+    expect(kindLine('zoning').getByTestId('tl-new-count').all()).toHaveLength(0);
+    await kindButton('Zoning').click();
+    await expect.element(countOf('zoning')).toHaveTextContent('1 new');
+  });
+
+  it('switching a New row on or off does not change the count', async () => {
+    const { rerender } = await setup({ policy: newDoc, limits: round1 });
+    const flipped: SimPolicy4 = {
+      ...newDoc,
+      kinds: {
+        ...newDoc.kinds,
+        zoning: newDoc.kinds.zoning.map((p) => ({ ...p, on: !p.on }))
+      }
+    };
+    await rerender({ policy: flipped });
+    await expect.element(countOf('zoning')).toHaveTextContent('1 new');
+    expect(newDoc.kinds.zoning[0].on).not.toBe(flipped.kinds.zoning[0].on);
+  });
+
+  it('a row of an earlier round that is still New counts too', async () => {
+    const twice: SimPolicy4 = {
+      ...newDoc,
+      kinds: {
+        ...newDoc.kinds,
+        money: [...newDoc.kinds.money, { ...money, id: 'housing-bond-2' }]
+      }
+    };
+    await setup({ policy: twice, limits: round1 });
+    await expect.element(countOf('money')).toHaveTextContent('2 new');
+  });
+
+  it('below md every kind line shows its count at all times', async () => {
+    await setup({ policy: newDoc, limits: round1 });
+    await page.viewport(375, 800);
+    for (const kind of KINDS) {
+      await expect.element(countOf(kind)).toBeVisible();
+      const line = kindLine(kind).element().querySelector<HTMLElement>('.lab')!;
+      expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
+    }
+  });
+
+  it('the toggle keeps its name and is described by the count and the new count', async () => {
+    await setup({ policy: newDoc, limits: round1 });
+    await expect.element(kindButton('Zoning')).toHaveAccessibleName('Zoning');
+    await expect.element(kindButton('Zoning')).toHaveAccessibleDescription(/1 new/);
+    for (const kind of KINDS) {
+      await expect.element(kindButton(NAMES[kind])).toHaveAccessibleName(NAMES[kind]);
+    }
+  });
+
+  it('the open game and a finished game show none', async () => {
+    await setup({ policy: newDoc, limits: OPEN_LIMITS });
+    await expect.element(page.getByTestId('tl-kind-money')).toBeInTheDocument();
+    expect(all('[data-testid=tl-new-count]')).toHaveLength(0);
+  });
+
+  it('an editable row is not New, so it does not count', async () => {
+    const editable = limitsWith({
+      ...round1,
+      editable: new Set(['transit-rail', 'sb423-clock', 'housing-bond'] as const)
+    });
+    await setup({ policy: newDoc, limits: editable });
+    await expect.element(page.getByTestId('tl-kind-money')).toBeInTheDocument();
+    expect(all('[data-testid=tl-new-count]')).toHaveLength(0);
+  });
+});
