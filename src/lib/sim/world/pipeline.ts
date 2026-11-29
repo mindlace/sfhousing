@@ -9,10 +9,10 @@ import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import * as chooseModule from '$lib/sim/choice/choose';
 import * as stagesModule from '$lib/sim/world/rules/stages';
 import * as rngModule from '$lib/sim/world/rules/rng';
-import type { InFlightProject } from '$lib/timelapse/projects';
+import type { AffordableInFlight, InFlightProject } from '$lib/timelapse/projects';
 import type { Day } from '$lib/timelapse/time';
 import * as timelapseTypesModule from '$lib/timelapse/types';
-import type { Stage } from '$lib/timelapse/types';
+import type { Pathway, Stage } from '$lib/timelapse/types';
 import * as columnsModule from './columns';
 import * as holdsModule from './holds';
 import * as monthsModule from './months';
@@ -36,10 +36,17 @@ const { monthOfDay } = monthsModule;
 const { enterStage, reviseOnEntry } = stageModule;
 const { hasAttribution, limitsAt } = limitsModule;
 const {
+  BACKING_CITY,
+  BACKING_OWN,
   END_ALIVE,
   END_COMPLETE,
   END_ENTITLED,
   END_EXIT,
+  FIN_AWARDED,
+  FIN_BUILDING,
+  FIN_COMMITTED,
+  FIN_NONE,
+  FIN_SEEKING,
   NO_DAY,
   ORIGIN_MASTER,
   ORIGIN_PHASE,
@@ -93,6 +100,7 @@ const SI = Object.fromEntries(STAGE_ORDER.map((s, i) => [s, i])) as Record<Stage
 const PRE_APPLICATION = SI.preApplication;
 const ENTITLED = SI.entitled;
 const PERMIT_FILED = SI.permitFiled;
+const PERMIT_ISSUED = SI.permitIssued;
 const COMPLETE = SI.complete;
 const CONSTRUCTION = SI.construction;
 const PLANNING: readonly Stage[] = ['preApplication', 'filed', 'entitled'];
@@ -224,6 +232,11 @@ export interface Sys3 {
   rs: RowStatics;
   /** Lots freed by an end while following rows, in the order freed; the caller plans them. */
   freed: number[];
+  /**
+   * True exactly in a money world: `withMoney` with a money system, and `frame` has `finance`.
+   * Only there are rows affordable rows (E1). Nothing in the world records it.
+   */
+  money: boolean;
 }
 
 /** The day a row filed: the stage after preApplication on its pathway, else the dataset date. */
@@ -321,9 +334,75 @@ function bonusCapsOf(x: Sys3, rs: RowStatic, ip: InFlightProject): Caps | null {
   return { yieldCap: env.cap, envelope: env.stories };
 }
 
+/** A whole number of dollars at least 0 (NaN is not). */
+const isDollars = (v: number) => Number.isInteger(v) && v >= 0;
+
+/**
+ * The refusals of a recorded affordable project (D1), checked before any column is set: City
+ * dollars that are not a whole number at least 0 (nothing is rounded), `lost` beyond the column,
+ * City dollars on a project the City does not back, and dollars still committed in construction.
+ */
+function checkRecorded(ip: InFlightProject, a: AffordableInFlight): void {
+  const no = (what: string) => {
+    throw new Error(`createWorld: recorded affordable project ${ip.id} ${what}`);
+  };
+  for (const key of ['cityCommitted', 'cityPaid'] as const) {
+    if (!isDollars(a[key])) no(`has ${key} ${a[key]}, not a whole number of dollars at least 0`);
+  }
+  if (!(Number.isInteger(a.lost) && a.lost >= 0 && a.lost <= 255)) {
+    no(`has lost ${a.lost}, not a whole number from 0 to 255`);
+  }
+  if (!a.cityBacked && (a.cityCommitted > 0 || a.cityPaid > 0)) {
+    no(`is not City-backed but has cityCommitted ${a.cityCommitted} and cityPaid ${a.cityPaid}`);
+  }
+  if (ip.stage === 'construction' && a.cityCommitted > 0) {
+    no(`is in construction with cityCommitted ${a.cityCommitted}`);
+  }
+}
+
+/**
+ * A recorded affordable row's columns from D1 (E1), set before its `'start'` and its stage draw:
+ * an affordable, certain row with no revision rule; its backing, City dollars, lost rounds, award
+ * and money state. A row loaded awarded closes one `closingDays` draw (`P.CLOSING` at index 0 on
+ * its stream, month 1's calibration) after its award, never before the dataset date; with no
+ * affordable model the lag is 0. Its programmes are money-core's (`initPools`), not set here.
+ */
+function loadRecorded(x: Sys3, row: number, ip: InFlightProject, a: AffordableInFlight): void {
+  const p = x.w.projects;
+  const asOf = x.statics.asOf;
+  p.kind[row] = 1;
+  p.certain[row] = 1;
+  p.rule[row] = RULE_NONE;
+  p.backing[row] = a.cityBacked ? BACKING_CITY : BACKING_OWN;
+  p.held[row] = a.cityCommitted;
+  p.paid[row] = a.cityPaid;
+  p.lost[row] = a.lost;
+  const award = a.bondAward ?? NO_DAY;
+  p.awarded[row] = award;
+  p.applied[row] = award;
+  p.funded[row] = a.bondAward === null ? 0 : 1;
+  if (ip.stage === 'construction') p.fin[row] = FIN_BUILDING;
+  else if (a.bondAward !== null) {
+    p.fin[row] = FIN_AWARDED;
+    const days = x.frame.calibration.affordable?.closingDays.days;
+    if (days !== undefined && days.length === 0) {
+      throw new Error('calibration.affordable.closingDays.days is empty');
+    }
+    const u = drawOn(p.stream[row], P.CLOSING, 0);
+    const lag = days === undefined ? 0 : days[Math.floor(u * days.length)];
+    p.closing[row] = Math.max(asOf, a.bondAward + lag);
+  } else if (a.cityCommitted > 0) {
+    p.fin[row] = FIN_COMMITTED;
+    p.committedOn[row] = asOf;
+  } else p.fin[row] = FIN_SEEKING;
+}
+
 function createPipelineRow(x: Sys3, k: number, ip: InFlightProject): void {
   const asOf = x.statics.asOf;
   const rs = x.rs[k];
+  // Only in a money world is a recorded project with D1 an affordable row (E1).
+  const a = x.money ? (ip.affordable ?? null) : null;
+  if (a !== null) checkRecorded(ip, a);
   const row = baseRow(x, ORIGIN_PIPELINE, k, 0, streamOf(x.sh, rs.entity, 0), ip.pathway);
   const p = x.w.projects;
   for (const s of STAGE_ORDER) {
@@ -346,10 +425,16 @@ function createPipelineRow(x: Sys3, k: number, ip: InFlightProject): void {
   const caps = bonusCapsOf(x, rs, ip) ?? rs;
   p.yieldCap[row] = caps.yieldCap;
   p.envelope[row] = caps.envelope;
+  if (a !== null) loadRecorded(x, row, ip, a);
   const first = firstEntered(x, row, e);
   pushRev(p, row, first, ip.units, ip.stories);
   x.out.event({ kind: 'start', row, day: first });
   sendEntered(x, row);
+  // Loaded at or past its ready stage: ready on the dataset date, not on a historic day.
+  if (a !== null && cur >= readyStageOf(ip.pathway)) {
+    p.ready[row] = asOf;
+    x.out.event({ kind: 'ready', row, day: asOf });
+  }
   enterStage(x.w, row, cur, e, asOf + 1 - e, x.frame);
 }
 
@@ -422,6 +507,8 @@ function endRow(x: Sys3, row: number, kind: number, day: Day, stage: number): vo
  * the dataset date (not before E + 1), else one `PHASE_GAP` draw after the base (max(E, asOf) for
  * phase 1, max(F_{i-1}, asOf) after). Gaps come from the calibration of the month the master was
  * entitled in (month 1 for one entitled by the dataset date), so the days never change once set.
+ * In a money world a drawn gap between two affordable phases (`i - 1` and `i`) reads that
+ * calibration's `affordable.phaseGap` when it has an affordable model, on the same draw.
  */
 export function phaseDaysOf(x: Sys3, master: number): Int32Array {
   const p = x.w.projects;
@@ -429,7 +516,9 @@ export function phaseDaysOf(x: Sys3, master: number): Int32Array {
   const ip = x.statics.projects[p.src[master]];
   const phases = ip.phases ?? [];
   const E = p.endDay[master];
-  const gaps = x.timeline.frameAt(Math.max(1, monthOfDay(asOf, E))).calibration.phaseGap.days;
+  const cal = x.timeline.frameAt(Math.max(1, monthOfDay(asOf, E))).calibration;
+  const gaps = cal.phaseGap.days;
+  const affordableGaps = x.money ? cal.affordable?.phaseGap.days : undefined;
   const entity = x.rs[p.src[master]].entity;
   const out = new Int32Array(phases.length);
   let prev = E;
@@ -441,7 +530,12 @@ export function phaseDaysOf(x: Sys3, master: number): Int32Array {
     else {
       const u = drawOn(streamOf(x.sh, entity, i), P.PHASE_GAP, 0);
       const base = Math.max(i === 1 ? E : prev, asOf);
-      F_i = base + 1 + gaps[Math.floor(u * gaps.length)];
+      const both = i >= 2 && phases[j - 1].affordable === true && phases[j].affordable === true;
+      if (both && affordableGaps?.length === 0) {
+        throw new Error('calibration.affordable.phaseGap.days is empty');
+      }
+      const g = both && affordableGaps !== undefined ? affordableGaps : gaps;
+      F_i = base + 1 + g[Math.floor(u * g.length)];
     }
     out[j] = F_i;
     prev = F_i;
@@ -475,7 +569,11 @@ function planPhases(x: Sys3, master: number): void {
   pointAt(x, master, 1);
 }
 
-/** Files the master's next phase (today's `phaseSchedule`) and returns the new row. */
+/**
+ * Files the master's next phase (today's `phaseSchedule`) and returns the new row. In a money
+ * world an affordable phase files as an affordable row seeking its money (E1), its columns set
+ * before its `'start'`, and is ready on its filing day.
+ */
 function filePhase(x: Sys3, master: number): number {
   const p = x.w.projects;
   const k = p.src[master];
@@ -490,7 +588,14 @@ function filePhase(x: Sys3, master: number): number {
   const row = baseRow(x, ORIGIN_PHASE, k, i, streamOf(x.sh, pst.entity, 0), ip.pathway);
   const q = x.w.projects;
   q.filed[row] = x.statics.asOf;
-  q.rule[row] = RULE_PIPELINE;
+  const affordable = x.money && ph.affordable === true;
+  q.rule[row] = affordable ? RULE_NONE : RULE_PIPELINE;
+  if (affordable) {
+    q.kind[row] = 1;
+    q.backing[row] = BACKING_CITY;
+    q.fin[row] = FIN_SEEKING;
+    q.certain[row] = 1;
+  }
   q.units[row] = ph.units;
   q.existing[row] = pst.existing;
   q.yieldCap[row] = pst.yieldCap;
@@ -499,6 +604,7 @@ function filePhase(x: Sys3, master: number): number {
   pushRev(q, row, day, ph.units, null);
   x.out.event({ kind: 'start', row, day });
   x.out.event({ kind: 'enter', row, day, stage: 'permitFiled' });
+  markReady(x, row, PERMIT_FILED, day);
   enterStage(x.w, row, PERMIT_FILED, day, 0, x.frame);
   pointAt(x, master, q.phaseNext[master] + 1);
   return row;
@@ -516,7 +622,9 @@ export function followProject(
   put: (row: number) => void
 ): void {
   const p = x.w.projects;
-  while (p.endKind[row] === END_ALIVE && p.leave[row] <= lastDay) leaveStage(x, row);
+  while (p.endKind[row] === END_ALIVE && p.leave[row] <= lastDay && !waitsForMoney(x.w, row)) {
+    leaveStage(x, row);
+  }
   while (p.phaseNext[row] > 0 && p.phaseDay[row] <= lastDay) {
     const phase = filePhase(x, row);
     followProject(x, phase, lastDay, put);
@@ -524,12 +632,39 @@ export function followProject(
   put(row);
 }
 
-/** The model month in which `row` is next due, or 0 when nothing is left for it. */
+/** True for an affordable row alive at permitIssued: it waits for money, draws no time and is never due. */
+export function waitsForMoney(w: World, row: number): boolean {
+  const p = w.projects;
+  return p.fin[row] !== FIN_NONE && p.endKind[row] === END_ALIVE && p.stage[row] === PERMIT_ISSUED;
+}
+
+/**
+ * The model month in which `row` is next due, or 0 when nothing is left for it (a row waiting for
+ * money is never due: only `release` moves it).
+ */
 export function dueMonthOf(w: World, asOf: Day, row: number): number {
   const p = w.projects;
+  if (waitsForMoney(w, row)) return 0;
   if (p.endKind[row] === END_ALIVE) return monthOfDay(asOf, p.leave[row]);
   if (p.phaseNext[row] > 0) return monthOfDay(asOf, p.phaseDay[row]);
   return 0;
+}
+
+/** The stage at which a row on `pathway` holds its land-use approvals: entitled, or permitFiled on permitOnly. */
+export function readyStageOf(pathway: Pathway): number {
+  return pathway === 'permitOnly' ? PERMIT_FILED : ENTITLED;
+}
+
+/**
+ * After an 'enter' of `stage` on `day`: an affordable row (`fin` not `FIN_NONE`) not yet ready, at
+ * or past its pathway's ready stage, becomes ready and 'ready' is sent (E1).
+ */
+export function markReady(x: Sys3, row: number, stage: number, day: Day): void {
+  const p = x.w.projects;
+  if (p.fin[row] === FIN_NONE || p.ready[row] !== NO_DAY) return;
+  if (stage < readyStageOf(PATHWAYS[p.pathway[row]])) return;
+  p.ready[row] = day;
+  x.out.event({ kind: 'ready', row, day });
 }
 
 /** One stage ending on the row's `leave` day: exit, or entry into the next stage. */
@@ -549,21 +684,38 @@ function leaveStage(x: Sys3, row: number): void {
     if (n === stop) {
       p.entered[row * S + n] = day;
       x.out.event({ kind: 'enter', row, day, stage: STAGE_ORDER[n] });
+      markReady(x, row, n, day);
     }
     p.stage[row] = n;
     endRow(x, row, END_ENTITLED, day, n);
     planPhases(x, row);
     return;
   }
+  enterNext(x, row, n, day, s === PRE_APPLICATION);
+}
+
+/** Enters construction on `day`: the entry, 'enter', the held lots demolished, the stage drawn. */
+export function enterConstruction(x: Sys3, row: number, day: Day): void {
+  enterNext(x, row, CONSTRUCTION, day, false);
+}
+
+/**
+ * Enters stage `n` of the row on `day` (leaving a stage, or released into construction): the
+ * entry, `'enter'`, readiness, the held lots demolished on construction, the end on complete, the
+ * filing day when `fromPre` (it leaves preApplication), the revision, the stage drawn.
+ */
+function enterNext(x: Sys3, row: number, n: number, day: Day, fromPre: boolean): void {
+  const p = x.w.projects;
   p.entered[row * S + n] = day;
   x.out.event({ kind: 'enter', row, day, stage: STAGE_ORDER[n] });
+  markReady(x, row, n, day);
   if (n === CONSTRUCTION) demolish(x.w, heldLots(x.w, x.rs, row), x.statics.asOf);
   if (n === COMPLETE) {
     p.stage[row] = n;
     endRow(x, row, END_COMPLETE, day, n);
     return;
   }
-  if (s === PRE_APPLICATION && p.filed[row] === NO_DAY) p.filed[row] = day;
+  if (fromPre && p.filed[row] === NO_DAY) p.filed[row] = day;
   if (reviseOnEntry(x.w, row, n, day, x.frame)) {
     const last = p.revLast[row];
     const st = p.revStories[last];

@@ -17,9 +17,7 @@ import { miniInput } from './test/mini';
 import { Recorder, runWorld } from './test/run';
 import { changingAt, everyStage, frameOf, oneFrame } from './test/timeline';
 import {
-  BACKING_CITY,
   LOT_FREE,
-  type AffordableStart,
   type FundedStart,
   type FundingSystem,
   type StepCtx,
@@ -315,27 +313,6 @@ describe('withFunding', () => {
     ].sort();
     expect(stub.ctxs.length).toBeGreaterThan(12);
     for (const ctx of stub.ctxs) expect(Object.keys(ctx).sort()).toEqual(keys);
-  });
-
-  it('hands the hooks startAffordable and release that throw', () => {
-    const stub = new Stub();
-    const tried: (() => void)[] = [];
-    stub.onServe = (ctx) => {
-      if (tried.length > 0) return;
-      const start: AffordableStart = {
-        backing: BACKING_CITY,
-        view: ctx.frame.view,
-        f: 0,
-        units: 1,
-        stories: 1
-      };
-      tried.push(() => ctx.startAffordable(0, ctx.firstDay, start));
-      tried.push(() => ctx.release(0, ctx.firstDay));
-    };
-    run(stub, oneFrame(funded), 12);
-    expect(tried).toHaveLength(2);
-    expect(tried[0]).toThrow('not implemented: startAffordable');
-    expect(tried[1]).toThrow('not implemented: release');
   });
 
   it('refuses a start from onProjectEvent during system 3', () => {

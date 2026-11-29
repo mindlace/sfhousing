@@ -30,14 +30,6 @@ import { createMoneySystem } from './system';
 const x = {} as never;
 
 it.each([
-  ['wins', () => wins(0, 'p', 0, 0)],
-  ['holdRounds', () => holdRounds(x, true)],
-  ['fundedPerYear', () => fundedPerYear(x, 0, 0, 0)],
-  ['callHomes', () => callHomes(0, 0, 0)],
-  ['lendPredevelopment', () => lendPredevelopment(x)],
-  ['commitGaps', () => commitGaps(x)],
-  ['settleGaps', () => settleGaps(x)],
-  ['holdSiteCall', () => holdSiteCall(x)],
   ['startOwn', () => startOwn(x)],
   ['createMoneySystem', () => createMoneySystem()]
 ])('each money stub throws its name', (name, call) => {

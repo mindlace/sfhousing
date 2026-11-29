@@ -188,7 +188,8 @@ const DROP: StepSink = { event() {} };
 
 /**
  * The context `planDue` gives `planLot` (S12): month `world.month + 1`, its frame and days, the due
- * list being built, a sink that drops events, and `startProject` and `displace` that throw.
+ * list being built, a sink that drops events, and `startProject`, `displace`, `startAffordable`
+ * and `release` that throw.
  */
 export function planCtx(
   world: World,
@@ -216,10 +217,10 @@ export function planCtx(
       throw new Error('planLot: nothing is displaced while the due list is planned');
     },
     startAffordable() {
-      throw new Error('not implemented: startAffordable');
+      throw new Error('planLot: no affordable project starts while the due list is planned');
     },
     release() {
-      throw new Error('not implemented: release');
+      throw new Error('planLot: nothing is released while the due list is planned');
     }
   };
 }
