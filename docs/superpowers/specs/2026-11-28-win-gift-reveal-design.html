@@ -308,10 +308,13 @@
           <tr><th scope="row">Federal support</th><td>10 years</td><td>the preset's term</td><td>A federal grant, every year.</td></tr>
           <tr><th scope="row">No discretionary review</th><td>0 hearings</td><td>the preset's discretionary route share, which is 0</td><td>Meet the code, start building.</td></tr>
           <tr><th scope="row">Public bank</th><td>$70 million</td><td>the sum of <code>PUBLIC_BANK_HOUSING</code>, years 1 to 5</td><td>City money for housing loans, over five years.</td></tr>
-          <tr><th scope="row">State money doubled</th><td>2×</td><td>the preset's multiple</td><td>Twice the state's money.</td></tr>
+          <tr><th scope="row">State money doubled</th><td>+$N million a year</td><td>the money the preset adds each year: the dataset's state pool at the preset's start, as <code>funding-presets.ts</code> reads it (owner: the amount, not "2×")</td><td>Twice the state's money, for ten years.</td></tr>
         </tbody>
       </table>
       <aside data-kind="note"><strong>Note</strong> A line never repeats its figure (owner).
+        The state figure comes from the dataset at run time, so this document does not give its
+        value; it is rounded to two significant figures and written like the revolving fund's
+        ("$100 million"). Amounts and counts share one formatter.
         The story counts are the catalogue's own (<code>stories</code> on each band in
         <code>rounds.ts</code>). The public bank's $70 million is the City money its housing
         lending receives over its first five years, from a consultant's plan (tier 3 in
