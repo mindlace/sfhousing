@@ -1187,3 +1187,60 @@ describe('A waiting application over the size rule', () => {
     });
   });
 });
+
+describe.each(SCANS)('The City tier is one pot in serving (%s scan)', (_name, scan) => {
+  /** `twoStreams` with the City grant split over two City pools of equal weight. */
+  const twoCities = (): Finance => {
+    const base = twoStreams();
+    return {
+      ...base,
+      pools: [...base.pools, pool('city-2', 'goBond')],
+      programmes: [
+        ...base.programmes.map((g) =>
+          g.id === 'city-grant' ? { ...g, instrument: { kind: 'grant' as const, share: 0.25 } } : g
+        ),
+        grant('city-2-grant', 'city-2', 0.25)
+      ]
+    };
+  };
+  const BOTH = `${FULL},city-2-grant`;
+  const [big] = bigSmall();
+
+  /** The one row served with the City pools holding `held(pot)` of the pot `pot`. */
+  function serveHeld(held: (pot: number) => [number, number]) {
+    let pot = 0;
+    const r = serveOnce(
+      twoCities(),
+      [{ lot: big, bundle: BOTH }],
+      (line, t) => {
+        pot = askOf(t, line, 0, 'city', 2) + askOf(t, line, 0, 'city-2', 2);
+        const [a, b] = held(pot);
+        return { federal: AMPLE, 'state-a': AMPLE, 'state-b': AMPLE, city: a, 'city-2': b };
+      },
+      scan
+    );
+    // The ledger's commits are each pool's committed money, and no pool pays more than it holds.
+    for (const id of ['federal', 'state-a', 'state-b', 'city', 'city-2']) {
+      const q = poolRowOf(r.pools, id);
+      const commits = r.ledger
+        .filter((e) => e.kind === 'commit' && e.pool === id)
+        .reduce((s, e) => s + e.dollars, 0);
+      expect(r.pools.committed[q], id).toBe(commits);
+      expect(r.pools.received[q] - r.pools.committed[q], id).toBeGreaterThanOrEqual(0);
+    }
+    return { r, pot };
+  }
+
+  it('pools holding 30 and 100 of a pot of 100 pay 30 and 70', () => {
+    const { r, pot } = serveHeld((p) => [Math.round(0.3 * p), p]);
+    expect(r.starts.map((s) => s.lot)).toEqual([big]);
+    expect(committedOf(r, 'city')).toBe(Math.round(0.3 * pot));
+    expect(committedOf(r, 'city-2')).toBe(pot - Math.round(0.3 * pot));
+  });
+
+  it('pools holding 30 and 60 of a pot of 100: no award, nothing committed', () => {
+    const { r } = serveHeld((p) => [Math.round(0.3 * p), Math.round(0.6 * p)]);
+    expect(r.starts).toEqual([]);
+    expect(r.ledger.filter((e) => e.kind === 'commit')).toEqual([]);
+  });
+});

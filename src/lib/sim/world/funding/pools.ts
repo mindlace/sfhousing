@@ -157,7 +157,8 @@ export function commitAward(
     const prog = fin.programmes[g];
     const it = award.priced.items[i];
     const kind = prog.instrument.kind;
-    const G = projectDollars(it.granted, units);
+    // A City-tier grant's part of the one pot, as the award split it (P1).
+    const G = award.granted?.[i] ?? projectDollars(it.granted, units);
     const P = projectDollars(it.lent, units);
     const H = projectDollars(it.reserve, units);
     const commit = kind === 'grant' ? G : kind === 'loan' ? P : H;

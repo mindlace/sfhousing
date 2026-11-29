@@ -228,11 +228,13 @@ describe('the award rule', () => {
     expect(r.items[3].granted).toBeCloseTo(176850.35, 2);
     expect(r.items[2].granted + r.items[3].granted).toBeCloseTo(300027, 2);
   });
-  it('City short, bond 0.5: the bond covers the City tier alone', () => {
+  it('City short, bond 0.5: one pot, the City pays all it has and the bond the rest', () => {
     const f = financeIndexOf(bondStack(0.5));
     const B = bundleOf(f);
     const city = f.poolOf.get('t-city')!;
+    const bond = f.poolOf.get('t-bond')!;
     const asks = asksOf(f, 'affordable', B, proto, u);
+    const pot = asks.get(city)! + asks.get(bond)!;
     const got = awardSet(
       B,
       'affordable',
@@ -242,30 +244,38 @@ describe('the award rule', () => {
       f
     );
     expect(got).not.toBeNull();
-    expect(names(f, got!.set)).toEqual(['t-fed', 't-state', 't-bond-grant']);
+    // P1: no City pool is left out for being short of its part
+    expect(names(f, got!.set)).toEqual(['t-fed', 't-state', 't-city', 't-bond-grant']);
     expect(got!.priced.certain).toBe(true);
-    expect(got!.priced.items[2].granted).toBeCloseTo(300027, 2);
-    expect(
-      Math.abs(got!.asks.get(f.poolOf.get('t-bond')!)! - projectDollars(300027, u))
-    ).toBeLessThanOrEqual(u);
+    expect(got!.asks.get(city)).toBe(asks.get(city)! - 1);
+    expect(got!.asks.get(bond)).toBe(pot - asks.get(city)! + 1);
   });
-  it('City short, bond 0.2: awarded on the federal, state and bond grants', () => {
+  it('City holding nothing, bond 0.2: awarded, the bond paying the whole City tier', () => {
     const f = financeIndexOf(bondStack(0.2));
     const B = bundleOf(f);
     const avail = availOf(f, { 't-city': 0 });
     const got = awardSet(B, 'affordable', proto, u, avail, f);
     expect(got).not.toBeNull();
-    expect(names(f, got!.set)).toEqual(['t-fed', 't-state', 't-bond-grant']);
-    // P1: the bond grant alone fills the gap left by federal and state.
+    expect(names(f, got!.set)).toEqual(['t-fed', 't-state', 't-city', 't-bond-grant']);
     expect(got!.priced.coverage).toBeCloseTo(1, 9);
     expect(got!.priced.certain).toBe(true);
+    const asks = asksOf(f, 'affordable', B, proto, u);
+    const city = f.poolOf.get('t-city')!;
+    const bond = f.poolOf.get('t-bond')!;
+    expect(got!.asks.has(city)).toBe(false);
+    expect(got!.asks.get(bond)).toBe(asks.get(city)! + asks.get(bond)!);
     expect(awardPasses(B, 'affordable', proto, u, avail, f)).toBe(true);
   });
-  it('bond short: the City grant pays its full share again', () => {
+  it('bond holding nothing: the City grant pays the whole City tier', () => {
     const f = financeIndexOf(bondStack(0.5));
-    const got = awardSet(bundleOf(f), 'affordable', proto, u, availOf(f, { 't-bond': 0 }), f);
-    expect(names(f, got!.set)).toEqual(['t-fed', 't-state', 't-city']);
+    const B = bundleOf(f);
+    const got = awardSet(B, 'affordable', proto, u, availOf(f, { 't-bond': 0 }), f);
+    expect(names(f, got!.set)).toEqual(['t-fed', 't-state', 't-city', 't-bond-grant']);
     expect(got!.priced.certain).toBe(true);
+    const asks = asksOf(f, 'affordable', B, proto, u);
+    const city = f.poolOf.get('t-city')!;
+    const bond = f.poolOf.get('t-bond')!;
+    expect(got!.asks.get(city)).toBe(asks.get(city)! + asks.get(bond)!);
   });
   it('an exact fit is awarded; one dollar less leaves the pool', () => {
     const f = financeIndexOf(bondStack(0.5));
@@ -300,7 +310,7 @@ describe('the award rule', () => {
       't-city'
     ]);
   });
-  it('a short pool in a later round: cascade within a tier', () => {
+  it('two City pools are one pot: awarded when together they hold it, else left out together', () => {
     const base = withShares(ample(), { 't-city': 0.4 });
     const city2: Pool = { ...base.pools[2], id: 't-city2' };
     const fin: Finance = {
@@ -310,12 +320,21 @@ describe('the award rule', () => {
     };
     const f = financeIndexOf(fin);
     const B = bundleOf(f);
-    const each = 0.174 * U * u;
-    const avail = availOf(f, { 't-city': each * 0.5, 't-city2': each * 1.5 });
-    const left = leaveOut(B, 'affordable', proto, u, avail, f);
-    expect(left).toEqual({ set: [0, 1], rounds: 2, waits: false });
+    const asks = asksOf(f, 'affordable', B, proto, u);
+    const one = f.poolOf.get('t-city')!;
+    const two = f.poolOf.get('t-city2')!;
+    const each = asks.get(one)!;
+    expect(asks.get(two)).toBe(each);
+    const held = availOf(f, { 't-city': Math.floor(each * 0.5), 't-city2': 2 * each });
+    const a = awardSet(B, 'affordable', proto, u, held, f)!;
+    expect(a.set).toEqual(B);
+    expect(a.asks.get(one)).toBe(Math.floor(each * 0.5));
+    expect(a.asks.get(two)).toBe(2 * each - Math.floor(each * 0.5));
+    const short = availOf(f, { 't-city': Math.floor(each * 0.5), 't-city2': each });
+    const left = leaveOut(B, 'affordable', proto, u, short, f);
+    expect(left).toEqual({ set: [0, 1], rounds: 1, waits: false });
     // P2: federal and state alone leave part of the cost uncovered, so the row waits
-    expect(awardSet(B, 'affordable', proto, u, avail, f)).toBeNull();
+    expect(awardSet(B, 'affordable', proto, u, short, f)).toBeNull();
   });
   const loanStack = (): Finance => {
     const base = ample();
@@ -982,10 +1001,112 @@ describe('the money-limited award rule', () => {
       awards++;
       const a = awardSet(withAdded, 'affordable', P0, units, avail, fAdded);
       expect(a, `case ${n}`).not.toBeNull();
-      if (!a!.set.includes(programmes.length)) shortAdded++;
+      // P1: one pot, so the added pool is never left out for holding less than its part
+      const q = POOLS.length;
+      const part = asksOf(fAdded, 'affordable', a!.set, P0, units).get(q) ?? 0;
+      if (part > 0 && money[q] < part) {
+        shortAdded++;
+        expect(a!.set, `case ${n}`).toContain(programmes.length);
+        expect(a!.asks.get(q) ?? 0, `case ${n}`).toBeLessThanOrEqual(money[q]);
+      }
     }
     expect(awards).toBeGreaterThan(50);
     expect(shortAdded).toBeGreaterThan(10);
+  });
+});
+
+describe('the City tier is one pot', () => {
+  const P0 = PROTOTYPES[0];
+  const units = 10;
+  const terms = resolveTerms(MARKET_TERMS);
+  const pool = (id: string, kind: PoolKind): Pool => ({
+    id,
+    kind,
+    label: id,
+    inflows: [],
+    debt: kind === 'goBond' || kind === 'cop' ? { rate: 0.04, termYears: 30 } : null,
+    leverage: 1
+  });
+  const grant = (id: string, p: string, share: number): Programme => ({
+    id,
+    label: id,
+    pool: p,
+    reach: 'affordable',
+    instrument: { kind: 'grant', share },
+    from: A,
+    to: null,
+    minHomes: 1,
+    tiers: { veryLow: 0.5, low: 0.5, moderate: 0, aboveModerate: 0 }
+  });
+  /** Federal half and City pools of `weights` (shares in proportion), every programme in the bundle. */
+  function cities(weights: number[]) {
+    const pools = [
+      pool('federal', 'federal'),
+      ...weights.map((_, k) => pool(`city-${k}`, k % 2 === 0 ? 'generalRevenue' : 'goBond'))
+    ];
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const programmes = [
+      grant('fed-grant', 'federal', 0.5),
+      ...weights.map((w, k) => grant(`city-${k}-grant`, `city-${k}`, (0.5 * w) / sum))
+    ];
+    const f = financeIndexOf({ pools, programmes, off: [], slope: 1, terms });
+    const bundle = programmes.map((_, i) => i);
+    const full = asksOf(f, 'affordable', bundle, P0, units);
+    /** The City tier's whole ask, every pool full. */
+    const gap = weights.reduce((a, _, k) => a + full.get(k + 1)!, 0);
+    return { f, bundle, gap };
+  }
+  /** What each City pool pays of an award on `held` (by City pool), federal full; null: none. */
+  function pays(weights: number[], held: (gap: number) => number[]) {
+    const { f, bundle, gap } = cities(weights);
+    const money = [1e15, ...held(gap)];
+    const avail = (q: number) => money[q];
+    const a = awardSet(bundle, 'affordable', P0, units, avail, f);
+    expect(awardPasses(bundle, 'affordable', P0, units, avail, f)).toBe(a !== null);
+    expect(leaveOut(bundle, 'affordable', P0, units, avail, f).set.length > 1).toBe(a !== null);
+    if (a === null) return { gap, paid: null };
+    // the price of the bundle is the same whatever the pools hold
+    expect(a.set).toEqual(bundle);
+    expect(a.priced).toBe(f.price('affordable', bundle, P0));
+    const paid = weights.map((_, k) => a.asks.get(k + 1) ?? 0);
+    // the asks are what the award grants, programme by programme, and each pool holds it
+    weights.forEach((_, k) => {
+      expect(a.granted![k + 1]).toBe(paid[k]);
+      expect(paid[k]).toBeLessThanOrEqual(money[k + 1]);
+    });
+    expect(paid.reduce((x, y) => x + y, 0)).toBe(gap);
+    return { gap, paid };
+  }
+
+  it('with two pools of equal weight holding 30 and 100 against a gap of 100: 30 and 70', () => {
+    const r = pays([1, 1], (gap) => [Math.round(0.3 * gap), gap]);
+    expect(r.paid).toEqual([Math.round(0.3 * r.gap), r.gap - Math.round(0.3 * r.gap)]);
+  });
+
+  it('with 30 and 60 against 100 it is not made', () => {
+    const r = pays([1, 1], (gap) => [Math.round(0.3 * gap), Math.round(0.6 * gap)]);
+    expect(r.paid).toBeNull();
+  });
+
+  it('weights 1, 1 and 2 holding 10, 100 and 100 against 100 pay 10, 30 and 60', () => {
+    const r = pays([1, 1, 2], (gap) => [Math.round(0.1 * gap), gap, gap]);
+    const first = Math.round(0.1 * r.gap);
+    const rest = r.gap - first;
+    expect(r.paid![0]).toBe(first);
+    expect(Math.abs(r.paid![1] - rest / 3)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r.paid![2] - (2 * rest) / 3)).toBeLessThanOrEqual(1);
+  });
+
+  it('with every pool holding its part, each pays its part', () => {
+    const { f, bundle } = cities([1, 3]);
+    const full = asksOf(f, 'affordable', bundle, P0, units);
+    const r = pays([1, 3], (gap) => [gap, gap]);
+    expect(r.paid).toEqual([full.get(1), full.get(2)]);
+  });
+
+  it('a pool holding nothing is not left out: the others pay its part', () => {
+    const r = pays([1, 1], (gap) => [0, gap]);
+    expect(r.paid).toEqual([0, r.gap]);
   });
 });
 

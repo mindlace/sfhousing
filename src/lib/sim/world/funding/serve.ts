@@ -462,9 +462,9 @@ export function fundedStartOf(
   let guaranteed = 0;
   award.set.forEach((g, n) => {
     const it = award.priced.items[n];
-    if (it.granted > 0 || it.lent > 0 || it.guaranteed > 0)
-      programmes.push(fm.fin.programmes[g].id);
-    granted += projectDollars(it.granted, units);
+    const grant = award.granted?.[n] ?? projectDollars(it.granted, units);
+    if (grant > 0 || it.lent > 0 || it.guaranteed > 0) programmes.push(fm.fin.programmes[g].id);
+    granted += grant;
     lent += projectDollars(it.lent, units);
     guaranteed += projectDollars(it.guaranteed, units);
   });
