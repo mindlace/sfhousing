@@ -23,6 +23,7 @@ import { PLUS_NAME } from './test/plus';
 import { dayFromUtc, utcParts } from '$lib/fzp/time';
 import { indexOfDay } from './playhead';
 import type { LevelSet } from './pool-level';
+import type { RevealPhase } from '$lib/game/reveal/plan';
 
 const miniCal = parseCalibration(structuredClone(miniCalibrationJson) as unknown);
 const cal: Calibration = {
@@ -109,6 +110,8 @@ interface Over {
   reached?: number;
   stale?: boolean;
   limits?: Limits;
+  withheld?: ReadonlySet<string>;
+  phase?: RevealPhase | null;
 }
 
 async function setup(over: Over = {}) {
@@ -139,6 +142,11 @@ const all = <T extends Element = HTMLElement>(sel: string) => [
   ...document.querySelectorAll<T>(sel)
 ];
 const barsOf = (kind: string) => all(`[data-testid=tl-kind-${kind}] [data-testid=tl-bar]`);
+/** A stylesheet value that names a theme token (`var(--color-…)`), read through to the token. */
+const throughTokens = (value: string) =>
+  value.replace(/^var\((--color-[\w-]+)\)$/, (_, name: string) =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  );
 
 describe('Timeline rows', () => {
   it('renders closed kinds as miniatures with a count and +', async () => {
@@ -680,7 +688,7 @@ describe('Timeline rows', () => {
           /(^|\s)\.tl[.\s{]|^\.tl$/.test(r.selectorText)
         ) {
           for (const n of r.style)
-            if (n.startsWith('--')) vars.set(n, r.style.getPropertyValue(n).trim());
+            if (n.startsWith('--')) vars.set(n, throughTokens(r.style.getPropertyValue(n).trim()));
         }
       }
     };
@@ -1011,7 +1019,10 @@ describe("a pool's level in its bar", () => {
         else if (r instanceof CSSStyleRule && own.test(r.selectorText)) {
           for (const n of r.style)
             if (n.startsWith('--'))
-              vars[dark ? 'dark' : 'light'].set(n, r.style.getPropertyValue(n).trim());
+              vars[dark ? 'dark' : 'light'].set(
+                n,
+                throughTokens(r.style.getPropertyValue(n).trim())
+              );
         }
       }
     };
@@ -1074,6 +1085,17 @@ describe("a game's limits", () => {
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-color-scheme', value: 'light' }]
     });
+  });
+
+  it("an open Zoning row's bar is the zoning kind colour, light and dark", async () => {
+    await setup();
+    await kindButton('Zoning').click();
+    const [bar] = barsOf('zoning');
+    expect(getComputedStyle(bar).backgroundColor).toBe('rgb(47, 95, 196)');
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: 'dark' }]
+    });
+    expect(getComputedStyle(bar).backgroundColor).toBe('rgb(122, 162, 240)');
   });
 
   it('no kind has a locked lane; a kind that does not open has no +', async () => {
@@ -1414,5 +1436,292 @@ describe('Timeline policy rows: switch, New and Edit', () => {
     await expect.element(page.getByTestId('tl-policy-note')).toHaveTextContent(NOT_IN_GAME);
     expect(all('[data-testid=tl-kind-zoning] [role=switch]')).toHaveLength(0);
     expect(all('[data-testid=tl-kind-zoning] button[data-testid^=tl-policy-]')).toHaveLength(0);
+  });
+});
+
+describe('the New count on a closed kind', () => {
+  const round1 = limitsWith({
+    offered: new Set(['transit-rail', 'sb423-clock', 'housing-bond'] as const),
+    stops: new Set(['regionalRail'] as const),
+    money: true
+  });
+  const newDoc: SimPolicy4 = {
+    schema: 4,
+    kinds: {
+      zoning: [
+        { ...zoning, id: 'transit-rail', where: { tag: 'transit', stopTypes: ['regionalRail'] } }
+      ],
+      permitting: [{ ...permitting, id: 'sb423-clock' }],
+      money: [{ ...money, id: 'housing-bond' }]
+    }
+  };
+  const kindLine = (kind: string) => page.getByTestId(`tl-kind-${kind}`);
+  const countOf = (kind: string) => kindLine(kind).getByTestId('tl-new-count');
+  const KINDS = ['zoning', 'permitting', 'money'] as const;
+  const NAMES = { zoning: 'Zoning', permitting: 'Permitting', money: 'Public money' };
+
+  it('a closed kind with New rows says how many; opening it does not clear it', async () => {
+    await setup({ policy: newDoc, limits: round1 });
+    for (const kind of KINDS) await expect.element(countOf(kind)).toHaveTextContent('1 new');
+    await kindButton('Zoning').click();
+    await expect.element(kindButton('Zoning')).toHaveAttribute('aria-expanded', 'true');
+    expect(kindLine('zoning').getByTestId('tl-new-count').all()).toHaveLength(0);
+    await kindButton('Zoning').click();
+    await expect.element(countOf('zoning')).toHaveTextContent('1 new');
+  });
+
+  it('switching a New row on or off does not change the count', async () => {
+    const { rerender } = await setup({ policy: newDoc, limits: round1 });
+    const flipped: SimPolicy4 = {
+      ...newDoc,
+      kinds: {
+        ...newDoc.kinds,
+        zoning: newDoc.kinds.zoning.map((p) => ({ ...p, on: !p.on }))
+      }
+    };
+    await rerender({ policy: flipped });
+    await expect.element(countOf('zoning')).toHaveTextContent('1 new');
+    expect(newDoc.kinds.zoning[0].on).not.toBe(flipped.kinds.zoning[0].on);
+  });
+
+  it('a row of an earlier round that is still New counts too', async () => {
+    const twice: SimPolicy4 = {
+      ...newDoc,
+      kinds: {
+        ...newDoc.kinds,
+        money: [...newDoc.kinds.money, { ...money, id: 'housing-bond-2' }]
+      }
+    };
+    await setup({ policy: twice, limits: round1 });
+    await expect.element(countOf('money')).toHaveTextContent('2 new');
+  });
+
+  it('below md every kind line shows its count at all times', async () => {
+    await setup({ policy: newDoc, limits: round1 });
+    await page.viewport(375, 800);
+    for (const kind of KINDS) {
+      await expect.element(countOf(kind)).toBeVisible();
+      const line = kindLine(kind).element().querySelector<HTMLElement>('.lab')!;
+      expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
+    }
+  });
+
+  it('the toggle keeps its name and is described by the count and the new count', async () => {
+    await setup({ policy: newDoc, limits: round1 });
+    await expect.element(kindButton('Zoning')).toHaveAccessibleName('Zoning');
+    await expect.element(kindButton('Zoning')).toHaveAccessibleDescription(/1 new/);
+    for (const kind of KINDS) {
+      await expect.element(kindButton(NAMES[kind])).toHaveAccessibleName(NAMES[kind]);
+    }
+  });
+
+  it('the open game and a finished game show none', async () => {
+    await setup({ policy: newDoc, limits: OPEN_LIMITS });
+    await expect.element(page.getByTestId('tl-kind-money')).toBeInTheDocument();
+    expect(all('[data-testid=tl-new-count]')).toHaveLength(0);
+  });
+
+  it('an editable row is not New, so it does not count', async () => {
+    const editable = limitsWith({
+      ...round1,
+      editable: new Set(['transit-rail', 'sb423-clock', 'housing-bond'] as const)
+    });
+    await setup({ policy: newDoc, limits: editable });
+    await expect.element(page.getByTestId('tl-kind-money')).toBeInTheDocument();
+    expect(all('[data-testid=tl-new-count]')).toHaveLength(0);
+  });
+});
+
+describe('the reveal interface', () => {
+  const round1 = limitsWith({
+    offered: new Set(['transit-rail'] as const),
+    stops: new Set(['regionalRail'] as const),
+    money: true
+  });
+  const transitRail: Policy = {
+    ...zoning,
+    id: 'transit-rail',
+    where: { tag: 'transit', stopTypes: ['regionalRail'] }
+  };
+  /** Zoning: transit-rail and one other; Public money: 29 bonds, then general-revenue. */
+  const revealDoc: SimPolicy4 = {
+    schema: 4,
+    kinds: {
+      zoning: [transitRail, zoning],
+      permitting: [permitting],
+      money: [
+        ...Array.from({ length: 29 }, (_, i) => ({ ...money, id: `bond-${i}` })),
+        { ...money, id: 'general-revenue', label: 'General revenue' }
+      ]
+    }
+  };
+  const kindLine = (kind: string) => page.getByTestId(`tl-kind-${kind}`);
+  const toggle = (name: string) => page.getByRole('button', { name, exact: true });
+  const rowsBox = () => page.getByTestId('tl-rows').element();
+  const inside = (inner: DOMRect, outer: DOMRect) =>
+    inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+  const timelineOf = (view: Awaited<ReturnType<typeof setup>>['view']) => view.component.view();
+
+  it('withheld rows are laid out but hidden, and left out of the count and the minis', async () => {
+    await setup({ policy: revealDoc, limits: round1, withheld: new Set(['transit-rail']) });
+    await expect.element(kindLine('zoning').getByTestId('tl-count')).toHaveTextContent('1');
+    expect(kindLine('zoning').getByTestId('tl-mini').all()).toHaveLength(1);
+    expect(kindLine('zoning').getByTestId('tl-new-count').all()).toHaveLength(0);
+    await toggle('Zoning').click();
+    const row = document.querySelector<HTMLElement>('[data-policy-id=transit-rail]')!;
+    expect(row.hasAttribute('data-withheld')).toBe(true);
+    const label = row.querySelector<HTMLElement>('.lab')!;
+    expect(getComputedStyle(label).visibility).toBe('hidden');
+    expect(label.getBoundingClientRect().height).toBeGreaterThan(0);
+    const other = document.querySelector<HTMLElement>('[data-policy-id=z1]')!;
+    expect(other.hasAttribute('data-withheld')).toBe(false);
+  });
+
+  it('revealRow from md opens a closed kind, scrolls the rows box to the row and returns its label', async () => {
+    const { view } = await setup({ policy: revealDoc, height: 400 });
+    await expect.element(toggle('Public money')).toHaveAttribute('aria-expanded', 'false');
+    const label = await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    await expect.element(toggle('Public money')).toHaveAttribute('aria-expanded', 'true');
+    expect(label?.closest('[data-policy-id=general-revenue]')).not.toBeNull();
+    expect(rowsBox().scrollTop).toBeGreaterThan(0);
+    expect(inside(label!.getBoundingClientRect(), rowsBox().getBoundingClientRect())).toBe(true);
+  });
+
+  it('revealRow unpinned from md scrolls the window just far enough to show the row', async () => {
+    const { view } = await setup({ policy: revealDoc, pinned: false });
+    onTestFinished(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    expect(window.scrollY).toBe(0);
+    const label = await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(window.scrollY).toBeGreaterThan(0);
+    const viewport = new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+    expect(inside(label!.getBoundingClientRect(), viewport)).toBe(true);
+    // Already in view: a second call leaves the window where it is.
+    const at = window.scrollY;
+    await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(window.scrollY).toBe(at);
+  });
+
+  it('revealRow unpinned from md scrolls the box the timeline scrolls in', async () => {
+    const { view } = await setup({ policy: revealDoc, pinned: false, height: 400 });
+    const box = page.getByTestId('host-pin').element() as HTMLElement;
+    box.style.overflowY = 'auto';
+    const label = await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(rowsBox().scrollTop).toBe(0);
+    expect(box.scrollTop).toBeGreaterThan(0);
+    expect(inside(label!.getBoundingClientRect(), box.getBoundingClientRect())).toBe(true);
+  });
+
+  it('revealRow keeps kinds the player had open', async () => {
+    const { view } = await setup({ policy: revealDoc, height: 400 });
+    await toggle('Zoning').click();
+    await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    await expect.element(toggle('Zoning')).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(toggle('Public money')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('revealRow below md scrolls the rows to the top and returns the kind line; the sheet then shows the row', async () => {
+    const { view } = await setup({ policy: revealDoc });
+    await page.viewport(375, 812);
+    // Room below the timeline, so the page can scroll its rows to the viewport's top.
+    document.body.style.paddingBottom = '2000px';
+    onTestFinished(() => {
+      document.body.style.paddingBottom = '';
+    });
+    const label = await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(Math.abs(rowsBox().getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+    expect(label?.closest('[data-testid=tl-kind-money]')).not.toBeNull();
+    expect(label?.querySelector('button.toggle')).not.toBeNull();
+    await expect.element(toggle('Public money')).toHaveAttribute('aria-expanded', 'false');
+    // A second call is already there.
+    await timelineOf(view).revealRow('money', 'general-revenue', 'instant');
+    expect(Math.abs(rowsBox().getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+
+    await toggle('Public money').click();
+    const sheet = page.getByRole('dialog', { name: 'Public money' });
+    await expect.element(sheet).toBeVisible();
+    const name = sheet.element().querySelector('[data-policy-id=general-revenue] .name')!;
+    await expect
+      .poll(() => inside(name.getBoundingClientRect(), sheet.element().getBoundingClientRect()))
+      .toBe(true);
+  });
+
+  it('revealRow answers null for a missing kind or row', async () => {
+    const { view } = await setup({ policy: revealDoc, calibration: calNoMoney });
+    expect(await timelineOf(view).revealRow('money', 'general-revenue', 'instant')).toBeNull();
+    expect(await timelineOf(view).revealRow('zoning', 'no-such-row', 'instant')).toBeNull();
+    await expect.element(toggle('Zoning')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('flashRow resolves when its animations finish', async () => {
+    const { view } = await setup({ policy: revealDoc, limits: round1 });
+    await timelineOf(view).revealRow('zoning', 'transit-rail', 'instant');
+    // The toggle's turn (a CSS transition) ends first.
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+    const done = timelineOf(view).flashRow('zoning', 'transit-rail');
+    // The label's and the lane's flash, and the New pill's pop.
+    expect(document.getAnimations().length).toBeGreaterThanOrEqual(3);
+    await done;
+    expect(document.getAnimations().length).toBe(0);
+  });
+
+  it("flashRow's flash resolves to the kind's colour, not transparent", async () => {
+    const { view } = await setup({ policy: revealDoc, limits: round1 });
+    await timelineOf(view).revealRow('zoning', 'transit-rail', 'instant');
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+    const label = document.querySelector<HTMLElement>(
+      '[data-testid=tl-kind-zoning] [data-policy-id=transit-rail] > .lab'
+    )!;
+    const resting = getComputedStyle(label).backgroundColor;
+    const done = timelineOf(view).flashRow('zoning', 'transit-rail');
+    const flash = label.getAnimations()[0];
+    flash.pause();
+    flash.currentTime = 0;
+    const flashing = getComputedStyle(label).backgroundColor;
+    expect(flashing).not.toBe('rgba(0, 0, 0, 0)');
+    expect(flashing).not.toBe(resting);
+    flash.finish();
+    await done;
+  });
+
+  it('flashRow below md flashes the kind line and pops its new count', async () => {
+    const { view } = await setup({ policy: revealDoc, limits: round1 });
+    await page.viewport(375, 812);
+    await expect.element(kindLine('zoning').getByTestId('tl-new-count')).toBeVisible();
+    const done = timelineOf(view).flashRow('zoning', 'transit-rail');
+    const targets = document.getAnimations().map((a) => (a.effect as KeyframeEffect).target);
+    expect(targets).toContain(kindLine('zoning').element().querySelector('.lab'));
+    expect(targets).toContain(kindLine('zoning').getByTestId('tl-new-count').element());
+    await done;
+    expect(document.getAnimations().length).toBe(0);
+  });
+
+  it('openKind opens a kind from md and does nothing below md; closeSheet closes an open sheet', async () => {
+    const { view } = await setup({ policy: revealDoc });
+    timelineOf(view).openKind('zoning');
+    await expect.element(toggle('Zoning')).toHaveAttribute('aria-expanded', 'true');
+    timelineOf(view).openKind('zoning');
+    await expect.element(toggle('Zoning')).toHaveAttribute('aria-expanded', 'true');
+
+    await page.viewport(375, 812);
+    await timelineOf(view).closeSheet();
+    timelineOf(view).openKind('permitting');
+    await expect.element(toggle('Permitting')).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+
+    await toggle('Permitting').click();
+    await expect.element(page.getByRole('dialog', { name: 'Permitting' })).toBeVisible();
+    await timelineOf(view).closeSheet();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    await expect.element(toggle('Permitting')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('data-phase follows the phase prop and is absent with none', async () => {
+    const { rerender } = await setup();
+    const root = page.getByTestId('tl-timeline');
+    expect(root.element().hasAttribute('data-phase')).toBe(false);
+    await rerender({ phase: 'land' });
+    await expect.element(root).toHaveAttribute('data-phase', 'land');
+    await rerender({ phase: null });
+    await expect.poll(() => root.element().hasAttribute('data-phase')).toBe(false);
   });
 });

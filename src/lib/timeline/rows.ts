@@ -5,7 +5,7 @@
 import type { Calibration } from '$lib/timelapse/types';
 import type { Day } from '$lib/timelapse/time';
 import { monthFirstDay, monthLastDay } from '$lib/sim/world/months';
-import type { Effect, PolicyKind, Span } from './policy4';
+import type { Effect, Policy, PolicyKind, Span } from './policy4';
 import type { SpanRef } from './spans';
 import { spanMonths } from './spans';
 
@@ -203,4 +203,19 @@ export function barLabel(
 /** A fixed bar's name (a kind's fixed row, the world row): '{text}{left}, {label}, whole window'. */
 export function fixedLabel(text: string, label: string, left?: string | null): string {
   return `${text}${left ?? ''}, ${label}, whole window`;
+}
+
+/**
+ * How many of a kind's rows read New: fixed (the player cannot edit them yet), in this game and
+ * not withheld. The switch, the kind being open and the round do not change it.
+ */
+export function newCountOf(
+  policies: readonly Policy[],
+  isFixed: (p: Policy) => boolean,
+  isLocked: (p: Policy) => boolean,
+  withheld?: ReadonlySet<string>
+): number {
+  let n = 0;
+  for (const p of policies) if (isFixed(p) && !isLocked(p) && !withheld?.has(p.id)) n++;
+  return n;
 }

@@ -19,6 +19,7 @@ export const SOFTWARE: { name: string; license: string; url: string }[] = [
     url: 'https://github.com/protomaps/basemaps'
   },
   { name: 'SvelteKit / Svelte', license: 'MIT', url: 'https://svelte.dev' },
+  { name: 'Barlow', license: 'OFL-1.1', url: 'https://github.com/jpt/barlow' },
   { name: 'kdbush', license: 'ISC', url: 'https://github.com/mourner/kdbush' },
   {
     name: 'Clipper2 (clipper2-ts)',

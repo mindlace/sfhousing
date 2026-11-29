@@ -16,6 +16,13 @@ export class HeaderActions {
    */
   status = $state<Snippet | null>(null);
   /**
+   * The round's words a page holds in the header over the game's own (the gift's reveal keeps the
+   * round of the win until it settles); null: the game's.
+   */
+  round = $state<string | null>(null);
+  /** The registration that holds `round`: an older page's destroy leaves a newer page's alone. */
+  roundOwner: object | null = null;
+  /**
    * The registration that filled the slots. Not the snippet: two instances of one component
    * (TimelineMode on /s/<id>, then on /sim) can register the same snippet object, and the new page
    * mounts before the old one is destroyed.
@@ -53,6 +60,25 @@ export function useHeaderActions(
     slot.pinned = null;
     slot.status = null;
   });
+}
+
+/**
+ * Page components: a setter for the round's words the header shows over the game's (null: the
+ * game's own); cleared when the component is destroyed.
+ */
+export function useHeldRound(): (words: string | null) => void {
+  const slot = getContext<HeaderActions | undefined>(KEY);
+  if (!slot) return () => {};
+  const owner = {};
+  slot.roundOwner = owner;
+  onDestroy(() => {
+    if (slot.roundOwner !== owner) return;
+    slot.roundOwner = null;
+    slot.round = null;
+  });
+  return (words) => {
+    if (slot.roundOwner === owner) slot.round = words;
+  };
 }
 
 /**

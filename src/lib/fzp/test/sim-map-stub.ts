@@ -165,6 +165,7 @@ export const stub: Stub = {
     setTimelineLookups: record('setTimelineLookups'),
     setHalos: record('setHalos'),
     setBarMode: record('setBarMode'),
+    pulseBuilt: record('pulseBuilt'),
     collapseCredit: record('collapseCredit')
   },
   reset() {

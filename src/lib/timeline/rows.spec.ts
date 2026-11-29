@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { newCountText } from './copy';
+import type { Policy } from './policy4';
 import { dayFromUtc } from '$lib/fzp/time';
 import { monthFirstDay, monthLastDay } from '$lib/sim/world/months';
 import {
@@ -11,6 +13,7 @@ import {
   formatEdge,
   isFixedRef,
   marketRef,
+  newCountOf,
   settingOf,
   spanEdgeText,
   EMPTY_LANE
@@ -140,5 +143,46 @@ describe('rows helpers', () => {
       permitting: 'Add a permitting change',
       money: 'Add public money'
     });
+  });
+});
+
+describe('the New count of a kind', () => {
+  const pol = (id: string): Policy => ({
+    id,
+    label: id,
+    preset: null,
+    on: true,
+    where: { tag: 'routes' },
+    spans: []
+  });
+  const rows = [pol('a'), pol('b'), pol('c')];
+  const never = () => false;
+
+  it('counts the fixed rows that are not locked', () => {
+    expect(
+      newCountOf(
+        rows.slice(0, 2),
+        () => true,
+        (p) => p.id === 'b'
+      )
+    ).toBe(1);
+  });
+
+  it('does not count a withheld fixed row', () => {
+    expect(newCountOf(rows, () => true, never, new Set(['a']))).toBe(2);
+  });
+
+  it('does not count an editable row', () => {
+    expect(newCountOf(rows, (p) => p.id === 'a', never)).toBe(1);
+    expect(newCountOf(rows, never, never)).toBe(0);
+  });
+
+  it('counts each row an entry added', () => {
+    const bond = [pol('housing-bond'), pol('housing-bond-2')];
+    expect(newCountOf(bond, () => true, never)).toBe(2);
+  });
+
+  it('says how many in two words', () => {
+    expect([1, 2].map(newCountText)).toEqual(['1 new', '2 new']);
   });
 });

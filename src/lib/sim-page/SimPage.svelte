@@ -35,9 +35,12 @@
   import { e2eGoalAmount } from '$lib/game/e2e';
   import { isFixed, OPEN_LIMITS, runnable, within, type Limits } from '$lib/game/limits';
   import { offerThrough, onKeys } from '$lib/game/offer';
-  import { giftItems, type GiftItem } from '$lib/game/round-panel';
+  import { GiftReveal } from '$lib/game/reveal/gift-reveal.svelte';
+  import { focusAfter, landingsOf, type Landing, type LandingTarget } from '$lib/game/reveal/plan';
+  import { rewardCards } from '$lib/game/reward-cards';
   import type { GameStore } from '$lib/game/store.svelte';
-  import GiftDialog from '$lib/game/ui/GiftDialog.svelte';
+  import RewardDialog from '$lib/game/ui/RewardDialog.svelte';
+  import { landedWords } from '$lib/game/ui/round-words';
   import { packedCellLayer, type SolidPolygonLayerCtor } from '$lib/map/generated-controller';
   import { LID_MAX_SPAN_M } from '$lib/map/height/lids';
   import { LIDS_FADE, type LimitsView } from '$lib/map/height/limits-style';
@@ -288,34 +291,132 @@
     return g && cal ? offerThrough(p, g.state.round, cal, g.state.editable) : p;
   }
 
-  /** The explainers after a gift, one per new policy; null: none open. */
-  let gift = $state.raw<GiftItem[] | null>(null);
+  /** The gift's reveal: its cards, where they land and the beat; kept at 'settled' after it. */
+  let reveal = $state.raw<GiftReveal | null>(null);
+  /** The reward dialog is on the page; its close clears it (the reveal stays). */
+  let dialogOpen = $state(false);
+  /** The viewport's bottom the dock takes while the dialog is up: the cards centre above it. */
+  let dockInset = $state(0);
+  $effect(() => {
+    if (!dialogOpen) return;
+    const measure = () => {
+      const dock = document.querySelector('[data-testid="tl-dock"]');
+      dockInset = dock ? Math.max(0, window.innerHeight - dock.getBoundingClientRect().top) : 0;
+    };
+    untrack(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  });
 
   /**
    * The gift: game.takeWin with the keys whose policies are on, then the store reset to
    * offerThrough(doc, after.round, cal, after.editable) (no undo step, history cleared), the
-   * autosave flushed (leave()), and the explainers opened on giftItems(before, after). False when
-   * the store refused: nothing changes and the win stands.
+   * autosave flushed (leave()), and the reward dialog opened on rewardCards(before, after), each
+   * card landing on the rows it added. Below md an open detail sheet or kind sheet closes first.
+   * False when the store refused: nothing changes and the win stands.
    */
-  function takeWin(w: { goalMonth: Day | null }): boolean {
+  function takeWin(w: { goalMonth: Day | null; name: string }): boolean {
     const g = game;
-    if (!g || g.open || !cal) return false;
+    const c = cal;
+    if (!g || g.open || !c) return false;
     const before = g.state;
+    const beforeDoc = store.policy;
     const done = g.takeWin({ goalMonth: w.goalMonth, on: onKeys(store.policy), datasetVersion });
     if (!done.ok) return false;
+    if (!wide.current) {
+      if (inspectorOpen) {
+        closeEditor();
+        drafts.discard();
+        adding = null;
+        selected = null;
+        panel = null;
+      }
+      void timeline?.closeSheet();
+    }
     load(store.policy, store.world);
     leave();
-    const items = giftItems(before, g.state);
-    if (items.length > 0) gift = items;
-    // The pressed gift is gone with the win: no explainer, focus goes to the goal as after one.
-    else focusGoal();
+    const cards = rewardCards(before, g.state, c);
+    // The pressed gift is gone with the win: no dialog, focus goes to the goal as after one.
+    if (cards.length === 0) {
+      focusGoal();
+      return true;
+    }
+    reveal = new GiftReveal({
+      name: w.name,
+      cards,
+      landings: landingsOf(cards, beforeDoc, store.policy),
+      motion: reducedMotion.current ? 'reduced' : 'full'
+    });
+    dialogOpen = true;
     return true;
   }
 
-  /** The explainers are accepted: focus goes to the pinned goal. */
+  /** A card is about to fly: its row is brought into view, the flight's end. Reduced motion is
+   *  read at each card: under it the scroll is instant. */
+  function spotRow(t: LandingTarget): Promise<HTMLElement | null> {
+    const behavior = reducedMotion.current ? 'instant' : 'smooth';
+    return timeline?.revealRow(t.kind, t.policyIds[0], behavior) ?? Promise.resolve(null);
+  }
+
+  /** A card has landed: every row its entry added shows, and the first starts to flash (not
+   *  under reduced motion, read at each card). The flash runs on under the next flight. */
+  async function landedRow(l: Landing): Promise<void> {
+    const t = l.target;
+    if (reveal === null || t === null) return;
+    reveal.release(t.policyIds);
+    await tick();
+    if (!reducedMotion.current) void timeline?.flashRow(t.kind, t.policyIds[0]);
+  }
+
+  /**
+   * The landing is over. Skipped (or under reduced motion, where nothing flew): every row shows,
+   * from md every kind that got a row opens, and the row focus goes to is brought into view (from
+   * md the last new row, below md the first kind's line). Then the reveal settles; the dialog
+   * closes on that.
+   */
+  async function giftSettled(how: 'landed' | 'skipped'): Promise<void> {
+    const r = reveal;
+    if (r === null) return;
+    if (how === 'skipped' || r.motion === 'reduced') {
+      timeline?.finishFlashes();
+      const targets = r.landings.flatMap((l) => (l.target === null ? [] : [l.target]));
+      r.release(targets.flatMap((t) => t.policyIds));
+      await tick();
+      if (wide.current) {
+        for (const t of targets) timeline?.openKind(t.kind);
+        // The row focus goes to is the one on show: the last landed row.
+        const shown = targets.at(-1);
+        if (shown !== undefined)
+          await timeline?.revealRow(shown.kind, shown.policyIds[0], 'instant');
+      } else {
+        // Every kind's sheet remembers its new row; the first landed kind's line is on show, so
+        // it goes last.
+        for (const t of [...targets].reverse())
+          await timeline?.revealRow(t.kind, t.policyIds[0], 'instant');
+      }
+    }
+    r.settle();
+  }
+
+  /** The dialog has closed: it leaves the page, focus goes where the cards landed, and the rows
+   *  that got a card are announced. */
   function giftClosed(): void {
-    gift = null;
-    focusGoal();
+    dialogOpen = false;
+    const r = reveal;
+    if (r === null) return;
+    const to = focusAfter(r.landings, wide.current);
+    brush.announce(landedWords(r.landings.filter((l) => l.target !== null).length), ANNOUNCE_MS);
+    if (to.tag === 'goal') {
+      focusGoal();
+      return;
+    }
+    const selector =
+      to.tag === 'new'
+        ? `[data-testid="tl-kind-${to.kind}"] [data-policy-id="${CSS.escape(to.policyId)}"] [data-testid="tl-policy-new"]`
+        : `[data-testid="tl-kind-${to.kind}"] button.toggle`;
+    void tick().then(() => {
+      if (!dead) document.querySelector<HTMLElement>(selector)?.focus();
+    });
   }
 
   function focusGoal(): void {
@@ -627,11 +728,7 @@
   /** From md, a kind that is closed opens, so the selected policy's row shows. */
   function openKind(kind: PolicyKind): void {
     if (!wide.current) return;
-    document
-      .querySelector<HTMLElement>(
-        `[data-testid="tl-kind-${kind}"] button.toggle[aria-expanded="false"]`
-      )
-      ?.click();
+    timeline?.openKind(kind);
   }
 
   // ---- strokes on the map ----
@@ -1367,6 +1464,7 @@
   onscore={pressScore}
   onstarter={readonly || game ? undefined : addStarter}
   ongift={game && !game.open && !readonly ? takeWin : undefined}
+  gift={reveal}
   {refusal}
   ondismissrefusal={() => (refusal = null)}
   ondetails={showDetails}
@@ -1384,7 +1482,15 @@
     eraseHint={ERASE_HINT}
   />
 {/if}
-{#if gift}
-  <GiftDialog items={gift} onclose={giftClosed} />
+{#if reveal && dialogOpen}
+  <RewardDialog
+    {reveal}
+    wide={wide.current}
+    bottomInset={dockInset}
+    spot={spotRow}
+    landed={landedRow}
+    onsettle={(how) => void giftSettled(how)}
+    onclose={giftClosed}
+  />
 {/if}
 <p role="status" aria-live="polite" class="sr-only">{brush.announcement}</p>

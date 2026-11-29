@@ -5,7 +5,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SfhFzpDebug } from '../src/lib/fzp/debug';
 import { expectNoA11yViolations } from './helpers/a11y';
-import { slider, waitFilled } from './helpers/run';
+import { toEnd } from './helpers/play';
+import { waitFilled } from './helpers/run';
 import type { Win } from './helpers/sharing';
 
 type FzpWin = Win & { __sfhFzp?: SfhFzpDebug };
@@ -59,9 +60,8 @@ const carsLayer = (page: Page) =>
   });
 
 /** Moves the playhead to the window's end and waits for the map and Details to read it. */
-async function toEnd(page: Page): Promise<void> {
-  await slider(page).focus();
-  await page.keyboard.press('End');
+async function toEndRead(page: Page): Promise<void> {
+  await toEnd(page);
   await waitFilled(page);
   await expect
     .poll(() => page.evaluate(() => (window as FzpWin).__sfhFzp!.day))
@@ -77,7 +77,7 @@ test('Details has one Cars row: today, then today to the playhead with the chang
   await expect(carsRow(page)).toContainText('Cars');
   // At today: today's cars alone.
   await expect(carsRow(page)).not.toContainText('→');
-  await toEnd(page);
+  await toEndRead(page);
   await expect(carsRow(page)).toContainText('→');
   await expect(carsRow(page)).toContainText(/[+−]\d\.\d\d per household/);
   await expect(carsRow(page)).not.toContainText('NaN');
@@ -105,7 +105,7 @@ test('the Layers panel switches cars per household; the map draws the playhead m
   await expect.poll(async () => (await carsLayer(page)).values.length).toBe(3);
   const today = (await carsLayer(page)).values;
   for (const v of today) expect(v === null || Number.isFinite(v)).toBe(true);
-  await toEnd(page);
+  await toEndRead(page);
   await expect.poll(async () => (await carsLayer(page)).values.length).toBe(3);
   // The choice survives a reload.
   await gotoSim(page);
@@ -116,7 +116,7 @@ test('the Layers panel switches cars per household; the map draws the playhead m
 for (const scheme of ['light', 'dark'] as const) {
   test(`cars: axe clean, ${scheme}, the Layers panel and Details, mid-play`, async ({ page }) => {
     await gotoSim(page, scheme);
-    await toEnd(page);
+    await toEndRead(page);
     await openLayers(page);
     await carsSwitch(page).check();
     await expect(page.getByRole('list', { name: 'Cars per household legend' })).toBeVisible();

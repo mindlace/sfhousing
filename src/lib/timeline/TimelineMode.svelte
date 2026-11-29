@@ -11,6 +11,7 @@
   import { chanceTable, typicalMonths } from '$lib/timelapse/model';
   import type { Calibration } from '$lib/timelapse/types';
   import type { SimMapHandle } from '$lib/map/types';
+  import { PULSE_MS } from '$lib/map/timelapse/constants';
   import { moreBelow } from '$lib/shell/more-below';
   import type { ParcelId } from '$lib/data/parcel';
   import type { BrushCatalog, BrushQuery } from '$lib/sim/levers/brushes';
@@ -111,7 +112,7 @@
   import type { HeightCity } from '$lib/map/height/types';
   import SimMap from '$lib/map/SimMap.svelte';
   import type { ChunkStatus, TimelinePick, TimelineUpdate } from '$lib/map/types';
-  import { useHeaderActions } from '$lib/shell/header-actions.svelte';
+  import { useHeaderActions, useHeldRound } from '$lib/shell/header-actions.svelte';
   import NoticePills from '$lib/shell/NoticePills.svelte';
   import Message from '$lib/shell/Message.svelte';
   import { BUTTON_QUIET } from '$lib/shell/ui';
@@ -170,12 +171,13 @@
   import SimKey from './SimKey.svelte';
   import { ROUNDS, roundEntries } from '$lib/game/catalogue/rounds';
   import { OPEN_LIMITS } from '$lib/game/limits';
+  import type { GiftReveal } from '$lib/game/reveal/gift-reveal.svelte';
   import { PENDING, judge, type Verdict } from '$lib/game/rounds';
   import type { GameStore } from '$lib/game/store.svelte';
   import { roundPanel } from '$lib/game/round-panel';
   import GoalHeadline from '$lib/game/ui/GoalHeadline.svelte';
   import RoundPanel from '$lib/game/ui/RoundPanel.svelte';
-  import { pinnedWords } from '$lib/game/ui/round-words';
+  import { pinnedWords, roundName } from '$lib/game/ui/round-words';
   import type { CameraFrame } from '$lib/map/types';
 
   interface Props {
@@ -289,8 +291,15 @@
     /**
      * The gift was pressed on a win: the page takes it. True when taken (the pinned goal then
      * stays pending until the next change); false leaves the win standing. No prop: no gift.
+     * `name` is the gift's accessible name.
      */
-    ongift?: (w: { goalMonth: Day | null }) => boolean;
+    ongift?: (w: { goalMonth: Day | null; name: string }) => boolean;
+    /**
+     * The gift's reveal the page runs: its beat and withheld rows go to the timeline, and while it
+     * holds the goal, a gift taken here leaves the header and the ruler's flag as they were
+     * until it settles. Null: none.
+     */
+    gift?: GiftReveal | null;
     /**
      * Activity's starter is pressed: the page adds `choice` as its "+" menu does, announcing
      * "Added: {label}". Absent (read-only), Activity offers no starters.
@@ -378,6 +387,7 @@
     onmiss = undefined,
     onscore = undefined,
     ongift = undefined,
+    gift = null,
     onstarter = undefined,
     refusal = null,
     ondismissrefusal = undefined,
@@ -775,6 +785,43 @@
   const goalLabel = $derived(
     g && g.state.target !== null ? `Target ${formatShortMonthYear(g.state.target)}` : undefined
   );
+  /** The goal as it read when the gift was taken; the header and the ruler show it while `gift`
+   *  holds the goal. */
+  type GoalHold = {
+    props: typeof goalProps;
+    deadline: Day | null;
+    label: string | undefined;
+    /** The header's round, by its words. */
+    round: string | null;
+  };
+  let goalHold = $state.raw<GoalHold | null>(null);
+  const holding = $derived(goalHold !== null && gift !== null && gift.holdsGoal ? goalHold : null);
+  // Held, the gift stays drawn but is disabled and still: it is being opened.
+  const shownGoalProps = $derived(
+    holding ? holding.props && { ...holding.props, giftOpening: true } : goalProps
+  );
+  const holdRound = useHeldRound();
+  $effect(() => {
+    const words = holding?.round ?? null;
+    untrack(() => holdRound(words));
+  });
+  const shownGoalDeadline = $derived(holding ? holding.deadline : goalDeadline);
+  const shownGoalLabel = $derived(holding ? holding.label : goalLabel);
+  const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+  // The settle: the hold goes, and with full motion the flag slides to the new target.
+  $effect(() => {
+    const r = gift;
+    if (r === null || r.phase !== 'settled') return;
+    untrack(() => {
+      const hold = goalHold;
+      if (hold === null) return;
+      goalHold = null;
+      const from = hold.deadline;
+      if (from === null || from === goalDeadline || r.motion !== 'full' || reducedMotion.current)
+        return;
+      void tick().then(() => playhead?.slideGoalFrom(from));
+    });
+  });
   // The held document goes once the numbers on show are current again.
   $effect(() => {
     if (!stale) untrack(() => (heldDoc = null));
@@ -1425,10 +1472,32 @@
   });
   /** What the pinned goal shows. */
   const verdict = $derived<Verdict>(held === 'taken' ? PENDING : (held ?? judged));
+  // The map's win pulse: once as a win arrives (pending to win, the moment GoalHeadline's beat
+  // starts; a win already there at mount is not an arrival), never under reduced motion. Playback
+  // runs on.
+  let pulsedFrom: Verdict['tag'] | null = null;
+  $effect(() => {
+    const tag = verdict.tag;
+    untrack(() => {
+      const was = pulsedFrom;
+      pulsedFrom = tag;
+      if (was !== 'pending' || tag !== 'win' || reducedMotion.current) return;
+      const c = handle?.getMap()?.getCenter();
+      if (c) handle?.pulseBuilt({ centre: [c.lng, c.lat], durationMs: PULSE_MS });
+    });
+  });
   function takeGift(): void {
     const v = verdict;
     if (v.tag !== 'win' || !ongift) return;
-    if (ongift({ goalMonth: v.goalMonth })) held = 'taken';
+    const hold: GoalHold = {
+      props: goalProps,
+      deadline: goalDeadline,
+      label: goalLabel,
+      round: g ? roundName(g.state.round, g.state.finished) : null
+    };
+    if (!ongift({ goalMonth: v.goalMonth, name: goalProps?.words.gift ?? '' })) return;
+    held = 'taken';
+    if (gift?.holdsGoal) goalHold = hold;
   }
   // The scan: once the edit is answered, as the new view fills. It runs when the view or the
   // waiting state changes, never as the playhead moves; `scanned` resumes where it stopped.
@@ -1543,6 +1612,28 @@
     if (!detailEl) return;
     detailEl.scrollTop = 0;
     activityBox?.focus({ preventScroll: true });
+  }
+
+  // The timeline's reveal interface (Timeline), for the page.
+  let timelineRows = $state<ReturnType<typeof Timeline>>();
+  export function openKind(kind: PolicyKind): void {
+    timelineRows?.openKind(kind);
+  }
+  export function closeSheet(): Promise<void> {
+    return timelineRows?.closeSheet() ?? Promise.resolve();
+  }
+  export function revealRow(
+    kind: PolicyKind,
+    policyId: string,
+    behavior: ScrollBehavior
+  ): Promise<HTMLElement | null> {
+    return timelineRows?.revealRow(kind, policyId, behavior) ?? Promise.resolve(null);
+  }
+  export function flashRow(kind: PolicyKind, policyId: string): Promise<void> {
+    return timelineRows?.flashRow(kind, policyId) ?? Promise.resolve();
+  }
+  export function finishFlashes(): void {
+    timelineRows?.finishFlashes();
   }
   /**
    * What the one chart plots: Details switches it (bound), and it is Homes whenever Details is
@@ -1705,8 +1796,8 @@
 <!-- In a game the pinned item is GoalHeadline, its two root nodes straight in the header's pinned
      box (no wrapper), once the calibration is known. -->
 {#snippet scoreBar()}
-  {#if goalProps && calibration}
-    <GoalHeadline {...goalProps} panel={roundPanelPart} />
+  {#if shownGoalProps && calibration}
+    <GoalHeadline {...shownGoalProps} panel={roundPanelPart} />
   {:else if !g && session && calibration}
     <TimelineHeaderScore
       text={headText}
@@ -1788,8 +1879,8 @@
     bind:speed
     reached={reveal.reached}
     playFrom={playFromDay}
-    {goalDeadline}
-    {goalLabel}
+    goalDeadline={shownGoalDeadline}
+    goalLabel={shownGoalLabel}
     onday={handleDay}
   />
 {/snippet}
@@ -2013,6 +2104,7 @@
         data-testid="tl-lanes"
       >
         <Timeline
+          bind:this={timelineRows}
           {policy}
           {calibration}
           {asOf}
@@ -2036,6 +2128,8 @@
           limits={g?.limits ?? OPEN_LIMITS}
           outlook={outlookViewOf(calibration, asOf, world, false)}
           paneId={detailShown ? scoreControls : undefined}
+          withheld={gift?.withheld}
+          phase={gift?.phase ?? null}
         />
       </div>
 

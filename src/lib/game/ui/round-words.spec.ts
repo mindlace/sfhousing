@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayFromUtc } from '$lib/fzp/time';
 import type { Verdict } from '../rounds';
-import { compactCount, pinnedWords, roundName, type PinnedCtx } from './round-words';
+import { compactCount, landedWords, pinnedWords, roundName, type PinnedCtx } from './round-words';
 
 const d = (y: number, m: number) => dayFromUtc(y, m, 1);
 const c: PinnedCtx = {
@@ -75,6 +75,16 @@ describe('pinnedWords', () => {
     expect(pinnedWords(win(d(2058, 3)), { ...c, finished: true }).gift).toBe('Keep this date');
   });
 
+  it('margin: months early in a win after round 0, else null', () => {
+    const w = pinnedWords(win(d(2058, 10)), { ...c, target: d(2060, 2) });
+    expect(w.margin).toBe(16);
+    expect(w.line2).toBe('1 yr 4 mo early');
+    expect(pinnedWords(win(d(2058, 3)), { ...c, round: 0 }).margin).toBeNull();
+    expect(pinnedWords(win(null), c).margin).toBeNull();
+    expect(pinnedWords(pending, c).margin).toBeNull();
+    expect(pinnedWords(late(d(2062, 6)), c).margin).toBeNull();
+  });
+
   it('late', () => {
     const w = pinnedWords(late(d(2062, 6)), c);
     expect(w.line1).toBe('82,069 homes by Jun 2062');
@@ -99,5 +109,13 @@ describe('roundName and compactCount', () => {
 
   it('compacts a count', () => {
     expect(compactCount(82069)).toBe('82k');
+  });
+});
+
+describe('landedWords', () => {
+  it('counts the new policies, or is empty', () => {
+    expect(landedWords(0)).toBe('');
+    expect(landedWords(1)).toBe('1 new policy in the timeline, switched off.');
+    expect(landedWords(3)).toBe('3 new policies in the timeline, switched off.');
   });
 });

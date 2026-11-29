@@ -9,7 +9,7 @@
 <script lang="ts">
   import type { Day } from '$lib/timelapse/time';
   import FixedRow from './FixedRow.svelte';
-  import { NOT_IN_GAME } from './copy';
+  import { newCountText, NOT_IN_GAME } from './copy';
   import Lane from './Lane.svelte';
   import PolicyRow from './PolicyRow.svelte';
   import type { LevelSet } from './pool-level';
@@ -21,7 +21,8 @@
     FIXED_LABEL,
     fixedRef,
     isFixedRef,
-    KIND_LABEL
+    KIND_LABEL,
+    newCountOf
   } from './rows';
   import type { SpanRef } from './spans';
 
@@ -56,6 +57,9 @@
     isFixed?: (p: Policy) => boolean;
     /** The pane a row's New and Edit open (PolicyRow). */
     paneId?: string;
+    /** Policy ids held back from the player: out of the count, the miniature and New; their rows
+     *  are laid out but hidden. */
+    withheld?: ReadonlySet<string>;
   }
 
   let {
@@ -80,7 +84,8 @@
     canAdd = true,
     isLocked = () => false,
     isFixed = () => false,
-    paneId = undefined
+    paneId = undefined,
+    withheld = undefined
   }: Props = $props();
   /** Only Public money has pools. */
   const kindLevels = $derived(kind === 'money' ? levels : null);
@@ -89,8 +94,13 @@
   /** A closed, empty, editable kind says in its lane what "+" adds; the "+" takes those words. */
   const words = $derived(!open && policies.length === 0 && !readonly && canAdd);
   const countId = $props.id();
+  const newId = $derived(`${countId}-new`);
+  const newCount = $derived(newCountOf(policies, isFixed, isLocked, withheld));
+  const showNew = $derived(!open && newCount > 0);
+  /** What the count and the miniature show: the kind's policies less the withheld ones. */
+  const shown = $derived(withheld ? policies.filter((p) => !withheld.has(p.id)) : policies);
   let plus = $state<HTMLButtonElement>();
-  const step = $derived(Math.min(7, 24 / Math.max(policies.length, 1)));
+  const step = $derived(Math.min(7, 24 / Math.max(shown.length, 1)));
   const fixedSelected = $derived(
     selected !== null && isFixedRef(selected) && selected.id === FIXED_ID && selected.kind === kind
   );
@@ -102,14 +112,19 @@
       type="button"
       class="toggle"
       aria-expanded={expanded ?? open}
-      aria-describedby={countId}
+      aria-describedby={showNew ? `${countId} ${newId}` : countId}
       onclick={ontoggle}
     >
       <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" class:turned={open}>
         <path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" />
       </svg>{label}
     </button>
-    <span class="count" id={countId} data-testid="tl-count">{policies.length}</span>
+    <span class="count" id={countId} data-testid="tl-count">{shown.length}</span>
+    {#if showNew}
+      <span class="new-count k-{kind}" id={newId} data-testid="tl-new-count"
+        >{newCountText(newCount)}</span
+      >
+    {/if}
     {#if !readonly && canAdd}
       <button
         bind:this={plus}
@@ -141,7 +156,7 @@
         }}>{EMPTY_LANE[kind]}</button
       >
     {:else if !open}
-      {#each policies as p, i (p.id)}
+      {#each shown as p, i (p.id)}
         <div class="mini-policy" data-testid="tl-mini" class:off={!p.on} aria-hidden="true">
           {#each p.spans as s, j (j)}
             {@const b = barBox(s, asOf, windowEnd)}
@@ -192,6 +207,7 @@
         onselect={(r) => onselect(r)}
         {onedit}
         {paneId}
+        withheld={withheld?.has(p.id) ?? false}
       />
     {/each}
   {/if}
@@ -235,6 +251,21 @@
     margin-left: auto;
     color: var(--color-ink-muted);
     font-size: 11px;
+  }
+  .new-count {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    background: var(--k);
+    color: var(--on-k);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
   }
   .plus {
     min-width: 24px;

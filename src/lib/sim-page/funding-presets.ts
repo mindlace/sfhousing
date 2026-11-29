@@ -116,6 +116,7 @@ const utcYear = (d: Day): number => new Date(d * 86_400_000).getUTCFullYear();
 
 /** 1 July of the year after `asOf`'s UTC year. Tier 4 default date. */
 export const nextFiscal = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 7, 1);
+
 /** 1 January of the year after `asOf`'s UTC year. Tier 4 default date. */
 export const nextCalendar = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 1, 1);
 

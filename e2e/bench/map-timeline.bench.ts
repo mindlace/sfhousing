@@ -8,6 +8,7 @@ import type { SfhBrushDebug } from '../../src/lib/brush/debug';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import type { BarMode } from '../../src/lib/map/types';
 import { newVisitor } from '../helpers/game';
+import { PULSE_MS } from '../../src/lib/map/timelapse/constants';
 import { BAR_MS, pct, transitLayersOn, verdict } from './bench-util';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhBrush?: SfhBrushDebug };
@@ -45,7 +46,9 @@ const DRAG_SWEEP_MS = 2000;
  * `camera` is where the pan starts. `city` loads the synthetic city feed (one marker per
  * project), so with `halos` the marks thin below zoom 14 (MARK_AREA_ZOOM: one mark a square
  * shows); the others load none. `far` sets far bars (`setBarMode('far')`, as /sim):
- * from zoom 12 at one size, so the citywide case draws bars at the default camera.
+ * from zoom 12 at one size, so the citywide case draws bars at the default camera. `pulse` runs
+ * the win's pulse (`pulseBuilt` from the map's centre, PULSE_MS long) again each time the last one
+ * ends, for the whole pan.
  */
 const CASES = [
   {
@@ -55,6 +58,7 @@ const CASES = [
     halos: false,
     city: false,
     far: false,
+    pulse: false,
     camera: DOWNTOWN
   },
   {
@@ -64,6 +68,7 @@ const CASES = [
     halos: false,
     city: false,
     far: false,
+    pulse: false,
     camera: DOWNTOWN
   },
   {
@@ -73,6 +78,7 @@ const CASES = [
     halos: false,
     city: false,
     far: false,
+    pulse: false,
     camera: DOWNTOWN
   },
   {
@@ -82,6 +88,7 @@ const CASES = [
     halos: true,
     city: false,
     far: false,
+    pulse: false,
     camera: DOWNTOWN
   },
   {
@@ -91,7 +98,18 @@ const CASES = [
     halos: true,
     city: true,
     far: true,
+    pulse: false,
     camera: CITY
+  },
+  {
+    name: 'playback + pulse',
+    daysPerS: PLAYBACK_DAYS_PER_S,
+    limits: false,
+    halos: false,
+    city: false,
+    far: false,
+    pulse: true,
+    camera: DOWNTOWN
   }
 ] as const;
 
@@ -123,7 +141,7 @@ const halosField = (halos: boolean, c: { marks: number }) => (halos ? `marks=${c
 const cityField = (city: boolean, c: { cityMarkers: number }) =>
   city ? `markers=${c.cityMarkers} ` : '';
 
-for (const { name, daysPerS, limits, halos, city, far, camera } of CASES)
+for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
   test(`bench:map: timeline ${name}`, async ({ page }) => {
     await transitLayersOn(page);
     await newVisitor(page);
@@ -177,7 +195,7 @@ for (const { name, daysPerS, limits, halos, city, far, camera } of CASES)
     // Back and forth east/west so the camera stays where it started (as map-pan). `setTime` runs
     // once per frame, before the pan step.
     const deltas = await page.evaluate(
-      ({ ms, speed, start: d0, end: d1, rate }) =>
+      ({ ms, speed, start: d0, end: d1, rate, pulseMs }) =>
         new Promise<number[]>((resolve) => {
           const hook = (window as Win).__sfhMap!;
           const map = hook.map!;
@@ -185,6 +203,8 @@ for (const { name, daysPerS, limits, halos, city, far, camera } of CASES)
           const out: number[] = [];
           let start = -1;
           let last = -1;
+          /** When the pulse running now began (pan ms); none yet. */
+          let pulsed = -Infinity;
           const step = (t: number) => {
             if (start < 0) start = last = t;
             const dt = t - last;
@@ -194,13 +214,25 @@ for (const { name, daysPerS, limits, halos, city, far, camera } of CASES)
             if (el >= ms) return resolve(out);
             const phase = ((rate * el) / 1000) % (2 * span);
             hook.setTime(d0 + (phase <= span ? phase : 2 * span - phase));
+            if (pulseMs > 0 && el - pulsed >= pulseMs) {
+              pulsed = el;
+              const c = map.getCenter();
+              hook.pulseBuilt({ centre: [c.lng, c.lat], durationMs: pulseMs });
+            }
             const dir = Math.floor(el / 2500) % 2 === 0 ? 1 : -1;
             map.panBy([(dir * speed * dt) / 1000, 0], { animate: false });
             requestAnimationFrame(step);
           };
           requestAnimationFrame(step);
         }),
-      { ms: PAN_MS, speed: PAN_PX_PER_S, start: DAY_START, end: DAY_END, rate: daysPerS }
+      {
+        ms: PAN_MS,
+        speed: PAN_PX_PER_S,
+        start: DAY_START,
+        end: DAY_END,
+        rate: daysPerS,
+        pulseMs: pulse ? PULSE_MS : 0
+      }
     );
 
     // Nothing (e.g. a late worker snapshot) replaced the synthetic timeline during the pan.

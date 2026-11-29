@@ -1,4 +1,4 @@
-// The round panel's text and the gift's explainers (pure).
+// The round panel's text (pure).
 import { describe, expect, it } from 'vitest';
 import { dayFromUtc } from '$lib/fzp/time';
 import { baselineFixture } from '$lib/sim/levers/fixtures/finance';
@@ -8,7 +8,7 @@ import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration } from '$lib/timelapse/types';
 import { DEFAULT_POLICY4, type SimPolicy4 } from '$lib/timeline/policy4';
 import { offerThrough } from './offer';
-import { giftItems, roundPanel } from './round-panel';
+import { roundPanel } from './round-panel';
 import { takeWin } from './rounds';
 import { parseGameState } from './save-shape';
 import { NEW_GAME, type GameState } from './state';
@@ -148,44 +148,5 @@ describe('roundPanel', () => {
     const saved = parseGameState(JSON.parse(JSON.stringify({ ...after, firstWinAt: AT })));
     expect(saved).not.toBeNull();
     expect(roundPanel(saved!, withRound(4), LEGAL).earlier[0]).toMatch(/^Every policy: /);
-  });
-});
-
-describe('giftItems', () => {
-  const taken = (s: GameState, on: string[] = []) =>
-    takeWin(s, {
-      goalMonth: d(2060, 6),
-      on: new Set(on),
-      datasetVersion: 'fixture-0',
-      at: '2026-11-26T00:00:00.000Z'
-    });
-
-  it('a round-0 win gives the three round-1 explainers, with fixed rules for zoning', () => {
-    const before = state({ round: 0 });
-    const items = giftItems(before, taken(before));
-    expect(items.map((i) => i.title)).toEqual([
-      'Taller near BART and Caltrain',
-      'SB 423 clock',
-      'Housing bond'
-    ]);
-    expect(items[0]).toEqual({
-      title: 'Taller near BART and Caltrain',
-      line: "What if SB 79's default tiers applied near BART and Caltrain: Tier 1 heights.",
-      rules: '75 ft within 402 m, 65 ft from 402 to 805 m.'
-    });
-    expect(items[1].line).toBe('Streamlined approvals meet the state deadline.');
-    expect(items[1].rules).toBe('');
-  });
-
-  it('the win of the last round finishes the game: one explainer for every policy', () => {
-    const before = state({ round: 4 });
-    expect(giftItems(before, taken(before))).toEqual([
-      { title: 'Every policy', line: 'Every lever is yours to add and edit.', rules: '' }
-    ]);
-  });
-
-  it('a win in a finished game has none', () => {
-    const before = state({ round: 4, finished: true });
-    expect(giftItems(before, taken(before))).toEqual([]);
   });
 });

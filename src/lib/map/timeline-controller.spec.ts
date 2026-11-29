@@ -8,7 +8,7 @@ import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
 import { MAX_CELLS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
 import { TYPOLOGY_ORDER, type TimedPackedCell, type TimelineUpdate } from './types';
-import type { BarAttrs } from './timelapse/types';
+import type { BarAttrs, TimelineClock } from './timelapse/types';
 import { buildHalos, evalHalo, type HaloAttrs } from './timelapse/halos';
 import { SLOT_FLAG, type CityDelta } from './types';
 import { cityGroup } from './timelapse/city-grid';
@@ -1568,3 +1568,74 @@ function drainWith(d: FakeTimelineDeps, c: TimelineController): void {
   for (let i = 0; i < 1000 && c.debugSnapshot().pending > 0; i++) d.flushFrame();
   expect(c.debugSnapshot().pending).toBe(0);
 }
+
+describe('TimelineController pulse', () => {
+  /** The clock the cell layers' shared extension reads. */
+  const clockOf = (f: FakeTimelineDeps) =>
+    (props(byId(f, solid(A))).extensions[0] as { opts: { clock: TimelineClock } }).opts.clock;
+  const CENTRE: [number, number] = [-122.42, 37.77];
+
+  it('pulseBuilt repaints each frame until the pulse ends, then clears it', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    drainWith(deps, c);
+    const emits = deps.layerHistory.length;
+    deps.nowMs = 100;
+    c.pulseBuilt({ centre: CENTRE, durationMs: 1000 });
+    expect(clockOf(deps).pulse).toEqual({
+      centre: CENTRE,
+      startMs: 100,
+      durationMs: 1000,
+      nowMs: 100
+    });
+    const before = deps.repaintCount;
+    deps.nowMs = 600;
+    deps.flushFrame();
+    expect(deps.repaintCount).toBeGreaterThan(before);
+    expect(clockOf(deps).pulse?.nowMs).toBe(600);
+    const mid = deps.repaintCount;
+    deps.nowMs = 1000;
+    deps.flushFrame();
+    expect(deps.repaintCount).toBeGreaterThan(mid);
+    deps.nowMs = 1200;
+    deps.flushFrame();
+    expect(clockOf(deps).pulse).toBeNull();
+    // One last repaint draws the map at rest; then no frame is asked for.
+    const end = deps.repaintCount;
+    expect(deps.pendingFrames()).toBe(0);
+    deps.flushFrame();
+    expect(deps.repaintCount).toBe(end);
+    // A uniform pulse: no layer was rebuilt or re-emitted.
+    expect(deps.layerHistory).toHaveLength(emits);
+  });
+
+  it('a second pulse restarts it; destroy stops it', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    drainWith(deps, c);
+    const clock = clockOf(deps);
+    c.pulseBuilt({ centre: CENTRE, durationMs: 1000 });
+    deps.nowMs = 800;
+    deps.flushFrame();
+    c.pulseBuilt({ centre: [-122.4, 37.79], durationMs: 1000 });
+    expect(clock.pulse).toMatchObject({ centre: [-122.4, 37.79], startMs: 800 });
+    deps.nowMs = 1500;
+    deps.flushFrame();
+    expect(clock.pulse?.nowMs).toBe(1500);
+    expect(deps.pendingFrames()).toBe(1);
+    c.destroy();
+    expect(clock.pulse).toBeNull();
+    expect(deps.pendingFrames()).toBe(0);
+    const repaints = deps.repaintCount;
+    c.pulseBuilt({ centre: CENTRE, durationMs: 1000 });
+    expect(clock.pulse).toBeNull();
+    expect(deps.repaintCount).toBe(repaints);
+  });
+
+  it('throws a RangeError on a non-finite centre or a duration that is not positive', () => {
+    const c = controller();
+    expect(() => c.pulseBuilt({ centre: [NaN, 37.77], durationMs: 1000 })).toThrow(RangeError);
+    expect(() => c.pulseBuilt({ centre: CENTRE, durationMs: 0 })).toThrow(RangeError);
+    expect(deps.repaintCount).toBe(0);
+  });
+});

@@ -11,6 +11,9 @@
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
   import { isFixed, OPEN_LIMITS, within, type Limits } from '$lib/game/limits';
+  import type { RevealPhase } from '$lib/game/reveal/plan';
+  import { EASE_OUT_BACK, PILL_POP_MS, ROW_FLASH_MS } from '$lib/game/ui/motion';
+  import { nearestTop, scrollerOf, scrollSettled } from '$lib/shell/scroll-settle';
   import { marketLevel } from '$lib/sim/world/input/market';
   import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
   import { monthLastDay } from '$lib/sim/world/months';
@@ -82,9 +85,16 @@
     limits?: Limits;
     /** The pane a policy row's New and Edit open, while it is shown (PolicyRow). */
     paneId?: string;
+    /** Policy ids held back until their card lands: their rows are laid out but hidden, and the
+     *  kind's count, miniature and New count leave them out. */
+    withheld?: ReadonlySet<string>;
+    /** The reveal's beat, as `data-phase` on the root; null while no reveal runs. */
+    phase?: RevealPhase | null;
     /** What the Outlook row shows: the outlook in play. */
     outlook: OutlookView;
   }
+
+  const NONE: ReadonlySet<string> = new Set();
 
   let {
     policy,
@@ -109,6 +119,8 @@
     pinned = true,
     limits = OPEN_LIMITS,
     paneId = undefined,
+    withheld = NONE,
+    phase = null,
     outlook
   }: Props = $props();
 
@@ -172,7 +184,9 @@
     sheet = kind;
   }
 
-  async function closeSheet() {
+  /** Below md: closes the open sheet (focus goes back to its opener); at once with none open. */
+  export async function closeSheet(): Promise<void> {
+    if (sheet === null) return;
     sheet = null;
     // The grid is inert while the sheet is open; focus goes back once it is not.
     await tick();
@@ -209,7 +223,11 @@
     if (!sheeting) return;
     root?.scrollIntoView({ block: 'start', behavior: 'instant' });
     place();
-    tick().then(() => handle?.focus());
+    const kind = sheet;
+    tick().then(() => {
+      handle?.focus();
+      showRevealed(kind);
+    });
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => {
@@ -217,6 +235,128 @@
       window.removeEventListener('scroll', place, true);
     };
   });
+
+  // ---- the reveal: what the page calls while a win's cards land on their rows ----
+
+  /** Below md, per kind, the row revealRow last revealed: its sheet shows it once, on opening. */
+  const lastRevealed: Partial<Record<PolicyKind, string>> = {};
+  let sheetEl: HTMLElement | undefined = $state();
+
+  const kindLineOf = (kind: PolicyKind) =>
+    rowsEl?.querySelector<HTMLElement>(`[data-testid="tl-kind-${kind}"] > .lab.kind`) ?? null;
+  const rowIn = (box: HTMLElement | undefined, kind: PolicyKind, policyId: string) =>
+    box?.querySelector<HTMLElement>(
+      `[data-testid="tl-kind-${kind}"] [data-policy-id="${CSS.escape(policyId)}"]`
+    ) ?? null;
+
+  function showRevealed(kind: PolicyKind | null) {
+    if (kind === null) return;
+    const id = lastRevealed[kind];
+    if (id === undefined) return;
+    delete lastRevealed[kind];
+    const row = rowIn(sheetEl, kind, id);
+    // The name, then its lane: the row's two lines below md.
+    for (const part of [row?.querySelector('.name'), row?.querySelector('[data-testid=tl-lane]')])
+      part?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+
+  /** From md, a closed kind opens; below md, or with it open, nothing happens. */
+  export function openKind(kind: PolicyKind): void {
+    if (phone || opened[kind]) return;
+    opened[kind] = true;
+  }
+
+  /**
+   * Brings a policy's row into view. From md: opens its kind and scrolls the box the row scrolls
+   * in (the rows box while pinned, else its nearest scrolling ancestor or the window) just enough
+   * to show it; resolves with its label cell. Below md: scrolls the rows box to the viewport's top
+   * and the kind's line into it, and remembers the row for the kind's sheet; resolves with the
+   * kind line's label cell. Null when the kind or the row is not in the document.
+   */
+  export async function revealRow(
+    kind: PolicyKind,
+    policyId: string,
+    behavior: ScrollBehavior
+  ): Promise<HTMLElement | null> {
+    if (!kinds.includes(kind) || !policy.kinds[kind].some((p) => p.id === policyId)) return null;
+    if (!phone) {
+      openKind(kind);
+      await tick();
+      const label = rowIn(rowsEl, kind, policyId)?.querySelector<HTMLElement>(':scope > .lab');
+      if (!label) return null;
+      // Pinned, the rows box scrolls; unpinned, the box the timeline scrolls in as one piece.
+      const scroller = scrollerOf(label);
+      await scrollSettled(scroller, nearestTop(scroller, label), behavior);
+      return label;
+    }
+    const line = kindLineOf(kind);
+    if (!rowsEl || !line) return null;
+    const scroller = scrollerOf(rowsEl);
+    const rowsTop = rowsEl.getBoundingClientRect().top;
+    const top =
+      scroller instanceof Window
+        ? scroller.scrollY + rowsTop
+        : scroller.scrollTop + rowsTop - scroller.getBoundingClientRect().top - scroller.clientTop;
+    await scrollSettled(scroller, top, behavior);
+    await scrollSettled(rowsEl, nearestTop(rowsEl, line), behavior);
+    lastRevealed[kind] = policyId;
+    return line;
+  }
+
+  /** The flashes still running (not state: nothing renders from it). */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const flashing = new Set<Animation>();
+
+  /**
+   * A card has landed on its row. From md the row's label and lane flash in the kind's colour and
+   * its New pill pops; below md the kind line flashes and its new count pops. Resolves when the
+   * animations finish (finishFlashes ends them at once). The caller decides whether there is
+   * motion at all.
+   */
+  export async function flashRow(kind: PolicyKind, policyId: string): Promise<void> {
+    const animations: Animation[] = [];
+    const flash = (el: Element | null | undefined) => {
+      if (!el) return;
+      animations.push(
+        el.animate(
+          [
+            { backgroundColor: `color-mix(in srgb, var(--k-${kind}) 40%, transparent)` },
+            { backgroundColor: 'transparent' }
+          ],
+          { duration: ROW_FLASH_MS, easing: 'ease-out' }
+        )
+      );
+    };
+    const pop = (el: Element | null | undefined) => {
+      if (!el) return;
+      animations.push(
+        el.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1)' }], {
+          duration: PILL_POP_MS,
+          easing: EASE_OUT_BACK
+        })
+      );
+    };
+    if (!phone) {
+      const row = rowIn(rowsEl, kind, policyId);
+      flash(row?.querySelector(':scope > .lab'));
+      flash(row?.querySelector(':scope > [data-testid=tl-lane]'));
+      pop(row?.querySelector('.new'));
+    } else {
+      const line = kindLineOf(kind);
+      flash(line);
+      pop(line?.querySelector('[data-testid=tl-new-count]'));
+    }
+    for (const a of animations) flashing.add(a);
+    await Promise.all(
+      animations.map((a) => a.finished.catch(() => undefined).then(() => flashing.delete(a)))
+    );
+  }
+
+  /** Every running flash and pop jumps to its end now. */
+  export function finishFlashes(): void {
+    for (const a of flashing) a.finish();
+    flashing.clear();
+  }
 
   // Tab wraps inside the sheet: nothing behind it is reachable.
   function ontrap(e: KeyboardEvent) {
@@ -254,6 +394,7 @@
   class="tl relative"
   class:pinned
   data-testid="tl-timeline"
+  data-phase={phase ?? undefined}
   style:padding-bottom={sheeting && !pinned ? '100dvh' : undefined}
   style:--tl-gutter="{gutter}px"
 >
@@ -326,6 +467,7 @@
           isLocked={lockedIn(kind)}
           isFixed={fixedIn}
           {paneId}
+          {withheld}
         />
       {/each}
 
@@ -353,6 +495,7 @@
 
   {#if sheeting && sheet}
     <div
+      bind:this={sheetEl}
       class="sheet"
       role="dialog"
       aria-modal="true"
@@ -396,6 +539,7 @@
           isLocked={lockedIn(sheet)}
           isFixed={fixedIn}
           {paneId}
+          {withheld}
         />
         <div
           class="line"
@@ -411,11 +555,11 @@
 <style>
   .tl {
     --lab: 92px;
-    --k-zoning: #2f5fc4;
-    --k-permitting: #8f5a12;
-    --k-money: #1f7a55;
-    --k-world: #5f5f66;
-    --on-k: #ffffff;
+    --k-zoning: var(--color-kind-zoning);
+    --k-permitting: var(--color-kind-permitting);
+    --k-money: var(--color-kind-money);
+    --k-world: var(--color-kind-world);
+    --on-k: var(--color-on-kind);
     /* A pool's level (LevelFill): the empty part darkens the bar under light text and lightens it
        under dark text, so the text only gains contrast; held words dim to --level-dim. */
     --level-empty: rgb(0 0 0 / 0.35);
@@ -584,11 +728,11 @@
     .tl {
       color: var(--color-ink-dark);
       /* Fills reach 3:1 on the dark surface and its raised tone; the text on them 4.5:1. */
-      --k-zoning: #7aa2f0;
-      --k-permitting: #d9a24e;
-      --k-money: #4fb98a;
-      --k-world: #a0a0a8;
-      --on-k: #1c1d1f;
+      --k-zoning: var(--color-kind-zoning-dark);
+      --k-permitting: var(--color-kind-permitting-dark);
+      --k-money: var(--color-kind-money-dark);
+      --k-world: var(--color-kind-world-dark);
+      --on-k: var(--color-on-kind-dark);
       --level-empty: rgb(255 255 255 / 0.35);
     }
     .lab {

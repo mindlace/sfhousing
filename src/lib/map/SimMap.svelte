@@ -462,6 +462,11 @@
     live?.timeline?.setBarMode(mode);
   }
 
+  /** The win's pulse on the timeline controller; nothing before it exists, and nothing kept. */
+  export function pulseBuilt(o: { centre: [number, number]; durationMs: number }): void {
+    live?.timeline?.pulseBuilt(o);
+  }
+
   const handle: SimMapHandle = {
     applyGenerated,
     setChunkStatus,
@@ -475,6 +480,7 @@
     setTimelineLookups,
     setHalos,
     setBarMode,
+    pulseBuilt,
     collapseCredit
   };
 
@@ -536,7 +542,15 @@
         pendingGenerated: pendingApplies.length,
         theme
       }),
-      { applyTimeline, setTime, setTimelineLookups, setHalos, setBarMode, setOverlayLayers },
+      {
+        applyTimeline,
+        setTime,
+        setTimelineLookups,
+        setHalos,
+        setBarMode,
+        pulseBuilt,
+        setOverlayLayers
+      },
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
         return r && 'timeline' in r ? r.timeline : null;

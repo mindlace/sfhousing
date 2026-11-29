@@ -17,7 +17,9 @@ rules and saved games live in `src/lib/game/`:
 | `save-shape.ts`                      | `GameSave`, `SaveEntry`, `parseGameSave`, `parseGameState`                                                   |
 | `rounds.ts`                          | `judge`, `Verdict`, `monthsBetween`, `spanText`, `fitState`, `takeWin`                                       |
 | `offer.ts`                           | `addEntry`, `offerThrough`, `keyedById`, `catalogueDoc`, `onKeys`                                            |
-| `round-panel.ts`                     | `roundPanel` (the round panel's text), `giftItems` (the explainers' text)                                    |
+| `round-panel.ts`                     | `roundPanel` (the round panel's text)                                                                        |
+| `reward-cards.ts`                    | `rewardCards`, `RewardCard`, `figureText`: the gift's cards and their figures                                |
+| `reveal/`                            | `plan.ts` (beats, landings, focus), `gift-reveal.svelte.ts` (`GiftReveal`)                                   |
 | `limits.ts`                          | `Limits`, `limitsOf`, `within`, `runnable`, `isGiven`, `isFixed`, `whatFixed`, `canRemove`                   |
 | `words.ts`                           | The store's and the sync's words                                                                             |
 | `catalogue/rounds.ts`                | The twelve policies (`CATALOGUE`, `POLICY_KEYS`, `ROUNDS`, `keyOf`, `keyOfId`, `keyIds`); `RETIRED`, `KNOWN` |
@@ -110,20 +112,67 @@ the round held to `ROUNDS`; it returns the same object when nothing changes.
 
 ### Taking a win
 
-There is no victory dialog: the win is the pinned goal's state and its gift. Pressing the gift
-calls `SimPage`'s `takeWin`: `game.takeWin` with `onKeys(document)` (the keys whose policies are
-on), then the store reset to `offerThrough(document, round, cal, editable)` of the new state (no
-undo step, so Undo and Redo are cleared and no earlier step can remove an offered policy), the
-autosave flushed, and the explainers (`GiftDialog`) opened on `giftItems(before, after)`. After the
-last Accept focus goes to `goal-headline-button`. The pinned goal stays pending until the next
-change. After a reload the same unchanged forecast reads late ("Not earlier") once the target is
-seen: the win set the target to its goal month, so the goal month equals the target and is not
-earlier. Both are by design. When the store refuses the write nothing changes: the document, the history and the held
-win stay, and the gift can be pressed again. When `giftItems` is empty (the game was finished
-before) no dialog opens (a `GiftDialog` with no items renders nothing) and focus goes to
-`goal-headline-button`, as after the last Accept: the pressed gift is gone with the win. The undo
-handler for a rejected run restores its document through `offerThrough` with the game's current
-state, so the offered policies are never lost.
+There is no victory dialog: the win is the pinned goal's state and its gift. A win that arrives
+on the page plays the goal's arrival (a ripple, the gift popping in, line 2 counting up to the
+margin; `data-arrival="running"` on `goal-headline` until all three end). The gift can be pressed
+at any time, during the arrival too; only while its reveal runs (`giftOpening`) is it disabled.
+Pressing the gift calls `SimPage`'s `takeWin`: `game.takeWin` with
+`onKeys(document)` (the keys whose policies are on), then the store reset to
+`offerThrough(document, round, cal, editable)` of the new state (no undo step, so Undo and Redo
+are cleared and no earlier step can remove an offered policy), and the autosave flushed. Then
+`rewardCards(before, after, cal)` gives one card per new policy (the one "Every policy" card when
+the win finished the game, none when it was finished before), `landingsOf` pairs each with the
+rows its entry added (a card with no row has no target), and a `GiftReveal`
+(`reveal/gift-reveal.svelte.ts`) holds them: the beat as `phase` (`box`, `deal`, `turn`,
+`accept`, `land`, `settled`, forward only), the ids of the rows the cards have not reached
+(`withheld`) and the motion (`'full'` or `'reduced'`, read from `prefers-reduced-motion` when the
+win is taken). `RewardDialog` is mounted on it.
+
+The beats, each ending on its animations' `finished` (never a timer):
+
+1. **The box** arrives, shakes and opens, confetti leaving it.
+2. **The deal**: the cards fly out of it face down.
+3. **The turn**: each card turns over, its icon drawing, a shine crossing and its figure counting.
+4. **Accept** pops in and takes focus. From here the dialog waits.
+5. **The landing**, on Accept: the backdrop clears; for each card in the timeline's order the
+   timeline brings its row into view (`revealRow`), the card flies to it, the row is released and
+   starts to flash (`flashRow`) as its New pill pops, and the next card flies `LAND_GAP_MS` later,
+   the flash running on under it. Below md the cards first shrink and drop to the bottom, and each
+   lands on its kind's line (the new count pops).
+6. **The settle**: the reveal is `settled`, the dialog closes and `SimPage` unmounts it.
+
+The page stays as it was before the gift until each beat reaches it: the new rows are withheld
+(drawn hidden, not counted by the kind's count or New count) until their card lands; the goal
+headline keeps the win, the ruler's target flag the old target and the header's "Round N" the
+old round (`useHeldRound`, `TimelineMode`'s `gift` prop), with the gift still drawn in the goal
+but disabled, with no jiggle or pulse. At the settle they take their new values: the flag slides
+once to the new target (one Web Animation, `slideGoalFrom`) and the pending state returns.
+
+A press or a key during the box, the deal or the turn jumps to Accept with every card face up;
+during the landing it finishes the flight or gap in progress, stops waiting on a scroll, finishes
+the rows' flashes (`finishFlashes`) and skips the rest, as does the width crossing md (the page
+settles for the new width). Escape and Enter press Accept; Tab stays on it. A skipped landing and
+the reduced form settle the same way: every row shows, from md every kind that got a row opens and
+the last new row is scrolled into view; below md every kind's sheet remembers its new row and the
+first kind's line is scrolled into view.
+
+Focus, once the dialog has closed: from md the last landed row's New button; below md the first
+landed kind's toggle; with no landed row (the "Every policy" card, or a card with no row) the goal
+button, and a game finished before opens no dialog and focuses the goal button too. A polite
+status says "3 new policies in the timeline, switched off." (the landed count; nothing with none).
+
+Reduced motion (read live): the dialog opens at Accept with every card face up, no box, no
+confetti, no flight, no flash, no slide; Accept settles at once. Switched on after the gift, the
+landing reads it at each card: the flights run at 0 ms, the scrolls are instant and no row flashes. The New pills and the kinds' "N
+new" carry what the flights would have shown. A reload shows the settled state: no dialog, no
+withheld row, the New pills and counts as saved.
+
+The pinned goal stays pending until the next change. After a reload the same unchanged forecast
+reads late ("Not earlier") once the target is seen: the win set the target to its goal month, so
+the goal month equals the target and is not earlier. Both are by design. When the store refuses
+the write nothing changes: the document, the history and the held win stay, and the gift can be
+pressed again. The undo handler for a rejected run restores its document through `offerThrough`
+with the game's current state, so the offered policies are never lost.
 
 ## Version 2 games
 
@@ -204,9 +253,12 @@ All in `src/lib/game/ui/`; none renders for the open game.
   short count ("82k") replaces the full one; the month and the result always show. Below sm the
   header's status cell is icons in a game: a spinner for "Updating" in a box always reserved, an
   icon-only "Autosave off" ([timeline-ui.md](timeline-ui.md), rule 32). A win reads "early" in
-  words and adds an accent border; with `ongift` it carries the gift, a 24 px button named by
+  words and adds an accent border; with `ongift` it carries the gift, a 30 px button named by
   `words.gift` that jiggles once every `JIGGLE_MS` (4 s, `ui/motion.ts`; a 600 ms turn,
-  the keyframes' first 15%) and is still under reduced motion. Win and late arriving after mount put
+  the keyframes' first 15%) and is still under reduced motion. A win arriving after mount plays
+  the win beat (a ripple, the gift popping in, line 2 counting up to the margin) with
+  `data-arrival="running"` on the root until it ends; reduced motion skips it. With `giftOpening`
+  the gift stays, disabled, with no jiggle or ring. Win and late arriving after mount put
   `words.live` in the polite `goal-live` region; the state at mount says nothing. With `panel` the
   lines are a button (`aria-expanded`, `aria-controls`) that opens it under the goal; without, they
   are plain text and no control. The panel is a header overlay (`headerOverlay`: it and the Menu
@@ -224,12 +276,18 @@ All in `src/lib/game/ui/`; none renders for the open game.
   when current law did not reach the goal; a win after the one that finished the game, the first
   of round 4, reads "Every policy: goal reached …", read from the order of `wins`, so a saved
   state needs nothing new).
-- **`GiftDialog`** (`gift-dialog`, `gift-step`, `gift-accept`): the explainers, a native modal
-  `<dialog>` (the page is inert behind it) over `GiftItem[]` from `giftItems(before, after)`: one
-  per policy of the new round (title, step "1 of 3", the line, and for a zoning policy its fixed
-  bands as rules), or one "Every policy" when the win finished the game, or none when the game was
-  finished before. Accept (focused, the only control; Tab stays on it) shows the next; after the
-  last the dialog closes and calls `onclose`. Escape acts as Accept: the policies are in already.
+- **`RewardDialog`** (`reward-dialog` with `data-phase`: `box`, `deal`, `turn`, `accept`, `land`
+  or `settled`; `reward-cards`, `reward-accept`): the gift as a native modal `<dialog>` (the page
+  is inert behind it) with a transparent surface over a `GiftReveal`; props `reveal`, `wide`,
+  `bottomInset`, `spot`, `landed`, `onsettle` and `onclose`. It runs the beats of "Taking a win" (`choreo.ts`
+  makes each step an animation whose end is a promise; `motion.ts` holds the timings). From md the
+  cards and Accept are centred in the room above the page's dock (`bottomInset`), and in the
+  viewport's centre when there is too little room; the dialog scrolls when its content is taller
+  than the viewport. Accept is focused and the only control; Escape acts as Accept. When the
+  reveal is `settled` it closes and calls `onclose`.
+- **`RewardCard`** (`reward-card` with `data-kind`, `data-face`; `reward-face`, `reward-back`,
+  `reward-shine`, `reward-figure`): one card per new policy, in [ui-parts.md](ui-parts.md), "Reward
+  card". The figure and line come from `rewardCards` and the catalogue, never from the component.
 - **`GamePanel`** (`game-panel`, `game-stage`, `game-sync`, `save-row`, `game-error`): rendered in
   place inside the header Menu's panel (`SiteHeader`, after mount, never for the open game; its root
   carries `data-header-keep-open`, so a press on its buttons leaves the Menu open). The current
@@ -380,6 +438,10 @@ On a `VITE_E2E=1` build (`src/lib/game/e2e.ts`):
   The fixture city is too small for the real goal: the opening's specs use amount 1 (one stroke
   makes room for about 70 homes), the rounds use `FIXTURE_AMOUNT` (below), and a journey that goes
   from one to the other sets the key between them (`setGoalAmount`, before Start).
+- `data-phase` on `reward-dialog` and on `tl-timeline`: the reveal's beat (the timeline's only
+  while a reveal runs, and `settled` after it). `data-arrival` on `goal-headline`: the win beat
+  is running. A spec waits on these, never on time. `takeGift` (below) waits on the dialog at
+  `accept` and the timeline at `settled`.
 - `window.__sfhFzp` (`src/lib/fzp/debug.ts`, fields in [timeline-ui.md](timeline-ui.md)): the
   playhead's `day`, `playing`, the `policy` on show and `heights`, the last height-limit city the
   worker posted (its `sourceIds` name the rules that set a limit).
@@ -398,22 +460,28 @@ takes one of `seedGame`, `seedV2Game` or `newVisitor`.
 `e2e/helpers/sharing.ts`: `gotoEditor(page)` calls `newVisitor` the first time it is called for a
 page and goes to `/`; a spec that seeds its own game and wants `/` calls `gotoHydrated(page, '/')`.
 
-`e2e/helpers/play.ts` plays the game; every wait is a state in the page or in storage:
+`e2e/helpers/play.ts` plays the game; every wait is a state in the page or in storage. The game
+specs run with reduced motion (`test.use({ reducedMotion: 'reduce' })`), where the dialog opens at
+Accept and settles at once; `e2e/gift-reveal.spec.ts` is the one spec in full motion, on both
+projects (below).
 
-| Helper                            | Does                                                                                                                    |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `seedRuns(page, state?, amount?)` | The goal's amount (default 1) and a seeded game (default: in the runs, round 1)                                         |
-| `setGoalAmount(page, amount)`     | Writes the goal's amount now; the part that mounts next reads it                                                        |
-| `savedGame(page)`                 | The current game as storage holds it                                                                                    |
-| `waitSaved(page, ok)`             | Polls `savedGame` every 50 ms until `ok` holds                                                                          |
-| `waitSim(page)`                   | Waits for the simulation tool: `tl-dock` visible                                                                        |
-| `frameMap(page)`                  | The simulation's map, once ready, on the fixture's frame (zoom 18.5, flat), idle                                        |
-| `waitResult(page, state)`         | Waits for `goal-headline`'s `data-state`                                                                                |
-| `playToResult(page)`              | Plays at 3x until the state leaves pending, bounded by the test's timeout; the state                                    |
-| `takeGift(page, by)`              | Presses the gift (`'pointer'`, or `'keys'`: Shift+Tab to it, Enter) and Accept through every explainer; the titles seen |
-| `tabTo`, `tabBackTo`, `tabCount`  | Tab (or Shift+Tab), at most 80 presses, until `target` has focus; `tabCount` says how many                              |
-| `openGamePanel(page)`             | Opens the header Menu, which holds the game panel                                                                       |
-| `policyRow`, `policyRowNamed`     | A policy's row parts by id (a catalogue transit rule's id is its key) or by label                                       |
+| Helper                            | Does                                                                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `seedRuns(page, state?, amount?)` | The goal's amount (default 1) and a seeded game (default: in the runs, round 1)                                                                                          |
+| `setGoalAmount(page, amount)`     | Writes the goal's amount now; the part that mounts next reads it                                                                                                         |
+| `savedGame(page)`                 | The current game as storage holds it                                                                                                                                     |
+| `waitSaved(page, ok)`             | Polls `savedGame` every 50 ms until `ok` holds                                                                                                                           |
+| `waitSim(page)`                   | Waits for the simulation tool: `tl-dock` visible                                                                                                                         |
+| `frameMap(page)`                  | The simulation's map, once ready, on the fixture's frame (zoom 18.5, flat), idle                                                                                         |
+| `waitResult(page, state)`         | Waits for `goal-headline`'s `data-state`                                                                                                                                 |
+| `playToResult(page)`              | Plays at 3x until the state leaves pending, bounded by the test's timeout; the state                                                                                     |
+| `takeGift(page, by)`              | Presses the gift (`'pointer'`, or `'keys'`: Shift+Tab to it, Enter), waits for the box at Accept, presses Accept and waits for the timeline to settle; the cards' titles |
+| `toEnd(page)`                     | The ruler's End: the playhead at the window's last month                                                                                                                 |
+| `tabTo`, `tabBackTo`, `tabCount`  | Tab (or Shift+Tab), at most 80 presses, until `target` has focus; `tabCount` says how many                                                                               |
+| `openGamePanel(page)`             | Opens the header Menu, which holds the game panel                                                                                                                        |
+| `policyRow`, `policyRowNamed`     | A policy's row parts by id (a catalogue transit rule's id is its key) or by label                                                                                        |
+
+`ROUND_0_RUNS` is `{ phase: 'runs', round: 0 }`, the state of the first win.
 
 `FIXTURE_AMOUNT` (451), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
 `FIXTURE_LAW_MONTH` (Jun 2038) and `FIXTURE_RAIL_MONTH` (Jul 2033) are the probe's: on fixture-0
@@ -443,20 +511,25 @@ journey whole plays about 8 s of months on top of the page's work and nears a te
 - **By pointer** (both projects): a new visitor paints to a room goal of 1, reads the opening's
   camera, sets the amount and presses Start, and puts that camera back; the simulation keeps the
   opening's pitch with buildings drawn; Play at 3x to current law's
-  win, the gift, three explainers, three New rows off. Then round 1: Play, the rail rule
+  win, the gift, three reward cards, three New rows off. Then round 1: Play, the rail rule
   switched on (playback stops, the playhead goes to the later of today and its first month,
-  pending), played to the win "4 yr 11 mo early", the gift, round 2's explainers; the rail row
+  pending), played to the win "4 yr 11 mo early", the gift, round 2's reward cards; the rail row
   reads Edit and band 2 set to 1,200 m holds; the account holds the one game, in round 2.
 - **By keyboard only** (desktop): the same loop with Tab, Shift+Tab, Enter, Space and the
   ruler's End: Enter stamps on the map and presses Start, End wins current law, the gift by keys
-  (focus then on the goal); the New pane by Enter (focus stays on New) and closed; the rail rule
+  (focus then on the last New row, here Housing bond's); the New pane by Enter (focus stays on New) and closed; the rail rule
   switched on by Space; 3x by Enter, Space plays to the win; Edit by Enter, 1,200 m typed into
   band 2.
 - **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 5 mo late", no gift, the
   saved state unchanged.
 - **The ending**: round 4 with Jan 2045 to beat; played to the win, the gift "Open the gift: every
-  policy", one explainer "Every policy", the saved game finished; the zoning "+" offers "Transit
+  policy", the one "Every policy" card, the saved game finished; the zoning "+" offers "Transit
   rule".
+- **The reveal in full motion** (`e2e/gift-reveal.spec.ts`, both projects): round 0 won at the ruler's
+  End, the gift pressed once `data-arrival` is gone, the box at Accept, Accept, the timeline
+  `settled`, the dialog gone, each kind "1 new" and focus on the last New (below md, on Zoning's
+  toggle); and a press during the deal skips to Accept (the first card reads "7 stories") and a
+  press during the landing settles with no row left withheld.
 - **A saved version 2 game** (`seedV2Game`, its own transit rule at 3,219 m and 12 stories, a
   plan): it opens on the simulation in round 2 with its plan kept, the rule in the document as
   stored and on, the worker's height limits naming it with contours at its 12 stories, and its

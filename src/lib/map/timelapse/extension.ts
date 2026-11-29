@@ -98,7 +98,10 @@ export class TimelapseExtension extends LayerExtension<{ clock: TimelineClock }>
         dyingHoldDays: DYING_HOLD_DAYS,
         dyingFadeDays: DYING_FADE_DAYS,
         ftfM: FTF_M,
-        ...TINTS.light
+        ...TINTS.light,
+        pulseCentre: [0, 0],
+        pulseElapsedMs: -1,
+        pulseDurationMs: 0
       }
     });
     const t = props.timelapse;
@@ -110,6 +113,12 @@ export class TimelapseExtension extends LayerExtension<{ clock: TimelineClock }>
     t.tintPermit = tint.tintPermit;
     t.tintReady = tint.tintReady;
     t.tintDying = tint.tintDying;
+    const pulse = clock.pulse;
+    if (pulse) {
+      t.pulseCentre = pulse.centre;
+      t.pulseElapsedMs = Math.max(0, pulse.nowMs - pulse.startMs);
+      t.pulseDurationMs = pulse.durationMs;
+    } else t.pulseElapsedMs = -1;
     this.setShaderModuleProps(props);
   }
 }

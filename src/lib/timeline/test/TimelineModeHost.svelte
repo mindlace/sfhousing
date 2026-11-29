@@ -127,6 +127,7 @@
   actions={slot.current ?? undefined}
   pinned={slot.pinned ?? undefined}
   status={slot.status ?? undefined}
+  heldRound={slot.round}
   routeId="/sim"
 />
 <div id="map-region" class="relative" style:height="{regionHeight}px">
