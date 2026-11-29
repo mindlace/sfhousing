@@ -30,7 +30,8 @@ import { arrive, initPools, moneyOnEvent } from '../pools';
 import { affordableRow, asOf, ctxOf, frameWith, input, statics as handStatics } from './hand';
 
 // The City fixture of the money units' specs: test values (tier 4), never dataset figures.
-// Shared and read-only once Task 2 lands: later tasks import it and never edit it.
+// This unit's own test helper, extended by its later tasks (new exports added, existing ones
+// unchanged). It imports other units' helpers and edits none of them.
 
 /** Entries of a row's `entered` columns. */
 const STAGES = STAGE_ORDER.length;
