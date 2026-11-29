@@ -25,23 +25,30 @@ async function wonPage(page: Page): Promise<Locator> {
   return page.getByTestId('reward-dialog');
 }
 
-/** The landing takes as long as its flights and scrolls, which is longer than an expect's own
- *  wait on a slow machine: wait without a timeout of its own, bounded by the test's. */
+/** The opening and the landing take as long as their animations and scrolls, which is longer than
+ *  an expect's own wait on a slow machine: wait without a timeout of its own, bounded by the
+ *  test's. */
 const settled = (page: Page) =>
   page.waitForFunction(
     () =>
       document.querySelector('[data-testid=tl-timeline]')?.getAttribute('data-phase') === 'settled'
   );
+const atAccept = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid=reward-dialog]')?.getAttribute('data-phase') === 'accept'
+  );
 
-test('the win, the box, Accept and the landing end settled', async ({ page }, info) => {
+test('the win, the box, Accept and the landing end settled', async ({ page, isMobile }) => {
   const dialog = await wonPage(page);
+  await atAccept(page);
   await expect(dialog).toHaveAttribute('data-phase', 'accept');
   await page.getByTestId('reward-accept').click();
   await settled(page);
   await expect(dialog).toHaveCount(0);
   await waitResult(page, 'pending');
   // One row per round-1 entry on fixture-0, so each kind reads '1 new'.
-  if (info.project.name === 'mobile') {
+  if (isMobile) {
     for (const kind of ['zoning', 'permitting', 'money'])
       await expect(page.getByTestId(`tl-kind-${kind}`).getByTestId('tl-new-count')).toHaveText(
         '1 new'
