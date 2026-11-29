@@ -10,13 +10,18 @@ import { monthOfDay } from '../months';
 import type { PolicyTimeline } from '../policy/frame';
 import type { Statics } from '../statics';
 import { NO_DAY, type StepCtx, type World } from '../types';
+import { allowedCount, capFrom, capHomes } from '$lib/sim/choice/choose';
+import { bonusEnvelope, priceStepOf as bonusPriceStepOf, takesBonus } from '$lib/sim/choice/bonus';
+import type { ZoningView } from '../policy/frame';
 import {
+  addedStoriesOf,
   bonusArgOf,
   kindClock,
   largestFundedSize,
   ruleOf,
   sizeIn,
   type KindClock,
+  type SizeBonus,
   type Spell
 } from './clocks';
 import { frameMoney, sameMoney, type FrameMoney } from './frame-money';
@@ -30,7 +35,7 @@ import {
   type FundLine
 } from './columns';
 import { beforeChange, isWaiting, leaveRows, noteAdded } from './line-index';
-import { rowPriceTag } from './line-price';
+import { rowPriceTag, sizedPrototype, type PricedPrototype } from './line-price';
 import { admit } from './roster';
 
 const KINDS: readonly ProjectKind[] = ['market', 'affordable'];
@@ -441,7 +446,15 @@ export function applyLots(ctx: StepCtx, lots: Int32Array): void {
         continue;
       }
       const spell = spellsOf(ctx, lot)[c.kind];
-      const re = remade(ctx, frameMoney(ctx.timeline, ctx.frame), lot, c.kind, spell, app.level);
+      const re = remade(
+        ctx,
+        frameMoney(ctx.timeline, ctx.frame),
+        lot,
+        c.kind,
+        spell,
+        app.level,
+        app
+      );
       if (re !== null) {
         apps.push({ ...app, ...re, viewMonth: ctx.month });
         continue;
@@ -482,11 +495,60 @@ interface Remade {
   level: number;
 }
 
+/** An application's building: its option, type, stories, homes, cost step and price tag. */
+type Building = Pick<Remade, 'f' | 'btype' | 'cstep' | 'price' | 'units' | 'stories'>;
+
+/**
+ * Whether the lot's options in `view` still hold `b` against `existing` homes (sec-design-p4): its
+ * option `f` is the lot's option of its type and stories, and it is one the view allows with the
+ * same homes after the cap, gaining a home. In limit: at or below the view's envelope, its homes
+ * after the view's cap. Above it: within the bonus envelope the view opens the lot on the
+ * attempt's bonus draw (`bonus`, as `sizeIn` takes it, at the row's own cost step), its homes
+ * after the envelope's cap.
+ */
+export function holdsBuilding(
+  view: ZoningView,
+  lot: number,
+  existing: number,
+  b: Building,
+  bonus: SizeBonus
+): boolean {
+  const choice = view.pre.choice;
+  const t = choice.t;
+  const n = t.offset[lot + 1] - t.offset[lot];
+  if (b.f < 0 || b.f >= n || b.units <= existing) return false;
+  const j = t.offset[lot] + b.f;
+  if (t.type[j] !== b.btype || t.stories[j] !== b.stories) return false;
+  const p = view.parcels;
+  const limit = p.envelopeStories[lot];
+  const cap = capFrom(p.fzpCap[lot]);
+  if (b.f < allowedCount(t, lot, limit)) return capHomes(t.homes[j], cap, existing) === b.units;
+  const m = bonus.model;
+  if (m === undefined || !bonus.open) return false;
+  const envelope = bonusEnvelope(
+    t,
+    lot,
+    limit,
+    cap,
+    existing,
+    m.room[bonus.cohort],
+    m.storyRoom,
+    bonusPriceStepOf(choice, b.cstep),
+    addedStoriesOf(bonus)
+  );
+  if (envelope === null || !takesBonus(m, bonus.cohort, envelope.base, bonus.u)) return false;
+  if (b.f >= allowedCount(t, lot, envelope.stories)) return false;
+  return capHomes(t.homes[j], envelope.cap, existing) === b.units;
+}
+
 /**
  * Rule 17's `remake` of an application of `kind` on free `lot`, at coverage level `level`, on the
- * attempt `spell`: the size the attempt's SIZE draw gives in `ctx.frame`'s view against the lot's
- * existing homes now, and the bundle of its kind that size meets. Null (a lapse) when there is no
- * size or no chance in the view, the bundle is empty, or its level is below `level`.
+ * attempt `spell`, whose building is `was` (sec-design-p4): the application keeps its building
+ * while the lot's options in `ctx.frame`'s view hold it against the lot's existing homes now
+ * (`holdsBuilding`), priced at the cost step it was drawn at; else the size the attempt's SIZE
+ * draw gives in the view, at the frame's cost step. Then the bundle of its kind that size meets.
+ * Null (a lapse) when there is no size or no chance in the view, the bundle is empty, or its level
+ * is below `level`.
  */
 function remade(
   ctx: StepCtx,
@@ -494,14 +556,23 @@ function remade(
   lot: number,
   kind: ProjectKind,
   spell: Spell,
-  level: number
+  level: number,
+  was: Building
 ): Remade | null {
   const view = ctx.frame.view;
-  const uS = drawOn(spell.stream, P.SIZE, 0);
+  if (logitsAt(view, oddsStepOf(ctx.frame))[lot] === -Infinity) return null;
   const bonus = bonusArgOf(ctx.frame, ctx.statics, lot, drawOn(spell.stream, P.BONUS, 0), kind);
-  const rule = ruleOf(view, kind);
-  const size = sizeIn(view, ctx.frame.choiceStep, lot, spell.existing, uS, rule, bonus);
-  if (size === null || logitsAt(view, oddsStepOf(ctx.frame))[lot] === -Infinity) return null;
+  let size: Building & { proto: PricedPrototype };
+  if (holdsBuilding(view, lot, spell.existing, was, bonus)) {
+    const proto = sizedPrototype(view.pre.choice, was.btype, was.stories, was.units, was.cstep);
+    size = { ...was, proto };
+  } else {
+    const uS = drawOn(spell.stream, P.SIZE, 0);
+    const rule = ruleOf(view, kind);
+    const drawn = sizeIn(view, ctx.frame.choiceStep, lot, spell.existing, uS, rule, bonus);
+    if (drawn === null) return null;
+    size = { ...drawn, price: rowPriceTag(kind, drawn.proto, drawn.price) };
+  }
   const bundle = fm.bundleOf(kind, size.units);
   if (bundle.length === 0) return null;
   const now = coverageLevel(fm.index.price(kind, bundle, size.proto).coverage);
@@ -512,7 +583,7 @@ function remade(
     f: size.f,
     btype: size.btype,
     cstep: size.cstep,
-    price: rowPriceTag(kind, size.proto, size.price),
+    price: size.price,
     units: size.units,
     stories: size.stories,
     level: now
@@ -522,16 +593,24 @@ function remade(
 /**
  * Re-makes waiting line row `i` of a free lot under `ctx.frame` (rule 17, `remade`). A lapse marks
  * the row `gone` and records the kind's new spell from the month's first day (rule 18). A re-make
- * keeps its place whatever the cap and the size rule say of it (sec-design-p4). Otherwise
- * the row takes the bundle's ids, the size, the level and `viewMonth = ctx.month`, keeping its
- * place, `month`, `applied`, `keyDay` and `key`. Writes columns directly: the caller bumps
+ * keeps its place whatever the cap and the size rule say of it, and its building while the view
+ * holds it (sec-design-p4). Otherwise the row takes the bundle's ids, the size (its own, or one
+ * drawn again), the level and `viewMonth = ctx.month`, keeping its place, `month`, `applied`,
+ * `keyDay` and `key`. Writes columns directly: the caller bumps
  * `line.version`. True when it lapsed.
  */
 export function remakeRow(ctx: StepCtx, fm: FrameMoney, line: FundLine, i: number): boolean {
   const lot = line.lot[i];
   const kind: ProjectKind = line.kind[i] === KIND_AFFORDABLE ? 'affordable' : 'market';
   const spell = spellsOf(ctx, lot)[kind];
-  const re = remade(ctx, fm, lot, kind, spell, line.level[i]);
+  const re = remade(ctx, fm, lot, kind, spell, line.level[i], {
+    f: line.f[i],
+    btype: line.btype[i],
+    cstep: line.cstep[i],
+    price: line.price[i],
+    units: line.units[i],
+    stories: line.stories[i]
+  });
   if (re === null) {
     line.gone[i] = 1;
     setSpell(line, lot, line.kind[i], spell.k, ctx.firstDay - 1);
