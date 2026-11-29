@@ -218,15 +218,18 @@ export interface RoundsFile {
 }</code></pre>
       <dl>
         <dt><code>awarded: null</code></dt><dd>The round's award list is not held. The application is undecided and counts in no odds.</dd>
-        <dt><code>rulesFrom</code></dt><dd>For bonds, the second round of 2022: the first held under the rules San Francisco's odds changed with.</dd>
+        <dt><code>rulesFrom</code></dt><dd>For bonds, the second round of 2022: the first held under the rules San Francisco's odds changed with. For every other programme, its first round in the file: no change of its rules is on record.</dd>
       </dl>
       <ul>
         <li>The file is <code>pipeline/enrichment/rounds.json</code>, transcribed from the State's applicant and award lists and the City's call documents.</li>
         <li>One programme per baseline State stream and one for the federal credits.</li>
         <li>A stream applied for in another's rounds names it in <code>rides</code> and has no rounds of its own in the file.</li>
         <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
-        <li>An application and its award are tied by the State's application number, never by name.</li>
-        <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number in that year as the State numbers it.</li>
+        <li>An application and its award are tied by the State's application number, never by name. Where a list prints no number, a row's <code>application</code> is the round's id, <code>#</code>, and the row's place among the list's San Francisco rows as printed.</li>
+        <li>A row is awarded when the State's list awards it, an award the sponsor declined among them: the odds count the round's decision. Every other status on a held list is not awarded.</li>
+        <li><code>statewide</code> is null exactly when the round's award list is not held. Every San Francisco row of such a round is undecided, and no row of a held round is.</li>
+        <li>A City call site's <code>record</code> is the R1 id of its project. <code>round-records</code> writes it null; <code>project-records</code>, which builds those ids, fills it and changes nothing else in the file.</li>
+        <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number as the State prints it: its number in the year for a bond round, the programme's own running number for the others. No round of the file is numbered 0.</li>
         <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award of the 4% credit, the build fails with both rows. The 9% credit's rows are outside the check: it has no programme.</li>
         <li>A row's <code>awarded</code> is what its round's own award list says. A credit award in a round whose list is not held leaves the row undecided and is no disagreement; the report lists it.</li>
         <li>Where the State's two documents themselves disagree, the row follows the round's list and the case is entered, with both rows and what each document says, in the accepted cases beside the compile. An accepted case does not fail the build and is printed as accepted. A case enters that list only by a ruling.</li>
