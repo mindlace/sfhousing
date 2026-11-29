@@ -190,6 +190,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
         <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
+        <li>The cap is held against the most the row could be booked from the paying pool: its part priced with no pool riding with the round, which is what it is booked when every rider loses its draw. So no booking of a round is ever above its cap.</li>
         <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
         <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
