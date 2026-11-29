@@ -2,7 +2,7 @@ import type { ScenarioParcels } from '$lib/data/scenario-codec';
 import type { StageScale } from '$lib/sim/levers/timers';
 import type { Precompute } from '$lib/sim/world/input/build';
 import type { Day } from '$lib/timelapse/time';
-import type { Calibration, Pool, Programme, ResolvedTerms } from '$lib/timelapse/types';
+import type { Calibration, Dollars, Pool, Programme, ResolvedTerms } from '$lib/timelapse/types';
 
 /** The lot table and start rates under the zoning in force. */
 export interface ZoningView {
@@ -65,6 +65,20 @@ export interface ParkingShift {
   zoneKey(zone: number): string | null;
 }
 
+export interface FrameRound {
+  /** The pool that holds the round, by pool index. */
+  pool: number;
+  /** The pool that pays its award: `pool`, else the first pool riding behind it that pays, else the first added State pool that funds the round. */
+  pays: number;
+  day: Day;
+  closes: boolean;
+  /** The odds of one application to this round, at the programme's money on its day. */
+  odds: number;
+  cap: Dollars | null;
+  /** The pools riding with this round that pay this month, each with its odds. */
+  riders: { pool: number; odds: number }[];
+}
+
 /** The money side of one month's frame. */
 export interface FinanceFrame {
   /** Same ids in the same order in every frame of one timeline; the definition in force that month. */
@@ -75,8 +89,20 @@ export interface FinanceFrame {
   offered: Uint8Array;
   slope: number;
   terms: ResolvedTerms;
+  /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
+  round?: Uint8Array;
   /** Money reaching each pool on a day of this month (month 1 also holds the dataset date); the step reads inflows only from here. */
   arrivals: { pool: number; day: Day; dollars: number }[];
+  /** The rounds held this month, ascending by day then pool. */
+  rounds?: FrameRound[];
+  /** The policy's scale on each pool this month, by pool index; 1 for none. */
+  scale?: Float64Array;
+  /**
+   * The pool whose programme pool p is a source of, by pool index: p itself for a baseline round
+   * pool that rides behind none, the pool it rides behind, the pool an added State pool adds to;
+   * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
+   */
+  programmePool?: Int32Array;
   /**
    * The days of this month on which a pool lapses (frame pool index), ascending by day then pool:
    * each arrival day of a yearly inflow of a baseline pool with `lapse: 'yearly'`, as the dataset

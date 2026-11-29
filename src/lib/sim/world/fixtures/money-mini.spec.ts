@@ -3,6 +3,7 @@ import {
   FIXTURE_PROVENANCE,
   miniAffordable,
   miniAffordableModel,
+  miniFinance,
   miniRoundsModel
 } from './money-mini';
 
@@ -86,5 +87,29 @@ describe('money-mini', () => {
     expect(found.length).toBeGreaterThan(10);
     for (const p of found) expect(p).toMatchObject({ tier: 4, label: 'Fixture' });
     expect(FIXTURE_PROVENANCE).toMatchObject({ tier: 4, label: 'Fixture' });
+  });
+
+  it('miniFinance pays the five round pools and two City sources', () => {
+    const f = miniFinance();
+    const ids = f.pools.map((p) => p.id).sort();
+    expect(ids).toEqual([
+      'city-bond',
+      'city-general',
+      'federal-tax-credits',
+      'state-ahsc',
+      'state-mhp-general-fund-2026',
+      'state-prop-1-2026',
+      'state-tax-credits'
+    ]);
+    const city = f.pools.filter((p) => !p.kind.startsWith('state') && p.kind !== 'federal');
+    expect(city.map((p) => p.kind).sort()).toEqual(['generalRevenue', 'goBond']);
+    for (const pool of f.pools) {
+      expect(
+        f.programmes.some((g) => g.pool === pool.id && g.reach === 'affordable' && g.tiers !== null)
+      ).toBe(true);
+    }
+    expect(f.rounds).toEqual(miniRoundsModel());
+    expect(f.roundSetting).toBe('today-holds');
+    expect(f.off).toEqual([]);
   });
 });
