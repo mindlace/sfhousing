@@ -247,6 +247,7 @@ export interface InFlightProject {
         <li>A pre-construction record with no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>preApplication</code> when none.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap loans approved less the amount the report shows spent; 0 when it is in construction.</li>
+        <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
         <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF agreements, the Treasure Island housing plan, the Mission Bay block. A site with no plan on record keeps the fallback.</li>
         <li>A rehabilitation or preservation row is not loaded.</li>
@@ -307,6 +308,7 @@ export interface InFlightProject {
         <li><code>lost</code> is the count of the record's <code>federal-tax-credits</code> applications whose outcome is <code>notAwarded</code>. One whose outcome is <code>unknown</code> is not counted, here or in any odds.</li>
         <li><code>cityCommitted</code> follows D1. "Spent" is the report's drawn or disbursed column; where a report prints none, nothing is taken as spent before construction.</li>
         <li><code>cityPaid</code> is the record's acquisition and predevelopment loans approved on or before the dataset date.</li>
+        <li>Both are written as whole dollars. The reports print whole dollars; a figure that is not whole fails the build with its report and page.</li>
         <li>The multi-phase schedules D1 asks for are transcribed into <code>multiphase.json</code> from each site's own plan, every phase row citing its document and page.</li>
         <li>The fixture's synthetic sources gain the rows D1 lists. The fixture dataset itself is rebuilt by <code>closing</code>.</li>
       </ul>

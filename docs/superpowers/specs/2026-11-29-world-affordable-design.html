@@ -64,6 +64,7 @@ export interface InFlightProject {
         <li>A pre-construction record with no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>preApplication</code> when none.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap loans approved less the amount the report shows spent; 0 when it is in construction.</li>
+        <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
         <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF agreements, the Treasure Island housing plan, the Mission Bay block. A site with no plan on record keeps the fallback.</li>
         <li>A rehabilitation or preservation row is not loaded.</li>
@@ -362,6 +363,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li><code>fin</code> is <code>FIN_BUILDING</code> in construction; else <code>FIN_AWARDED</code> with a <code>bondAward</code>; else <code>FIN_COMMITTED</code> with <code>cityCommitted</code> above 0, its <code>committedOn</code> the dataset date; else <code>FIN_SEEKING</code>.</li>
         <li>A row loaded <code>FIN_AWARDED</code> has <code>awarded</code> its <code>bondAward</code>, <code>funded</code> 1, and <code>closing</code> that day plus a draw from <code>closingDays</code>, never before the dataset date. The draw is <code>P.CLOSING</code> at index 0 on the row's stream, the one a row awarded in the run uses.</li>
         <li><code>lost</code> loads from D1's <code>lost</code>.</li>
+        <li>The loader throws, naming the project, on a <code>cityCommitted</code> or a <code>cityPaid</code> that is not a whole number of dollars at least 0. It rounds nothing.</li>
         <li>The bookings of a recorded row's awards are <code>money-core</code>'s, made when the pools are set up.</li>
         <li>The stage draws of a recorded affordable row are those of a certain row: time only, no exit.</li>
         <li>A master's phase with <code>affordable</code> true, when it files, takes <code>kind</code> 1, <code>BACKING_CITY</code>, <code>FIN_SEEKING</code>, <code>certain</code> 1 and <code>RULE_NONE</code>.</li>
@@ -411,7 +413,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <li><code>ready</code> and <code>'ready'</code>: on entering <code>entitled</code>; on entering <code>permitFiled</code> on a pathway without it; at the dataset date for a row loaded past it, with the opening events.</li>
       <li>The wait: a row that enters <code>permitIssued</code> draws no time there and stays, with no event, for 24 months; a speed change or a timer policy in that time does not move it; a market row at <code>permitIssued</code> draws its time as before.</li>
       <li><code>release</code>: each throw; the <code>'enter'</code> on the day given; the lot's existing homes demolished; the row followed to completion.</li>
-      <li>Loading: each <code>fin</code> case; a row loaded awarded gets a closing day; an affordable phase takes its columns when it files; its gap to the next is one of <code>affordable.phaseGap.days</code>, and today's with no model.</li>
+      <li>Loading: each <code>fin</code> case; the throw on a fractional <code>cityCommitted</code> and on a fractional <code>cityPaid</code>; a row loaded awarded gets a closing day; an affordable phase takes its columns when it files; its gap to the next is one of <code>affordable.phaseGap.days</code>, and today's with no model.</li>
       <li><code>withMoney</code>: the order of hook calls in one step, with a fake that records them; which events reach <code>onProjectEvent</code>; no call at all on a timeline with <code>finance</code> null, <code>create</code> included.</li>
       <li>With a <code>MoneySystem</code> that does nothing, a run under <code>withMoney</code> gives every market row the same events as the unfunded world, on the golden cases.</li>
       <li>A frame change under <code>withMoney</code> replans the same lots as the unfunded world.</li>
