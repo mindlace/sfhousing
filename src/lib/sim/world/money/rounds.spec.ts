@@ -1,18 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { monthFirstDay } from '../months';
 import type { FinanceFrame, FrameRound } from '../policy/frame';
+import { drawOn, P } from '../rules/rng';
+import { wins } from '../rules/rounds';
 import {
   BACKING_OWN,
   END_COMPLETE,
   FIN_AWARDED,
   FIN_BUILDING,
+  FIN_SEEKING,
   NO_DAY,
+  type LedgerEvent,
   type StepCtx,
+  type World,
   type WorldEvent
 } from '../types';
-import { bookRound, type Part } from './pools';
+import { bookRound, moneyOf, type Part } from './pools';
 import { closingOf, heldOf, offeredOf, priceRow } from './price';
 import { holdRounds } from './rounds';
-import { asOf, frameWith, statics } from './test/hand';
+import { asOf, ctxOf, frameWith, statics } from './test/hand';
 import {
   AHSC,
   FED,
@@ -22,6 +28,7 @@ import {
   RENEW_AHSC,
   STC,
   applicant,
+  cityPartOf,
   entry,
   recorded,
   roundFinance,
@@ -314,5 +321,410 @@ describe('the round event', () => {
     expect(held(ctx, events, false)).toEqual([
       { kind: 'round', row, day: RDAY, pool: 'state-ahsc', won: true }
     ]);
+  });
+});
+
+/** `row`'s bookings in the order made: the frame programme and its granted dollars. */
+function bookingsOf(ctx: StepCtx, row: number): { programme: number; granted: number }[] {
+  const fin = ctx.frame.finance!;
+  const money = moneyOf(ctx.world);
+  const out: { programme: number; granted: number }[] = [];
+  for (let k = 0; k < money.mN; k++) {
+    if (money.mRow[k] !== row) continue;
+    const programme = fin.programmes.findIndex((g) => g.id === money.mProg[k]);
+    out.push({ programme, granted: money.mGrant[k] });
+  }
+  return out;
+}
+/** The frame programmes `row` holds a booking of, in the order booked. */
+const booked = (ctx: StepCtx, row: number) => bookingsOf(ctx, row).map((b) => b.programme);
+const kindsOf = (events: WorldEvent[]) => events.map((e) => e.kind);
+/** The closing day a bond win of `row` on `day` sets: day + the mini model's closingDays. */
+const closingFor = (stream: number, day: number) =>
+  day + [120, 180, 240][Math.floor(drawOn(stream, P.CLOSING, 0) * 3)];
+/** roundFinance with STC made a federal pool and FED and STC at share 0.6: STC lowers FED's part. */
+function fedStcFinance(over: Partial<FinanceFrame> = {}): FinanceFrame {
+  const base = roundFinance({}, { [FED]: 0.6, [STC]: 0.6 });
+  const pools = base.pools.map((d, q) => (q === STC ? { ...d, kind: 'federal' as const } : d));
+  return { ...base, pools, ...over };
+}
+/** The columns E3 sets of `row`. */
+function columnsOf(world: World, row: number) {
+  const p = world.projects;
+  return {
+    fin: p.fin[row],
+    awarded: p.awarded[row],
+    closing: p.closing[row],
+    lost: p.lost[row],
+    applied: p.applied[row],
+    funded: p.funded[row],
+    granted: p.granted[row]
+  };
+}
+
+describe('a State win', () => {
+  it('books the award, leaves fin, and lowers the City gap', () => {
+    const w = on({ rounds: [STATE] }, { [AHSC]: 0.4 });
+    const row = applicant(w.world);
+    const before = cityPartOf(w.ctx, row);
+    expect(before).toBe(29_400_000);
+    holdRounds(w.ctx, false);
+    expect(heldOf(w.ctx, row)).toContain(AHSC);
+    const commits = w.ledger.filter((e) => e.kind === 'commit');
+    expect(commits).toHaveLength(1);
+    expect(commits[0]).toMatchObject({ pool: 'state-ahsc', day: RDAY });
+    const p = w.world.projects;
+    expect(p.fin[row]).toBe(FIN_SEEKING);
+    expect(p.awarded[row]).toBe(NO_DAY);
+    expect(kindsOf(w.events)).not.toContain('award');
+    expect(cityPartOf(w.ctx, row)).toBeLessThan(before);
+  });
+
+  it('books the added pool only when no baseline pool pays', () => {
+    const baseline = on({ rounds: [entry({ pool: AHSC, closes: false })] });
+    const a = applicant(baseline.world);
+    holdRounds(baseline.ctx, false);
+    expect(booked(baseline.ctx, a)).toContain(AHSC);
+    expect(booked(baseline.ctx, a)).not.toContain(RENEW_AHSC);
+    const offered = new Uint8Array(8).fill(1);
+    offered[AHSC] = 0;
+    const added = on({
+      rounds: [entry({ pool: AHSC, closes: false, pays: RENEW_AHSC })],
+      offered
+    });
+    const b = applicant(added.world);
+    holdRounds(added.ctx, false);
+    expect(booked(added.ctx, b)).toContain(RENEW_AHSC);
+    expect(booked(added.ctx, b)).not.toContain(AHSC);
+    for (const e of [...roundsOf(baseline.events), ...roundsOf(added.events)]) {
+      expect(e).toMatchObject({ pool: 'state-ahsc' });
+    }
+    const half = (pays: number, off: Uint8Array | undefined) => {
+      const w = on({
+        rounds: [entry({ pool: AHSC, closes: false, pays, odds: 0.5 })],
+        ...(off ? { offered: off } : {})
+      });
+      applicant(w.world, { stream: 7 });
+      return held(w.ctx, w.events, false).map((e) => e.kind === 'round' && e.won);
+    };
+    expect(half(AHSC, undefined)).toEqual(half(RENEW_AHSC, offered));
+  });
+});
+
+describe('a bond and credit round', () => {
+  /** A committed City row on bond rounds `r` (FED, closes). */
+  function bondRow(r: Partial<FrameRound>[], over: Partial<FinanceFrame> = {}) {
+    const rounds = r.map((x) => entry({ pool: FED, closes: true, ...x }));
+    const w = on({ rounds, ...over });
+    const row = applicant(w.world, { committedOn: RDAY - 90 });
+    return { ...w, row };
+  }
+
+  it('a win sets the columns and sends round then award', () => {
+    const w = bondRow([{ odds: 1 }]);
+    const seen: number[] = [];
+    const sink = (e: WorldEvent) => {
+      w.events.push(e);
+      seen.push(moneyOf(w.world).mN);
+    };
+    holdRounds({ ...w.ctx, out: { ...w.ctx.out, event: sink } }, true);
+    expect(kindsOf(w.events)).toEqual(['round', 'award']);
+    expect(w.events[0]).toMatchObject({ won: true, pool: 'federal-tax-credits' });
+    expect(w.events[1]).toEqual({ kind: 'award', row: w.row, day: RDAY });
+    expect(seen[0]).toBe(1);
+    const p = w.world.projects;
+    expect(p.awarded[w.row]).toBe(RDAY);
+    expect(p.funded[w.row]).toBe(1);
+    expect(p.fin[w.row]).toBe(FIN_AWARDED);
+    expect(p.applied[w.row]).toBe(RDAY);
+    expect(p.closing[w.row]).toBe(closingFor(p.stream[w.row], RDAY));
+    expect(booked(w.ctx, w.row)).toContain(FED);
+  });
+
+  it('a loss adds one to lost and sets applied', () => {
+    const w = bondRow([{ odds: 0 }]);
+    holdRounds(w.ctx, true);
+    expect(w.events).toEqual([
+      { kind: 'round', row: w.row, day: RDAY, pool: 'federal-tax-credits', won: false }
+    ]);
+    const p = w.world.projects;
+    expect(p.lost[w.row]).toBe(1);
+    expect(p.applied[w.row]).toBe(RDAY);
+    expect(p.fin[w.row]).toBe(FIN_SEEKING);
+    expect(bookingsOf(w.ctx, w.row)).toEqual([]);
+  });
+
+  it('lost stops at 255', () => {
+    const w = bondRow([{ odds: 0 }]);
+    w.world.projects.lost[w.row] = 255;
+    holdRounds(w.ctx, true);
+    expect(w.world.projects.lost[w.row]).toBe(255);
+  });
+
+  it('a row that lost applies to the next round and can win it', () => {
+    const w = bondRow([{ odds: 0 }, { odds: 1, day: RDAY + 10 }]);
+    holdRounds(w.ctx, true);
+    expect(w.events.map((e) => (e.kind === 'round' ? e.won : e.kind))).toEqual([
+      false,
+      true,
+      'award'
+    ]);
+    expect(w.events[2]).toMatchObject({ day: RDAY + 10 });
+    const p = w.world.projects;
+    expect(p.lost[w.row]).toBe(1);
+    expect(p.applied[w.row]).toBe(RDAY);
+  });
+
+  it('a first application keeps its day', () => {
+    for (const odds of [0, 1]) {
+      const w = bondRow([{ odds }]);
+      w.world.projects.applied[w.row] = RDAY - 30;
+      holdRounds(w.ctx, true);
+      expect(w.world.projects.applied[w.row], `odds ${odds}`).toBe(RDAY - 30);
+    }
+  });
+
+  it('a recorded row keeps its loaded applied', () => {
+    const w = on({ rounds: [entry({ pool: FED, closes: true, odds: 0 })] });
+    const r = recorded(w.world, statics, []);
+    const p = w.world.projects;
+    p.applied[r.row] = RDAY - 400;
+    p.committedOn[r.row] = RDAY - 90;
+    const ctx = { ...w.ctx, statics: r.statics };
+    expect(held(ctx, w.events, true)).toHaveLength(1);
+    expect(p.applied[r.row]).toBe(RDAY - 400);
+  });
+
+  it('a losing rider leaves the booking within the cap', () => {
+    const probe = roundWorld(roundFrame(fedStcFinance()));
+    const pr = applicant(probe.world, { committedOn: RDAY - 90 });
+    const cap = partOf(probe.ctx, pr, [FED], FED);
+    expect(partOf(probe.ctx, pr, [FED, STC], FED)).toBeLessThan(cap);
+    const rounds = [entry({ pool: FED, closes: true, riders: [{ pool: STC, odds: 0 }], cap })];
+    const w = roundWorld(roundFrame(fedStcFinance({ rounds })));
+    const row = applicant(w.world, { committedOn: RDAY - 90 });
+    expect(held(w.ctx, w.events, true)).toMatchObject([{ won: true }]);
+    const fed = bookingsOf(w.ctx, row).filter((b) => b.programme === FED);
+    expect(fed).toHaveLength(1);
+    expect(fed[0].granted).toBeLessThanOrEqual(cap);
+  });
+
+  it('holds two rounds of a month in day order', () => {
+    const w = on({
+      rounds: [
+        entry({ pool: FED, closes: true, odds: 0 }),
+        entry({ pool: FED, closes: true, odds: 1, day: RDAY + 10 })
+      ]
+    });
+    applicant(w.world, { committedOn: RDAY - 90 });
+    applicant(w.world, { committedOn: RDAY - 100 });
+    const days = held(w.ctx, w.events, true).map((e) => e.day);
+    expect(days).toHaveLength(4);
+    for (let i = 1; i < days.length; i++) {
+      expect(days[i], `event ${i}`).toBeGreaterThanOrEqual(days[i - 1]);
+    }
+  });
+
+  it('throws on a win with no closingDays', () => {
+    const fin = roundFinance({ rounds: [entry({ pool: FED, closes: true, odds: 1 })] });
+    const w = roundWorld(roundFrame(fin, false));
+    applicant(w.world, { committedOn: RDAY - 90 });
+    expect(() => holdRounds(w.ctx, true)).toThrow('closingDays');
+  });
+});
+
+describe('riders', () => {
+  /** A committed City row on a FED bond round with STC riding with it. */
+  function ridden(odds: number, riderOdds: number, fin = roundFinance) {
+    const rounds = [
+      entry({ pool: FED, closes: true, odds, riders: [{ pool: STC, odds: riderOdds }] })
+    ];
+    const w = roundWorld(roundFrame(fin({ rounds })));
+    const row = applicant(w.world, { committedOn: RDAY - 90 });
+    return { ...w, row };
+  }
+
+  it('a pool riding with is booked only on a win of the round and of its own draw', () => {
+    const both = ridden(1, 1);
+    holdRounds(both.ctx, true);
+    expect(booked(both.ctx, both.row).sort()).toEqual([FED, STC]);
+    const lost = ridden(1, 0, fedStcFinance);
+    const fin = lost.ctx.frame.finance!;
+    const without = sorted(closingOf(fin), offeredOf(fin, FED));
+    const want = partOf(lost.ctx, lost.row, without, FED);
+    expect(partOf(lost.ctx, lost.row, sorted(without, offeredOf(fin, STC)), FED)).not.toBe(want);
+    holdRounds(lost.ctx, true);
+    expect(bookingsOf(lost.ctx, lost.row)).toEqual([{ programme: FED, granted: want }]);
+    const none = ridden(0, 1);
+    holdRounds(none.ctx, true);
+    expect(bookingsOf(none.ctx, none.row)).toEqual([]);
+  });
+
+  it("a row holding the rider's booking has no rider draw and no second booking", () => {
+    for (const riderOdds of [0, 1]) {
+      const w = ridden(1, riderOdds);
+      bookRound(w.ctx, w.row, asOf, grantPart(STC, 1_000_000));
+      holdRounds(w.ctx, true);
+      const stc = bookingsOf(w.ctx, w.row).filter((b) => b.programme === STC);
+      expect(stc, `rider odds ${riderOdds}`).toEqual([{ programme: STC, granted: 1_000_000 }]);
+      expect(booked(w.ctx, w.row), `rider odds ${riderOdds}`).toContain(FED);
+    }
+  });
+
+  it('a recorded row with State credits gets no second booking on its bond win', () => {
+    const rounds = [entry({ pool: FED, closes: true, riders: [{ pool: STC, odds: 1 }] })];
+    const w = on({ rounds });
+    const r = recorded(w.world, statics, ['state-tax-credits']);
+    w.world.projects.committedOn[r.row] = RDAY - 90;
+    const ctx = { ...w.ctx, statics: r.statics };
+    expect(held(ctx, w.events, true)).toMatchObject([{ won: true }]);
+    expect(booked(ctx, r.row)).toContain(FED);
+    expect(booked(ctx, r.row)).not.toContain(STC);
+  });
+
+  it('a pool riding behind pays only when the lead pool has nothing on offer', () => {
+    const lead = on({ rounds: [entry({ pool: PROP1, closes: false })] });
+    const a = applicant(lead.world);
+    holdRounds(lead.ctx, false);
+    expect(booked(lead.ctx, a)).toContain(PROP1);
+    expect(booked(lead.ctx, a)).not.toContain(MHP);
+    const offered = new Uint8Array(8).fill(1);
+    offered[PROP1] = 0;
+    const behind = on({ rounds: [entry({ pool: PROP1, closes: false, pays: MHP })], offered });
+    const b = applicant(behind.world);
+    expect(held(behind.ctx, behind.events, false)).toMatchObject([
+      { pool: 'state-prop-1-2026', won: true }
+    ]);
+    expect(booked(behind.ctx, b)).toContain(MHP);
+    expect(booked(behind.ctx, b)).not.toContain(PROP1);
+  });
+
+  it("a rider's outcome sends no event", () => {
+    for (const riderOdds of [0, 1]) {
+      const w = ridden(1, riderOdds);
+      holdRounds(w.ctx, true);
+      expect(kindsOf(w.events), `rider odds ${riderOdds}`).toEqual(['round', 'award']);
+    }
+  });
+});
+
+describe('end to end on the mini model', () => {
+  const ODDS = { [AHSC]: 0.5, [FED]: 0.75, [PROP1]: 0.5 };
+  const ROUNDS = [
+    entry({ pool: AHSC, closes: false, odds: ODDS[AHSC] }),
+    entry({
+      pool: FED,
+      closes: true,
+      day: RDAY + 5,
+      odds: ODDS[FED],
+      riders: [{ pool: STC, odds: 0.25 }]
+    }),
+    entry({ pool: PROP1, closes: false, day: RDAY + 10, odds: ODDS[PROP1] })
+  ];
+
+  /** A world with the committed City row first, then (unless `alone`) the four other kinds. */
+  function mini(alone = false, rounds = ROUNDS) {
+    const w = on({ rounds });
+    const committed = applicant(w.world, { committedOn: RDAY - 90, stream: 11 });
+    if (alone) return { ...w, rows: { committed } };
+    const uncommitted = applicant(w.world, { stream: 12 });
+    const own = applicant(w.world, { backing: BACKING_OWN, stream: 13 });
+    const r = recorded(w.world, statics, ['state-ahsc']);
+    const building = applicant(w.world, { fin: FIN_BUILDING, committedOn: RDAY - 90, stream: 15 });
+    const ctx = { ...w.ctx, statics: r.statics };
+    return { ...w, ctx, rows: { committed, uncommitted, own, recorded: r.row, building } };
+  }
+  const month = (ctx: StepCtx) => {
+    holdRounds(ctx, false);
+    holdRounds(ctx, true);
+  };
+
+  it("holds the five pools' rounds with riders", () => {
+    const w = mini();
+    month(w.ctx);
+    const rounds = roundsOf(w.events);
+    expect(rounds.length).toBeGreaterThan(0);
+    const ids = ['state-ahsc', 'federal-tax-credits', 'state-prop-1-2026'];
+    const oddsOf: Record<string, number> = {
+      'state-ahsc': ODDS[AHSC],
+      'federal-tax-credits': ODDS[FED],
+      'state-prop-1-2026': ODDS[PROP1]
+    };
+    const p = w.world.projects;
+    for (const e of rounds) {
+      if (e.kind !== 'round') continue;
+      expect(ids, `row ${e.row}`).toContain(e.pool);
+      expect(e.won, `row ${e.row} ${e.pool}`).toBe(
+        wins(p.stream[e.row], e.pool, e.day, oddsOf[e.pool])
+      );
+    }
+    expect(rounds.filter((e) => e.row === w.rows.building)).toEqual([]);
+    expect(
+      rounds.filter((e) => e.row === w.rows.own).map((e) => e.kind === 'round' && e.pool)
+    ).toEqual(['federal-tax-credits']);
+  });
+
+  it("one row's outcome is the same whatever other rows apply", () => {
+    const alone = mini(true);
+    const all = mini();
+    month(alone.ctx);
+    month(all.ctx);
+    const row = alone.rows.committed;
+    expect(all.rows.committed).toBe(row);
+    const mine = (events: WorldEvent[]) => events.filter((e) => 'row' in e && e.row === row);
+    expect(mine(all.events)).toEqual(mine(alone.events));
+    expect(mine(all.events).length).toBeGreaterThan(0);
+    expect(columnsOf(all.world, row)).toEqual(columnsOf(alone.world, row));
+    expect(bookingsOf(all.ctx, row)).toEqual(bookingsOf(alone.ctx, row));
+  });
+
+  it("a cloned world holds the next month's rounds identically", () => {
+    const w = mini();
+    month(w.ctx);
+    const next = ROUNDS.map((r) => ({ ...r, day: r.day - RDAY + monthFirstDay(asOf, 3) + 14 }));
+    const frame = roundFrame(roundFinance({ rounds: next }));
+    const run = (world: World) => {
+      const events: WorldEvent[] = [];
+      const ledger: LedgerEvent[] = [];
+      const out = {
+        event: (e: WorldEvent) => events.push(e),
+        ledger: (e: LedgerEvent) => ledger.push(e)
+      };
+      month({ ...ctxOf(world, frame, out, 3), statics: w.ctx.statics });
+      return { events, ledger };
+    };
+    const w2 = structuredClone(w.world);
+    const a = run(w.world);
+    const b = run(w2);
+    expect(b.events).toEqual(a.events);
+    expect(b.ledger).toEqual(a.ledger);
+    expect(w2.projects).toEqual(w.world.projects);
+    expect(w2.pools).toEqual(w.world.pools);
+  });
+
+  it('sends award once per row over a whole run', () => {
+    const first = roundFrame(roundFinance());
+    const w = roundWorld(first);
+    for (let i = 0; i < 20; i++) applicant(w.world, { committedOn: RDAY - 90 });
+    const events: WorldEvent[] = [];
+    const out = { event: (e: WorldEvent) => events.push(e) };
+    for (let m = 2; m <= 37; m++) {
+      const day = monthFirstDay(asOf, m) + 14;
+      const fin = roundFinance({ rounds: [entry({ pool: FED, closes: true, day, odds: 0.3 })] });
+      holdRounds(ctxOf(w.world, roundFrame(fin), out, m), true);
+    }
+    const p = w.world.projects;
+    let awards = 0;
+    for (let row = 0; row < 20; row++) {
+      const mine = events.filter((e) => e.row === row);
+      const award = mine.filter((e) => e.kind === 'award');
+      expect(award.length, `row ${row}`).toBeLessThanOrEqual(1);
+      if (award.length === 0) continue;
+      awards++;
+      expect(p.fin[row], `row ${row}`).toBe(FIN_AWARDED);
+      const after = mine.filter((e) => e.kind === 'round' && e.day > award[0].day);
+      expect(after, `row ${row}`).toEqual([]);
+    }
+    expect(awards).toBeGreaterThan(0);
   });
 });

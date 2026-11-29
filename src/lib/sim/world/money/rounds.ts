@@ -1,5 +1,7 @@
+import type { Day } from '$lib/timelapse/time';
 import type { Dollars } from '$lib/timelapse/types';
 import type { FinanceFrame, FrameRound } from '../policy/frame';
+import { drawOn, P } from '../rules/rng';
 import { wins } from '../rules/rounds';
 import {
   BACKING_CITY,
@@ -10,7 +12,7 @@ import {
   ORIGIN_PIPELINE,
   type StepCtx
 } from '../types';
-import { moneyOf, type Part } from './pools';
+import { bookRound, moneyOf, type Part } from './pools';
 import { closingOf, heldOf, offeredOf, priceRow } from './price';
 
 /**
@@ -91,6 +93,65 @@ function askOf(fin: FinanceFrame, parts: Part[], paying: readonly number[]): Dol
 }
 
 /**
+ * The day a bond and credit award of `row` on `day` closes: `day` plus one of the calibration's
+ * `closingDays`, picked evenly by the draw P.CLOSING at index 0 on the row's stream.
+ *
+ * The draw's form is tier 4, the model's own (rounds-engine spec, "The outcome"); the days are the
+ * calibration's `affordable.closingDays`.
+ */
+function closingDay(ctx: StepCtx, row: number, day: Day): Day {
+  const days = ctx.frame.calibration.affordable?.closingDays?.days;
+  if (!days || days.length === 0) {
+    throw new Error('holdRounds: the calibration has no affordable.closingDays');
+  }
+  const pick = Math.floor(drawOn(ctx.world.projects.stream[row], P.CLOSING, 0) * days.length);
+  return day + days[pick];
+}
+
+/**
+ * Books a win of `row` in `r`, priced over `set` to `parts`: each rider the row is not awarded by
+ * draws on its own; a loser's programmes leave the set (kept when closing or held) and the row is
+ * priced again; then every part of the paying pool and of each winning rider is booked on the
+ * round's day, in the order priced.
+ *
+ * Tier 4. The rider's own draw, the pricing-out of a loser and the booking on the round's day
+ * are the model's own rules (rounds-engine spec, E3 and "The outcome"). Nothing is held against
+ * the cap again: with a rider priced out, the paying pool's parts are at most the capped ask.
+ */
+function bookWin(
+  ctx: StepCtx,
+  fin: FinanceFrame,
+  row: number,
+  r: FrameRound,
+  set: number[],
+  parts: Part[]
+): void {
+  const stream = ctx.world.projects.stream[row];
+  const booked = new Set(offeredOf(fin, r.pays));
+  const kept = new Set([...closingOf(fin), ...heldOf(ctx, row)]);
+  let left: Set<number> | null = null;
+  for (const rider of r.riders) {
+    // A rider the row already holds, or was recorded awarded, has no draw and no second booking.
+    if (awardedBy(ctx, fin, row, rider.pool)) continue;
+    const gs = offeredOf(fin, rider.pool);
+    if (wins(stream, fin.pools[rider.pool].id, r.day, rider.odds)) {
+      for (const g of gs) booked.add(g);
+      continue;
+    }
+    left ??= new Set(set);
+    for (const g of gs) if (!kept.has(g)) left.delete(g);
+  }
+  const priced = left
+    ? priceRow(
+        ctx,
+        row,
+        [...left].sort((a, b) => a - b)
+      ).parts
+    : parts;
+  for (const part of priced) if (booked.has(part.programme)) bookRound(ctx, row, r.day, part);
+}
+
+/**
  * Holds the frame's rounds of this month whose programme has `closes` equal to `closes`: each
  * entry in order, its rows that apply taken by ready, then row, each priced, its ask held against
  * the cap and drawn, with a 'round' event. A round's rows are collected before any draw.
@@ -99,6 +160,12 @@ function askOf(fin: FinanceFrame, parts: Part[], paying: readonly number[]): Dol
  * applications are a few of a statewide round's hundred or more (rounds-engine spec, E3). The
  * order of rows, the ask of 0 and the cap rule are tier 4, the model's own (rounds-engine spec,
  * E3 and "The ask"); the cap's dollars are the frame's `cap`.
+ *
+ * A win books the row (`bookWin`) before its 'round' event. A bond and credit win then sets
+ * awarded, funded, fin and closing and sends 'award'; a loss adds one to lost, which stops at
+ * 255, the most its column holds. A row's first bond and credit application, won or lost, sets
+ * applied to the round's day; a later one leaves it. These are tier 4, the model's own rules
+ * (rounds-engine spec, E3 and "The outcome").
  */
 export function holdRounds(ctx: StepCtx, closes: boolean): void {
   const fin = ctx.frame.finance;
@@ -115,7 +182,9 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void {
     const paying = offeredOf(fin, r.pays);
     const pool = fin.pools[r.pool].id;
     for (const row of rows) {
-      const ask = askOf(fin, priceRow(ctx, row, applicationSet(ctx, fin, row, r)).parts, paying);
+      const set = applicationSet(ctx, fin, row, r);
+      const parts = priceRow(ctx, row, set).parts;
+      const ask = askOf(fin, parts, paying);
       if (ask === 0) continue;
       if (r.cap !== null) {
         // The cap is held against the part priced with no rider: what the row is booked when
@@ -131,7 +200,20 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void {
         if (capped > r.cap) continue;
       }
       const won = wins(p.stream[row], pool, r.day, r.odds);
+      // A bond win's closing day is drawn before anything is booked, so a calibration with no
+      // closingDays throws with the world unchanged by the win.
+      const closing = won && closes ? closingDay(ctx, row, r.day) : NO_DAY;
+      if (closes && p.applied[row] === NO_DAY) p.applied[row] = r.day;
+      if (won) bookWin(ctx, fin, row, r, set, parts);
       ctx.out.event({ kind: 'round', row, day: r.day, pool, won });
+      if (!closes) continue;
+      if (won) {
+        p.awarded[row] = r.day;
+        p.funded[row] = 1;
+        p.fin[row] = FIN_AWARDED;
+        p.closing[row] = closing;
+        ctx.out.event({ kind: 'award', row, day: r.day });
+      } else p.lost[row] = Math.min(255, p.lost[row] + 1);
     }
   }
 }
