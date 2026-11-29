@@ -259,7 +259,7 @@ export function fitAffordable(
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
-        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so.</li>
+        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
@@ -411,12 +411,12 @@ export function withMoney(
         <li>It never exits and is never revised: its <code>certain</code> is 1 and its <code>rule</code> <code>RULE_NONE</code>, simulated or recorded.</li>
         <li><code>ready</code> is set on the day it enters <code>entitled</code>, or <code>permitFiled</code> on a pathway with no <code>entitled</code> stage; a row loaded at or past that stage is ready on the dataset date.</li>
         <li>The world sends <code>'ready'</code> (S1) just after the <code>'enter'</code> that made the row ready, and with <code>createWorld</code>'s opening events for a row loaded ready.</li>
-        <li>A row waiting at <code>permitIssued</code> is on no due list, and a later change of speed does not move the day its stage time ran out.</li>
-        <li><code>release</code> throws unless the row is affordable, waits at <code>permitIssued</code> with its stage time run out by <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
+        <li>An affordable row at <code>permitIssued</code> draws no stage time there and is on no due list: its time from permit to construction is its wait for money (M3). A change of speed does not move it.</li>
+        <li><code>release</code> throws unless the row is affordable, is at <code>permitIssued</code> with its permit issued on or before <code>day</code>, has <code>fin</code> <code>FIN_AWARDED</code>, and <code>day</code> is in this month and no earlier than its <code>closing</code>.</li>
         <li><code>release</code> sets <code>fin</code> to <code>FIN_BUILDING</code> and sends the <code>'enter'</code> of construction on <code>day</code>.</li>
         <li>It then follows the row to the month's end, as a stage entry does today.</li>
         <li>Each event of an affordable row a step sends, whichever system sends it, is passed to the money system's <code>onProjectEvent</code> just after it is sent.</li>
-        <li>An affordable row that would leave <code>permitIssued</code> waits there. It enters construction only through <code>release</code>, on a day no earlier than its <code>closing</code> day and the day its stage time ran out.</li>
+        <li>An affordable row stays at <code>permitIssued</code> once it enters it. It enters construction only through <code>release</code>, on a day no earlier than its <code>closing</code> day and the day its permit was issued.</li>
         <li><code>startAffordable</code> throws unless the lot has no row or is free and <code>day</code> falls in this month.</li>
         <li><code>StepCtx.displace</code> and the world's side table of displaced homes (<code>dispN</code> and its columns) are removed with the cut-over (ruling 9). No shadow of a lot's market start is kept.</li>
         <li><code>Schedule.funding.displaced</code> and the <code>'displaced'</code> event leave the types with S1's other removals.</li>
@@ -449,7 +449,7 @@ export function createMoneySystem(): MoneySystem;</code></pre>
       <ul>
         <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
         <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
-        <li>A row is released on the later of its closing day and the day its permit stage ran out, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
+        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in. When that month had no <code>finance</code>, it is released on the first day of the next month that has.</li>
         <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
         <li>No hook is called in a month whose frame has <code>finance</code> null. In such a month no row is released, and a waiting row goes on waiting.</li>
         <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>

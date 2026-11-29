@@ -206,7 +206,7 @@ export function fitAffordable(
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
-        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so.</li>
+        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
@@ -253,7 +253,7 @@ export interface FundingRecord {
     <section id="sec-design-values">
       <h3>Each value</h3>
       <ul>
-        <li><code>transitions</code>: the stage tables of the spells of the pipeline's affordable cohort, complete projects included, fitted as the pipeline's other tables are. The cohort and its spells are selected as <code>pipeline/lib/fzp-cal/affordable.ts</code> selects them today, by project id.</li>
+        <li><code>transitions</code>: the stage tables of the spells of the pipeline's affordable cohort, complete projects included, fitted as the pipeline's other tables are. The cohort and its spells are selected as <code>pipeline/lib/fzp-cal/affordable.ts</code> selects them today, by project id. No table is written for <code>permitIssued</code>. The report prints the affordable spells' months from permit to construction start beside <code>closingDays</code>, as a check on the closing lag.</li>
         <li>The report prints, beside each fitted stage, the median months between the matching recorded days of MOHCD's reports (R1's <code>days</code>). They are a check and are not fitted.</li>
         <li><code>closingDays</code>: for each record with an awarded <code>federal-tax-credits</code> application that has a <code>day</code>, and a <code>constructionStart</code>, the days between them. A negative value is left out and counted.</li>
         <li><code>predevelopmentPerHome</code>: the predevelopment loans' dollars over the homes of the records that have one.</li>
