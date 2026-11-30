@@ -534,6 +534,8 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
         <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
         <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
+        <li>An application of the State's workbook that joins no project of the City's lists becomes a record of its own when it is new construction awarded in 2018 or later, the years the staff reports are read for. An earlier one is left out and counted in the report: no staff report says whether the City backed it. One whose construction column is blank is left out and listed in the report by its number.</li>
+        <li>An awarded application's <code>day</code> is the date of the State's meeting on its staff report, else the date MOHCD's report gives the award. The workbook gives a year and no day, so a staff report not held for an awarded record not yet in construction is fetched; with none to be had, the build fails as above, naming the record.</li>
         <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
       </ul>
     </section>
