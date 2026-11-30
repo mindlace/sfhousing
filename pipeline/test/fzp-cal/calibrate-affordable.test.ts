@@ -15,12 +15,12 @@ import type {
 } from '../../lib/affordable-records/types';
 import { calibrate, type CalInput } from '../../lib/fzp-cal/calibrate';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
-import { FIXTURE_RECORD } from '../../lib/fzp-cal/ctcac';
+import { fixtureRecord } from '../../lib/fzp-cal/ctcac';
 import { ACCEPTED, ROUNDS_JSON } from '../../lib/fzp-cal/rounds';
 import { readParcelsBin } from '../../steps/scenario';
 import { sameRuns } from '../../steps/calibration';
 import { miniAffordableRecords } from '../fixtures/affordable-mini';
-import { AS_OF, FIXTURE_BIN, miniCalInput } from './mini-cal-input';
+import { AS_OF, FIXTURE_BIN, MOHCD_DAY, miniCalInput } from './mini-cal-input';
 
 vi.mock('../../lib/affordable-records/build', () => ({ buildAffordableRecords: vi.fn() }));
 
@@ -121,13 +121,14 @@ describe('calibrate with the affordable records and the rounds file', () => {
   });
 
   it("merges K1's fields into a new record and leaves FIXTURE_RECORD as it was", async () => {
-    const before = JSON.stringify(FIXTURE_RECORD);
+    const record = fixtureRecord(MOHCD_DAY);
+    const before = structuredClone(record);
     const out = await calibrate({ ...withAffordable, datasetVersion: 'fixture-0' }, FIXTURE_CAL);
     const r = out.calibration.baselineFunding!.check.record!;
     expect(r.federalHomesPerYear).toBe(25);
     expect(r.awardedHomesPerYear).toBeDefined();
-    expect(r.provenance.length).toBeGreaterThan(FIXTURE_RECORD.provenance.length);
-    expect(JSON.stringify(FIXTURE_RECORD)).toBe(before);
+    expect(r.provenance.length).toBeGreaterThan(record.provenance.length);
+    expect(record).toEqual(before);
   });
 
   it('two runs are byte-identical', async () => {
