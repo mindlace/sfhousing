@@ -395,6 +395,57 @@ describe('roundOf', () => {
     );
   });
 
+  it('applications turned down before scoring: failed threshold and ineligible count', () => {
+    const src: ListSource = {
+      ...scoreSource([
+        { column: 'Project Name', value: 'Balboa Building A', homes: 159, page: 'Table 1' }
+      ]),
+      turnedDown: {
+        page: 'Appendix A Table 3, p.2',
+        rows: [
+          { name: 'India Basin', status: 'failed threshold', sanFrancisco: { homes: null } },
+          { name: 'Mirka Tower 1', status: 'ineligible' },
+          { name: 'Gilded Park Apartments', status: 'withdrawn' },
+          { name: '4-Plex Multifamily', status: 'nothing to review' }
+        ]
+      }
+    };
+    const r = roundOf(src, scores);
+    // The list's 4, India Basin and Mirka Tower 1; the withdrawn and empty ones in no count.
+    expect(r.statewide).toEqual({ applications: 6, awards: 1 });
+    expect(r.sanFrancisco).toEqual([
+      { application: 'state-ahsc-2023-r7#1', name: 'Balboa Building A', homes: 159, awarded: true },
+      { application: 'state-ahsc-2023-r7#2', name: 'India Basin', homes: null, awarded: false }
+    ]);
+  });
+
+  it('rows of the list that are no application, withdrawn or with nothing to review, count nowhere', () => {
+    const sheet: XlsxCell[][] = [
+      ['Project Name', 'Project County', 'Total Units', 'Requested', 'Status'],
+      ['Casa Uno', 'San Francisco', 168, 30000000, 'AWARDED'],
+      ['Gone Away', 'San Francisco', 80, 9000000, 'WITHDREW'],
+      ['Empty', 'San Francisco', 0, 0, 'INELIGIBLE'],
+      ['Lost', 'Fresno', 40, 5000000, 'INELIGIBLE']
+    ];
+    const src: ListSource = {
+      ...base({ kind: 'status', column: 'Status', awarded: ['AWARDED'] }),
+      round: 'state-prop-1-2026-2025-r3',
+      applicants: { file: 'r3.xlsx', sheet: 'Sheet1' },
+      application: null,
+      name: 'Project Name',
+      county: 'Project County',
+      homes: 'Total Units',
+      awarded: '2025-09-18',
+      leftOut: [
+        { column: 'Status', match: /^WITHDREW$/, reason: 'withdrawn' },
+        { column: 'Requested', match: /^0?$/, reason: 'nothing to review' }
+      ]
+    };
+    const r = roundOf(src, reader({ 'r3.xlsx': makeXlsx({ Sheet1: sheet }) }));
+    expect(r.statewide).toEqual({ applications: 2, awards: 1 });
+    expect(r.sanFrancisco.map((x) => x.name)).toEqual(['Casa Uno']);
+  });
+
   it('an applicant list printed as text is read by its header columns', () => {
     const text = [
       'Applicant list',
@@ -539,6 +590,58 @@ describe('extractProgramme', () => {
     expect(out.unread).toEqual(['federal-tax-credits-2022-r2']);
     expect(out.report.join('\n')).toMatch(
       /could not read federal-tax-credits-2022-r2: .*missing\.xlsx/
+    );
+  });
+
+  it('names each application added from a staff document and each row left out', () => {
+    const ahsc: ListSource = {
+      ...base({ kind: 'status', column: 'Awarded', awarded: ['Awarded'] }),
+      round: 'state-ahsc-2023-r7',
+      applicants: { file: 'scores.xlsx', sheet: 'Final Scores' },
+      application: null,
+      name: 'Project Name',
+      county: null,
+      homes: null,
+      sanFranciscoByHand: [],
+      leftOut: [{ column: 'Awarded', match: /^Failed Threshold$/, reason: 'nothing to review' }],
+      turnedDown: {
+        page: 'Table 3, p.2',
+        rows: [
+          { name: 'India Basin', status: 'failed threshold', sanFrancisco: { homes: null } },
+          { name: 'Gilded Park Apartments', status: 'withdrawn' }
+        ]
+      },
+      awarded: '2023-08-30'
+    };
+    const read = reader({
+      'scores.xlsx': makeXlsx({
+        'Final Scores': [
+          ['Project Name', 'Awarded'],
+          ['Blank Workbook', 'Failed Threshold'],
+          ['Elsewhere', 'Awarded']
+        ]
+      })
+    });
+    const out = extractProgramme([ahsc], read, [], []);
+    expect(out.rounds[0].statewide).toEqual({ applications: 2, awards: 1 });
+    expect(out.report).toEqual(
+      expect.arrayContaining([
+        'added: state-ahsc-2023-r7 India Basin, failed threshold, San Francisco row (Table 3, p.2)',
+        'left out: state-ahsc-2023-r7 Gilded Park Apartments, withdrawn (Table 3, p.2)',
+        'left out: state-ahsc-2023-r7 Blank Workbook, nothing to review (Awarded "Failed Threshold")'
+      ])
+    );
+  });
+
+  it('names the rows a by-hand round leaves out', () => {
+    const hand: ByHandRound = {
+      round: { ...byHand[0].round },
+      page: 'list p.2',
+      leftOut: [{ name: 'Joe B', reason: 'nothing to review', page: 'p.3' }]
+    };
+    const out = extractProgramme(sources, reader(files), [], [hand]);
+    expect(out.report).toContain(
+      'left out: federal-tax-credits-2022-r2 Joe B, nothing to review (p.3)'
     );
   });
 

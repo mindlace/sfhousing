@@ -49,11 +49,37 @@ export interface ListSource {
    * `column` is `value`, read in another of the State's documents (`page`), with its homes there.
    */
   sanFranciscoByHand?: SanFranciscoByHand[];
+  /**
+   * Rows of the list that are no application of the round: each row whose cell in `column` matches
+   * is withdrawn or has nothing to review, and is in no count. The report names each.
+   */
+  leftOut?: { column: string; match: RegExp; reason: NoApplication }[];
+  /**
+   * Applications the list leaves out that the round's staff document prints (a score file holds
+   * only the applications that were scored), entered by hand with the document's page. One turned
+   * down at threshold or for eligibility counts, not awarded; a San Francisco one is a row. One
+   * withdrawn or with nothing to review is in no count. The report names each.
+   */
+  turnedDown?: { page: string; rows: TurnedDown[] };
   /** ISO days, read at the State's page. */
   applicationsDue: string | null;
   awarded: string;
   source: { label: string; url: string; retrieved: string };
 }
+
+/** Why a submission is no application of the round. */
+export type NoApplication = 'withdrawn' | 'nothing to review';
+
+/** An application the State turned down before scoring, or a submission that is none. */
+export interface TurnedDown {
+  name: string;
+  status: 'failed threshold' | 'ineligible' | NoApplication;
+  /** Present for a San Francisco application: its homes as the staff document prints them. */
+  sanFrancisco?: { homes: number | null };
+}
+
+const counts = (t: TurnedDown): boolean =>
+  t.status === 'failed threshold' || t.status === 'ineligible';
 
 /** A San Francisco row of a list that prints no county, named by hand with its page. */
 export interface SanFranciscoByHand {
@@ -75,6 +101,8 @@ export interface ListCorrection {
 export interface ByHandRound {
   round: RoundRecord;
   page: string;
+  /** The printed rows its counts leave out, each with its reason and page. */
+  leftOut?: { name: string; reason: NoApplication; page: string }[];
 }
 
 type Read = (path: string) => Uint8Array | string;
@@ -232,6 +260,12 @@ export function supplementalsOf(src: ListSource, read: Read): string[] {
  * San Francisco rows.
  */
 export function roundOf(src: ListSource, read: Read): RoundRecord {
+  return readRound(src, read).round;
+}
+
+/** The round and the report's lines for each application added and each row left out. */
+function readRound(src: ListSource, read: Read): { round: RoundRecord; notes: string[] } {
+  const notes: string[] = [];
   const where = `${src.round}: applicant list`;
   const byHand = src.sanFranciscoByHand ?? null;
   if ((src.county === null) === (byHand === null)) {
@@ -261,6 +295,7 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
     mark: marked ? column(t, marked.column) : null
   };
   const byHandAt = (byHand ?? []).map((h) => ({ ...h, at: column(t, h.column) }));
+  const leftAt = (src.leftOut ?? []).map((l) => ({ ...l, at: column(t, l.column) }));
   const form = src.numberForm;
   const supplemental = new Set(supplementalsOf(src, read));
   const endCol = at.application ?? at.name;
@@ -278,7 +313,16 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
       at: i
     }))
     .filter((a) => (at.application === null ? a.name !== '' : a.number !== null))
-    .filter((a) => a.number === null || !supplemental.has(a.number));
+    .filter((a) => a.number === null || !supplemental.has(a.number))
+    .filter((a) => {
+      for (const l of leftAt) {
+        const cell = clean(a.row[l.at] ?? null);
+        if (!l.match.test(cell)) continue;
+        notes.push(`left out: ${src.round} ${a.name}, ${l.reason} (${l.column} "${cell}")`);
+        return false;
+      }
+      return true;
+    });
   const numbers = new Set(applicants.map((a) => a.number));
 
   let awarded: ((a: (typeof applicants)[number]) => boolean) | null = null;
@@ -346,14 +390,36 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
       homes: byHand === null ? a.homes : handOf.get(a)!.homes,
       awarded: awarded === null ? null : awarded(a)
     }));
-  return {
+  const down = src.turnedDown;
+  let added = 0;
+  for (const d of down?.rows ?? []) {
+    if (!counts(d)) {
+      notes.push(`left out: ${src.round} ${d.name}, ${d.status} (${down!.page})`);
+      continue;
+    }
+    added += 1;
+    if (d.sanFrancisco) {
+      sanFrancisco.push({
+        application: `${src.round}#${sanFrancisco.length + 1}`,
+        name: d.name,
+        homes: d.sanFrancisco.homes,
+        awarded: awarded === null ? null : false
+      });
+    }
+    notes.push(
+      `added: ${src.round} ${d.name}, ${d.status}` +
+        `${d.sanFrancisco ? ', San Francisco row' : ''} (${down!.page})`
+    );
+  }
+  const round: RoundRecord = {
     id: src.round,
     applicationsDue: src.applicationsDue === null ? null : dayOf(src.applicationsDue),
     awarded: dayOf(src.awarded),
-    statewide: awarded === null ? null : { applications: applicants.length, awards },
+    statewide: awarded === null ? null : { applications: applicants.length + added, awards },
     sanFrancisco,
     source: { ...src.source }
   };
+  return { round, notes };
 }
 
 const outcome = (a: boolean | null): string =>
@@ -413,12 +479,18 @@ export function extractProgramme(
     const hand = byHand.find((h) => h.round.id === src.round);
     if (hand) {
       rounds.push(structuredClone(hand.round));
-      report.push(`by hand: ${src.round}, entered as printed (${hand.page})`);
+      report.push(
+        `by hand: ${src.round}, entered as printed (${hand.page})`,
+        ...(hand.leftOut ?? []).map(
+          (l) => `left out: ${src.round} ${l.name}, ${l.reason} (${l.page})`
+        )
+      );
       continue;
     }
     let parsed: RoundRecord;
+    let notes: string[];
     try {
-      parsed = roundOf(src, read);
+      ({ round: parsed, notes } = readRound(src, read));
     } catch (e) {
       unread.push(src.round);
       report.push(`could not read ${src.round}: ${(e as Error).message}`);
@@ -438,6 +510,7 @@ export function extractProgramme(
         `; San Francisco ${round.sanFrancisco.length} rows; supplemental allocations left out: ` +
         (supplemental.length === 0 ? '0' : `${supplemental.length} (${supplemental.join(', ')})`),
       ...handLines,
+      ...notes,
       ...lines
     );
     rounds.push(round);
@@ -668,7 +741,7 @@ function ahscSource(
   };
 }
 
-const AHSC_ROUNDS: ListSource[] = [
+const AHSC_SCORED: ListSource[] = [
   ahscSource(
     6,
     '20220208-AHSC_Round_6_Final_Score_Data.xlsx',
@@ -757,6 +830,80 @@ const AHSC_ROUNDS: ListSource[] = [
   )
 ];
 
+const ft = (name: string): TurnedDown => ({ name, status: 'failed threshold' });
+const nothing = (name: string): TurnedDown => ({ name, status: 'nothing to review' });
+
+/**
+ * What each round's score file leaves out or holds that is no application, read at the round's
+ * staff document (its table of applications that withdrew, failed threshold review or were deemed
+ * ineligible). A "Failed Threshold" with "No application workbook submitted" (or a blank one, or
+ * none requested and no location) is a submission with nothing to review.
+ */
+const AHSC_STAFF: Record<string, Pick<ListSource, 'turnedDown' | 'leftOut'>> = {
+  [`${AHSC}-2022-r6`]: {
+    turnedDown: {
+      page:
+        'Item 6 Attachment A p.3, "Applications that withdrew, failed threshold review, or were ' +
+        'deemed ineligible"',
+      rows: [{ name: '2111 Firestone', status: 'withdrawn' }]
+    }
+  },
+  [`${AHSC}-2023-r7`]: {
+    turnedDown: {
+      page: 'Appendix A (updated 9/26/23) Table 3, p.2',
+      rows: [
+        nothing('4-Plex Multifamily'),
+        nothing('92130 Connects'),
+        ft('Building the Foundation for More Housing'),
+        { name: 'Gilded Park Apartments', status: 'withdrawn' },
+        // Project Location San Francisco; no unit count in the table.
+        { name: 'India Basin', status: 'failed threshold', sanFrancisco: { homes: null } },
+        nothing('Livable Communities Initiative'),
+        { name: 'Mirka Tower 1', status: 'ineligible' },
+        ft('Mission Street, Daly City'),
+        ft('Prowell Apartment'),
+        nothing('River Road Park'),
+        nothing('Roof-Less Huts & Happy Families P.A.T.H'),
+        nothing('Roof-Less Huts & Happy Families P.A.T.H'),
+        nothing('Shapes'),
+        nothing('Shapes'),
+        nothing('SLIM-HOMES'),
+        nothing('SLIM-HOMES'),
+        nothing('Slim-Homes')
+      ]
+    }
+  },
+  [`${AHSC}-2024-r8`]: {
+    turnedDown: {
+      page: 'Round 8 Awards and Applications Table 3, p.3',
+      rows: [
+        { name: '20th Street Apartments', status: 'withdrawn' },
+        ft('CCF Arvin 4th and Walnut'),
+        nothing('Linqk Wink, Port'),
+        ft('Maple Meadows II'),
+        ft('Merriment Village Apartments'),
+        // "Failed Threshold, incomplete application", $0 requested, no location given.
+        nothing('The Academy'),
+        ft('The Residences at Crenshaw Crossing'),
+        nothing('Wydam Resort')
+      ]
+    }
+  },
+  [`${AHSC}-2025-r9`]: {
+    // The score file's one "Failed Threshold" row; Attachment A Table 3 (p.3): "Submitted AHSC
+    // application workbook was blank, as a result there is not enough information."
+    leftOut: [
+      {
+        column: 'Project Name',
+        match: /^Moody Ridge Fire-Resilient Sustainable$/,
+        reason: 'nothing to review'
+      }
+    ]
+  }
+};
+
+const AHSC_ROUNDS: ListSource[] = AHSC_SCORED.map((s) => ({ ...s, ...AHSC_STAFF[s.round] }));
+
 // --- The Multifamily Housing Program and the Super NOFA (state-prop-1-2026) ---
 
 const PROP1 = 'state-prop-1-2026';
@@ -795,6 +942,8 @@ const PROP1_ROUNDS: ListSource[] = [
     round: `${PROP1}-2020-r2`,
     applicants: { file: `${RF}/r2-mhp-r2-list/file.xlsx`, sheet: 'Awardee List' },
     award: { kind: 'amount', column: 'Amount Awarded' },
+    // Youngs Homes: Ineligible, no county and $0 requested.
+    leftOut: [{ column: 'Amount Requested', match: /^0?$/, reason: 'nothing to review' }],
     county: 'County',
     application: null,
     name: 'Project Name',
@@ -865,6 +1014,12 @@ const PROP1_ROUNDS: ListSource[] = [
     // Its last nine rows, none scored, print the number with a star ("234*").
     numberForm: /^\d+\*?$/,
     rowsUntil: /^Total:/,
+    // Eight withdrew; the nine starred rows have no threshold determination, units 0 and no
+    // amount requested.
+    leftOut: [
+      { column: 'Threshold Determination', match: /^Withdraw$/, reason: 'withdrawn' },
+      { column: 'Requested Amount', match: /^N\/A$/, reason: 'nothing to review' }
+    ],
     name: 'Project Name',
     homes: 'Total Units',
     applicationsDue: '2022-07-12',
@@ -904,6 +1059,7 @@ const PROP1_ROUNDS: ListSource[] = [
     round: `${PROP1}-2025-r3`,
     applicants: { file: `${SR}/hcd-mfsn-r3/file.xlsx`, sheet: 'Sheet1' },
     award: { kind: 'status', column: 'Award and Application Status', awarded: HCD_AWARDED },
+    leftOut: [{ column: 'Award and Application Status', match: /^WITHDREW$/, reason: 'withdrawn' }],
     county: 'Project County',
     application: null,
     name: 'Project Name',
@@ -926,6 +1082,7 @@ const PROP1_ROUNDS: ListSource[] = [
       sheet: 'Sheet1'
     },
     award: { kind: 'status', column: 'Award and Application Status', awarded: HCD_AWARDED },
+    leftOut: [{ column: 'Award and Application Status', match: /^WITHDREW$/, reason: 'withdrawn' }],
     county: 'Project County',
     application: null,
     name: 'Project Name',
@@ -979,7 +1136,7 @@ const prop1 = (id: string): ListSource => PROP1_ROUNDS.find((s) => s.round === i
 export const BY_HAND: readonly ByHandRound[] = [
   {
     round: byHandRound(prop1(`${PROP1}-2021-r3`), {
-      statewide: { applications: 92, awards: 17 },
+      statewide: { applications: 79, awards: 17 },
       sanFrancisco: [
         { application: `${PROP1}-2021-r3#1`, name: '180 Jones Street', homes: null, awarded: true },
         { application: `${PROP1}-2021-r3#2`, name: '78 Haight Street', homes: null, awarded: true },
@@ -993,12 +1150,32 @@ export const BY_HAND: readonly ByHandRound[] = [
     }),
     page:
       'MHP Round 3 Final Point Score and Awardee List, pp.1-3: 92 rows, 17 with an amount ' +
-      "awarded, their sum the Total row's $205,676,118; San Francisco p.1 (180 Jones Street " +
-      '$15,395,000, 78 Haight Street $5,618,262) and p.2 (Hunters View Phase III $0); no units'
+      "awarded, their sum the Total row's $205,676,118, less the 13 rows of p.3 whose county, " +
+      'area and amount requested read "Unable to Verify"; San Francisco p.1 (180 Jones Street ' +
+      '$15,395,000, 78 Haight Street $5,618,262) and p.2 (Hunters View Phase III $0); no units',
+    leftOut: [
+      'Bakersfield At Home Project',
+      'El Centro Senior Housing',
+      'Homes for Healthy Living',
+      'Housing',
+      "Khali Donna Garden's",
+      'N.E.E.D.S Housing Program',
+      'Packing House Lofts and Performing Arts Theater',
+      'Royalty Assisted Living, LLC',
+      'Tatiana Miller',
+      'Jah Solutions Group, Inc.',
+      'Joe B',
+      '224 MHP',
+      'Forward Community Services'
+    ].map((name) => ({
+      name,
+      reason: 'nothing to review' as const,
+      page: 'p.3, amount requested "Unable to Verify"'
+    }))
   },
   {
     round: byHandRound(prop1(`${PROP1}-2022-r4`), {
-      statewide: { applications: 91, awards: 20 },
+      statewide: { applications: 88, awards: 20 },
       sanFrancisco: [
         {
           application: `${PROP1}-2022-r4#1`,
@@ -1010,8 +1187,21 @@ export const BY_HAND: readonly ByHandRound[] = [
     }),
     page:
       'MHP Round 4 Final Point Score and Awardee List, pp.1-4: 91 rows, 20 with an amount ' +
-      "awarded, their sum the Total row's $223,743,262; San Francisco p.1 (4200 Geary Boulevard, " +
-      '98 total units, $20,000,000)'
+      "awarded, their sum the Total row's $223,743,262, less one withdrawn and two with $0 " +
+      'requested; San Francisco p.1 (4200 Geary Boulevard, 98 total units, $20,000,000)',
+    leftOut: [
+      { name: 'Ulric II Apartments', reason: 'withdrawn', page: 'p.2, "Withdrew"' },
+      {
+        name: 'Helping Hands for Unhoused',
+        reason: 'nothing to review',
+        page: 'p.3, $0 requested, county "Unable to Verify"'
+      },
+      {
+        name: 'Vista View Park',
+        reason: 'nothing to review',
+        page: 'p.4, $0 requested, county "Unable to Verify"'
+      }
+    ]
   }
 ];
 

@@ -829,7 +829,7 @@
           "applicationsDue": 19451,
           "awarded": 19599,
           "statewide": {
-            "applications": 36,
+            "applications": 41,
             "awards": 21
           },
           "sanFrancisco": [
@@ -856,6 +856,12 @@
               "name": "160 Freelon",
               "homes": 85,
               "awarded": false
+            },
+            {
+              "application": "state-ahsc-2023-r7#5",
+              "name": "India Basin",
+              "homes": null,
+              "awarded": false
             }
           ],
           "source": {
@@ -869,7 +875,7 @@
           "applicationsDue": 19801,
           "awarded": 19957,
           "statewide": {
-            "applications": 37,
+            "applications": 41,
             "awards": 24
           },
           "sanFrancisco": [
@@ -903,7 +909,7 @@
           "applicationsDue": 20236,
           "awarded": 20432,
           "statewide": {
-            "applications": 47,
+            "applications": 46,
             "awards": 21
           },
           "sanFrancisco": [
@@ -993,7 +999,7 @@
           "applicationsDue": 18323,
           "awarded": 18439,
           "statewide": {
-            "applications": 63,
+            "applications": 62,
             "awards": 24
           },
           "sanFrancisco": [
@@ -1027,7 +1033,7 @@
           "applicationsDue": 18520,
           "awarded": 18634,
           "statewide": {
-            "applications": 92,
+            "applications": 79,
             "awards": 17
           },
           "sanFrancisco": [
@@ -1061,7 +1067,7 @@
           "applicationsDue": 18899,
           "awarded": 19041,
           "statewide": {
-            "applications": 91,
+            "applications": 88,
             "awards": 20
           },
           "sanFrancisco": [
@@ -1083,7 +1089,7 @@
           "applicationsDue": 19185,
           "awarded": 19389,
           "statewide": {
-            "applications": 248,
+            "applications": 231,
             "awards": 72
           },
           "sanFrancisco": [
@@ -1175,7 +1181,7 @@
           "applicationsDue": 20193,
           "awarded": 20349,
           "statewide": {
-            "applications": 166,
+            "applications": 165,
             "awards": 30
           },
           "sanFrancisco": [
@@ -1215,7 +1221,7 @@
           "applicationsDue": 20609,
           "awarded": 20676,
           "statewide": {
-            "applications": 27,
+            "applications": 23,
             "awards": 20
           },
           "sanFrancisco": [],

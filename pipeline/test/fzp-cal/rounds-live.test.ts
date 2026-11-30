@@ -157,7 +157,8 @@ const AHSC_CENSUS: [string, string[], string[]][] = [
   [
     'state-ahsc-2023-r7',
     ['Balboa Building A (Balboa Gateway)', 'Transbay 2', '850 Turk Street'],
-    ['160 Freelon']
+    // India Basin failed threshold (Appendix A Table 3, p.2): an application, not awarded.
+    ['160 Freelon', 'India Basin']
   ],
   ['state-ahsc-2024-r8', ['160 Freelon', 'Sunnydale Block 7'], ['1939 Market Street']],
   ['state-ahsc-2025-r9', ['1939 Market', 'Treasure Island IC 4.3'], []]
@@ -307,11 +308,14 @@ describe('the live rounds file', () => {
       ])
     ).toEqual(AHSC_CENSUS);
     expect(ahsc.rounds.map((r) => [r.id, r.statewide])).toEqual([
+      // 2111 Firestone withdrew (Attachment A p.3): in no count.
       ['state-ahsc-2022-r6', { applications: 53, awards: 37 }],
-      ['state-ahsc-2023-r7', { applications: 36, awards: 21 }],
-      // The staff report and map say 21; the score file and the Awards and Applications list 24.
-      ['state-ahsc-2024-r8', { applications: 37, awards: 24 }],
-      ['state-ahsc-2025-r9', { applications: 47, awards: 21 }]
+      // 36 scored, and Table 3's four failed threshold and one ineligible.
+      ['state-ahsc-2023-r7', { applications: 41, awards: 21 }],
+      // 37 scored and Table 3's four failed threshold; the staff report says 21 awards.
+      ['state-ahsc-2024-r8', { applications: 41, awards: 24 }],
+      // The score file's blank-workbook row, Moody Ridge, left out.
+      ['state-ahsc-2025-r9', { applications: 46, awards: 21 }]
     ]);
     expect(ahsc.rounds.flatMap((r) => r.sanFrancisco.map((x) => x.name))).not.toContain(
       '1051 Mission Affordable'
@@ -322,13 +326,13 @@ describe('the live rounds file', () => {
     const prop1 = live().programmes.find((p) => p.id === 'state-prop-1-2026')!;
     expect(prop1.rounds.map((r) => [r.id, r.statewide])).toEqual([
       ['state-prop-1-2026-2019-r1', { applications: 97, awards: 24 }],
-      ['state-prop-1-2026-2020-r2', { applications: 63, awards: 24 }],
-      ['state-prop-1-2026-2021-r3', { applications: 92, awards: 17 }],
-      ['state-prop-1-2026-2022-r4', { applications: 91, awards: 20 }],
-      ['state-prop-1-2026-2023-r1', { applications: 248, awards: 72 }],
+      ['state-prop-1-2026-2020-r2', { applications: 62, awards: 24 }],
+      ['state-prop-1-2026-2021-r3', { applications: 79, awards: 17 }],
+      ['state-prop-1-2026-2022-r4', { applications: 88, awards: 20 }],
+      ['state-prop-1-2026-2023-r1', { applications: 231, awards: 72 }],
       ['state-prop-1-2026-2024-r2', { applications: 241, awards: 52 }],
-      ['state-prop-1-2026-2025-r3', { applications: 166, awards: 30 }],
-      ['state-prop-1-2026-2026-r4', { applications: 27, awards: 20 }]
+      ['state-prop-1-2026-2025-r3', { applications: 165, awards: 30 }],
+      ['state-prop-1-2026-2026-r4', { applications: 23, awards: 20 }]
     ]);
     const gap = prop1.rounds.find((r) => r.id === 'state-prop-1-2026-2026-r4')!;
     expect(gap.sanFrancisco).toEqual([]);
@@ -367,9 +371,23 @@ describe('the live rounds file', () => {
   it("AHSC round 8 counts the 24 awards of the score file and the Council's table", () => {
     const ahsc = live().programmes.find((p) => p.id === 'state-ahsc')!;
     expect(ahsc.rounds.find((r) => r.id === 'state-ahsc-2024-r8')!.statewide).toEqual({
-      applications: 37,
+      applications: 41,
       awards: 24
     });
+  });
+
+  it('AHSC round 7: 41 applications, India Basin a fifth San Francisco row, not awarded', () => {
+    const r7 = live()
+      .programmes.find((p) => p.id === 'state-ahsc')!
+      .rounds.find((r) => r.id === 'state-ahsc-2023-r7')!;
+    expect(r7.statewide).toEqual({ applications: 41, awards: 21 });
+    expect(r7.sanFrancisco).toHaveLength(5);
+    expect(r7.sanFrancisco.filter((x) => x.awarded)).toHaveLength(3);
+    expect(r7.sanFrancisco.find((x) => x.name === 'India Basin')).toMatchObject({
+      awarded: false
+    });
+    const ahsc = liveModel().programmes.find((p) => p.pool === 'state-ahsc')!;
+    expect(ahsc.odds).toEqual({ awarded: 10, decided: 14 });
   });
 
   it("capOn: the gap notice's limit on its own round, the combined notice's again after", () => {
