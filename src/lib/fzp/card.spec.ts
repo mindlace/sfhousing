@@ -637,67 +637,54 @@ describe('the "Funded by" line (funding-ui 4.13)', () => {
       grantOn('u-prog-4', 'u-pool-3')
     ]
   }).funding;
-  const card = (programmes: string[], certain: boolean): CardFunding => ({
-    kind: 'affordable',
-    programmes,
-    certain
-  });
+  const card = (programmes: string[]): CardFunding => ({ kind: 'affordable', programmes });
 
-  it('cardFunding is null on a pipeline card and without funding', () => {
+  it('cardFunding is null on a pipeline card, without funding and before the award', () => {
     expect(cardFunding(REAL_ACTUAL)).toBeNull();
     expect(cardFunding(SIMULATED)).toBeNull();
+    const funding = FUNDED_AFFORDABLE.funding!;
+    for (const standing of ['site', 'ready', 'committed', 'applied'] as const) {
+      expect(cardFunding({ ...FUNDED_AFFORDABLE, funding: { ...funding, standing } })).toBeNull();
+    }
     expect(cardFunding(FUNDED_AFFORDABLE)).toEqual({
       kind: 'affordable',
-      programmes: ['city-tax-grant', 'city-gf-grant', 'state-grant', 'federal-grant'],
-      certain: true
+      programmes: ['city-tax-grant', 'city-gf-grant', 'state-grant', 'federal-grant']
     });
-    expect(cardFunding(FUNDED_PARTLY)).toEqual({
-      kind: 'market',
-      programmes: ['u-prog-1'],
-      certain: false
-    });
+    expect(cardFunding(FUNDED_PARTLY)).toEqual({ kind: 'market', programmes: ['u-prog-1'] });
   });
 
-  it('fundingLine joins names and says whether the project is fully funded', () => {
-    expect(fundingLine(['A'], true)).toBe('Funded by: A · fully funded');
-    expect(fundingLine(['A', 'B'], false)).toBe('Funded by: A and B · partly funded');
-    expect(fundingLine(['A', 'B', 'C'], true)).toBe('Funded by: A, B and C · fully funded');
-    expect(fundingLine(['A', 'B', 'C', 'D', 'E'], true)).toBe(
-      'Funded by: A, B, C and 2 more · fully funded'
-    );
-    expect(fundingLine([], false)).toBe('Funded by: public money · partly funded');
+  it('fundingLine joins names and ends at them', () => {
+    expect(fundingLine(['A'])).toBe('Funded by: A');
+    expect(fundingLine(['A', 'B'])).toBe('Funded by: A and B');
+    expect(fundingLine(['A', 'B', 'C'])).toBe('Funded by: A, B and C');
+    expect(fundingLine(['A', 'B', 'C', 'D', 'E'])).toBe('Funded by: A, B, C and 2 more');
+    expect(fundingLine([])).toBe('Funded by: public money');
   });
 
   it('fundingName collapses City pools, names added pools, and more than three', () => {
     const name = fundingName(levers, baseline);
     // Two baseline City pools are one "the City"; each baseline group has its own name.
     expect(name(cardFunding(FUNDED_AFFORDABLE)!)).toBe(
-      'Funded by: the City, the state and federal tax credits · fully funded'
+      'Funded by: the City, the state and federal tax credits'
     );
     // A user programme on a baseline City pool is still "the City".
-    expect(name(card(['u-prog-1', 'city-tax-grant'], false))).toBe(
-      'Funded by: the City · partly funded'
-    );
+    expect(name(card(['u-prog-1', 'city-tax-grant']))).toBe('Funded by: the City');
     // A programme on an added pool is named by the pool, never by its stored label.
-    expect(name(card(['u-prog-2'], true))).toBe('Funded by: City bond, 2028 · fully funded');
+    expect(name(card(['u-prog-2']))).toBe('Funded by: City bond, 2028');
     expect(
-      name(card(['city-tax-grant', 'u-prog-2', 'u-prog-3', 'u-prog-4', 'federal-grant'], true))
-    ).toBe('Funded by: the City, City bond, 2028, Housing bond B and 2 more · fully funded');
+      name(card(['city-tax-grant', 'u-prog-2', 'u-prog-3', 'u-prog-4', 'federal-grant']))
+    ).toBe('Funded by: the City, City bond, 2028, Housing bond B and 2 more');
   });
 
   it('unresolvable ids are skipped', () => {
     const name = fundingName(levers, baseline);
     // An id from an older policy is left out; the resolvable one is still named.
-    expect(name(card(['u-old-9', 'u-prog-2'], false))).toBe(
-      'Funded by: City bond, 2028 · partly funded'
-    );
+    expect(name(card(['u-old-9', 'u-prog-2']))).toBe('Funded by: City bond, 2028');
     // With none resolvable the line reads "public money".
-    expect(name(card(['u-old-9', 'u-old-10'], true))).toBe(
-      'Funded by: public money · fully funded'
-    );
+    expect(name(card(['u-old-9', 'u-old-10']))).toBe('Funded by: public money');
     // Without a baseline, baseline ids do not resolve either.
-    expect(fundingName(levers, undefined)(card(['city-tax-grant'], true))).toBe(
-      'Funded by: public money · fully funded'
+    expect(fundingName(levers, undefined)(card(['city-tax-grant']))).toBe(
+      'Funded by: public money'
     );
   });
 });

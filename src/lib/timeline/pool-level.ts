@@ -33,36 +33,32 @@ export interface LevelPool {
  * The level, the one place it is defined. Per filled month i, over the pools given whose lifetime
  * is not null and that the money carries:
  *
- *   Σ(shut ? 0 : leverage·lifetime − committed − spent − out − lostCredit − lapsed through i) / Σ(leverage·lifetime)
+ *   Σ(leverage·lifetime − committed − spent − out − lostCredit) / Σ(leverage·lifetime)
  *
  * what is left of all the money the pools receive in the window. A pool reads 1 until money is
  * committed, drains as it is used, and rises only when used money returns (a loan repaid, a
- * commitment released); a yearly payment never raises it, as the payment is already counted. A
- * pool reads 0 in every month `money.shut` marks (F3: a closed pool awards nothing), false where
- * absent. Clamped to [0, 1]; NaN where the denominator is 0 (every lifetime 0, or no pool left).
+ * commitment released); a yearly payment never raises it, as the payment is already counted.
+ * Clamped to [0, 1]; NaN where the denominator is 0 (every lifetime 0, or no pool left).
  */
 export function poolLevel(money: MoneyView, pools: readonly LevelPool[]): Float64Array {
   const n = money.fundedHomes.length;
   const out = new Float64Array(n).fill(NaN);
-  const rows: { whole: number; s: MoneyView['pools'][number]; shut: readonly boolean[] }[] = [];
+  const rows: { whole: number; s: MoneyView['pools'][number] }[] = [];
   let cap = 0;
   for (const p of pools) {
     if (p.lifetime === null) continue;
     const s = money.pools.find((q) => q.id === p.id);
     if (!s) continue;
     const whole = p.leverage * p.lifetime;
-    rows.push({ whole, s, shut: money.shut[p.id] ?? [] });
+    rows.push({ whole, s });
     cap += whole;
   }
   if (!(cap > 0)) return out;
-  const lapsedThrough = rows.map(() => 0);
   for (let i = 0; i < n; i++) {
     let left = 0;
-    rows.forEach(({ whole, s, shut }, r) => {
-      lapsedThrough[r] += s.lapsed[i] ?? 0;
-      if (shut[i] === true) return;
-      left += whole - (s.committed[i] + s.spent[i] + s.out[i] + s.lostCredit[i] + lapsedThrough[r]);
-    });
+    for (const { whole, s } of rows) {
+      left += whole - (s.committed[i] + s.spent[i] + s.out[i] + s.lostCredit[i]);
+    }
     out[i] = Math.min(Math.max(left / cap, 0), 1);
   }
   return out;

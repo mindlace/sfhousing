@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { DESIGN_COUNTS, affordableRecordsReport } from '../../lib/affordable-records/report';
+import type { AffordableRecordsReport } from '../../lib/affordable-records/types';
+
+const live = { asOf: 20742, fixture: false };
+const fixture = { asOf: 20742, fixture: true };
+
+const designReport = (): AffordableRecordsReport => ({
+  cityList: {
+    rows: 190,
+    projects: 57,
+    homes: 7079,
+    withLot: 46,
+    multiPhaseRows: 40,
+    multiPhaseSites: 14
+  },
+  byOrigin: { call: 30, site: 12, own: 2, notStated: 13 },
+  byProcurement: { '2018 RFQ': 5, 'Development Agreement': 12 },
+  noCityCapital: { records: 4, homes: 512, own: 2 },
+  loansKept: 3,
+  noLot: { records: 11, homes: 1460 },
+  notFound: { mohcdReports: [], staffReports: [] },
+  lostBeforeAward: [20, 4, 1],
+  phaseRecords: 6,
+  workbookBefore2018: 41,
+  workbookNoConstruction: ['CA-2019-901', 'CA-2020-077']
+});
+
+describe('affordableRecordsReport', () => {
+  it('holds the design counts', () => {
+    expect(DESIGN_COUNTS).toEqual({
+      rows: 190,
+      projects: 57,
+      homes: 7079,
+      withLot: 46,
+      multiPhaseRows: 40,
+      multiPhaseSites: 14,
+      noCityCapital: 4
+    });
+  });
+
+  it('prints each design count beside the build count on a live build', () => {
+    const lines = affordableRecordsReport(designReport(), live);
+    expect(lines).toContain('City list rows: 190 (design 190)');
+    expect(lines).toContain('New 100% affordable projects: 57 (design 57)');
+    expect(lines).toContain('Their homes: 7,079 (design 7,079)');
+    expect(lines).toContain('With a block and lot: 46 (design 46)');
+    expect(lines).toContain('Multi-phase rows: 40 (design 40)');
+    expect(lines).toContain('Multi-phase sites: 14 (design 14)');
+    expect(lines).toContain('Records with no City capital: 4 (design 4), 512 homes');
+  });
+
+  it('marks a count that differs from the design', () => {
+    const r = designReport();
+    r.cityList.rows = 191;
+    const lines = affordableRecordsReport(r, live);
+    expect(lines).toContain(
+      'City list rows: 191 (design 190; differs, a question for the operator)'
+    );
+    expect(lines).toContain('New 100% affordable projects: 57 (design 57)');
+  });
+
+  it('prints no design column on the fixture', () => {
+    const lines = affordableRecordsReport(designReport(), fixture);
+    expect(lines).toContain('City list rows: 190');
+    expect(lines).toContain('Their homes: 7,079');
+    expect(lines.some((l) => l.includes('design'))).toBe(false);
+  });
+
+  it('prints origins, procurement, loans kept, no lot and rounds lost', () => {
+    const lines = affordableRecordsReport(designReport(), fixture);
+    expect(lines).toContain('Records by origin: call 30, site 12, own 2, not stated 13');
+    expect(lines).toContain("By procurement: '2018 RFQ' 5, 'Development Agreement' 12");
+    expect(lines).toContain('Loans kept from an earlier report: 3');
+    expect(lines).toContain('Records with no lot: 11, 1,460 homes');
+    expect(lines).toContain(
+      'Records by bond rounds lost before an award: 0 lost 20, 1 lost 4, 2 lost 1'
+    );
+  });
+
+  it('lists the reports and staff reports not found, by name, or none', () => {
+    const r = designReport();
+    expect(affordableRecordsReport(r, fixture)).toEqual(
+      expect.arrayContaining(['MOHCD reports not found: none', 'Staff reports not found: none'])
+    );
+    r.notFound = { mohcdReports: ['Q2 2019', 'Q3 2019'], staffReports: ['CA-20-555'] };
+    expect(affordableRecordsReport(r, fixture)).toEqual(
+      expect.arrayContaining([
+        'MOHCD reports not found: Q2 2019; Q3 2019',
+        'Staff reports not found: CA-20-555'
+      ])
+    );
+  });
+
+  it('prints the records with no City capital, and of those the own ones', () => {
+    const lines = affordableRecordsReport(designReport(), fixture);
+    expect(lines).toContain('Records with no City capital: 4, 512 homes');
+    expect(lines).toContain('Of those, origin own: 2');
+  });
+
+  it('prints the phase records, the workbook applications before 2018 and those with no construction kind', () => {
+    const lines = affordableRecordsReport(designReport(), fixture);
+    expect(lines).toContain("Records on a master's phase: 6");
+    expect(lines).toContain('Workbook applications before 2018 left out: 41');
+    expect(lines).toContain(
+      'Workbook applications with no construction kind: CA-2019-901, CA-2020-077'
+    );
+    const r = designReport();
+    r.workbookNoConstruction = [];
+    expect(affordableRecordsReport(r, fixture)).toContain(
+      'Workbook applications with no construction kind: none'
+    );
+  });
+});

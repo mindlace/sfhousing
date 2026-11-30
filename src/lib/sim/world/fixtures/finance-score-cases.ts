@@ -84,9 +84,7 @@ export function affordable(programmes: string[], units: number, stories = 4): Sc
       applied: DAY0,
       granted: 0,
       lent: 0,
-      guaranteed: 0,
-      displaced: 0,
-      certain: true
+      guaranteed: 0
     }
   });
 }
@@ -109,9 +107,7 @@ export const MARKET = {
       applied: DAY0,
       granted: 1,
       lent: 0,
-      guaranteed: 0,
-      displaced: 0,
-      certain: false
+      guaranteed: 0
     }
   })
 };

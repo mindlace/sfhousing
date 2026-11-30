@@ -9,7 +9,7 @@ export type LoanKind =
 export interface RecordedApplication {
   /** A programme id of R2. */
   programme: string;
-  /** A round id of R2. */
+  /** A round id in R2's form, '<programme>-<year>-r<n>', whether or not the rounds file holds that round. */
   round: string;
   outcome: 'awarded' | 'notAwarded' | 'unknown';
   dollars: number | null;
@@ -86,7 +86,8 @@ export interface AffordableRecordsReport {
   byOrigin: { call: number; site: number; own: number; notStated: number };
   /** Records by printed procurement source. */
   byProcurement: Record<string, number>;
-  noCityCapital: { records: number; homes: number };
+  /** Records whose staff reports list no City capital; `own` those of them whose origin is own. */
+  noCityCapital: { records: number; homes: number; own: number };
   /** Loans kept from an earlier report. */
   loansKept: number;
   noLot: { records: number; homes: number };
@@ -94,4 +95,10 @@ export interface AffordableRecordsReport {
   notFound: { mohcdReports: string[]; staffReports: string[] };
   /** Records by bond and credit applications lost before an award: entry n counts those with n. */
   lostBeforeAward: number[];
+  /** Records on a master's phase: inFlightId never names a master. */
+  phaseRecords: number;
+  /** New construction workbook applications joining no City project, awarded before 2018: left out. */
+  workbookBefore2018: number;
+  /** Workbook applications joining no City project with a blank construction column, by number. */
+  workbookNoConstruction: string[];
 }

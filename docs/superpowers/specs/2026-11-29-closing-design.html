@@ -1122,6 +1122,7 @@ export interface FundingRecord {
         <li>Each flag of the effect audit is traced by running the policy and reading the projects that differ. It gets a verdict only when its mechanism exists outside the model, with the evidence named; otherwise the artifact is fixed.</li>
         <li>The reach check: every catalogue policy at its fixed values reaches the goal inside the window. Where one does not, the game's fixed values are tuned, never the model, and the change is listed in the report.</li>
         <li>The money-monotone report is run and its result written into the docs. It gates nothing.</li>
+        <li>Before the upload, this branch's engine is run once on the last published dataset, the one <code>main</code> builds at <code>bfa1440b</code>, loaded locally: its calibration parses, current law steps over the whole window with nothing thrown and no money event, and the result is saved in the records folder. It is the real case of a policy published before this package opening on its own dataset. No end-to-end spec is added for it: the e2e server holds the fixture alone.</li>
       </ul>
     </section>
 
@@ -1132,6 +1133,11 @@ export interface FundingRecord {
         <li>The live speed tests in the repo pass.</li>
         <li><code>npm run bench:map</code> is run here, locally, and its result recorded.</li>
         <li>Counts from the live run of current law, each by a script kept in <code>scripts/</code>: sponsors' arrivals dropped for want of a lot; City-backed awards holding State money, beside the record's; sites bought by year; the pipeline by year beside its target; applications and awards by programme and year; the longest wait from ready to award; City-backed rows ready at the window's end with no commitment, and of those the rows over the cap of every State programme then holding rounds.</li>
+        <li>More counts from the same run and the same script, for the limits: the affordable rows of the window and how many ended unbuilt; each City source below zero free at the start, and by how much; rows loaded already in construction, with their homes; and the three below.</li>
+        <li>Rows passed over: a row is passed over in a month when, at its end, it is City-backed, ready and not committed, and the City committed that month a row that became ready later. The count is of distinct rows, with the number of months in which any was passed over beside it. Row-months are not counted: one long wait would read as many.</li>
+        <li>Commitments: the rows with a <code>'committed'</code> event in the run. Settled lower: of the City-backed rows awarded in the run, a row loaded committed among them, those whose <code>granted</code> at the end of the award's month is below what it was when their <code>'award'</code> event was sent. Nothing but the settle changes an awarded row's <code>granted</code>, and a ledger event names no row, so the row is read at its columns. Beside the count, the dollars released: the run's <code>release</code> ledger events of City sources. A settle that releases nothing is none.</li>
+        <li>Rows priced by the binning: at the window's end, the affordable rows with no building option, a recorded project's or a phase's, less those loaded in construction, which nothing prices.</li>
+        <li>Two of the limits' counts are the build's and are read from the calibration report, not the run: the records with no lot and their homes, and the bought lots on record that the site draw could not be fitted from.</li>
         <li>A row of that last count under current law is not written up as a limit: the unit files a question with the row, its ask and the caps (ruling 3).</li>
         <li>What the first ten years' affordable completions are, beside the last dataset's. The last dataset is the one <code>main</code> builds at <code>bfa1440b</code>, the commit this package started from, run by that commit's own code: the model this package replaces.</li>
         <li>The figure is read from the same score fields on both, under current law on each dataset's default outlook, at the end of month 120: the homes completed in each income tier below market (<code>TimelineScore.tiers.completed</code>), which every run carries, and <code>money.fundedHomes</code>. One script kept in <code>scripts/</code> prints them from a run; it is run in this branch and in a checkout of <code>main</code> at that commit.</li>
@@ -1169,6 +1175,24 @@ export interface FundingRecord {
         <li>Records with no lot are not in the forecast, with their homes.</li>
         <li>A parcel of a recorded multi-phase site with no phase on record, and public land with no listed project, are not in the forecast.</li>
       </ul>
+      <p>The count each limit carries is the count of what it touched in the live run of current law, or of the record it rests on. A limit that touches nothing countable says "no count" and why; no number is made up to fill the place.</p>
+      <ul>
+        <li>The City's order: the rows passed over.</li>
+        <li>No budget for a round: applications and awards by programme.</li>
+        <li>Odds scaling with money, and the regional bond's spacing: no count. Neither is in play under current law; each is a rule of a policy a reader adds.</li>
+        <li>No project drops out: the affordable rows of the window, none of which ended unbuilt.</li>
+        <li>Sponsors' own projects: arrivals, and those dropped for want of a lot.</li>
+        <li>The site draw: sites bought in the run, and from the calibration report the bought lots on record it could not be fitted from.</li>
+        <li>The binning: the rows it prices, as the measurements define them.</li>
+        <li>A commitment priced once: commitments made, and those settled lower at the award.</li>
+        <li>No late top-up: the State's supplemental allocations to San Francisco projects, as the entry already says.</li>
+        <li>A project left short waits: the longest wait from ready to award, and the rows over every cap.</li>
+        <li>The City's sources not split, and no effect on market building or count of people who must move: no count. Each names something the model does not hold.</li>
+        <li>Sources below zero at the start: which, and by how much.</li>
+        <li>Money before the dataset date: the rows loaded in construction, with their homes.</li>
+        <li>Records with no lot: the records and their homes, from the build's report.</li>
+        <li>Parcels and public land the record does not name: no count. They are what no record lists.</li>
+      </ul>
     </section>
   </section>
 
@@ -1192,7 +1216,8 @@ export interface FundingRecord {
       <li>A pipeline test in the place of <code>pipeline/test/fixture-funding.test.ts</code>, which the cut-over deleted: public money runs on the rebuilt fixture, with an award in its first years.</li>
       <li>A run on the fixture books State credits to some bond winners and not others, and holds a housing-programme round paid by the stream behind once the first has ended.</li>
       <li>No source file names a retired key but the parser's list of the keys it drops and the pipeline's invariant that refuses them.</li>
-      <li>A calibration of an older dataset, carrying all four keys, parses to one without them and runs with no public money; the pipeline's invariant fails on a built calibration that carries any.</li>
+      <li>A calibration of an older dataset, carrying all four keys, parses to one without them; the pipeline's invariant fails on a built calibration that carries any.</li>
+      <li>It runs with no public money, shown by a run and not by the track alone. The test makes an older calibration from the mini one, without <code>affordable</code> and <code>rounds</code> and with the four keys, and steps the mini world on it over the whole window: nothing throws, no <code>'round'</code>, <code>'committed'</code> or <code>'award'</code> event and no ledger event is sent, and a recorded project with <code>affordable</code> builds as a project with none does. The rebuilt fixture leaves no other input of the older shape in the tests, so this one keeps the promise to earlier policies.</li>
       <li>The unit suite, the pipeline suite and the e2e suite pass on the rebuilt fixture.</li>
       <li>The three checks exit 0 on <code>pipeline/out/&lt;version&gt;</code>, in order, and their output is kept in the records folder.</li>
       <li>The docs index test passes.</li>

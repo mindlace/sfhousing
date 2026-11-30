@@ -2,7 +2,7 @@ import * as policyCodecModule from '$lib/data/policy-codec';
 import type { Schedule } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
 import * as typesModule from './types';
-import type { LotColumns, ProjectColumns, World } from './types';
+import type { LotColumns, MoneySteps, ProjectColumns, World } from './types';
 
 // Imports are bound once, here: under Vite's module runner (the tests and the cost bench) every
 // use of an imported name is a getter call (docs/dev/world-core.md, Cost).
@@ -128,6 +128,19 @@ function emptyProjects(): ProjectColumns {
   };
 }
 
+function emptySteps(): MoneySteps {
+  return {
+    n: 0,
+    row: new Int32Array(0),
+    day: new Int32Array(0),
+    what: new Uint8Array(0),
+    pool: [],
+    won: new Uint8Array(0),
+    programmes: [],
+    lost: new Uint8Array(0)
+  };
+}
+
 /** The world at month 0 before anything is created: empty columns, nothing funded. */
 export function emptyWorld(frameId: number): World {
   return {
@@ -135,7 +148,8 @@ export function emptyWorld(frameId: number): World {
     frame: frameId,
     lots: emptyLots(),
     projects: emptyProjects(),
-    pools: { n: 0 }
+    pools: { n: 0 },
+    steps: emptySteps()
   };
 }
 
@@ -143,6 +157,30 @@ export function emptyWorld(frameId: number): World {
 // column's length says whether the table must grow.
 const PROJECT_ROW_COLUMNS = typedNames(emptyProjects(), (k) => REV_COLUMNS.includes(k));
 const LOT_COLUMNS = typedNames(emptyLots(), (k) => k === 'rowOf');
+const STEP_COLUMNS = typedNames(emptySteps(), () => false);
+
+/** Appends one entry to `world.steps`; programmes and lost as given. */
+export function pushStep(
+  s: MoneySteps,
+  row: number,
+  day: Day,
+  what: number,
+  pool: string,
+  won: boolean,
+  programmes: string,
+  lost: number
+): void {
+  const i = s.n;
+  if (s.row.length <= i) grow(s, STEP_COLUMNS, i + 1);
+  s.n = i + 1;
+  s.row[i] = row;
+  s.day[i] = day;
+  s.what[i] = what;
+  s.pool[i] = pool;
+  s.won[i] = won ? 1 : 0;
+  s.programmes[i] = programmes;
+  s.lost[i] = lost;
+}
 
 /** Appends a project row with its defaults and returns its index. */
 export function addProject(p: ProjectColumns): number {
