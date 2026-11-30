@@ -226,6 +226,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row's first bond and credit application sets <code>applied</code> to that round's day: the application of a row whose <code>applied</code> is <code>NO_DAY</code>. A later one leaves it.</li>
         <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
         <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
+        <li>A <code>'round'</code> event is sent after the row's columns hold the application's outcome: a win's bookings made, a lost bond and credit round counted in <code>lost</code>. So whatever takes the event reads the row as the application left it, as it does at <code>'committed'</code> and <code>'award'</code>.</li>
         <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
         <li>Every application sends a <code>'round'</code> event (S1).</li>
       </ul>
@@ -607,7 +608,7 @@ export interface MoneySteps {
       <li>A State win books the award, leaves <code>fin</code>, and lowers the City gap <code>priceRow</code> then gives.</li>
       <li>A bond win sets <code>awarded</code>, <code>funded</code>, <code>fin</code> and <code>closing</code>, and sends <code>'round'</code> then <code>'award'</code>.</li>
       <li><code>applied</code>: a simulated row's first bond application sets it from <code>NO_DAY</code> to the round's day, won or lost; its second leaves it; a recorded row loaded with its <code>bondAward</code> as <code>applied</code> keeps it.</li>
-      <li>A bond loss adds to <code>lost</code>, never past 255; the row applies to the next round and can win it.</li>
+      <li>A bond loss adds to <code>lost</code>, never past 255; the row applies to the next round and can win it. A sink that reads the row's <code>lost</code> when it takes the lost round's <code>'round'</code> event reads the new count.</li>
       <li>Two rounds in one month are held in day order.</li>
       <li>A cloned world holds the next month's rounds identically.</li>
     </ul>
