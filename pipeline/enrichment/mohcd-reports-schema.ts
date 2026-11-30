@@ -19,13 +19,28 @@ export interface MohcdReport {
   url: string;
   retrieved: IsoDate;
 }
+/**
+ * How a loan is known to contain another: a statement on the page, an exact sum on the page, the
+ * loan's evaluation, or one of R1's two rules. `rolledInRule`: a final gap contains the record's
+ * predevelopment loan, rolled into it when it closes, unless its own report prints that loan as a
+ * line beside it (an inference, tier 2). `tableTotalRule`: an additional gap in the table of
+ * approvals is the new total and contains the final gap before it.
+ */
+export type IncludesKnown =
+  'statement' | 'exactSum' | 'evaluation' | 'rolledInRule' | 'tableTotalRule';
+/** A loan of the record that a loan's amount contains directly, with how that is known. */
+export interface IncludedLoan {
+  kind: LoanKind;
+  known: IncludesKnown;
+}
 export interface TranscribedLoan {
   kind: LoanKind;
   approved: IsoDate;
+  /** The amount as printed: in the table of approvals, the City's total at that approval. */
   dollars: number;
   printed: string;
-  /** Earlier loans of the record this loan's amount includes, as a report or loan evaluation says; [] otherwise. */
-  includes: LoanKind[];
+  /** The loans this loan's amount contains directly (never what those contain); [] for none. */
+  includes: IncludedLoan[];
 }
 export interface TranscribedApplication {
   programme: string;
@@ -47,6 +62,8 @@ export interface MohcdReportEntry {
   stage: 'preConstruction' | 'construction' | 'complete';
   procurement: string | null;
   loans: TranscribedLoan[];
+  /** The City's total for the project as the report prints it; absent where it prints none. */
+  cityTotal?: number | null;
   spent: number | null;
   applications: TranscribedApplication[];
   bondStatus: string | null;
@@ -86,12 +103,16 @@ const loanKind = z.enum([
   'finalGap',
   'additionalGap'
 ]);
+const included = z.strictObject({
+  kind: loanKind,
+  known: z.enum(['statement', 'exactSum', 'evaluation', 'rolledInRule', 'tableTotalRule'])
+});
 const loan = z.strictObject({
   kind: loanKind,
   approved: isoDate,
   dollars: z.number().nonnegative(),
   printed: text,
-  includes: z.array(loanKind).default([])
+  includes: z.array(included).default([])
 });
 const application = z.strictObject({
   programme: z
@@ -115,6 +136,7 @@ const entry = z.strictObject({
   stage: z.enum(['preConstruction', 'construction', 'complete']),
   procurement: z.string().nullable(),
   loans: z.array(loan),
+  cityTotal: z.number().int('cityTotal is not whole').nonnegative().nullable().optional(),
   spent: z.number().nonnegative().nullable(),
   applications: z.array(application),
   bondStatus: z.string().nullable(),

@@ -10,6 +10,7 @@ import {
 } from '../../enrichment/affordable-links-schema';
 import {
   parseMohcdReports,
+  type IncludedLoan,
   type MohcdReport,
   type MohcdReportEntry
 } from '../../enrichment/mohcd-reports-schema';
@@ -623,7 +624,7 @@ function fillRecord(
   // Loans: the latest report's loans of a kind replace the earlier; a kind absent later is kept.
   const byKind = new Map<
     LoanKind,
-    { at: number; loans: { kind: LoanKind; day: Day; dollars: number; includes: LoanKind[] }[] }
+    { at: number; loans: { kind: LoanKind; day: Day; dollars: number; includes: IncludedLoan[] }[] }
   >();
   entries.forEach((e, i) => {
     const kinds = new Map<LoanKind, typeof e.loans>();
@@ -649,19 +650,17 @@ function fillRecord(
     if (at < entries.length - 1) loansKept += loans.length;
   }
   const kept = [...byKind.values()].flatMap((k) => k.loans);
-  for (const l of kept) {
-    for (const k of l.includes) {
-      if (k === l.kind) continue;
-      const earlier = kept.filter((x) => x.kind === k).reduce((n, x) => n + x.dollars, 0);
-      if (earlier === 0) continue;
-      if (earlier > l.dollars) {
-        throw new BuildError(`${d.id}: the ${l.kind} loan includes more ${k} than its amount`);
-      }
-      l.dollars -= earlier;
-      quality.push(`the ${l.kind} loan includes the ${k} loan; ${earlier} counted once`);
+  const loans = netLoans(d.id, kept, quality);
+  const totalAt = [...entries].reverse().find((e) => e.cityTotal != null);
+  if (totalAt !== undefined) {
+    const sum = loans.reduce((n, l) => n + l.dollars, 0);
+    if (sum !== totalAt.cityTotal) {
+      quality.push(
+        `the loans sum to ${sum}; report ${totalAt.report}, page ${totalAt.page} prints the City's total as ${totalAt.cityTotal}`
+      );
     }
   }
-  const loans = kept.map(({ kind, day, dollars }) => ({ kind, day, dollars }));
+
   loans.sort((a, b) => a.day - b.day || a.kind.localeCompare(b.kind));
 
   // Applications. The staff reports' and MOHCD's are read first; a workbook application is
@@ -798,4 +797,57 @@ function fillRecord(
     onPhase,
     afterListDay
   };
+}
+
+/**
+ * R1's netting: each contained loan's printed amount comes off the loan that contains it, never an
+ * amount already lowered, so the order the loans are held in changes nothing and a record's loans
+ * sum to the City's latest total. A listed loan that another listed loan already contains is not
+ * taken off twice. A loan of the record not kept (a preliminary gap the final replaced) is not
+ * taken off.
+ */
+function netLoans(
+  id: string,
+  kept: { kind: LoanKind; day: Day; dollars: number; includes: IncludedLoan[] }[],
+  quality: string[]
+): AffordableRecord['loans'] {
+  const printed = (k: LoanKind) =>
+    kept.filter((x) => x.kind === k).reduce((n, x) => n + x.dollars, 0);
+  /** Every kind a loan of kind `k` holds, directly or through what it holds. */
+  const within = (k: LoanKind, seen = new Set<LoanKind>()): Set<LoanKind> => {
+    for (const x of kept.filter((l) => l.kind === k)) {
+      for (const { kind } of x.includes) {
+        if (seen.has(kind) || kind === k) continue;
+        seen.add(kind);
+        within(kind, seen);
+      }
+    }
+    return seen;
+  };
+  return kept.map((l) => {
+    const listed = l.includes.filter((m) => m.kind !== l.kind && printed(m.kind) > 0);
+    const direct = listed.filter(
+      (m) => !listed.some((o) => o.kind !== m.kind && within(o.kind).has(m.kind))
+    );
+    let dollars = l.dollars;
+    for (const m of listed) {
+      if (!direct.includes(m)) {
+        quality.push(
+          `the ${l.kind} loan lists the ${m.kind} loan, which a loan it contains holds; counted once`
+        );
+        continue;
+      }
+      const earlier = printed(m.kind);
+      if (earlier > dollars) {
+        throw new BuildError(`${id}: the ${l.kind} loan includes more ${m.kind} than its amount`);
+      }
+      dollars -= earlier;
+      quality.push(
+        m.known === 'rolledInRule'
+          ? `the ${l.kind} loan includes the ${m.kind} loan, inferred (tier 2): rolled in at closing, its report prints no ${m.kind} line; ${earlier} counted once`
+          : `the ${l.kind} loan includes the ${m.kind} loan (${m.known}); ${earlier} counted once`
+      );
+    }
+    return { kind: l.kind, day: l.day, dollars };
+  });
 }

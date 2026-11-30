@@ -76,7 +76,7 @@ describe('gapCommitment', () => {
       includes: [],
       ...o
     });
-    const entry = (report: string, loans: TranscribedLoan[]) => ({
+    const entry = (report: string, loans: TranscribedLoan[], cityTotal?: number) => ({
       report,
       page: 1,
       project: 'One',
@@ -89,17 +89,18 @@ describe('gapCommitment', () => {
       spent: null,
       applications: [],
       bondStatus: null,
-      constructionStart: null
+      constructionStart: null,
+      ...(cityTotal === undefined ? {} : { cityTotal })
     });
-    /** The record P1 from two reports, A then B, with these loans. */
-    const run = (a: TranscribedLoan[], b: TranscribedLoan[]): AffordableRecord => {
+    /** The record P1 from two reports, A then B, with these loans; B may print the City's total. */
+    const run = (a: TranscribedLoan[], b: TranscribedLoan[], total?: number): AffordableRecord => {
       const { records } = buildAffordableRecords(
         rawWith({
           cityPipeline: [cityRow({})],
           mohcdReports: {
             schema: 1,
             reports: [report('A', '2023-03-31'), report('B', '2023-06-30')],
-            entries: [entry('A', a), entry('B', b)],
+            entries: [entry('A', a), entry('B', b, total)],
             notFound: []
           }
         }),
@@ -125,16 +126,131 @@ describe('gapCommitment', () => {
       // The final gap's amount includes the predevelopment loan: its 1.5 million once.
       const pre = run(
         [loan('predevelopment', 1_500_000)],
-        [loan('finalGap', 9_000_000, { includes: ['predevelopment'] })]
+        [
+          loan('finalGap', 9_000_000, {
+            includes: [{ kind: 'predevelopment', known: 'statement' }]
+          })
+        ]
       );
       expect(gapCommitment(pre)).toBe(7_500_000);
       expect(pre.loans.reduce((n, l) => n + l.dollars, 0)).toBe(9_000_000);
       // An additional gap whose amount includes the final: 10 million in all, not 19.
       const both = run(
         [loan('finalGap', 9_000_000)],
-        [loan('finalGap', 9_000_000), loan('additionalGap', 10_000_000, { includes: ['finalGap'] })]
+        [
+          loan('finalGap', 9_000_000),
+          loan('additionalGap', 10_000_000, {
+            includes: [{ kind: 'finalGap', known: 'statement' }]
+          })
+        ]
       );
       expect(gapCommitment(both)).toBe(10_000_000);
+    });
+
+    // project-records spec §sec-tests, loans that contain loans (ruling project-records-10).
+    const dollarsOf = (r: AffordableRecord) =>
+      Object.fromEntries(r.loans.map((l) => [l.kind, l.dollars]));
+
+    it('nets 2, 10 containing it and 13 containing the final to 2, 8 and 3, in any order', () => {
+      const pre = loan('predevelopment', 2);
+      const final = loan('finalGap', 10, {
+        includes: [{ kind: 'predevelopment', known: 'exactSum' }]
+      });
+      const additional = loan('additionalGap', 13, {
+        includes: [{ kind: 'finalGap', known: 'tableTotalRule' }]
+      });
+      for (const b of [
+        [pre, final, additional],
+        [additional, final, pre],
+        [final, additional, pre]
+      ]) {
+        const r = run([], b);
+        expect(dollarsOf(r)).toEqual({ predevelopment: 2, finalGap: 8, additionalGap: 3 });
+        expect(r.loans.reduce((n, l) => n + l.dollars, 0)).toBe(13);
+      }
+      // The same with the predevelopment loan kept from the earlier report.
+      expect(dollarsOf(run([pre], [additional, final]))).toEqual({
+        predevelopment: 2,
+        finalGap: 8,
+        additionalGap: 3
+      });
+    });
+
+    it("nets 78 Haight's table to the City's latest total, in either order", () => {
+      const pre = loan('predevelopment', 2_600_250);
+      const preliminary = loan('preliminaryGap', 24_146_217);
+      const final = loan('finalGap', 26_746_467, {
+        includes: [{ kind: 'predevelopment', known: 'exactSum' }]
+      });
+      const additional = loan('additionalGap', 30_525_994, {
+        includes: [{ kind: 'finalGap', known: 'tableTotalRule' }]
+      });
+      const forward = run([pre, preliminary], [final, additional], 30_525_994);
+      const backward = run([preliminary, pre], [additional, final], 30_525_994);
+      for (const r of [forward, backward]) {
+        expect(dollarsOf(r)).toEqual({
+          predevelopment: 2_600_250,
+          finalGap: 24_146_217,
+          additionalGap: 3_779_527
+        });
+        expect(r.loans.reduce((n, l) => n + l.dollars, 0)).toBe(30_525_994);
+        expect(gapCommitment(r)).toBe(24_146_217 + 3_779_527);
+        expect(r.quality.some((q) => q.includes("City's total"))).toBe(false);
+      }
+      expect(backward.loans).toEqual(forward.loans);
+    });
+
+    it('does not take off twice a loan that a contained loan already holds', () => {
+      // The additional gap lists the predevelopment loan beside the final that contains it.
+      const r = run(
+        [],
+        [
+          loan('predevelopment', 2),
+          loan('finalGap', 10, { includes: [{ kind: 'predevelopment', known: 'exactSum' }] }),
+          loan('additionalGap', 13, {
+            includes: [
+              { kind: 'predevelopment', known: 'statement' },
+              { kind: 'finalGap', known: 'tableTotalRule' }
+            ]
+          })
+        ]
+      );
+      expect(dollarsOf(r)).toEqual({ predevelopment: 2, finalGap: 8, additionalGap: 3 });
+    });
+
+    it('does not lower an unmarked final gap with a predevelopment line beside it', () => {
+      const r = run([], [loan('predevelopment', 2), loan('finalGap', 10)]);
+      expect(dollarsOf(r)).toEqual({ predevelopment: 2, finalGap: 10 });
+      expect(r.quality.some((q) => q.includes('inferred'))).toBe(false);
+    });
+
+    it('lowers a final gap by a predevelopment loan kept from earlier, saying inferred', () => {
+      const r = run(
+        [loan('predevelopment', 2)],
+        [loan('finalGap', 10, { includes: [{ kind: 'predevelopment', known: 'rolledInRule' }] })]
+      );
+      expect(dollarsOf(r)).toEqual({ predevelopment: 2, finalGap: 8 });
+      expect(
+        r.quality.some(
+          (q) => q.includes('finalGap') && q.includes('predevelopment') && q.includes('inferred')
+        )
+      ).toBe(true);
+    });
+
+    it("notes loans that sum to other than the report's printed total, with both figures", () => {
+      const r = run(
+        [loan('acquisition', 5)],
+        [
+          loan('predevelopment', 2),
+          loan('finalGap', 10, { includes: [{ kind: 'predevelopment', known: 'exactSum' }] })
+        ],
+        10
+      );
+      const note = r.quality.find((q) => q.includes("City's total"));
+      expect(note).toBeDefined();
+      expect(note).toContain('15');
+      expect(note).toContain('10');
+      expect(note).toContain('report B');
     });
   });
 });

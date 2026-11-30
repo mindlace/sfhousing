@@ -81,6 +81,37 @@ describe('mohcd-reports schema', () => {
       /loans\[0\]\.kind/
     );
   });
+  it('reads each includes mark with how it is known, and refuses a mark without it', () => {
+    const final = {
+      kind: 'finalGap' as const,
+      approved: '2022-01-01',
+      dollars: 26_746_467,
+      printed: 'Final Gap $26,746,467',
+      includes: [{ kind: 'predevelopment' as const, known: 'exactSum' as const }]
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [final] })]), P);
+    expect(f.entries[0].loans[0].includes).toEqual([{ kind: 'predevelopment', known: 'exactSum' }]);
+    for (const known of ['statement', 'evaluation', 'rolledInRule', 'tableTotalRule'] as const) {
+      const l = { ...final, includes: [{ kind: 'predevelopment' as const, known }] };
+      expect(parseMohcdReports(mFile([mEntry({ loans: [l] })]), P).entries).toHaveLength(1);
+    }
+    const bare = { ...final, includes: ['predevelopment'] };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [bare as never] })]), P),
+      /loans\[0\]\.includes\[0\]/
+    );
+    const guessed = { ...final, includes: [{ kind: 'predevelopment', known: 'guess' }] };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [guessed as never] })]), P),
+      /includes\[0\]\.known/
+    );
+  });
+  it("reads the City's printed total, absent where the report prints none", () => {
+    const e = parseMohcdReports(mFile([mEntry({ cityTotal: 30_525_994 })]), P).entries[0];
+    expect(e.cityTotal).toBe(30_525_994);
+    expect(parseMohcdReports(mFile([mEntry()]), P).entries[0].cityTotal ?? null).toBeNull();
+    fails(() => parseMohcdReports(mFile([mEntry({ cityTotal: 5.5 })]), P), /cityTotal/);
+  });
   it('refuses a loan whose dollars are not whole, naming the report and page', () => {
     const loan = {
       kind: 'finalGap' as const,
