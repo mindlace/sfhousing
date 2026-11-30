@@ -23,7 +23,8 @@ import {
   type IncomeTier,
   type LimitStatement,
   type PoolKind,
-  type Provenance
+  type Provenance,
+  type RoundsModel
 } from '$lib/timelapse/types';
 import { isNoCeiling } from '$lib/timelapse/model';
 import { formatDollars, formatDollarsExact } from './format';
@@ -138,7 +139,7 @@ export const TIER_NAME: Record<IncomeTier, string> = {
 };
 
 const perHome = (x: Dollars | null): string =>
-  x === null ? 'no funded homes finished yet' : `${formatDollarsExact(x)} per funded home`;
+  x === null ? 'no homes funded yet' : `${formatDollarsExact(x)} per funded home`;
 
 /** The City's line, or null when no pool is the City's. */
 export function cityLine(m: MoneyAt): string | null {
@@ -244,3 +245,40 @@ export function marketText(cal: Calibration): string | null {
   if (s === null) return null;
   return level === 'private' ? `${s} ${MARKET_FUNDING_SENTENCE}` : s;
 }
+
+/** The note under the per-home rows. */
+export const PER_FUNDED_HOME_NOTE = 'High early in the forecast; falls as projects finish.';
+
+/**
+ * One row per round programme with an application through month `i`, in the money's order,
+ * labelled with the programme's label; counts are summed from the by-month series.
+ */
+export function roundLines(
+  money: Money,
+  i: number,
+  rounds: RoundsModel
+): { pool: string; label: string; counts: string }[] {
+  const sum = (a: readonly number[]) => a.slice(0, i + 1).reduce((s, x) => s + x, 0);
+  const out: { pool: string; label: string; counts: string }[] = [];
+  for (const p of money.pools) {
+    if (!p.round) continue;
+    const programme = rounds.programmes.find((g) => g.pool === p.id);
+    if (!programme) continue;
+    const applied = sum(p.applications);
+    if (applied <= 0) continue;
+    out.push({
+      pool: p.id,
+      label: programme.label,
+      counts: `${formatCount(applied)} applied · ${formatCount(sum(p.awards))} awarded`
+    });
+  }
+  return out;
+}
+
+/** Homes waiting for an award at month `i`. */
+export const waitingLine = (money: Money, i: number): string =>
+  `Waiting for an award: ${formatCount(money.waiting[i])} homes`;
+
+/** The City's pipeline at month `i`. */
+export const pipelineLine = (money: Money, i: number): string =>
+  `City pipeline: ${formatCount(money.pipeline[i])} homes`;

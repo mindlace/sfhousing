@@ -361,30 +361,52 @@ export function sourceLinks(sources: ProjectCard['sources']): { text: string; hr
   });
 }
 
-/** What a simulated card's "Funded by" line reads from (funding-ui 4.13, F10). */
-export type CardFunding = { kind: 'market' | 'affordable'; programmes: string[] };
+/** Where a funded project stands on the card's day. */
+export type CardStanding = 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building';
 
-/**
- * The card's funding, or null on a pipeline card (taken as funded already, F9 (l)) and on a
- * simulated card that holds no bond and credit award on its day.
- */
+/** What the card's funding line reads from: `ProjectCard.funding` less its steps. */
+export type CardFunding = {
+  programmes: string[];
+  backing: 'city' | 'own';
+  standing: CardStanding;
+  lost: number;
+};
+
+/** The card's funding, read as given; null only when the card has none (a market row). */
 export function cardFunding(card: ProjectCard): CardFunding | null {
-  if (card.origin !== 'simulated' || card.funding?.standing !== 'awarded') return null;
-  return {
-    kind: card.kind === 'affordable' ? 'affordable' : 'market',
-    programmes: [...card.funding.programmes]
-  };
+  const f = card.funding;
+  if (!f) return null;
+  return { programmes: [...f.programmes], backing: f.backing, standing: f.standing, lost: f.lost };
 }
 
-/**
- * "Funded by: A, B and C"; more than three names read "A, B, C and {n} more"; none read "public
- * money".
- */
-export function fundingLine(names: string[]): string {
-  let who: string;
-  if (names.length === 0) who = 'public money';
-  else if (names.length === 1) who = names[0];
-  else if (names.length <= 3) who = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  else who = `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`;
-  return `Funded by: ${who}`;
+export const BACKING_TEXT: Record<'city' | 'own', string> = {
+  city: 'City-backed',
+  own: "Sponsor's own"
+};
+
+/** Where the project stands; "Applied" says how many rounds were lost. */
+export function standingText(standing: CardStanding, lost: number): string {
+  switch (standing) {
+    case 'site':
+      return 'Site held';
+    case 'ready':
+      return 'Ready to apply';
+    case 'committed':
+      return 'City money committed';
+    case 'applied':
+      return `Applied, lost ${lost}`;
+    case 'awarded':
+      return 'Awarded';
+    case 'building':
+      return 'Funded earlier';
+  }
+}
+
+/** Backing, the names joined by ", " (left out when there are none), the standing: " · ". */
+export function fundingLine(c: CardFunding, names: string[]): string {
+  return [
+    BACKING_TEXT[c.backing],
+    ...(names.length > 0 ? [names.join(', ')] : []),
+    standingText(c.standing, c.lost)
+  ].join(' · ');
 }

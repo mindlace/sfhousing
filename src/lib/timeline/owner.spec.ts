@@ -4,6 +4,7 @@ import { baselineFixture } from '$lib/sim/levers/fixtures/finance';
 import type { LimitOwner } from '$lib/sim/levers/source';
 import type { PolicyLimitOwner } from '$lib/sim/world/policy/limits';
 import type { Pool, Programme } from '$lib/timelapse/types';
+import { miniRoundsModel } from '$lib/sim/world/fixtures/money-mini';
 import { fundingName4, ownerName4, policyOfOwner } from './owner';
 import type { Policy, SimPolicy4 } from './policy4';
 
@@ -82,7 +83,14 @@ describe('fundingName4', () => {
     kinds: { zoning: [], permitting: [], money: m }
   });
 
-  it("names an added pool's programme by the pool, a baseline one by its group", () => {
+  const card = (programmes: string[]) => ({
+    programmes,
+    backing: 'own' as const,
+    standing: 'applied' as const,
+    lost: 1
+  });
+
+  it("names an added pool's programme by the pool, a City baseline one not at all", () => {
     const d = withMoney(
       money([
         { from: FROM, to: FROM + 99, what: { tag: 'fund', pool: bond, programmes: [] } },
@@ -94,13 +102,13 @@ describe('fundingName4', () => {
       ])
     );
     const name = fundingName4(d, baselineFunding);
-    expect(name({ kind: 'affordable', programmes: ['g-bond'] })).toBe('Funded by: Housing bond');
-    expect(name({ kind: 'affordable', programmes: ['baseline-city-a', 'g-bond'] })).toBe(
-      'Funded by: the City and Housing bond'
+    expect(name(card(['g-bond']))).toBe("Sponsor's own · Housing bond · Applied, lost 1");
+    expect(name(card(['baseline-city-a', 'g-bond']))).toBe(
+      "Sponsor's own · Housing bond · Applied, lost 1"
     );
   });
 
-  it('a programme on a baseline pool added by a policy is named by the group', () => {
+  it('a programme on a baseline pool added by a policy is named by that pool', () => {
     const d = withMoney(
       money([
         {
@@ -110,14 +118,27 @@ describe('fundingName4', () => {
         }
       ])
     );
-    expect(fundingName4(d, baselineFunding)({ kind: 'market', programmes: ['g-state'] })).toBe(
-      'Funded by: the state'
+    const statePool = baselineFunding.pools.find((p) => p.id === 'state')!;
+    expect(fundingName4(d, baselineFunding)(card(['g-state']))).toBe(
+      `Sponsor's own · ${statePool.label} · Applied, lost 1`
     );
   });
 
+  it('fundingName4 passes the rounds model through', () => {
+    const d = withMoney();
+    const rounds = miniRoundsModel();
+    const [first] = rounds.programmes;
+    rounds.programmes = [{ ...first, pool: 'state', label: 'State rounds' }];
+    const g = baselineFunding.programmes.find((p) => p.pool === 'state')!;
+    expect(fundingName4(d, baselineFunding, rounds)(card([g.id]))).toBe(
+      "Sponsor's own · State rounds · Applied, lost 1"
+    );
+    expect(fundingName4(d, baselineFunding)(card([g.id]))).not.toContain('State rounds');
+  });
+
   it('ids that no longer resolve are left out', () => {
-    expect(fundingName4(withMoney(), undefined)({ kind: 'market', programmes: ['nope'] })).toBe(
-      'Funded by: public money'
+    expect(fundingName4(withMoney(), undefined)(card(['nope']))).toBe(
+      "Sponsor's own · Applied, lost 1"
     );
   });
 });

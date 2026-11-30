@@ -307,7 +307,7 @@ test('3. your own pool: the amount error, then a yearly amount', async ({ page }
   await page.getByRole('button', { name: PLUS_NAME['Public money'] }).click();
   await page
     .getByRole('group', { name: 'Add to Public money' })
-    .getByRole('button', { name: 'Your own pool', exact: true })
+    .getByRole('button', { name: 'Your own source', exact: true })
     .click();
   const draft = editor(page).locator('[data-funding-row="draft"]');
   const amount = draft.getByRole('spinbutton', { name: /^Amount, \$ million a year/ });

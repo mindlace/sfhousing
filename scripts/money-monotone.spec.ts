@@ -92,10 +92,11 @@ describe('offeredPresets', () => {
       expect(p.available).toBe(true);
       expect(p.baselineScale.every((s) => s.scale >= 1)).toBe(true);
     }
-    // The offered presets only: a retired one (state-off, state-double) is never run.
+    // The offered presets only: a retired one (revolving-fund, state-off, state-double) is never
+    // run.
     expect(ids).not.toContain('state-double');
     expect(all.filter((p) => p.available && !ids.includes(p.id)).map((p) => p.id)).toEqual(
-      ['state-off', 'state-double', 'federal-credits-off'].filter((id) =>
+      ['revolving-fund', 'state-off', 'state-double', 'federal-credits-off'].filter((id) =>
         all.some((p) => p.id === id && p.available)
       )
     );

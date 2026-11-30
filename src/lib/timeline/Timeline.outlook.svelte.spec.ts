@@ -6,6 +6,8 @@ import '../../routes/layout.css';
 import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
 import { monthFirstDay } from '$lib/sim/world/months';
 import { parseCalibration } from '$lib/timelapse/model';
+import { miniRoundsModel } from '$lib/sim/world/fixtures/money-mini';
+import { outlookRowText } from './round-setting-view';
 import { outlookMarks, outlookViewOf, type OutlookView } from './outlook-view';
 import type { SimPolicy4 } from './policy4';
 import { outlookRef } from './rows';
@@ -19,7 +21,7 @@ const asOf = cal.asOf;
 const doc: SimPolicy4 = { schema: 4, kinds: { zoning: [], permitting: [], money: [] } };
 const view = (w: WorldSetting) => outlookViewOf(cal, asOf, w, false);
 
-async function setup(outlook: OutlookView, width = 1280) {
+async function setup(outlook: OutlookView, width = 1280, outlookText?: string) {
   await page.viewport(width, 900);
   const onselect = vi.fn();
   await render(TimelineHost, {
@@ -34,7 +36,8 @@ async function setup(outlook: OutlookView, width = 1280) {
       onadd: vi.fn(),
       playheadMonth: 1,
       playheadDay: monthFirstDay(asOf, 1),
-      outlook
+      outlook,
+      ...(outlookText === undefined ? {} : { outlookText })
     }
   });
   return { onselect };
@@ -98,5 +101,24 @@ describe('the Outlook row', () => {
     await expect.element(btn).toBeVisible();
     await btn.click();
     expect(onselect).toHaveBeenLastCalledWith(outlookRef());
+  });
+
+  describe('and the round setting', () => {
+    const withRounds = { ...cal, rounds: miniRoundsModel() };
+    const named = view({ kind: 'named', outlook: 'controller-high' });
+
+    it("the Outlook's row names a setting that is not the default", async () => {
+      await setup(named, 1280, outlookRowText(named, withRounds, 'crunch-2021'));
+      await expect
+        .element(page.getByTestId('tl-outlook').getByRole('button'))
+        .toHaveTextContent('Controller, high growth · Crunch of 2021');
+    });
+
+    it("the Outlook's row names no setting for the default", async () => {
+      await setup(named, 1280, outlookRowText(named, withRounds, 'today-holds'));
+      await expect
+        .element(page.getByTestId('tl-outlook').getByRole('button'))
+        .toHaveTextContent(/^Controller, high growth$/);
+    });
   });
 });
