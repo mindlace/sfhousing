@@ -764,6 +764,27 @@ describe('simStats', () => {
     expect(band(one.stageMonths.issuedToComplete).median).toBeCloseTo(30, 9);
   });
 
+  it('times permit issued on market rows alone; affordable rows apart (K1, ruling closing-15)', () => {
+    const market = p({});
+    const affordable = p({
+      affordable: true,
+      construction: 1200 + 30 * MONTH_DAYS,
+      complete: 1200 + 54 * MONTH_DAYS
+    });
+    const s = simStats([market, affordable], [from, 3000]);
+    expect(s.stageMonths.permitIssued[1]).toMatchObject({ n: 1, unfinished: 0 });
+    expect(s.stageMonths.permitIssued[1].median).toBeCloseTo(6, 9);
+    expect(s.stageMonths.issuedToComplete[1]).toMatchObject({ n: 1, unfinished: 0 });
+    expect(s.stageMonths.issuedToComplete[1].median).toBeCloseTo(30, 9);
+    expect(s.stageMonths.affordablePermitIssued[1]).toMatchObject({ n: 1, unfinished: 0 });
+    expect(s.stageMonths.affordablePermitIssued[1].median).toBeCloseTo(30, 9);
+    const lines = checkLines(targets(), s);
+    const own = line(lines, 'permit issued to construction, affordable ≤ 7 stories (months)');
+    expect(own).toMatchObject({ status: 'report', simN: 1, target: null, n: null });
+    expect(own.sim).toBeCloseTo(30, 9);
+    expect(line(lines, 'permit issued to construction ≤ 7 stories (months)').sim).toBeCloseTo(6, 9);
+  });
+
   describe('Kaplan-Meier stage months (height-time spec, stage targets)', () => {
     const end = 3000;
     const monthDays = MONTH_DAYS;

@@ -630,12 +630,15 @@ export interface SimStats {
    * Kaplan-Meier median months of spells entered in the window, by height band, a spell not
    * finished by the window's end unfinished at its length then: `permitIssued` (issued to
    * construction), `construction` (construction to completion), and `issuedToComplete`, the
-   * project's from issue to completion (ruling F8; height-time spec, stage targets).
+   * project's from issue to completion (ruling F8; height-time spec, stage targets). The two from
+   * the permit count market rows only; `affordablePermitIssued` is the affordable rows' issued to
+   * construction, which holds their wait for money (E1; K1, ruling closing-15).
    */
   stageMonths: {
     permitIssued: SimStageMedian[];
     construction: SimStageMedian[];
     issuedToComplete: SimStageMedian[];
+    affordablePermitIssued: SimStageMedian[];
   };
   /** Median homes of permits issued in the window for `PROJECT_MIN_HOMES` or more, by band. */
   homesPerProject: SimMedian[];
@@ -681,7 +684,8 @@ export function emptySimStats(): SimStats {
     stageMonths: {
       permitIssued: stageMedians(),
       construction: stageMedians(),
-      issuedToComplete: stageMedians()
+      issuedToComplete: stageMedians(),
+      affordablePermitIssued: stageMedians()
     },
     homesPerProject: medians(),
     largeLotTypeI: { n: 0, k: 0 },
@@ -742,7 +746,8 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   const months = {
     permitIssued: HEIGHT_BANDS.map((): TimedSpell[] => []),
     construction: HEIGHT_BANDS.map((): TimedSpell[] => []),
-    issuedToComplete: HEIGHT_BANDS.map((): TimedSpell[] => [])
+    issuedToComplete: HEIGHT_BANDS.map((): TimedSpell[] => []),
+    affordablePermitIssued: HEIGHT_BANDS.map((): TimedSpell[] => [])
   };
   // A spell from `entry`, in months: done at `end` when that falls by `to`, else unfinished at
   // min(exit, to); none when the row exited before `entry` (it never entered the stage).
@@ -786,8 +791,12 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
         }
       }
       if (p.units >= PROJECT_MIN_HOMES) homes[band].push(p.units);
-      push(months.permitIssued[band], spell(p.issued, p.construction, p.exit));
-      push(months.issuedToComplete[band], spell(p.issued, p.complete, p.exit));
+      if (p.affordable) {
+        push(months.affordablePermitIssued[band], spell(p.issued, p.construction, p.exit));
+      } else {
+        push(months.permitIssued[band], spell(p.issued, p.construction, p.exit));
+        push(months.issuedToComplete[band], spell(p.issued, p.complete, p.exit));
+      }
     }
     if (inWindow(p.construction)) {
       push(months.construction[band], spell(p.construction, p.complete, p.exit));
@@ -818,6 +827,7 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   fillStageMedians(s.stageMonths.permitIssued, months.permitIssued);
   fillStageMedians(s.stageMonths.construction, months.construction);
   fillStageMedians(s.stageMonths.issuedToComplete, months.issuedToComplete);
+  fillStageMedians(s.stageMonths.affordablePermitIssued, months.affordablePermitIssued);
   fillMedians(s.homesPerProject, homes);
   s.cohort = {
     affordable: { n: cohorts.affordable.length, mean: mean(cohorts.affordable) },
@@ -1069,6 +1079,14 @@ export function checkLines(
       lines.push(judgedStage(name, s, t));
     });
   }
+  sim.stageMonths.affordablePermitIssued.forEach((s, i) => {
+    const name = `permit issued to construction, affordable ${bandName(s.upTo, HEIGHT_BANDS[i - 1])} stories (months)`;
+    const noMedian = noMedianSides(s);
+    lines.push({
+      ...report(name, s.median, s.n, null, null),
+      ...(noMedian === undefined ? {} : { noMedian })
+    });
+  });
   sim.stageMonths.issuedToComplete.forEach((s, i) => {
     const name = `issued to completion ${bandName(s.upTo, HEIGHT_BANDS[i - 1])} stories (months)`;
     const noMedian = noMedianSides(s);
