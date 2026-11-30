@@ -295,7 +295,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
 //   };</code></pre>
       <ul>
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
-        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
+        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool or, when it is a renewal, that of the baseline round pool it renews.</li>
+        <li>An added pool is a renewal of a baseline round pool when its id is <code>u-renew-</code>, that pool's id, a hyphen and a whole number: the id <code>addPreset</code> gives the pool of the preset <code>renew-</code> and that pool's id (G1). Every added id starts <code>u-</code>, as the document's parser requires, so the id carries the renewal and a pool gains no field.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
         <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
@@ -566,7 +567,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
     <ul>
       <li>Who applies: not ready; ready too late for the lead; City-backed and uncommitted (State yes, bonds no); committed (State no, bonds yes); committed too late for a bond round's lead, then applying to the next round its commitment meets; a sponsor's own (bonds only, and only rounds its ready day meets the lead of); already awarded by the programme.</li>
       <li>A row awarded, building or complete applies to no round, a recorded one included; <code>'award'</code> is sent once per row over a whole run.</li>
-      <li>A recorded row whose record names a State award with no booking does not apply to that programme; a row holding a booking of <code>renew-state-ahsc</code> does not apply to <code>state-ahsc</code>'s rounds.</li>
+      <li>A recorded row whose record names a State award with no booking does not apply to that programme; a row holding a booking of <code>u-renew-state-ahsc-1</code> does not apply to <code>state-ahsc</code>'s rounds.</li>
       <li>An added State pool: with a baseline pool paying, a win books the baseline pool's parts and none of the added pool's; with none paying, the added pool's. The <code>'round'</code> event names the round's pool both times, and one row's draw is the same with and without the added pool.</li>
       <li>A recorded row that already holds State credits gets no second booking of them on its bond win.</li>
       <li>The end-to-end cases run on the mini model's five pools, riders included.</li>
