@@ -444,7 +444,7 @@ export function fitAffordable(
 //   export function fitSiteDraw(...): AffordableModel['siteDraw'];</code></pre>
       <dl>
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
-        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records.</dd>
+        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records that holds a bond and credit award. A building only planned is no evidence that a round funds its size: Mission Bay South Block 12 West, 318 homes before construction with no application, does not count.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
@@ -1189,6 +1189,8 @@ export interface FundingRecord {
         <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
         <li>The record check's one gated money line is homes with a bond and credit award a year, the mean of the run's first three whole calendar years, against <code>awardedHomesThreeYearRange</code>, a range of three-year means. Both are in homes a year, as the range the record carries today is made.</li>
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
+        <li>The check's lines of months from permit issued, to construction and to completion by height band, count the run's market rows and no affordable row. An affordable row waits for its money at the permit (E1), so its months there are the wait and the closing lag, and the lines above hold those to their own records. The record's months at that stage are of projects that took the permit once their money was there, market and affordable alike, and the record is not split.</li>
+        <li>The run's affordable rows' months from permit issued to construction are reported on a line of their own, by height band, with no record beside them.</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
         <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
