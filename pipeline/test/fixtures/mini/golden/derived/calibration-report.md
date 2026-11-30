@@ -971,6 +971,7 @@ Staff reports left out, joining no record: none
 City lists' date: 2026-10-10
 City list days after the lists' date, on or before the dataset date, left out: 0
 Records in construction with no construction start on record: 2, 8 homes
+Planned applications, no list bears out: none
 
 ## 22. Rounds and City calls
 
