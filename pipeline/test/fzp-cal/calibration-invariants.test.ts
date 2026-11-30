@@ -20,11 +20,15 @@ import {
   CALIBRATION_JSON,
   ENRICHMENT_DIR,
   MARKET_JSON,
+  affordableRawFor,
   readEnrichment,
   readPermits,
+  readRoundsInput,
   readTransitNetwork,
   sameRuns
 } from '../../steps/calibration';
+import { cityListDay } from '../../lib/affordable-records/read';
+import { readLock } from '../../lib/lock';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
 import { MOHCD_DAY } from './mini-cal-input';
@@ -42,6 +46,8 @@ const REPO = join(import.meta.dirname, '../../..');
 const skipTiles = !(await which('tippecanoe'));
 const ids = ['V25', 'V26', 'V27', 'V28', 'V29'];
 const FUNDING_JSON = join(REPO, 'pipeline/test/fixtures/mini/enrichment/funding.json');
+/** The mini fixture's lock, as the build passes it to the calibration step. */
+const miniLock = readLock(join(REPO, 'pipeline/test/fixtures/mini/sources.lock.json'));
 /** The fixture's programme shares: every pool's but the two spent City sources'. */
 /** The fixture's federal and City shares, and federal with the largest state stream's. */
 const FIXTURE_MILLIONTHS = 815_092;
@@ -448,7 +454,17 @@ describe('calibration invariants on fixture-0', () => {
         // The car step's model as the build wrote it (the mini city has a Census population).
         cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] },
         // The new fits' enrichment, as the calibration step reads it.
-        ...readEnrichment(ENRICHMENT_DIR)
+        ...readEnrichment(ENRICHMENT_DIR),
+        // The affordable records' sources and the rounds, as the calibration step reads them.
+        listDay: cityListDay(miniLock),
+        affordableRaw: affordableRawFor({
+          lock: miniLock,
+          rawDir: join(REPO, 'pipeline/test/fixtures/mini/raw'),
+          byName: true,
+          kind: 'fixture',
+          projects: projects.projects
+        }),
+        rounds: readRoundsInput('fixture')
       };
       const a = await calibrate(input, FIXTURE_CAL);
       const b = await calibrate(input, FIXTURE_CAL);
