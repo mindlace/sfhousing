@@ -26,7 +26,7 @@ import type {
 } from '$lib/timelapse/types';
 import { isGiven } from '$lib/game/limits';
 import type { Effect, Policy } from '$lib/timeline/policy4';
-import { REGIONAL_BOND } from './funding-renewals';
+import { regionalBond } from './funding-renewals';
 import { canonicalJson } from './policy';
 import {
   ELECTION_DAYS,
@@ -632,7 +632,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       start ?? nextCalendar(asOf),
       0
     ),
-    REGIONAL_BOND ??
+    regionalBond(cal, start) ??
       unavailable(
         'regional-bond',
         'A regional bond',

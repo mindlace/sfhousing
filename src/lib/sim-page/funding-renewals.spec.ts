@@ -4,7 +4,7 @@ import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration } from '$lib/timelapse/types';
 import { fundingPresets } from './funding-presets';
-import { REGIONAL_BOND, renewalPresets } from './funding-renewals';
+import { regionalBond, renewalPresets } from './funding-renewals';
 
 const miniCal = parseCalibration(structuredClone(miniCalibrationJson) as unknown);
 const cal: Calibration = {
@@ -15,7 +15,8 @@ const cal: Calibration = {
 describe('funding renewals', () => {
   it('offers no renewal yet and no regional bond', () => {
     expect(renewalPresets(cal)).toEqual([]);
-    expect(REGIONAL_BOND).toBeNull();
+    expect(regionalBond(cal)).toBeNull();
+    expect(regionalBond(cal, 20_000)).toBeNull();
   });
 
   it('the preset list keeps one unavailable regional bond', () => {
