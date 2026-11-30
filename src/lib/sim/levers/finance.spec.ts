@@ -945,8 +945,8 @@ describe('under rounds', () => {
   };
   const renewLevers: FinanceLevers = {
     ...empty(),
-    pools: [added('renew-state-ahsc', 'state')],
-    programmes: [affordable('renew-state-ahsc-grant', 'renew-state-ahsc')]
+    pools: [added('u-renew-state-ahsc-1', 'state')],
+    programmes: [affordable('renew-state-ahsc-grant', 'u-renew-state-ahsc-1')]
   };
 
   it('carries the rounds model and the dataset default', () => {
@@ -976,13 +976,23 @@ describe('under rounds', () => {
     // an added pool that had no programme stays
     expect(r.pools.map((p) => p.id)).toContain('u-z');
   });
-  it('takes a programme on an added pool whose id is not u-', () => {
+  it('takes a programme on an added renewal pool u-renew-<pool>-<n>', () => {
     const r = buildFinance(base, renewLevers, FIXTURE_AS_OF)!;
-    expect(r.pools.map((p) => p.id)).toContain('renew-state-ahsc');
-    expect(r.programmes.map((g) => g.pool)).toContain('renew-state-ahsc');
+    expect(r.pools.map((p) => p.id)).toContain('u-renew-state-ahsc-1');
+    expect(r.programmes.map((g) => g.pool)).toContain('u-renew-state-ahsc-1');
     expect(() =>
       buildFinance(baselineFixture(FIXTURE_AS_OF).finance, renewLevers, FIXTURE_AS_OF)
     ).not.toThrow();
+  });
+  it('takes a programme on an added pool whose id is not u-', () => {
+    const plain: FinanceLevers = {
+      ...empty(),
+      pools: [added('renew-state-ahsc', 'state')],
+      programmes: [affordable('renew-state-ahsc-grant', 'renew-state-ahsc')]
+    };
+    const r = buildFinance(base, plain, FIXTURE_AS_OF)!;
+    expect(r.pools.map((p) => p.id)).toContain('renew-state-ahsc');
+    expect(r.programmes.map((g) => g.pool)).toContain('renew-state-ahsc');
   });
   it("with no rounds it builds today's input", () => {
     const today = baselineFixture(FIXTURE_AS_OF).finance;
