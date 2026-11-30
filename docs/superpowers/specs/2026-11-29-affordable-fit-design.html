@@ -314,7 +314,8 @@ export function fitAffordable(
         <li>A table is fitted from the spells as they are given, without the market tables' weighting for completions that have no recorded construction start. An affordable row never exits (E1), so the engine reads a table's times and no share of exits. The <code>construction</code> table's provenance says it is unweighted.</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
-        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. A bought lot is among them whatever stands on it today: a call's site now carries the call's project, and is no free lot.</li>
+        <li>Under 30 bought lots in the fit it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
         <li><code>fitAffordable</code> fits everything but the site draw and returns <code>siteDraw</code> null. The site draw needs the lot table, the start model's features and each lot's options, which <code>fitAffordable</code> does not take. <code>fitSiteDraw</code>, a second export of the same file, fits it, and the calibration's assembly, the same unit's, sets it on the model.</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
@@ -381,9 +382,13 @@ export interface FundingRecord {
       <h3>The site draw</h3>
       <ul>
         <li>The lots a call admits are the lots whose affordable building under current law holds from <code>call.minHomes</code> to <code>call.maxHomes</code> homes. In the pipeline that building is the lot's largest option within its limit.</li>
-        <li>The fit is a logistic regression of "a call bought this lot" over the admitted lots, on the features the start model uses, by the pipeline's own fitting code.</li>
+        <li>The fit's lots are two sets, each held to that size and to the dataset's mark of a lot that can host a project. The lots not bought are those no project stands on today, the lots the start model is applied to. The bought lots are the lots of the records whose origin is <code>call</code> and that are not complete, whatever project they carry.</li>
+        <li>Every lot's features are the dataset's own, as it is built. For a record not yet complete they are still the site's: the building is not there. A complete record's lot reads as its finished building, not the site a call chose, and is left out.</li>
+        <li>The features of the day a site was bought are not in the dataset. The provenance's method says today's are used.</li>
+        <li>A bought lot left out is counted in the report by its reason: its record complete, the lot not one that can host a project, or its largest option outside the call's sizes. The report prints the call records, their lots, the lots in the fit and each of the three counts.</li>
+        <li>The fit is a logistic regression of "a call bought this lot" over those lots, on the features the start model uses, by the pipeline's own fitting code.</li>
         <li>Its constant is not kept. C1 carries the terms, and the call's draw reads the exponential of their sum as one lot's weight against another's (E4).</li>
-        <li>Under 30 bought lots it is null, as C1 says. The report prints the count either way.</li>
+        <li>Under 30 bought lots in the fit it is null, as C1 says. The report prints the counts either way.</li>
       </ul>
     </section>
 
@@ -435,7 +440,8 @@ export interface FundingRecord {
       <li>The <code>construction</code> table is fitted unweighted from its spells, and its provenance says so.</li>
       <li>A stage with 29 spells is absent, and the report's stage table says so with the count; with 30 it has a table.</li>
       <li><code>yearsToConstruction</code>: the median with 10 records; 6 at tier 1 with 9.</li>
-      <li><code>siteDraw</code> null under 30 bought lots, with the report's line reading "an even draw", tier 4, and the count; <code>fitAffordable</code> alone returns it null, and the assembly sets what <code>fitSiteDraw</code> gives.</li>
+      <li>The site draw's lots: a lot of a call record not yet complete is in the fit as bought though an in-flight project stands on it; a complete record's lot, a lot that cannot host a project and one whose largest option is outside the call's sizes are left out, each under its count; a free lot of the right size is in as not bought.</li>
+      <li><code>siteDraw</code> null under 30 bought lots in the fit, with the report's line reading "an even draw", tier 4, and the count; <code>fitAffordable</code> alone returns it null, and the assembly sets what <code>fitSiteDraw</code> gives.</li>
       <li>The stage tables take spells on the <code>streamlined</code> pathway only: a cohort spell on another pathway changes no table. The phase gap takes permit days where every record of the site has one, and construction starts otherwise.</li>
       <li>The cross-check: an unknown programme throws; a round the file lacks in a year the file covers throws; a bond award of 2019, before the file's first round, does not, and its homes are in <code>awardedHomesPerYear</code> and its days in <code>closingDays</code>; a State credit application is checked against the bond rounds.</li>
       <li>The throw on an unknown programme and on an unknown round; an <code>other:</code> application passes.</li>
