@@ -1,0 +1,404 @@
+import { describe, expect, it } from 'vitest';
+import {
+  parseProjectsFile,
+  type InFlightProject,
+  type ProjectsFile
+} from '../../../src/lib/timelapse/projects';
+import {
+  MultiphaseFileSchema,
+  type MultiphaseEntry,
+  type MultiphasePhase
+} from '../../enrichment/schema';
+import { affordableInFlight } from '../../lib/affordable-records/dataset';
+import type { AffordableRecord } from '../../lib/affordable-records/types';
+import {
+  mergeAffordable,
+  orderProject,
+  type AffordableMergeCtx
+} from '../../project-records/assemble';
+import { serializeProjects } from '../../project-records/derive';
+import { buildPhases, type PhaseContext } from '../../project-records/multiphase';
+import type { PipelineRow } from '../../project-records/types';
+import { miniAffordableRecords } from '../fixtures/affordable-mini';
+
+const ASOF = 20742;
+
+function emptyFile(asOf: number): ProjectsFile {
+  return {
+    schema: 1,
+    asOf,
+    rhnaCompletedNet: {
+      units: 0,
+      since: 19173,
+      provenance: { tier: 0, label: 'Fixture', sources: [], method: 'Fixture' }
+    },
+    qualityRules: [],
+    projects: []
+  };
+}
+
+/** Resolves a block-lot to itself; no parcel holds existing homes. */
+const ctx: AffordableMergeCtx = {
+  asOf: ASOF,
+  resolve: (blklots) => [...new Set(blklots)].sort(),
+  existingUnits: () => 0
+};
+
+function project(id: string, over: Partial<InFlightProject> = {}): InFlightProject {
+  return {
+    id,
+    label: null,
+    parcelIds: ['P0'],
+    pathway: 'discretionary',
+    stage: 'entitled',
+    history: { filed: 19000, entitled: 19500 },
+    units: 80,
+    existingUnits: 0,
+    stories: null,
+    storiesTier: null,
+    multiPhase: false,
+    phases: null,
+    sources: [{ dataset: 'fixture', id }],
+    quality: [],
+    ...over
+  };
+}
+
+/** A master on M1 (free) whose one remaining phase holds M2; M3 was its separate phase. */
+function master(): InFlightProject {
+  return project('CASE:2007.0001PRX', {
+    parcelIds: ['M1', 'M2', 'M3'],
+    units: 500,
+    multiPhase: true,
+    phases: [
+      {
+        units: 300,
+        parcelIds: ['M2'],
+        plannedPermitFiled: null,
+        source: null,
+        stories: null,
+        storiesTier: null,
+        maxStories: null
+      }
+    ]
+  });
+}
+
+function fileWith(projects: InFlightProject[]): ProjectsFile {
+  return { ...emptyFile(ASOF), projects };
+}
+
+function rec(n: number, patch: Partial<AffordableRecord> = {}): AffordableRecord {
+  const r = miniAffordableRecords().find((x) => x.id === `AFF:F-${n}`);
+  if (r === undefined) throw new Error(`no record ${n}`);
+  return { ...r, ...patch };
+}
+
+describe('mergeAffordable', () => {
+  it('builds the mini fixture six records to the expected in-flight projects', () => {
+    const out = mergeAffordable(emptyFile(ASOF), miniAffordableRecords(), new Map(), ctx);
+    const by = (id: string) => out.file.projects.find((p) => p.id === id);
+    expect(by('AFF:F-1')).toMatchObject({
+      pathway: 'streamlined',
+      stage: 'entitled',
+      history: { entitled: 19600 },
+      units: 60,
+      affordable: {
+        origin: 'call',
+        cityBacked: true,
+        cityCommitted: 0,
+        cityPaid: 2000000,
+        awarded: [],
+        bondAward: null,
+        lost: 1,
+        site: null
+      }
+    });
+    expect(by('AFF:F-2')).toMatchObject({
+      stage: 'preApplication',
+      history: { preApplication: 18700 },
+      affordable: { origin: 'site', cityPaid: 4000000, site: 'Fixture site' }
+    });
+    expect(by('AFF:F-3')).toMatchObject({
+      stage: 'construction',
+      history: { construction: 19100 },
+      affordable: {
+        origin: 'own',
+        cityBacked: false,
+        cityCommitted: 0,
+        cityPaid: 0,
+        awarded: ['federal-tax-credits'],
+        bondAward: 19050,
+        lost: 0
+      }
+    });
+    expect(by('AFF:F-4')).toBeUndefined(); // complete
+    expect(by('AFF:F-5')).toBeUndefined(); // no lot, and warned with its 60 homes
+    expect(out.warnings.some((w) => w.includes('AFF:F-5') && w.includes('60 homes'))).toBe(true);
+    expect(by('AFF:F-6')).toMatchObject({
+      stage: 'preApplication',
+      history: { preApplication: ASOF },
+      affordable: { lost: 0, awarded: [] }
+    }); // an unknown outcome is not lost
+    expect(out.counts).toEqual({
+      'projects.affordable.joined': 0,
+      'projects.affordable.new': 4,
+      'projects.affordable.onPhase': 0,
+      'projects.affordable.noLot': 1,
+      'projects.affordable.notLoaded': 1
+    });
+    expect(out.file.projects.map((p) => p.id)).toEqual([
+      'AFF:F-1',
+      'AFF:F-2',
+      'AFF:F-3',
+      'AFF:F-6'
+    ]);
+    expect(() => parseProjectsFile(out.file, { asOf: ASOF })).not.toThrow();
+  });
+
+  it('takes the spent amount passed beside the records', () => {
+    const r = rec(6, { loans: [{ kind: 'finalGap', day: 19000, dollars: 9000000 }] });
+    const out = mergeAffordable(emptyFile(ASOF), [r], new Map([['AFF:F-6', 2000000]]), ctx);
+    expect(out.file.projects[0].affordable?.cityCommitted).toBe(7000000);
+  });
+
+  it('adds affordable to the in-flight project a record names, and makes no new project', () => {
+    const file = fileWith([project('PRJ:1', { parcelIds: ['F1/001'] }), project('PRJ:2')]);
+    const out = mergeAffordable(file, [rec(1, { inFlightId: 'PRJ:2' })], new Map(), ctx);
+    expect(out.file.projects.map((p) => p.id)).toEqual(['PRJ:1', 'PRJ:2']);
+    const joined = out.file.projects[1];
+    expect(joined).toMatchObject({ stage: 'entitled', pathway: 'discretionary', units: 80 });
+    expect(joined.affordable).toEqual(affordableInFlight(rec(1), ASOF, null));
+    expect(out.file.projects[0].affordable).toBeUndefined();
+    expect(out.counts['projects.affordable.joined']).toBe(1);
+    expect(out.counts['projects.affordable.new']).toBe(0);
+  });
+
+  it('fails on an inFlightId that names a master', () => {
+    const file = fileWith([master()]);
+    const r = rec(1, { inFlightId: 'CASE:2007.0001PRX', lots: ['Z9'] });
+    expect(() => mergeAffordable(file, [r], new Map(), ctx)).toThrow(/AFF:F-1.*CASE:2007\.0001PRX/);
+  });
+
+  it('loads a record on a separate phase as an AFF: project with its loans and awards', () => {
+    const r = rec(1, {
+      lots: ['M3'],
+      applications: [
+        {
+          programme: 'federal-tax-credits',
+          round: 'federal-tax-credits-2022-r2',
+          outcome: 'awarded',
+          dollars: 1,
+          day: 19050
+        }
+      ]
+    });
+    const out = mergeAffordable(fileWith([master()]), [r], new Map(), ctx);
+    const aff = out.file.projects.find((p) => p.id === 'AFF:F-1');
+    expect(aff).toMatchObject({
+      parcelIds: ['M3'],
+      affordable: { cityPaid: 2000000, awarded: ['federal-tax-credits'], bondAward: 19050 }
+    });
+    const m = out.file.projects.find((p) => p.id === 'CASE:2007.0001PRX');
+    expect(m?.affordable).toBeUndefined();
+    expect(m?.phases?.flatMap((ph) => ph.parcelIds)).not.toContain('M3');
+    expect(out.counts['projects.affordable.onPhase']).toBe(1);
+    expect(out.counts['projects.affordable.new']).toBe(1);
+    expect(out.counts['projects.affordable.joined']).toBe(0);
+  });
+
+  it('fails on a loading record that shares a lot with a remaining phase, naming the record and the phase', () => {
+    expect(() =>
+      mergeAffordable(fileWith([master()]), [rec(1, { lots: ['M2'] })], new Map(), ctx)
+    ).toThrow(/AFF:F-1.*CASE:2007\.0001PRX/);
+    // A record named onto a project still may not share a remaining phase's lot.
+    const file = fileWith([master(), project('PRJ:2')]);
+    const named = rec(1, { lots: ['M2'], inFlightId: 'PRJ:2' });
+    expect(() => mergeAffordable(file, [named], new Map(), ctx)).toThrow(/AFF:F-1/);
+  });
+
+  it('does not fail on a record that does not load sharing a remaining phase lot', () => {
+    const out = mergeAffordable(fileWith([master()]), [rec(4, { lots: ['M2'] })], new Map(), ctx);
+    expect(out.counts['projects.affordable.notLoaded']).toBe(1);
+  });
+
+  it('joins a project whose parcel the record lot resolves to', () => {
+    // The City prints a retired block-lot; lineage resolves it to the parcel PRJ:7 holds.
+    const lineage: AffordableMergeCtx = {
+      ...ctx,
+      resolve: (blklots) => blklots.map((b) => (b === 'OLD/1' ? 'NEW/1' : b)).sort()
+    };
+    const file = fileWith([project('PRJ:7', { parcelIds: ['NEW/1'] })]);
+    const out = mergeAffordable(file, [rec(1, { lots: ['OLD/1'] })], new Map(), lineage);
+    expect(out.file.projects.map((p) => p.id)).toEqual(['PRJ:7']);
+    expect(out.file.projects[0].affordable?.origin).toBe('call');
+    expect(out.counts['projects.affordable.joined']).toBe(1);
+  });
+
+  it('does not load a record whose lots resolve to no parcel, and warns with its homes', () => {
+    const none: AffordableMergeCtx = { ...ctx, resolve: () => [] };
+    const out = mergeAffordable(emptyFile(ASOF), [rec(1, { homes: 42 })], new Map(), none);
+    expect(out.file.projects).toEqual([]);
+    expect(out.warnings).toEqual([expect.stringMatching(/AFF:F-1.*42 homes/)]);
+    expect(out.counts['projects.affordable.noLot']).toBe(1);
+  });
+
+  it('fails on two records joining one project, naming both', () => {
+    const file = fileWith([project('PRJ:2')]);
+    const recs = [rec(1, { inFlightId: 'PRJ:2' }), rec(6, { inFlightId: 'PRJ:2' })];
+    expect(() => mergeAffordable(file, recs, new Map(), ctx)).toThrow(
+      /AFF:F-1.*AFF:F-6|AFF:F-6.*AFF:F-1/
+    );
+  });
+
+  it('loads no rehabilitation record', () => {
+    const out = mergeAffordable(
+      emptyFile(ASOF),
+      [rec(1, { newConstruction: false })],
+      new Map(),
+      ctx
+    );
+    expect(out.file.projects).toEqual([]);
+    expect(out.counts['projects.affordable.notLoaded']).toBe(1);
+  });
+
+  it('fails on a money figure that is not whole, naming the record', () => {
+    const r = rec(1, { loans: [{ kind: 'predevelopment', day: 19500, dollars: 2000000.5 }] });
+    expect(() => mergeAffordable(emptyFile(ASOF), [r], new Map(), ctx)).toThrow(/AFF:F-1/);
+  });
+});
+
+const FACT = { url: 'https://example.invalid/plan.pdf', retrieved: '2026-10-01', locator: 'p. 4' };
+
+function phase(over: Partial<MultiphasePhase> = {}): MultiphasePhase {
+  return {
+    name: 'Phase',
+    units: 100,
+    blklots: [],
+    plannedPermitFiled: null,
+    status: 'remaining',
+    facts: { units: FACT, blklots: FACT },
+    ...over
+  };
+}
+
+function entry(phases: MultiphasePhase[]): MultiphaseEntry {
+  return {
+    caseNo: '2007.0001PRX',
+    label: 'Test DA',
+    schedule: {
+      label: 'Test schedule',
+      url: 'https://example.invalid/s.pdf',
+      retrieved: '2026-10-01'
+    },
+    searched: [],
+    phases
+  };
+}
+
+function row(): PipelineRow {
+  return {
+    idx: 0,
+    blklot: '3512014',
+    nameaddr: null,
+    status: 'PL Approved',
+    statusDay: null,
+    approvedDay: null,
+    caseNo: '2007.0001PRX',
+    bpaNo: null,
+    newUnits: 300,
+    existingUnits: null,
+    proposedUnits: null,
+    completedNewUnits: null,
+    netUnits: null,
+    description: null,
+    da: null,
+    prx: true
+  };
+}
+
+function phaseCtx(e: MultiphaseEntry): PhaseContext {
+  return {
+    master: row(),
+    entry: e,
+    masterEntitled: null,
+    daParcels: [],
+    excluded: new Set(),
+    trackingParcels: ['3512014'],
+    projectU: null,
+    citywideU: null,
+    resolve: (blklots) => [...new Set(blklots)].sort(),
+    areaM2: () => 100
+  };
+}
+
+const AFFORDABLE = { affordable: true as const };
+
+describe('a phase affordable', () => {
+  it('accepts a phase marked affordable with its fact, and refuses one without', () => {
+    const ok = entry([
+      phase({ ...AFFORDABLE, facts: { units: FACT, blklots: FACT, affordable: FACT } })
+    ]);
+    expect(MultiphaseFileSchema.safeParse({ schema: 1, projects: [ok] }).success).toBe(true);
+    const bare = entry([phase(AFFORDABLE)]);
+    expect(MultiphaseFileSchema.safeParse({ schema: 1, projects: [bare] }).success).toBe(false);
+  });
+
+  it('carries a phase affordable from the site plan into the phases', () => {
+    const facts = { units: FACT, blklots: FACT, affordable: FACT };
+    const r = buildPhases(
+      phaseCtx(
+        entry([
+          phase({ name: 'A', units: 100, blklots: ['A1'], ...AFFORDABLE, facts }),
+          phase({ name: 'B', units: 200, blklots: ['B1'] })
+        ])
+      )
+    );
+    expect(r.mode).toBe('enriched');
+    expect(r.phases?.map((p) => p.affordable)).toEqual([true, undefined]);
+  });
+
+  it('makes a merged phase affordable only when every merged part is', () => {
+    const facts = { units: FACT, blklots: FACT, affordable: FACT };
+    // A parcel-less phase merges into the one before it.
+    const both = buildPhases(
+      phaseCtx(
+        entry([
+          phase({ name: 'A', blklots: ['A1'], ...AFFORDABLE, facts }),
+          phase({ name: 'B', blklots: [], ...AFFORDABLE, facts })
+        ])
+      )
+    );
+    expect(both.phases).toHaveLength(1);
+    expect(both.phases?.[0].affordable).toBe(true);
+    const mixed = buildPhases(
+      phaseCtx(
+        entry([
+          phase({ name: 'A', blklots: ['A1'], ...AFFORDABLE, facts }),
+          phase({ name: 'B', blklots: [] })
+        ])
+      )
+    );
+    expect(mixed.phases).toHaveLength(1);
+    expect(mixed.phases?.[0].affordable).toBeUndefined();
+  });
+
+  it('keeps affordable through orderPhase', () => {
+    const m = master();
+    m.phases = [{ ...m.phases![0], affordable: true }];
+    expect(orderProject(m).phases?.[0].affordable).toBe(true);
+    expect(orderProject(master()).phases?.[0]).not.toHaveProperty('affordable');
+  });
+
+  it('keeps affordable through serializeProjects', () => {
+    const m = master();
+    m.phases = [{ ...m.phases![0], affordable: true }];
+    const aff = project('AFF:F-1', { affordable: affordableInFlight(rec(1), ASOF, null) });
+    const back = JSON.parse(serializeProjects(fileWith([aff, m]))) as ProjectsFile;
+    expect(back.projects[0].affordable).toEqual(affordableInFlight(rec(1), ASOF, null));
+    expect(back.projects[1].phases?.[0].affordable).toBe(true);
+    expect(
+      JSON.parse(serializeProjects(fileWith([project('PRJ:1')]))).projects[0]
+    ).not.toHaveProperty('affordable');
+  });
+});

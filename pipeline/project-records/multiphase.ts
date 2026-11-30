@@ -118,6 +118,13 @@ interface Draft {
   stories: number | null;
   /** The phase's curated tallest permitted stories (tier 1), else null. */
   maxStories: number | null;
+  /** The site's plan names the phase a 100% affordable parcel. */
+  affordable: boolean;
+}
+
+/** A phase's `affordable`: written only when true, so a phase that is not carries no key. */
+function affordableOf(affordable: boolean): Pick<Phase, 'affordable'> {
+  return affordable ? { affordable: true } : {};
 }
 
 /** The value of `k` every draft agrees on, else null (an unknown height disagrees). */
@@ -137,7 +144,8 @@ function heightsOf(
 /**
  * Folds every draft for which `drop` holds into the nearest earlier kept draft, else the next kept
  * one: units, parcels and the earliest planned date go with it, and the target keeps its stories
- * and its maxStories, each only when the two agree. Needs at least one kept draft.
+ * and its maxStories, each only when the two agree, and is affordable only when both are. Needs at
+ * least one kept draft.
  */
 function mergeInto(
   drafts: Draft[],
@@ -157,6 +165,7 @@ function mergeInto(
     t.planned = minDay(t.planned, d.planned);
     if (t.stories !== d.stories) t.stories = null;
     if (t.maxStories !== d.maxStories) t.maxStories = null;
+    t.affordable = t.affordable && d.affordable;
     merged++;
   });
   return { kept: out.filter((d): d is Draft => d !== null), merged };
@@ -210,7 +219,8 @@ function enriched(
         retrieved: ph.facts.units.retrieved
       },
       stories: ph.stories ?? null,
-      maxStories: ph.maxStories ?? null
+      maxStories: ph.maxStories ?? null,
+      affordable: ph.affordable === true
     };
   });
 
@@ -236,7 +246,8 @@ function enriched(
           parcelIds,
           plannedPermitFiled: planned,
           source: drafts[0].source,
-          ...heightsOf(agreed(drafts, 'stories'), agreed(drafts, 'maxStories'))
+          ...heightsOf(agreed(drafts, 'stories'), agreed(drafts, 'maxStories')),
+          ...affordableOf(drafts.every((d) => d.affordable))
         }
       ],
       scale,
@@ -257,7 +268,8 @@ function enriched(
     parcelIds: d.parcelIds,
     plannedPermitFiled: d.planned,
     source: d.source,
-    ...heightsOf(d.stories, d.maxStories)
+    ...heightsOf(d.stories, d.maxStories),
+    ...affordableOf(d.affordable)
   }));
   return { phases, scale, merged: first.merged + second.merged };
 }
