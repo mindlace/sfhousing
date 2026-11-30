@@ -137,6 +137,14 @@ describe('fundingRecordFields', () => {
     expect(g.stateMoneyShare).toEqual({ awards: 1, withState: 0 });
   });
 
+  it('counts a lease-backed award, origin not own and no City capital, as City-backed', () => {
+    const records = miniAffordableRecords().map((r) =>
+      r.id === 'AFF:F-3' ? { ...r, origin: 'call' as const, cityCapital: false } : r
+    );
+    const f = fundingRecordFields(records, miniRoundsFile(), fundingFile, live);
+    expect(f.stateMoneyShare).toEqual({ awards: 2, withState: 0 });
+  });
+
   it('counts a 2019 award before the first round in homes a year', () => {
     const f = fundingRecordFields(withEarlyAward(), miniRoundsFile(), fundingFile, live);
     expect(f.awardedHomesPerYear).toBeCloseTo(180 / 9, 12);
@@ -160,7 +168,7 @@ describe('fundingRecordFields', () => {
 
   it('gives the live provenances tiers 0 and 1', () => {
     const f = fundingRecordFields(miniAffordableRecords(), miniRoundsFile(), fundingFile, live);
-    expect(f.provenance.map((p) => p.tier).sort()).toEqual([0, 0, 0, 0, 0, 0, 1]);
+    expect(f.provenance.map((p) => p.tier).sort((a, b) => a - b)).toEqual([0, 0, 0, 0, 0, 0, 1]);
     expect(f.provenance.every((p) => p.n !== undefined && p.window !== undefined)).toBe(true);
   });
 

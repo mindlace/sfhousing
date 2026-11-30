@@ -187,6 +187,11 @@ function wonFirstTry(record: AffordableRecord): boolean {
   return decided.length > 0 && decided[0].outcome === 'awarded';
 }
 
+/** City-backed: a record whose origin is not own, a null origin included. */
+export function cityBacked(record: AffordableRecord): boolean {
+  return record.origin !== 'own';
+}
+
 export interface BondAward {
   record: AffordableRecord;
   year: number;
@@ -348,8 +353,8 @@ function nothingToCount(field: string, why: string): never {
   throw new CalibrationError(`affordable: ${field}: ${why}`);
 }
 
-const MOHCD_SOURCES = [datasf('mohcdPipeline'), LOAN_COMMITTEE];
-const CTCAC_SOURCE = { label: CTCAC_PROJECTS_LABEL, url: CTCAC_PROJECTS_URL };
+export const MOHCD_SOURCES = [datasf('mohcdPipeline'), LOAN_COMMITTEE];
+export const CTCAC_SOURCE = { label: CTCAC_PROJECTS_LABEL, url: CTCAC_PROJECTS_URL };
 const SITES_REPORT = {
   label: 'SF Planning, Affordable Housing Sites Analysis and Strategies, December 2025',
   url: 'https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf'
@@ -611,19 +616,19 @@ export function fitAffordable(
     c.sites.flatMap((s) => (s.record !== null && byId.has(s.record) ? [byId.get(s.record)!] : []))
   );
   if (named.length === 0) nothingToCount('call.minHomes', 'no City call site names a record');
-  const cityBacked = records.filter((r) => r.newConstruction && r.origin !== 'own');
-  if (cityBacked.length === 0) nothingToCount('call.maxHomes', 'no City-backed new building');
+  const backedNew = records.filter((r) => r.newConstruction && cityBacked(r));
+  if (backedNew.length === 0) nothingToCount('call.maxHomes', 'no City-backed new building');
   const call = {
     minHomes: Math.min(...named.map((r) => r.homes)),
-    maxHomes: Math.max(...cityBacked.map((r) => r.homes)),
+    maxHomes: Math.max(...backedNew.map((r) => r.homes)),
     provenance: prov({
       tier: 0,
       label: 'City calls and affordable records: the homes a call site may hold',
       sources: [...MOHCD_SOURCES, ...rounds.cityCalls.map((c) => ({ ...c.source }))].map(
         ({ label, url }) => ({ label, url })
       ),
-      method: `minHomes the fewest homes of the ${new Set(named.map((r) => r.id)).size} records the City calls selected; maxHomes the most homes of the ${cityBacked.length} City-backed new buildings (origin not own); n the distinct records of the two; the window spans the calls' issue days`,
-      n: new Set([...named, ...cityBacked].map((r) => r.id)).size,
+      method: `minHomes the fewest homes of the ${new Set(named.map((r) => r.id)).size} records the City calls selected; maxHomes the most homes of the ${backedNew.length} City-backed new buildings (origin not own); n the distinct records of the two; the window spans the calls' issue days`,
+      n: new Set([...named, ...backedNew].map((r) => r.id)).size,
       window: windowOf(rounds.cityCalls.map((c) => c.issued))
     })
   };

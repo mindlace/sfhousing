@@ -7,11 +7,16 @@ import type { Day, FundingRecord, Provenance } from '../../../src/lib/timelapse/
 import { rosterSums, type FundingFile } from '../../enrichment/funding-schema';
 import type { RoundsFile } from '../../enrichment/rounds-schema';
 import { isoOf } from '../../project-records/parse';
-import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL } from '../../sources/ctcac';
 import { quantile } from '../building-records';
 import type { AffordableRecord } from '../affordable-records/types';
-import { AWARDS_FROM_YEAR, bondAwards, fixtureProvenance } from './affordable-fit';
-import { datasf } from './provenance';
+import {
+  AWARDS_FROM_YEAR,
+  bondAwards,
+  cityBacked,
+  CTCAC_SOURCE,
+  fixtureProvenance,
+  MOHCD_SOURCES
+} from './affordable-fit';
 import { CLOSING_POOL } from './rounds';
 import { CalibrationError } from './types';
 
@@ -28,7 +33,7 @@ export type FundingRecordFields = Required<
   >
 > & { provenance: Provenance[] };
 
-const SOURCES = [datasf('mohcdPipeline'), { label: CTCAC_PROJECTS_LABEL, url: CTCAC_PROJECTS_URL }];
+const SOURCES = [...MOHCD_SOURCES, CTCAC_SOURCE];
 const STATE_CREDITS = 'state-tax-credits';
 
 const yearOf = (d: Day): number => new Date(d * 86_400_000).getUTCFullYear();
@@ -73,7 +78,7 @@ export function fundingRecordFields(
     .filter((a) => a.record.origin === 'own')
     .reduce((n, a) => n + a.record.homes, 0);
   const state = stateProgrammes(rounds);
-  const backed = awards.filter((a) => a.record.cityCapital === true);
+  const backed = awards.filter((a) => cityBacked(a.record));
   const withState = backed.filter((a) =>
     a.record.applications.some(
       (p) =>
@@ -83,21 +88,16 @@ export function fundingRecordFields(
     )
   ).length;
 
-  // monthsSiteToConstruction: records started in the window, acquired to constructionStart.
-  const months = records
-    .filter(
-      (r) =>
-        r.days.acquired !== null &&
-        r.days.constructionStart !== null &&
-        r.days.constructionStart >= r.days.acquired &&
-        yearOf(r.days.constructionStart) >= AWARDS_FROM_YEAR &&
-        yearOf(r.days.constructionStart) <= last
-    )
+  // monthsSiteToConstruction: every record with both days, acquired to constructionStart.
+  const both = records.filter((r) => r.days.acquired !== null && r.days.constructionStart !== null);
+  const pairs = both.filter((r) => r.days.constructionStart! >= r.days.acquired!);
+  const startBeforeAcquired = both.length - pairs.length;
+  const months = pairs
     .map((r) => (r.days.constructionStart! - r.days.acquired!) / MONTH_DAYS)
     .sort((a, b) => a - b);
   if (months.length === 0) {
     throw new CalibrationError(
-      'funding record: monthsSiteToConstruction: no record has an acquired day and a construction start in the window'
+      'funding record: monthsSiteToConstruction: no record has an acquired day and a construction start'
     );
   }
 
@@ -155,13 +155,13 @@ export function fundingRecordFields(
       ),
       counted(
         'Affordable records: City-backed awards holding State housing money',
-        `awards of ${awardsText} whose record lists City capital, with an awarded application to a State programme other than ${STATE_CREDITS}, an other: one included`,
+        `awards of ${awardsText} whose record is City-backed (origin not own, a null origin included), with an awarded application to a State programme other than ${STATE_CREDITS}, an other: one included`,
         backed.length
       ),
       ...rosterProv(),
       counted(
         'Affordable records: months from acquisition to construction start',
-        `tenth and ninetieth percentile of months from acquired to constructionStart, for records started ${AWARDS_FROM_YEAR} to ${last}`,
+        `tenth and ninetieth percentile of months from acquired to constructionStart over records with both days, less ${startBeforeAcquired} whose construction start precedes acquisition (left out)`,
         months.length
       )
     ]
