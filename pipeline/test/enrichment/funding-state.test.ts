@@ -147,7 +147,6 @@ const credits = (): StateStream => ({
 const group = (): StateGroup => ({
   id: 'state',
   label: 'State',
-  lapse: 'yearly',
   method: 'Fixture.',
   cites: [CITE],
   streams: [ahsc(), prop1(), mhpGf(), credits()],
@@ -386,7 +385,6 @@ describe('the live state group', () => {
   it('the live group: four streams in order, ended 2018 bonds 255,761,707', () => {
     const g = live();
     expect(g.id).toBe('state');
-    expect(g.lapse).toBe('yearly');
     expect(g.streams.map((s) => s.id)).toEqual([
       'state-ahsc',
       'state-prop-1-2026',
