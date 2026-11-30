@@ -61,10 +61,13 @@ export const GAP_LOAN_READING: {
       quote:
         'p. 1: "$52,360,000 Funding Amount"; "Sources and Amounts of New Funds Recommended: ' +
         '$6,360,000 Housing Trust, $3,000,000 LMIHAF Funds, $39,000,000 2019 GO Bonds" ' +
-        '(48,360,000); "Sources and Amounts of Previous City Funds Committed: ... Total: ' +
-        '$4,000,000" (the predevelopment loan, p. 6). The preliminary gap loan includes the ' +
-        'predevelopment loan. p. 26: the Sponsor "will be required to continuously seek ' +
-        'additional funding sources to mitigate MOHCD\'s final gap financing".',
+        '"Sources and Amounts of Previous City Funds Committed: $2,000,000 - Housing Trust ' +
+        'Fund, $2,000,000 - CPMC, Total: $4,000,000". p. 6: Predevelopment "MOHCD $4,000,000 ' +
+        'Committed"; Permanent "MOHCD $52,360,000". p. 26: the Sponsor "will be required to ' +
+        "continuously seek additional funding sources to mitigate MOHCD's final gap " +
+        'financing". Derived, not stated: by p. 1\'s sums, 6.36 + 3 + 39 = 48.36 million new ' +
+        'and 48.36 + 4 = 52.36, so the preliminary gap amount includes the predevelopment ' +
+        'loan; no sentence of the document says so.',
       includesEarlier: true,
       finalRestatesPreliminary: true
     },
@@ -73,12 +76,16 @@ export const GAP_LOAN_READING: {
       file: 'loaneval-750-golden-gate/final-gap-2024.pdf',
       page: 'pp. 1, 2, 4',
       quote:
-        'p. 1: "Up to $20,000,000 Gap Financing"; "Sources and Amounts of New Funds ' +
-        'Recommended: $17,000,000 - 2019 GO Bonds"; "Previous City Funds Committed: $2,600,000 ' +
-        '- Housing Trust Funds, $400,000 - Affordable Housing Inclusionary Funds" (the $3 million ' +
-        'predevelopment loan). The final gap loan includes the predevelopment loan. p. 2: "Loan ' +
-        'Committee approved the preliminary gap commitment on August 4, 2023" for $20 million; ' +
-        'p. 4: "the MOHCD gap has not increased".',
+        'p. 1: "Up to $20,000,000 Gap Financing And $2,747,350 in IIG Funding for a total of ' +
+        '$22,747,350 in Total Gap Financing"; "Sources and Amounts of New Funds Recommended: ' +
+        '$17,000,000 - 2019 GO Bonds, $2,747,350 - IIG Funds"; "Sources and Amounts of Previous ' +
+        'City Funds Committed: $2,600,000 - Housing Trust Funds, $400,000 - Affordable Housing ' +
+        'Inclusionary Funds". p. 2: "Loan Committee approved the preliminary gap commitment on ' +
+        'August 4, 2023" (for $20 million) and "On February 2, 2024, Loan Committee approved $3 ' +
+        'million in predevelopment funds." p. 4: "the MOHCD gap has not increased". Derived, ' +
+        "not stated: by p. 1's sums, the IIG money set apart, 17 million new + 3 million " +
+        'previous = 20 million, so the final gap amount includes the predevelopment loan; no ' +
+        'sentence of the document says so.',
       includesEarlier: true,
       finalRestatesPreliminary: true
     },
@@ -88,12 +95,15 @@ export const GAP_LOAN_READING: {
       page: 'pp. 1, 2, 3',
       quote:
         'p. 1: "Existing MOHCD Funds Committed: Acquisition: $23,348,500; Predevelopment: ' +
-        '$651,500"; "Total Preliminary Gap Request $11,725,715", all of it new sources. p. 2: ' +
+        '$651,500"; "Total Preliminary Gap Request $11,725,715"; "MOHCD Preliminary Gap Funds ' +
+        'by Source: $8,102,600 2019 GO Bonds Senior, $1,623,115 2023 COPS, $1,000,000 LMIHAF, ' +
+        '$1,000,000 Housing Trust Funds" (summing to the request). p. 2: ' +
         '"The acquisition loan of $23,348,500 will be forgiven when MOHCD acquires the land ... ' +
         'The MOHCD predevelopment loan of $651,500 will be included in the final MOHCD gap loan ' +
         'amount." p. 3: "MOHCD Acquisition Cost: $23,348,500 (not included in Project budget)". ' +
-        'The preliminary gap loan includes neither earlier loan; the final will include the ' +
-        'predevelopment loan, never the acquisition.',
+        'Stated for the final (p. 2): it will include the predevelopment loan. Derived for the ' +
+        "preliminary: by p. 1's sums, the request is all new money, so it includes neither " +
+        'earlier loan.',
       includesEarlier: false,
       finalRestatesPreliminary: true
     }
@@ -236,25 +246,45 @@ export function checkApplications(
   return early;
 }
 
-/** Days from each record's latest bond award to its construction start; negative lags left out and counted. */
-export function closingDaysOf(records: AffordableRecord[]): { days: number[]; negative: number } {
-  const days: number[] = [];
+/** The record's latest awarded bond application that has a day; null when none. */
+function latestDatedBondAward(record: AffordableRecord): RecordedApplication | null {
+  let best: RecordedApplication | null = null;
+  for (const a of record.applications) {
+    if (a.programme !== CLOSING_POOL || a.outcome !== 'awarded' || a.day === null) continue;
+    if (best === null || laterThan(a, best)) best = a;
+  }
+  return best;
+}
+
+/** Each record's latest dated bond award paired with its construction start; negative lags left out and counted. */
+function closingPairs(records: AffordableRecord[]): {
+  kept: { award: Day; start: Day }[];
+  negative: number;
+} {
+  const kept: { award: Day; start: Day }[] = [];
   let negative = 0;
   for (const record of records) {
-    const a = latestBondAward(record);
+    const a = latestDatedBondAward(record);
     const start = record.days.constructionStart;
     if (a === null || a.day === null || start === null) continue;
     if (start < a.day) negative++;
-    else days.push(start - a.day);
+    else kept.push({ award: a.day, start });
   }
-  return { days, negative };
+  return { kept, negative };
 }
 
-/** Gaps between successive phases of each site: by permit where every record has one, else by start. */
-export function phaseGapsOf(records: AffordableRecord[]): {
+/** Days from each record's latest dated bond award to its construction start; negative lags left out and counted. */
+export function closingDaysOf(records: AffordableRecord[]): { days: number[]; negative: number } {
+  const { kept, negative } = closingPairs(records);
+  return { days: kept.map((p) => p.start - p.award), negative };
+}
+
+/** The phase gaps with the dated days they measured. */
+function phaseGapRuns(records: AffordableRecord[]): {
   days: number[];
   byPermit: number;
   byStart: number;
+  measured: Day[];
 } {
   const bySite = new Map<string, AffordableRecord[]>();
   for (const r of records) {
@@ -262,6 +292,7 @@ export function phaseGapsOf(records: AffordableRecord[]): {
     bySite.set(r.site, [...(bySite.get(r.site) ?? []), r]);
   }
   const days: number[] = [];
+  const measured: Day[] = [];
   let byPermit = 0;
   let byStart = 0;
   for (const rs of bySite.values()) {
@@ -271,12 +302,23 @@ export function phaseGapsOf(records: AffordableRecord[]): {
       usePermits ? permits : rs.map((r) => r.days.constructionStart).filter((d) => d !== null)
     ) as Day[];
     dated.sort((a, b) => a - b);
+    if (dated.length > 1) measured.push(...dated);
     for (let i = 1; i < dated.length; i++) {
       days.push(dated[i] - dated[i - 1]);
       if (usePermits) byPermit++;
       else byStart++;
     }
   }
+  return { days, byPermit, byStart, measured };
+}
+
+/** Gaps between successive phases of each site: by permit where every record has one, else by start. */
+export function phaseGapsOf(records: AffordableRecord[]): {
+  days: number[];
+  byPermit: number;
+  byStart: number;
+} {
+  const { days, byPermit, byStart } = phaseGapRuns(records);
   return { days, byPermit, byStart };
 }
 
@@ -301,6 +343,8 @@ const SITES_REPORT = {
   label: 'SF Planning, Affordable Housing Sites Analysis and Strategies, December 2025',
   url: 'https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf'
 };
+/** The report's month, December 2025. */
+const SITES_REPORT_WINDOW: [string, string] = ['2025-12-01', '2025-12-31'];
 const homesOf = (rs: AffordableRecord[]) => rs.reduce((n, r) => n + r.homes, 0);
 const ids = (rs: AffordableRecord[]) => rs.map((r) => r.id).join(', ');
 
@@ -322,23 +366,19 @@ export function fitAffordable(
   const asOfYear = yearOf(ctx.asOf);
 
   // closingDays
-  const closing = closingDaysOf(records);
-  const closingRecords = records.filter((r) => {
-    const a = latestBondAward(r);
-    return a !== null && a.day !== null && r.days.constructionStart !== null;
-  });
+  const closing = closingPairs(records);
   const earlyText = Object.entries(early)
     .map(([p, n]) => `${n} ${p}`)
     .join(', ');
   const closingDays = {
-    days: closing.days,
+    days: closing.kept.map((p) => p.start - p.award),
     provenance: prov({
       tier: 0,
       label: 'Affordable records: days from a bond award to construction start',
       sources: [...MOHCD_SOURCES, CTCAC_SOURCE],
-      method: `each record's latest awarded ${CLOSING_POOL} application with a day, paired with its construction start; ${closing.negative} negative lags left out; applications before the rounds file's first round counted: ${earlyText || 'none'}`,
-      n: closing.days.length,
-      window: windowOf(closingRecords.map((r) => r.days.constructionStart as Day))
+      method: `each record's latest awarded ${CLOSING_POOL} application that has a day, paired with its construction start; ${closing.negative} negative lags left out; applications before the rounds file's first round counted: ${earlyText || 'none'}`,
+      n: closing.kept.length,
+      window: windowOf(closing.kept.map((p) => p.start))
     })
   };
 
@@ -449,12 +489,10 @@ export function fitAffordable(
   };
 
   // yearsToConstruction
-  const pairs = records.filter(
-    (r) =>
-      r.days.acquired !== null &&
-      r.days.constructionStart !== null &&
-      r.days.constructionStart >= r.days.acquired
-  );
+  const both = records.filter((r) => r.days.acquired !== null && r.days.constructionStart !== null);
+  const pairs = both.filter((r) => (r.days.constructionStart as Day) >= (r.days.acquired as Day));
+  const startBeforeAcquired = both.length - pairs.length;
+  const pairRule = `records with both days, less ${startBeforeAcquired} whose construction start precedes acquisition (left out)`;
   const yearsToConstruction =
     pairs.length >= YEARS_MIN_RECORDS
       ? {
@@ -465,7 +503,7 @@ export function fitAffordable(
             tier: 0,
             label: 'Affordable records: years from site acquisition to construction start',
             sources: MOHCD_SOURCES,
-            method: `median of acquired to constructionStart over the records with both`,
+            method: `median of acquired to constructionStart over the ${pairRule}`,
             n: pairs.length,
             window: windowOf(pairs.map((r) => r.days.constructionStart as Day))
           })
@@ -477,8 +515,9 @@ export function fitAffordable(
             label:
               'SF Planning, Affordable Housing Sites Analysis and Strategies, December 2025, pp. 17, 18, 36',
             sources: [SITES_REPORT],
-            method: `"five to seven years from site acquisition to construction start": ${YEARS_FALLBACK}, the middle; ${pairs.length} records have both days, under ${YEARS_MIN_RECORDS}`,
-            n: pairs.length
+            method: `"five to seven years from site acquisition to construction start": ${YEARS_FALLBACK}, the middle; ${pairs.length} ${pairRule}, under ${YEARS_MIN_RECORDS}; the window is the report's month`,
+            n: pairs.length,
+            window: SITES_REPORT_WINDOW
           })
         };
 
@@ -498,8 +537,9 @@ export function fitAffordable(
       sources: [...MOHCD_SOURCES, ...rounds.cityCalls.map((c) => ({ ...c.source }))].map(
         ({ label, url }) => ({ label, url })
       ),
-      method: `minHomes the fewest homes of the ${named.length} records the City calls selected; maxHomes the most homes of the ${cityBacked.length} City-backed new buildings (origin not own)`,
-      n: named.length + cityBacked.length
+      method: `minHomes the fewest homes of the ${new Set(named.map((r) => r.id)).size} records the City calls selected; maxHomes the most homes of the ${cityBacked.length} City-backed new buildings (origin not own); n the distinct records of the two; the window spans the calls' issue days`,
+      n: new Set([...named, ...cityBacked].map((r) => r.id)).size,
+      window: windowOf(rounds.cityCalls.map((c) => c.issued))
     })
   };
 
@@ -520,15 +560,16 @@ export function fitAffordable(
   };
 
   // phaseGap
-  const gaps = phaseGapsOf(records);
+  const gaps = phaseGapRuns(records);
   const phaseGap = {
     days: gaps.days,
     provenance: prov({
       tier: 0,
       label: 'Affordable records: days between successive phases of one site',
       sources: MOHCD_SOURCES,
-      method: `${gaps.byPermit} gaps between permits where every record of the site has one, ${gaps.byStart} between construction starts otherwise`,
-      n: gaps.days.length
+      method: `${gaps.byPermit} gaps between permits where every record of the site has one, ${gaps.byStart} between construction starts otherwise; the window spans the days measured`,
+      n: gaps.days.length,
+      window: windowOf(gaps.measured)
     })
   };
 

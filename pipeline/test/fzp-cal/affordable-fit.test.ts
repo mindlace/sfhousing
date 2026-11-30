@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AffordableModel, Provenance } from '../../../src/lib/timelapse/types';
 import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
 import type { RoundsFile } from '../../enrichment/rounds-schema';
+import { isoOf } from '../../project-records/parse';
 import type {
   AffordableRecord,
   LoanKind,
@@ -297,6 +298,57 @@ describe('fitAffordable: the records alone', () => {
   it('measures the phase gap by permit days where every record of the site has one, else by starts', () => {
     const g = phaseGapsOf(sites());
     expect(g).toEqual({ days: [300, 600, 300], byPermit: 2, byStart: 1 });
+  });
+
+  it('pairs the latest award that has a day when a later award has none', () => {
+    const later: RecordedApplication = {
+      programme: 'federal-tax-credits',
+      round: 'federal-tax-credits-2024-r1',
+      outcome: 'awarded',
+      dollars: null,
+      day: null
+    };
+    const rs = withApplication(recent(), 'AFF:F-4', later);
+    expect(closingDaysOf(rs)).toEqual({ days: [50, 50], negative: 0 });
+  });
+
+  it("spans closingDays' window over the kept records only", () => {
+    // record 3's negative lag is left out, so only record 4's start (19500) is in the window
+    const m = fitAffordable(withStart(recent(), 'AFF:F-3', 19000), [], miniRoundsFile(), live);
+    expect(m.closingDays.provenance.n).toBe(1);
+    expect(m.closingDays.provenance.window).toEqual([isoOf(19500), isoOf(19500)]);
+  });
+
+  it('counts the records whose start precedes acquisition and leaves them out of the ten', () => {
+    const backwards = bare('AFF:T-back', {
+      days: {
+        acquired: 19000,
+        entitled: null,
+        permitIssued: null,
+        constructionStart: 18500,
+        placedInService: null
+      }
+    });
+    const nine = fitAffordable([...timed(9), backwards], [], miniRoundsFile(), live);
+    expect(nine.yearsToConstruction.years).toBe(6);
+    expect(nine.yearsToConstruction.provenance.method).toMatch(/less 1 whose construction start/);
+    const ten = fitAffordable([...timed(10), backwards], [], miniRoundsFile(), live);
+    expect(ten.yearsToConstruction.provenance.n).toBe(10);
+    expect(ten.yearsToConstruction.provenance.method).toMatch(/less 1 whose construction start/);
+  });
+
+  it("counts the call's distinct records once", () => {
+    // named: record 1; City-backed new buildings: records 1, 2, 4, 5 and 6
+    const m = fitAffordable(recent(), [], miniRoundsFile(), live);
+    expect(m.call.provenance.n).toBe(5);
+  });
+
+  it('gives every value a window', () => {
+    const m = fitAffordable([...recent(), ...sites()], [], miniRoundsFile(), live);
+    expect(m.phaseGap.provenance.window).toEqual([isoOf(19000), isoOf(19900)]);
+    expect(m.call.provenance.window).toEqual([isoOf(19400), isoOf(19400)]);
+    expect(m.yearsToConstruction.provenance.window).toEqual(['2025-12-01', '2025-12-31']);
+    for (const p of provenancesOf(m)) expect(p.window).toBeDefined();
   });
 
   it('returns no tables and no site draw', () => {
