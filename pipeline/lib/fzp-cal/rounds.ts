@@ -161,13 +161,8 @@ export function stateCreditOdds(
   return { awarded, decided };
 }
 
-/** The year of a State-form application number ('CA-21-760' is 2021); null when it has none. */
-function applicationYear(application: string): number | null {
-  const m = /^[A-Z]+-(\d{2}|\d{4})-/.exec(application);
-  if (!m) return null;
-  const y = Number(m[1]);
-  return y < 100 ? 2000 + y : y;
-}
+/** True for a State-form application number ('CA-21-760'); an unnumbered row is '<round id>#<n>'. */
+const hasStateNumber = (application: string): boolean => /^[A-Z]+-\d{2}-/.test(application);
 
 const outcomeOf = (awarded: boolean | null): string =>
   awarded === true ? 'awarded' : awarded === false ? 'not awarded' : 'undecided';
@@ -188,23 +183,28 @@ export function ctcacCheck(
   const rows = new Map<string, { round: string; row: RoundRecord['sanFrancisco'][number] }[]>();
   const bond = file.programmes.find((p) => p.id === CLOSING_POOL);
   for (const r of bond?.rounds ?? []) {
+    if (dateOf(r.awarded).getUTCFullYear() < BOND_ROWS_FROM) continue;
     for (const row of r.sanFrancisco) {
-      if ((applicationYear(row.application) ?? 0) < BOND_ROWS_FROM) continue;
       const key = stateApplicationOf(row.application);
       rows.set(key, [...(rows.get(key) ?? []), { round: r.id, row }]);
     }
   }
   const bondText = (e: { round: string; row: RoundRecord['sanFrancisco'][number] }): string =>
-    `bond row ${e.round} ${e.row.application} ${e.row.name} ${outcomeOf(e.row.awarded)}`;
+    `bond row ${e.round} ${e.row.application} ${e.row.name} ${outcomeOf(e.row.awarded)}` +
+    (hasStateNumber(e.row.application) ? '' : ' (no State application number)');
+  const used = new Set<AcceptedCase>();
   // rounds: the bond rounds the case may name; empty when there is no bond row.
   const fail = (application: string, rounds: readonly string[], sentence: string) => {
     const known = accepted.find(
-      (c) => c.application === application && (rounds.length === 0 || rounds.includes(c.round))
+      (c) =>
+        stateApplicationOf(c.application) === application &&
+        (rounds.length === 0 || rounds.includes(c.round))
     );
     if (!known) {
       check.mismatches.push(sentence);
       return;
     }
+    used.add(known);
     check.accepted.push(
       `accepted: ${known.application} in ${known.round}: the list says ${known.list}, the ` +
         `workbook says ${known.workbook} (${known.reason})`
@@ -233,6 +233,12 @@ export function ctcacCheck(
       if (e.row.awarded !== true) continue;
       fail(key, [e.round], `${bondText(e)} against no CTCAC row.`);
     }
+  }
+  for (const c of accepted) {
+    if (used.has(c)) continue;
+    check.mismatches.push(
+      `accepted case ${c.application} in ${c.round} matches no disagreement of the lists and the workbook (stale).`
+    );
   }
   return check;
 }

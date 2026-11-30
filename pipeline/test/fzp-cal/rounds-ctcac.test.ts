@@ -153,7 +153,10 @@ describe('ctcacCheck', () => {
     const file = fileWith(r3());
     const awards = [...OWN, award('CA-2021-760', 2021, '600 7th Street')];
     const other = { ...CASE_21_760, round: 'federal-tax-credits-2021-r9' };
-    expect(ctcacCheck(file, awards, [other]).mismatches).toHaveLength(1);
+    const { mismatches } = ctcacCheck(file, awards, [other]);
+    expect(mismatches).toHaveLength(2); // the disagreement, and the case that excused nothing
+    expect(mismatches[0]).toMatch(/CA-2021-760/);
+    expect(mismatches[1]).toMatch(/stale/);
   });
 
   it('rows before 2021 are not checked', () => {
@@ -162,5 +165,31 @@ describe('ctcacCheck', () => {
     );
     const awards = [...OWN, award('CA-2019-5', 2019, 'Older')];
     expect(ctcacCheck(file, awards, []).mismatches).toEqual([]);
+  });
+
+  it('takes the year from the round, and names an unnumbered 2021-on row with no CTCAC row', () => {
+    const file = fileWith(
+      bondRound('federal-tax-credits-2021-r4', 19000, [
+        row('federal-tax-credits-2021-r4#1', 'Unnumbered', true)
+      ])
+    );
+    const { mismatches } = ctcacCheck(file, OWN, []);
+    expect(mismatches).toHaveLength(1);
+    expect(mismatches[0]).toMatch(/#1.*Unnumbered.*awarded.*no State application number/);
+    expect(mismatches[0]).toMatch(/no CTCAC row/);
+  });
+
+  it('a stale accepted case fails naming the case', () => {
+    const check = ctcacCheck(miniCompileFile(), OWN, [CASE_21_760]);
+    expect(check.mismatches).toHaveLength(1);
+    expect(check.mismatches[0]).toMatch(/CA-21-760.*federal-tax-credits-2021-r3.*stale/);
+  });
+
+  it('an accepted case in the workbook form still matches', () => {
+    const file = fileWith(r3());
+    const awards = [...OWN, award('CA-2021-760', 2021, '600 7th Street')];
+    const check = ctcacCheck(file, awards, [{ ...CASE_21_760, application: 'CA-2021-760' }]);
+    expect(check.mismatches).toEqual([]);
+    expect(check.accepted).toHaveLength(1);
   });
 });
