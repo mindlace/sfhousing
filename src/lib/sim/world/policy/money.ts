@@ -182,7 +182,8 @@ interface RoundTables {
 /**
  * The per-track tables of E6. A baseline pool the rounds model names is a round pool; an added
  * pool of kind `state` or `federal` is one, by its first definition. An added State pool adds to
- * the programme of the baseline round pool its id names as `u-renew-<pool>-<n>`, else to `addedState`'s.
+ * the programme of the baseline round pool its id names as `u-renew-<pool>-<n>`, else to
+ * `addedState`'s.
  */
 function roundTables(
   rounds: RoundsModel,
