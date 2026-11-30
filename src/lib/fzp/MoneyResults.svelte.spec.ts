@@ -186,25 +186,28 @@ describe('MoneyResults, rounds, waiting and the note', () => {
   });
 
   it('no money jargon; passes axe in light and dark', async () => {
-    for (const v of ['light', 'dark'] as const) {
-      await scheme(v);
-      // The page's own surface is not here: give the body the one the scheme has.
-      document.body.style.backgroundColor = v === 'dark' ? '#1c1d1f' : '';
-      document.body.style.color = v === 'dark' ? '#e8e4dc' : '';
-      const r = await render(MoneyResults, { props: roundProps(7) });
-      await page.getByRole('button', { name: /Money details/ }).click();
-      const el = page.getByTestId('fzp-money').element();
-      expectNoMoneyJargon(el);
-      const a = await axe.run(el, {
-        runOnly: {
-          type: 'tag',
-          values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
-        }
-      });
-      expect(a.violations).toEqual([]);
-      await r.unmount();
+    try {
+      for (const v of ['light', 'dark'] as const) {
+        await scheme(v);
+        // The page's own surface is not here: give the body the one the scheme has.
+        document.body.style.backgroundColor = v === 'dark' ? '#1c1d1f' : '';
+        document.body.style.color = v === 'dark' ? '#e8e4dc' : '';
+        const r = await render(MoneyResults, { props: roundProps(7) });
+        await page.getByRole('button', { name: /Money details/ }).click();
+        const el = page.getByTestId('fzp-money').element();
+        expectNoMoneyJargon(el);
+        const a = await axe.run(el, {
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
+          }
+        });
+        expect(a.violations).toEqual([]);
+        await r.unmount();
+      }
+    } finally {
+      document.body.style.backgroundColor = '';
+      document.body.style.color = '';
     }
-    document.body.style.backgroundColor = '';
-    document.body.style.color = '';
   });
 });

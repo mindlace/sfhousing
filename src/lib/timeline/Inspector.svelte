@@ -115,7 +115,6 @@
 
   const w = $derived<TimelineWindow>({ asOf, months: WINDOW_MONTHS });
   const playheadMonth = $derived(viewMonthOf(asOf, playheadDay));
-  // A fixed ref names no policy: tested before any lookup (rows.ts).
   const roundSetting = $derived(
     roundSettingViewOf(
       calibration,
@@ -130,6 +129,7 @@
   const schedule = $derived(
     roundSchedule(store.policy, calibration, roundsInPlay(store.rounds, limits))
   );
+  // A fixed ref names no policy: tested before any lookup (rows.ts).
   const fixed = $derived(selected !== null && isFixedRef(selected) ? selected : null);
   const ref = $derived(selected !== null && !isFixedRef(selected) ? selected : null);
   const policy = $derived(ref ? policyOf(store.policy, ref.kind, ref.id) : undefined);
