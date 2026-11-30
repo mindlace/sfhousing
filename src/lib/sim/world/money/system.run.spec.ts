@@ -14,6 +14,7 @@ import { MINI_PROJECTS } from '../fixtures/mini-projects';
 import { miniAffordable, miniFinance } from '../fixtures/money-mini';
 import type { SimInput } from '../input/types';
 import { monthFirstDay } from '../months';
+import { waitsForMoney } from '../pipeline';
 import type { CompileCtx } from '../policy/compile';
 import type { PolicyTimeline } from '../policy/frame';
 import {
@@ -507,6 +508,15 @@ describe('the same run again', () => {
       m.step(world, due, statics, tl, seed, rec);
       after[k] = structuredClone(world);
     }
+    // the clones cross a row waiting at its permit with City dollars held
+    const heldAtPermit = (w: World) => {
+      const p = w.projects;
+      for (let row = 0; row < p.n; row++)
+        if (p.backing[row] === BACKING_CITY && waitsForMoney(w, row) && p.held[row] > 0)
+          return true;
+      return false;
+    };
+    expect(after.slice(1, W).some(heldAtPermit)).toBe(true);
     for (let k = 1; k < W; k++) {
       const clone = structuredClone(after[k]);
       const fresh = withMoney(createMoneySystem());
