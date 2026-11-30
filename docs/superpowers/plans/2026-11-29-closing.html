@@ -66,7 +66,7 @@
       <h3>The build graph's <code>closing</code> row</h3>
       <dl>
         <dt>Writes</dt>
-        <dd>the fixture dataset <code>e2e/fixtures/data/</code>; <code>src/lib/timelapse/{types,model}.ts</code> and the last readers of the retired keys in <code>src/</code>, <code>pipeline/</code> and <code>scripts/</code>; the e2e specs; the entries the rulings add to <code>scripts/effect-audit-verdicts.ts</code> and <code>scripts/record-check-accepted.ts</code>; the measurement scripts in <code>scripts/</code>; the game's fixed values in <code>src/lib/game/catalogue/</code> where the reach check requires; <code>docs/dev/</code> and <code>CLAUDE.md</code>; the checks' output in the records folder; the dataset upload</dd>
+        <dd>the fixture dataset <code>e2e/fixtures/data/</code>; <code>src/lib/timelapse/{types,model}.ts</code> and the last readers of the retired keys in <code>src/</code>, <code>pipeline/</code> and <code>scripts/</code>; the e2e specs; the entries the rulings add to <code>scripts/effect-audit-verdicts.ts</code> and <code>scripts/record-check-accepted.ts</code>; the measurement scripts in <code>scripts/</code>; the game's fixed values in <code>src/lib/game/catalogue/</code> where the reach check requires; <code>docs/dev/</code> and <code>CLAUDE.md</code>; the least edit at the traced cause of a warning or failure already on <code>main</code> that fails signoff, listed in the report; the checks' output in the records folder; the dataset upload</dd>
         <dt>Needs</dt>
         <dd>R1, D1 (<code>project-records</code>); R2, C2 (<code>round-records</code>); C1 and K1's record (<code>affordable-fit</code>); E1 (<code>world-affordable</code>); E2 (<code>money-system</code>); E3 (<code>rounds-engine</code>); E4 (<code>city-money</code>); E5 (<code>own-projects</code>); E6, P1 (<code>money-frame</code>); E7 (<code>money-core</code>); S1 (<code>money-results</code>); U1 (<code>money-page</code>); G1 (<code>game-policies</code>), and it writes <code>src/lib/game/catalogue/</code> first; K1 (<code>checks</code>), and it writes <code>scripts/effect-audit-verdicts.ts</code> and <code>scripts/record-check-accepted.ts</code> first</dd>
         <dt>Produces</dt>
@@ -103,7 +103,6 @@
         </tbody>
       </table>
     </section>
-
 
     <section id="sec-if-r1">
       <h3>R1 The affordable project record</h3>
@@ -173,7 +172,7 @@ export interface AffordableRaw {
   staffReports: unknown;
   /** affordable-links.json as read; the build checks it with its schema file. */
   links: unknown;
-  /** The derived project records, for `inFlightId` and a construction start. */
+  /** The derived project records, for `inFlightId` and a construction start: never the `AFF:` projects made from these records. */
   projects: InFlightProject[];
 }
 
@@ -217,7 +216,10 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
         <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
+        <li>The extract of the State's workbook, <code>ctcac-sf-awards.csv</code>, gains three of the workbook's columns after its nine: the placed-in-service date, the parcel number and the site address. The extractor writes them from the locked workbook, never a hand; the nine columns and their readers are unchanged.</li>
+        <li>A record the City's list does not carry takes its lots from that parcel number and joins by it, then by that address, then by the links file.</li>
         <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
+        <li>A record's gap commitment is its final gap loan where it has one, else its preliminary gap loan, plus any additional gap loan. The final is the preliminary made firm, never a second sum. Where a report or a loan evaluation says a loan's amount includes an earlier loan of the record, the earlier one is not counted again: each City dollar is counted once.</li>
         <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
         <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
         <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
@@ -226,6 +228,8 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
         <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
         <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
+        <li>An application of the State's workbook that joins no project of the City's lists becomes a record of its own when it is new construction awarded in 2018 or later, the years the staff reports are read for. An earlier one is left out and counted in the report: no staff report says whether the City backed it. One whose construction column is blank is left out and listed in the report by its number.</li>
+        <li>An awarded application's <code>day</code> is the date of the State's meeting on its staff report, else the date MOHCD's report gives the award. The workbook gives a year and no day, so a staff report not held for an awarded record not yet in construction is fetched; with none to be had, the build fails as above, naming the record.</li>
         <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
       </ul>
     </section>
@@ -341,12 +345,17 @@ export interface InFlightProject {
         <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
-        <li><code>cityCommitted</code> is the record's gap loans approved less the amount the report shows spent; 0 when it is in construction.</li>
+        <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
         <li>A master with phases carries no <code>affordable</code> of its own: its affordable parts are its phases. The pipeline writes none on a master, and the world's loader reads <code>affordable</code> only on a project that is not a master.</li>
-        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF agreements, the Treasure Island housing plan, the Mission Bay block. A site with no plan on record keeps the fallback.</li>
+        <li>A record that stands on a master's phase is a project of its own, with its loans, awards and lost rounds, as M7 has every listed project load: it becomes an <code>AFF:</code> project, and the part of the phase it covers is marked <code>separate</code> in <code>multiphase.json</code>, the status a phase already has when the records hold it as a project. The master then files no phase for it.</li>
+        <li>Where the record is the whole phase, the phase is marked. Where the phase is larger, it is split in the file: the record's lots and homes become a separate phase, and the rest stays remaining with the homes left. Each such entry cites the record's id.</li>
+        <li>The build fails on a record that loads and shares a lot with a remaining phase, naming both, so none is counted twice. A phase with no record stays remaining, <code>affordable</code> where the plan names it.</li>
+        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF sites, from their agreements. A site with no plan on record keeps the fallback.</li>
+        <li>An entry that has a schedule keeps it. Its phases are marked <code>affordable</code> from the site's plan where one names its 100% affordable parcels: Treasure Island's, from its housing plan's Authority housing lots.</li>
+        <li>A site with no entry gains none: an entry is a project of the planning and permit records. The Mission Bay South block's two phases are rows of the City's list; each loads as a record of its own, at its recorded status, under the site's name.</li>
         <li>A rehabilitation or preservation row is not loaded.</li>
         <li>The fixture carries at least one City-backed project waiting for money, one awarded, one sponsor's own, and one site with an affordable phase.</li>
       </ul>
@@ -387,17 +396,21 @@ export function fitAffordable(
   spells: Spell[],
   rounds: RoundsFile,
   ctx: { asOf: Day; fixture: boolean }
-): AffordableModel;</code></pre>
+): AffordableModel;
+// and the site draw's own fit, with the arguments its owner chooses:
+//   export function fitSiteDraw(...): AffordableModel['siteDraw'];</code></pre>
       <dl>
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
         <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
-        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>A table is fitted from the spells as they are given, without the market tables' weighting for completions that have no recorded construction start. An affordable row never exits (E1), so the engine reads a table's times and no share of exits. The <code>construction</code> table's provenance says it is unweighted.</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
-        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
+        <li><code>fitAffordable</code> fits everything but the site draw and returns <code>siteDraw</code> null. The site draw needs the lot table, the start model's features and each lot's options, which <code>fitAffordable</code> does not take. <code>fitSiteDraw</code>, a second export of the same file, fits it, and the calibration's assembly, the same unit's, sets it on the model.</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
@@ -652,6 +665,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row's first bond and credit application sets <code>applied</code> to that round's day: the application of a row whose <code>applied</code> is <code>NO_DAY</code>. A later one leaves it.</li>
         <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
         <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
+        <li>A <code>'round'</code> event is sent after the row's columns hold the application's outcome: a win's bookings made, a lost bond and credit round counted in <code>lost</code>. So whatever takes the event reads the row as the application left it, as it does at <code>'committed'</code> and <code>'award'</code>.</li>
         <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
         <li>Every application sends a <code>'round'</code> event (S1).</li>
       </ul>
@@ -782,7 +796,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
 //   };</code></pre>
       <ul>
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
-        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
+        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool or, when it is a renewal, that of the baseline round pool it renews.</li>
+        <li>An added pool is a renewal of a baseline round pool when its id is <code>u-renew-</code>, that pool's id, a hyphen and a whole number: the id <code>addPreset</code> gives the pool of the preset <code>renew-</code> and that pool's id (G1). Every added id starts <code>u-</code>, as the document's parser requires, so the id carries the renewal and a pool gains no field.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
         <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
@@ -1004,10 +1019,37 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
 //     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
 //     lost: number;
 //     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
-//   } | null;</code></pre>
+//   } | null;
+
+// src/lib/sim/world/types.ts
+export const STEP_LOADED = 0;
+export const STEP_ROUND = 1;
+export const STEP_COMMITTED = 2;
+export const STEP_AWARD = 3;
+/** The dated money steps of affordable rows, in the order they happened. */
+export interface MoneySteps {
+  n: number;
+  row: Int32Array;
+  day: Int32Array;
+  what: Uint8Array;
+  /** The round's pool id on a STEP_ROUND entry; '' on every other. */
+  pool: string[];
+  /** 1 on a STEP_ROUND entry of an application that won; 0 on every other. */
+  won: Uint8Array;
+  /** The row's `programmes` and `lost` columns just after the step. */
+  programmes: string[];
+  lost: Uint8Array;
+}
+// in World:
+//   steps: MoneySteps;</code></pre>
       <ul>
         <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
-        <li>The card's <code>standing</code> and <code>lost</code> are read from the row's columns on the card's day, never counted from its steps: a recorded row's commitment, award and lost rounds from before the dataset date are in its columns and may have no step.</li>
+        <li>A card is built from the plan's world as it stands, which may be years past the card's day. So what a card says of its day is read from what the world keeps dated: the row's <code>ready</code>, <code>committedOn</code> and <code>awarded</code> days, and <code>World.steps</code>. A column that holds only the latest state, <code>fin</code>, <code>lost</code> or <code>programmes</code>, is never read for a card.</li>
+        <li><code>World.steps</code> gains one <code>STEP_LOADED</code> entry for each affordable row loaded from the dataset, dated the dataset date and written at the end of <code>createWorld</code>, after the money system's <code>create</code>. It gains one entry for each <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> event a step sends, written just after the event is sent, in the order sent.</li>
+        <li>The world writes it where <code>createWorld</code> and the step hand events to their sink. No rule reads it, and it changes no draw. It is part of the world: a copy carries it, and a restored world goes on writing it.</li>
+        <li>A row's <code>programmes</code> and <code>lost</code> on a day are those of its last entry on or before that day; with no such entry, no programme and 0. So a recorded row's rounds lost before the dataset date are in its loaded entry and have no step.</li>
+        <li>On the card's day <code>standing</code> is <code>awarded</code> when the row's <code>awarded</code> day is on or before it; else <code>applied</code> when its <code>lost</code> that day is above 0; else <code>committed</code> when its <code>committedOn</code> is on or before it; else <code>ready</code> when its <code>ready</code> is; else <code>site</code>.</li>
+        <li>The card's <code>round</code> steps are the row's <code>STEP_ROUND</code> entries and its <code>committed</code> step its <code>STEP_COMMITTED</code> entry, each to the card's day. Its <code>award</code> step is on its <code>awarded</code> day, its <code>ready</code> step on its <code>ready</code> day and its <code>site</code> step on its start.</li>
         <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
         <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
         <li><code>fundedHomes</code> counts homes from the bond and credit award, as today. A row loaded in construction is not counted: its public money was spent before the dataset date and is in no ledger event. It is the funded row whose <code>closing</code> is <code>NO_DAY</code> (E1).</li>
@@ -1015,6 +1057,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>Removed from the score, its series, chunks and views (ruling 9): the <code>'displaced'</code> event, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>, <code>displacedShare</code>, <code>displacedShareByMonth</code>, <code>perAddedHome</code> and <code>perAddedHomeByMonth</code>.</li>
         <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
         <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
+        <li>A row is in <code>waiting</code> from the day it is ready until its bond and credit award. A row in or past construction is never in it, whatever its record: one loaded in construction with no award on record is building and waits for nothing.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
         <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
         <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
@@ -1029,17 +1072,17 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <p>No shared type beyond S1 and P1. What the page shows:</p>
       <ul>
         <li>The Funding tab keeps its City group as it is. The State and federal groups show each programme's next round, its odds and its dated changes, and no balance, level or "ran out".</li>
-        <li>The round setting sits beside the Outlook, with the same controls: a named choice, its one line, and its source on demand.</li>
+        <li>The round setting sits beside the Outlook, in the same branch of the Inspector, with the same controls: a named choice, its one line, and its source on demand. The Outlook's row on the timeline names it while it is not the dataset's default.</li>
         <li>The page sends the document's reconciled setting to the worker with every open and every policy edit, beside the world setting (E2).</li>
         <li>A programme's next round and its odds are read on the page from the money frames the page itself builds from the document, the calibration and the setting, as it builds a pool's level today. No message carries them.</li>
         <li>Details' money rows drop "Lapsed" and the closed-pool lines, and add, per round programme, applications and awards to the playhead's month.</li>
         <li>Details' money rows drop "Added homes", the line "Private homes these projects took the place of" and its sources (ruling 9). The per-home figures read "per funded home" in Details and in Activity, and the note under them says only that the figure is high early and falls as projects finish.</li>
         <li>No page text says "displaced" of homes a project did not demolish.</li>
         <li>The card's funding line reads: who backs it, the programmes that fund it, and where it stands: site held, ready, City money committed, applied and lost with the count, awarded.</li>
-        <li>The coverage disclosure's two sentences about a source running short and closing are replaced by one on rounds.</li>
+        <li>The coverage disclosure no longer says that a source closes or that odds fall: City money that runs short makes projects wait, and State and federal money is won in rounds.</li>
         <li>A money policy's bar on the timeline shows a level only for a balance pool.</li>
         <li>The presets: <code>revolving-fund</code> is retired; <code>regional-bond</code> becomes available; one renewal is offered for each baseline source whose money ends inside the window (G1).</li>
-        <li>Copy stays short, and says "round", "applied", "awarded"; never "pool", "line" or "queue".</li>
+        <li>Copy stays short, and says "round", "applied", "awarded" and, for a pool, "source"; never "pool" or "queue", and it speaks of no line of applications.</li>
         <li>Every changed view meets the accessibility checklist of <code>docs/dev/accessibility.md</code>.</li>
       </ul>
     </section>
@@ -1049,17 +1092,21 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
       <pre><code data-lang="ts">// src/lib/sim-page/funding-renewals.ts
 /** One preset per baseline source whose last arrival falls inside the window. */
 export function renewalPresets(cal: Calibration): FundingPreset[];
-/** The regional bond's preset; null until its source is read. */
-export const REGIONAL_BOND: FundingPreset | null;</code></pre>
+/** The regional bond's preset, every date counted from `start`; null where the calibration has no affordable programme to copy. */
+export function regionalBond(cal: Calibration, start?: Day): FundingPreset | null;</code></pre>
       <ul>
         <li>The catalogue's third round offers <code>regional-bond</code> where it offered <code>revolving-fund</code>, which joins the retired list. A saved game that won it still loads; its policy is dropped as P1 says.</li>
-        <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond: San Francisco's share of the measure, in the issuances its plan gives.</li>
-        <li>The share and the issuance schedule are read from the regional authority's own plan for the 2024 measure. If the plan does not give a county share, the unit files a question and the preset stays unavailable. What the third round offers for good is then the owner's to rule.</li>
-        <li>Its earliest start is the next election that could carry it plus the lag past measures showed, by the rule the last package made for every preset.</li>
+        <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond. Its money is the least the regional authority's 2024 measure has San Francisco put to new homes: 52% of the $2,351,200,000 its bond report allots the City and County, $1,222,624,000. It pays a City grant toward an affordable home, on the terms every City grant preset takes from the dataset.</li>
+        <li>The measure's documents give the share, the least part for production and the number of bond series, seven. They give no year and no size for any series. So the preset's schedule is seven payments, the first on the policy's start and each two years after the one before: 15% of the money in each of the first two, 14% in each of the other five.</li>
+        <li>The count is the authority's, tier 1. The first two's 30% is its figure for the first two issuances of the region's own part, read as the county's, tier 2. The two years between are the model's own, tier 4, and a stated limit: they put the last series twelve years after the first, inside the "approximately, a 15-year period" the authority gives for spending the bond.</li>
+        <li>The authority took the measure off the ballot on 14 August 2024. The policy's premise is that a measure of its size and terms passes; its provenance says so, as the second State bond's does.</li>
+        <li>It is a preset dated from its start, like the housing bond: built again from a new start, every date moves with it.</li>
+        <li>Its earliest start is the next election that could carry it plus the lag past measures showed, by the rule the last package made for every preset. The lag runs from the vote to the first bonds sold, and is the record of the City's own housing bonds, the <code>housing-bond</code> entry's: no regional housing bond has been voted or sold in California.</li>
         <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, and moves its programme's odds as any added State money does (E6): the renewal of a pool that holds the rounds keeps them at their odds, and the renewal of a smaller source riding behind it adds that source's share of them.</li>
-        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none but one, as a fallback: while the regional bond is unavailable its third round offers the renewal of the City's housing bond, a policy ruling 8 admits. The catalogue's twelve stay twelve either way.</li>
-        <li>A renewal's pool has the id <code>renew-</code> followed by the ending pool's id.</li>
-        <li><code>src/lib/sim-page/funding-presets.ts</code> lists <code>REGIONAL_BOND</code> when it is not null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
+        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none; its twelve stay twelve.</li>
+        <li>A renewal's preset has the id <code>renew-</code> followed by the ending pool's id. Added to a document its pool takes the id every preset's pool does: <code>u-renew-</code>, the ending pool's id, a hyphen and a number. By that id E6 knows which programme a renewed State round pool funds.</li>
+        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
+        <li><code>funding-renewals.ts</code> runs nothing when it is loaded, so it imports <code>cityGrant</code> and the date helpers of <code>funding-presets.ts</code> and calls them, though that file imports it: the City grant's rule is written once.</li>
         <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
       </ul>
     </section>
@@ -1070,6 +1117,7 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
 export interface FundingRecord {
   /** Homes with a bond and credit award a year, 2018 to the dataset year. */
   awardedHomesPerYear: number;
+  /** The lowest and highest mean of any three years in a row of that window, in homes a year. */
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
@@ -1084,7 +1132,7 @@ export interface FundingRecord {
 }</code></pre>
       <ul>
         <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
-        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year, the mean of the run's first three whole calendar years, against <code>awardedHomesThreeYearRange</code>, a range of three-year means. Both are in homes a year, as the range the record carries today is made.</li>
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
@@ -1092,13 +1140,12 @@ export interface FundingRecord {
         <li>The money-monotone report runs on the new preset set and stays a report.</li>
       </ul>
     </section>
-
   </section>
 
   <section id="sec-review-focus">
     <h2>Review Focus</h2>
     <ul>
-      <li><strong>A published policy on an older dataset.</strong> <code>/s/&lt;id&gt;</code> opens on the document's own <code>datasetVersion</code> (<code>docs/dev/plan-sharing.md:192</code>), and every dataset published before this package carries <code>affordableRoutes</code>, most a pool's <code>lapse</code> and <code>holdYears</code> and a <code>roster</code>. Refusing them in <code>parseCalibration</code> would stop those pages loading, against the global constraint that a document published before this package still loads. Pinned in Task 5 by a test on a calibration shaped as the last published dataset's, whose expected outcome is the ruling on question Q1.</li>
+      <li><strong>A published policy on an older dataset.</strong> <code>/s/&lt;id&gt;</code> opens on the document's own <code>datasetVersion</code> (<code>docs/dev/plan-sharing.md:192</code>), and every dataset published before this package carries <code>affordableRoutes</code>, most a pool's <code>lapse</code> and <code>holdYears</code> and a <code>roster</code>. A parser that refused them, or kept them half-read, would stop those pages loading or running. Pinned in Task 5: a calibration carrying all four parses to one without them and runs with no public money, while the pipeline's invariant fails a newly built one that carries any.</li>
       <li><strong>Values restated loosely when the overlay goes.</strong> A test that read fixture-0 through <code>withRounds</code> and now reads the fixture as built may move. Pinned in Task 3: each restated assertion keeps its matcher and states the new exact value; none becomes a weaker matcher; each is listed old and new.</li>
       <li><strong>A dataset built on a tree that changed after it.</strong> Tasks 4 and 5 change hashed paths (<code>pipeline/lib/version.ts:41-60</code>), and a fix round may too; uploading the earlier build ships a dataset no deploy asks for. Pinned in Tasks 8 and 15: <code>npm run pipeline -- version</code> must print the directory the checks ran on.</li>
       <li><strong>The round setting after a reload and on a published policy.</strong> A setting that resets on reload, or a published policy opening on the default, silently changes the forecast a person shared. Pinned in Task 7's round-setting journey: reload keeps it, and <code>/s/&lt;id&gt;</code> of a policy published under <code>crunch-2021</code> reads <code>crunch-2021</code>.</li>
@@ -1113,12 +1160,12 @@ export interface FundingRecord {
       <li>Create <code>pipeline/test/fixture-money.test.ts</code>: fixture-0's four D1 cases and public money running on it, in the place of the deleted <code>pipeline/test/fixture-funding.test.ts</code> (Task 3; builder's call on the name: the old one named the old engine's word).</li>
       <li>Modify <code>src/lib/sim/world/runner/test/harness.ts</code> (overlay out) and the specs that read fixture-0 through it (Task 3).</li>
       <li>Modify <code>src/lib/sim/world/policy/frame.ts</code> and the readers of the five round fields (Task 4).</li>
-      <li>Modify <code>src/lib/timelapse/types.ts</code>, <code>src/lib/timelapse/model.ts</code> and every remaining reader and fixture of the retired keys; create <code>scripts/retired-keys.spec.ts</code> (Task 5).</li>
-      <li>The session's warning: the file the trace finds (Task 6).</li>
+      <li>Modify <code>src/lib/timelapse/types.ts</code>, <code>src/lib/timelapse/model.ts</code> (the parser drops the keys), <code>pipeline/lib/fzp-cal/invariants.ts</code> (a built calibration carrying one is refused) and every remaining reader and fixture of the retired keys; create <code>scripts/retired-keys.spec.ts</code> (Task 5).</li>
+      <li>A warning or failure already on <code>main</code> that fails signoff: the least edit at its traced cause, in whatever file it lies (§sec-files; Task 6 for the session's warning, Task 7 for the e2e server log).</li>
       <li><code>e2e/</code>: the specs the cut-over left failing, rewritten; create <code>e2e/sim-rounds.spec.ts</code> for the three new journeys (builder's call: no existing spec owns rounds, and one file keeps their shared helpers in one place); <code>e2e/helpers/play.ts</code> if the probe moves (Tasks 7, 10).</li>
       <li><code>scripts/record-check-accepted.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>: entries only by ruling (Tasks 8, 9).</li>
       <li><code>src/lib/game/catalogue/rounds.ts</code>: fixed values only where the reach check needs them (Task 10).</li>
-      <li>Create <code>scripts/money-measure.ts</code>, <code>scripts/lib/money-measure.ts</code>, <code>scripts/lib/money-measure.spec.ts</code> (Task 11; builder's call: one script for all seven counts, its counting functions in <code>lib/</code> so a spec can hold them to a hand count, as <code>funding-checks.ts</code> is).</li>
+      <li>Create <code>scripts/money-measure.ts</code>, <code>scripts/lib/money-measure.ts</code>, <code>scripts/lib/money-measure.spec.ts</code> (Task 11; builder's call: one script for all seven counts, its counting functions in <code>lib/</code> so a spec can hold them to a hand count, as <code>funding-checks.ts</code> is). Create <code>scripts/ten-year-homes.ts</code> and its spec: the one script §sec-design-measure runs on this branch and on <code>main</code> at <code>bfa1440b</code>.</li>
       <li>Modify <code>scripts/ensemble-measure.ts</code> (<code>benchMoney</code> with rounds, Task 12).</li>
       <li>Create <code>docs/dev/affordable-records.md</code> (Task 13; builder's call: the records, the rounds file and the fit are a subject no doc holds, and the spec gives a new subject a doc); modify the twelve docs, <code>CLAUDE.md</code> and any other doc the sweep finds (Tasks 13, 14).</li>
       <li>Not committed: <code>pipeline/out/&lt;v&gt;/</code>; <code>RF/closing-runs/&lt;v&gt;/</code> holds every saved output.</li>
@@ -1126,16 +1173,10 @@ export interface FundingRecord {
   </section>
 
   <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <p>Partner or operator decisions the spec does not make. Each names the task that holds on it and a recommendation.</p>
+    <h2>Questions</h2>
+    <p>Each question this plan raised is answered by the spec as it reads now, and the tasks state the answers. The one that names a place outside the spec is kept for its path.</p>
     <ol>
-      <li id="q1"><strong>Q1, Task 5: refusing a retired key in <code>parseCalibration</code> breaks published policies on older datasets.</strong> §sec-design-fixture says a calibration carrying a retired key "is then refused". <code>/s/&lt;id&gt;</code> loads the document's own dataset (<code>docs/dev/plan-sharing.md:192</code>) through <code>parseCalibration</code>, and every published dataset carries <code>affordableRoutes</code>; the global constraint says a document published before this package still parses, loads and runs. Recommendation: the parser drops the four keys unread, as it already drops a pool's <code>uncapped</code> and leaves <code>size</code> unread (<code>model.ts:1236-1245</code>), so <code>Calibration</code> no longer has them; the refusal lives in the pipeline, as a calibration invariant that fails a build whose calibration carries one. Task 5 is written so either ruling lands in one step.</li>
-      <li id="q2"><strong>Q2, Task 6: the warning's fix may be outside the write set.</strong> The warning <code>session.svelte.ts:430</code>, reached from <code>SimRoute.game.svelte.spec.ts:880</code>, predates the package and will fail signoff's stderr gate. Neither file is in <code>closing</code>'s write set. Recommendation: admit <code>closing</code> to make the least edit at the cause the trace finds (the seeded game in the spec, or the page path that sends an unreconciled document), listed in the report.</li>
-      <li id="q3"><strong>Q3, Task 13: "the fourteen stated limits".</strong> The build graph says fourteen; §sec-design-docs lists sixteen. Recommendation: state all sixteen, each with its tier and live count.</li>
-      <li id="q4"><strong>Q4, Task 11: "the last dataset's" first ten years of affordable completions.</strong> Run on this tree's code, the last dataset has no rounds and so no public money (E6); the figure must come from <code>main</code>'s code. No recorded figure exists (<code>docs/dev/finance-engine.md:673-683</code> gives none). Recommendation: the operator's checkout of <code>main</code> (the same one Task 12 uses) runs a scratch script, not committed, applying <code>affordableCompletions</code> (Task 11) to <code>main</code>'s current-law run of its published dataset; the figure and the version are recorded.</li>
-      <li id="q5"><strong>Q5, Task 13: "the eight places the surveys found the funding docs and the code disagreeing".</strong> <code>RF/surveys/funding-engine.md</code> ("Contradictions: docs vs code") lists eight; <code>RF/surveys/funding-data.md</code> §9 lists ten more about <code>finance-data.md</code>. Recommendation: the eight are <code>funding-engine.md</code>'s; Task 13 checks the ten of <code>funding-data.md</code> too, since <code>finance-data.md</code> is rewritten anyway.</li>
       <li id="q6"><strong>Q6, Task 12: <code>main</code> at <code>50601298</code> (ruled, closing-5).</strong> The checkout is <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds-baseline-50601298</code>, detached and read-only: run <code>npm install</code> there before measuring, compute its dataset version from that tree, and commit nothing there. Recorded figures are never substituted.</li>
-      <li id="q7"><strong>Q7, Task 7: the e2e server log's expected 404 <code>[ERROR]</code> blocks and Better Auth warnings</strong> (money-system unit report, open items). They predate this package. Recommendation: out of scope unless signoff fails on them; if it does, a question with the log lines.</li>
     </ol>
   </section>
 
@@ -1292,50 +1333,52 @@ git commit -F "$TMPDIR/msg"   # subject: test(fixture): rebuild fixture-0 with r
   <section id="sec-task-5">
     <h2>Task 5: The retired calibration keys removed</h2>
     <ul>
-      <li>Modify: <code>src/lib/timelapse/types.ts:75-81,96-100,109-116,362-369</code> (<code>FundingRoster</code>, <code>affordableRoutes</code>, <code>roster</code>, <code>lapse</code>, <code>holdYears</code>); <code>src/lib/timelapse/model.ts:977-993,1153,1211-1235,1259-1260</code>; every reader left, found by the sweep below. On 2026-11-29 those were <code>src/lib/fzp/provenance.ts:353-358</code>, <code>src/lib/sim/world/input/build.ts:98-99</code>, <code>scripts/ensemble-measure.ts:98</code>, <code>pipeline/lib/fzp-cal/{report.ts:671,951-976, invariants.ts:71,136-147, affordable.ts:2-121, calibrate.ts:43,444,474}</code> (some may be gone with <code>affordable-fit</code>), and the fixtures <code>src/lib/sim/world/fixtures/{mini-finance.ts:171-176, bench-finance.ts:33-36, tiny-queue.ts:35}</code>, <code>src/lib/sim/levers/fixtures/finance.ts:177</code>, <code>src/lib/sim/world/input/build.perf.spec.ts</code>, <code>src/lib/sim/world/policy/compile.perf.spec.ts</code></li>
-      <li>Modify tests that assert the keys parse: <code>src/lib/timelapse/model.test.ts:1334-1471,1588-1596</code>, <code>model.parse-new.test.ts:352-436</code>, <code>model.rounds.test.ts:72-77</code>, <code>types.test.ts:88-94</code>, <code>src/lib/fzp/provenance.spec.ts:779</code>, <code>src/lib/sim-page/funding-presets.spec.ts:1258,1345</code>, <code>pipeline/test/fzp-cal/funding-retired-keys.test.ts</code></li>
-      <li>Create: <code>scripts/retired-keys.spec.ts</code></li>
+      <li>Modify: <code>src/lib/timelapse/types.ts:75-81,96-100,109-116,362-369</code> (<code>FundingRoster</code>, <code>affordableRoutes</code>, <code>roster</code>, <code>lapse</code>, <code>holdYears</code>); <code>src/lib/timelapse/model.ts:977-993,1153,1211-1235,1236-1260</code>; <code>pipeline/lib/fzp-cal/invariants.ts</code> (the refusal); every reader left, found by the sweep below. On 2026-11-29 those were <code>src/lib/fzp/provenance.ts:353-358</code>, <code>src/lib/sim/world/input/build.ts:98-99</code>, <code>scripts/ensemble-measure.ts:98</code>, <code>pipeline/lib/fzp-cal/{report.ts:671,951-976, invariants.ts:71,136-147, affordable.ts:2-121, calibrate.ts:43,444,474}</code> (some may be gone with <code>affordable-fit</code>), and the fixtures <code>src/lib/sim/world/fixtures/{mini-finance.ts:171-176, bench-finance.ts:33-36, tiny-queue.ts:35}</code>, <code>src/lib/sim/levers/fixtures/finance.ts:177</code>, <code>src/lib/sim/world/input/build.perf.spec.ts</code>, <code>src/lib/sim/world/policy/compile.perf.spec.ts</code></li>
+      <li>Modify tests that assert the keys parse or are kept: <code>src/lib/timelapse/model.test.ts:1334-1471,1588-1596</code>, <code>model.parse-new.test.ts:352-436</code>, <code>model.rounds.test.ts:72-77</code>, <code>types.test.ts:88-94</code>, <code>src/lib/fzp/provenance.spec.ts:779</code>, <code>src/lib/sim-page/funding-presets.spec.ts:1258,1345</code>, <code>pipeline/test/fzp-cal/funding-retired-keys.test.ts</code></li>
+      <li>Test: <code>pipeline/test/fzp-cal/calibration-invariants.test.ts</code>; create <code>scripts/retired-keys.spec.ts</code></li>
       <li>Not touched: <code>pipeline/enrichment/funding-schema.ts</code>'s <code>roster</code> (the source file's table, a source for <code>pipelineHomes</code>, not the calibration's key); the project records' "inferred lapse" (<code>pipeline/project-records/</code>), a different rule.</li>
     </ul>
     <ul>
-      <li>Consumes: <code>parseCalibration</code> (<code>model.ts:1246</code>), <code>CalibrationFormatError</code> (<code>model.ts:545</code>), <code>checkKeys</code> (<code>model.ts:614</code>, "unexpected key").</li>
-      <li>Produces: <code>Calibration</code> and <code>Pool</code> without the four keys; for Tasks 8 onward, a tree whose <code>&lt;v&gt;</code> is final unless a fix round moves it.</li>
+      <li>Consumes: <code>parseCalibration</code> (<code>model.ts:1246</code>; it already drops a pool's <code>uncapped</code> and leaves <code>size</code> unread, <code>model.ts:1236-1245</code>), <code>checkKeys</code> (<code>model.ts:614</code>), the calibration invariants (<code>pipeline/lib/fzp-cal/invariants.ts</code>); <code>buildSimInput</code>; <code>createMoneyTrack</code> (<code>src/lib/sim/world/policy/money.ts:428</code>).</li>
+      <li>Produces: <code>Calibration</code> and <code>Pool</code> without the four keys; <code>export const RETIRED_CALIBRATION_KEYS</code> in <code>model.ts</code>, the one list the parser drops (builder's call on the name and place: the spec allows exactly one list in the parser and one in the invariant); a calibration invariant that fails a built calibration carrying any of them; for Tasks 8 onward, a tree whose <code>&lt;v&gt;</code> is final unless a fix round moves it.</li>
       <li>Needs rows: C1 (the compile writing no <code>affordableRoutes</code>).</li>
     </ul>
     <ol>
-      <li id="t5-s1"><input type="checkbox"> Read the ruling on Q1. The steps below are the spec's route (the parser refuses). On the recommended route, the four tests of step 2 assert instead that the parsed calibration lacks the key, and a fifth test, in <code>pipeline/test/fzp-cal/calibration-invariants.test.ts</code>, asserts the calibration invariant fails a calibration carrying any of them with a detail naming the key.</li>
-      <li id="t5-s2"><input type="checkbox"> Write the failing tests in <code>src/lib/timelapse/model.test.ts</code>, replacing the describe "affordableRoutes and baselineFunding" and "the roster's data" blocks:
-        <pre><code data-lang="ts">describe('the retired keys are refused', () => {
-  it.each([
-    ['affordableRoutes', (c) =&gt; (c.affordableRoutes = fallbackRoutes()), 'affordableRoutes'],
-    ['a pool lapse', (c) =&gt; (c.baselineFunding.pools[0].lapse = 'yearly'), 'baselineFunding.pools[0].lapse'],
-    ['a pool holdYears', (c) =&gt; (c.baselineFunding.pools[0].holdYears = 1), 'baselineFunding.pools[0].holdYears'],
-    ['roster', (c) =&gt; (c.baselineFunding.roster = roster()), 'baselineFunding.roster']
-  ])('refuses %s', (_name, spoil, path) =&gt; {
-    // parseCalibration throws CalibrationFormatError with e.path === path
-  });
-  it('parses the fixture calibration, which has none of them', ...)
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests in <code>src/lib/timelapse/model.test.ts</code>, replacing the describe blocks "affordableRoutes and baselineFunding" and "the roster's data":
+        <pre><code data-lang="ts">describe('the retired keys are dropped unread', () =&gt; {
+  it('parses an older dataset's calibration, carrying all four, to one without them', ...)
+  // the fixture calibration plus affordableRoutes, a pool's lapse 'yearly' and holdYears 1.5,
+  // and baselineFunding.roster: no throw; 'affordableRoutes' in c, 'lapse' and 'holdYears' in
+  // c.baselineFunding.pools[0], 'roster' in c.baselineFunding are each false; the input not mutated
+  it('runs it with no public money', ...)
+  // buildSimInput over the fixture's files with that calibration: input.finance?.rounds is
+  // undefined, and createMoneyTrack(DEFAULT_POLICY4, input).month(m) is null for m = 1 and 120
+  // (src/lib/sim/world/policy/money.ts:428-434), so no hook runs and no row is affordable (E2)
 });</code></pre>
-        Remove the cases in <code>model.parse-new.test.ts:352-436</code> and <code>model.rounds.test.ts:72-77</code> that assert the keys parse; each is replaced by the case above that refuses it (list each in the report).
+        In <code>pipeline/test/fzp-cal/calibration-invariants.test.ts</code>:
+        <pre><code data-lang="ts">it.each(['affordableRoutes', 'a pool lapse', 'a pool holdYears', 'roster'])(
+  'the calibration invariant fails a built calibration carrying %s', ...)
+// the invariant's check is not ok and its detail names the key's path</code></pre>
+        Remove the cases in <code>model.parse-new.test.ts:352-436</code> and <code>model.rounds.test.ts:72-77</code> that assert a key is kept or checked; each is covered by a case above (list each in the report).
       </li>
-      <li id="t5-s3"><input type="checkbox"> Write <code>scripts/retired-keys.spec.ts</code>: <code>it('no source file names a retired key')</code>. It lists every <code>.ts</code> and <code>.svelte</code> file under <code>src/</code>, <code>pipeline/</code> (not <code>pipeline/out</code>, <code>pipeline/.cache</code>, <code>pipeline/test/fixtures/mini/golden</code>) and <code>scripts/</code>, and expects <code>[]</code> for the files matching <code>/\baffordableRoutes\b|\bholdYears\b|\blapse\?:|\.lapse\b|baselineFunding[^\n]*\.roster\b|\bFundingRoster\b/</code>, with an allow-list holding only <code>pipeline/enrichment/funding-schema.ts</code> (the source's roster) and this spec. Builder's call on the pattern: the words alone would hit the project records' inferred lapse; the pattern names the calibration's fields.</li>
-      <li id="t5-s4"><input type="checkbox"> Run both: <code>npx vitest run --project server src/lib/timelapse/model.test.ts scripts/retired-keys.spec.ts</code>. Expected: FAIL, the keys still parse and the files are listed.</li>
-      <li id="t5-s5"><input type="checkbox"> Remove the keys from <code>types.ts</code>; in <code>model.ts</code> drop <code>'lapse'</code> and <code>'holdYears'</code> from the pool's <code>checkKeys</code> and <code>'roster'</code> from <code>baselineFunding</code>'s, delete <code>checkFundingRoster</code>, and replace the <code>affordableRoutes</code> check with <code>if (c.affordableRoutes !== undefined) fail('affordableRoutes', 'a retired key')</code> (builder's call on the words: <code>checkKeys</code>' "unexpected key" covers the nested three, and the top level has no key list). Then remove every reader <code>npm run check</code> and the sweep name: the provenance entry, <code>build.ts</code>'s strip, the report and invariant lines, <code>affordableRoutes()</code> and <code>routesWarning</code> with their call in <code>calibrate.ts</code> if still there, and the fixtures' keys (<code>miniCalibrationWithRoutes</code> keeps its rounds and affordable model under its callers' name; rename it only if no caller outside <code>fixtures/</code> breaks). Restate <code>provenance.spec.ts:779</code> and <code>funding-presets.spec.ts:1258,1345</code> by deleting the retired key from their input or assertion, nothing else.</li>
-      <li id="t5-s6"><input type="checkbox"> Run:
+      <li id="t5-s2"><input type="checkbox"> Write <code>scripts/retired-keys.spec.ts</code>: <code>it('no source file names a retired key but the parser's list and the invariant')</code>. It lists every <code>.ts</code> and <code>.svelte</code> file under <code>src/</code>, <code>pipeline/</code> (not <code>pipeline/out</code>, <code>pipeline/.cache</code>, <code>pipeline/test/fixtures/mini/golden</code>) and <code>scripts/</code>, and expects <code>[]</code> for the files matching <code>/\baffordableRoutes\b|\bholdYears\b|\blapse\?:|\.lapse\b|baselineFunding[^\n]*\.roster\b|\bFundingRoster\b/</code>, with an allow-list of <code>src/lib/timelapse/model.ts</code> (the drop list), <code>pipeline/lib/fzp-cal/invariants.ts</code> (the refusal), <code>pipeline/enrichment/funding-schema.ts</code> (the source's roster), the tests of step 1 and this spec. Builder's call on the pattern: the words alone would hit the project records' inferred lapse; the pattern names the calibration's fields.</li>
+      <li id="t5-s3"><input type="checkbox"> Run them: <code>npx vitest run --project server src/lib/timelapse/model.test.ts scripts/retired-keys.spec.ts</code> and <code>npx vitest run --project pipeline pipeline/test/fzp-cal/calibration-invariants.test.ts</code>. Expected: FAIL; the keys are still in the parsed calibration, the invariant passes them, and the files are listed.</li>
+      <li id="t5-s4"><input type="checkbox"> Remove the keys from <code>types.ts</code>. In <code>model.ts</code>: <code>parseCalibration</code> returns a copy without the keys of <code>RETIRED_CALIBRATION_KEYS</code> (top-level <code>affordableRoutes</code>, each baseline pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>) before checking, as it drops <code>uncapped</code>; drop <code>'lapse'</code>, <code>'holdYears'</code> and <code>'roster'</code> from the <code>checkKeys</code> lists, delete <code>checkFundingRoster</code> and the <code>affordableRoutes</code> check. In <code>invariants.ts</code>, a check that fails, naming the path, when the built calibration object (before parsing) carries any of them. Then remove every reader <code>npm run check</code> and the sweep name: the provenance entry, <code>build.ts</code>'s strip, the report and old invariant lines on routes, <code>affordableRoutes()</code> and <code>routesWarning</code> with their call in <code>calibrate.ts</code> if still there, and the fixtures' keys. Restate <code>provenance.spec.ts:779</code> and <code>funding-presets.spec.ts:1258,1345</code> by deleting the retired key from their input or assertion, nothing else.</li>
+      <li id="t5-s5"><input type="checkbox"> Run:
         <pre><code data-lang="sh">npm run check
 npx vitest run --project server src/lib/timelapse scripts/retired-keys.spec.ts src/lib/fzp/provenance.spec.ts src/lib/sim-page/funding-presets.spec.ts src/lib/sim/world
 npx vitest run --project pipeline pipeline/test/fzp-cal
 npm run pipeline -- fixture</code></pre>
-        Expected: 0 errors; pass; the fixture step reports no golden difference. A difference in the calibration report's text (a removed routes line): rerun with <code>--update-golden</code> and commit the mini golden and <code>fixture-0</code> together.
+        Expected: 0 errors; pass; the fixture step reports no golden difference. A difference in the calibration report's text (a removed routes line or a new invariant line): rerun with <code>--update-golden</code> and commit the mini golden and <code>fixture-0</code> together.
       </li>
-      <li id="t5-s7"><input type="checkbox"> Commit: subject <code>refactor(calibration): remove the retired affordableRoutes, lapse, holdYears and roster keys</code>; body lists each test edited outside the write set. No attribution.</li>
+      <li id="t5-s6"><input type="checkbox"> Commit: subject <code>refactor(calibration): drop the retired affordableRoutes, lapse, holdYears and roster keys</code>; body lists each test edited outside the write set. No attribution.</li>
     </ol>
   </section>
 
   <section id="sec-task-6">
     <h2>Task 6: The session's unreconciled-document warning</h2>
     <ul>
-      <li>Modify: the file the trace finds; Q2 rules whether it may be edited.</li>
+      <li>Modify: the file the trace finds, with the least edit there (§sec-files: a warning or failure already on <code>main</code> that fails signoff is <code>closing</code>'s to remove at its traced cause, in whatever file it lies, listed in the report as not this package's).</li>
       <li>Test: <code>src/lib/sim-page/SimRoute.game.svelte.spec.ts</code> ('a win in a finished game opens no dialog and focus goes to the goal', <code>:880</code>)</li>
     </ul>
     <ul>
@@ -1345,9 +1388,11 @@ npm run pipeline -- fixture</code></pre>
     </ul>
     <ol>
       <li id="t6-s1"><input type="checkbox"> Reproduce: <code>npx vitest run --project client src/lib/sim-page/SimRoute.game.svelte.spec.ts 2&gt;&amp;1 | grep -n 'unreconciled'</code>. Expected: the warning, from the case at <code>:880</code>. Not there: record "not reproduced on the merged tree" and close the task.</li>
-      <li id="t6-s2"><input type="checkbox"> Trace with superpowers:systematic-debugging: diff the document sent against its reconciled form and find which part reconciling changes and where that document is made (the spec's <code>seed(mem, 4, { finished: true, … })</code>, or the page's path for a finished game).</li>
-      <li id="t6-s3"><input type="checkbox"> Write a failing test where the cause lives: a spy on <code>console.warn</code> in that case expecting no call (in the spec if the seed is the cause; in the page's own spec if the page sends it).</li>
-      <li id="t6-s4"><input type="checkbox"> File Q2 with the cause and the least edit, and hold for the ruling. On a yes: make the edit, run the spec (expected: pass, no warning on stderr), then commit <code>fix(game): send a finished game's document reconciled</code> or <code>test(game): seed a finished game with a reconciled document</code>, as the cause is; no attribution.</li>
+      <li id="t6-s2"><input type="checkbox"> Trace with superpowers:systematic-debugging: diff the document sent against its reconciled form, find which part reconciling changes and where that document is made (the spec's <code>seed(mem, 4, { finished: true, … })</code>, or the page's path for a finished game).</li>
+      <li id="t6-s3"><input type="checkbox"> Write a failing test where the cause lives: a spy on <code>console.warn</code> in that case expecting no call (in the spec if the seed is the cause; in the page's own spec if the page sends it). Run it: FAIL with the warning.</li>
+      <li id="t6-s4"><input type="checkbox"> Make the least edit at the cause. Never silence the warning or the reconcile in <code>session.svelte.ts</code>: that would hide the next such document.</li>
+      <li id="t6-s5"><input type="checkbox"> Run <code>npx vitest run --project client --retry=0 src/lib/sim-page/SimRoute.game.svelte.spec.ts 2&gt;&amp;1 | grep -c 'unreconciled'</code>. Expected: the spec passes and the count is 0.</li>
+      <li id="t6-s6"><input type="checkbox"> Commit <code>fix(game): send a finished game's document reconciled</code> or <code>test(game): seed a finished game with a reconciled document</code>, as the cause is; the body says it predates this package. No attribution.</li>
     </ol>
   </section>
 
@@ -1390,8 +1435,9 @@ test("Details shows each round programme's applications and awards", ...)
         <pre><code data-lang="sh">npx playwright test &lt;each changed spec&gt; e2e/sim-rounds.spec.ts --repeat-each=5 --retries=0</code></pre>
         Expected: pass every time; no <code>waitForTimeout</code>, no raised timeout, no skip added (<code>git diff e2e | grep -n 'waitForTimeout\|setTimeout\|test.skip\|timeout:'</code> prints nothing new); no server error in the preview log.
       </li>
-      <li id="t7-s9"><input type="checkbox"> If <code>e2e/map.spec.ts</code> fails, open the diff images: a change the rebuilt fixture explains is regenerated on darwin with <code>npx playwright test e2e/map.spec.ts --update-snapshots=all</code>; any other is a question.</li>
-      <li id="t7-s10"><input type="checkbox"> Commit: subject <code>test(e2e): the page's rounds, the waiting card, Details' counts and the regional bond on the rebuilt fixture</code>; body lists each rewritten test and its replacement. No attribution.</li>
+      <li id="t7-s9"><input type="checkbox"> The preview log's expected-404 <code>[ERROR]</code> blocks and Better Auth warnings from the auth specs (money-system unit report, open items) predate this package. Run <code>npm run signoff -- --dry-run</code> to see whether its e2e step reads them as server errors; if it does, trace each to its cause and make the least edit there, listed in the report as not this package's (§sec-files), with a test that fails before and passes after, as Task 6 does. If it does not, record that and change nothing.</li>
+      <li id="t7-s10"><input type="checkbox"> If <code>e2e/map.spec.ts</code> fails, open the diff images: a change the rebuilt fixture explains is regenerated on darwin with <code>npx playwright test e2e/map.spec.ts --update-snapshots=all</code>; any other is a question.</li>
+      <li id="t7-s11"><input type="checkbox"> Commit: subject <code>test(e2e): the page's rounds, the waiting card, Details' counts and the regional bond on the rebuilt fixture</code>; body lists each rewritten test and its replacement. No attribution.</li>
     </ol>
   </section>
 
@@ -1465,13 +1511,13 @@ npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt; --json &gt; "$RF/closing-
   </section>
 
   <section id="sec-task-11">
-    <h2>Task 11: The live run's counts</h2>
+    <h2>Task 11: The live run's counts and the first ten years</h2>
     <ul>
-      <li>Create: <code>scripts/lib/money-measure.ts</code>, <code>scripts/lib/money-measure.spec.ts</code>, <code>scripts/money-measure.ts</code></li>
-      <li>Generated: <code>RF/closing-runs/&lt;v&gt;/money-measure.txt</code></li>
+      <li>Create: <code>scripts/lib/money-measure.ts</code>, <code>scripts/lib/money-measure.spec.ts</code>, <code>scripts/money-measure.ts</code>; <code>scripts/ten-year-homes.ts</code>, <code>scripts/ten-year-homes.spec.ts</code></li>
+      <li>Generated: <code>RF/closing-runs/&lt;v&gt;/money-measure.txt</code>, <code>ten-year-homes.txt</code>, <code>ten-year-homes-main.txt</code></li>
     </ul>
     <ul>
-      <li>Consumes: <code>openWorlds</code> and <code>WorldRun</code> (<code>scripts/record-check.ts:133-360</code>); <code>withMoney</code>, <code>createMoneySystem</code>, <code>moneyOf</code> (E2, E7); <code>ownArrivals(seed, year, own, asOf)</code> (<code>src/lib/sim/world/money/own.ts:24</code>); <code>fundedPerYear</code>, <code>callHomes</code> (E4); <code>priceRow</code>, <code>closingOf</code>, <code>heldOf</code> (E7); <code>capOn</code>, <code>roundDays</code> (E6); S1's events and series; K1's <code>stateMoneyShare</code>.</li>
+      <li>Consumes: <code>openWorlds</code> and <code>WorldRun</code> (<code>scripts/record-check.ts:133-360</code>); <code>withMoney</code>, <code>createMoneySystem</code>, <code>moneyOf</code> (E2, E7); <code>ownArrivals(seed, year, own, asOf)</code> (<code>src/lib/sim/world/money/own.ts:24</code>); <code>fundedPerYear</code>, <code>callHomes</code> (E4); <code>priceRow</code>, <code>closingOf</code>, <code>heldOf</code> (E7); <code>capOn</code>, <code>roundDays</code> (E6); S1's events and series; K1's <code>stateMoneyShare</code>. For the ten-year figure: <code>openEngine(src, opts)</code> and <code>Engine.view(doc)</code> (<code>scripts/lib/engine-runner.ts:44-55,214</code>), <code>DEFAULT_POLICY4</code> (<code>src/lib/timeline/policy4.ts</code>), <code>TimelineView.months</code>, <code>.tiers</code> (cumulative completed by tier, <code>TimelineScore.tiers.completed</code>) and <code>.money.fundedHomes</code>, <code>INCOME_TIERS</code>. Each of these has the same name and shape at <code>bfa1440b</code> (<code>engine-runner.ts:53,214</code>, <code>score/types.ts:65,226-236</code>, <code>input/types.ts:200-221</code> there), so one script reads both trees.</li>
       <li>Produces (for Task 13):
         <pre><code data-lang="ts">// scripts/lib/money-measure.ts
 export interface MeasureRun {
@@ -1490,13 +1536,23 @@ export interface MoneyCounts {
   rounds: { pool: string; year: number; applications: number; awards: number }[];
   longestWait: { row: number; ready: Day; awarded: Day | null; months: number } | null;
   uncommittedAtEnd: { rows: number; homes: number; overEveryCap: UncoveredRow[] };
-  affordableCompletionsFirstTenYears: number;
 }
 export interface UncoveredRow { row: number; lot: number; homes: number; asks: { pool: string; ask: Dollars; cap: Dollars | null }[] }
 export function moneyCounts(run: MeasureRun, cal: Calibration, seed: number): MoneyCounts;
-/** Affordable homes completed in model months 1 to 120: the tier row's very low, low and moderate. */
-export function affordableCompletions(run: MeasureRun): number;
-export function formatMoneyCounts(c: MoneyCounts, record: FundingRecord | undefined): string[];</code></pre>
+export function formatMoneyCounts(c: MoneyCounts, record: FundingRecord | undefined): string[];
+
+// scripts/ten-year-homes.ts
+export interface TenYearHomes {
+  datasetVersion: string;
+  outlook: string;
+  /** The month read: the end of model month 120. */
+  month: Day;
+  /** Homes completed in each income tier below market, cumulative to that month. */
+  completed: { veryLow: number; low: number; moderate: number };
+  /** money.fundedHomes at that month; null for a run with no public money. */
+  fundedHomes: number | null;
+}
+export function tenYearHomes(view: TimelineView, datasetVersion: string, outlook: string): TenYearHomes;</code></pre>
       </li>
       <li>Needs rows: S1 (and the merged E2 to E7).</li>
     </ul>
@@ -1511,16 +1567,29 @@ it('counts applications and awards by programme and year from round events')
 it('finds the longest wait from ready to award, an unawarded row waiting to the window end')
 it('lists a City-backed row ready at the end with no commitment whose ask is over every State cap')
 // two State programmes holding rounds at the end, caps 50e6 and 30e6; a row asking 60e6 and 40e6
-// is listed with both asks and caps; a row asking 60e6 and 20e6 is not
-it('counts affordable completions in model months 1 to 120 only')</code></pre>
+// is listed with both asks and caps; a row asking 60e6 and 20e6 is not</code></pre>
         Run <code>npx vitest run --project server scripts/lib/money-measure.spec.ts</code>: FAIL, module missing.
       </li>
-      <li id="t11-s2"><input type="checkbox"> Implement the functions. <code>measureRun</code> steps current law (the default document, the dataset's default outlook and round setting) through <code>horizonMonth(asOf)</code> under <code>withMoney(createMoneySystem(), cars)</code> as <code>openWorlds</code> builds its dataset, month by month, reading <code>moneyOf(world)</code> after each July's step for the target (<code>fundedPerYear</code> × <code>yearsToConstruction</code>, the gap per home <code>gapDollars / gapHomes</code>, C1's <code>gapPerHome</code> while <code>gapDollars</code> is 0, as E4 states). "Over every cap" prices the row at the window's last month with <code>priceRow</code> over <code>closingOf</code>, <code>heldOf</code> and each State programme holding rounds then, against <code>capOn</code> on that programme's next round day. Run the spec: PASS.</li>
+      <li id="t11-s2"><input type="checkbox"> Implement. <code>measureRun</code> steps current law (the default document, the dataset's default outlook and round setting) through <code>horizonMonth(asOf)</code> under <code>withMoney(createMoneySystem(), cars)</code> as <code>openWorlds</code> builds its dataset, month by month, reading <code>moneyOf(world)</code> after each July's step for the target (<code>fundedPerYear</code> × <code>yearsToConstruction</code>, the gap per home <code>gapDollars / gapHomes</code>, C1's <code>gapPerHome</code> while <code>gapDollars</code> is 0, as E4 states). "Over every cap" prices the row at the window's last month with <code>priceRow</code> over <code>closingOf</code>, <code>heldOf</code> and each State programme holding rounds then, against <code>capOn</code> on that programme's next round day. Run the spec: PASS.</li>
       <li id="t11-s3"><input type="checkbox"> <code>scripts/money-measure.ts &lt;datasetDir&gt; [--seed n] [--json]</code>: one line per count, exit 0, exit 2 with one stderr line when it cannot run. Run on the live dataset:
         <pre><code data-lang="sh">npx tsx scripts/money-measure.ts pipeline/out/&lt;v&gt; | tee "$RF/closing-runs/&lt;v&gt;/money-measure.txt"</code></pre>
       </li>
-      <li id="t11-s4"><input type="checkbox"> For each row of <code>overEveryCap</code> under current law: file a question with the row, its asks and the caps (ruling 3); it is not written up as a limit. Q4 decides the last dataset's ten-year figure; until then the docs hold this dataset's alone.</li>
-      <li id="t11-s5"><input type="checkbox"> Commit: <code>git commit -m "feat(scripts): money-measure counts of the live run"</code>, no attribution.</li>
+      <li id="t11-s4"><input type="checkbox"> For each row of <code>overEveryCap</code> under current law: file a question with the row, its asks and the caps (ruling 3); it is not written up as a limit.</li>
+      <li id="t11-s5"><input type="checkbox"> Write the failing spec <code>scripts/ten-year-homes.spec.ts</code> on a hand-made <code>TimelineView</code>:
+        <pre><code data-lang="ts">it('reads the tiers below market and the funded homes at the end of month 120')
+// months[119] is model month 120; tiers[119] = { veryLow: 10, low: 20, moderate: 5, aboveModerate: 99, unrecorded: 1 }
+// and money.fundedHomes[119] = 30: completed { veryLow: 10, low: 20, moderate: 5 }, fundedHomes 30
+it('reads fundedHomes null for a view with no money')
+it('throws when the view is not filled through month 120')</code></pre>
+        Run <code>npx vitest run --project server scripts/ten-year-homes.spec.ts</code>: FAIL.
+      </li>
+      <li id="t11-s6"><input type="checkbox"> Implement <code>scripts/ten-year-homes.ts &lt;datasetDir&gt; [--code &lt;root&gt;] [--json]</code>. It opens the dataset with <code>openEngine({ dir })</code> on its default outlook (no <code>world</code>), takes <code>view(DEFAULT_POLICY4)</code> and prints <code>tenYearHomes</code>. It imports only <code>openEngine</code>, <code>DEFAULT_POLICY4</code> and <code>INCOME_TIERS</code>, and only through <code>import()</code> of <code>&lt;root&gt;/scripts/lib/engine-runner.ts</code>, <code>&lt;root&gt;/src/lib/timeline/policy4.ts</code> and <code>&lt;root&gt;/src/lib/timelapse/types.ts</code>, <code>&lt;root&gt;</code> defaulting to this repository, so <code>--code</code> runs another tree's engine with this file and writes nothing in that tree (builder's call: the spec has one script run on both trees, and the baseline checkout is read-only; its types are local, not imported). Run the spec: PASS.</li>
+      <li id="t11-s7"><input type="checkbox"> Run it on both, one after the other. The baseline is <code>main</code> at <code>bfa1440b</code>, checked out detached and read-only at <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds-baseline-bfa1440b</code>: run <code>npm install</code> there first, compute its dataset version with <code>npm run pipeline -- version</code> there, and load that published version as served into a scratch directory outside both trees; commit nothing there.
+        <pre><code data-lang="sh">npx tsx scripts/ten-year-homes.ts pipeline/out/&lt;v&gt; | tee "$RF/closing-runs/&lt;v&gt;/ten-year-homes.txt"
+(cd /Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds-baseline-bfa1440b &amp;&amp; npx tsx &lt;this worktree&gt;/scripts/ten-year-homes.ts &lt;baseline-dataset&gt; --code "$PWD") | tee "$RF/closing-runs/&lt;v&gt;/ten-year-homes-main.txt"</code></pre>
+        Expected: each prints its dataset version, its outlook, the three tiers and the funded homes. Run from the baseline's directory so its <code>tsconfig.json</code> paths and <code>node_modules</code> resolve that tree's code. If that tree's modules do not resolve through <code>--code</code>, hold and file a question with the error; do not write in the checkout.
+      </li>
+      <li id="t11-s8"><input type="checkbox"> Commit: <code>git commit -m "feat(scripts): money-measure and ten-year-homes counts of the live run"</code>, no attribution.</li>
     </ol>
   </section>
 
@@ -1557,15 +1626,15 @@ npx tsx --expose-gc scripts/ensemble-measure.ts --dir pipeline/out/&lt;v&gt; --c
       <li>Test: <code>scripts/docs-index.spec.ts</code></li>
     </ul>
     <ul>
-      <li>Consumes: the merged code; Tasks 2, 8, 9, 11 and 12's saved outputs; the questions' rulings.</li>
+      <li>Consumes: the merged code; Tasks 2, 8, 9, 11 and 12's saved outputs; the rulings on Task 2's questions.</li>
       <li>Produces: the model docs Task 14 links to.</li>
       <li>Needs rows: all.</li>
     </ul>
     <ol>
       <li id="t13-s1"><input type="checkbox"> Create <code>affordable-records.md</code> with its headings only and run <code>npx vitest run --project server scripts/docs-index.spec.ts</code>. Expected: FAIL, <code>missing</code> lists <code>affordable-records.md</code>. Add its <code>CLAUDE.md</code> entry ("Affordable project records (the City's and State's lists joined, `AffordableRecord`, the rounds file and City calls, the fitted affordable model, the funding record)"). Run again: PASS.</li>
       <li id="t13-s2"><input type="checkbox"> Write <code>affordable-records.md</code>: R1's sources, joins and report fields; D1's loading rules and the four fixture cases; R2's rounds file and its counting rules; C1's values, each with its provenance and the published figure it is checked against; C2's programmes, odds, caps and the two settings; K1's <code>FundingRecord</code>. Every figure from Task 2's report, naming <code>&lt;v&gt;</code>.</li>
-      <li id="t13-s3"><input type="checkbox"> Rewrite the eight model docs as the current state, with no history. <code>world-core.md</code> covers <code>withMoney</code> and the money system's hook (E2's four calls and their order), an affordable row's wait at <code>permitIssued</code>, and <code>release</code>. <code>finance-levers.md</code> and <code>world-funding.md</code> carry the twelve-month money rule (E6: a pool's money at a round is its inflows dated in the twelve months ending on the round's day) and the tier-2 odds lines (odds scaling with money, M4). <code>world-funding.md</code> becomes the doc of <code>src/lib/sim/world/money/</code> (builder's call: the spec lists it among the twelve rewritten, and its old subject, the line, is gone), and states that <code>closing</code> leaves out a programme in a month whose round days hold no round (upheld: intended behaviour). Each limit of §sec-design-docs is stated where its mechanism is described, with its tier and its count from Task 11 (Q3: all sixteen). Sponsors' arrivals dropped for want of a lot are counted as arrivals less own rows started (Task 11). Each record-check report line is written with its two values (Task 8). The speed figures beside <code>main</code>'s (Task 12).</li>
-      <li id="t13-s4"><input type="checkbox"> Check the eight disagreements of <code>RF/surveys/funding-engine.md</code> ("Contradictions: docs vs code") and the ten of <code>RF/surveys/funding-data.md</code> §9 (Q5): for each, a line in the report saying where the rewrite now agrees with the code, or that its subject is gone.</li>
+      <li id="t13-s3"><input type="checkbox"> Rewrite the eight model docs as the current state, with no history. <code>world-core.md</code> covers <code>withMoney</code> and the money system's hook (E2's four calls and their order), an affordable row's wait at <code>permitIssued</code>, and <code>release</code>. <code>finance-levers.md</code> and <code>world-funding.md</code> carry the twelve-month money rule (E6: a pool's money at a round is its inflows dated in the twelve months ending on the round's day) and the tier-2 odds lines (odds scaling with money, M4). <code>world-funding.md</code> becomes the doc of <code>src/lib/sim/world/money/</code> (builder's call: the spec lists it among the twelve rewritten, and its old subject, the line, is gone), and states that <code>closing</code> leaves out a programme in a month whose round days hold no round (upheld: intended behaviour). Every limit §sec-design-docs lists is stated where its mechanism is described, with its tier and its count from the live run (Task 11): the list is the rule, whatever its length, and includes the regional bond's seven payments two years apart (tier 4; in <code>sim-funding.md</code> beside the preset). The first ten years go in <code>finance-score.md</code>: both runs of <code>ten-year-homes</code> (Task 11) with their dataset versions, the three tiers below market and the funded homes, and beside the funded homes what each count takes in: on this dataset no project already in construction on the dataset date; on <code>main</code>'s, the awards of the funding line. Sponsors' arrivals dropped for want of a lot are counted as arrivals less own rows started (Task 11). Each record-check report line is written with its two values (Task 8). The speed figures beside <code>main</code>'s (Task 12).</li>
+      <li id="t13-s4"><input type="checkbox"> Check each of the eighteen places the surveys found the docs and the code or data disagreeing: the eight under "Contradictions: docs vs code" of <code>RF/surveys/funding-engine.md</code> (the design's eight) and the ten of section 9 of <code>RF/surveys/funding-data.md</code>. Read each against the docs as rewritten and list it in the report, numbered by survey and item: "fixed", with the doc and line that now agrees with the code or data, or "subject gone", with the grep showing no doc still states it.</li>
       <li id="t13-s5"><input type="checkbox"> Sweep the eight docs:
         <pre><code data-lang="sh">grep -n -i 'withFunding\|parkingOnly\|lapses\?\b\|holdYears\|roster\|the line\b\|displaced\|used to\|previously\|no longer\|was replaced' docs/dev/{finance-engine,world-funding,finance-levers,finance-score,world-score,world-core,finance-data,sim-funding,affordable-records}.md</code></pre>
         Expected: no line naming a removed name or describing earlier behaviour; "displaced" only of residents who must move. Then <code>npx prettier --check docs CLAUDE.md</code>: pass.
@@ -1621,7 +1690,7 @@ npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;; echo "reach $?"</code></p
 npm run pipeline -- verify &lt;v&gt; --origin https://sfhousing-staging.mindlace.net</code></pre>
         Expected: upload completes (it refuses unless <code>report.json</code> shows every invariant passing and tiles built, every file exists and the lock matches); verify serves every URL and both PMTiles range reads answer 206. Refused because <code>data/&lt;v&gt;/manifest.json</code> exists: report it; never overwrite.
       </li>
-      <li id="t15-s5"><input type="checkbox"> The unit's report: <code>&lt;v&gt;</code>; Task 2's differing counts and their rulings; each restated assertion and each test edited outside the write set; the e2e mapping of old tests to new; the record check's lines; each flag with its verdict or fix; the reach check and any retune; the counts of Task 11; the speed beside <code>main</code>'s, <code>test:perf</code> and <code>bench:map</code>; every question and its ruling. Hand back; the conductor runs signoff, opens the pull request and merges.</li>
+      <li id="t15-s5"><input type="checkbox"> The unit's report: <code>&lt;v&gt;</code>; Task 2's differing counts and their rulings; each restated assertion and each test edited outside the write set; each pre-existing warning or failure removed at its cause, marked as not this package's; the e2e mapping of old tests to new; the record check's lines; each flag with its verdict or fix; the reach check and any retune; the counts of Task 11 and both <code>ten-year-homes</code> runs; the speed beside <code>main</code>'s, <code>test:perf</code> and <code>bench:map</code>; every question and its ruling. Hand back; the conductor runs signoff, opens the pull request and merges.</li>
     </ol>
   </section>
 </article>
