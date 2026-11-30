@@ -27,7 +27,7 @@ import {
 import { checkMoneyIdentities } from './test/money-identities';
 import type { Pool, TierUnits } from '$lib/timelapse/types';
 import { dayOf } from '../dates';
-import { DISPLACEMENT_RANGE, debtService, limitStatements } from '../../finance';
+import { debtService, limitStatements } from '../../finance';
 import { PIPELINE_FUNDED } from '../rules/funding';
 import {
   MONEY_SOURCES,
@@ -35,9 +35,7 @@ import {
   addedBorrowing,
   allocatePhases,
   cityOf,
-  displacedShare,
   owedAt,
-  perAddedHome,
   perFundedHome,
   poolSeries,
   type Money,
@@ -347,7 +345,6 @@ function entry(c: MoneyCase, s: Partial<Series>): PoolSeries {
     repaid: ZERO,
     lost: ZERO,
     lostCredit: ZERO,
-    lapsed: ZERO,
     ...s
   };
 }
@@ -499,41 +496,6 @@ describe('poolSeries (spec 6 test 16)', () => {
     expect(got[1]).toEqual(series(MC.mixed)[0]);
   });
 
-  it("files a lapse event in its pool's lapsed series, by month", () => {
-    const c = MC.grantSpent;
-    const pool = c.finance.pools[0].id;
-    const got = poolSeries(
-      [
-        ev(MONEY_MONTHS[0], pool, null, 'in', 100),
-        ev(MONEY_MONTHS[2] + 3, pool, null, 'lapse', 30),
-        ev(MONEY_MONTHS[2] + 9, pool, null, 'lapse', 5),
-        ev(MONEY_MONTHS[4], pool, null, 'lapse', 7)
-      ],
-      c.finance,
-      MONEY_MONTHS,
-      MONEY_HORIZON
-    );
-    expect(got[0].lapsed).toEqual(steps().map((_, i) => [0, 0, 35, 0, 7][i] ?? 0));
-    expect(got[0].received).toEqual(steps([0, 100]));
-  });
-
-  it('gives lapsed zeros on a ledger without a lapse', () => {
-    for (const c of Object.values(MC)) {
-      expect(series(c).every((p) => p.lapsed.every((x) => x === 0))).toBe(true);
-    }
-  });
-
-  it('drops a lapse after the horizon', () => {
-    const c = MC.grantSpent;
-    const got = poolSeries(
-      [ev(MONEY_HORIZON + 1, c.finance.pools[0].id, null, 'lapse', 9)],
-      c.finance,
-      MONEY_MONTHS,
-      MONEY_HORIZON
-    );
-    expect(got[0].lapsed).toEqual(ZERO);
-  });
-
   it('throws on an unknown pool or programme', () => {
     const c = MC.grantSpent;
     const day = MONEY_MONTHS[1];
@@ -608,7 +570,7 @@ function moneyOn(c: MoneyCase, schedules: Schedule[] = [], baseline: Pool[] = []
 
 const MD = (m: number, day: number) => dayOf(2027, m, day);
 
-describe('moneyOf: funded and displaced homes (spec 6 test 18)', () => {
+describe('moneyOf: funded homes (spec 6 test 18)', () => {
   const mk = (final: number, existing: number, displaced: number, end: Schedule['end']) => {
     const s = schedule({ units: [final], existingUnits: existing, end });
     s.kind = 'affordable';
@@ -616,7 +578,7 @@ describe('moneyOf: funded and displaced homes (spec 6 test 18)', () => {
     return s;
   };
 
-  it('counts net homes at completion and the displaced homes of the same schedules', () => {
+  it('counts net homes at completion', () => {
     const schedules = [
       mk(40, 4, 10, { kind: 'complete', day: MD(3, 10) }),
       mk(20, 0, 0, { kind: 'complete', day: MD(6, 10) }),
@@ -625,7 +587,6 @@ describe('moneyOf: funded and displaced homes (spec 6 test 18)', () => {
     ];
     const m = moneyOn(MC.grantSpent, schedules);
     expect(m.fundedHomes).toEqual([0, 0, 36, 36, 36, 56, 56, 56, 56, 56, 56, 56]);
-    expect(m.displacedHomes).toEqual([0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]);
   });
 
   it('keys on funding, not origin: a funded pipeline-origin schedule is counted', () => {
@@ -633,14 +594,12 @@ describe('moneyOf: funded and displaced homes (spec 6 test 18)', () => {
     s.origin = 'pipeline';
     const m = moneyOn(MC.grantSpent, [s]);
     expect(m.fundedHomes[1]).toBe(10);
-    expect(m.displacedHomes[1]).toBe(3);
   });
 
   it('an exit is not completed, and no funded schedule gives all zeros', () => {
     const s = mk(12, 0, 3, { kind: 'exit', day: MD(2, 5) } as Schedule['end']);
     const m = moneyOn(MC.grantSpent, [s]);
     expect(m.fundedHomes).toEqual(new Array(12).fill(0));
-    expect(m.displacedHomes).toEqual(new Array(12).fill(0));
   });
 });
 
@@ -820,20 +779,18 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     repaid: zeros,
     lost: zeros,
     lostCredit: zeros,
-    lapsed: zeros,
     round: false,
     applications: zeros,
     awards: zeros,
     ...over
   });
-  const hand = (funded = [0, 0, 4], displaced = [0, 0, 1]): Money => ({
+  const hand = (funded = [0, 0, 4]): Money => ({
     pools: [
       poolOf('c', 'generalRevenue', { spent: [0, 200, 400], lostCredit: [0, 100, 200] }),
       poolOf('s', 'state', { spent: [0, 600, 1200] }),
       poolOf('f', 'federal', { spent: zeros })
     ],
     fundedHomes: funded,
-    displacedHomes: displaced,
     publicSpent: [0, 900, 1800],
     waiting: zeros,
     pipeline: zeros,
@@ -841,24 +798,9 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     limits: []
   });
 
-  it('cityOf sums City pools; perAddedHome divides by funded less displaced', () => {
+  it('cityOf sums City pools', () => {
     const m = hand();
     expect([0, 1, 2].map((i) => cityOf(m, i))).toEqual([0, 300, 600]);
-    expect(perAddedHome(m, 2, 'all')).toBe(600);
-    expect(perAddedHome(m, 2, 'city')).toBe(200);
-  });
-
-  it('is null when no homes are added, and 0 when nothing was spent', () => {
-    expect(perAddedHome(hand(), 1, 'all')).toBeNull();
-    expect(perAddedHome(hand(), 1, 'city')).toBeNull();
-    expect(perAddedHome(hand([0, 2, 2], [0, 3, 0]), 1, 'all')).toBeNull();
-    expect(perAddedHome(hand([2, 2, 2], [0, 0, 0]), 0, 'all')).toBe(0);
-  });
-
-  it('rounds the quotient half up', () => {
-    const m = hand([0, 0, 2], [0, 0, 0]);
-    m.publicSpent[2] = 5;
-    expect(perAddedHome(m, 2, 'all')).toBe(3);
   });
 
   it('perFundedHome is public money gone over funded homes', () => {
@@ -872,15 +814,10 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     expect(perFundedHome(hand([2, 2, 2]), 0, 'all')).toBe(0);
   });
 
-  it('perFundedHome rounds as perAddedHome does', () => {
+  it('perFundedHome rounds the quotient half up', () => {
     const m = hand([0, 0, 2]);
     m.publicSpent[2] = 5;
     expect(perFundedHome(m, 2, 'all')).toBe(3);
-  });
-
-  it('displacedShare is displaced over funded, null with none funded', () => {
-    expect(displacedShare(hand(), 2)).toBe(0.25);
-    expect(displacedShare(hand(), 0)).toBeNull();
   });
 
   it('cityOf on the mixed pool counts the grant once: 800,000 in June', () => {
@@ -899,9 +836,8 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     const c = structuredClone(m);
     for (const i of [0, 1, 2]) {
       expect(cityOf(c, i)).toBe(cityOf(m, i));
-      expect(displacedShare(c, i)).toBe(displacedShare(m, i));
-      expect(perAddedHome(c, i, 'all')).toBe(perAddedHome(m, i, 'all'));
-      expect(perAddedHome(c, i, 'city')).toBe(perAddedHome(m, i, 'city'));
+      expect(perFundedHome(c, i, 'all')).toBe(perFundedHome(m, i, 'all'));
+      expect(perFundedHome(c, i, 'city')).toBe(perFundedHome(m, i, 'city'));
     }
   });
 
@@ -917,12 +853,21 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     expect(Math.abs(owedAt(entry, 1e8) - want)).toBeLessThanOrEqual(1);
   });
 
-  it('MONEY_SOURCES: the engine and model objects, and the nominal-dollars note', () => {
-    expect(MONEY_SOURCES).toHaveLength(4);
+  it('MONEY_SOURCES: the engine and model objects, per funded home, and the nominal-dollars note', () => {
+    expect(MONEY_SOURCES).toHaveLength(3);
     expect(MONEY_SOURCES[0]).toBe(PIPELINE_FUNDED);
-    expect(MONEY_SOURCES[2]).toBe(DISPLACEMENT_RANGE.provenance);
-    expect(MONEY_SOURCES[1].tier).toBe(2);
-    expect(MONEY_SOURCES[3].tier).toBe(2);
-    expect(MONEY_SOURCES[3].method).toContain('Nominal dollars');
+    expect(MONEY_SOURCES[1]).toEqual({
+      tier: 2,
+      label: 'Public money per funded home',
+      sources: [],
+      method:
+        'Money spent, grants paid and loans and guarantees lost, over the homes funded projects ' +
+        'have completed.'
+    });
+    expect(MONEY_SOURCES[2].tier).toBe(2);
+    expect(MONEY_SOURCES[2].method).toContain('Nominal dollars');
+    for (const p of MONEY_SOURCES) {
+      expect(p.method).not.toMatch(/displaced|took the place/);
+    }
   });
 });

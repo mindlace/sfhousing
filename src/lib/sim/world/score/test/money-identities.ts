@@ -34,7 +34,7 @@ function ledgerSums(
   const zero = () => ({ C: 0, R: 0, S: 0, Sl: 0, P: 0, Ll: 0 });
   const by = finance.pools.map(() => Array.from({ length: n }, zero));
   for (const e of events) {
-    if (e.day > horizon || e.kind === 'in' || e.kind === 'lapse') continue;
+    if (e.day > horizon || e.kind === 'in') continue;
     const t = by[poolIx.get(e.pool)!][e.day < months[0] ? 0 : idx(e.day)];
     const ins = instr.get(e.programme!);
     if (e.kind === 'commit') t.C += e.dollars;
@@ -51,13 +51,6 @@ function ledgerSums(
     }
   }
   return by;
-}
-
-/** The dollars lapsed in months 0 through i. */
-function lapsedThrough(lapsed: readonly number[], i: number): number {
-  let sum = 0;
-  for (let k = 0; k <= i; k++) sum += lapsed[k];
-  return sum;
 }
 
 /** A pool's series as `checkMoneyIdentities` reads them; `round` absent reads as a balance pool. */
@@ -104,12 +97,7 @@ export function checkMoneyIdentities(
       // I4, on balance pools
       if (s.round !== true) {
         const avail =
-          pool.leverage * s.received[i] -
-          s.committed[i] -
-          s.spent[i] -
-          s.out[i] -
-          s.lostCredit[i] -
-          lapsedThrough(s.lapsed, i);
+          pool.leverage * s.received[i] - s.committed[i] - s.spent[i] - s.out[i] - s.lostCredit[i];
         if (avail < -TOL) bad.push(`${at}: I4 available ${avail}`);
       }
       // I5: lost = lostCredit + L_grant, L_grant <= spent

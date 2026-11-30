@@ -4,8 +4,8 @@ import type { CarColumns } from './cars/columns';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
 import type { Statics } from './statics';
 
-/** The kinds a ledger event's `kind` takes; `lapse` books a lapsing pool's unspent money (`moneyIn`). */
-export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss' | 'lapse';
+/** The kinds a ledger event's `kind` takes. */
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
 
 /** F10: one event per programme of a project, in day order; `programme` is null on `in`. */
 export type LedgerEvent = {

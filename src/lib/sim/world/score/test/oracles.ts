@@ -244,8 +244,8 @@ export function tierSeries(
 }
 
 /**
- * A funded project's homes and the public money, per month (spec 4.4-4.8). `fundedHomes` and
- * `displacedHomes` count a schedule with `funding` that completed (never keyed on `origin`) at its
+ * A funded project's homes and the public money, per month (spec 4.4-4.8). `fundedHomes` counts
+ * the homes of a schedule with `funding` that completed (never keyed on `origin`) at its
  * completion month; `publicSpent` is `spent + lostCredit` summed over every pool (never `lost`,
  * which holds a grant's loss again); `owed` has each debt pool's principal (its last `received`)
  * and the total of level payments on it; `limits` come from `addedBorrowing`. With `run`, each
@@ -278,16 +278,13 @@ export function moneyOf(p: {
   });
   const idx = monthIndexer(p.months, p.horizon);
   const funded = new Array<number>(n).fill(0);
-  const displaced = new Array<number>(n).fill(0);
   for (const sc of p.schedules) {
     if (sc.funding === undefined || sc.end.kind !== 'complete') continue;
     const i = idx(sc.end.day);
     funded[i] += sc.revisions[sc.revisions.length - 1].units - sc.existingUnits;
-    displaced[i] += sc.funding.displaced;
   }
   for (let i = 1; i < n; i++) {
     funded[i] += funded[i - 1];
-    displaced[i] += displaced[i - 1];
   }
   const publicSpent = Array.from({ length: n }, (_, i) =>
     pools.reduce((a, q) => a + q.spent[i] + q.lostCredit[i], 0)
@@ -307,7 +304,6 @@ export function moneyOf(p: {
   return {
     pools,
     fundedHomes: funded,
-    displacedHomes: displaced,
     publicSpent,
     waiting: extra ? extra.waiting : zeros(),
     pipeline: extra ? extra.pipeline : zeros(),

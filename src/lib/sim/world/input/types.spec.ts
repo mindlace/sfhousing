@@ -174,13 +174,11 @@ interface RowTimelineScore {
       repaid: number[];
       lost: number[];
       lostCredit: number[];
-      lapsed: number[];
       round: boolean;
       applications: number[];
       awards: number[];
     }[];
     fundedHomes: number[];
-    displacedHomes: number[];
     publicSpent: number[];
     waiting: number[];
     pipeline: number[];
@@ -314,8 +312,8 @@ describe('funding-rounds rows', () => {
                 ? Equals<
                     Pick<MoneyView, 'perFundedHome' | 'perFundedHomeByMonth'>,
                     {
-                      perFundedHome?: { all: number | null; city: number | null };
-                      perFundedHomeByMonth?: {
+                      perFundedHome: { all: number | null; city: number | null };
+                      perFundedHomeByMonth: {
                         all: (number | null)[];
                         city: (number | null)[];
                       };

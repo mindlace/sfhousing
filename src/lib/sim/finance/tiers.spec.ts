@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   AMI_TIER_BOUNDS,
   ASSUMED_TENURE,
-  DISPLACEMENT_RANGE,
   INCLUSIONARY,
   inclusionaryUnits,
   tierOfAmi
@@ -85,17 +84,5 @@ describe('inclusionaryUnits', () => {
     expect(() => inclusionaryUnits(1.5)).toThrow(RangeError);
     expect(() => inclusionaryUnits(-1)).toThrow(RangeError);
     expect(() => inclusionaryUnits(NaN)).toThrow(RangeError);
-  });
-});
-
-describe('DISPLACEMENT_RANGE', () => {
-  it('is 0.115 to 0.8 at tier 3 with both studies', () => {
-    expect(DISPLACEMENT_RANGE.value).toEqual({ low: 0.115, high: 0.8 });
-    expect(DISPLACEMENT_RANGE.provenance.tier).toBe(3);
-    const urls = DISPLACEMENT_RANGE.provenance.sources.map((s) => s.url);
-    expect(urls).toContain('https://conference.nber.org/conf_papers/f240610/f240610.slides.pdf');
-    expect(urls).toContain(
-      'https://economics.sas.upenn.edu/system/files/2024-08/Empirical%20Micro%2010312024.pdf'
-    );
   });
 });

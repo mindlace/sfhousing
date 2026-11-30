@@ -658,7 +658,7 @@ describe('public money and income tiers (funding-ui 4.11)', () => {
     expect(el('fzp-money-city')!.textContent).toBe(cityLine(m));
     expect(el('fzp-money-all')!.textContent).toBe(allLine(m, money.publicSpent[i]));
     expect(el('fzp-money-funded')!.textContent).toBe(fundedLine(m));
-    expect(el('fzp-money-funded')!.textContent).toBe('Funded homes finished: 2. Added homes: 2.');
+    expect(el('fzp-money-funded')!.textContent).toBe('Funded homes finished: 2.');
     expect(el('fzp-money-lost')).toBeNull();
     const table = el('fzp-money-sources') as HTMLTableElement;
     expect(table.caption!.textContent).toBe(
@@ -757,7 +757,6 @@ describe('public money and income tiers (funding-ui 4.11)', () => {
         repaid: zero,
         lost: zero,
         lostCredit: zero,
-        lapsed: zero,
         round: false,
         applications: zero,
         awards: zero
@@ -955,7 +954,7 @@ describe('fed from a stepped view (timeline-ui rule 26)', () => {
     expect(document.querySelector('[data-testid="fzp-money"]')).not.toBeNull();
   });
 
-  it('reads the per-home figures and the share by month from the view, unlabelled', async () => {
+  it('reads the per-home figures by month from the view, unlabelled', async () => {
     await page.viewport(1024, 768);
     const v = view();
     const n = v.filledThrough + 1;
@@ -964,19 +963,16 @@ describe('fed from a stepped view (timeline-ui rule 26)', () => {
       ...v,
       money: {
         ...v.money!,
-        perAddedHomeByMonth: { all: col(123456), city: col(654321) },
-        displacedShareByMonth: col(0.5)
+        perFundedHomeByMonth: { all: col(123456), city: col(654321) }
       }
     };
     await renderAtRest(feed(withSentinel));
     const all = page.getByTestId('fzp-money-all').element().textContent!;
-    expect(all).toContain('$123,456 per added home ·');
+    expect(all).toContain('$123,456 per funded home ·');
     expect(page.getByTestId('fzp-money-city').element().textContent).toContain(
-      '$654,321 per added home ·'
+      '$654,321 per funded home ·'
     );
-    const d = page.getByTestId('fzp-money-displaced').element().textContent!;
-    expect(d).toContain('(50% of funded homes)');
-    expect(`${all}${d}`).not.toMatch(/ by \d{4}/);
+    expect(all).not.toMatch(/ by \d{4}/);
   });
 
   it('renders the tier block when a tier baseline is given', async () => {

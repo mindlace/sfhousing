@@ -1,10 +1,5 @@
 import { debtService } from '$lib/sim/finance';
-import {
-  displacedShare,
-  perAddedHome,
-  perFundedHome,
-  type Money
-} from '$lib/sim/world/score/finance';
+import { perFundedHome, type Money } from '$lib/sim/world/score/finance';
 import { targetsOf, tierTargetsOf } from '$lib/sim/world/score/targets';
 import type {
   CarRow,
@@ -19,13 +14,11 @@ import type {
 /**
  * The plan world's money as of month `rows.length - 1` (rule 12): today's
  * `TimelineScore['money']` with its series cut there, `owed` on each debt pool's `received` that
- * month, and `limits` the statics' (fixed as the forecast fills). `perAddedHome` and
- * `displacedShare` are today's, read that month over a money whose displaced homes are those of
- * completed funded projects (`displacedHomesCompleted`), paired with `fundedHomes`; the `ByMonth`
- * series give the same figures read at each month, the last entry the scalar. `closed` is each
- * pool's value in the last row and `shut` its value in every row (a row without them reads as null
- * and false). Each pool's `round` is the last row's (a zero row a log filled in reads false); its `applications` and `awards`, and the
- * `waiting` and `pipeline` series, are the rows' values month by month.
+ * month, and `limits` the statics' (fixed as the forecast fills). `perFundedHome` is read that
+ * month; `perFundedHomeByMonth` gives the same figure read at each month, the last entry the
+ * scalar. Each pool's `round` is the last row's (a zero row a log fills in copies the pool's);
+ * its `applications` and `awards`, and the `waiting` and `pipeline` series, are the rows' values
+ * month by month.
  */
 function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   const limits = statics.limits;
@@ -45,7 +38,6 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
     repaid: [],
     lost: [],
     lostCredit: [],
-    lapsed: [],
     round: newest[q].round,
     applications: [],
     awards: []
@@ -60,18 +52,11 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
       s.repaid.push(p.repaid);
       s.lost.push(p.lost);
       s.lostCredit.push(p.lostCredit);
-      s.lapsed.push(p.lapsed);
       s.applications.push(p.applications);
       s.awards.push(p.awards);
     });
   }
   const last = rows.length - 1;
-  const closed: MoneyView['closed'] = {};
-  const shut: MoneyView['shut'] = {};
-  rows[0].pools.forEach((p, q) => {
-    closed[p.id] = rows[last].pools[q].closed ?? null;
-    shut[p.id] = rows.map((r) => r.pools[q].shut ?? false);
-  });
   const owed: MoneyView['owed'] = [];
   const debtOf = new Map(debts.map((d) => [d.pool, d.debt]));
   for (const p of pools) {
@@ -88,38 +73,22 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   const money: Money = {
     pools,
     fundedHomes: rows.map((r) => r.fundedHomes),
-    displacedHomes: rows.map((r) => r.displacedHomes),
     publicSpent: rows.map((r) => r.publicSpent),
     waiting: rows.map((r) => r.waiting),
     pipeline: rows.map((r) => r.pipeline),
     owed,
     limits
   };
-  const displacedHomesCompleted = rows.map((r) => r.displacedHomesCompleted);
-  const paired: Money = { ...money, displacedHomes: displacedHomesCompleted };
   const all: (number | null)[] = [];
   const city: (number | null)[] = [];
-  const fundedAll: (number | null)[] = [];
-  const fundedCity: (number | null)[] = [];
-  const share: (number | null)[] = [];
   for (let i = 0; i <= last; i++) {
-    all.push(perAddedHome(paired, i, 'all'));
-    city.push(perAddedHome(paired, i, 'city'));
-    fundedAll.push(perFundedHome(money, i, 'all'));
-    fundedCity.push(perFundedHome(money, i, 'city'));
-    share.push(displacedShare(paired, i));
+    all.push(perFundedHome(money, i, 'all'));
+    city.push(perFundedHome(money, i, 'city'));
   }
   return {
     ...money,
-    displacedHomesCompleted,
-    perAddedHome: { all: all[last], city: city[last] },
-    displacedShare: share[last],
-    perAddedHomeByMonth: { all, city },
-    perFundedHome: { all: fundedAll[last], city: fundedCity[last] },
-    perFundedHomeByMonth: { all: fundedAll, city: fundedCity },
-    displacedShareByMonth: share,
-    closed,
-    shut
+    perFundedHome: { all: all[last], city: city[last] },
+    perFundedHomeByMonth: { all, city }
   };
 }
 

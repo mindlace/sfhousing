@@ -27,35 +27,27 @@ function series(id: string, rows: [number, number, number, number, number][]): S
     repaid: rows.map(() => 0),
     lost: col(4),
     lostCredit: col(4),
-    lapsed: rows.map(() => 0),
     round: false,
     applications: rows.map(() => 0),
     awards: rows.map(() => 0)
   };
 }
 
-/** A money view of `pools`; `shut` by pool id when given, else none. */
-function money(pools: Series[], shut?: MoneyView['shut']): MoneyView {
+/** A money view of `pools`. */
+function money(pools: Series[]): MoneyView {
   const n = pools[0]?.received.length ?? 0;
   const zeros = Array.from({ length: n }, () => 0);
   return {
     pools,
     fundedHomes: zeros,
-    displacedHomes: zeros,
     publicSpent: zeros,
     waiting: zeros,
     pipeline: zeros,
     owed: [],
     limits: [],
-    displacedHomesCompleted: zeros,
-    perAddedHome: { all: null, city: null },
-    displacedShare: null,
-    perAddedHomeByMonth: { all: zeros.map(() => null), city: zeros.map(() => null) },
-    displacedShareByMonth: zeros.map(() => null),
-    closed: {},
-    shut: {},
-    ...(shut === undefined ? {} : { shut })
-  } as MoneyView;
+    perFundedHome: { all: null, city: null },
+    perFundedHomeByMonth: { all: zeros.map(() => null), city: zeros.map(() => null) }
+  };
 }
 
 const capped = (id: string, lifetime: number | null, leverage = 1): LevelPool => ({
@@ -124,18 +116,7 @@ describe('lifetimes', () => {
 });
 
 describe('poolLevel with lifetimes', () => {
-  it('reads money left less the dollars lapsed through the month', () => {
-    const pool = {
-      ...series(
-        'p',
-        [0, 0, 0, 0].map(() => [0, 0, 0, 0, 0])
-      ),
-      lapsed: [0, 10, 0, 5]
-    };
-    expectLevels(poolLevel(money([pool]), [capped('p', 100)]), [1, 0.9, 0.9, 0.85]);
-  });
-
-  it('reads lapsed zeros as before', () => {
+  it('reads money left less what is committed and spent', () => {
     const pool = series('p', [
       [0, 0, 0, 0, 0],
       [0, 20, 0, 0, 0],
@@ -179,39 +160,6 @@ describe('poolLevel with lifetimes', () => {
     );
     for (let i = 1; i < l.length; i++) expect(l[i]).toBeLessThanOrEqual(l[i - 1]);
     expect(l[l.length - 1]).toBeLessThan(1);
-  });
-
-  it('a month shut marks reads 0, also after money returns; the reopening month reads by the formula', () => {
-    const bond = series('bond', [
-      [100, 0, 0, 0, 0],
-      [100, 60, 40, 0, 0],
-      // A commitment of 10 is released: money returns to a closed pool.
-      [100, 50, 40, 0, 0],
-      [100, 50, 40, 0, 0]
-    ]);
-    const m = money([bond], { bond: [false, true, true, false] });
-    expectLevels(poolLevel(m, [capped('bond', 100)]), [1, 0, 0, 0.1]);
-  });
-
-  it('one shut month between open months reads 0 alone', () => {
-    const p = series('p', [
-      [100, 0, 0, 0, 0],
-      [100, 20, 0, 0, 0],
-      [100, 20, 0, 0, 0]
-    ]);
-    expectLevels(
-      poolLevel(money([p], { p: [false, true, false] }), [capped('p', 100)]),
-      [1, 0, 0.8]
-    );
-    // A shut history shorter than the series reads open past its end.
-    expectLevels(poolLevel(money([p], { p: [true] }), [capped('p', 100)]), [0, 0.8, 0.8]);
-  });
-
-  it('in a summed set a closed pool counts its whole lifetime as used', () => {
-    const a = series('a', [[100, 0, 0, 0, 0]]);
-    const b = series('b', [[300, 30, 0, 0, 0]]);
-    const m = money([a, b], { a: [true] });
-    expectLevels(poolLevel(m, [capped('a', 100), capped('b', 300)]), [(0 + 270) / 400]);
   });
 
   it('leverage scales the lifetime: a bank pool at leverage 3', () => {

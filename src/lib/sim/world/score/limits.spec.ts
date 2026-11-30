@@ -1,12 +1,12 @@
 // Rule 12: the money view as of `filledThrough`. `limits` come from the timeline's pools and every
-// arrival in the window (seed-free, fixed as the forecast fills); `owed` and `perAddedHome` are
+// arrival in the window (seed-free, fixed as the forecast fills); `owed` and `perFundedHome` are
 // today's quantities read at `filledThrough`, on the plan world's money alone.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { debtService, limitStatements } from '$lib/sim/finance';
 import { buildFinance } from '$lib/sim/levers/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { addMonths, firstOfMonth } from '$lib/sim/world/dates';
-import { addedBorrowing, cityOf, displacedShare, perAddedHome } from '$lib/sim/world/score/finance';
+import { addedBorrowing, cityOf, perFundedHome } from '$lib/sim/world/score/finance';
 import { miniCalibrationWithRoutes, miniFinance } from '$lib/sim/world/fixtures/mini-finance';
 import { monthsOf } from '$lib/sim/world/score/targets';
 import { moneyOf } from './test/oracles';
@@ -344,47 +344,13 @@ describe('the money view at filledThrough (rule 12)', () => {
       months: monthsOf(INPUT.asOf, horizon),
       run: { world: r.world, events: r.events, round: r.feed.finance.round }
     });
-    const extra = [
-      'displacedHomesCompleted',
-      'displacedShare',
-      'displacedShareByMonth',
-      'perAddedHome',
-      'perAddedHomeByMonth',
-      'perFundedHome',
-      'perFundedHomeByMonth',
-      'closed',
-      'shut'
-    ];
+    const extra = ['perFundedHome', 'perFundedHomeByMonth'];
     expect(Object.keys(v.money!).sort()).toEqual([...Object.keys(today), ...extra].sort());
-    // `displacedHomes` counts each 'displaced' event in its own month (rule 2), not at the funded
-    // project's completion as `moneyOf` does: money.spec.ts checks it against the events. Rule
-    // 12's term, those of completed funded projects, is `moneyOf`'s at `filledThrough`.
-    const {
-      displacedHomesCompleted,
-      displacedShare: _s,
-      perAddedHome: _p,
-      displacedShareByMonth: _sm,
-      perAddedHomeByMonth: _pm,
-      perFundedHome: _f,
-      perFundedHomeByMonth: _fm,
-      closed: _c,
-      shut: _sh,
-      ...rest
-    } = v.money!;
-    void _c;
-    void _sh;
-    void _s;
-    void _p;
-    void _sm;
-    void _pm;
+    const { perFundedHome: _f, perFundedHomeByMonth: _fm, ...rest } = v.money!;
     void _f;
     void _fm;
-    const strip = (m: typeof today) => ({ ...m, limits: [], displacedHomes: [] });
+    const strip = (m: typeof today) => ({ ...m, limits: [] });
     expect(strip(rest)).toEqual(strip(today));
-    expect(displacedHomesCompleted).toHaveLength(ft + 1);
-    expect(displacedHomesCompleted[ft]).toBe(today.displacedHomes[ft]);
-    // Nothing sends 'displaced' under rounds.
-    expect(v.money!.displacedHomes[ft]).toBe(0);
     expect(v.money!.limits).toEqual(score.limits);
     for (const p of v.money!.pools) expect(p.received).toHaveLength(ft + 1);
   });
@@ -408,12 +374,11 @@ describe('the money view at filledThrough (rule 12)', () => {
     expect(viewOf(before, copy)).toEqual(viewOf(chunksBefore(chunks, 30), score));
   });
 
-  it("perAddedHome and displacedShare are today's at filledThrough, displaced paired at completion", () => {
+  it("perFundedHome is today's at filledThrough", () => {
     const r = run(1);
     let some = 0;
     let none = 0;
     let differ = 0;
-    let apart = 0;
     for (let ft = 0; ft <= score.lastIndex; ft += 6) {
       const a = viewOf([chunk(r, twin(1), 0, ft)], score);
       const b = viewOf([chunk(r, twin(7), 0, ft)], score);
@@ -429,15 +394,12 @@ describe('the money view at filledThrough (rule 12)', () => {
         horizon,
         months: monthsOf(INPUT.asOf, horizon)
       });
-      const all = perAddedHome(today, ft, 'all');
-      expect(m.perAddedHome).toEqual({ all, city: perAddedHome(today, ft, 'city') });
-      expect(m.displacedShare).toBe(displacedShare(today, ft));
-      // and today's formula over the view's own series
-      const d = m.fundedHomes[ft] - m.displacedHomesCompleted[ft];
-      expect(m.perAddedHome.all).toBe(d <= 0 ? null : Math.round(m.publicSpent[ft] / d));
-      expect(m.perAddedHome.city).toBe(d <= 0 ? null : Math.round(cityOf(m, ft) / d));
-      // The shown displaced series and the ratio's term differ in timing.
-      if (m.displacedHomes[ft] !== m.displacedHomesCompleted[ft]) apart++;
+      const all = perFundedHome(today, ft, 'all');
+      expect(m.perFundedHome).toEqual({ all, city: perFundedHome(today, ft, 'city') });
+      // and the formula over the view's own series
+      const d = m.fundedHomes[ft];
+      expect(m.perFundedHome.all).toBe(d <= 0 ? null : Math.round(m.publicSpent[ft] / d));
+      expect(m.perFundedHome.city).toBe(d <= 0 ? null : Math.round(cityOf(m, ft) / d));
       // the plan effect does not enter: another twin leaves the money as it was
       if (JSON.stringify(a.planEffect) !== JSON.stringify(b.planEffect)) differ++;
       expect(b.money).toEqual(a.money);
@@ -447,6 +409,5 @@ describe('the money view at filledThrough (rule 12)', () => {
     expect(differ).toBeGreaterThan(0);
     expect(some).toBeGreaterThan(0);
     expect(none).toBeGreaterThan(0);
-    expect(apart).toBe(0);
   });
 });

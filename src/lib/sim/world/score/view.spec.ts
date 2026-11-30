@@ -67,13 +67,8 @@ describe('viewOf', () => {
     expect(v.money).toBeNull();
   });
 
-  describe('money: when pools closed', () => {
-    const D = 4242;
-    const entry = (
-      id: string,
-      closed?: number | null,
-      shut?: boolean
-    ): MoneyRow['pools'][number] => ({
+  describe('money', () => {
+    const entry = (id: string): MoneyRow['pools'][number] => ({
       id,
       label: id,
       kind: 'generalRevenue',
@@ -84,27 +79,21 @@ describe('viewOf', () => {
       repaid: 0,
       lost: 0,
       lostCredit: 0,
-      lapsed: 0,
       round: id === 'a',
       applications: 0,
-      awards: 0,
-      ...(closed === undefined ? {} : { closed }),
-      ...(shut === undefined ? {} : { shut })
+      awards: 0
     });
     const moneyRow = (pools: MoneyRow['pools']): MoneyRow => ({
       pools,
       fundedHomes: 0,
-      displacedHomes: 0,
-      displacedHomesCompleted: 0,
       publicSpent: 0,
       waiting: 0,
       pipeline: 0
     });
-    // Row 0 is built without closed or shut; pool a is closed from month 1.
     const rows: MoneyRow[] = [
       moneyRow([entry('a'), entry('b')]),
-      moneyRow([entry('a', D, true), entry('b', null, false)]),
-      moneyRow([entry('a', D, true), entry('b', null, false)])
+      moneyRow([entry('a'), entry('b')]),
+      moneyRow([entry('a'), entry('b')])
     ];
     const moneyChunk = (from: number, money: MoneyRow[]): SeriesChunk => ({
       ...c(from, from + money.length - 1),
@@ -114,39 +103,18 @@ describe('viewOf', () => {
     });
     const moneyStatics = { ...statics, limits: [], debts: [] } as unknown as ScoreStatics;
 
-    it("MoneyView.closed is the last row's value for every pool", () => {
-      const m = viewOf([moneyChunk(0, rows)], moneyStatics).money!;
-      expect(m.closed).toEqual({ a: D, b: null });
-      expect(viewOf(chunksBefore([moneyChunk(0, rows)], 1), moneyStatics).money!.closed).toEqual({
-        a: null,
-        b: null
-      });
-    });
-
-    it('viewOf gives each pool lapsed as the rows values in order', () => {
-      const lapsedRows = rows.map((r, i) => ({
-        ...r,
-        pools: r.pools.map((p, q) => ({ ...p, lapsed: 10 * i + q }))
-      }));
-      const m = viewOf([moneyChunk(0, lapsedRows)], moneyStatics).money!;
-      expect(m.pools[0].lapsed).toEqual([0, 10, 20]);
-      expect(m.pools[1].lapsed).toEqual([1, 11, 21]);
-    });
-
     it('viewOf fills perFundedHomeByMonth, its last entry the scalar', () => {
       const funded = rows.map((r, i) => ({ ...r, fundedHomes: i * 2, publicSpent: i * 900 }));
       const v = viewOf([moneyChunk(0, funded)], moneyStatics);
       const m = v.money!;
       for (const scope of ['all', 'city'] as const) {
-        expect(m.perFundedHomeByMonth![scope]).toHaveLength(v.filledThrough + 1);
-        m.perFundedHomeByMonth![scope].forEach((x, i) =>
-          expect(x).toBe(perFundedHome(m, i, scope))
-        );
+        expect(m.perFundedHomeByMonth[scope]).toHaveLength(v.filledThrough + 1);
+        m.perFundedHomeByMonth[scope].forEach((x, i) => expect(x).toBe(perFundedHome(m, i, scope)));
       }
-      expect(m.perFundedHomeByMonth!.all[2]).toBe(450);
+      expect(m.perFundedHomeByMonth.all[2]).toBe(450);
       expect(m.perFundedHome).toEqual({
-        all: m.perFundedHomeByMonth!.all[v.filledThrough],
-        city: m.perFundedHomeByMonth!.city[v.filledThrough]
+        all: m.perFundedHomeByMonth.all[v.filledThrough],
+        city: m.perFundedHomeByMonth.city[v.filledThrough]
       });
     });
 
@@ -224,15 +192,6 @@ describe('viewOf', () => {
           expect(p.awards).toEqual(full.money!.pools[q].awards.slice(0, k));
         });
       }
-    });
-
-    it('MoneyView.shut has one entry per filled month, false for a row without shut', () => {
-      const m = viewOf([moneyChunk(0, rows)], moneyStatics).money!;
-      expect(m.shut).toEqual({ a: [false, true, true], b: [false, false, false] });
-      expect(viewOf(chunksBefore([moneyChunk(0, rows)], 2), moneyStatics).money!.shut).toEqual({
-        a: [false, true],
-        b: [false, false]
-      });
     });
   });
 

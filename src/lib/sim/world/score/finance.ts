@@ -25,7 +25,6 @@ import {
 } from '$lib/timelapse/types';
 import {
   ASSUMED_TENURE,
-  DISPLACEMENT_RANGE,
   INCLUSIONARY,
   fundBundle,
   PROTOTYPES,
@@ -361,14 +360,9 @@ export function poolSeries(
   const poolIx = new Map(finance.pools.map((p, q) => [p.id, q]));
   const instr = new Map(finance.programmes.map((g) => [g.id, g.instrument.kind]));
   const delta = finance.pools.map(() => Array.from({ length: DELTAS }, () => new Float64Array(n)));
-  const lapsedBy = finance.pools.map(() => new Float64Array(n));
   for (const e of ledger) {
     const q = poolIx.get(e.pool);
     if (q === undefined) throw new Error(`moneyOf: unknown pool ${e.pool}`);
-    if (e.kind === 'lapse') {
-      if (e.day <= horizon) lapsedBy[q][e.day < m0 ? 0 : idx(e.day)] += e.dollars;
-      continue;
-    }
     let k: number;
     if (e.kind === 'in') k = IN;
     else {
@@ -405,8 +399,7 @@ export function poolSeries(
       spent: new Array<number>(n),
       repaid: new Array<number>(n),
       lost: new Array<number>(n),
-      lostCredit: new Array<number>(n),
-      lapsed: Array.from(lapsedBy[q])
+      lostCredit: new Array<number>(n)
     };
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < DELTAS; k++) run[k] += d[k][i];
@@ -480,29 +473,12 @@ export function cityOf(money: Money, i: number): number {
   return sum;
 }
 
-/**
- * Public money per home added at month `i`: money gone over funded homes less the private homes
- * they displaced, to whole dollars. Null when that denominator is 0 or less (spec 4.6).
- */
-export function perAddedHome(money: Money, i: number, scope: 'all' | 'city'): number | null {
-  const d = money.fundedHomes[i] - money.displacedHomes[i];
-  if (d <= 0) return null;
-  const n = scope === 'all' ? money.publicSpent[i] : cityOf(money, i);
-  return Math.round(n / d);
-}
-
 /** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
 export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null {
   const d = money.fundedHomes[i];
   if (d <= 0) return null;
   const n = scope === 'all' ? money.publicSpent[i] : cityOf(money, i);
   return Math.round(n / d);
-}
-
-/** Displaced homes over funded homes at month `i`; null when none are funded. */
-export function displacedShare(money: Money, i: number): number | null {
-  const f = money.fundedHomes[i];
-  return f <= 0 ? null : money.displacedHomes[i] / f;
 }
 
 /** The repayment owed on `received` dollars borrowed, scaled from the entry's ratio (spec 4.7). */
@@ -515,15 +491,12 @@ export const MONEY_SOURCES: readonly Provenance[] = [
   PIPELINE_FUNDED,
   {
     tier: 2,
-    label: 'Public money per added home',
+    label: 'Public money per funded home',
     sources: [],
     method:
       'Money spent, grants paid and loans and guarantees lost, over the homes funded projects ' +
-      'completed less the private homes they displaced on the same lots, counted when the ' +
-      'funded project completes. Homes displaced by funded projects that dropped out or are ' +
-      'still being built at the end of the run are not counted.'
+      'have completed.'
   },
-  DISPLACEMENT_RANGE.provenance,
   {
     tier: 2,
     label: 'Repayment owed',

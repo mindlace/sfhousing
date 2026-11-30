@@ -215,8 +215,6 @@ export interface TimelineScore {
       repaid: number[];
       lost: number[]; // every `loss` event, including grants paid to projects that then dropped out
       lostCredit: number[]; // the part of `lost` that is loan principal and guarantee reserves
-      /** Dollars lapsed in each month (not cumulative). */
-      lapsed: number[];
       /** The run's input names it a round pool (E6); false for a balance pool. */
       round: boolean;
       /** Per month, for a round pool: its applications dated in the month; 0 on a balance pool. */
@@ -225,7 +223,6 @@ export interface TimelineScore {
       awards: number[];
     }[];
     fundedHomes: number[];
-    displacedHomes: number[];
     publicSpent: number[];
     /** Homes ready and not yet awarded, at the month's end. */
     waiting: number[];
