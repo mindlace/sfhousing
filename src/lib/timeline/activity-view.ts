@@ -26,8 +26,8 @@ export interface ActivityTotals {
   affordable: number | null;
   /** planEffect[i].completedNetNew while a policy is in force, else null. */
   effect: number | null;
-  /** money.publicSpent[i] and the per added home figure; only while money is in force. */
-  cost: { spent: number; perAddedHome: number | null } | null;
+  /** money.publicSpent[i] and the per funded home figure; only while money is in force. */
+  cost: { spent: number; perFundedHome: number | null } | null;
 }
 
 /**
@@ -54,7 +54,7 @@ export function activityTotals(
     effect: opts.inForce ? view.planEffect[i].completedNetNew : null,
     cost:
       opts.moneyInForce && money
-        ? { spent: money.publicSpent[i], perAddedHome: moneyFigureAt(money, i).perAddedHome.all }
+        ? { spent: money.publicSpent[i], perFundedHome: moneyFigureAt(money, i).perFundedHome.all }
         : null
   };
 }
@@ -115,8 +115,8 @@ export const ACTIVITY_COPY = {
   affordable: 'Affordable',
   effect: 'From your policy',
   spent: 'All public money spent',
-  perHome: 'Per added home',
-  noneAdded: 'no homes added yet',
+  perHome: 'Per funded home',
+  noneFinished: 'no funded homes finished yet',
   latest: 'Latest',
   noEvents: 'No stage changes yet.',
   policyMark: '◆',

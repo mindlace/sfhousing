@@ -20,13 +20,15 @@ type Live = Exclude<Stage, 'complete'>;
 const NO_DAY = core.NO_DAY;
 const ORIGIN_MASTER = core.ORIGIN_MASTER;
 const ORIGIN_SIM = core.ORIGIN_SIM;
+const FIN_NONE = core.FIN_NONE;
+const BACKING_CITY = core.BACKING_CITY;
 const TIER_KEYS = TIER_FIELDS;
-/** Homes waiting for money at the end of model month `m`: 0, the world has no line. */
-const waitingOf = (world: World, m: number): number => {
-  if (!Number.isInteger(m) || m < 0 || m > world.month)
-    throw new RangeError(`waiting: model month ${m} is not a whole month from 0 to ${world.month}`);
-  return 0;
-};
+
+/** `WorldSeriesData.money` bits: an affordable row, City-backed, in `WAITING`, in `CITY_PIPELINE`. */
+const AFFORDABLE = 1;
+const CITY = 2;
+const IN_WAITING = 4;
+const IN_PIPELINE = 8;
 
 /** The stages a project can be in progress at, in `STAGE_ORDER` (score.ts `LIVE`). */
 const LIVE = STAGE_ORDER.filter((s): s is Live => s !== 'complete');
@@ -45,19 +47,20 @@ const ENTITLED_NEW = 2;
 const EXITED = 3;
 const STAGE0 = 4;
 /**
- * Money extras (rule 2): homes completed by funded projects, homes in 'displaced' events on their
- * own day, and (rule 12's denominators) the displaced homes of funded projects completed by then.
+ * Money extras (rule 2): homes completed by funded projects with a closing day; homes of
+ * affordable rows ready with no award, out of construction (`waiting`); homes of City-backed
+ * affordable rows started and not yet in construction (`pipeline`).
  */
 const FUNDED = STAGE0 + NL;
-const DISPLACED = FUNDED + 1;
-const DISPLACED_DONE = DISPLACED + 1;
+const WAITING = FUNDED + 1;
+const CITY_PIPELINE = WAITING + 1;
 /** Homes by income tier (rule 2), `TIER_FIELDS` in order. */
-const TIER0 = DISPLACED_DONE + 1;
+const TIER0 = CITY_PIPELINE + 1;
 const TIER_AM = TIER0 + TIER_FIELDS.indexOf('aboveModerate');
 /** Fields per month. */
 export const SERIES_FIELDS = TIER0 + TIER_FIELDS.length;
 /** `WorldSeriesData.version` of this layout. */
-const VERSION = 6;
+const VERSION = 7;
 
 /** No row state yet (no `'start'` seen). */
 const UNKNOWN = -2;
@@ -95,10 +98,12 @@ function emptyData(s: ScoreStatics): WorldSeriesData {
     pending: new Int32Array(0),
     filed: new Int32Array(0),
     award: new Int32Array(0),
-    disp: new Int32Array(0),
+    money: new Uint8Array(0),
     done: new Int32Array(0),
     delta: new Int32Array(SERIES_FIELDS * n),
     sum: new Int32Array(SERIES_FIELDS * n),
+    roundPools: [],
+    roundCounts: new Int32Array(0),
     carRows: new Float64Array(0),
     carZones: new Float32Array(0),
     carZoneCount: 0
@@ -106,7 +111,7 @@ function emptyData(s: ScoreStatics): WorldSeriesData {
 }
 
 type RowColumn =
-  'stage' | 'since' | 'units' | 'entitled' | 'pending' | 'filed' | 'award' | 'disp' | 'done';
+  'stage' | 'since' | 'units' | 'entitled' | 'pending' | 'filed' | 'award' | 'money' | 'done';
 const ROW_COLUMNS: RowColumn[] = [
   'stage',
   'since',
@@ -115,7 +120,7 @@ const ROW_COLUMNS: RowColumn[] = [
   'pending',
   'filed',
   'award',
-  'disp',
+  'money',
   'done'
 ];
 
@@ -130,10 +135,12 @@ function copyData(from: WorldSeriesData): WorldSeriesData {
     pending: from.pending.slice(),
     filed: from.filed.slice(),
     award: from.award.slice(),
-    disp: from.disp.slice(),
+    money: from.money.slice(),
     done: from.done.slice(),
     delta: from.delta.slice(),
     sum: from.sum.slice(),
+    roundPools: from.roundPools.slice(),
+    roundCounts: from.roundCounts.slice(),
     carRows: from.carRows.slice(),
     carZones: from.carZones.slice()
   };
@@ -167,23 +174,31 @@ function phaseUnits(statics: Statics, w: World, row: number): number[] {
   return (statics.projects[w.projects.src[row]].phases ?? []).map((ph) => ph.units);
 }
 
-/** Cumulative funded and displaced homes and tiers; `WorldSeries` has no channel (Q5). */
+/** Cumulative funded homes, waiting, pipeline, rounds and tiers; `WorldSeries` has no channel (Q5). */
 export interface Extras {
   /**
-   * Cumulative homes by final calendar month `from..through`: `displaced` by each event's own day
-   * (rule 2), `displacedCompleted` those of funded projects completed by that month (rule 12).
+   * Cumulative homes completed by funded projects with a closing day, by final calendar month
+   * `from..through` (rule 2).
    */
-  homes(
-    from: number,
-    through: number
-  ): { funded: number; displaced: number; displacedCompleted: number }[];
+  homes(from: number, through: number): { funded: number }[];
   /** Cumulative homes by income tier, final months `from..through`; throws without finance. */
   tiers(from: number, through: number): TierUnits[];
   /**
-   * Homes waiting for money at the end of final calendar months `from..through`: entry k is
-   * `waitingOf(world, finalTable[from + k])`.
+   * Homes waiting for money at the end of final calendar months `from..through`: affordable rows
+   * ready with no award, never one in or past construction (ruling money-results-3).
+   * `world` is not read: kept for scripts/record-check.ts:338, a file of `checks`.
    */
   waiting(world: World, from: number, through: number): number[];
+  /**
+   * Homes of City-backed affordable rows started and not yet in construction, at the end of final
+   * calendar months `from..through`.
+   */
+  pipeline(from: number, through: number): number[];
+  /** Per round pool that had a 'round' event, counts by calendar month (not running totals). */
+  rounds(
+    from: number,
+    through: number
+  ): Record<string, { applications: number[]; awards: number[] }>;
   /**
    * Funded rows that completed and whose step was stepped without their `'award'` (a feed bug):
    * their tiers stay filed by their completion month's programme definitions.
@@ -258,6 +273,12 @@ function restored(s: ScoreStatics, from: WorldSeriesData): WorldSeriesData {
     from.carZones.length !== (from.carRows.length === 0 ? 0 : cz * (s.lastIndex + 1))
   ) {
     throw new Error('world-score: saved series cars do not match these statics');
+  }
+  const roundsOk =
+    Array.isArray(from.roundPools) &&
+    from.roundCounts.length === from.roundPools.length * 2 * (s.lastIndex + 1);
+  if (!roundsOk || from.money.length !== from.stage.length) {
+    throw new Error('world-score: saved series money does not match these statics');
   }
   return copyData(from);
 }
@@ -450,13 +471,12 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
         return fileStart(e, w, statics);
       case 'award':
         return fileAward(e, w, statics);
-      case 'displaced':
-        return fileDisplaced(e);
       case 'ready':
+        return fileReady(e);
       case 'round':
+        return fileRound(e);
       case 'committed':
-        // Money-results files these; the series has nothing to do for them.
-        return;
+        return known(e.row);
       default:
         return fileOther(e, w, statics);
     }
@@ -468,6 +488,7 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     const was = d.award[row];
     if (was === NO_DAY) {
       d.award[row] = e.day;
+      leave(row, IN_WAITING, WAITING, e.day);
       return;
     }
     if (was !== AWAITING && was !== UNAWARDED) {
@@ -486,17 +507,51 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     fileTiers(row, done, ctx, 1, w, statics);
   }
 
-  function fileDisplaced(e: Of<'displaced'>): void {
-    // Rule 2: the event's own month, whether or not the funded project has completed.
+  /** Takes the row out of field `f` on `day` when it holds `bit`, and clears the bit. */
+  function leave(row: number, bit: number, f: number, day: Day): void {
+    const m = d.money[row];
+    if ((m & bit) === 0) return;
+    d.money[row] = m & ~bit;
+    on(f, day, -d.units[row]);
+  }
+
+  function fileReady(e: Of<'ready'>): void {
     const row = e.row;
     known(row);
-    on(DISPLACED, e.day, e.units);
-    // Rule 12: a project not yet completed carries it to its completion; a completed one's later
-    // displacement joins in the event's month (never before the completion's: a model month can
-    // straddle two calendar months, and system 7 sends it after the month's completions).
-    const done = d.done[row];
-    if (done !== NO_DAY) on(DISPLACED_DONE, e.day > done ? e.day : done, e.units);
-    else d.disp[row] += e.units;
+    const m = d.money[row];
+    if ((m & AFFORDABLE) === 0 || (m & IN_WAITING) !== 0 || d.award[row] !== NO_DAY) return;
+    // Ruling money-results-3: a row in or past construction is never waiting. A loaded row's
+    // 'enter' events come before its 'ready', so `stage` is its loaded one; a row that completed
+    // or exited has stage NONE and `done` or no 'ready' after its end.
+    const st = d.stage[row];
+    if (st >= CONSTRUCTION || d.done[row] !== NO_DAY) return;
+    d.money[row] = m | IN_WAITING;
+    on(WAITING, e.day, d.units[row]);
+  }
+
+  function fileRound(e: Of<'round'>): void {
+    known(e.row);
+    const day = e.day;
+    if (day > H) return;
+    const i = monthOf(day);
+    if (i <= d.final) {
+      throw new Error(
+        `world-score: row ${e.row} event ${describeEvent(e)} files into month ${i}, ` +
+          `final through ${d.final}`
+      );
+    }
+    const block = 2 * (last + 1);
+    let k = d.roundPools.indexOf(e.pool);
+    if (k < 0) {
+      k = d.roundPools.length;
+      const grown = new Int32Array(d.roundCounts.length + block);
+      grown.set(d.roundCounts);
+      d.roundCounts = grown;
+      d.roundPools.push(e.pool);
+    }
+    const at = k * block + i;
+    d.roundCounts[at]++;
+    if (e.won) d.roundCounts[at + last + 1]++;
   }
 
   function fileStart(e: Of<'start'>, w: World, statics: Statics): void {
@@ -508,14 +563,28 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     d.entitled[row] = NO_DAY;
     d.filed[row] = 0;
     d.award[row] = NO_DAY;
-    d.disp[row] = 0;
+    d.money[row] = 0;
     d.done[row] = NO_DAY;
-    if (w.projects.origin[row] === ORIGIN_MASTER) {
+    const p = w.projects;
+    if (p.origin[row] === ORIGIN_MASTER) {
       let total = 0;
       for (const u of phaseUnits(statics, w, row)) total += u;
       d.pending[row] = total;
       d.units[row] = 0;
-    } else d.units[row] = firstUnits(w, row);
+      return;
+    }
+    const units = firstUnits(w, row);
+    d.units[row] = units;
+    // Set before the 'start' on every affordable start and never changed (`fin` never returns
+    // to FIN_NONE, `backing` is fixed), so the final world reads the same as the live one.
+    if (p.fin[row] === FIN_NONE) return;
+    // A recorded award (set at load, at or before the dataset date): no 'award' comes for it.
+    const awarded = p.awarded[row];
+    if (awarded !== NO_DAY && awarded <= asOf) d.award[row] = awarded;
+    if (p.backing[row] === BACKING_CITY) {
+      d.money[row] = AFFORDABLE | CITY | IN_PIPELINE;
+      on(CITY_PIPELINE, e.day, units);
+    } else d.money[row] = AFFORDABLE;
   }
 
   /** Any other kind: a master's (`'phaseFiled'`), else an error. */
@@ -537,6 +606,11 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     const day = e.day;
     const units = d.units[row];
     move(row, st, day, units);
+    if (st === CONSTRUCTION) {
+      // Ruling money-results-3: a row in construction is never waiting.
+      leave(row, IN_WAITING, WAITING, day);
+      leave(row, IN_PIPELINE, CITY_PIPELINE, day);
+    }
     if (day > asOf) {
       if (st === ENTITLED && origin === ORIGIN_SIM) {
         d.entitled[row] = day;
@@ -562,6 +636,10 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
       open(st, day, units);
     }
     if (day === d.entitled[row]) on(ENTITLED_NEW, day, units - was);
+    // A row in `waiting` or `pipeline` carries its current homes there, so leaving takes them all.
+    const m = d.money[row];
+    if (m & IN_WAITING) on(WAITING, day, units - was);
+    if (m & IN_PIPELINE) on(CITY_PIPELINE, day, units - was);
     d.units[row] = units;
   }
 
@@ -576,14 +654,16 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     const units = d.units[row];
     closeRow(row, day, units);
     d.stage[row] = NONE;
+    leave(row, IN_WAITING, WAITING, day);
+    leave(row, IN_PIPELINE, CITY_PIPELINE, day);
     if (how === 'complete') {
       on(origin === ORIGIN_SIM ? FRESH : PIPELINE, day, units);
       // Read from the row, never from event order: the 'award' follows the start chain.
       if (p.funded[row] === 1) {
-        on(FUNDED, day, units - p.existing[row]);
-        // Rule 12: its displaced homes so far pair with its funded homes, at completion.
+        // Built with money awarded in the run or loaded awarded and not yet building: a row loaded
+        // in construction has no closing day and adds nothing.
+        if (p.closing[row] !== NO_DAY) on(FUNDED, day, units - p.existing[row]);
         d.done[row] = day;
-        on(DISPLACED_DONE, day, d.disp[row]);
         if (d.award[row] === NO_DAY) {
           d.award[row] = AWAITING;
           awaiting.push(row);
@@ -660,6 +740,15 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     d.carZones.set(c.zones, i * Z);
   }
 
+  /** Field `f`'s prefix sums for final months `from..through`. */
+  function fieldOf(name: string, f: number, from: number, through: number): number[] {
+    checkRange(name, from, through);
+    sumThrough(through);
+    const out: number[] = [];
+    for (let i = from; i <= through; i++) out.push(d.sum[i * SERIES_FIELDS + f]);
+    return out;
+  }
+
   const series: WorldSeries = {
     add,
     created(cars: CarSnapshot | null): void {
@@ -701,15 +790,8 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     homes(from: number, through: number) {
       checkRange('homes', from, through);
       sumThrough(through);
-      const out: { funded: number; displaced: number; displacedCompleted: number }[] = [];
-      for (let i = from; i <= through; i++) {
-        const at = i * SERIES_FIELDS;
-        out.push({
-          funded: d.sum[at + FUNDED],
-          displaced: d.sum[at + DISPLACED],
-          displacedCompleted: d.sum[at + DISPLACED_DONE]
-        });
-      }
+      const out: { funded: number }[] = [];
+      for (let i = from; i <= through; i++) out.push({ funded: d.sum[i * SERIES_FIELDS + FUNDED] });
       return out;
     },
     tiers(from: number, through: number) {
@@ -729,10 +811,23 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
       }
       return out;
     },
-    waiting(world: World, from: number, through: number) {
-      checkRange('waiting', from, through);
-      const out: number[] = [];
-      for (let i = from; i <= through; i++) out.push(waitingOf(world, table[i]));
+    waiting(_world: World, from: number, through: number) {
+      return fieldOf('waiting', WAITING, from, through);
+    },
+    pipeline(from: number, through: number) {
+      return fieldOf('pipeline', CITY_PIPELINE, from, through);
+    },
+    rounds(from: number, through: number) {
+      checkRange('rounds', from, through);
+      const n = last + 1;
+      const out: Record<string, { applications: number[]; awards: number[] }> = {};
+      for (let k = 0; k < d.roundPools.length; k++) {
+        const at = k * 2 * n;
+        out[d.roundPools[k]] = {
+          applications: Array.from(d.roundCounts.subarray(at + from, at + through + 1)),
+          awards: Array.from(d.roundCounts.subarray(at + n + from, at + n + through + 1))
+        };
+      }
       return out;
     },
     unawarded: () => d.unawarded,

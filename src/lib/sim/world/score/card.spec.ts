@@ -4,13 +4,19 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
 import { envelopeOf } from '$lib/data/scenario-codec';
 import type { Master } from '$lib/sim/world/read';
-import { chooseProject, projectCard, type CardCtx } from '$lib/sim/world/score/project-card';
+import {
+  chooseProject,
+  isVisible,
+  projectCard,
+  type CardCtx
+} from '$lib/sim/world/score/project-card';
 import type { Massing, SimInput } from '$lib/sim/world/input/types';
 import { customQuery, queryKey, type CustomBrush } from '$lib/sim-page/policy';
 import type { Effect, Policy } from '$lib/timeline/policy4';
 import type { Day } from '$lib/timelapse/time';
 import { STAGE_ORDER } from '$lib/timelapse/types';
 import { createWorld } from '../index';
+import { moneyCtx, moneyRun, moneyTimeline } from '../money/test/system';
 import { compileTimeline } from '../policy/compile';
 import type { PolicyFrame, PolicyTimeline } from '../policy/frame';
 import { limitsOf } from '../policy/limits';
@@ -327,5 +333,48 @@ describe('cardAt: the lot-limits line from the frame', () => {
     expect(at4.allowed).toBe(7);
     // and back: nothing about the earlier frame was kept
     expect(cardAt(world, statics, t.frameAt(3), deps, id, asOf).summary.limits).toEqual(at3);
+  });
+});
+
+describe('cardAt: funded fields from a funded world', () => {
+  const ctx = moneyCtx();
+  const statics = staticsOf(ctx.input);
+  const timeline = moneyTimeline(miniDoc(), ctx);
+  const frame = timeline.frameAt(1);
+  const deps = depsOf(false);
+  const { world } = moneyRun(ctx, timeline, 1, ctx.windowMonths);
+  const p = world.projects;
+  const fundedRows: number[] = [];
+  for (let r = 0; r < p.n; r++)
+    if (p.origin[r] === ORIGIN_SIM && p.funded[r] === 1) fundedRows.push(r);
+  const late = Number.MAX_SAFE_INTEGER;
+  const shownRows = fundedRows.filter((r) => isVisible(scheduleAt(world, statics, r, late)!, late));
+
+  function cardOf(row: number) {
+    const s = scheduleAt(world, statics, row, late)!;
+    return cardAt(world, statics, frame, deps, s.parcelIds[0], late, s.projectId).summary.project!;
+  }
+
+  it('funding.programmes are programme ids', () => {
+    expect(shownRows.length).toBeGreaterThan(0);
+    const ids = new Set(ctx.input.finance!.programmes.map((g) => g.id));
+    for (const r of shownRows) {
+      // The row's last entry in World.steps on or before the card's day.
+      let last = '';
+      for (let i = 0; i < world.steps.n; i++)
+        if (world.steps.row[i] === r) last = world.steps.programmes[i];
+      const want = last === '' ? [] : last.split(',');
+      expect(want.length).toBeGreaterThan(0);
+      for (const id of want) expect(ids.has(id)).toBe(true);
+      expect(cardOf(r).funding?.programmes).toEqual(want);
+    }
+  });
+
+  it('an affordable funded project carries kind affordable', () => {
+    const rows = shownRows.filter((r) => p.kind[r] === 1);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(cardOf(r).kind).toBe('affordable');
+    for (const r of shownRows.filter((x) => p.kind[x] === 0))
+      expect(cardOf(r).kind).toBeUndefined();
   });
 });

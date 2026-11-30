@@ -54,12 +54,13 @@ describe('chunkOf', () => {
     }
   });
 
-  it('a chunk holds rows, the effect, money, tiers, cars and waiting only', () => {
+  it('a chunk holds rows, the effect, money, tiers, cars, waiting and pipeline only', () => {
     const plan = world([1]);
     expect(Object.keys(chunkOf(plan, plan, null, 0, 0)).sort()).toEqual([
       'cars',
       'from',
       'money',
+      'pipeline',
       'planEffect',
       'rows',
       'tiers',
@@ -74,12 +75,13 @@ describe('chunkOf', () => {
     expect(() => chunkOf(full, short, null, 0, 2)).toThrow();
   });
 
-  it('money, tiers and waiting are null without a feed', () => {
+  it('money, tiers, waiting and pipeline are null without a feed', () => {
     const plan = world([1]);
     const c = chunkOf(plan, plan, null, 0, 0);
     expect(c.money).toBeNull();
     expect(c.tiers).toBeNull();
     expect(c.waiting).toBeNull();
+    expect(c.pipeline).toBeNull();
   });
 
   it('a feed with a plan world that is not a WorldSeries of createWorldSeries throws', () => {

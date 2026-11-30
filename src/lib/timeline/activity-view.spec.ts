@@ -104,8 +104,9 @@ describe('activityTotals', () => {
     const money = activityTotals(v, at, { ...OFF, inForce: true, moneyInForce: true })!;
     expect(money.cost).toEqual({
       spent: v.money!.publicSpent[6],
-      perAddedHome: moneyFigureAt(v.money!, 6).perAddedHome.all
+      perFundedHome: v.money!.perFundedHomeByMonth.all[6]
     });
+    expect(money.cost!.perFundedHome).toBe(moneyFigureAt(v.money!, 6).perFundedHome.all);
     expect(money.cost!.spent).toBe(700);
     // A view without money has no cost to show, policy or not.
     expect(activityTotals(view(), at, { ...OFF, inForce: true, moneyInForce: true })!.cost).toBe(
@@ -198,8 +199,8 @@ describe('copy', () => {
       affordable: 'Affordable',
       effect: 'From your policy',
       spent: 'All public money spent',
-      perHome: 'Per added home',
-      noneAdded: 'no homes added yet',
+      perHome: 'Per funded home',
+      noneFinished: 'no funded homes finished yet',
       latest: 'Latest',
       noEvents: 'No stage changes yet.',
       policyMark: '◆',
