@@ -963,6 +963,11 @@ Records by bond rounds lost before an award: 0 lost 9
 Records on a master's phase: 0
 Workbook applications before 2018 left out: 0
 Workbook applications with no construction kind: none
+MOHCD entries left out, rehabilitation or preservation: 0
+MOHCD entries left out, a site's infrastructure: 0
+MOHCD entries left out, on neither City list: 0
+Joined by name: none
+Staff reports left out, joining no record: none
 City lists' date: 2026-10-10
 City list days after the lists' date, on or before the dataset date, left out: 0
 Records in construction with no construction start on record: 2, 8 homes
