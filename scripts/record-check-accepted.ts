@@ -66,16 +66,5 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('height ÷ limit ≤ 8: mean', BEYOND),
   closing21('height ÷ limit above 12: mean', `${BEYOND}; ${NO_ROOM}`),
   closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
-  closing29('Type I share 8 to 12 stories', 'Type III at 8 stories'),
-  // The owner's ruling of 2026-11-27; under conductor-12 it stays only while its within-limit
-  // line misses short, the line passes with the within-limit starts at the records' within-limit
-  // median, the share-over-limit and envelope conditions hold and, with the funded starts
-  // restored, the line still misses, each against the two-standard-error median tolerance.
-  {
-    check: 'homes per project ≤ 7 stories',
-    ruling: '2026-11-27',
-    ids: ['conductor-12'],
-    dataset: '2026-11-27-247eaa0b',
-    reason: MARKET
-  }
+  closing29('Type I share 8 to 12 stories', 'Type III at 8 stories')
 ];
