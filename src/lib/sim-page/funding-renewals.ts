@@ -4,6 +4,7 @@
 import { FIRST_DAY, LAST_DAY } from '$lib/sim/levers/finance';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
+import { isoOf } from '$lib/sim/world/dates';
 import type { Day } from '$lib/timelapse/time';
 import type { Calibration, Inflow, Pool, Programme, Provenance } from '$lib/timelapse/types';
 import type { FundingPreset } from './funding-presets';
@@ -13,6 +14,7 @@ import type { EarliestStart } from './funding-sources';
 export const REGIONAL_BOND: FundingPreset | null = null;
 
 const dollarsOf = (f: Inflow): number => (f.kind === 'once' ? f.dollars : f.dollarsPerYear);
+const paying = (pool: Pool): Inflow[] => pool.inflows.filter((f) => dollarsOf(f) > 0);
 
 const GROUPS: Partial<Record<Pool['kind'], FundingPreset['group']>> = {
   state: 'state',
@@ -27,13 +29,12 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
   const windowEnd = calendarMonthsOn(cal.asOf, WINDOW_MONTHS);
   const out: FundingPreset[] = [];
   bf.pools.forEach((pool, poolIndex) => {
-    if (pool.inflows.some((f) => f.kind === 'yearly' && f.to === null && dollarsOf(f) > 0)) return;
+    const payers = paying(pool);
+    if (payers.some((f) => f.kind === 'yearly' && f.to === null)) return;
     const arrivals: { day: Day; dollars: number }[] = [];
-    for (const f of pool.inflows) {
-      if (dollarsOf(f) <= 0) continue;
+    for (const f of payers)
       for (const day of inflowArrivals(f, FIRST_DAY, LAST_DAY))
         arrivals.push({ day, dollars: dollarsOf(f) });
-    }
     if (arrivals.length === 0) return;
     arrivals.sort((a, b) => a.day - b.day);
     const first = arrivals[0];
@@ -51,6 +52,7 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
     if (pool.kind === 'goBond' || pool.kind === 'cop') {
       const floor = earliestStartDay(EARLIEST['housing-bond'], cal.asOf, ELECTION_DAYS.value);
       const start = floor === null ? last + 1 : Math.max(last + 1, floor);
+      if (start > windowEnd) return;
       inflows = arrivals.map((a) => ({
         kind: 'once',
         day: start + (a.day - first.day),
@@ -61,12 +63,11 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
     } else {
       const dollarsPerYear =
         pool.kind === 'state'
-          ? pool.inflows.filter((f) => dollarsOf(f) > 0).reduce((s, f) => s + dollarsOf(f), 0) /
-            pool.inflows.filter((f) => dollarsOf(f) > 0).length
+          ? Math.round(payers.reduce((s, f) => s + dollarsOf(f), 0) / payers.length)
           : lastArrival.dollars;
-      inflows = [
-        { kind: 'yearly', from: calendarMonthsOn(last, 12), to: windowEnd, dollarsPerYear }
-      ];
+      const from = calendarMonthsOn(last, 12);
+      if (from > windowEnd) return;
+      inflows = [{ kind: 'yearly', from, to: windowEnd, dollarsPerYear }];
       earliest = { after: 'now', lagMonths: 0, provenance: entry };
     }
     const from = inflows[0].kind === 'once' ? inflows[0].day : inflows[0].from;
@@ -80,7 +81,7 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
     out.push({
       id,
       label: `Renew: ${pool.label}`,
-      description: `${pool.label}, continued after its money ends in ${new Date(last * 86_400_000).getUTCFullYear()}.`,
+      description: `${pool.label}, continued after its money ends in ${isoOf(last).slice(0, 4)}.`,
       group: GROUPS[pool.kind] ?? 'city',
       dates: 'fixed',
       baselineScale: [],

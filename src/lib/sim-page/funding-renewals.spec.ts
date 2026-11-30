@@ -168,6 +168,29 @@ describe('funding renewals', () => {
     }
   });
 
+  it('a State pool with a fractional mean gets a whole-dollar renewal that builds', () => {
+    const c = calWith();
+    const bf = c.baselineFunding!;
+    const q = bf.pools.find((p) => p.id === 'state-prop-1-2026')!;
+    q.inflows = [
+      { kind: 'yearly', from: dayOf(2028, 7, 1), to: dayOf(2032, 7, 1), dollarsPerYear: 100 },
+      { kind: 'once', day: dayOf(2033, 7, 1), dollars: 101 }
+    ];
+    const p = renewalPresets(c).find((x) => x.id === 'renew-state-prop-1-2026')!;
+    const f = p.pools[0].inflows[0];
+    expect(f.kind === 'yearly' && Number.isInteger(f.dollarsPerYear)).toBe(true);
+    const lev = addPreset(fundingOnly(), p);
+    expect(parseFinanceLevers(structuredClone(lev), 'finance')).toEqual(lev);
+    expect(() => buildFinance(baselineFixture(asOf).finance, lev, asOf)).not.toThrow();
+  });
+
+  it('a source whose last arrival is 6 months before the window end gets no renewal', () => {
+    const c = calWith();
+    const q = c.baselineFunding!.pools.find((p) => p.id === 'city-far')!;
+    q.inflows = [{ kind: 'once', day: calendarMonthsOn(windowEnd, -6), dollars: 5e6 }];
+    expect(renewalPresets(c).map((x) => x.id)).not.toContain('renew-city-far');
+  });
+
   it('no renewal without baseline funding', () => {
     const bare: Calibration = { ...cal };
     delete bare.baselineFunding;
