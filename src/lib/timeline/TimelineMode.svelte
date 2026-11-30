@@ -531,9 +531,7 @@
    * The pool levels the Public money bars draw: from the view on show and the document and
    * calibration it was run on, rebuilt with them, never as the playhead moves.
    */
-  const levels = $derived(
-    levelSet(shownView, resultsDoc, calibration?.baselineFunding?.pools, asOf)
-  );
+  const levels = $derived(levelSet(shownView, resultsDoc, calibration ?? undefined));
   /**
    * The comparison's wording for Details and the header, from the document the numbers on show
    * are from, so it changes with the numbers (held numbers keep theirs).
