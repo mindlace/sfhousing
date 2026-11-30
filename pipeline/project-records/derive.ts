@@ -37,6 +37,7 @@ import {
   qualityRulesOf,
   AffordableMergeError,
   checkUnscheduledNetted,
+  homesBeyondMaster,
   mergeAffordableProjects,
   newAffordableProjects,
   shareExisting,
@@ -1867,6 +1868,25 @@ export function deriveProjects(
   // an unscheduled master's land must lower a master's homes (ruling project-records-19).
   if (opts.affordable !== undefined) {
     checkUnscheduledNetted(newAffordable, unscheduled, netting);
+    // Ruling conductor-10: a record's homes beyond what it took off its master, by master.
+    const candidateUnits = new Map<string, number>([
+      ...nonMasters
+        .filter((a) => a.proj.pipelineRows.length === 0)
+        .map((a): [string, number] => [a.proj.id, a.units ?? 0]),
+      ...newAffordable.map((p): [string, number] => [p.id, p.units])
+    ]);
+    const beyond = homesBeyondMaster(
+      netting,
+      candidateUnits,
+      new Set(newAffordable.map((p) => p.id))
+    );
+    for (const b of beyond) {
+      const caseNo = b.master.replace(/^CASE:/, '');
+      counts[`multiphase.notHeld.${caseNo}.${b.record}`] = b.beyond;
+      warnings.push(
+        `${caseNo}: ${b.record} has ${b.beyond} homes Planning's count did not hold (${b.homes} homes, ${b.homes - b.beyond} taken off the master)`
+      );
+    }
     const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
     masters.forEach(({ a }, k) => {
       const entry = byCase.get(a.proj.pipelineRows[0].caseNo as string);
