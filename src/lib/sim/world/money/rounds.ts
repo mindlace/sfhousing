@@ -45,9 +45,9 @@ function awardedBy(ctx: StepCtx, fin: FinanceFrame, row: number, pool: number): 
  * The commitment rule, a City-backed row applying to a bond and credit round only once committed
  * at least `leadDays` before the round's day, is tier 1: the State requires a project's subsidies
  * committed at application (bond regulations, §5105(h)); the lead's length is the frame's
- * `leadDays`. Every other rule here (the lead on readiness, a State round only before the City
- * commits, a sponsor's own row on bond rounds only, no row at or past `FIN_AWARDED`) is tier 4,
- * the model's own (rounds-engine spec, E3).
+ * `leadDays`. Every other rule here (the lead on readiness, a State round open from ready until
+ * the bond and credit award, committed or not, a sponsor's own row on bond rounds only, no row at
+ * or past `FIN_AWARDED`) is tier 4, the model's own (rounds-engine spec, E3).
  */
 function applies(ctx: StepCtx, fin: FinanceFrame, row: number, r: FrameRound): boolean {
   const p = ctx.world.projects;
@@ -59,7 +59,7 @@ function applies(ctx: StepCtx, fin: FinanceFrame, row: number, r: FrameRound): b
   const backing = p.backing[row];
   if (backing === BACKING_CITY) {
     const committed = p.committedOn[row];
-    if (r.closes ? committed === NO_DAY || committed > by : committed !== NO_DAY) return false;
+    if (r.closes && (committed === NO_DAY || committed > by)) return false;
   } else if (backing === BACKING_OWN) {
     if (!r.closes) return false;
   } else return false;
