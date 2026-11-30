@@ -15,11 +15,33 @@ import { inForceAt, moneyLeversOf } from '$lib/sim/world/policy/combine';
 import { fundPolicy, miniDoc } from '$lib/sim/world/policy/test/fixtures';
 import { AHSC, PROP1 } from '$lib/sim/world/money/test/rounds';
 import { monthFirstDay, monthOfDay } from '$lib/sim/world/months';
+import { miniMarket } from '$lib/sim/world/fixtures/mini-market';
+import { addedBorrowing } from '$lib/sim/world/score/finance';
+import { limitStatements } from '$lib/sim/finance';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration, Inflow, Pool, Programme } from '$lib/timelapse/types';
-import { addPreset, fundingPresets } from './funding-presets';
+import type { Policy } from '$lib/timeline/policy4';
+import {
+  addPreset,
+  cityGrant,
+  dateMeasure,
+  fundingPresets,
+  nextFiscal,
+  yearsAfter
+} from './funding-presets';
 import { regionalBond, renewalPresets } from './funding-renewals';
-import { calendarMonthsOn, earliestStartDay, EARLIEST, ELECTION_DAYS } from './funding-sources';
+import {
+  calendarMonthsOn,
+  CITY_GRANT_SHARE_PROVENANCE,
+  earliestStartDay,
+  EARLIEST,
+  ELECTION_DAYS,
+  NEXT_FISCAL_START_PROVENANCE,
+  PLAYER_START_PROVENANCE,
+  REGIONAL_BOND_ALLOTMENT,
+  REGIONAL_BOND_PRODUCTION,
+  REGIONAL_BOND_SERIES
+} from './funding-sources';
 
 const asOf = FIXTURE_AS_OF;
 const windowEnd = calendarMonthsOn(asOf, WINDOW_MONTHS);
@@ -92,20 +114,6 @@ const presets = renewalPresets(cal);
 const byId = (id: string) => presets.find((p) => p.id === id)!;
 
 describe('funding renewals', () => {
-  it('offers no regional bond yet', () => {
-    expect(regionalBond(cal)).toBeNull();
-    expect(regionalBond(cal, 20_000)).toBeNull();
-  });
-
-  it('the preset list keeps one unavailable regional bond', () => {
-    const list = fundingPresets(cal);
-    const bonds = list.filter((p) => p.id === 'regional-bond');
-    expect(bonds).toHaveLength(1);
-    expect(bonds[0].available).toBe(false);
-    const ids = list.map((p) => p.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
   it('one renewal per source that ends inside the window', () => {
     expect(presets.map((p) => p.id)).toEqual([
       'renew-state-prop-1-2026',
@@ -246,5 +254,146 @@ describe('a renewed State round pool in the engine', () => {
       expect(rounds(miniDoc(policy(twice, k)), AHSC).filter((x) => x.pays === index)).toEqual([]);
     }
     expect(rounds(miniDoc())).toEqual([]);
+  });
+});
+
+describe('the regional bond', () => {
+  // The calibration the renewals use, with the market a funding model needs.
+  const bondCal: Calibration = { ...cal, market: miniMarket() };
+  const DOLLARS = [
+    183_393_600, 183_393_600, 171_167_360, 171_167_360, 171_167_360, 171_167_360, 171_167_360
+  ];
+  const daysOf = (inflows: Inflow[]) => inflows.map((f) => (f.kind === 'once' ? f.day : -1));
+  const base = () => bondCal.baselineFunding!.programmes.find((g) => g.reach === 'affordable')!;
+
+  it('regional-bond builds a valid policy', () => {
+    const p = regionalBond(bondCal)!;
+    expect(p).not.toBeNull();
+    const listed = fundingPresets(bondCal).find((x) => x.id === 'regional-bond')!;
+    expect(listed.available).toBe(true);
+    expect(listed).toEqual(p);
+    expect(p).toMatchObject({ label: 'Regional housing bond', group: 'city', dates: 'start' });
+    expect(p.description).toBe(
+      "A Bay Area bond the size of the 2024 measure; San Francisco's least part for new homes."
+    );
+    expect(p.earliest).toBe(EARLIEST['regional-bond']);
+    expect(p.baselineScale).toEqual([]);
+    expect(p.pools).toHaveLength(1);
+    const pool = p.pools[0];
+    expect(pool).toMatchObject({ kind: 'generalRevenue', debt: null, leverage: 1 });
+    const first = nextFiscal(bondCal.asOf);
+    expect(pool.inflows).toEqual(
+      DOLLARS.map((dollars, k) => ({ kind: 'once', day: yearsAfter(first, 2 * k), dollars }))
+    );
+    expect(DOLLARS.reduce((a, b) => a + b, 0)).toBe(1_222_624_000);
+    expect(p.programmes).toEqual([
+      {
+        ...cityGrant(first, base()),
+        id: p.programmes[0].id,
+        label: p.programmes[0].label,
+        pool: pool.id
+      }
+    ]);
+    expect(p.programmes[0].minHomes).toBe(base().minHomes);
+    expect(p.programmes[0].tiers).toEqual(base().tiers);
+    const f = addPreset(fundingOnly(), p);
+    expect(parseFinanceLevers(structuredClone(f), 'finance')).toEqual(f);
+    expect(() => buildFinance(baselineFixture(asOf).finance, f, asOf)).not.toThrow();
+  });
+
+  it('every date moves with a later start, and dateMeasure re-dates its policy', () => {
+    const s = dayOf(2031, 3, 1);
+    const later = regionalBond(bondCal, s)!;
+    const want = DOLLARS.map((_, k) => yearsAfter(s, 2 * k));
+    expect(daysOf(later.pools[0].inflows)).toEqual(want);
+    expect(later.programmes[0].from).toBe(s);
+
+    const p = regionalBond(bondCal)!;
+    const pool = p.pools[0];
+    const policy: Policy = {
+      id: 'm1',
+      label: p.label,
+      preset: 'regional-bond',
+      on: true,
+      where: { tag: 'fund', pool: pool.id },
+      spans: [
+        {
+          from: s,
+          to: null,
+          what: {
+            tag: 'fund',
+            pool: structuredClone(pool),
+            programmes: structuredClone(p.programmes)
+          }
+        }
+      ]
+    };
+    const dated = dateMeasure(policy, bondCal);
+    const what = dated.spans[0].what;
+    expect(what.tag).toBe('fund');
+    if (what.tag !== 'fund') return;
+    expect(daysOf(what.pool!.inflows)).toEqual(want);
+    expect(what.programmes[0].from).toBe(s);
+  });
+
+  it('no regional bond without an affordable programme', () => {
+    const bf = bondCal.baselineFunding!;
+    const noAffordable: Calibration = {
+      ...bondCal,
+      baselineFunding: { ...bf, programmes: bf.programmes.filter((g) => g.reach !== 'affordable') }
+    };
+    const { market: _m, ...noMarket } = bondCal;
+    const { baselineFunding: _b, ...noFunding } = bondCal;
+    for (const c of [noAffordable, noMarket as Calibration, noFunding as Calibration]) {
+      expect(regionalBond(c)).toBeNull();
+      expect(regionalBond(c, dayOf(2031, 3, 1))).toBeNull();
+      const list = fundingPresets(c);
+      const bonds = list.filter((p) => p.id === 'regional-bond');
+      expect(bonds).toHaveLength(1);
+      expect(bonds[0].available).toBe(false);
+      const ids = list.map((p) => p.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it("the City's debt service does not count it", () => {
+    const p = regionalBond(bondCal)!;
+    expect(p.pools[0].debt).toBeNull();
+    // The limit statements on City debt read `addedBorrowing` (score/statics.ts).
+    const fin = baselineFixture(asOf).finance!;
+    const bond = fundingPresets(bondCal).find((x) => x.id === 'housing-bond')!;
+    const without = addPreset(fundingOnly(), bond);
+    const withIt = addPreset(without, p);
+    const borrowing = (f: typeof without) =>
+      addedBorrowing(buildFinance(fin, f, asOf)!, fin.pools, asOf, windowEnd);
+    expect(borrowing(without).length).toBeGreaterThan(0);
+    expect(borrowing(withIt)).toEqual(borrowing(without));
+    expect(limitStatements(borrowing(withIt))).toEqual(limitStatements(borrowing(without)));
+  });
+
+  it('its provenance carries each source', () => {
+    const bf = bondCal.baselineFunding!;
+    const baseProv = bf.provenance[bf.pools.length];
+    const own = [
+      CITY_GRANT_SHARE_PROVENANCE,
+      REGIONAL_BOND_ALLOTMENT.provenance,
+      REGIONAL_BOND_PRODUCTION.provenance,
+      REGIONAL_BOND_SERIES.provenance
+    ];
+    expect(regionalBond(bondCal)!.provenance).toEqual([
+      ...own,
+      NEXT_FISCAL_START_PROVENANCE,
+      baseProv
+    ]);
+    expect(regionalBond(bondCal, dayOf(2031, 3, 1))!.provenance).toEqual([
+      ...own,
+      PLAYER_START_PROVENANCE,
+      baseProv
+    ]);
+    const series = REGIONAL_BOND_SERIES.provenance.method;
+    expect(series).toMatch(/tier 1/);
+    expect(series).toMatch(/tier 2/);
+    expect(series).toMatch(/tier 4/);
+    expect(REGIONAL_BOND_ALLOTMENT.provenance.method).toMatch(/14 August 2024/);
   });
 });

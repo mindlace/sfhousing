@@ -1,14 +1,26 @@
-// Renewals and the regional bond's place in the preset list. A renewal continues a baseline
-// funding source that ends inside the forecast window. The regional bond is still a seam: there
-// is none, so `fundingPresets` keeps its one unavailable entry.
+// Renewals and the regional bond. A renewal continues a baseline funding source that ends inside
+// the forecast window. The regional bond is San Francisco's least part for new homes of a Bay Area
+// bond the size of the 2024 measure, dated from its start. This module runs nothing when loaded,
+// so it may import `funding-presets.ts`, which imports it: the City grant's rule is written once.
 import { FIRST_DAY, LAST_DAY } from '$lib/sim/levers/finance';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import { isoOf } from '$lib/sim/world/dates';
 import type { Day } from '$lib/timelapse/time';
 import type { Calibration, Inflow, Pool, Programme, Provenance } from '$lib/timelapse/types';
-import type { FundingPreset } from './funding-presets';
-import { calendarMonthsOn, earliestStartDay, EARLIEST, ELECTION_DAYS } from './funding-sources';
+import { cityGrant, nextFiscal, yearsAfter, type FundingPreset } from './funding-presets';
+import {
+  calendarMonthsOn,
+  CITY_GRANT_SHARE_PROVENANCE,
+  earliestStartDay,
+  EARLIEST,
+  ELECTION_DAYS,
+  NEXT_FISCAL_START_PROVENANCE,
+  PLAYER_START_PROVENANCE,
+  REGIONAL_BOND_ALLOTMENT,
+  REGIONAL_BOND_PRODUCTION,
+  REGIONAL_BOND_SERIES
+} from './funding-sources';
 import type { EarliestStart } from './funding-sources';
 
 const dollarsOf = (f: Inflow): number => (f.kind === 'once' ? f.dollars : f.dollarsPerYear);
@@ -103,6 +115,56 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
  * The regional bond's preset, every date counted from `start`; null where the calibration has no
  * affordable programme to copy.
  */
-export function regionalBond(_cal: Calibration, _start?: Day): FundingPreset | null {
-  return null;
+export function regionalBond(cal: Calibration, start?: Day): FundingPreset | null {
+  const bf = cal.baselineFunding;
+  if (cal.market === undefined || bf === undefined) return null;
+  const base = bf.programmes.find((g) => g.reach === 'affordable');
+  if (base === undefined) return null;
+  const first = start ?? nextFiscal(cal.asOf);
+  const id = 'u-regional-bond-1';
+  const inflows: Inflow[] = REGIONAL_BOND_SERIES.value.map((share, k) => ({
+    kind: 'once',
+    day: yearsAfter(first, 2 * k),
+    dollars: Math.round(share * REGIONAL_BOND_PRODUCTION.value)
+  }));
+  // The baseline programmes' `minHomes` and `tiers` provenance, after the pools' own, as the
+  // City grant presets carry it.
+  const baseProv = bf.provenance[bf.pools.length];
+  return {
+    id: 'regional-bond',
+    label: 'Regional housing bond',
+    description:
+      "A Bay Area bond the size of the 2024 measure; San Francisco's least part for new homes.",
+    group: 'city',
+    dates: 'start',
+    baselineScale: [],
+    pools: [
+      {
+        id,
+        kind: 'generalRevenue',
+        label: 'Regional housing bond',
+        inflows,
+        debt: null,
+        leverage: 1
+      }
+    ],
+    programmes: [
+      {
+        id,
+        label: 'Regional housing bond: grant toward an affordable home',
+        pool: id,
+        ...cityGrant(first, base)
+      }
+    ],
+    provenance: [
+      CITY_GRANT_SHARE_PROVENANCE,
+      REGIONAL_BOND_ALLOTMENT.provenance,
+      REGIONAL_BOND_PRODUCTION.provenance,
+      REGIONAL_BOND_SERIES.provenance,
+      start === undefined ? NEXT_FISCAL_START_PROVENANCE : PLAYER_START_PROVENANCE,
+      ...(baseProv === undefined ? [] : [baseProv])
+    ],
+    available: true,
+    earliest: EARLIEST['regional-bond']
+  };
 }
