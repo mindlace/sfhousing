@@ -10,6 +10,7 @@ import type { MoneyView } from '$lib/sim/world/score/types';
 import type { Day } from '$lib/timelapse/time';
 import type { RoundsModel } from '$lib/timelapse/types';
 import { dayFromUtc } from './time';
+import { expectNoMoneyJargon } from '$lib/timeline/test/jargon';
 import MoneyResults from './MoneyResults.svelte';
 
 const CITY = 'City: general-obligation bonds and other debt';
@@ -114,7 +115,7 @@ describe('MoneyResults, rounds, waiting and the note', () => {
       {
         ...money.pools[0],
         id: 'federal',
-        label: 'Federal pool',
+        label: 'Federal credits',
         kind: 'federal',
         round: true,
         applications: Array.from({ length: MONTHS }, (_, k) => (k === 2 ? 3 : k === 6 ? 2 : 0)),
@@ -193,7 +194,7 @@ describe('MoneyResults, rounds, waiting and the note', () => {
       const r = await render(MoneyResults, { props: roundProps(7) });
       await page.getByRole('button', { name: /Money details/ }).click();
       const el = page.getByTestId('fzp-money').element();
-      expect(el.textContent).not.toMatch(/\b(pool|queue|lapse[ds]?|displaced)\b/i);
+      expectNoMoneyJargon(el);
       const a = await axe.run(el, {
         runOnly: {
           type: 'tag',

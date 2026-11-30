@@ -1,5 +1,6 @@
 /// <reference types="@vitest/browser-playwright" />
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoMoneyJargon } from './test/jargon';
 import type { ComponentProps } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -383,8 +384,7 @@ describe('SimActivity', () => {
     );
     const names = pairs().map(([t]) => t);
     expect(names).toContain('Per funded home');
-    const text = document.querySelector('[data-testid=tl-totals]')!.textContent!;
-    expect(text).not.toMatch(/\b(pool|queue|lapse[ds]?|displaced)\b/i);
+    expectNoMoneyJargon(document.querySelector('[data-testid=tl-totals]')!);
     await r.unmount();
   });
 
