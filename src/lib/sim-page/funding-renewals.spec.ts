@@ -13,7 +13,7 @@ import { miniFinance } from '$lib/sim/world/fixtures/money-mini';
 import { createMoneyTrack } from '$lib/sim/world/policy/money';
 import { inForceAt, moneyLeversOf } from '$lib/sim/world/policy/combine';
 import { fundPolicy, miniDoc } from '$lib/sim/world/policy/test/fixtures';
-import { PROP1 } from '$lib/sim/world/money/test/rounds';
+import { AHSC, PROP1 } from '$lib/sim/world/money/test/rounds';
 import { monthFirstDay, monthOfDay } from '$lib/sim/world/months';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration, Inflow, Pool, Programme } from '$lib/timelapse/types';
@@ -212,10 +212,12 @@ describe('a renewed State round pool in the engine', () => {
     const f = structuredClone(miniFinance(asOf));
     f.pools.find((p) => p.id === ENDING)!.inflows = fiveRuns;
     f.pools.find((p) => p.id === 'state-mhp-general-fund-2026')!.inflows = [];
+    // a pool the engine does not know as a renewal would fund state-ahsc's programme instead
+    f.rounds!.addedState = 'state-ahsc';
     return f;
   };
   const MONTHS = monthOfDay(asOf, dayOf(2036, 12, 1));
-  const rounds = (doc: ReturnType<typeof miniDoc>) => {
+  const rounds = (doc: ReturnType<typeof miniDoc>, pool: number = PROP1) => {
     const t = createMoneyTrack(doc, { asOf, finance: fin() });
     const out = [];
     for (let k = 1; k <= MONTHS; k++) {
@@ -223,7 +225,7 @@ describe('a renewed State round pool in the engine', () => {
       expect(r).not.toBeNull();
       out.push(...r!.frame.rounds!);
     }
-    return out.filter((x) => x.pool === PROP1 && x.day > dayOf(2033, 7, 1));
+    return out.filter((x) => x.pool === pool && x.day > dayOf(2033, 7, 1));
   };
 
   it("a renewed State round pool holds rounds on the ending programme's calendar", () => {
@@ -240,6 +242,7 @@ describe('a renewed State round pool in the engine', () => {
       const held = rounds(miniDoc(policy(twice, k)));
       expect(held.map((x) => x.day)).toEqual(expected);
       expect(held.every((x) => x.pays === index)).toBe(true);
+      expect(rounds(miniDoc(policy(twice, k)), AHSC).filter((x) => x.pays === index)).toEqual([]);
     }
     expect(rounds(miniDoc())).toEqual([]);
   });
