@@ -48,7 +48,9 @@ import type { RawRow } from '../../project-records/types';
 import { cohortSpells, fundedStages, siteChoice } from './affordable';
 import {
   AFFORDABLE_MIN_SPELLS,
+  admittedLots,
   fitAffordableAndStages,
+  fitSiteDraw,
   type AffordableFitReportInput,
   type ConstructionWeightCheck
 } from './affordable-fit';
@@ -268,6 +270,15 @@ export function fzpApplication(
     },
     hostable
   };
+}
+
+/** The homes of a lot's largest option within its limit (`allowedCount`'s prefix); 0 with none. */
+export function largestHomes(t: OptionTable, lot: number, stories: number): number {
+  const from = t.offset[lot];
+  const n = allowedCount(t, lot, stories);
+  let most = 0;
+  for (let j = from; j < from + n; j++) most = Math.max(most, t.homes[j]);
+  return most;
 }
 
 /**
@@ -556,7 +567,24 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     );
     const cohort = cohortSpells(p.norm, spells, asOf);
     const fitted = fitAffordableAndStages(built.records, cohort, file, { asOf, fixture });
-    affordable = fitted.model;
+    // The site draw: the lots a call admits, through the FZP application the start fit reads.
+    const fzp = fzpApplication(
+      parcels,
+      input.inFlight,
+      choiceCtxOf(input.options, choice, heightTime)
+    );
+    const lots = admittedLots({
+      ids: parcels.id,
+      hostable: fzp.hostable,
+      features: (i) => fzp.features(i),
+      largestHomes: (i) => largestHomes(input.options, i, parcels.envelopeStories[i]),
+      records: built.records,
+      call: fitted.model.call
+    });
+    affordable = {
+      ...fitted.model,
+      siteDraw: fitSiteDraw(lots, init.model.terms, { asOf, fixture })
+    };
     const fields =
       record === undefined
         ? undefined
@@ -582,7 +610,8 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       stages: fitted.stages,
       construction: constructionWeightCheck(cohort, unobserved, asOf, cal),
       record: fields,
-      ctx: { asOf, fixture }
+      ctx: { asOf, fixture },
+      siteDrawLots: { bought: lots.filter((l) => l.bought).length, admitted: lots.length }
     };
   }
 
