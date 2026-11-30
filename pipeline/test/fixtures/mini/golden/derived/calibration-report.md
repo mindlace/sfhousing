@@ -1004,6 +1004,8 @@ Planned applications, no list bears out: none
 
 ## 23. The affordable model and the funding record
 
+- records set aside, not new construction: 0, 0 homes
+
 Stage tables: the cohort spells by stage and pathway; a stage without a table reads the market's streamlined table in its place.
 
 | stage | discretionary | streamlined | permitOnly | none | table | MOHCD recorded |
