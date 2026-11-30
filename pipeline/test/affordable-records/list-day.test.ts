@@ -101,7 +101,9 @@ describe('the City list day replaces the pinned 2023 date', () => {
     expect(out.json).not.toContain('2023-09-30');
   });
 
-  it('leaves no source file under pipeline/ holding 2023-09-30', () => {
+  // Only code pins a list day: .ts files are scanned, while transcribed data (a report's printed
+  // period end, say 2023-09-30 for CY2023 Q1-3) is not.
+  it('leaves no .ts file under pipeline/ holding 2023-09-30', () => {
     const root = join(import.meta.dirname, '../..');
     const hits: string[] = [];
     const walk = (dir: string) => {
@@ -109,8 +111,7 @@ describe('the City list day replaces the pinned 2023 date', () => {
         if (['out', 'node_modules', 'test', 'raw', 'cache'].includes(name)) continue;
         const f = join(dir, name);
         if (statSync(f).isDirectory()) walk(f);
-        else if (/\.(ts|json|csv|md)$/.test(name) && readFileSync(f, 'utf8').includes('2023-09-30'))
-          hits.push(f);
+        else if (/\.ts$/.test(name) && readFileSync(f, 'utf8').includes('2023-09-30')) hits.push(f);
       }
     };
     walk(root);
