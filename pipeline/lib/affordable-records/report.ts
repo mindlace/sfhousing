@@ -10,7 +10,10 @@ export const DESIGN_COUNTS = {
   withLot: 46,
   multiPhaseRows: 40,
   multiPhaseSites: 14,
-  noCityCapital: 9
+  noCityCapital: 9,
+  /** One of the 57 is listed twice: the buildings are 56, with 6,765 homes. */
+  buildings: 56,
+  buildingHomes: 6765
 } as const;
 
 const fmt = (n: number): string => n.toLocaleString('en-US');
@@ -41,6 +44,9 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
   );
   const staffLeftOut = report.staffReportsLeftOut.map((s) => `${s.application} (${s.project})`);
   const m = report.mohcdLeftOut;
+  const setAside = report.rowsSetAside.rows.map(
+    (x) => `${x.record} as ${x.standing} (${fmt(x.homes)} homes)`
+  );
   const joined = report.joinedHomes.map(
     (j) => `${j.record} ${fmt(j.homes)}, ${j.project} ${fmt(j.projectHomes)}`
   );
@@ -53,6 +59,8 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
     `New 100% affordable projects: ${count(c.projects, DESIGN_COUNTS.projects)}`,
     `Their homes: ${count(c.homes, DESIGN_COUNTS.homes)}`,
     `With a block and lot: ${count(c.withLot, DESIGN_COUNTS.withLot)}`,
+    `City list rows set aside as one building with another: ${listOr(setAside, '; ')}`,
+    `Buildings: ${count(report.rowsSetAside.buildings, DESIGN_COUNTS.buildings)}, ${count(report.rowsSetAside.homes, DESIGN_COUNTS.buildingHomes).replace(/^([\d,]+)/, '$1 homes')}`,
     `Multi-phase rows: ${count(c.multiPhaseRows, DESIGN_COUNTS.multiPhaseRows)}`,
     `Multi-phase sites: ${count(c.multiPhaseSites, DESIGN_COUNTS.multiPhaseSites)}`,
     `Records by origin: call ${fmt(o.call)}, site ${fmt(o.site)}, own ${fmt(o.own)}, not stated ${fmt(o.notStated)}`,

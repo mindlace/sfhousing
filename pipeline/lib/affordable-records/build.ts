@@ -223,7 +223,7 @@ export function buildAffordableRecords(
 } {
   const mohcd = parseMohcdReports(raw.mohcdReports, 'mohcd-reports.json');
   const staff = parseStaffReports(raw.staffReports, 'staff-reports.json');
-  const links = parseAffordableLinks(raw.links, 'affordable-links.json').links;
+  const parsedLinks = parseAffordableLinks(raw.links, 'affordable-links.json').links;
   const pipeline = readCityPipeline(raw.cityPipeline);
   const portfolio = readCityPortfolio(raw.cityPortfolio);
   const workbook = workbookApps(raw.stateWorkbook);
@@ -235,7 +235,7 @@ export function buildAffordableRecords(
       );
     }
   }
-  checkLinks(links, {
+  checkLinks(parsedLinks, {
     state: new Set([...workbook.map((a) => a.number), ...staff.entries.map((e) => e.application)]),
     mohcd: new Set(mohcd.entries.map((e) => e.project)),
     project: new Set(raw.projects.map((p) => p.id))
@@ -257,6 +257,41 @@ export function buildAffordableRecords(
     if (drafts.has(id)) throw new BuildError(`City list project ${r.projectId} is listed twice`);
     drafts.set(id, { id, city: r, portfolio: null, workbook: [], mohcd: [], staff: [] });
   }
+
+  // R1 (ruling project-records-20): a link between two City rows' AFF: ids makes them one record.
+  // The first row stands; the second is set aside, and every other link and the name rule read
+  // it as the first, so its sources join the standing record.
+  const alias = new Map<string, string>();
+  const rowsSetAside: AffordableRecordsReport['rowsSetAside']['rows'] = [];
+  const setAsideProgramme: string[] = [];
+  for (const l of parsedLinks) {
+    if (!l.a.startsWith('AFF:') || !l.b.startsWith('AFF:')) continue;
+    const what = `affordable-links.json: the link ${l.a} and ${l.b}`;
+    for (const id of [l.a, l.b]) {
+      if (drafts.get(id)?.city == null) {
+        throw new BuildError(`${what}: ${id} is no row of the City pipeline list`);
+      }
+    }
+    const [a, b] = [drafts.get(l.a)!.city!, drafts.get(l.b)!.city!];
+    if (a.status !== b.status) {
+      throw new BuildError(
+        `${what}: the two City rows differ in status (${a.status} and ${b.status})`
+      );
+    }
+    if (a.homes !== b.homes) {
+      throw new BuildError(
+        `${what}: the two City rows differ in homes (${a.homes} and ${b.homes})`
+      );
+    }
+    alias.set(l.b, l.a);
+    drafts.delete(l.b);
+    rowsSetAside.push({ record: l.b, standing: l.a, homes: b.homes ?? 0 });
+    setAsideProgramme.push(b.programme);
+  }
+  const asStanding = (id: string): string => alias.get(id) ?? id;
+  const links = parsedLinks
+    .filter((l) => !(l.a.startsWith('AFF:') && l.b.startsWith('AFF:')))
+    .map((l) => ({ ...l, a: asStanding(l.a), b: asStanding(l.b) }));
   const cityJoinables: Joinable[] = [...drafts.values()].map((d) => ({
     id: d.id,
     lots: d.city!.blklots,
@@ -373,7 +408,7 @@ export function buildAffordableRecords(
   // The name rule's index: the City's two lists, a project both carry under one id one project.
   const names = cityNames([
     ...pipeline.map((r, i) => ({
-      id: r.projectId ? `AFF:${r.projectId}` : `row:${i}`,
+      id: r.projectId ? asStanding(`AFF:${r.projectId}`) : `row:${i}`,
       name: r.name
     })),
     ...portfolio.map((p, i) => ({
@@ -537,6 +572,16 @@ export function buildAffordableRecords(
     records,
     report: {
       cityList: cityListCounts(pipeline),
+      rowsSetAside: (() => {
+        // The buildings: the list's new 100% affordable projects less the rows set aside.
+        const list = cityListCounts(pipeline);
+        const gone = rowsSetAside.filter((_, i) => setAsideProgramme[i] === MOHCD_PROGRAM);
+        return {
+          rows: rowsSetAside,
+          buildings: list.projects - gone.length,
+          homes: list.homes - gone.reduce((n, x) => n + x.homes, 0)
+        };
+      })(),
       byOrigin: {
         call: records.filter((r) => r.origin === 'call').length,
         site: records.filter((r) => r.origin === 'site').length,

@@ -520,7 +520,7 @@ describe('buildAffordableRecords', () => {
         cityPipeline: [cityRow({})],
         links: { schema: 1, links: [{ a: 'AFF:P1', b: 'AFF:NOPE', reason: 'typo' }] }
       })
-    ).toThrow(/link AFF:P1 and AFF:NOPE names AFF:NOPE/);
+    ).toThrow(/link AFF:P1 and AFF:NOPE: AFF:NOPE is no row of the City pipeline list/);
   });
 
   it('joins a record the City list lacks by the workbook parcel number, then its address', () => {
@@ -1033,7 +1033,8 @@ describe('buildAffordableRecords', () => {
       afterListDay: 0,
       noStartDay: { records: 1, homes: 60 },
       plannedApplications: [],
-      joinedHomes: []
+      joinedHomes: [],
+      rowsSetAside: { rows: [], buildings: 2, homes: 100 }
     });
   });
 
@@ -2257,5 +2258,65 @@ describe('buildAffordableRecords', () => {
     const r = byId(records, 'AFF:P1');
     expect(r).toMatchObject({ cityCapital: false, origin: 'own' });
     expect(r.quality.some((q) => q.includes('lease'))).toBe(false);
+  });
+
+  describe('two City rows that are one building (ruling project-records-20)', () => {
+    // Transbay Block 4W: 2016-133 and 2025-001, each pre-construction, 314 homes, no lot or address.
+    const row = (id: string, name: string, o: Record<string, string> = {}) =>
+      cityRow({
+        project_id: id,
+        project_name: name,
+        total_project_units: '314',
+        block: '',
+        lot: '',
+        plannning_approval_address: '',
+        ...o
+      });
+    const rows = (o: Record<string, string> = {}) => [
+      row('2016-133', 'Transbay Block 4W (Family)'),
+      row('2025-001', 'Transbay Block 4W', o)
+    ];
+    const oneBuilding = (a = 'AFF:2016-133', b = 'AFF:2025-001') => ({
+      schema: 1,
+      links: [{ a, b, reason: 'one building, listed twice' }]
+    });
+    it('makes the two rows one record: the first stands and the second row joins it', () => {
+      const { records, report } = build({
+        cityPipeline: rows(),
+        mohcdReports: mohcdFile([
+          entry({ project: 'Transbay Block 4W', address: null, homes: 314 })
+        ]),
+        links: oneBuilding()
+      });
+      expect(records.map((r) => r.id)).toEqual(['AFF:2016-133']);
+      expect(byId(records, 'AFF:2016-133').sources).toContainEqual({
+        dataset: 'mohcd-reports',
+        id: 'A p. 1: Transbay Block 4W'
+      });
+      expect(report.rowsSetAside).toEqual({
+        rows: [{ record: 'AFF:2025-001', standing: 'AFF:2016-133', homes: 314 }],
+        buildings: 1,
+        homes: 314
+      });
+      // The list's own counts stay as printed.
+      expect(report.cityList).toMatchObject({ rows: 2, projects: 2, homes: 628 });
+    });
+    it('refuses a link between rows of different homes or status, naming the link', () => {
+      expect(() =>
+        build({ cityPipeline: rows({ total_project_units: '300' }), links: oneBuilding() })
+      ).toThrow(
+        /link AFF:2016-133 and AFF:2025-001: the two City rows differ in homes \(314 and 300\)/
+      );
+      expect(() =>
+        build({ cityPipeline: rows({ project_status: 'Construction' }), links: oneBuilding() })
+      ).toThrow(/link AFF:2016-133 and AFF:2025-001: the two City rows differ in status/);
+    });
+    it('refuses a link between AFF: ids that names no row of the list', () => {
+      expect(() =>
+        build({ cityPipeline: rows(), links: oneBuilding('AFF:2016-133', 'AFF:2099-999') })
+      ).toThrow(
+        /link AFF:2016-133 and AFF:2099-999: AFF:2099-999 is no row of the City pipeline list/
+      );
+    });
   });
 });
