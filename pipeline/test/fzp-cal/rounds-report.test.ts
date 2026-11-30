@@ -1,0 +1,221 @@
+import { describe, expect, it } from 'vitest';
+import type { ProgrammeRecord, RoundRecord, RoundsFile } from '../../enrichment/rounds-schema';
+import {
+  CITY_CALLS_LEFT_OUT,
+  CLOSING_POOL,
+  DESIGN_BOND_FIGURES,
+  compileRounds,
+  crunchMultiple,
+  roundsReport,
+  type CompileCtx,
+  type CtcacCheck
+} from '../../lib/fzp-cal/rounds';
+import { CalibrationError } from '../../lib/fzp-cal/types';
+import { MINI_AS_OF, MINI_CTCAC, MINI_POOLS, miniCompileFile } from './rounds-mini';
+
+const ctx: CompileCtx = { asOf: MINI_AS_OF, fixture: true };
+const live: CompileCtx = { asOf: MINI_AS_OF, fixture: false };
+const none: CtcacCheck = { mismatches: [], accepted: [], undecided: [] };
+
+const compile = (f: RoundsFile = miniCompileFile()) =>
+  compileRounds(f, MINI_POOLS, MINI_CTCAC, ctx, []);
+
+const retrieved = { label: 'Fixture', url: 'https://example.org/rounds', retrieved: '2026-01-01' };
+
+type Row = RoundRecord['sanFrancisco'][number];
+
+/** `awarded` true rows, then `not` false rows, then `undecided` null rows. */
+function rows(prefix: string, awarded: number, not: number, undecided = 0): Row[] {
+  const marks: (boolean | null)[] = [
+    ...Array<boolean>(awarded).fill(true),
+    ...Array<boolean>(not).fill(false),
+    ...Array<null>(undecided).fill(null)
+  ];
+  return marks.map((a, i) => ({
+    application: `${prefix}-${i + 1}`,
+    name: 'Fixture',
+    homes: 60,
+    awarded: a
+  }));
+}
+
+function round(
+  id: string,
+  awarded: number,
+  statewide: RoundRecord['statewide'],
+  sf: Row[]
+): RoundRecord {
+  return {
+    id,
+    applicationsDue: awarded - 50,
+    awarded,
+    statewide,
+    sanFrancisco: sf,
+    source: retrieved
+  };
+}
+
+function bondOf(f: RoundsFile): ProgrammeRecord {
+  return f.programmes.find((p) => p.id === CLOSING_POOL)!;
+}
+
+/**
+ * The mini file with its bond rounds replaced: 1 awarded of 21 decided before rulesFrom (2021),
+ * `fromNot` not awarded beside 32 awarded from it (2022 r2 and 2023), and `undecided` rows on a
+ * 2023 round whose list is not held.
+ */
+function bondFile(fromNot: number, undecided: number): RoundsFile {
+  const f = miniCompileFile();
+  const bond = bondOf(f);
+  bond.rounds = [
+    round(
+      'federal-tax-credits-2021-r1',
+      18750,
+      { applications: 100, awards: 30 },
+      rows('CA-2021', 1, 20)
+    ),
+    round(
+      'federal-tax-credits-2022-r2',
+      19050,
+      { applications: 90, awards: 50 },
+      rows('CA-2022', 20, fromNot)
+    ),
+    round(
+      'federal-tax-credits-2023-r1',
+      19450,
+      { applications: 80, awards: 40 },
+      rows('CA-2023-A', 12, 0)
+    ),
+    round('federal-tax-credits-2023-r2', 19550, null, rows('CA-2023-B', 0, 0, undecided))
+  ];
+  bond.rulesFrom = 'federal-tax-credits-2022-r2';
+  return f;
+}
+
+describe('crunchMultiple', () => {
+  it('the crunch multiple from a file with known counts', () => {
+    // before rulesFrom: 1 awarded of 21 decided; from it: 32 of 43
+    expect(crunchMultiple(bondOf(bondFile(11, 0)))).toBe(0.063988); // 43 / 672
+  });
+
+  it('takes the statewide share both sides when the compile writes it', () => {
+    // miniCompileFile: before 2 awards of 20 statewide, from 10 of 20 (2 decided in SF)
+    expect(crunchMultiple(bondOf(miniCompileFile()))).toBe(0.2);
+  });
+
+  it('the crunch multiple fails naming the pool with nothing decided before rulesFrom', () => {
+    const f = bondFile(11, 0);
+    const bond = bondOf(f);
+    bond.rounds[0] = { ...bond.rounds[0], statewide: null, sanFrancisco: rows('CA-2021', 0, 0, 3) };
+    expect(() => crunchMultiple(bond)).toThrow(CalibrationError);
+    expect(() => crunchMultiple(bond)).toThrow(/federal-tax-credits/);
+    bond.rounds.shift();
+    expect(() => crunchMultiple(bond)).toThrow(/federal-tax-credits.*before/);
+  });
+
+  it("the crunch multiple fails naming the pool when today's awarded is 0", () => {
+    const f = bondFile(11, 0);
+    const bond = bondOf(f);
+    for (const r of bond.rounds.slice(1)) {
+      r.sanFrancisco = r.sanFrancisco.map((row) => ({ ...row, awarded: false }));
+    }
+    expect(() => crunchMultiple(bond)).toThrow(CalibrationError);
+    expect(() => crunchMultiple(bond)).toThrow(/federal-tax-credits.*0 awarded/);
+  });
+});
+
+describe('the settings', () => {
+  it('writes today-holds at 1 and crunch-2021 on the bond pool alone', () => {
+    const s = compile().settings;
+    expect(s.default).toBe('today-holds');
+    expect(s.list.map((x) => x.id)).toEqual(['today-holds', 'crunch-2021']);
+    expect(s.list[0].multiples).toEqual({});
+    expect(Object.keys(s.list[1].multiples)).toEqual(['federal-tax-credits']);
+    expect(s.list[1].multiples[CLOSING_POOL]).toBe(0.2);
+  });
+
+  it("carries each setting's label, line and source, its method free of a false claim", () => {
+    const s = compileRounds(miniCompileFile(), MINI_POOLS, MINI_CTCAC, live, []).settings;
+    expect(s.list.map((x) => [x.label, x.line])).toEqual([
+      ['Today holds', 'Fixture line.'],
+      ['Crunch of 2021', 'Fixture line.']
+    ]);
+    expect(s.list.every((x) => x.provenance.tier === 2)).toBe(true);
+    expect(s.list[0].provenance.sources).toEqual([
+      { label: 'Fixture', url: 'https://example.org/rounds' }
+    ]);
+    expect(s.list[0].provenance.method).not.toMatch(/Every multiple is 1/);
+    const crunch = s.list[1].provenance.method;
+    expect(crunch).toMatch(/2 awards of 20 applications/);
+    expect(crunch).toMatch(/10 awards of 20 applications/);
+    expect(crunch).toMatch(/0\.2/);
+  });
+
+  it('fails on a setting the compile has no rule for', () => {
+    const f = miniCompileFile();
+    f.settings.push({ ...f.settings[0], id: 'boom-2030' });
+    expect(() => compile(f)).toThrow(/boom-2030/);
+  });
+});
+
+describe('roundsReport', () => {
+  it("prints each programme's counts and each round's statewide share", () => {
+    const f = miniCompileFile();
+    f.programmes[0].rounds.push(
+      round('federal-tax-credits-2023-r2', 19550, null, rows('CA-2023-B', 0, 0, 2))
+    );
+    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    expect(text).toMatch(
+      /Federal tax credits \(federal-tax-credits\): 4 rounds; San Francisco applications 5, decided 3, awarded 2, undecided 2/
+    );
+    expect(text).toMatch(/odds written: 10 of 20, the statewide share/);
+    expect(text).toMatch(
+      /federal-tax-credits-2021-r1: statewide 2 awards of 20 applications \(10%\)/
+    );
+    expect(text).toMatch(/federal-tax-credits-2023-r2: list not held/);
+    expect(text).toMatch(/State tax credits \(state-tax-credits\): rides with federal-tax-credits/);
+    expect(text).toMatch(/State MHP general fund \(state-mhp-general-fund-2026\): rides behind/);
+  });
+
+  it("prints San Francisco's odds when it has 10 decided", () => {
+    const f = bondFile(11, 0);
+    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    expect(text).toMatch(/odds written: 32 of 43, San Francisco['’]s/);
+  });
+
+  it("prints the design's figures beside the build's and marks a difference", () => {
+    // a bond file of 78 SF applications, 33 awarded, 32 not, 13 undecided, 1 of 21, 32 of 44
+    const f = bondFile(12, 13);
+    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    expect(DESIGN_BOND_FIGURES.applications).toBe(77);
+    expect(text).toMatch(/applications: 78 \(design 77\) differs/);
+    expect(text).toMatch(/awarded: 33 \(design 33\) matches/);
+    expect(text).toMatch(/not awarded: 32 \(design 31\) differs/);
+    expect(text).toMatch(/undecided: 13 \(design 13\) matches/);
+    expect(text).toMatch(/1 of 21 \(design 1 of 21\) matches/);
+    expect(text).toMatch(/32 of 44 \(design 32 of 43\) differs/);
+    expect(text).toMatch(/crunch multiple: 0\.06/);
+  });
+
+  it('prints accepted cases and awards on undecided rows', () => {
+    const f = miniCompileFile();
+    const check: CtcacCheck = {
+      mismatches: [],
+      accepted: ['accepted: CA-21-760 ...'],
+      undecided: ['CA-24-494 ...']
+    };
+    const text = roundsReport(f, compile(f), ctx, check).join('\n');
+    expect(text).toMatch(/accepted: CA-21-760/);
+    expect(text).toMatch(/CA-24-494/);
+  });
+
+  it('names the City calls left out on a live build, and none on a fixture', () => {
+    const f = miniCompileFile();
+    const m = compile(f);
+    const liveText = roundsReport(f, m, live, none).join('\n');
+    expect(liveText).toMatch(/City calls left out/);
+    for (const c of CITY_CALLS_LEFT_OUT) expect(liveText).toContain(`${c.call}: ${c.why}`);
+    if (CITY_CALLS_LEFT_OUT.length === 0) expect(liveText).toMatch(/City calls left out: none/);
+    expect(roundsReport(f, m, ctx, none).join('\n')).not.toMatch(/City calls/);
+  });
+});

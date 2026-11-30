@@ -6,6 +6,7 @@ import type {
   Pool,
   Provenance,
   RoundProgramme,
+  RoundSetting,
   RoundsModel
 } from '../../../src/lib/timelapse/types';
 import {
@@ -16,6 +17,8 @@ import {
 } from '../../enrichment/rounds-schema';
 import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL, type CtcacAward } from '../../sources/ctcac';
 import { FIXTURE_LABEL } from './ctcac';
+import { num } from './report';
+import { round6 } from './round';
 import { CalibrationError } from './types';
 
 /** The pool whose award construction waits for: the bond and 4% credit programme. */
@@ -365,21 +368,250 @@ export function compileRounds(
     programmes,
     addedState: ADDED_STATE,
     settings: {
-      default: 'today-holds',
-      list: file.settings.map((s) => ({
-        id: s.id,
-        label: s.label,
-        line: s.line,
-        multiples: {},
-        provenance: {
-          tier: ctx.fixture ? 4 : 2,
-          label: ctx.fixture ? `${FIXTURE_LABEL}${s.label}` : s.label,
-          sources: [{ label: s.source.label, url: s.source.url }],
-          method: 'Every multiple is 1.',
-          n: 0,
-          window: [isoOf(ctx.asOf), isoOf(ctx.asOf)]
-        }
-      }))
+      default: TODAY_HOLDS,
+      list: file.settings.map((s) => compileSetting(s, bond, ctx))
     }
   };
+}
+
+/** The settings the compile knows; every other id fails the build. */
+const TODAY_HOLDS = 'today-holds';
+const CRUNCH_2021 = 'crunch-2021';
+
+/** The design's figures for bonds with the 4% credit (spec §sec-design-checks). */
+export const DESIGN_BOND_FIGURES = {
+  applications: 77,
+  awarded: 33,
+  notAwarded: 31,
+  undecided: 13,
+  before: { awarded: 1, decided: 21 },
+  from: { awarded: 32, decided: 43 }
+} as const;
+
+/** The City calls not transcribed and why; filled in Task 8. */
+export const CITY_CALLS_LEFT_OUT: readonly { call: string; why: string }[] = [];
+
+interface OddsCount {
+  awarded: number;
+  decided: number;
+  /** True when the counts are the statewide awards over applications of the held rounds. */
+  statewide: boolean;
+}
+
+/** The odds the compile writes over these rounds: San Francisco's, or under 10 decided the statewide share. */
+function writtenOdds(rounds: readonly RoundRecord[]): OddsCount {
+  const sf = sfCounts(rounds);
+  if (sf.decided >= MIN_DECIDED)
+    return { awarded: sf.awarded, decided: sf.decided, statewide: false };
+  return statewideOdds(rounds);
+}
+
+function statewideOdds(rounds: readonly RoundRecord[]): OddsCount {
+  const held = rounds.filter(heldList);
+  return {
+    awarded: held.reduce((s, r) => s + r.statewide!.awards, 0),
+    decided: held.reduce((s, r) => s + r.statewide!.applications, 0),
+    statewide: true
+  };
+}
+
+function oddsWords(o: OddsCount): string {
+  return o.statewide
+    ? `${o.awarded} awards of ${o.decided} applications statewide`
+    : `San Francisco’s ${o.awarded} awarded of ${o.decided} decided`;
+}
+
+/** The crunch multiple with the two counts it is made of. */
+function crunchCounts(bond: ProgrammeRecord): {
+  before: OddsCount;
+  today: OddsCount;
+  multiple: number;
+} {
+  const from = roundsFrom(bond.rounds, bond.rulesFrom);
+  const fromIds = new Set(from.map((r) => r.id));
+  const earlier = bond.rounds.filter((r) => !fromIds.has(r.id));
+  const today = writtenOdds(from);
+  const before = today.statewide
+    ? statewideOdds(earlier)
+    : { ...sfCounts(earlier), statewide: false };
+  if (before.decided === 0) {
+    throw new CalibrationError(
+      `rounds: ${bond.pool} has no decided application before ${bond.rulesFrom} ` +
+        `(${today.statewide ? 'statewide' : 'in San Francisco'}) to set the crunch multiple`
+    );
+  }
+  if (today.awarded === 0) {
+    throw new CalibrationError(
+      `rounds: ${bond.pool} has 0 awarded from ${bond.rulesFrom}, so the crunch multiple ` +
+        'has no odds to divide by'
+    );
+  }
+  const multiple = round6(before.awarded / before.decided / (today.awarded / today.decided));
+  return { before, today, multiple };
+}
+
+/**
+ * The bond odds of the rounds before rulesFrom over the odds the compile writes from it (the
+ * statewide share when that is what it writes, and the same rule over the rounds before), round6.
+ * Throws CalibrationError naming the pool when no decided round comes before rulesFrom, or when
+ * today's awarded is 0.
+ */
+export function crunchMultiple(bond: ProgrammeRecord): number {
+  return crunchCounts(bond).multiple;
+}
+
+function compileSetting(
+  s: RoundsFile['settings'][number],
+  bond: ProgrammeRecord | undefined,
+  ctx: CompileCtx
+): RoundSetting {
+  let multiples: Record<string, number>;
+  let method: string;
+  let n = 0;
+  let window: [string, string] = [isoOf(ctx.asOf), isoOf(ctx.asOf)];
+  if (s.id === TODAY_HOLDS) {
+    multiples = {};
+    method = 'No multiple: every programme’s odds are those of its rounds from rulesFrom.';
+  } else if (s.id === CRUNCH_2021) {
+    if (!bond) {
+      throw new CalibrationError(`rounds: setting ${s.id} needs the ${CLOSING_POOL} programme`);
+    }
+    const { before, today, multiple } = crunchCounts(bond);
+    multiples = { [CLOSING_POOL]: multiple };
+    method =
+      `The ${CLOSING_POOL} odds (tier 0) of the rounds before ${bond.rulesFrom}, ` +
+      `${oddsWords(before)}, over those from it, ${oddsWords(today)}: a multiple of ` +
+      `${num(multiple)}, rounded to six places. Every other programme is at 1.`;
+    n = before.decided + today.decided;
+    const days = bond.rounds.map((r) => r.awarded);
+    if (days.length > 0) window = [isoOf(Math.min(...days)), isoOf(Math.max(...days))];
+  } else {
+    throw new CalibrationError(`rounds: setting ${s.id} is none the compile has a rule for`);
+  }
+  return {
+    id: s.id,
+    label: s.label,
+    line: s.line,
+    multiples,
+    provenance: {
+      tier: ctx.fixture ? 4 : 2,
+      label: ctx.fixture ? `${FIXTURE_LABEL}${s.label}` : s.label,
+      sources: [{ label: s.source.label, url: s.source.url }],
+      method,
+      n,
+      window
+    }
+  };
+}
+
+const share = (awarded: number, of: number): string =>
+  of > 0 ? `${num(round6((100 * awarded) / of))}%` : 'none';
+
+function figureLine(name: string, build: string, design: string): string {
+  return `  - ${name}: ${build} (design ${design}) ${build === design ? 'matches' : 'differs'}`;
+}
+
+function programmeLines(p: ProgrammeRecord, model: RoundsModel): string[] {
+  const written = model.programmes.find((x) => x.pool === p.pool);
+  const head = `- ${p.label} (${p.pool})`;
+  if (p.rides) {
+    const how =
+      p.rides.how === 'with'
+        ? 'asked for in the same application and won with it; its odds are the ridden ' +
+          'programme’s San Francisco awards that carry its money'
+        : 'a further source of the same programme, paid when the other has nothing on offer; ' +
+          'it takes the other’s odds at run time';
+    const odds = written
+      ? `; odds written: ${written.odds.awarded} of ${written.odds.decided}`
+      : '';
+    return [`${head}: rides ${p.rides.how} ${p.rides.on}, ${how}${odds}`];
+  }
+  const all = sfCounts(p.rounds);
+  const lines = [
+    `${head}: ${p.rounds.length} round${p.rounds.length === 1 ? '' : 's'}; San Francisco applications ${all.applications}, ` +
+      `decided ${all.decided}, awarded ${all.awarded}, undecided ${all.applications - all.decided}`
+  ];
+  if (written) {
+    const sf = sfCounts(roundsFrom(p.rounds, p.rulesFrom));
+    const basis =
+      sf.decided < MIN_DECIDED
+        ? `the statewide share (San Francisco has ${sf.decided} decided, fewer than ${MIN_DECIDED})`
+        : 'San Francisco’s';
+    lines.push(
+      `  - odds written: ${written.odds.awarded} of ${written.odds.decided}, ${basis}, ` +
+        `from ${p.rulesFrom}`
+    );
+  }
+  for (const r of p.rounds) {
+    lines.push(
+      r.statewide
+        ? `  - ${r.id}: statewide ${r.statewide.awards} awards of ${r.statewide.applications} ` +
+            `applications (${share(r.statewide.awards, r.statewide.applications)})`
+        : `  - ${r.id}: list not held`
+    );
+  }
+  return lines;
+}
+
+function bondLines(bond: ProgrammeRecord, model: RoundsModel): string[] {
+  const d = DESIGN_BOND_FIGURES;
+  const all = sfCounts(bond.rounds);
+  const from = roundsFrom(bond.rounds, bond.rulesFrom);
+  const fromIds = new Set(from.map((r) => r.id));
+  const before = sfCounts(bond.rounds.filter((r) => !fromIds.has(r.id)));
+  const today = sfCounts(from);
+  const crunch = model.settings.list.find((s) => s.id === CRUNCH_2021)?.multiples[CLOSING_POOL];
+  return [
+    `- ${bond.pool}: the build's San Francisco figures beside the design's`,
+    figureLine('applications', String(all.applications), String(d.applications)),
+    figureLine('awarded', String(all.awarded), String(d.awarded)),
+    figureLine('not awarded', String(all.decided - all.awarded), String(d.notAwarded)),
+    figureLine('undecided', String(all.applications - all.decided), String(d.undecided)),
+    figureLine(
+      `before ${bond.rulesFrom}`,
+      `${before.awarded} of ${before.decided}`,
+      `${d.before.awarded} of ${d.before.decided}`
+    ),
+    figureLine(
+      `from ${bond.rulesFrom}`,
+      `${today.awarded} of ${today.decided}`,
+      `${d.from.awarded} of ${d.from.decided}`
+    ),
+    `  - crunch multiple: ${num(crunch)}`
+  ];
+}
+
+/**
+ * The section's lines; affordable-fit adds the heading and passes
+ * check = ctcacCheck(file, rows, ACCEPTED_CASES) (Task 3).
+ */
+export function roundsReport(
+  file: RoundsFile,
+  model: RoundsModel,
+  ctx: CompileCtx,
+  check: CtcacCheck
+): string[] {
+  const lines = file.programmes.flatMap((p) => programmeLines(p, model));
+  const bond = file.programmes.find((p) => p.id === CLOSING_POOL);
+  if (bond) lines.push('', ...bondLines(bond, model));
+  const list = (items: readonly string[]) =>
+    items.length === 0 ? ['  - none'] : items.map((s) => `  - ${s}`);
+  lines.push(
+    '',
+    '- CTCAC cross-check, accepted cases (the row follows the round’s list):',
+    ...list(check.accepted),
+    '- 4% credit awards whose bond row is undecided (the round’s list not held):',
+    ...list(check.undecided)
+  );
+  if (!ctx.fixture) {
+    if (CITY_CALLS_LEFT_OUT.length === 0) lines.push('', '- City calls left out: none');
+    else {
+      lines.push(
+        '',
+        '- City calls left out:',
+        ...CITY_CALLS_LEFT_OUT.map((c) => `  - ${c.call}: ${c.why}`)
+      );
+    }
+  }
+  return lines;
 }

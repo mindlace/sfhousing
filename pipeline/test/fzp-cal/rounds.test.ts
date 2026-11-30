@@ -102,7 +102,7 @@ describe('compileRounds', () => {
     expect(m.settings.default).toBe('today-holds');
     expect(m.settings.list.map((s) => [s.id, s.multiples])).toEqual([
       ['today-holds', {}],
-      ['crunch-2021', {}]
+      ['crunch-2021', { 'federal-tax-credits': 0.2 }]
     ]);
   });
 
