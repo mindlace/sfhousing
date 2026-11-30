@@ -314,7 +314,7 @@ export interface MoneySteps {
       <p>No shared type beyond S1 and P1. What the page shows:</p>
       <ul>
         <li>The Funding tab keeps its City group as it is. The State and federal groups show each programme's next round, its odds and its dated changes, and no balance, level or "ran out".</li>
-        <li>The round setting sits beside the Outlook, with the same controls: a named choice, its one line, and its source on demand.</li>
+        <li>The round setting sits beside the Outlook, in the same branch of the Inspector, with the same controls: a named choice, its one line, and its source on demand. The Outlook's row on the timeline names it while it is not the dataset's default.</li>
         <li>The page sends the document's reconciled setting to the worker with every open and every policy edit, beside the world setting (E2).</li>
         <li>A programme's next round and its odds are read on the page from the money frames the page itself builds from the document, the calibration and the setting, as it builds a pool's level today. No message carries them.</li>
         <li>Details' money rows drop "Lapsed" and the closed-pool lines, and add, per round programme, applications and awards to the playhead's month.</li>
@@ -337,7 +337,8 @@ export interface MoneySteps {
     <section id="sec-design-setting">
       <h3>The round setting</h3>
       <ul>
-        <li>It sits beside the Outlook and is built from the Outlook's control (<code>docs/dev/outlook.md</code>): a named choice, its one line, its source on demand.</li>
+        <li>It sits in the Inspector's Outlook branch ("The world · whole window"), under the Outlook's own choice, and is built from the Outlook's control (<code>docs/dev/outlook.md</code>): a named choice, its one line, its source on demand. It has no timeline row of its own: the two are the world's settings, and one row opens both.</li>
+        <li>The Outlook's row on the timeline shows the round setting's name after the outlook's, joined by " · ", while the setting is not the dataset's default: a shock in play is seen without opening anything (ruling 6). With the default the row shows the outlook alone.</li>
         <li>Its label is "State and federal rounds". The choices' names and lines are the dataset's (<code>RoundSetting.label</code>, <code>.line</code>).</li>
         <li>Choosing one writes <code>rounds</code> into the document; choosing the default removes the key.</li>
         <li>The page passes the document's reconciled <code>rounds</code> to <code>TimelineClient</code>'s <code>open</code> and <code>setPolicy</code> wherever it passes the world setting (E2), so a choice re-runs the simulation as a choice of Outlook does.</li>
@@ -421,7 +422,7 @@ export interface MoneySteps {
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>The setting: renders the dataset's choices; writes and removes the key; hidden with no rounds model; read-only in the read-only view.</li>
+      <li>The setting: renders the dataset's choices in the Inspector's Outlook branch; writes and removes the key; hidden with no rounds model; read-only in the read-only view. The Outlook's row names a setting that is not the default and names none for the default.</li>
       <li>A choice of setting reaches the worker: the next <code>setPolicy</code> carries <code>rounds</code>, and a document opened with a setting carries it on <code>openTimeline</code>; the default sends no key.</li>
       <li>A programme's row at odds 0.74, 1 and with no round; the next round's month from the calendar.</li>
       <li>Details: the applied and awarded counts at two playhead months; the two waiting rows; the per-home rows at a value and at null.</li>
