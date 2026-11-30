@@ -1,14 +1,15 @@
 // Renewals and the regional bond. A renewal continues a baseline funding source that ends inside
 // the forecast window. The regional bond is San Francisco's least part for new homes of a Bay Area
-// bond the size of the 2024 measure, dated from its start. This module runs nothing when loaded,
-// so it may import `funding-presets.ts`, which imports it: the City grant's rule is written once.
+// bond the size of the 2024 measure, dated from its start. The City grant's rule is written once,
+// in `funding-grant.ts`; from `funding-presets.ts`, which imports this module, it takes types only.
 import { FIRST_DAY, LAST_DAY } from '$lib/sim/levers/finance';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import { isoOf } from '$lib/sim/world/dates';
 import type { Day } from '$lib/timelapse/time';
 import type { Calibration, Inflow, Pool, Programme, Provenance } from '$lib/timelapse/types';
-import { cityGrant, nextFiscal, yearsAfter, type FundingPreset } from './funding-presets';
+import { cityGrant, nextFiscal, yearsAfter } from './funding-grant';
+import type { FundingPreset } from './funding-presets';
 import {
   calendarMonthsOn,
   CITY_GRANT_SHARE_PROVENANCE,
