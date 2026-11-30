@@ -20,7 +20,7 @@ import { compileTimeline } from './policy/compile';
 import type { PolicyFrame, PolicyTimeline } from './policy/frame';
 import { copyAttribution, hasAttribution, limitsAt } from './policy/limits';
 import { miniCompileCtx } from './policy/test/compile-fixtures';
-import { closedOver, parkedOver } from './policy/test/derived';
+import { parkedOver } from './policy/test/derived';
 import { miniDoc, span } from './policy/test/fixtures';
 import { staticsOf } from './statics';
 import { ORIGIN_MASTER, ORIGIN_PHASE, ORIGIN_PIPELINE, ORIGIN_SIM } from './types';
@@ -274,7 +274,7 @@ describe('bonusOpenOn: no bonus where the Local Program sets the limit', () => {
     const bases = [compile(miniDoc()), compile(miniDoc(paintedPolicy('p', [PAINT_L])))];
     const k = 3;
     for (const t of bases)
-      for (const v of [closedOver(t, lpInput, k), parkedOver(t, lpInput, k)]) {
+      for (const v of [parkedOver(t, lpInput, k)]) {
         const f = v.frameAt(k);
         expect(f).not.toBe(t.frameAt(k));
         for (let lot = 0; lot < localProgram.length; lot++)

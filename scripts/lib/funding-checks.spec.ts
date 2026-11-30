@@ -238,55 +238,6 @@ describe('fundingCheckLines', () => {
     });
   });
 
-  it('homes waiting adds awarded homes not yet in construction at the third December', () => {
-    const ls = fundingCheckLines(
-      runWith(
-        [
-          { applied: '2029-01-01', awarded: '2029-06-01', homes: 100, programmes: FED },
-          {
-            applied: '2028-01-01',
-            awarded: '2028-06-01',
-            homes: 50,
-            programmes: FED,
-            construction: '2029-03-01'
-          }
-        ],
-        3783
-      ),
-      CAL
-    );
-    expect(line(ls, 'funding: homes waiting, third December')).toMatchObject({
-      status: 'report',
-      sim: 3883,
-      target: 3883,
-      n: 26
-    });
-  });
-
-  it('homes waiting leaves out later awards and ended rows, keeps earlier pending ones', () => {
-    const ls = fundingCheckLines(
-      runWith(
-        [
-          { applied: '2030-01-01', awarded: '2030-02-01', homes: 7, programmes: FED },
-          {
-            applied: '2028-01-01',
-            awarded: '2028-06-01',
-            homes: 11,
-            programmes: FED,
-            end: '2029-12-31'
-          },
-          { applied: '2025-01-01', awarded: '2025-06-01', homes: 13, programmes: FED }
-        ],
-        3770
-      ),
-      CAL
-    );
-    expect(line(ls, 'funding: homes waiting, third December')).toMatchObject({
-      sim: 3783,
-      simN: 1
-    });
-  });
-
   it('homes waiting outside half to double says so in its check', () => {
     const ls = fundingCheckLines(runWith([], 1000), CAL);
     expect(

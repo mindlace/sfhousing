@@ -120,8 +120,6 @@ export function ctxOf(world: World, frame: PolicyFrame, out: StepSink, month = 2
     out,
     firstDay: monthFirstDay(asOf, month),
     lastDay: monthLastDay(asOf, month),
-    startProject: no('startProject'),
-    displace: no('displace'),
     startAffordable: no('startAffordable'),
     release: no('release')
   };

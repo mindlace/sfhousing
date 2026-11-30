@@ -27,14 +27,11 @@ import {
   NO_DAY,
   ORIGIN_SIM,
   type AffordableStart,
-  type FundedStart,
-  type FundingSystem,
   type StepCtx,
   type StepSink,
-  type World,
-  type WorldEvent
+  type World
 } from './types';
-import { withFunding, withMoney } from './world';
+import { withMoney } from './world';
 
 const SEED = 3;
 const input = affordableInput();
@@ -235,28 +232,6 @@ describe('the wait at the permit', () => {
       expect(p.length[row]).toBe(mult === 1 ? days : days * mult);
       expect(p.leave[row]).toBeGreaterThan(day);
     }
-    // Under withFunding: a funded affordable start, its 'enter' construction on the leave it drew.
-    const stub = new AwardOnce();
-    const rec = new Recorder();
-    const m = withFunding(stub);
-    const w = runWorld(statics, timeline, SEED, PROBE, rec, {
-      create: m.createWorld,
-      step: m.step,
-      plan: m.planDue
-    });
-    const row = stub.row;
-    expect(row).toBeGreaterThanOrEqual(0);
-    const p = w.projects;
-    expect([p.kind[row], p.fin[row], p.funded[row]]).toEqual([1, FIN_NONE, 1]);
-    const permit = enterOf(rec, row, 'permitIssued');
-    const built = enterOf(rec, row, 'construction');
-    expect(permit).toBeDefined();
-    expect(built).toBeDefined();
-    expect(built!.day).toBeGreaterThan(permit!.day);
-    // The leave its permitIssued entry drew, worked out again on a copy: that is the entry day.
-    const c = structuredClone(w);
-    enterStage(c, row, PERMIT_ISSUED, permit!.day, 0, funded);
-    expect(c.projects.leave[row]).toBe(built!.day);
   });
 });
 
@@ -468,35 +443,3 @@ it('a world cloned mid-run with a row waiting steps identically', () => {
   expect(b.events).toEqual(a.events);
   expect(copy).toEqual(w);
 });
-
-/** A funding system that awards one funded affordable start (kind 1, fin FIN_NONE) in month 1. */
-class AwardOnce implements FundingSystem {
-  row = -1;
-  create(): void {}
-  policyChanged(): void {}
-  moneyIn(): void {}
-  onProjectEvent(_ctx: StepCtx, _e: WorldEvent): void {}
-  apply(): void {}
-  shadow(): void {}
-  planLot(): number {
-    return 0;
-  }
-  serve(ctx: StepCtx): void {
-    if (ctx.month !== 1) return;
-    const lot = buildableLot(ctx);
-    const b = affordableBuilding(ctx, lot)!;
-    const start: FundedStart = {
-      kind: 'affordable',
-      view: ctx.frame.view,
-      ...b,
-      applied: ctx.firstDay,
-      programmes: ['bond'],
-      granted: 1000,
-      lent: 0,
-      guaranteed: 0,
-      certain: true,
-      pathway: 'streamlined'
-    };
-    this.row = ctx.startProject(lot, ctx.firstDay, start);
-  }
-}

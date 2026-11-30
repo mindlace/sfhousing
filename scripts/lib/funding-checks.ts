@@ -2,7 +2,6 @@
 // federal record. The lines are appended to the check's own, before its exit code.
 import { FIXTURE_LABEL } from '../../pipeline/lib/fzp-cal/ctcac';
 import { dayOf, isoOf } from '../../src/lib/sim/world/dates';
-import { KIND_AFFORDABLE, waitingAt } from '../../src/lib/sim/world/funding/columns';
 import { monthOfDay } from '../../src/lib/sim/world/months';
 import { NO_DAY, ORIGIN_SIM, type World } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
@@ -18,6 +17,8 @@ import type { CheckLine, WorldRun } from '../record-check';
 //   projects with a state award and without one (BLA, Exhibit F p. 7, tier 1). The calibration
 //   keeps it as funding.json's perHome.state, which does not reach `Calibration`.
 const MEAN_WAIT_MONTHS = 17;
+/** `kind` of an affordable row. */
+const KIND_AFFORDABLE = 1;
 const FEDERAL_SHARE_OF_AWARDS = 1.02;
 const STATE_DOLLARS_PER_HOME = 118_390;
 
@@ -143,8 +144,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
     )
   );
 
-  // Homes waiting at the third December: the line's waiting homes plus awarded homes not yet
-  // started or ended.
+  // Homes waiting at the third December: awarded homes not yet started or ended (the world has
+  // no line, so no line's waiting homes).
   const p = world.projects;
   const pending = all.filter((a) => {
     if (a.awarded > win.to) return false;
@@ -153,7 +154,7 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
     const end = p.endDay[a.row];
     return end === NO_DAY || end > win.to;
   });
-  const waiting = waitingAt(world, thirdDecember) + sum(pending);
+  const waiting = sum(pending);
   const [first, second] = record.waitingHomes;
   if (first) {
     const out = waiting < first.homes / 2 || waiting > first.homes * 2;

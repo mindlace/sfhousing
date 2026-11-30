@@ -3,7 +3,6 @@
 import { addMonths, firstOfMonth } from '$lib/sim/world/dates';
 import { poolSeries } from '$lib/sim/world/score/finance';
 import { monthsOf } from '$lib/sim/world/score/targets';
-import { fundOf } from '../funding/columns';
 import { NO_DAY } from '../types';
 import type { Extras } from './series';
 import type { MoneyFeed, MoneyRow } from './types';
@@ -34,18 +33,8 @@ export function moneyRowsOf(
     monthsOf(asOf, horizon),
     horizon
   );
-  // Each pool's shut rows, oldest first, as the world's columns hold them; none on a world
-  // without funding columns.
+  // Each pool's shut rows, oldest first: none, the world has no line.
   const shuts = new Map<string, { from: number; to: number }[]>();
-  const columns = feed.world.pools;
-  if ('shutN' in columns) {
-    const p = fundOf(feed.world).pools;
-    for (let k = 0; k < p.shutN; k++) {
-      const id = p.id[p.shutRow[k]];
-      const rows = shuts.get(id) ?? shuts.set(id, []).get(id)!;
-      rows.push({ from: p.shutFrom[k], to: p.shutTo[k] });
-    }
-  }
   const out: MoneyRow[] = [];
   for (let i = from; i <= through; i++) {
     let publicSpent = 0;

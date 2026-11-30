@@ -126,8 +126,6 @@ function initCtx(world: World, statics: Statics, frame: PolicyFrame, out: StepSi
     get timeline(): never {
       return no('timeline')();
     },
-    startProject: no('startProject'),
-    displace: no('displace'),
     startAffordable: no('startAffordable'),
     release: no('release')
   };

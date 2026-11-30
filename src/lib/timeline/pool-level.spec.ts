@@ -2,18 +2,12 @@
 // level"): what is left of all the money the pool receives in the window, by month, from the ledger
 // series the page receives; its path in a bar's box; the words in the bar's name; and the set the
 // page builds once per view.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { monthFirstDay, monthLastDay } from '$lib/sim/world/months';
 import { yearsAfter } from '$lib/sim-page/funding-presets';
-import { fundedMini, oneMoneyTimeline } from '$lib/sim/world/funding/test/fixtures';
-import { chunkOf } from '$lib/sim/world/score/chunk';
-import { createWorldSeries } from '$lib/sim/world/score/series';
-import { feedFunded, timelineStatics } from '$lib/sim/world/score/test/feed';
 import type { MoneyView, TimelineView } from '$lib/sim/world/score/types';
-import { viewOf } from '$lib/sim/world/score/view';
-import { staticsOf } from '$lib/sim/world/statics';
 import { dayFromUtc } from '$lib/fzp/time';
 import type { Day } from '$lib/timelapse/time';
 import { isNoCeiling, LEGACY_UNCAPPED_DOLLARS } from '$lib/timelapse/model';
@@ -399,66 +393,6 @@ describe('poolLevel with lifetimes', () => {
   it('clamps to [0, 1]', () => {
     const odd = series('odd', [[100, 120, 0, 0, 0]]);
     expect(list(poolLevel(money([odd]), [capped('odd', 100)]))).toEqual([0]);
-  });
-});
-
-describe('poolLevel on a real ledger (the funded mini city)', () => {
-  // The engine's own series for the funded mini city: a yearly City pool with no end, a bank pool
-  // at leverage 0.8 paid once, a federal pool with no ceiling (finance-engine.md, the mini fixture).
-  let m: MoneyView;
-  let defs: Pool[];
-  let life: ReadonlyMap<string, number | null>;
-  beforeAll(() => {
-    const input = fundedMini();
-    const fin = input.finance!;
-    const timeline = oneMoneyTimeline(input, fin);
-    const score = timelineStatics(input, timeline, 240);
-    const s = createWorldSeries(score);
-    const got = feedFunded(staticsOf(input), timeline, 1, 240, s);
-    const feed = {
-      ledger: got.ledger,
-      finance: timeline.frameAt(1).finance!,
-      world: got.world,
-      statics: staticsOf(input)
-    };
-    m = viewOf([chunkOf(s, s, feed, 0, score.lastIndex)], score).money!;
-    defs = fin.pools;
-    life = lifetimes(doc(), defs, input.asOf);
-  });
-
-  it('within [0, 1] in every month; a yearly payment never raises it', () => {
-    expect(life.get('federal')).toBeNull();
-    let drained = 0;
-    let payments = 0;
-    for (const def of defs) {
-      const L = life.get(def.id);
-      const q = m.pools.find((p) => p.id === def.id)!;
-      const l = poolLevel(m, [{ id: def.id, leverage: def.leverage, lifetime: L ?? null }]);
-      if (L === null || L === undefined) {
-        expect(list(l).every(Number.isNaN), def.id).toBe(true);
-        continue;
-      }
-      const cap = def.leverage * L;
-      expect(cap, def.id).toBeGreaterThan(0);
-      const used = (i: number) => q.committed[i] + q.spent[i] + q.out[i] + q.lostCredit[i];
-      for (let i = 0; i < l.length; i++) {
-        // The lifetime holds every dollar the engine paid in.
-        expect(def.leverage * q.received[i], `${def.id} month ${i}`).toBeLessThanOrEqual(cap);
-        const raw = (cap - used(i)) / cap;
-        expect(raw, `${def.id} month ${i}`).toBeGreaterThanOrEqual(-1e-12);
-        expect(raw, `${def.id} month ${i}`).toBeLessThanOrEqual(1);
-        const shut = m.shut[def.id]?.[i] === true;
-        expect(l[i]).toBeCloseTo(shut ? 0 : Math.min(Math.max(raw, 0), 1), 12);
-        if (l[i] < 1) drained++;
-        if (i > 0 && q.received[i] > q.received[i - 1] && used(i) >= used(i - 1)) {
-          payments++;
-          if (!shut) expect(l[i], `${def.id} month ${i}`).toBeLessThanOrEqual(l[i - 1]);
-        }
-      }
-    }
-    // Not degenerate: money is committed and spent, and yearly payments arrive.
-    expect(drained).toBeGreaterThan(0);
-    expect(payments).toBeGreaterThan(0);
   });
 });
 

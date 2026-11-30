@@ -38,11 +38,10 @@ import {
   ORIGIN_PIPELINE,
   RULE_NONE,
   RULE_PIPELINE,
-  type FundingSystem,
   type StepSink,
   type World
 } from './types';
-import { createWorld, step, withFunding, withMoney } from './world';
+import { createWorld, step, withMoney } from './world';
 
 // `x.money` as world.ts hands it to system 3: each `createProjects` and `followProject` call's.
 const seen = vi.hoisted(() => ({ create: [] as boolean[], follow: [] as boolean[] }));
@@ -180,16 +179,6 @@ const PERMIT_ISSUED = STAGE_ORDER.indexOf('permitIssued');
 const D1 = miniAffordable();
 const IN_CONSTRUCTION: AffordableInFlight = { ...D1[0], cityCommitted: 0, cityPaid: 500_000 };
 const NOWHERE: StepSink = { event() {} };
-const NOTHING: FundingSystem = {
-  create: () => {},
-  policyChanged: () => {},
-  moneyIn: () => {},
-  onProjectEvent: () => {},
-  apply: () => {},
-  serve: () => {},
-  shadow: () => {},
-  planLot: () => 0
-};
 
 /** D1 on five recorded projects, each with the fields in `over` laid over it. */
 function d1(
@@ -645,14 +634,13 @@ describe('affordable phases', () => {
 describe('outside a money world nothing changes', () => {
   const keyed = affordableInput({ projects: d1(), phases: { [M.entitled3]: [1] } });
 
-  /** Events of 240 months in the unfunded world, under withFunding(null) and a do-nothing one. */
+  /** Events of 240 months in the unfunded world and under withMoney(null). */
   function runs(input: SimInput) {
     const s = staticsOf(input);
     const tl = financed(input);
     const modes = {
       plain: { create: createWorld, step },
-      fundingNull: withFunding(null),
-      fundingNothing: withFunding(NOTHING)
+      fundingNull: withMoney(null)
     };
     return Object.fromEntries(
       Object.entries(modes).map(([name, api]) => {
@@ -675,7 +663,7 @@ describe('outside a money world nothing changes', () => {
     expect(s.projects.find((p) => p.id === M.entitled3)?.phases?.[0].affordable).toBe(true);
     const a = runs(keyed);
     const b = runs(affordableInput());
-    for (const name of ['plain', 'fundingNull', 'fundingNothing']) {
+    for (const name of ['plain', 'fundingNull']) {
       expect(a[name].length).toBeGreaterThan(0);
       expect(a[name]).toEqual(b[name]);
     }
@@ -723,7 +711,6 @@ describe('Sys3.money', () => {
     expect(moneyIn(withMoney(new FakeMoney()), financed)).toEqual({ create: true, follow: [true] });
     expect(moneyIn(withMoney(new FakeMoney()), none)).toEqual({ create: false, follow: [false] });
     expect(moneyIn(withMoney(null), financed)).toEqual({ create: false, follow: [false] });
-    expect(moneyIn(withFunding(NOTHING), financed)).toEqual({ create: false, follow: [false] });
     expect(moneyIn({ createWorld, step }, financed)).toEqual({ create: false, follow: [false] });
   });
 

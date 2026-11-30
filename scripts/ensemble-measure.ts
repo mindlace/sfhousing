@@ -70,12 +70,78 @@ import { staticsOf, type Statics } from '../src/lib/sim/world/statics';
 import { dirRecords } from '../src/lib/sim/world/test/map-stream-cities.node.js';
 import { streamDeps } from '../src/lib/sim/world/test/map-stream-deps';
 import type { Due, StepSink, World, WorldEvent } from '../src/lib/sim/world/types';
-import { benchDoc, benchMoney } from '../src/lib/sim/world/funding/test/fixtures';
+import { MARKET_TERMS, resolveTerms } from '../src/lib/sim/finance';
+import {
+  benchBaselineFunding,
+  benchFundingLevers,
+  benchMarket,
+  benchRoutes
+} from '../src/lib/sim/world/fixtures/bench-finance';
+import type { Day } from '../src/lib/timelapse/time';
 import { createMoneySystem } from '../src/lib/sim/world/money/system';
 import { withMoney } from '../src/lib/sim/world/world';
 import { createTimelineHost } from '../src/lib/sim/world/host';
 import { datasetFetch } from '../src/lib/sim/world/runner/test/harness';
 import type { TimelineHostRequest, TimelineHostResponse } from '../src/lib/sim/timeline-protocol';
+
+/**
+ * The bench city with the bench baseline as money (as `compile.perf.spec.ts` builds the bench
+ * calibration): `benchRoutes`, `benchBaselineFunding(asOf)` as `baselineFunding` and the
+ * `finance`, `benchMarket` and no market steps. `base` is `benchInput()`.
+ */
+function benchMoney(base: SimInput): SimInput {
+  const baseline = benchBaselineFunding(base.asOf);
+  return {
+    ...base,
+    calibration: {
+      ...base.calibration,
+      affordableRoutes: benchRoutes(),
+      baselineFunding: baseline,
+      market: benchMarket()
+    },
+    market: [],
+    finance: {
+      pools: baseline.pools,
+      programmes: baseline.programmes,
+      off: [],
+      slope: 3,
+      terms: resolveTerms(MARKET_TERMS)
+    }
+  };
+}
+
+/**
+ * The bench funding set (`benchFundingLevers`, `u-` ids) as a schema 4 document: one `fund` policy
+ * per added pool with that pool's programmes (in their order), in force from `asOf` with no end.
+ */
+function benchDoc(asOf: Day): SimPolicy4 {
+  const levers = benchFundingLevers(asOf);
+  return {
+    schema: 4,
+    kinds: {
+      zoning: [],
+      permitting: [],
+      money: levers.pools.map((pool) => ({
+        id: `fund-${pool.id}`,
+        label: pool.id,
+        preset: null,
+        on: true,
+        where: { tag: 'fund' as const, pool: pool.id },
+        spans: [
+          {
+            from: asOf,
+            to: null,
+            what: {
+              tag: 'fund' as const,
+              pool: structuredClone(pool),
+              programmes: structuredClone(levers.programmes.filter((g) => g.pool === pool.id))
+            }
+          }
+        ]
+      }))
+    }
+  };
+}
 
 const now = () => performance.now();
 // tsx runs the script in a child process, so `node --expose-gc` may not reach it
@@ -1090,7 +1156,7 @@ function caseSizes(c: Common) {
     for (const m of e.members) {
       n++;
       const w = m.world as unknown as Record<string, Record<string, unknown>>;
-      for (const part of ['lots', 'projects', 'line', 'pools']) {
+      for (const part of ['lots', 'projects', 'pools']) {
         const b = partBytes(w[part]);
         add(part, b.alloc - b.rowOf, b.atN);
         if (part === 'lots') add('lots.rowOf', b.rowOf, 0);

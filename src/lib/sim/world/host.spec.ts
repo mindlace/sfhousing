@@ -48,8 +48,8 @@ vi.mock('./world', async (importOriginal) => {
   const m = await importOriginal<typeof import('./world')>();
   return {
     ...m,
-    withFunding(...args: Parameters<typeof m.withFunding>) {
-      const core = m.withFunding(...args);
+    withMoney(...args: Parameters<typeof m.withMoney>) {
+      const core = m.withMoney(...args);
       return {
         ...core,
         step(w: World, ...rest: unknown[]) {

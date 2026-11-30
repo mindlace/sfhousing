@@ -1,10 +1,13 @@
 // The money system with its real pieces: the release visit on hand rows (no affordable model, so
 // the seven pieces before it act on nothing), and a whole-run month on a world and on its clone.
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { STAGE_ORDER } from '$lib/timelapse/types';
 import type { Day } from '$lib/timelapse/time';
 import { MINI_AS_OF, MINI_PROJECTS } from '../fixtures/mini-projects';
 import { FIXTURE_PROVENANCE, miniAffordable } from '../fixtures/money-mini';
+import { emptyWorld } from '../columns';
 import { monthFirstDay } from '../months';
 import { staticsOf } from '../statics';
 import { affordableInput } from '../test/money';
@@ -17,6 +20,7 @@ import {
   NO_DAY,
   ORIGIN_SIM,
   type LedgerEvent,
+  type StepCtx,
   type StepSink,
   type World,
   type WorldEvent
@@ -167,5 +171,40 @@ describe('the system keeps no state of its own', () => {
     expect(c.events).toEqual(a.events);
     expect(c.booked).toEqual(a.booked);
     expect(other).toEqual(world);
+  });
+});
+
+describe('the funding line is gone', () => {
+  const ROOT = process.cwd();
+  const WORLD = join(ROOT, 'src', 'lib', 'sim', 'world');
+  const FUNDING = join(WORLD, 'funding') + sep;
+  const sources = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return sources(path);
+      return /\.(ts|svelte)$/.test(name) ? [path] : [];
+    });
+
+  it('no source file imports world/funding', () => {
+    const hits: string[] = [];
+    for (const file of [...sources(join(ROOT, 'src')), ...sources(join(ROOT, 'scripts'))]) {
+      const text = readFileSync(file, 'utf8');
+      for (const [, spec] of text.matchAll(/from ['"]([^'"]+)['"]/g)) {
+        const aliased = /world\/funding\//.test(spec);
+        // A relative import lands in world/funding/ when it resolves there from the file's folder.
+        const landed =
+          spec.startsWith('.') && (resolve(dirname(file), spec) + sep).startsWith(FUNDING);
+        if (aliased || landed) hits.push(`${relative(ROOT, file)}: ${spec}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it('the world has no line and no displacement table', () => {
+    const world = emptyWorld(0);
+    expect(Object.keys(world)).not.toContain('line');
+    expect(Object.keys(world.projects)).not.toContain('dispN');
+    expectTypeOf<World>().not.toHaveProperty('line');
+    expectTypeOf<StepCtx>().not.toHaveProperty('displace');
   });
 });
