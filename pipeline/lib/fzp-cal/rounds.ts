@@ -487,11 +487,12 @@ const CRUNCH_2021 = 'crunch-2021';
 /** The design's figures for bonds with the 4% credit (spec §sec-design-checks). */
 export const DESIGN_BOND_FIGURES = {
   applications: 77,
-  awarded: 33,
-  notAwarded: 31,
-  undecided: 13,
-  before: { awarded: 1, decided: 21 },
-  from: { awarded: 32, decided: 43 }
+  awarded: 38,
+  notAwarded: 35,
+  undecided: 4,
+  before: { awarded: 2, decided: 21 },
+  from: { awarded: 36, decided: 52 },
+  crunch: 0.137566
 } as const;
 
 /** The State's own stated total of a round, where it differs from the final list's rows; cited. */
@@ -506,6 +507,18 @@ export const STATE_TOTALS: Readonly<
       label: 'CDLAC 2021 Round 3 Final List of Awards, TOTALS cell',
       url: 'https://www.treasurer.ca.gov/sites/default/files/cdlac/09_Final_List_of_Awards.pdf',
       page: 'p.4'
+    }
+  },
+  // 68 awards; fifteen are supplemental allocations ("N/A - Supplemental"), which are no
+  // applications for an award, so the round's awards are the other 53.
+  'federal-tax-credits-2022-r1': {
+    projects: 68,
+    source: {
+      label: 'CDLAC 2022 Round 1 Final List of Awards, TOTAL AWARDS',
+      url:
+        'https://www.treasurer.ca.gov/sites/default/files/2025-12/' +
+        '11_Qualified_Residential_Rental_Projects_Round_1_Final_List_of_Awards.pdf',
+      page: 'p.2'
     }
   }
 };
@@ -676,8 +689,7 @@ function bondLines(bond: ProgrammeRecord, model: RoundsModel): string[] {
   const today = sfCounts(from);
   const crunch = model.settings.list.find((s) => s.id === CRUNCH_2021)?.multiples[CLOSING_POOL];
   return [
-    `- ${bond.pool}: the build's San Francisco figures, from the final lists, beside the ` +
-      "design's, made from the lists as first held",
+    `- ${bond.pool}: the build's San Francisco figures, from the final lists, beside the design's`,
     figureLine('applications', String(all.applications), String(d.applications)),
     figureLine('awarded', String(all.awarded), String(d.awarded)),
     figureLine('not awarded', String(all.decided - all.awarded), String(d.notAwarded)),
@@ -692,7 +704,7 @@ function bondLines(bond: ProgrammeRecord, model: RoundsModel): string[] {
       `${today.awarded} of ${today.decided}`,
       `${d.from.awarded} of ${d.from.decided}`
     ),
-    `  - crunch multiple: ${num(crunch)}`
+    figureLine('crunch multiple', num(crunch), num(d.crunch))
   ];
 }
 

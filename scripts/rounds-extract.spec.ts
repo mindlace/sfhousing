@@ -6,6 +6,7 @@ import {
   extractProgramme,
   roundOf,
   stateNumberOf,
+  supplementalsOf,
   type ByHandRound,
   type ListCorrection,
   type ListSource
@@ -145,6 +146,25 @@ describe('roundOf', () => {
       ['CA-21-701', true],
       ['CA-21-704', false]
     ]);
+  });
+
+  it('a supplemental allocation is in neither count and is no San Francisco row', () => {
+    const text = [
+      'APPLICATION NUMBER   PROJECT NAME    COUNTY          BOND     STATE CREDIT',
+      'CA-21-702            Oak Court       Alameda         $9,000   $0',
+      'CA-21-704            Bay View        San Francisco   $1,000   N/A - Supplemental',
+      'WAITLIST',
+      'CA-21-701            Mission Place   San Francisco   $5,000   $0'
+    ].join('\n');
+    const r = roundOf(
+      base({ kind: 'text', text: 'final.txt' }),
+      reader({ ...files, 'final.txt': text })
+    );
+    expect(r.statewide).toEqual({ applications: 3, awards: 2 });
+    expect(r.sanFrancisco.map((x) => [x.application, x.awarded])).toEqual([['CA-21-701', true]]);
+    expect(
+      supplementalsOf(base({ kind: 'text', text: 'final.txt' }), reader({ 'final.txt': text }))
+    ).toEqual(['CA-21-704']);
   });
 
   it('a text section can start at a line', () => {

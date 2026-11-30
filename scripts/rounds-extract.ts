@@ -150,9 +150,19 @@ const text = (read: Read, file: string): string => {
   return typeof t === 'string' ? t : new TextDecoder().decode(t);
 };
 
+/**
+ * A supplemental allocation: more bond authority for a project the State awarded in an earlier
+ * round, printed "N/A - Supplemental" where the list prints a project's credits. It is no
+ * application for an award.
+ */
+const SUPPLEMENTAL_RE = /N\/A\s*-\s*Supplemental/i;
+
 /** The application numbers that lead a line of the text within its section, in order. */
-function textNumbers(t: string, section?: { from?: RegExp; until?: RegExp }): string[] {
-  const out: string[] = [];
+function textNumbers(
+  t: string,
+  section?: { from?: RegExp; until?: RegExp }
+): { number: string; supplemental: boolean }[] {
+  const out: { number: string; supplemental: boolean }[] = [];
   let open = !section?.from;
   for (const raw of t.split('\n')) {
     const line = raw.trim();
@@ -162,12 +172,25 @@ function textNumbers(t: string, section?: { from?: RegExp; until?: RegExp }): st
     }
     if (section?.until?.test(line)) break;
     const m = LEADING_NUMBER_RE.exec(line.replace(/^\*+\s*/, ''));
-    if (m) out.push(stateNumberOf(m[0])!);
+    if (m) out.push({ number: stateNumberOf(m[0])!, supplemental: SUPPLEMENTAL_RE.test(line) });
   }
   return out;
 }
 
-/** One round of R2 from its lists: SF rows by county with the State's number, statewide counts. */
+/** The numbers a round's final list marks as supplemental allocations (text lists only). */
+export function supplementalsOf(src: ListSource, read: Read): string[] {
+  const award = src.award;
+  if (award?.kind !== 'text') return [];
+  return textNumbers(text(read, award.text), award.section)
+    .filter((n) => n.supplemental)
+    .map((n) => n.number);
+}
+
+/**
+ * One round of R2 from its lists: SF rows by county with the State's number, statewide counts. A
+ * supplemental allocation on the final list is left out of the applications, the awards and the
+ * San Francisco rows.
+ */
 export function roundOf(src: ListSource, read: Read): RoundRecord {
   const where = `${src.round}: applicant list`;
   const needed = [src.county, src.name, src.homes, ...(src.application ? [src.application] : [])];
@@ -184,6 +207,7 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
     status: status ? column(t, status.column) : null
   };
   const form = src.numberForm;
+  const supplemental = new Set(supplementalsOf(src, read));
   const applicants = t.rows
     .map((r, i) => ({
       number: at.application === null ? null : numberOf(r[at.application] ?? null, form, t, i),
@@ -192,7 +216,8 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
       homes: homesOf(r[at.homes] ?? null),
       status: at.status === null ? '' : clean(r[at.status] ?? null)
     }))
-    .filter((a) => (at.application === null ? a.name !== '' : a.number !== null));
+    .filter((a) => (at.application === null ? a.name !== '' : a.number !== null))
+    .filter((a) => a.number === null || !supplemental.has(a.number));
   const numbers = new Set(applicants.map((a) => a.number));
 
   let awarded: ((a: (typeof applicants)[number]) => boolean) | null = null;
@@ -207,8 +232,11 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
       throw new Error(`${src.round}: a ${award.kind} award list needs the applicant numbers`);
     }
     let list: string[];
-    if (award.kind === 'text') list = textNumbers(text(read, award.text), award.section);
-    else {
+    if (award.kind === 'text') {
+      list = textNumbers(text(read, award.text), award.section)
+        .filter((n) => !n.supplemental)
+        .map((n) => n.number);
+    } else {
       const w = `${src.round}: award list`;
       const a = sheetTable(bytes(read, award.file), award.sheet, src.application, w);
       const num = column(a, src.application);
@@ -319,10 +347,12 @@ export function extractProgramme(
     }
     const { round, lines } = correctRound(parsed, corrections);
     const s = round.statewide;
+    const supplemental = supplementalsOf(src, read);
     report.push(
       `read ${src.round}: ` +
         (s ? `${s.awards} awards of ${s.applications} applications` : 'award list not held') +
-        `; San Francisco ${round.sanFrancisco.length} rows`,
+        `; San Francisco ${round.sanFrancisco.length} rows; supplemental allocations left out: ` +
+        (supplemental.length === 0 ? '0' : `${supplemental.length} (${supplemental.join(', ')})`),
       ...lines
     );
     rounds.push(round);

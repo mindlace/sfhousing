@@ -3,9 +3,35 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseRoundsFile, type RoundsFile } from '../../enrichment/rounds-schema';
-import { ROUNDS_JSON, ctcacCheck, roundsFrom, sfCounts } from '../../lib/fzp-cal/rounds';
+import {
+  DESIGN_BOND_FIGURES,
+  ROUNDS_JSON,
+  crunchMultiple,
+  ctcacCheck,
+  roundsFrom,
+  sfCounts
+} from '../../lib/fzp-cal/rounds';
 import { ACCEPTED_CASES } from '../../lib/fzp-cal/rounds-accepted';
 import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
+
+/** The 2022 round 1 final list's rows marked "N/A - Supplemental" (pp.1-2), none San Francisco's. */
+const SUPPLEMENTALS_2022_R1 = [
+  'CA-22-490',
+  'CA-22-491',
+  'CA-22-493',
+  'CA-22-509',
+  'CA-22-514',
+  'CA-22-521',
+  'CA-22-522',
+  'CA-22-523',
+  'CA-22-524',
+  'CA-22-526',
+  'CA-22-528',
+  'CA-22-529',
+  'CA-22-530',
+  'CA-22-531',
+  'CA-22-532'
+];
 
 const live = (): RoundsFile =>
   parseRoundsFile(JSON.parse(readFileSync(ROUNDS_JSON.live, 'utf8')), ROUNDS_JSON.live);
@@ -163,7 +189,8 @@ describe('the live rounds file', () => {
       ['federal-tax-credits-2021-r1', { applications: 122, awards: 47 }],
       ['federal-tax-credits-2021-r2', { applications: 129, awards: 59 }],
       ['federal-tax-credits-2021-r3', { applications: 103, awards: 71 }],
-      ['federal-tax-credits-2022-r1', { applications: 111, awards: 68 }],
+      // 15 supplemental allocations left out of both (final list pp.1-2, "N/A - Supplemental")
+      ['federal-tax-credits-2022-r1', { applications: 96, awards: 53 }],
       ['federal-tax-credits-2022-r2', { applications: 100, awards: 53 }],
       ['federal-tax-credits-2023-r1', { applications: 85, awards: 36 }],
       ['federal-tax-credits-2023-r2', { applications: 60, awards: 34 }],
@@ -177,6 +204,13 @@ describe('the live rounds file', () => {
       ['federal-tax-credits-2026-r2', { applications: 123, awards: 83 }],
       ['federal-tax-credits-2026-r3', null]
     ]);
+  });
+
+  it('no round holds a supplemental allocation of 2022 round 1 among its San Francisco rows', () => {
+    const supplementals = new Set(SUPPLEMENTALS_2022_R1);
+    const rows = bond().rounds.flatMap((r) => r.sanFrancisco.map((x) => x.application));
+    expect(rows.filter((a) => supplementals.has(a))).toEqual([]);
+    expect(SUPPLEMENTALS_2022_R1).toHaveLength(15);
   });
 
   it("the bond figures are the build's own, from the final lists", () => {
@@ -193,6 +227,7 @@ describe('the live rounds file', () => {
       before.flatMap((r) => r.sanFrancisco.filter((x) => x.awarded).map((x) => x.application))
     ).toEqual(['CA-21-588', 'CA-21-760']);
     expect(sfCounts(from)).toEqual({ applications: 56, decided: 52, awarded: 36 });
+    expect(crunchMultiple(b)).toBe(DESIGN_BOND_FIGURES.crunch); // 0.137566
   });
 
   it('the cross-check with the transcription and the accepted cases has no mismatch', () => {
