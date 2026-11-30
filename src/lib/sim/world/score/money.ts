@@ -1,5 +1,5 @@
 // The plan world's money by calendar month (world-score rule 9): its ledger filed as `poolSeries`
-// files it, and the funded and displaced homes its series counted (rule 2).
+// files it, and the funded homes its series counted (rule 2).
 import { addMonths, firstOfMonth } from '$lib/sim/world/dates';
 import { poolSeries } from '$lib/sim/world/score/finance';
 import { monthsOf } from '$lib/sim/world/score/targets';
@@ -67,8 +67,9 @@ export function moneyRowsOf(
         };
       }),
       fundedHomes: h.funded,
-      displacedHomes: h.displaced,
-      displacedHomesCompleted: h.displacedCompleted,
+      // Nothing sends 'displaced' under rounds: true until money-results removes the fields.
+      displacedHomes: 0,
+      displacedHomesCompleted: 0,
       publicSpent
     });
   }

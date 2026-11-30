@@ -196,7 +196,6 @@ export type WorldEvent =
   | { kind: 'end'; row: number; day: Day; how: 'complete' | 'exit' | 'entitled' }
   | { kind: 'phaseFiled'; row: number; day: Day; phase: number }
   | { kind: 'award'; row: number; day: Day }
-  | { kind: 'displaced'; row: number; lot: number; day: Day; units: number }
   | { kind: 'ready'; row: number; day: Day }
   | { kind: 'round'; row: number; day: Day; pool: string; won: boolean }
   | { kind: 'committed'; row: number; day: Day; dollars: number };

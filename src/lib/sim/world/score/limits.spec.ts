@@ -22,7 +22,7 @@ import { miniDoc, span } from '../policy/test/fixtures';
 import { staticsOf, type Statics } from '../statics';
 import { readAll } from '../test/run';
 import { frameOf, oneFrame } from '../test/timeline';
-import type { World, WorldEvent } from '../types';
+import type { World } from '../types';
 import { chunkOf } from './chunk';
 import { createWorldSeries } from './series';
 import { horizonOf, planFinanceOf, scoreStaticsOf } from './statics';
@@ -160,8 +160,6 @@ interface Run {
   series: WorldSeries;
   world: World;
   feed: MoneyFeed;
-  /** Every 'displaced' event. */
-  displaced: Extract<WorldEvent, { kind: 'displaced' }>[];
 }
 
 let statics: Statics;
@@ -174,17 +172,14 @@ function run(seed: number): Run {
   let r = runs.get(seed);
   if (r === undefined) {
     const series = createWorldSeries(score);
-    const displaced: Run['displaced'] = [];
-    const got = feedFunded(statics, timeline, seed, W, series, (e) => {
-      if (e.kind === 'displaced') displaced.push(e);
-    });
+    const got = feedFunded(statics, timeline, seed, W, series);
     const feed: MoneyFeed = {
       ledger: got.ledger,
       finance: timeline.frameAt(1).finance!,
       world: got.world,
       statics
     };
-    r = { series, world: got.world, feed, displaced };
+    r = { series, world: got.world, feed };
     runs.set(seed, r);
   }
   return r;
@@ -384,8 +379,8 @@ describe('the money view at filledThrough (rule 12)', () => {
     expect(strip(rest)).toEqual(strip(today));
     expect(displacedHomesCompleted).toHaveLength(ft + 1);
     expect(displacedHomesCompleted[ft]).toBe(today.displacedHomes[ft]);
-    const upTo = r.displaced.filter((e) => e.day <= horizon).reduce((a, e) => a + e.units, 0);
-    expect(v.money!.displacedHomes[ft]).toBe(upTo);
+    // Nothing sends 'displaced' under rounds.
+    expect(v.money!.displacedHomes[ft]).toBe(0);
     expect(v.money!.limits).toEqual(score.limits);
     for (const p of v.money!.pools) expect(p.received).toHaveLength(ft + 1);
   });

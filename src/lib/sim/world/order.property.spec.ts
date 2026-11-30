@@ -165,8 +165,8 @@ describe.each(cities)('event order and rule 2 on the %s city', (name, load) => {
       const wa = runWorld(statics, t, seed, through, a);
       const b = new Recorder();
       const wb = runWorld(statics2, t2, seed, through, b);
-      // `'displaced'.lot` is a lot row; nothing else in an event names one.
-      const mapped = b.events.map((e) => (e.kind === 'displaced' ? { ...e, lot: perm[e.lot] } : e));
+      // No event names a lot row.
+      const mapped = b.events;
       expect(mapped.length).toBe(a.events.length);
       expect(mapped).toEqual(a.events);
       expect(a.events.some((e) => e.kind === 'start' && e.month > 0)).toBe(true);

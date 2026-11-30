@@ -127,12 +127,12 @@ export interface CarsView {
  * One world's series as plain data that `structuredClone` copies. Per-row columns are indexed by
  * the world's project row and grow as rows start; per-month arrays hold `SERIES_FIELDS` entries
  * per calendar month (pipeline, new, entitledNew, exited, `inProgress` in LIVE order, then the
- * funded homes, the displaced homes by event day and those of completed funded projects, then the
- * homes by income tier in `TIER_FIELDS` order). Every funded world files money and tiers; a chunk
- * carries the plan world's.
+ * funded homes, the homes waiting for money and those in the City's pipeline, then the homes by
+ * income tier in `TIER_FIELDS` order). Every funded world files money and tiers; a chunk carries
+ * the plan world's.
  */
 export interface WorldSeriesData {
-  version: 6;
+  version: 7;
   /** The last model month passed to `stepped`; 0 before any. */
   stepped: number;
   /** `finalThrough()`. */
@@ -160,14 +160,24 @@ export interface WorldSeriesData {
    * completed first awaits it, `NO_DAY + 2` once its step was stepped without it.
    */
   award: Int32Array;
-  /** A funded row's displaced homes before its completion (rule 12). */
-  disp: Int32Array;
+  /**
+   * An affordable row's money bits: 1 affordable, 2 City-backed, 4 in the waiting homes, 8 in the
+   * City's pipeline homes.
+   */
+  money: Uint8Array;
   /** A funded row's completion day, else `NO_DAY`. */
   done: Int32Array;
   /** Per-month deltas. */
   delta: Int32Array;
   /** Per-month prefix sums through `summed`. */
   sum: Int32Array;
+  /** The round pools that had a 'round' event, in the order first seen. */
+  roundPools: string[];
+  /**
+   * Per round pool, in `roundPools` order, a block of `2 × (lastIndex + 1)` counts: applications
+   * by calendar month, then awards by calendar month (not running totals).
+   */
+  roundCounts: Int32Array;
   /**
    * Cars by calendar month, 4 entries each (households, cars, carless, spaces per home; NaN
    * households: no model month filed there yet, NaN spaces: none started). Length 0 until the
