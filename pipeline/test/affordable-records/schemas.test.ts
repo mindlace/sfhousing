@@ -112,6 +112,33 @@ describe('mohcd-reports schema', () => {
     expect(parseMohcdReports(mFile([mEntry()]), P).entries[0].cityTotal ?? null).toBeNull();
     fails(() => parseMohcdReports(mFile([mEntry({ cityTotal: 5.5 })]), P), /cityTotal/);
   });
+  it('reads an amount the table prints with no kind, and refuses one out of the table', () => {
+    const u = {
+      approved: '2021-05-01',
+      dollars: 26_746_467,
+      perHome: 230_573,
+      column: 1,
+      latest: 'additionalGap',
+      printed: '$26,746,467 5/1/21',
+      includes: [{ kind: 'predevelopment', known: 'exactSum' }]
+    };
+    const e = parseMohcdReports(mFile([mEntry({ untyped: [u as never] })]), P).entries[0];
+    expect(e.untyped).toEqual([u]);
+    expect(parseMohcdReports(mFile([mEntry()]), P).entries[0].untyped ?? []).toEqual([]);
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ untyped: [{ ...u, column: 3 } as never] })]), P),
+      /untyped\[0\]\.column/
+    );
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ untyped: [{ ...u, dollars: 5.5 } as never] })]), P),
+      /untyped\[0\]\.dollars/
+    );
+    fails(
+      () =>
+        parseMohcdReports(mFile([mEntry({ untyped: [{ ...u, kind: 'finalGap' } as never] })]), P),
+      /untyped\[0\]/
+    );
+  });
   it('refuses a loan whose dollars are not whole, naming the report and page', () => {
     const loan = {
       kind: 'finalGap' as const,

@@ -12,7 +12,8 @@ import {
   parseMohcdReports,
   type IncludedLoan,
   type MohcdReport,
-  type MohcdReportEntry
+  type MohcdReportEntry,
+  type TranscribedLoan
 } from '../../enrichment/mohcd-reports-schema';
 import {
   isCityCapital,
@@ -621,14 +622,17 @@ function fillRecord(
     homes = 0;
   }
 
-  // Loans: the latest report's loans of a kind replace the earlier; a kind absent later is kept.
+  // Loans: an untyped table amount is typed first (R1); then the latest report's loans of a kind
+  // replace the earlier, and a kind absent later is kept.
+  const typedLoans = typeUntyped(entries, quality);
+  checkMarks(d.id, entries, typedLoans);
   const byKind = new Map<
     LoanKind,
     { at: number; loans: { kind: LoanKind; day: Day; dollars: number; includes: IncludedLoan[] }[] }
   >();
   entries.forEach((e, i) => {
-    const kinds = new Map<LoanKind, typeof e.loans>();
-    for (const l of e.loans) kinds.set(l.kind, [...(kinds.get(l.kind) ?? []), l]);
+    const kinds = new Map<LoanKind, TranscribedLoan[]>();
+    for (const l of typedLoans[i]) kinds.set(l.kind, [...(kinds.get(l.kind) ?? []), l]);
     for (const [kind, ls] of kinds) {
       byKind.set(kind, {
         at: i,
@@ -799,6 +803,83 @@ function fillRecord(
   };
 }
 
+/** The kind the gap stage before the table's latest amount takes, by the table's order. */
+const STAGE_BEFORE: Partial<Record<LoanKind, LoanKind>> = {
+  finalGap: 'preliminaryGap',
+  additionalGap: 'finalGap'
+};
+
+/**
+ * R1: an amount the table prints with no kind is typed by another report's typing of the same
+ * approval (its day and dollars); else by the table's order, an inference (tier 2): the amount
+ * with no dollars per home is the predevelopment loan, and the amount just before the latest is
+ * the gap stage before it. An amount neither types is left out. Each is said in quality. Returns
+ * each entry's loans with its typed amounts added.
+ */
+function typeUntyped(entries: MohcdReportEntry[], quality: string[]): TranscribedLoan[][] {
+  return entries.map((e) => {
+    const loans = [...e.loans];
+    for (const u of e.untyped ?? []) {
+      const what = `the untyped amount of ${u.dollars} (report ${e.report}, page ${e.page})`;
+      const other = entries
+        .filter((x) => x !== e)
+        .flatMap((x) => x.loans.map((l) => ({ x, l })))
+        .find(({ l }) => l.approved === u.approved && l.dollars === u.dollars);
+      let kind: LoanKind | undefined;
+      if (other !== undefined) {
+        kind = other.l.kind;
+        quality.push(`${what} is typed ${kind} by report ${other.x.report}, page ${other.x.page}`);
+      } else {
+        kind =
+          u.perHome === null
+            ? 'predevelopment'
+            : u.column === 1
+              ? STAGE_BEFORE[u.latest]
+              : undefined;
+        quality.push(
+          kind === undefined
+            ? `${what} is left out: no report and not the table's order types it`
+            : `${what} is typed ${kind} by the table's order, inferred (tier 2)`
+        );
+      }
+      if (kind === undefined) continue;
+      loans.push({
+        kind,
+        approved: u.approved,
+        dollars: u.dollars,
+        printed: u.printed,
+        includes: u.includes
+      });
+    }
+    return loans;
+  });
+}
+
+/**
+ * The marks' data checks: a mark names a loan the record held (in any report), and a rolled-in
+ * mark sits only on a loan whose own report prints no line of the kind it marks.
+ */
+function checkMarks(id: string, entries: MohcdReportEntry[], typed: TranscribedLoan[][]): void {
+  const held = new Set(typed.flat().map((l) => l.kind));
+  typed.forEach((loans, i) => {
+    const e = entries[i];
+    for (const l of loans) {
+      for (const m of l.includes) {
+        if (!held.has(m.kind)) {
+          throw new BuildError(
+            `${id}: the ${l.kind} loan (report ${e.report}, page ${e.page}) includes ${m.kind}, a loan the record never held`
+          );
+        }
+        if (m.known === 'rolledInRule' && loans.some((x) => x.kind === m.kind)) {
+          throw new BuildError(
+            `${id}: report ${e.report}, page ${e.page}: the ${l.kind} loan is marked rolledInRule with a ${m.kind} line beside it`
+          );
+        }
+      }
+    }
+  });
+}
+
 /**
  * R1's netting: each contained loan's printed amount comes off the loan that contains it, never an
  * amount already lowered, so the order the loans are held in changes nothing and a record's loans
@@ -817,7 +898,7 @@ function netLoans(
   const within = (k: LoanKind, seen = new Set<LoanKind>()): Set<LoanKind> => {
     for (const x of kept.filter((l) => l.kind === k)) {
       for (const { kind } of x.includes) {
-        if (seen.has(kind) || kind === k) continue;
+        if (seen.has(kind)) continue;
         seen.add(kind);
         within(kind, seen);
       }
@@ -825,7 +906,12 @@ function netLoans(
     return seen;
   };
   return kept.map((l) => {
-    const listed = l.includes.filter((m) => m.kind !== l.kind && printed(m.kind) > 0);
+    if (within(l.kind).has(l.kind)) {
+      throw new BuildError(
+        `${id}: the ${l.kind} loan and the loans it includes contain each other`
+      );
+    }
+    const listed = l.includes.filter((m) => printed(m.kind) > 0);
     const direct = listed.filter(
       (m) => !listed.some((o) => o.kind !== m.kind && within(o.kind).has(m.kind))
     );

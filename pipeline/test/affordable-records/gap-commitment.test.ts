@@ -2,7 +2,7 @@
 // the preliminary with no final, an additional loan added to either, 0 with no gap loan, and each
 // City dollar once where a loan includes an earlier one.
 import { describe, expect, it } from 'vitest';
-import type { TranscribedLoan } from '../../enrichment/mohcd-reports-schema';
+import type { TranscribedLoan, UntypedAmount } from '../../enrichment/mohcd-reports-schema';
 import { buildAffordableRecords } from '../../lib/affordable-records/build';
 import { gapCommitment } from '../../lib/affordable-records/gap-commitment';
 import type { AffordableRecord } from '../../lib/affordable-records/types';
@@ -76,7 +76,12 @@ describe('gapCommitment', () => {
       includes: [],
       ...o
     });
-    const entry = (report: string, loans: TranscribedLoan[], cityTotal?: number) => ({
+    const entry = (
+      report: string,
+      loans: TranscribedLoan[],
+      cityTotal?: number,
+      untyped?: UntypedAmount[]
+    ) => ({
       report,
       page: 1,
       project: 'One',
@@ -90,17 +95,23 @@ describe('gapCommitment', () => {
       applications: [],
       bondStatus: null,
       constructionStart: null,
-      ...(cityTotal === undefined ? {} : { cityTotal })
+      ...(cityTotal === undefined ? {} : { cityTotal }),
+      ...(untyped === undefined ? {} : { untyped })
     });
     /** The record P1 from two reports, A then B, with these loans; B may print the City's total. */
-    const run = (a: TranscribedLoan[], b: TranscribedLoan[], total?: number): AffordableRecord => {
+    const run = (
+      a: TranscribedLoan[],
+      b: TranscribedLoan[],
+      total?: number,
+      untypedB?: UntypedAmount[]
+    ): AffordableRecord => {
       const { records } = buildAffordableRecords(
         rawWith({
           cityPipeline: [cityRow({})],
           mohcdReports: {
             schema: 1,
             reports: [report('A', '2023-03-31'), report('B', '2023-06-30')],
-            entries: [entry('A', a), entry('B', b, total)],
+            entries: [entry('A', a), entry('B', b, total, untypedB)],
             notFound: []
           }
         }),
@@ -246,11 +257,119 @@ describe('gapCommitment', () => {
         ],
         10
       );
-      const note = r.quality.find((q) => q.includes("City's total"));
-      expect(note).toBeDefined();
-      expect(note).toContain('15');
-      expect(note).toContain('10');
-      expect(note).toContain('report B');
+      expect(r.quality).toContain(
+        "the loans sum to 15; report B, page 1 prints the City's total as 10"
+      );
+    });
+
+    it('refuses a rolledInRule mark on a final gap with a predevelopment line beside it', () => {
+      expect(() =>
+        run(
+          [],
+          [
+            loan('predevelopment', 2),
+            loan('finalGap', 10, {
+              includes: [{ kind: 'predevelopment', known: 'rolledInRule' }]
+            })
+          ]
+        )
+      ).toThrow(/report B, page 1.*rolledInRule/);
+    });
+
+    it('refuses a mark naming a loan the record never held', () => {
+      expect(() =>
+        run([], [loan('finalGap', 10, { includes: [{ kind: 'acquisition', known: 'statement' }] })])
+      ).toThrow(/AFF:P1.*finalGap.*acquisition.*never held/);
+      // A preliminary gap the final replaced was held: the mark is no error.
+      const r = run(
+        [loan('preliminaryGap', 5)],
+        [loan('finalGap', 10, { includes: [{ kind: 'preliminaryGap', known: 'statement' }] })]
+      );
+      expect(dollarsOf(r)).toEqual({ finalGap: 10 });
+    });
+
+    it('refuses two loans that each contain the other', () => {
+      expect(() =>
+        run(
+          [],
+          [
+            loan('finalGap', 10, { includes: [{ kind: 'additionalGap', known: 'statement' }] }),
+            loan('additionalGap', 13, { includes: [{ kind: 'finalGap', known: 'statement' }] })
+          ]
+        )
+      ).toThrow(/AFF:P1.*contain each other/);
+    });
+
+    // project-records spec §sec-tests: an untyped amount is typed by another report, else by the
+    // table's order with the note, else left out.
+    const untyped = (dollars: number, o: Partial<UntypedAmount> = {}): UntypedAmount => ({
+      approved: '2021-05-01',
+      dollars,
+      perHome: 1,
+      column: 1,
+      latest: 'additionalGap',
+      printed: `$${dollars}`,
+      includes: [],
+      ...o
+    });
+
+    it("types an untyped amount by another report's typing of the same approval", () => {
+      // The table's order would leave the second column out; report A typed that approval.
+      const r = run(
+        [loan('acquisition', 5, { approved: '2019-06-01' })],
+        [loan('finalGap', 10)],
+        undefined,
+        [untyped(5, { approved: '2019-06-01', column: 2, latest: 'finalGap' })]
+      );
+      expect(dollarsOf(r)).toEqual({ acquisition: 5, finalGap: 10 });
+      expect(r.quality).toContain(
+        'the untyped amount of 5 (report B, page 1) is typed acquisition by report A, page 1'
+      );
+      expect(r.quality.some((q) => q.includes('inferred'))).toBe(false);
+    });
+
+    it("types 78 Haight's untyped amounts by the table's order, inferred", () => {
+      const r = run(
+        [],
+        [
+          loan('additionalGap', 30_525_994, {
+            includes: [{ kind: 'finalGap', known: 'tableTotalRule' }]
+          })
+        ],
+        30_525_994,
+        [
+          untyped(26_746_467, {
+            perHome: 230_573,
+            includes: [{ kind: 'predevelopment', known: 'exactSum' }]
+          }),
+          untyped(2_600_250, { approved: '2019-03-01', perHome: null, column: 2 })
+        ]
+      );
+      expect(dollarsOf(r)).toEqual({
+        predevelopment: 2_600_250,
+        finalGap: 24_146_217,
+        additionalGap: 3_779_527
+      });
+      expect(r.quality).toContain(
+        "the untyped amount of 26746467 (report B, page 1) is typed finalGap by the table's order, inferred (tier 2)"
+      );
+      expect(r.quality).toContain(
+        "the untyped amount of 2600250 (report B, page 1) is typed predevelopment by the table's order, inferred (tier 2)"
+      );
+      expect(r.quality.some((q) => q.includes("City's total"))).toBe(false);
+    });
+
+    it('leaves out an untyped amount neither rule types, naming it', () => {
+      for (const u of [
+        untyped(3, { column: 2, latest: 'finalGap' }),
+        untyped(3, { column: 1, latest: 'preliminaryGap' })
+      ]) {
+        const r = run([], [loan(u.latest, 10)], undefined, [u]);
+        expect(dollarsOf(r)).toEqual({ [u.latest]: 10 });
+        expect(r.quality).toContain(
+          "the untyped amount of 3 (report B, page 1) is left out: no report and not the table's order types it"
+        );
+      }
     });
   });
 });

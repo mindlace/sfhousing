@@ -42,6 +42,24 @@ export interface TranscribedLoan {
   /** The loans this loan's amount contains directly (never what those contain); [] for none. */
   includes: IncludedLoan[];
 }
+/**
+ * An amount the table of approvals prints with no kind. The build types it by another report's
+ * typing of the same approval, else by the table's order, else leaves it out (R1).
+ */
+export interface UntypedAmount {
+  approved: IsoDate;
+  /** The amount as printed: the City's total at that approval. */
+  dollars: number;
+  /** Dollars per home as printed; null where the table prints none. */
+  perHome: number | null;
+  /** Its column counted back from the table's latest amount: 1 just before it, 2 before that. */
+  column: 1 | 2;
+  /** The kind the table prints for its latest amount. */
+  latest: LoanKind;
+  printed: string;
+  /** The loans this amount contains directly, as for a loan; [] for none. */
+  includes: IncludedLoan[];
+}
 export interface TranscribedApplication {
   programme: string;
   year: number;
@@ -64,6 +82,8 @@ export interface MohcdReportEntry {
   loans: TranscribedLoan[];
   /** The City's total for the project as the report prints it; absent where it prints none. */
   cityTotal?: number | null;
+  /** Amounts the table of approvals prints with no kind; absent where it prints none. */
+  untyped?: UntypedAmount[];
   spent: number | null;
   applications: TranscribedApplication[];
   bondStatus: string | null;
@@ -114,6 +134,15 @@ const loan = z.strictObject({
   printed: text,
   includes: z.array(included).default([])
 });
+const untypedAmount = z.strictObject({
+  approved: isoDate,
+  dollars: z.number().int('dollars are not whole').nonnegative(),
+  perHome: z.number().nonnegative().nullable(),
+  column: z.union([z.literal(1), z.literal(2)]),
+  latest: loanKind,
+  printed: text,
+  includes: z.array(included).default([])
+});
 const application = z.strictObject({
   programme: z
     .string()
@@ -137,6 +166,7 @@ const entry = z.strictObject({
   procurement: z.string().nullable(),
   loans: z.array(loan),
   cityTotal: z.number().int('cityTotal is not whole').nonnegative().nullable().optional(),
+  untyped: z.array(untypedAmount).optional(),
   spent: z.number().nonnegative().nullable(),
   applications: z.array(application),
   bondStatus: z.string().nullable(),
