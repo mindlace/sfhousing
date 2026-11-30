@@ -61,10 +61,13 @@ export interface InFlightProject {
 //   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
       <ul>
         <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
-        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
+        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>. A project loads at its recorded status (M7).</li>
+        <li>The record's <code>status</code> says whether that project is in construction, and its days say when it entered its stage. A record in <code>construction</code> loads at <code>construction</code>, with a start day or without.</li>
+        <li>A record that is <code>preConstruction</code> loads at the latest stage its permit and entitlement days give, <code>preApplication</code> with neither, whatever construction start a source prints for it. The status is the City's word on whether building has begun; a start day beside it is another source's, or an estimate.</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
+        <li>A project is in construction, here and in the loader's refusal below, when the stage it loads at is <code>construction</code>: an <code>AFF:</code> project's by its record's status, an in-flight project's as the planning and permit records give it.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
