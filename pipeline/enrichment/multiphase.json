@@ -1205,7 +1205,7 @@
             "affordableBlockHomes": {
               "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
               "retrieved": "2026-11-30",
-              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: Q 55 + R 40 = 95 (Table 5, PDF p. 13); Q and R are the affordable blocks per DA Exhibit C (PDF p. 123, C-3): \"Construction of Blocks Q & R, approximately 95 units of Affordable Housing\". Q and R stand with N, O and P on the Annex lot 4167004 (DA Exhibit A, PDF pp. 108-118; Exhibit J Plan 1, PDF p. 166, places R at the Annex's north tip and prints no Q), so the phase is not split. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: Q 55 + R 40 = 95 (Table 5, PDF p. 13); Q and R are the affordable blocks per DA Exhibit C (PDF p. 123, C-3): \"Construction of Blocks Q & R, approximately 95 units of Affordable Housing\". That Q and R stand with N, O and P on the Annex lot 4167004 is the curator's inference, tier 2: no document places Q, and Exhibit J Plan 1 (PDF p. 166) places R at the Annex's north tip; it rests on DA Exhibit A (PDF pp. 108-118), whose Annex is \"Lot 004 and Lot 004A; Block 4167\", and on the Annex's blocks lying within lot 4167004 by the curator's mapping. So the phase is not split. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
             }
           },
           "affordableBlockHomes": 95
@@ -1255,7 +1255,7 @@
             "affordableBlockHomes": {
               "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
               "retrieved": "2026-11-30",
-              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: J2 40 + M 120 = 160 (Table 5, PDF p. 14); J2 and M are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks J2 and M, approximately 185 units of Affordable Housing\". The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: J2 40 + M 120 = 160 (Table 5, PDF p. 14); J2 and M are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks J2 and M, approximately 185 units of Affordable Housing\"; Exhibit C's 185 and Table 5's 160 differ, and 160 is used: Table 5 is the later block-by-block count, in the approved Phase 2 application. No document says which governs; it is the curator's choice, tier 2. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
             }
           },
           "affordableBlockHomes": 160
