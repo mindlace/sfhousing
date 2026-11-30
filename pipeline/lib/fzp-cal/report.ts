@@ -20,6 +20,7 @@ import {
 } from '../../../src/lib/timelapse/types';
 import { qualityRule } from '../quality';
 import { SITE_MONTHS, type AffordableReport, type FundedGroup, type SiteGroup } from './affordable';
+import { affordableFitReport, type AffordableFitReportInput } from './affordable-fit';
 import { OUTCOMES, ajEnd } from './aalen-johansen';
 import {
   FZP_BAND,
@@ -43,6 +44,7 @@ import type { FitCell, InitiationEvents, PanelResult } from './panel';
 import { sig6 } from './tail';
 import type { PurgeExit } from './purge';
 import { REVISION_EDGES, revisionReportExtra } from './revision';
+import { roundsReport } from './rounds';
 import type { CellReport, FitResult, NoFcdCell } from './transitions';
 import {
   SC_RULE_IDS,
@@ -114,6 +116,8 @@ export interface ReportInput {
   warnings: string[];
   /** The report hooks' lines (contracts spec, "Hooks this unit adds beside the rows"). */
   extra: ReportExtras;
+  /** The affordable records, the rounds and the affordable model; absent, no sections 21 to 23. */
+  affordableFit?: AffordableFitReportInput;
 }
 
 /**
@@ -155,6 +159,25 @@ export const HOOK_SECTIONS = {
   bonus: '## 19. Building over the limit',
   fundingDates: '## 20. Funding dates'
 } as const;
+
+/**
+ * The affordable fit's sections after section 20, present only with the records and the rounds.
+ * Section 21 (the records, by the records builder's printer) is not written yet.
+ */
+export const AFFORDABLE_SECTIONS = {
+  records: '## 21. Affordable project records',
+  rounds: '## 22. Rounds and City calls',
+  fit: '## 23. The affordable model and the funding record'
+} as const;
+
+/** Sections 22 and 23 when the affordable fit ran, else none. */
+function affordableSections(a: AffordableFitReportInput | undefined): string[][] {
+  if (a === undefined) return [];
+  return [
+    [AFFORDABLE_SECTIONS.rounds, '', ...roundsReport(a.file, a.rounds, a.ctx, a.ctcac)],
+    [AFFORDABLE_SECTIONS.fit, '', ...affordableFitReport(a)]
+  ];
+}
 
 /** A section with a hook's lines after a blank line; the section unchanged when there are none. */
 const withLines = (section: string[], lines: string[]): string[] =>
@@ -680,6 +703,37 @@ function provenanceIndex(c: Calibration): [string, Provenance][] {
     );
     out.push(['baselineFunding.check.provenance', c.baselineFunding.check.provenance]);
   }
+  if (c.affordable) {
+    const a = c.affordable;
+    for (const s of STAGE_ORDER) {
+      if (s === 'complete' || s === 'permitIssued') continue;
+      const t = a.transitions[s];
+      if (!t) continue;
+      out.push([`affordable.transitions.${s}.provenance`, t.provenance]);
+      out.push([`affordable.transitions.${s}.tailProvenance`, t.tailProvenance]);
+    }
+    out.push(
+      ['affordable.closingDays.provenance', a.closingDays.provenance],
+      ['affordable.predevelopmentPerHome.provenance', a.predevelopmentPerHome.provenance],
+      ['affordable.acquisitionPerHome.provenance', a.acquisitionPerHome.provenance],
+      ['affordable.gapPerHome.provenance', a.gapPerHome.provenance],
+      ['affordable.yearsToConstruction.provenance', a.yearsToConstruction.provenance],
+      ['affordable.call.provenance', a.call.provenance]
+    );
+    if (a.siteDraw) out.push(['affordable.siteDraw.provenance', a.siteDraw.provenance]);
+    out.push(
+      ['affordable.own.provenance', a.own.provenance],
+      ['affordable.phaseGap.provenance', a.phaseGap.provenance]
+    );
+  }
+  if (c.rounds) {
+    c.rounds.programmes.forEach((p, i) =>
+      out.push([`rounds.programmes[${i}].provenance`, p.provenance])
+    );
+    c.rounds.settings.list.forEach((s, i) =>
+      out.push([`rounds.settings.list[${i}].provenance`, s.provenance])
+    );
+  }
   return out;
 }
 
@@ -1180,7 +1234,8 @@ export function calibrationReport(x: ReportInput): string {
     ...hookSection('costParts'),
     ...hookSection('outlooks'),
     ...hookSection('bonus'),
-    ...hookSection('fundingDates')
+    ...hookSection('fundingDates'),
+    ...affordableSections(x.affordableFit)
   ];
   return sections.map((s) => s.join('\n')).join('\n\n') + '\n';
 }

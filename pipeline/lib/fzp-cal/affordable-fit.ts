@@ -9,17 +9,28 @@ import {
   type Day,
   type Pathway,
   type Provenance,
+  type RoundsModel,
   type Stage
 } from '../../../src/lib/timelapse/types';
 import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
 import type { ProgrammeRecord, RoundsFile } from '../../enrichment/rounds-schema';
 import { isoOf } from '../../project-records/parse';
 import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL } from '../../sources/ctcac';
-import type { AffordableRecord, LoanKind, RecordedApplication } from '../affordable-records/types';
+import type {
+  AffordableRecord,
+  AffordableRecordsReport,
+  LoanKind,
+  RecordedApplication
+} from '../affordable-records/types';
+import { ajCurve } from './aalen-johansen';
+import { medianMonths } from './affordable';
 import { LIVE_CAL, FIXTURE_CAL } from './config';
 import { FIXTURE_LABEL } from './ctcac';
+import type { FundingRecordFields } from './funding-record';
+import type { AdvanceWeighting } from './no-fcd';
+import { num } from './num';
 import { datasf } from './provenance';
-import { CLOSING_POOL } from './rounds';
+import { CLOSING_POOL, type CtcacCheck } from './rounds';
 import { rejects } from './tail';
 import { ajCell, buildTransition, keptReasons, tailProv } from './transitions';
 import { CalibrationError, type Spell } from './types';
@@ -451,6 +462,16 @@ export function fitAffordable(
   rounds: RoundsFile,
   ctx: { asOf: Day; fixture: boolean }
 ): AffordableModel {
+  return fitAffordableAndStages(records, spells, rounds, ctx).model;
+}
+
+/** C1 with the stage tables' rows for the report, the tables fitted once. */
+export function fitAffordableAndStages(
+  records: AffordableRecord[],
+  spells: Spell[],
+  rounds: RoundsFile,
+  ctx: { asOf: Day; fixture: boolean }
+): { model: AffordableModel; stages: AffordableStageRow[] } {
   const early = checkApplications(records, rounds);
   const prov = (p: Provenance): Provenance => (ctx.fixture ? fixtureProvenance(p) : p);
   const asOfYear = yearOf(ctx.asOf);
@@ -663,8 +684,9 @@ export function fitAffordable(
     })
   };
 
-  return {
-    transitions: affordableTransitions(spells, ctx.asOf, ctx.fixture).transitions,
+  const tables = affordableTransitions(spells, ctx.asOf, ctx.fixture);
+  const model: AffordableModel = {
+    transitions: tables.transitions,
     closingDays,
     predevelopmentPerHome,
     acquisitionPerHome,
@@ -675,4 +697,254 @@ export function fitAffordable(
     own,
     phaseGap
   };
+  return { model, stages: tables.stages };
+}
+
+/**
+ * Report-only check: the affordable cohort's streamlined construction spells fitted as they are
+ * given (the table that ships) and weighted for the cohort's no-FCD completions (`weightAdvances`,
+ * as the market's tables are). A table is fitted only at `AFFORDABLE_MIN_SPELLS` spells or more.
+ */
+export interface ConstructionWeightCheck {
+  spells: number;
+  /** the cohort's streamlined no-FCD construction completions (X), and the weighting */
+  weighting: AdvanceWeighting;
+  unweighted: ReturnType<typeof ajCell> | null;
+  weighted: ReturnType<typeof ajCell> | null;
+}
+
+/** What section 23 of the calibration report prints, and section 22 reads (the rounds). */
+export interface AffordableFitReportInput {
+  records: AffordableRecord[];
+  recordsReport: AffordableRecordsReport;
+  /** the cohort's spells, the ones the model's tables are fitted on */
+  spells: Spell[];
+  file: RoundsFile;
+  rounds: RoundsModel;
+  /** the rounds' cross-check against the CTCAC transcription, as computed once by calibrate */
+  ctcac: CtcacCheck;
+  model: AffordableModel;
+  /** the stage tables' rows, from the same fit as `model.transitions` */
+  stages: AffordableStageRow[];
+  /** the weighted construction table beside the shipped unweighted one; absent, not printed */
+  construction: ConstructionWeightCheck | undefined;
+  record: FundingRecordFields | undefined;
+  ctx: { asOf: Day; fixture: boolean };
+}
+
+/** The recorded days of MOHCD's reports that match a stage, where a pair does. */
+const RECORDED_SPANS: Partial<
+  Record<
+    AffordableStageRow['stage'],
+    [keyof AffordableRecord['days'], keyof AffordableRecord['days']]
+  >
+> = {
+  entitled: ['entitled', 'permitIssued'],
+  construction: ['constructionStart', 'placedInService']
+};
+
+function recordedMonths(records: AffordableRecord[], stage: AffordableStageRow['stage']): string {
+  const span = RECORDED_SPANS[stage];
+  if (span === undefined) return 'no matching recorded days';
+  const [from, to] = span;
+  const months = records.flatMap((r) => {
+    const a = r.days[from];
+    const b = r.days[to];
+    return a !== null && b !== null && b >= a ? [(b - a) / MONTH_DAYS] : [];
+  });
+  const what = `${from} to ${to}`;
+  return months.length === 0
+    ? `${what}: no record has both`
+    : `${what}: ${months.length} records, median ${medianOf(months, 'months')}`;
+}
+
+/** A median with its unit, or "none" when there is nothing to take it of. */
+const medianOf = (xs: number[], unit: string): string =>
+  xs.length === 0 ? 'none' : `${num(median(xs))} ${unit}`;
+
+const monthsText = (m: number | null): string => (m === null ? 'none' : `${num(m)} months`);
+
+const row = (cells: (string | number)[]): string =>
+  `| ${cells.map((c) => (typeof c === 'number' ? num(c) : c)).join(' | ')} |`;
+
+/** A value beside its design figure on a live build; " (differs)" where the two differ. */
+function beside(text: string, design: string, differs: boolean, fixture: boolean): string {
+  if (fixture) return text;
+  return `${text}; design: ${design}${differs ? ' (differs)' : ''}`;
+}
+
+function windowText(p: Provenance): string {
+  return p.window === undefined ? 'no window' : `window ${p.window[0]} to ${p.window[1]}`;
+}
+
+function stageLines(x: AffordableFitReportInput): string[] {
+  const lines = [
+    'Stage tables: the cohort spells by stage and pathway; a stage without a table reads the ' +
+      "market's streamlined table in its place.",
+    '',
+    row(['stage', 'discretionary', 'streamlined', 'permitOnly', 'none', 'table', 'MOHCD recorded']),
+    `|${Array(7).fill('---').join('|')}|`
+  ];
+  for (const s of x.stages) {
+    const t = x.model.transitions[s.stage];
+    const n = s.pathways.streamlined;
+    const table =
+      t !== undefined
+        ? `n = ${num(t.provenance.n)}, tier ${t.provenance.tier}`
+        : n < AFFORDABLE_MIN_SPELLS
+          ? `absent: ${n} streamlined spells, under ${AFFORDABLE_MIN_SPELLS}; the market's table`
+          : `absent: ${n} streamlined spells, the events floor or the checks fail; the market's table`;
+    const p = s.pathways;
+    lines.push(
+      row([
+        s.stage,
+        p.discretionary,
+        p.streamlined,
+        p.permitOnly,
+        p.null,
+        table,
+        recordedMonths(x.records, s.stage)
+      ])
+    );
+  }
+  return lines;
+}
+
+function constructionLines(c: ConstructionWeightCheck | undefined): string[] {
+  if (c === undefined) return [];
+  const w = c.weighting;
+  const head =
+    `- construction check (report only): ${c.spells} streamlined construction spells, ` +
+    `${w.X} no-FCD completions, ${w.A} observed advances, weight ${num(w.w)}`;
+  if (c.unweighted === null || c.weighted === null) {
+    return [head, `  - no table: under ${AFFORDABLE_MIN_SPELLS} spells`];
+  }
+  const cell = (name: string, k: ReturnType<typeof ajCell>, spells: Spell[]) => {
+    const adv = k.table.advance;
+    const curve = ajCurve(spells);
+    return (
+      `  - ${name}: ${k.events} events, ${k.table.months} months, advance at the table's end ` +
+      `${num(adv[adv.length - 1] ?? 0)}, median ${monthsText(curve === null ? null : medianMonths(curve))}`
+    );
+  };
+  return [
+    head,
+    cell(
+      'unweighted (shipped)',
+      c.unweighted,
+      c.weighting.spells.map((s) => ({ ...s, w: 1 }))
+    ),
+    cell('weighted (check)', c.weighted, c.weighting.spells)
+  ];
+}
+
+function perHomeLine(name: string, v: { dollars: number; provenance: Provenance }): string {
+  return `- ${name}: $${num(Math.round(v.dollars))} per home, ${num(v.provenance.n)} records, ${windowText(v.provenance)}`;
+}
+
+function gapReadingLines(): string[] {
+  const all = GAP_LOAN_READING.includesEarlier;
+  const yes = (b: boolean) => (b ? 'yes' : 'no');
+  return [
+    `- gap loan reading: includes the earlier loans: ${all === null ? 'not stated / varies' : yes(all)}`,
+    ...GAP_LOAN_READING.evaluations.map(
+      (e) =>
+        `  - ${e.project} (${e.file}, ${e.page}): includes the earlier loans: ${yes(e.includesEarlier)}; ` +
+        `the final gap loan restates the preliminary: ${yes(e.finalRestatesPreliminary)}`
+    )
+  ];
+}
+
+function recordLines(x: AffordableFitReportInput): string[] {
+  const r = x.record;
+  const f = x.ctx.fixture;
+  if (r === undefined) return ["- K1's fields: no funding record"];
+  const d = DESIGN_FIGURES;
+  const awards = bondAwards(x.records, x.ctx.asOf).map((a) => a.record.homes);
+  const med = awards.length === 0 ? null : median(awards);
+  const [lo, hi] = r.awardedHomesThreeYearRange;
+  const pipeline = r.pipelineHomes.map((p) => `${num(p.homes)} on ${p.asOf}`).join(', ');
+  return [
+    `- awardedHomesPerYear: ${num(r.awardedHomesPerYear)}, three-year range ${num(lo)} to ${num(hi)}`,
+    '- ' +
+      beside(
+        `firstTryShare: ${r.firstTryShare.first} of ${r.firstTryShare.awarded}`,
+        `${d.firstTry.first} of ${d.firstTry.awarded}`,
+        r.firstTryShare.first !== d.firstTry.first ||
+          r.firstTryShare.awarded !== d.firstTry.awarded,
+        f
+      ),
+    '- ' +
+      beside(
+        `ownShare: ${r.ownShare.own} of ${r.ownShare.homes} homes`,
+        `${d.ownShare.own} of ${d.ownShare.homes}`,
+        r.ownShare.own !== d.ownShare.own || r.ownShare.homes !== d.ownShare.homes,
+        f
+      ),
+    '- ' +
+      beside(
+        `stateMoneyShare: ${r.stateMoneyShare.withState} of ${r.stateMoneyShare.awards} City-backed awards`,
+        `${d.stateMoneyShare.withState} of ${d.stateMoneyShare.awards}`,
+        r.stateMoneyShare.withState !== d.stateMoneyShare.withState ||
+          r.stateMoneyShare.awards !== d.stateMoneyShare.awards,
+        f
+      ),
+    '- ' +
+      beside(
+        `median award: ${num(med)} homes over ${awards.length} awards`,
+        `${d.medianAwardHomes} homes`,
+        med !== d.medianAwardHomes,
+        f
+      ),
+    `- pipelineHomes: ${pipeline || 'none'}`,
+    `- monthsSiteToConstruction: ${num(r.monthsSiteToConstruction.low)} to ${num(r.monthsSiteToConstruction.high)}`
+  ];
+}
+
+/** Section 23's lines: the affordable model's values, each beside its design figure on a live build. */
+export function affordableFitReport(x: AffordableFitReportInput): string[] {
+  const m = x.model;
+  const f = x.ctx.fixture;
+  const d = DESIGN_FIGURES;
+  const closing = closingDaysOf(x.records);
+  const permit = x.spells.filter((s) => s.stage === 'permitIssued');
+  const permitCurve = permit.length === 0 ? null : ajCurve(permit);
+  const permitMedian = permitCurve === null ? null : medianMonths(permitCurve);
+  const gaps = phaseGapsOf(x.records);
+  const early = Object.entries(checkApplications(x.records, x.file))
+    .map(([p, n]) => `${p}: ${n}`)
+    .join(', ');
+  const years = m.yearsToConstruction;
+  const own = m.own;
+  return [
+    ...stageLines(x),
+    '',
+    ...constructionLines(x.construction),
+    `- closingDays: ${m.closingDays.days.length} lags, ${closing.negative} negative left out, ` +
+      `median ${medianOf(m.closingDays.days, 'days')}; permit to construction start: ` +
+      `${permit.length} cohort permitIssued spells, median ${monthsText(permitMedian)}`,
+    perHomeLine('predevelopmentPerHome', m.predevelopmentPerHome),
+    perHomeLine('acquisitionPerHome', m.acquisitionPerHome),
+    perHomeLine('gapPerHome', m.gapPerHome),
+    ...gapReadingLines(),
+    '- ' +
+      beside(
+        `yearsToConstruction: ${num(years.years)} years, tier ${years.provenance.tier}, ${num(years.provenance.n)} records`,
+        'five to seven',
+        years.years < d.yearsToConstruction[0] || years.years > d.yearsToConstruction[1],
+        f
+      ),
+    `- call: minHomes ${m.call.minHomes}, ` +
+      beside(
+        `maxHomes ${m.call.maxHomes}`,
+        `${d.largestCityBacked} homes`,
+        m.call.maxHomes !== d.largestCityBacked,
+        f
+      ),
+    `- own: ${num(own.perYear)} a year, ${own.homes.length} buildings, homes ${own.homes.join(', ') || 'none'}`,
+    `- phaseGap: ${gaps.byPermit} by permit, ${gaps.byStart} by construction start, median ` +
+      medianOf(gaps.days, 'days'),
+    `- applications before the rounds file's first round, by programme: ${early || 'none'}`,
+    ...recordLines(x)
+  ];
 }
