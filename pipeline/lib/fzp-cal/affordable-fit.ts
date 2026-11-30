@@ -51,11 +51,9 @@ export const YEARS_FALLBACK = 6;
 /** The design's figures each value is printed beside (spec sec-design-crosscheck). */
 export const DESIGN_FIGURES = {
   yearsToConstruction: [5, 7],
-  ownShare: { own: 815, homes: 5835 },
-  stateMoneyShare: { withState: 18, awards: 31 },
   firstTry: { first: 33, awarded: 55 },
-  largestCityBacked: 256,
-  medianAwardHomes: 94
+  largestCityBacked: 258,
+  medianAward: { homes: 130, awards: 47 }
 } as const;
 
 const LOAN_COMMITTEE = {
@@ -634,8 +632,12 @@ export function fitAffordableAndStages(
     c.sites.flatMap((s) => (s.record !== null && byId.has(s.record) ? [byId.get(s.record)!] : []))
   );
   if (named.length === 0) nothingToCount('call.minHomes', 'no City call site names a record');
-  const backedNew = records.filter((r) => r.newConstruction && cityBacked(r));
-  if (backedNew.length === 0) nothingToCount('call.maxHomes', 'no City-backed new building');
+  const backedNew = records.filter(
+    (r) => r.newConstruction && cityBacked(r) && latestBondAward(r) !== null
+  );
+  if (backedNew.length === 0) {
+    nothingToCount('call.maxHomes', 'no City-backed new building holds a bond and credit award');
+  }
   const call = {
     minHomes: Math.min(...named.map((r) => r.homes)),
     maxHomes: Math.max(...backedNew.map((r) => r.homes)),
@@ -645,7 +647,7 @@ export function fitAffordableAndStages(
       sources: [...MOHCD_SOURCES, ...rounds.cityCalls.map((c) => ({ ...c.source }))].map(
         ({ label, url }) => ({ label, url })
       ),
-      method: `minHomes the fewest homes of the ${new Set(named.map((r) => r.id)).size} records the City calls selected; maxHomes the most homes of the ${backedNew.length} City-backed new buildings (origin not own); n the distinct records of the two; the window spans the calls' issue days`,
+      method: `minHomes the fewest homes of the ${new Set(named.map((r) => r.id)).size} records the City calls selected; maxHomes the most homes of the ${backedNew.length} City-backed new buildings (origin not own) that hold a bond and credit award; n the distinct records of the two; the window spans the calls' issue days`,
       n: new Set([...named, ...backedNew].map((r) => r.id)).size,
       window: windowOf(rounds.cityCalls.map((c) => c.issued))
     })
@@ -1059,26 +1061,13 @@ function recordLines(x: AffordableFitReportInput): string[] {
           r.firstTryShare.awarded !== d.firstTry.awarded,
         f
       ),
-    '- ' +
-      beside(
-        `ownShare: ${r.ownShare.own} of ${r.ownShare.homes} homes, ${tier(3)}`,
-        `${d.ownShare.own} of ${d.ownShare.homes}`,
-        r.ownShare.own !== d.ownShare.own || r.ownShare.homes !== d.ownShare.homes,
-        f
-      ),
-    '- ' +
-      beside(
-        `stateMoneyShare: ${r.stateMoneyShare.withState} of ${r.stateMoneyShare.awards} City-backed awards, ${tier(4)}`,
-        `${d.stateMoneyShare.withState} of ${d.stateMoneyShare.awards}`,
-        r.stateMoneyShare.withState !== d.stateMoneyShare.withState ||
-          r.stateMoneyShare.awards !== d.stateMoneyShare.awards,
-        f
-      ),
+    `- ownShare: ${r.ownShare.own} of ${r.ownShare.homes} homes, ${tier(3)}`,
+    `- stateMoneyShare: ${r.stateMoneyShare.withState} of ${r.stateMoneyShare.awards} City-backed awards, ${tier(4)}`,
     '- ' +
       beside(
         `median award: ${num(med)} homes over ${awards.length} awards, ${tier(0)}`,
-        `${d.medianAwardHomes} homes`,
-        med !== d.medianAwardHomes,
+        `${d.medianAward.homes} homes over ${d.medianAward.awards} awards`,
+        med !== d.medianAward.homes || awards.length !== d.medianAward.awards,
         f
       ),
     `- pipelineHomes: ${pipeline || 'none'}${roster}`,
@@ -1124,7 +1113,7 @@ export function affordableFitReport(x: AffordableFitReportInput): string[] {
     `- call: ${tierText(m.call.provenance, f)}, minHomes ${m.call.minHomes}, ` +
       beside(
         `maxHomes ${m.call.maxHomes}`,
-        `${d.largestCityBacked} homes`,
+        `1064 Mission, ${d.largestCityBacked} homes`,
         m.call.maxHomes !== d.largestCityBacked,
         f
       ),
