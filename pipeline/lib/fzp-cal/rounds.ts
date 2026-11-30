@@ -19,6 +19,7 @@ import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL, type CtcacAward } from '../..
 import { FIXTURE_LABEL } from './ctcac';
 import { num, share } from './num';
 import { round6 } from './round';
+import { ACCEPTED_CASES, type AcceptedCase } from './rounds-accepted';
 import { CalibrationError } from './types';
 
 /** The pool whose award construction waits for: the bond and 4% credit programme. */
@@ -46,7 +47,7 @@ export interface CompileCtx {
   fixture: boolean;
 }
 
-/** The cross-check's result (Task 3 computes it; Task 4 prints it). */
+/** The cross-check's result (ctcacCheck computes it; roundsReport prints it). */
 export interface CtcacCheck {
   /** One sentence per mismatch, each naming both rows (or "no row" for the missing side). */
   mismatches: string[];
@@ -158,6 +159,82 @@ export function stateCreditOdds(
     }
   }
   return { awarded, decided };
+}
+
+/** The year of a State-form application number ('CA-21-760' is 2021); null when it has none. */
+function applicationYear(application: string): number | null {
+  const m = /^[A-Z]+-(\d{2}|\d{4})-/.exec(application);
+  if (!m) return null;
+  const y = Number(m[1]);
+  return y < 100 ? 2000 + y : y;
+}
+
+const outcomeOf = (awarded: boolean | null): string =>
+  awarded === true ? 'awarded' : awarded === false ? 'not awarded' : 'undecided';
+
+/**
+ * The bond rounds' San Francisco rows (CLOSING_POOL, applications of BOND_ROWS_FROM on) held to the
+ * transcription's 4% rows. A credit award whose bond row is undecided is listed, not a mismatch;
+ * one whose bond row is not awarded, or that has none, and an awarded bond row with no credit
+ * award, are mismatches unless an accepted case names the application and round.
+ */
+export function ctcacCheck(
+  file: RoundsFile,
+  awards: readonly CtcacAward[],
+  accepted: readonly AcceptedCase[]
+): CtcacCheck {
+  const check: CtcacCheck = { mismatches: [], accepted: [], undecided: [] };
+  const credits = bondCtcacAwards(awards);
+  const rows = new Map<string, { round: string; row: RoundRecord['sanFrancisco'][number] }[]>();
+  const bond = file.programmes.find((p) => p.id === CLOSING_POOL);
+  for (const r of bond?.rounds ?? []) {
+    for (const row of r.sanFrancisco) {
+      if ((applicationYear(row.application) ?? 0) < BOND_ROWS_FROM) continue;
+      const key = stateApplicationOf(row.application);
+      rows.set(key, [...(rows.get(key) ?? []), { round: r.id, row }]);
+    }
+  }
+  const bondText = (e: { round: string; row: RoundRecord['sanFrancisco'][number] }): string =>
+    `bond row ${e.round} ${e.row.application} ${e.row.name} ${outcomeOf(e.row.awarded)}`;
+  // rounds: the bond rounds the case may name; empty when there is no bond row.
+  const fail = (application: string, rounds: readonly string[], sentence: string) => {
+    const known = accepted.find(
+      (c) => c.application === application && (rounds.length === 0 || rounds.includes(c.round))
+    );
+    if (!known) {
+      check.mismatches.push(sentence);
+      return;
+    }
+    check.accepted.push(
+      `accepted: ${known.application} in ${known.round}: the list says ${known.list}, the ` +
+        `workbook says ${known.workbook} (${known.reason})`
+    );
+  };
+  for (const [key, a] of credits) {
+    const held = rows.get(key) ?? [];
+    const sentence = `CTCAC row ${a.application} (${a.year}, ${a.project}) against `;
+    if (held.some((e) => e.row.awarded === true)) continue;
+    const open = held.find((e) => e.row.awarded === null);
+    if (open) {
+      check.undecided.push(
+        `${a.application} (${a.year}, ${a.project}) has a 4% award; ${bondText(open)}, its list not held`
+      );
+      continue;
+    }
+    fail(
+      key,
+      held.map((e) => e.round),
+      `${sentence}${held.length === 0 ? 'no bond row' : held.map(bondText).join('; ')}.`
+    );
+  }
+  for (const [key, held] of rows) {
+    if (credits.has(key)) continue;
+    for (const e of held) {
+      if (e.row.awarded !== true) continue;
+      fail(key, [e.round], `${bondText(e)} against no CTCAC row.`);
+    }
+  }
+  return check;
 }
 
 /** One sentence per State or federal pool named by no programme or by two, and per programme naming another pool. */
@@ -360,20 +437,24 @@ function compileRider(
   };
 }
 
-/** ctcac: the transcription's rows (the live one or the fixture's); accepted: Task 3's cases. */
+/**
+ * ctcac: the transcription's rows (the live one or the fixture's); accepted: the cross-check's
+ * ruled cases. Any mismatch between the bond rounds and the transcription fails the build.
+ */
 export function compileRounds(
   file: RoundsFile,
   pools: readonly Pool[],
   ctcac: readonly CtcacAward[],
   ctx: CompileCtx,
-  accepted: readonly unknown[] = []
+  accepted: readonly AcceptedCase[] = ACCEPTED_CASES
 ): RoundsModel {
-  void accepted; // Task 3: the cross-check's accepted cases
   const problems = roundPoolProblems(file, pools);
   if (problems.length > 0) throw new CalibrationError(`rounds: ${problems.join(' ')}`);
   if (ctcac.length === 0) {
     throw new CalibrationError('rounds: the CTCAC transcription has no rows to read');
   }
+  const { mismatches } = ctcacCheck(file, ctcac, accepted);
+  if (mismatches.length > 0) throw new CalibrationError(`rounds: ${mismatches.join(' ')}`);
   const byId = new Map(file.programmes.map((p) => [p.id, p]));
   const bond = byId.get(CLOSING_POOL);
   const bondLead = bond ? medianLead(bond.rounds) : null;

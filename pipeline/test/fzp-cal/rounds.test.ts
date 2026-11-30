@@ -19,12 +19,13 @@ import {
   MINI_AS_OF,
   MINI_CTCAC,
   MINI_POOLS,
+  agreeingCtcac,
   miniCalibrationWith,
   miniCompileFile
 } from './rounds-mini';
 
 const compile = (f = miniCompileFile(), pools: Pool[] = MINI_POOLS, ctcac = MINI_CTCAC) =>
-  compileRounds(f, pools, ctcac, { asOf: MINI_AS_OF, fixture: true }, []);
+  compileRounds(f, pools, agreeingCtcac(f, ctcac), { asOf: MINI_AS_OF, fixture: true }, []);
 
 const retrieved = { label: 'Fixture', url: 'https://example.org/rounds', retrieved: '2026-01-01' };
 
@@ -270,8 +271,9 @@ describe('compileRounds', () => {
     for (const r of programme(f, CLOSING_POOL).rounds) {
       for (const row of r.sanFrancisco) row.awarded = false;
     }
-    expect(() => compile(f)).toThrow(CalibrationError);
-    expect(() => compile(f)).toThrow(/state-tax-credits/);
+    const nine = [ctcac('CA-2022-9', '9%', 0)]; // a 9% row is not checked
+    expect(() => compile(f, MINI_POOLS, nine)).toThrow(CalibrationError);
+    expect(() => compile(f, MINI_POOLS, nine)).toThrow(/state-tax-credits/);
   });
 
   it('a State pool no programme names fails the build; so does one two name', () => {

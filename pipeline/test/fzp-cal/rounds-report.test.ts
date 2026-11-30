@@ -11,14 +11,14 @@ import {
   type CtcacCheck
 } from '../../lib/fzp-cal/rounds';
 import { CalibrationError } from '../../lib/fzp-cal/types';
-import { MINI_AS_OF, MINI_CTCAC, MINI_POOLS, miniCompileFile } from './rounds-mini';
+import { MINI_AS_OF, MINI_POOLS, agreeingCtcac, miniCompileFile } from './rounds-mini';
 
 const ctx: CompileCtx = { asOf: MINI_AS_OF, fixture: true };
 const live: CompileCtx = { asOf: MINI_AS_OF, fixture: false };
 const none: CtcacCheck = { mismatches: [], accepted: [], undecided: [] };
 
 const compile = (f: RoundsFile = miniCompileFile()) =>
-  compileRounds(f, MINI_POOLS, MINI_CTCAC, ctx, []);
+  compileRounds(f, MINI_POOLS, agreeingCtcac(f), ctx, []);
 
 const retrieved = { label: 'Fixture', url: 'https://example.org/rounds', retrieved: '2026-01-01' };
 
@@ -135,7 +135,13 @@ describe('the settings', () => {
   });
 
   it("carries each setting's label, line and source, its method free of a false claim", () => {
-    const s = compileRounds(miniCompileFile(), MINI_POOLS, MINI_CTCAC, live, []).settings;
+    const s = compileRounds(
+      miniCompileFile(),
+      MINI_POOLS,
+      agreeingCtcac(miniCompileFile()),
+      live,
+      []
+    ).settings;
     expect(s.list.map((x) => [x.label, x.line])).toEqual([
       ['Today holds', 'Fixture line.'],
       ['Crunch of 2021', 'Fixture line.']
