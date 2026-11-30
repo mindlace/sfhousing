@@ -8,7 +8,7 @@
 // single counts object, and writes scenarios/fzp/calibration.json and calibration-report.md (the
 // latter to the derived cache, not shipped). No network.
 import { readCostIndex } from '../sources/dgs';
-import { ctcacLockProblem } from '../sources/ctcac';
+import { CTCAC_AWARDS_CSV, ctcacLockProblem } from '../sources/ctcac';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { TransitNetwork } from '../../src/lib/data/transit';
@@ -17,12 +17,14 @@ import type { CarModel } from '../../src/lib/sim/cars';
 import { parseProjectsFile } from '../../src/lib/timelapse/projects';
 import type { Day, ProjectHistoriesFile, Provenance } from '../../src/lib/timelapse/types';
 import { parseFundingFile, type FundingFile } from '../enrichment/funding-schema';
+import { parseRoundsFile } from '../enrichment/rounds-schema';
 import { parseMarketFile, type MarketFile } from '../enrichment/market-schema';
 import { BuildError } from '../lib/build-error';
 import { RECORD_TARGETS_JSON } from '../lib/building-records';
 import type { Duck } from '../lib/duck';
 import type { Lock } from '../lib/lock';
 import { calibrate, type CalInput, type CalOutput } from '../lib/fzp-cal/calibrate';
+import { ACCEPTED, ROUNDS_JSON } from '../lib/fzp-cal/rounds';
 import { calibrationHookProblems } from '../lib/fzp-cal/invariants';
 import { locationValueByLot } from '../lib/location-value';
 import { duckPanelSource } from '../lib/fzp-cal/panel';
@@ -79,6 +81,32 @@ export function readEnrichment(dir: string): CalEnrichment {
     bonusLaw: json('bonus-law.json'),
     fundingDates: json('funding-dates.json'),
     ctcacAwards: existsSync(awards) ? readFileSync(awards, 'utf8') : undefined
+  };
+}
+
+/** pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv */
+export const FIXTURE_CTCAC_CSV = resolve(
+  import.meta.dirname,
+  '../test/fixtures/mini/enrichment/ctcac-sf-awards.csv'
+);
+
+/**
+ * The rounds file, the CTCAC text and the accepted cases of one kind. The accepted cases pair
+ * with the kind here: `ACCEPTED.live` with the live transcription, `ACCEPTED.fixture` with the
+ * fixture's. A JSON syntax error is a `BuildError` naming the path.
+ */
+export function readRoundsInput(kind: 'live' | 'fixture'): NonNullable<CalInput['rounds']> {
+  const path = ROUNDS_JSON[kind];
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    throw new BuildError(`${path}: ${(e as Error).message}`);
+  }
+  return {
+    file: parseRoundsFile(json, path),
+    ctcac: readFileSync(kind === 'live' ? CTCAC_AWARDS_CSV : FIXTURE_CTCAC_CSV, 'utf8'),
+    accepted: ACCEPTED[kind]
   };
 }
 
