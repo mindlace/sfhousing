@@ -43,15 +43,27 @@ function gapCommitment(r: AffordableRecord): number {
   return sumOf(r, [final ? 'finalGap' : 'preliminaryGap', 'additionalGap'], null);
 }
 
+/** A record in construction must have its construction start on record: D1 enters it on it. */
+function checkStart(r: AffordableRecord): void {
+  if (r.status === 'construction' && r.days.constructionStart === null) {
+    throw new AffordableDatasetError(
+      `${r.id}: in construction with no construction start on record`
+    );
+  }
+}
+
 /**
  * spent: the drawn or disbursed dollars of the record's latest MOHCD entry; null where none is
- * printed.
+ * printed. stage: the stage the project carrying it is written at; cityCommitted is 0 exactly
+ * when that is construction.
  */
 export function affordableInFlight(
   r: AffordableRecord,
   asOf: Day,
-  spent: number | null
+  spent: number | null,
+  stage: Stage
 ): AffordableInFlight {
+  checkStart(r);
   r.loans.forEach((l) => whole(r, `the ${l.kind} loan`, l.dollars));
   if (spent !== null) whole(r, 'the spent amount', spent);
   if (r.origin === 'own' && (r.loans.length > 0 || r.cityCapital === true)) {
@@ -62,7 +74,7 @@ export function affordableInFlight(
   const origin = r.origin ?? (r.site !== null ? 'site' : 'call');
   const cityBacked = origin !== 'own';
   const cityCommitted =
-    cityBacked && r.status !== 'construction' ? Math.max(0, gapCommitment(r) - (spent ?? 0)) : 0;
+    cityBacked && stage !== 'construction' ? Math.max(0, gapCommitment(r) - (spent ?? 0)) : 0;
   const cityPaid = cityBacked ? sumOf(r, ['acquisition', 'predevelopment'], asOf) : 0;
 
   const awardedIds = new Set(
@@ -78,6 +90,7 @@ export function affordableInFlight(
     cityCommitted: whole(r, 'cityCommitted', cityCommitted),
     cityPaid: whole(r, 'cityPaid', cityPaid),
     awarded: R2_POOLS.filter((id) => awardedIds.has(id)),
+    // The latest award day where several are recorded: the award the project builds on.
     bondAward: bondDays.length > 0 ? Math.max(...bondDays) : null,
     lost: r.applications.filter(
       (a) => a.programme === 'federal-tax-credits' && a.outcome === 'notAwarded'
@@ -88,6 +101,7 @@ export function affordableInFlight(
 
 /** The stage of a new `AFF:` project and the day it entered it. */
 function stageOf(r: AffordableRecord, asOf: Day): { stage: Stage; day: Day } {
+  checkStart(r);
   const d = r.days;
   if (d.constructionStart !== null) return { stage: 'construction', day: d.constructionStart };
   if (d.permitIssued !== null) return { stage: 'permitIssued', day: d.permitIssued };
@@ -97,11 +111,12 @@ function stageOf(r: AffordableRecord, asOf: Day): { stage: Stage; day: Day } {
 
 /**
  * Stage the latest of construction, permitIssued, entitled, else preApplication on acquired or
- * asOf. `spent` is passed to `affordableInFlight` (null when absent).
+ * asOf. A record in construction with no construction start fails. `spent` goes to
+ * `affordableInFlight` with the stage written.
  */
 export function affordableProject(
   r: AffordableRecord,
-  o: { asOf: Day; parcelIds: ParcelId[]; existingUnits: number; spent?: number | null }
+  o: { asOf: Day; parcelIds: ParcelId[]; existingUnits: number; spent: number | null }
 ): InFlightProject {
   const { stage, day } = stageOf(r, o.asOf);
   return {
@@ -119,6 +134,6 @@ export function affordableProject(
     phases: null,
     sources: r.sources.map((s) => ({ dataset: s.dataset, id: s.id })),
     quality: [],
-    affordable: affordableInFlight(r, o.asOf, o.spent ?? null)
+    affordable: affordableInFlight(r, o.asOf, o.spent, stage)
   };
 }

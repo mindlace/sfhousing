@@ -677,6 +677,8 @@ export interface AffordableMergeCtx {
   asOf: Day;
   resolve(blklots: string[]): ParcelId[];
   existingUnits(ids: readonly ParcelId[]): number;
+  /** The record ids that phases marked separate in multiphase.json cite (`separateRef.id`). */
+  separateRecords: ReadonlySet<string>;
 }
 
 /** Thrown when an affordable record cannot be placed in the projects file; names the record. */
@@ -692,11 +694,13 @@ export class AffordableMergeError extends Error {
  * (`loadsIntoDataset`) is counted `notLoaded`. A loading record whose lots resolve to a remaining
  * phase's parcel fails, naming both. One with `inFlightId` adds `affordable` to that project (never
  * a master). Otherwise its resolved parcels decide: held by a project that is not a master, it
- * joins it (the lowest id, warned when several); on a master but no remaining phase (its phase is
- * separate in `multiphase.json`), a new `AFF:` project counted `onPhase`; free, a new `AFF:`
+ * joins it (the lowest id, warned when several); on a master but no remaining phase, a new `AFF:`
+ * project counted `onPhase` when a phase marked separate in `multiphase.json` cites it
+ * (`ctx.separateRecords`), else a failure naming the record and the master; free, a new `AFF:`
  * project; none resolve, not loaded and warned with its homes (`noLot`). `new` counts every `AFF:`
  * project made, `onPhase` among them. Fails on two records on one project, naming both. The
- * projects come back in id order. `spent` is by record id.
+ * projects come back in id order. `spent` is by record id. cityCommitted is 0 exactly where the
+ * project is written at construction: a joined project's own stage, a new one's computed stage.
  */
 export function mergeAffordable(
   file: ProjectsFile,
@@ -748,7 +752,7 @@ export function mergeAffordable(
           'mark that phase separate in multiphase.json'
       );
     }
-    const money = affordableInFlight(r, ctx.asOf, spent.get(r.id) ?? null);
+    const spentOf = spent.get(r.id) ?? null;
 
     let join: string | null;
     if (r.inFlightId !== null) {
@@ -771,7 +775,8 @@ export function mergeAffordable(
     if (join !== null) {
       claim(r, join);
       const i = index.get(join)!;
-      projects[i] = { ...projects[i], affordable: money };
+      const affordable = affordableInFlight(r, ctx.asOf, spentOf, projects[i].stage);
+      projects[i] = { ...projects[i], affordable };
       counts['projects.affordable.joined']++;
       continue;
     }
@@ -780,13 +785,22 @@ export function mergeAffordable(
       warnings.push(`${r.id}: no lot resolves to a parcel; not loaded (${r.homes} homes)`);
       continue;
     }
-    if (parcelIds.some((id) => masterOf.has(id))) counts['projects.affordable.onPhase']++;
+    const onMaster = parcelIds.find((id) => masterOf.has(id));
+    if (onMaster !== undefined) {
+      if (!ctx.separateRecords.has(r.id)) {
+        throw new AffordableMergeError(
+          `${r.id} stands on lot ${onMaster} of ${masterOf.get(onMaster)}, and no phase marked ` +
+            'separate in multiphase.json cites it'
+        );
+      }
+      counts['projects.affordable.onPhase']++;
+    }
     if (index.has(r.id)) throw new AffordableMergeError(`${r.id} is already a project`);
     const p = affordableProject(r, {
       asOf: ctx.asOf,
       parcelIds,
       existingUnits: ctx.existingUnits(parcelIds),
-      spent: spent.get(r.id) ?? null
+      spent: spentOf
     });
     index.set(p.id, projects.length);
     projects.push(p);

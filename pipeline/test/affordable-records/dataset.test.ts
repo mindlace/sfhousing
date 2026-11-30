@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AffordableDatasetError,
   affordableInFlight,
   affordableProject,
   loadsIntoDataset
@@ -8,6 +9,8 @@ import type { AffordableRecord } from '../../lib/affordable-records/types';
 import { miniAffordableRecords } from '../fixtures/affordable-mini';
 
 const ASOF = 20742;
+/** The stage a project is written at, when it is not construction. */
+const PRE = 'entitled' as const;
 
 function rec(n: number, patch: Partial<AffordableRecord> = {}): AffordableRecord {
   const r = miniAffordableRecords().find((x) => x.id === `AFF:F-${n}`);
@@ -19,6 +22,8 @@ function rec(n: number, patch: Partial<AffordableRecord> = {}): AffordableRecord
 function withLoans(loans: AffordableRecord['loans']): AffordableRecord {
   return rec(6, { loans, applications: [] });
 }
+
+const o = { asOf: ASOF, parcelIds: ['P1'], existingUnits: 0, spent: null };
 
 describe('loadsIntoDataset', () => {
   it('loads new construction not yet complete, construction among it', () => {
@@ -39,9 +44,9 @@ describe('loadsIntoDataset', () => {
 
 describe('affordableInFlight', () => {
   it('is City-backed exactly when the origin is not own', () => {
-    expect(affordableInFlight(rec(1), ASOF, null).cityBacked).toBe(true);
-    expect(affordableInFlight(rec(2), ASOF, null).cityBacked).toBe(true);
-    expect(affordableInFlight(rec(3), ASOF, null)).toMatchObject({
+    expect(affordableInFlight(rec(1), ASOF, null, PRE).cityBacked).toBe(true);
+    expect(affordableInFlight(rec(2), ASOF, null, PRE).cityBacked).toBe(true);
+    expect(affordableInFlight(rec(3), ASOF, null, PRE)).toMatchObject({
       origin: 'own',
       cityBacked: false,
       cityCommitted: 0,
@@ -58,18 +63,18 @@ describe('affordableInFlight', () => {
         { kind: 'finalGap', day: 19500, dollars: 8000000 }
       ]
     });
-    expect(affordableInFlight(r, ASOF, 500000)).toMatchObject({
+    expect(affordableInFlight(r, ASOF, 500000, PRE)).toMatchObject({
       origin: 'call',
       cityBacked: true,
       cityCommitted: 7500000,
       cityPaid: 1500000
     });
-    expect(affordableInFlight({ ...r, site: 'A site' }, ASOF, null)).toMatchObject({
+    expect(affordableInFlight({ ...r, site: 'A site' }, ASOF, null, PRE)).toMatchObject({
       origin: 'site',
       cityBacked: true,
       site: 'A site'
     });
-    expect(affordableInFlight({ ...r, loans: [] }, ASOF, null)).toMatchObject({
+    expect(affordableInFlight({ ...r, loans: [] }, ASOF, null, PRE)).toMatchObject({
       cityCommitted: 0,
       cityPaid: 0
     });
@@ -77,7 +82,7 @@ describe('affordableInFlight', () => {
 
   it('fails on an own record with a City loan, naming the record', () => {
     const r = rec(3, { loans: [{ kind: 'acquisition', day: 18000, dollars: 1000000 }] });
-    expect(() => affordableInFlight(r, ASOF, null)).toThrow(/AFF:F-3/);
+    expect(() => affordableInFlight(r, ASOF, null, PRE)).toThrow(/AFF:F-3/);
   });
 
   it('commits the final gap where there is one, not the preliminary too', () => {
@@ -85,7 +90,7 @@ describe('affordableInFlight', () => {
       { kind: 'preliminaryGap', day: 19000, dollars: 5000000 },
       { kind: 'finalGap', day: 20000, dollars: 9000000 }
     ]);
-    expect(affordableInFlight(r, ASOF, 2000000).cityCommitted).toBe(7000000);
+    expect(affordableInFlight(r, ASOF, 2000000, PRE).cityCommitted).toBe(7000000);
   });
 
   it('adds an additional gap loan to the commitment', () => {
@@ -93,26 +98,42 @@ describe('affordableInFlight', () => {
       { kind: 'finalGap', day: 20000, dollars: 9000000 },
       { kind: 'additionalGap', day: 20100, dollars: 1000000 }
     ]);
-    expect(affordableInFlight(r, ASOF, 2000000).cityCommitted).toBe(8000000);
+    expect(affordableInFlight(r, ASOF, 2000000, PRE).cityCommitted).toBe(8000000);
   });
 
   it('commits a preliminary gap alone where there is no final', () => {
     const r = withLoans([{ kind: 'preliminaryGap', day: 19000, dollars: 5000000 }]);
-    expect(affordableInFlight(r, ASOF, null).cityCommitted).toBe(5000000);
+    expect(affordableInFlight(r, ASOF, null, PRE).cityCommitted).toBe(5000000);
   });
 
-  it('commits nothing for a record in construction', () => {
+  it('commits nothing for a project written at construction', () => {
+    const r = withLoans([{ kind: 'finalGap', day: 19000, dollars: 9000000 }]);
+    expect(affordableInFlight(r, ASOF, null, 'construction').cityCommitted).toBe(0);
+    expect(affordableInFlight(r, ASOF, null, PRE).cityCommitted).toBe(9000000);
+  });
+
+  it('commits nothing for a preConstruction record with an actual start on record', () => {
+    // The City list still says Pre-Construction; the start on record puts it at construction.
     const r = rec(6, {
-      status: 'construction',
       days: { ...rec(6).days, constructionStart: 20000 },
       loans: [{ kind: 'finalGap', day: 19000, dollars: 9000000 }]
     });
-    expect(affordableInFlight(r, ASOF, null).cityCommitted).toBe(0);
+    const p = affordableProject(r, o);
+    expect(p).toMatchObject({ stage: 'construction', history: { construction: 20000 } });
+    expect(p.affordable?.cityCommitted).toBe(0);
+  });
+
+  it('fails on a record in construction with no construction start, naming the record', () => {
+    const r = rec(6, { status: 'construction' });
+    expect(() => affordableInFlight(r, ASOF, null, 'construction')).toThrow(
+      /AFF:F-6.*construction start/
+    );
+    expect(() => affordableProject(r, o)).toThrow(AffordableDatasetError);
   });
 
   it('commits nothing below zero when more is spent than committed', () => {
     const r = withLoans([{ kind: 'finalGap', day: 19000, dollars: 1000000 }]);
-    expect(affordableInFlight(r, ASOF, 3000000).cityCommitted).toBe(0);
+    expect(affordableInFlight(r, ASOF, 3000000, PRE).cityCommitted).toBe(0);
   });
 
   it('pays only loans approved on or before the dataset date', () => {
@@ -121,14 +142,14 @@ describe('affordableInFlight', () => {
       { kind: 'predevelopment', day: ASOF + 1, dollars: 2000000 },
       { kind: 'finalGap', day: 19000, dollars: 9000000 }
     ]);
-    expect(affordableInFlight(r, ASOF, null).cityPaid).toBe(3000000);
+    expect(affordableInFlight(r, ASOF, null, PRE).cityPaid).toBe(3000000);
   });
 
   it('throws on a money figure that is not whole, naming the record', () => {
     const loan = withLoans([{ kind: 'predevelopment', day: 19000, dollars: 1000000.5 }]);
-    expect(() => affordableInFlight(loan, ASOF, null)).toThrow(/AFF:F-6/);
+    expect(() => affordableInFlight(loan, ASOF, null, PRE)).toThrow(/AFF:F-6/);
     const gap = withLoans([{ kind: 'finalGap', day: 19000, dollars: 9000000 }]);
-    expect(() => affordableInFlight(gap, ASOF, 100.25)).toThrow(/AFF:F-6/);
+    expect(() => affordableInFlight(gap, ASOF, 100.25, PRE)).toThrow(/AFF:F-6/);
   });
 
   it('awards the R2 pools of awarded applications, the bond award day and the lost rounds', () => {
@@ -171,7 +192,7 @@ describe('affordableInFlight', () => {
         }
       ]
     });
-    expect(affordableInFlight(r, ASOF, null)).toMatchObject({
+    expect(affordableInFlight(r, ASOF, null, PRE)).toMatchObject({
       awarded: ['federal-tax-credits', 'state-tax-credits'],
       bondAward: 19050,
       lost: 1
@@ -180,8 +201,6 @@ describe('affordableInFlight', () => {
 });
 
 describe('affordableProject', () => {
-  const o = { asOf: ASOF, parcelIds: ['P1'], existingUnits: 0 };
-
   it('stages at the latest recorded day, entered on that day only', () => {
     expect(affordableProject(rec(3), o)).toMatchObject({
       id: 'AFF:F-3',
@@ -213,6 +232,12 @@ describe('affordableProject', () => {
   });
 
   it('carries the record as its affordable', () => {
-    expect(affordableProject(rec(1), o).affordable).toEqual(affordableInFlight(rec(1), ASOF, null));
+    expect(affordableProject(rec(1), o).affordable).toEqual(
+      affordableInFlight(rec(1), ASOF, null, PRE)
+    );
+    const gap = withLoans([{ kind: 'finalGap', day: 19000, dollars: 9000000 }]);
+    expect(affordableProject(gap, { ...o, spent: 1000000 }).affordable?.cityCommitted).toBe(
+      8000000
+    );
   });
 });

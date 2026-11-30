@@ -22,6 +22,8 @@ import type { PipelineRow } from '../../project-records/types';
 import { miniAffordableRecords } from '../fixtures/affordable-mini';
 
 const ASOF = 20742;
+/** The stage a project is written at, when it is not construction. */
+const PRE = 'entitled' as const;
 
 function emptyFile(asOf: number): ProjectsFile {
   return {
@@ -41,8 +43,12 @@ function emptyFile(asOf: number): ProjectsFile {
 const ctx: AffordableMergeCtx = {
   asOf: ASOF,
   resolve: (blklots) => [...new Set(blklots)].sort(),
-  existingUnits: () => 0
+  existingUnits: () => 0,
+  separateRecords: new Set()
 };
+
+/** The ctx with AFF:F-1 cited by a separate phase of multiphase.json. */
+const citing: AffordableMergeCtx = { ...ctx, separateRecords: new Set(['AFF:F-1']) };
 
 function project(id: string, over: Partial<InFlightProject> = {}): InFlightProject {
   return {
@@ -81,6 +87,35 @@ function master(): InFlightProject {
         maxStories: null
       }
     ]
+  });
+}
+
+/**
+ * The master as the pipeline phases it: multiphase.json gives a remaining phase on M2 and, on M3,
+ * a phase marked separate citing AFF:F-1; M1 is a free DA parcel.
+ */
+function phasedMaster(): InFlightProject {
+  const r = buildPhases({
+    ...phaseCtx(
+      entry([
+        phase({ name: 'Remaining', units: 300, blklots: ['M2'] }),
+        phase({
+          name: 'Affordable',
+          units: 60,
+          blklots: ['M3'],
+          status: 'separate',
+          separateRef: { dataset: 'affordable-records', id: 'AFF:F-1' }
+        })
+      ])
+    ),
+    daParcels: ['M1', 'M2', 'M3']
+  });
+  expect(r.mode).toBe('enriched');
+  return project('CASE:2007.0001PRX', {
+    parcelIds: r.parcelIds,
+    units: 300,
+    multiPhase: true,
+    phases: r.phases
   });
 }
 
@@ -168,7 +203,7 @@ describe('mergeAffordable', () => {
     expect(out.file.projects.map((p) => p.id)).toEqual(['PRJ:1', 'PRJ:2']);
     const joined = out.file.projects[1];
     expect(joined).toMatchObject({ stage: 'entitled', pathway: 'discretionary', units: 80 });
-    expect(joined.affordable).toEqual(affordableInFlight(rec(1), ASOF, null));
+    expect(joined.affordable).toEqual(affordableInFlight(rec(1), ASOF, null, PRE));
     expect(out.file.projects[0].affordable).toBeUndefined();
     expect(out.counts['projects.affordable.joined']).toBe(1);
     expect(out.counts['projects.affordable.new']).toBe(0);
@@ -193,7 +228,10 @@ describe('mergeAffordable', () => {
         }
       ]
     });
-    const out = mergeAffordable(fileWith([master()]), [r], new Map(), ctx);
+    const m0 = phasedMaster();
+    expect(m0.parcelIds).toContain('M3');
+    expect(m0.phases?.flatMap((ph) => ph.parcelIds)).toEqual(['M2']);
+    const out = mergeAffordable(fileWith([m0]), [r], new Map(), citing);
     const aff = out.file.projects.find((p) => p.id === 'AFF:F-1');
     expect(aff).toMatchObject({
       parcelIds: ['M3'],
@@ -205,6 +243,60 @@ describe('mergeAffordable', () => {
     expect(out.counts['projects.affordable.onPhase']).toBe(1);
     expect(out.counts['projects.affordable.new']).toBe(1);
     expect(out.counts['projects.affordable.joined']).toBe(0);
+    expect(() => parseProjectsFile(out.file, { asOf: ASOF })).not.toThrow();
+  });
+
+  it('fails on a record on a master lot that no separate phase cites, naming both', () => {
+    // A free DA parcel of an enriched master.
+    expect(() =>
+      mergeAffordable(fileWith([phasedMaster()]), [rec(1, { lots: ['M1'] })], new Map(), ctx)
+    ).toThrow(/AFF:F-1.*CASE:2007\.0001PRX/);
+    // A last-resort master with no phases builds on exactly its parcels.
+    const last = project('CASE:2007.0001PRX', {
+      parcelIds: ['M1', 'M3'],
+      units: 300,
+      multiPhase: true,
+      phases: null
+    });
+    expect(() =>
+      mergeAffordable(fileWith([last]), [rec(6, { lots: ['M3'] })], new Map(), citing)
+    ).toThrow(/AFF:F-6.*CASE:2007\.0001PRX/);
+  });
+
+  it('commits nothing for a record joining a project at construction', () => {
+    const file = fileWith([
+      project('PRJ:2', {
+        stage: 'construction',
+        history: { filed: 19000, entitled: 19500, construction: 20000 }
+      })
+    ]);
+    const r = rec(6, {
+      inFlightId: 'PRJ:2',
+      loans: [{ kind: 'finalGap', day: 19000, dollars: 9000000 }]
+    });
+    const out = mergeAffordable(file, [r], new Map(), ctx);
+    expect(out.file.projects[0].affordable?.cityCommitted).toBe(0);
+    expect(() => parseProjectsFile(out.file, { asOf: ASOF })).not.toThrow();
+  });
+
+  it('commits nothing for a new project a start on record puts at construction', () => {
+    const r = rec(6, {
+      days: { ...rec(6).days, constructionStart: 20000 },
+      loans: [{ kind: 'finalGap', day: 19000, dollars: 9000000 }]
+    });
+    const out = mergeAffordable(emptyFile(ASOF), [r], new Map(), ctx);
+    expect(out.file.projects[0]).toMatchObject({
+      stage: 'construction',
+      affordable: { cityCommitted: 0 }
+    });
+    expect(() => parseProjectsFile(out.file, { asOf: ASOF })).not.toThrow();
+  });
+
+  it('fails on a record in construction with no construction start, naming the record', () => {
+    const r = rec(6, { status: 'construction' });
+    expect(() => mergeAffordable(emptyFile(ASOF), [r], new Map(), ctx)).toThrow(
+      /AFF:F-6.*construction start/
+    );
   });
 
   it('fails on a loading record that shares a lot with a remaining phase, naming the record and the phase', () => {
@@ -393,9 +485,9 @@ describe('a phase affordable', () => {
   it('keeps affordable through serializeProjects', () => {
     const m = master();
     m.phases = [{ ...m.phases![0], affordable: true }];
-    const aff = project('AFF:F-1', { affordable: affordableInFlight(rec(1), ASOF, null) });
+    const aff = project('AFF:F-1', { affordable: affordableInFlight(rec(1), ASOF, null, PRE) });
     const back = JSON.parse(serializeProjects(fileWith([aff, m]))) as ProjectsFile;
-    expect(back.projects[0].affordable).toEqual(affordableInFlight(rec(1), ASOF, null));
+    expect(back.projects[0].affordable).toEqual(affordableInFlight(rec(1), ASOF, null, PRE));
     expect(back.projects[1].phases?.[0].affordable).toBe(true);
     expect(
       JSON.parse(serializeProjects(fileWith([project('PRJ:1')]))).projects[0]

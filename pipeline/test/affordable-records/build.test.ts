@@ -289,6 +289,13 @@ describe('buildAffordableRecords', () => {
     expect(report.byOrigin).toEqual({ call: 1, site: 1, own: 1, notStated: 1 });
   });
 
+  it('notes the City lease on a null-origin record with no City capital', () => {
+    const { records } = build({ cityPipeline: four(), staffReports: capitalStaff() });
+    const p4 = byId(records, 'AFF:P4');
+    expect(p4).toMatchObject({ origin: null, cityCapital: false });
+    expect(p4.quality).toContain("staff report CA-19-904 p. 9: City lease 'City master lease'");
+  });
+
   it('fails on a procurement value the table lacks, naming value, report and page', () => {
     expect(() =>
       build({
