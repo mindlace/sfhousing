@@ -1292,7 +1292,326 @@
       }
     }
   ],
-  "cityCalls": [],
+  "cityCalls": [
+    {
+      "id": "city-2017-4th-and-folsom-rfp",
+      "issued": 17403,
+      "dollars": 2000000,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": 90,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, 266 4th Street (4th and Folsom) Request for Proposals: issued August 25, 2017 (PDF p.1); \"up to 90 affordable housing units\" (PDF p.4); \"a City subsidy per unit amount of $250,000 from MOHCD\" (PDF p.9); \"MOHCD will provide up to $2,000,000 in predevelopment funding to the selected Proposer\" (PDF p.11), the gap loan printed as no sum. No minimum homes printed. Sites: none, the selection not found in any held document.",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/RFPs/266%204th%20St%20RFP/266%204th%20St%20RFP%20-%20Final.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-180-jones-rfq",
+      "issued": 17970,
+      "dollars": 13950000,
+      "perHomeCap": null,
+      "minHomes": 60,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "180 Jones Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 180 Jones Street Request for Qualifications: issued March 15, 2019 (PDF p.1); \"a total amount of $13,950,000 available to MOHCD from the 180 Jones Fund; no additional capital funds are currently allocated\" and \"a minimum 60 efficiency units\" (PDF p.4). No cap per home or largest site printed. Site: TNDC \"was selected\" in June 2019 (sf.gov release of 2024-11-21 on 180 Jones's opening); City land, so no acquisition dollars.",
+        "url": "https://sfmohcd.org/sites/default/files/180%20Jones%20St%20-%20Request%20for%20Qualifications.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-600-7th-rfq",
+      "issued": 18033,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": 150,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "600 7th Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 600 7th Street Request for Qualifications: issued May 17, 2019 (PDF p.1); \"a minimum of 150 units\" (PDF p.4). No dollars, cap per home or largest site printed. Site: \"MHC was selected in September 2019\" (Loan Committee evaluation of 2021-07-02, PDF p.3); land conveyed to MOHCD to meet inclusionary requirements (RFQ PDF p.4), the evaluation's $10,000 acquisition line being title, escrow and legal costs (PDF p.58), so no acquisition dollars.",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/600%207th%20St%20RFQ%20final.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-730-stanyan-rfq",
+      "issued": 18149,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": 120,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "730 Stanyan Street",
+          "record": null,
+          "acquisitionDollars": 15900000
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 730 Stanyan Street Request for Qualifications: issued September 10, 2019 (PDF p.1); \"a minimum of 120 units\" (PDF p.4); Addendum #1 adds a scored question and changes no term (fetched 2026-11-29). No dollars, cap per home or largest site printed. Site: \"In January 2020, MOHCD selected\" CCDC and TNDC; the \"City acquired the site in 2018 for a purchase price of $15.9 million\" (Loan Committee evaluation of 2022-06-24, PDF pp.6, 3).",
+        "url": "https://sfmohcd.org/sites/default/files/730%20Stanyan%20Street%20-%20RFQ%20FINAL_1.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-laguna-honda-rfq",
+      "issued": 18218,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "Laguna Honda Hospital Senior Housing",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, Laguna Honda Hospital Campus Replacement Lot Request for Qualifications: issued November 18, 2019 (PDF p.1); no dollars, cap per home or homes printed (PDF pp.4-5); the revision of Section B, 2.e. changes only an experience rule (fetched 2026-11-29). Site: \"Four comprehensive qualifications were submitted\" and Mercy Housing California was selected (Loan Committee evaluation of 2020-12-18, PDF p.6); publicly owned, \"no acquisition costs\" (PDF p.16).",
+        "url": "https://sfmohcd.org/sites/default/files/Laguna%20Honda%20Hospital%20Campus%20RFQ_11-18-19_0.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-prop-a-nofa",
+      "issued": 18257,
+      "dollars": 30000000,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "4200 Geary Boulevard",
+          "record": null,
+          "acquisitionDollars": 10500000
+        },
+        {
+          "name": "2550 Irving Street",
+          "record": null,
+          "acquisitionDollars": 9000000
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2019 Prop A Acquisition and Predevelopment NOFA (updated 1/14/20): issue date December 27, 2019 and \"Available Funds: up to $30,000,000\" (PDF p.1); \"MOHCD intends to select two (2) sites\" (PDF p.3). No cap per home or homes printed. Sites: 4200 Geary, TNDC \"selected ... through the 2019 Affordable Multifamily Rental Housing\" NOFA, \"Acquisition Cost, not including closing fees and holding costs, amounts to $10,500,000\" (Loan Committee evaluation of 2021-01-22, PDF pp.2, 13); 2550 Irving, notified September 14, 2020, purchase price $9,000,000 (evaluation of 2021-04-02, PDF pp.8, 15).",
+        "url": "https://sfmohcd.org/sites/default/files/2019%20Prop%20A%20Acquisition%20Predev%20NOFA%20final%20updated%201.14.20%20clean_0.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2020-multisite-rfq",
+      "issued": 18596,
+      "dollars": null,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "772 Pacific Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "967 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "1939 Market Street",
+          "record": null,
+          "acquisitionDollars": 12000000
+        },
+        {
+          "name": "1515 South Van Ness Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "88 Bluxome Street",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "Pier 70 Parcel C2A",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "160 Freelon Street",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "71 Boardman Place",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "725 Harrison Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, Multisite Request for Qualifications (nine sites): issued November 30, 2020 (PDF p.1); sources named but no sum (PDF p.7); \"$250,000 of MOHCD subsidy per unit\" for the senior, family and supportive sites (PDF pp.10, 18, 30); a minimum of 100 units at Pier 70 alone (PDF p.27), so no call-wide homes. Sites: the nine teams of the sf.gov release of 2021-05-27; 1939 Market, \"The City acquired the site for $12 MM in 2020\" (Loan Committee evaluation of 2023-07-07, PDF p.6); 967 Mission a land dedication (RFQ PDF p.13); the RFQ prints no other price (PDF pp.11, 22-32). A site's acquisition dollars are its price as a held document prints it; null where the City held the land, was given it, or no held document prints a price.",
+        "url": "https://sfmohcd.org/sites/default/files/Multisite%20Request%20for%20Qualifications.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2022-families-nofa",
+      "issued": 19107,
+      "dollars": 16000000,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "2530 18th Street",
+          "record": null,
+          "acquisitionDollars": 7000000
+        }
+      ],
+      "source": {
+        "label": "MOHCD and HSH, 2022 Affordable Housing NOFA for Families including Families Experiencing Homelessness: issue date April 25, 2022 and \"Available Funds: up to $16,000,000\" (PDF p.1); \"$250,000 of City subsidy per unit\" (PDF p.9). No homes printed. Site: 2530 18th Street, \"the only qualifying application for the NOFA\" (Loan Committee evaluation of 2024-11-15, PDF p.21); \"HPP purchased the Site for $7 million\" in June 2020 (PDF p.4).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/NOFA/2022%20Affordable%20Housing%20NOFA/2022%20Affordable%20Housing%20NOFA%20for%20Families%20including%20Families%20Experiencing%20Homelessness.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2023-site-acquisition-nofa",
+      "issued": 19384,
+      "dollars": 66500000,
+      "perHomeCap": 350000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "1234 Great Highway",
+          "record": null,
+          "acquisitionDollars": 23348500
+        },
+        {
+          "name": "650 Divisadero Street",
+          "record": null,
+          "acquisitionDollars": 12250000
+        },
+        {
+          "name": "250 Laguna Honda Boulevard",
+          "record": null,
+          "acquisitionDollars": 5500000
+        },
+        {
+          "name": "3300 Mission Street",
+          "record": null,
+          "acquisitionDollars": 3850000
+        },
+        {
+          "name": "249 Pennsylvania Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2023 Affordable Housing NOFA for Site Acquisition and Predevelopment: issue date January 27, 2023 (PDF p.1); \"a maximum $350,000 of City subsidy per unit, including land\" (PDF pp.4, 9); funds \"up to $40,000,000\" (PDF p.1), amended May 30, 2023 to \"a total amount of $66,500,000 available under this NOFA\" (Notice of Amendment, PDF p.1, https://sf.gov/sites/default/files/2023-05/Notice%20of%20Amendment%202023%20Acquisition%20NOFA%20for%20posting.pdf). No homes printed. Sites: the five of the sf.gov release of 2023-06-23. Prices from the Loan Committee evaluations: 1234 Great Highway, \"MOHCD Acquisition Cost: $23,348,500\" (2025-04-04, PDF p.3); 650 Divisadero, \"a purchase price of $12,250,000\" (2023-10-13, PDF p.24); 250 Laguna Honda, \"Total Acquisition Cost: $5,500,000\" (2023-10-13, PDF p.2); 3300 Mission, \"purchased the property for $3,850,000\" (2023-08-25, PDF p.16); 249 Pennsylvania, no evaluation held.",
+        "url": "https://www.sf.gov/sites/default/files/2023-01/2023%20Affordable%20Housing%20NOFA%20for%20Site%20Acquisition%20FINAL.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2023-educator-nofa",
+      "issued": 19412,
+      "dollars": 32000000,
+      "perHomeCap": 350000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "750 Golden Gate Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "2205 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2023 Educator Housing NOFA: issue date February 24, 2023 and \"Available Funds: up to $32,000,000\" (PDF p.1); \"a maximum $350,000 of City subsidy per unit\" (PDF pp.4, 10). No homes printed. Sites: the two of the sf.gov release of 2023-07-25; 750 Golden Gate on State land, \"Total Acquisition Cost: $0\" (Loan Committee evaluation of 2024, PDF p.3); 2205 Mission bought by MEDA in December 2017 at no printed price, its evaluation of 2024-08-16 giving an acquisition loan of $5,724,994 with interest and fees (PDF p.28) and an acquisition cost or value of $6,439,495 (PDF p.23), so null.",
+        "url": "https://www.sf.gov/sites/default/files/2023-02/2023%20Educator%20Housing%20NOFA.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2023-1979-mission-rfq",
+      "issued": 19572,
+      "dollars": null,
+      "perHomeCap": 300000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "1979 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD and HSH, 1979 Mission Request for Qualifications: issued August 3, 2023 (PDF p.1); \"a maximum $300,000 of City subsidy per multi-bedroom unit and $200,000 per studio/PSH unit, excluding land\" (PDF pp.5, 12), the cap here the larger; capacity estimated, \"as many as 200 units\" and \"as many as 150 units\" by program (PDF p.4), so no homes; no sum for housing, the plaza \"up to $500,000\" (PDF p.11). Site: MEDA and Mission Housing selected (sf.gov release of 2023-12-06); \"MOHCD acquired the Property ... for $0\" (Loan Committee evaluation of 2024-05-17, PDF p.8).",
+        "url": "https://sf.gov/sites/default/files/2023-08/1979%20Mission%20Request%20for%20Qualifications%20final%20for%20posting%208%203%202023.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2024-western-addition-senior-nofa",
+      "issued": 19856,
+      "dollars": 3000000,
+      "perHomeCap": 200000,
+      "minHomes": 80,
+      "maxHomes": null,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, 2024 NOFA for Predevelopment Financing for New Affordable Rental Senior Housing in the Western Addition: issue date May 13, 2024 and \"Available Funds: up to $3,000,000\" (PDF p.1); \"must include at least 80 units, with up to 120 units preferred\" (PDF p.3), so no largest site; \"a maximum of $200,000 of City subsidy per unit\" (PDF p.4); the June 4, 2024 amendment moves dates only. Sites: none, no selection found.",
+        "url": "https://www.sf.gov/sites/default/files/2024-05/2024%20WAdd%20Senior%20Housing%20NOFA%20for%20Predevelopment.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2024-state-land-family-nofa",
+      "issued": 19866,
+      "dollars": 5000000,
+      "perHomeCap": 55000,
+      "minHomes": 80,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "850 Turk Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2024 NOFA for New Affordable Rental Family Housing on State-Owned Land: issue date May 23, 2024 and \"Available Funds: up to $5,000,000\" (PDF p.1); \"must include at least 80 units, with up to 120 units preferred\" (PDF p.3), so no largest site; \"a maximum of $55,000 of City subsidy per unit\" (PDF p.4). Site: 850 Turk, \"Out of two developer teams that responded, only one met the minimum qualifications\" (Loan Committee evaluation of 2024-08-16, PDF p.6); State land, so no acquisition dollars.",
+        "url": "https://sf.gov/sites/default/files/2024-05/2024%20State%20Land%20Family%20NOFA%20for%20final%20posting.pdf",
+        "retrieved": "2026-11-28"
+      }
+    }
+  ],
   "settings": [
     {
       "id": "today-holds",

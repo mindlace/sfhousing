@@ -10,17 +10,21 @@ import { AMI_BANDS, MOHCD_PROGRAM, baselineFunding } from '../../lib/fzp-cal/fun
 import { FUNDING_DATES_PATH, fundingDatesOf } from '../../lib/fzp-cal/funding-dates';
 import type { RawRow } from '../../project-records/types';
 import {
+  CITY_CALLS_LEFT_OUT,
   DESIGN_BOND_FIGURES,
   ROUNDS_JSON,
   compileRounds,
   crunchMultiple,
   ctcacCheck,
   roundsFrom,
+  roundsReport,
   sfCounts
 } from '../../lib/fzp-cal/rounds';
 import { ACCEPTED_CASES } from '../../lib/fzp-cal/rounds-accepted';
 import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
 import { capOn } from '../../../src/lib/sim/world/policy/round-days';
+import { parseCalibration } from '../../../src/lib/timelapse/model';
+import { miniCalibrationWith } from './rounds-mini';
 
 /** The 2022 round 1 final list's rows marked "N/A - Supplemental" (pp.1-2), none San Francisco's. */
 const SUPPLEMENTALS_2022_R1 = [
@@ -185,7 +189,7 @@ function liveModel() {
   const dates = fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
   const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates).baselineFunding.pools;
   const awards = parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
-  return compileRounds(live(), pools, awards, { asOf, fixture: false });
+  return compileRounds(live(), pools, awards, { asOf, fixture: false }, ACCEPTED_CASES);
 }
 
 describe('the live rounds file', () => {
@@ -214,7 +218,6 @@ describe('the live rounds file', () => {
     ]);
     const rider = f.programmes.find((p) => p.id === 'state-mhp-general-fund-2026')!;
     expect([rider.rounds, rider.caps, rider.startWithin]).toEqual([[], [], null]);
-    expect(f.cityCalls).toEqual([]);
     // A setting's words carry no count: the counts are the compile's. Years only.
     for (const s of f.settings) {
       expect(`${s.label} ${s.line}`.replace(/\b(?:19|20)\d{2}\b/g, '')).not.toMatch(/\d/);
@@ -409,5 +412,232 @@ describe('the live rounds file', () => {
     expect(last.source.label).toMatch(/^Tier 2, an inference/);
     expect(last.source.label).toMatch(/2026 MHP Gap NOFA/);
     expect(last.source.label).toMatch(/2025 Super NOFA/);
+  });
+});
+
+/** Each City call as its own document prints it: id, issued, dollars, cap per home, homes, sites. */
+const CITY_CALLS: [
+  string,
+  string,
+  number | null,
+  number | null,
+  number | null,
+  number | null,
+  [string, number | null][]
+][] = [
+  ['city-2017-4th-and-folsom-rfp', '2017-08-25', 2_000_000, 250_000, null, 90, []],
+  [
+    'city-2019-180-jones-rfq',
+    '2019-03-15',
+    13_950_000,
+    null,
+    60,
+    null,
+    [['180 Jones Street', null]]
+  ],
+  ['city-2019-600-7th-rfq', '2019-05-17', null, null, 150, null, [['600 7th Street', null]]],
+  [
+    'city-2019-730-stanyan-rfq',
+    '2019-09-10',
+    null,
+    null,
+    120,
+    null,
+    [['730 Stanyan Street', 15_900_000]]
+  ],
+  [
+    'city-2019-laguna-honda-rfq',
+    '2019-11-18',
+    null,
+    null,
+    null,
+    null,
+    [['Laguna Honda Hospital Senior Housing', null]]
+  ],
+  [
+    'city-2019-prop-a-nofa',
+    '2019-12-27',
+    30_000_000,
+    null,
+    null,
+    null,
+    [
+      ['4200 Geary Boulevard', 10_500_000],
+      ['2550 Irving Street', 9_000_000]
+    ]
+  ],
+  [
+    'city-2020-multisite-rfq',
+    '2020-11-30',
+    null,
+    250_000,
+    null,
+    null,
+    [
+      ['772 Pacific Avenue', null],
+      ['967 Mission Street', null],
+      ['1939 Market Street', 12_000_000],
+      ['1515 South Van Ness Avenue', null],
+      ['88 Bluxome Street', null],
+      ['Pier 70 Parcel C2A', null],
+      ['160 Freelon Street', null],
+      ['71 Boardman Place', null],
+      ['725 Harrison Street', null]
+    ]
+  ],
+  [
+    'city-2022-families-nofa',
+    '2022-04-25',
+    16_000_000,
+    250_000,
+    null,
+    null,
+    [['2530 18th Street', 7_000_000]]
+  ],
+  [
+    'city-2023-site-acquisition-nofa',
+    '2023-01-27',
+    66_500_000,
+    350_000,
+    null,
+    null,
+    [
+      ['1234 Great Highway', 23_348_500],
+      ['650 Divisadero Street', 12_250_000],
+      ['250 Laguna Honda Boulevard', 5_500_000],
+      ['3300 Mission Street', 3_850_000],
+      ['249 Pennsylvania Avenue', null]
+    ]
+  ],
+  [
+    'city-2023-educator-nofa',
+    '2023-02-24',
+    32_000_000,
+    350_000,
+    null,
+    null,
+    [
+      ['750 Golden Gate Avenue', null],
+      ['2205 Mission Street', null]
+    ]
+  ],
+  [
+    'city-2023-1979-mission-rfq',
+    '2023-08-03',
+    null,
+    300_000,
+    null,
+    null,
+    [['1979 Mission Street', null]]
+  ],
+  ['city-2024-western-addition-senior-nofa', '2024-05-13', 3_000_000, 200_000, 80, null, []],
+  [
+    'city-2024-state-land-family-nofa',
+    '2024-05-23',
+    5_000_000,
+    55_000,
+    80,
+    null,
+    [['850 Turk Street', null]]
+  ]
+];
+
+const dayOf = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+
+describe("the live file's City calls", () => {
+  it('holds each call for new affordable homes whose own document is held, as it prints', () => {
+    const calls = live().cityCalls;
+    expect(
+      calls.map((c) => [
+        c.id,
+        c.issued,
+        c.dollars,
+        c.perHomeCap,
+        c.minHomes,
+        c.maxHomes,
+        c.sites.map((s) => [s.name, s.acquisitionDollars])
+      ])
+    ).toEqual(
+      CITY_CALLS.map(([id, issued, dollars, cap, min, max, sites]) => [
+        id,
+        dayOf(issued),
+        dollars,
+        cap,
+        min,
+        max,
+        sites
+      ])
+    );
+  });
+
+  it("leaves every site's record null for project-records, and cites each call's pages", () => {
+    const calls = live().cityCalls;
+    expect(calls.flatMap((c) => c.sites.filter((s) => s.record !== null))).toEqual([]);
+    for (const c of calls) {
+      expect(c.source.url).toMatch(/^https:\/\//);
+      expect(c.source.label).toMatch(/PDF p\.\d+/);
+      expect(c.source.retrieved).toMatch(/^2026-11-2[89]$/);
+    }
+  });
+
+  it('names each call left out and why: no document found, or no call for building money', () => {
+    expect(CITY_CALLS_LEFT_OUT.map((c) => c.call)).toEqual([
+      'Balboa Park Upper Yard RFQ (2016)',
+      'Francis Scott Key Annex educator RFP (2017)',
+      '1064-1068 Mission Street RFQ',
+      '490 South Van Ness Avenue RFQ (2016)',
+      'Octavia Boulevard Parcels R, S and U RFP',
+      'Housing for a Healthy California PSH RFP',
+      '2020 Affordable Homeownership NOFA',
+      'Interim-use RFPs (180 Jones, 600 7th, 967 Mission)',
+      '2022 9% tax credit queue RFP',
+      '2024 Prop A bond programmes',
+      '2025 Prop A RFI, victims and survivors housing',
+      '2026 Affordable Housing Opportunity Fund NOFA (Prop G)',
+      '2026 Midtown Park Apartments RFQ'
+    ]);
+    for (const c of CITY_CALLS_LEFT_OUT) expect(c.why.length).toBeGreaterThan(20);
+    const held = new Set(live().cityCalls.map((c) => c.id));
+    expect(CITY_CALLS_LEFT_OUT.filter((c) => held.has(c.call))).toEqual([]);
+  });
+});
+
+describe('the whole live file compiled', () => {
+  const awards = () => parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
+
+  it('prints accepted cases, undecided awards, the bond figures matching and the calls left out', () => {
+    const file = live();
+    const model = liveModel();
+    const check = ctcacCheck(file, awards(), ACCEPTED_CASES);
+    const ctx = { asOf: dayOf('2026-11-27'), fixture: false };
+    const text = roundsReport(file, model, ctx, check).join('\n');
+    expect(check.accepted.length).toBeGreaterThan(0);
+    for (const a of check.accepted) expect(text).toContain(`  - ${a}`);
+    // No 4% award of the transcription falls on a row of 2026 round 3, the one undecided round.
+    expect(check.undecided).toEqual([]);
+    expect(text).toMatch(/whose bond row is undecided[^\n]*\n {2}- none\n/);
+    const bondFigures = text.split('\n').filter((l) => / build .*, design /.test(l));
+    expect(bondFigures).toHaveLength(7);
+    for (const l of bondFigures) expect(l).toMatch(/: matches$/);
+    expect(text).toMatch(/- City calls left out:\n/);
+    for (const c of CITY_CALLS_LEFT_OUT) expect(text).toContain(`  - ${c.call}: ${c.why}`);
+  });
+
+  it('parses through parseCalibration beside miniAffordableModel()', () => {
+    const model = liveModel();
+    const cal = parseCalibration(miniCalibrationWith(model));
+    expect(cal.rounds).toEqual(model);
+  });
+
+  it('decides at least one application in every programme but the one behind', () => {
+    const model = liveModel();
+    const holders = model.programmes.filter((p) => p.rides?.how !== 'behind');
+    expect(holders.map((p) => p.pool)).toEqual([
+      'federal-tax-credits',
+      'state-tax-credits',
+      'state-ahsc',
+      'state-prop-1-2026'
+    ]);
+    for (const p of holders) expect(p.odds.decided).toBeGreaterThanOrEqual(1);
   });
 });
