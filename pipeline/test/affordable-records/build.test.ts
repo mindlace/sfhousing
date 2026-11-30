@@ -86,6 +86,7 @@ const staff = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
   page: 3,
   construction: [{ name: 'Bank of America', dollars: 1000, note: null }],
   permanent: [{ name: 'Tax credit equity', dollars: 1000, note: null }],
+  roundSource: null,
   cityLease: null,
   ...o
 });
@@ -371,7 +372,7 @@ describe('buildAffordableRecords', () => {
     cityRow({ project_id: 'P3', lot: '20', plannning_approval_address: '3 Main St' }),
     cityRow({ project_id: 'P4', lot: '21', plannning_approval_address: '4 Main St' })
   ];
-  const lease = { page: 9, printed: 'City master lease' };
+  const lease = { file: 'city/lease-memo.pdf', page: 9, printed: 'City master lease' };
   const capitalStaff = () =>
     staffFile([
       staff({
@@ -390,7 +391,9 @@ describe('buildAffordableRecords', () => {
     expect(byId(records, 'AFF:P3').cityCapital).toBeNull();
     const p4 = byId(records, 'AFF:P4');
     expect(p4.cityCapital).toBe(false);
-    expect(p4.quality.some((q) => q.includes('City master lease'))).toBe(true);
+    expect(p4.quality.some((q) => q.includes('city/lease-memo.pdf p. 9: City master lease'))).toBe(
+      true
+    );
   });
 
   it('decides origin: a call, a site, own, and null for a City lease', () => {
@@ -414,7 +417,9 @@ describe('buildAffordableRecords', () => {
     const { records } = build({ cityPipeline: four(), staffReports: capitalStaff() });
     const p4 = byId(records, 'AFF:P4');
     expect(p4).toMatchObject({ origin: null, cityCapital: false });
-    expect(p4.quality).toContain("staff report CA-19-904 p. 9: City lease 'City master lease'");
+    expect(p4.quality).toContain(
+      'staff report CA-19-904: City lease at city/lease-memo.pdf p. 9: City master lease'
+    );
   });
 
   it('fails on a procurement value the table lacks, naming value, report and page', () => {
@@ -636,7 +641,13 @@ describe('buildAffordableRecords', () => {
         wb({ application: 'CA-2022-802', parcel: '1234-001', address: '9 Elm St' })
       ),
       staffReports: staffFile([
-        staff({ application: 'CA-22-802', meeting: '2022-08-10', round: 2, address: null })
+        staff({
+          application: 'CA-22-802',
+          meeting: '2022-08-10',
+          round: 2,
+          roundSource: { file: 'list.pdf', page: 1, day: '2022-08-10' },
+          address: null
+        })
       ]),
       mohcdReports: mohcdFile([
         entry({

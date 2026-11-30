@@ -33,6 +33,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2021-06-01-final-list.pdf",
+        "page": 1,
+        "day": "2021-06-01"
+      },
       "cityLease": null
     },
     {
@@ -67,6 +72,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2022-05-02-final-list.pdf",
+        "page": 1,
+        "day": "2022-05-02"
+      },
       "cityLease": null
     },
     {
@@ -101,6 +111,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2022-05-02-final-list.pdf",
+        "page": 1,
+        "day": "2022-05-02"
+      },
       "cityLease": null
     },
     {
@@ -135,6 +150,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2022-09-01-final-list.pdf",
+        "page": 1,
+        "day": "2022-09-01"
+      },
       "cityLease": null
     },
     {
@@ -169,6 +189,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2022-09-01-final-list.pdf",
+        "page": 1,
+        "day": "2022-09-01"
+      },
       "cityLease": null
     },
     {
@@ -203,6 +228,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2023-05-01-final-list.pdf",
+        "page": 1,
+        "day": "2023-05-01"
+      },
       "cityLease": null
     },
     {
@@ -237,6 +267,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -276,6 +307,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2025-04-15-final-list.pdf",
+        "page": 1,
+        "day": "2025-04-15"
+      },
       "cityLease": null
     },
     {
@@ -310,6 +346,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "fixture/cdlac-2025-09-15-final-list.pdf",
+        "page": 1,
+        "day": "2025-09-15"
+      },
       "cityLease": null
     }
   ],

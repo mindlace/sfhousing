@@ -36,6 +36,7 @@ const staff = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
   page: 3,
   construction: [],
   permanent: [],
+  roundSource: { file: 'list.pdf', page: 1, day: '2023-06-12' },
   cityLease: null,
   ...o
 });
@@ -96,11 +97,26 @@ describe('applications', () => {
       round: 'federal-tax-credits-2023-r2'
     });
   });
+  it('forms a 4% round id from the year of its round source and keeps the meeting as its day', () => {
+    const a = staffApplication(
+      staff({
+        meeting: '2022-01-19',
+        round: 3,
+        roundSource: { file: 'list.pdf', page: 4, day: '2021-12-08' }
+      })
+    );
+    expect(a.round).toBe('federal-tax-credits-2021-r3');
+    expect(a.day).toBe(Date.UTC(2022, 0, 19) / 86_400_000);
+  });
+  it('forms a 4% round id from the meeting when there is no round source', () => {
+    const a = staffApplication(staff({ meeting: '2019-10-16', round: null, roundSource: null }));
+    expect(a.round).toBe('federal-tax-credits-2019-r0');
+  });
   it('keys one application once though the MOHCD entry and the staff report both hold it', () => {
     const fromStaff = {
       application: 'CA-21-760',
       source: 'staff report CA-21-760',
-      ...staffApplication(staff({ meeting: '2019-06-12', round: null }))
+      ...staffApplication(staff({ meeting: '2019-06-12', round: null, roundSource: null }))
     };
     const fromMohcd = {
       source: 'MOHCD report',
@@ -116,7 +132,7 @@ describe('applications', () => {
     const fromStaff = {
       application: 'CA-21-760',
       source: 'staff report',
-      ...staffApplication(staff({ meeting: '2019-06-12', round: null }))
+      ...staffApplication(staff({ meeting: '2019-06-12', round: null, roundSource: null }))
     };
     const fromMohcd = {
       source: 'MOHCD report',

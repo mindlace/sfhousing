@@ -10,7 +10,7 @@ export const DESIGN_COUNTS = {
   withLot: 46,
   multiPhaseRows: 40,
   multiPhaseSites: 14,
-  noCityCapital: 4
+  noCityCapital: 9
 } as const;
 
 const fmt = (n: number): string => n.toLocaleString('en-US');

@@ -745,7 +745,7 @@ function fillRecord(
       if (s.cityLease) {
         lease = true;
         quality.push(
-          `staff report ${s.application} p. ${s.cityLease.page}: City lease '${s.cityLease.printed}'`
+          `staff report ${s.application}: City lease at ${s.cityLease.file} p. ${s.cityLease.page}: ${s.cityLease.printed}`
         );
       }
     }

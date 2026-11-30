@@ -5,7 +5,8 @@
  *
  * CLI: npx tsx pipeline/lib/affordable-records/staff-report-sources.ts <report .txt>...
  * Prints a JSON array of draft StaffReportEntry, one per file, read with the source.txt beside
- * it; a column whose sources do not sum to the printed TOTAL is named on stderr. The drafts are
+ * it; a column whose sources do not sum to its own printed TOTAL, or a column printed without one
+ * whose sources exceed the permanent TOTAL, is named on stderr. The drafts are
  * checked by hand against the PDF before they enter staff-reports.json. Exit 2 on no arguments.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -215,8 +216,12 @@ export function draftEntry(
   for (const col of ['construction', 'permanent'] as const) {
     if (!t) break;
     const sum = t[col].reduce((s, x) => s + x.dollars, 0);
-    const total = t.totals.permanent;
+    const total = t.totals[col];
+    const permanent = t.totals.permanent;
     if (total !== null && sum !== total) problems.push(`${col} sums to ${sum}, TOTAL ${total}`);
+    else if (total === null && permanent !== null && sum > permanent) {
+      problems.push(`${col} sums to ${sum}, above the permanent TOTAL ${permanent}`);
+    }
   }
   /** A source whose name carries a mark takes the footnote printed with that mark as its note. */
   const noted = (s: StaffSource): StaffSource => {
@@ -240,6 +245,7 @@ export function draftEntry(
     page: t?.page ?? 1,
     construction: (t?.construction ?? []).map(noted),
     permanent: (t?.permanent ?? []).map(noted),
+    roundSource: null,
     cityLease: null
   };
   return { entry, problems };

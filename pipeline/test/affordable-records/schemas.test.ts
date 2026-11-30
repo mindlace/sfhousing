@@ -169,6 +169,7 @@ const sEntry = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
   page: 3,
   construction: [src],
   permanent: [src],
+  roundSource: null,
   cityLease: null,
   ...o
 });
@@ -241,6 +242,31 @@ describe('staff-reports schema', () => {
   it('refuses a negative source dollars', () => {
     const e = sEntry({ construction: [{ ...src, dollars: -1 }] });
     fails(() => parseStaffReports(sFile([e]), SP), /construction\[0\]\.dollars/);
+  });
+  it('refuses a 4% entry with a round and no round source', () => {
+    const roundSource = { file: 'list.pdf', page: 4, day: '2021-12-08' };
+    const e = sEntry({ credit: '4%', round: 3, meeting: '2022-01-19' });
+    fails(() => parseStaffReports(sFile([e]), SP), /entries\[0\]\.roundSource/, /CA-24-653/);
+    expect(parseStaffReports(sFile([{ ...e, roundSource }]), SP).entries[0].roundSource).toEqual(
+      roundSource
+    );
+  });
+  it('takes a City lease mark that cites its own document and page', () => {
+    const cityLease = { file: 'city/memo.pdf', page: 1, printed: 'master leased by HSH' };
+    expect(parseStaffReports(sFile([sEntry({ cityLease })]), SP).entries[0].cityLease).toEqual(
+      cityLease
+    );
+    const { file: _f, ...noFile } = cityLease;
+    fails(() => parseStaffReports(sFile([sEntry({ cityLease: noFile as never })]), SP), /file/);
+  });
+  it('counts No Place Like Home money printed under San Francisco as City capital', () => {
+    expect(isCityCapital({ name: 'San Francisco-NPLH', dollars: 1, note: null })).toBe(true);
+    expect(isCityCapital({ name: 'HCD - NPLH', dollars: 1, note: null })).toBe(false);
+  });
+  it('lists City of SF as first seen in CA-19-555 and San Francisco-NPLH in CA-22-574', () => {
+    const first = Object.fromEntries(CITY_CAPITAL_NAMES.map((n) => [n.name, n.firstSeen]));
+    expect(first['City of SF']).toBe('CA-19-555');
+    expect(first['San Francisco-NPLH']).toBe('CA-22-574');
   });
   it('refuses a 4% entry from 2021 on whose round is null', () => {
     const e = sEntry({ credit: '4%', round: null, meeting: '2021-03-10' });

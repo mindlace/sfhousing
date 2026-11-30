@@ -77,12 +77,13 @@ export function recordedApplication(a: TranscribedApplication): RecordedApplicat
 
 /**
  * A staff report's application: 4% as federal-tax-credits with round roundIdOf(…, e.round),
- * 9% as 'other:9% tax credits' with round e.roundPrinted. The year is the meeting's, the award's.
+ * 9% as 'other:9% tax credits' with round e.roundPrinted. The round's year is its round source's
+ * day's (the bond round's award), else the meeting's; the day is always the meeting's.
  */
 export function staffApplication(e: StaffReportEntry): RecordedApplication {
   const day = dayOf(e.meeting);
   if (e.credit === '4%') {
-    const year = Number(e.meeting.slice(0, 4));
+    const year = Number((e.roundSource?.day ?? e.meeting).slice(0, 4));
     return {
       programme: 'federal-tax-credits',
       round: roundIdOf('federal-tax-credits', year, e.round),

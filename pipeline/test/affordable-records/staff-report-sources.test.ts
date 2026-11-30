@@ -180,6 +180,24 @@ describe('draftEntry', () => {
       'u'
     ]);
     expect(entry.retrieved).toBe('2026-11-29');
-    expect(problems).toEqual(['construction sums to 101871512, TOTAL 26794995']);
+    expect(problems).toEqual([
+      'construction sums to 101871512, above the permanent TOTAL 26794995'
+    ]);
+  });
+
+  it('holds each column to its own TOTAL, and a construction column without one to no more', () => {
+    const header = HEADER + '\n';
+    expect(draftEntry(header + WITH_TOTAL, '', 'f').problems).toEqual([]);
+    const own = WITH_TOTAL.replace(
+      '\n                                                          TOTAL',
+      '\n' + ' '.repeat(23) + 'TOTAL' + ' '.repeat(17) + '$86,300,000       TOTAL'
+    );
+    expect(draftEntry(header + own, '', 'f').problems).toEqual([
+      'construction sums to 86300576, TOTAL 86300000'
+    ]);
+    const off = WITH_TOTAL.replace('$89,317,517', '$89,317,516');
+    expect(draftEntry(header + off, '', 'f').problems).toEqual([
+      'permanent sums to 89317517, TOTAL 89317516'
+    ]);
   });
 });

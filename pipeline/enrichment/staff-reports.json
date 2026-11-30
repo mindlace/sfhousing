@@ -68,6 +68,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -152,6 +153,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -231,6 +233,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -295,6 +298,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -389,6 +393,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -453,6 +458,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -537,6 +543,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -586,6 +593,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -690,6 +698,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -764,6 +773,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -853,6 +863,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -952,6 +963,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1026,6 +1038,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1090,6 +1103,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1154,7 +1168,12 @@
           "note": null
         }
       ],
-      "cityLease": null
+      "roundSource": null,
+      "cityLease": {
+        "file": "evidence/downloads/city/mohcd-lc-833bryant/833-bryant-losp-lc-2021-09-03.pdf",
+        "page": 1,
+        "printed": "the project is master leased by HSH for a 30-year term for an amount that covers payments on the permanent loan"
+      }
     },
     {
       "application": "CA-20-552",
@@ -1228,6 +1247,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1332,6 +1352,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1401,6 +1422,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1490,6 +1512,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1559,6 +1582,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1569,7 +1593,7 @@
       "homes": 221,
       "credit": "4%",
       "round": 3,
-      "roundPrinted": "2021 Round 3",
+      "roundPrinted": "Round 3 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-21-760/CA-21-760.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/21-760.pdf",
       "retrieved": "2026-11-29",
@@ -1653,6 +1677,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-mismatch-CA-21-760/cdlac-2021-12-08-final-list-of-awards.pdf",
+        "page": 4,
+        "day": "2021-12-08"
+      },
       "cityLease": null
     },
     {
@@ -1727,6 +1756,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -1737,7 +1767,7 @@
       "homes": 112,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2022 Round 2",
+      "roundPrinted": "Round 2 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-22-540/CA-22-540.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-540.pdf",
       "retrieved": "2026-11-29",
@@ -1791,6 +1821,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-mismatch-CA-22-570/cdlac-2022-r2-final-list-of-awards.pdf",
+        "page": 1,
+        "day": "2022-11-30"
+      },
       "cityLease": null
     },
     {
@@ -1801,7 +1836,7 @@
       "homes": 72,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2022 Round 2",
+      "roundPrinted": "Round 2 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-22-570/CA-22-570.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-570.pdf",
       "retrieved": "2026-11-29",
@@ -1845,6 +1880,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-mismatch-CA-22-570/cdlac-2022-r2-final-list-of-awards.pdf",
+        "page": 2,
+        "day": "2022-11-30"
+      },
       "cityLease": null
     },
     {
@@ -1855,7 +1895,7 @@
       "homes": 160,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2022 Round 2",
+      "roundPrinted": "Round 2 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-22-574/CA-22-574.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-574.pdf",
       "retrieved": "2026-11-29",
@@ -1944,6 +1984,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-mismatch-CA-22-570/cdlac-2022-r2-final-list-of-awards.pdf",
+        "page": 1,
+        "day": "2022-11-30"
+      },
       "cityLease": null
     },
     {
@@ -1954,7 +1999,7 @@
       "homes": 73,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2022 Round 2",
+      "roundPrinted": "Round 2 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-22-590/CA-22-590.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-590.pdf",
       "retrieved": "2026-11-29",
@@ -2018,6 +2063,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-mismatch-CA-22-570/cdlac-2022-r2-final-list-of-awards.pdf",
+        "page": 1,
+        "day": "2022-11-30"
+      },
       "cityLease": null
     },
     {
@@ -2028,7 +2078,7 @@
       "homes": 80,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2022 Round 2",
+      "roundPrinted": "Round 2 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-22-624/CA-22-624.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-624.pdf",
       "retrieved": "2026-11-29",
@@ -2112,6 +2162,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-mismatch-CA-22-570/cdlac-2022-r2-final-list-of-awards.pdf",
+        "page": 1,
+        "day": "2022-11-30"
+      },
       "cityLease": null
     },
     {
@@ -2122,7 +2177,7 @@
       "homes": 118,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2022 Round 2",
+      "roundPrinted": "Round 2 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-22-627/CA-22-627.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-627.pdf",
       "retrieved": "2026-11-29",
@@ -2211,6 +2266,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-mismatch-CA-22-570/cdlac-2022-r2-final-list-of-awards.pdf",
+        "page": 1,
+        "day": "2022-11-30"
+      },
       "cityLease": null
     },
     {
@@ -2221,7 +2281,7 @@
       "homes": 151,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2023 Round 2",
+      "roundPrinted": "Round 2 Final List of Awards",
       "file": "evidence/downloads/state/staff-CA-23-567/CA-23-567.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-23-567.pdf",
       "retrieved": "2026-11-29",
@@ -2290,6 +2350,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2023-r2-award/file.pdf",
+        "page": 1,
+        "day": "2023-08-23"
+      },
       "cityLease": null
     },
     {
@@ -2300,7 +2365,7 @@
       "homes": 90,
       "credit": "4%",
       "round": 3,
-      "roundPrinted": "2023 Round 3",
+      "roundPrinted": "Round 3 Allocation",
       "file": "evidence/downloads/state/staff-CA-23-624/CA-23-624.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/23-624.pdf",
       "retrieved": "2026-11-29",
@@ -2384,6 +2449,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2023-r3-final/file.pdf",
+        "page": 1,
+        "day": "2023-12-06"
+      },
       "cityLease": null
     },
     {
@@ -2394,7 +2464,7 @@
       "homes": 146,
       "credit": "4%",
       "round": 3,
-      "roundPrinted": "2023 Round 3",
+      "roundPrinted": "Round 3 Allocation",
       "file": "evidence/downloads/state/staff-CA-23-630/CA-23-630.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/23-630.pdf",
       "retrieved": "2026-11-29",
@@ -2448,6 +2518,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2023-r3-final/file.pdf",
+        "page": 1,
+        "day": "2023-12-06"
+      },
       "cityLease": null
     },
     {
@@ -2458,7 +2533,7 @@
       "homes": 184,
       "credit": "4%",
       "round": 3,
-      "roundPrinted": "2023 Round 3",
+      "roundPrinted": "Round 3 Allocation",
       "file": "evidence/downloads/state/staff-CA-23-638/CA-23-638.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/23-638.pdf",
       "retrieved": "2026-11-29",
@@ -2522,6 +2597,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2023-r3-final/file.pdf",
+        "page": 1,
+        "day": "2023-12-06"
+      },
       "cityLease": null
     },
     {
@@ -2566,6 +2646,7 @@
           "note": null
         }
       ],
+      "roundSource": null,
       "cityLease": null
     },
     {
@@ -2576,7 +2657,7 @@
       "homes": 55,
       "credit": "4%",
       "round": 1,
-      "roundPrinted": "2024 Round 1",
+      "roundPrinted": "ROUND 1 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-490/CA-24-490.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-490.pdf",
       "retrieved": "2026-11-29",
@@ -2650,6 +2731,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r1-award/file.pdf",
+        "page": 2,
+        "day": "2024-08-06"
+      },
       "cityLease": null
     },
     {
@@ -2660,7 +2746,7 @@
       "homes": 102,
       "credit": "4%",
       "round": 1,
-      "roundPrinted": "2024 Round 1",
+      "roundPrinted": "ROUND 1 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-494/CA-24-494.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-494.pdf",
       "retrieved": "2026-11-29",
@@ -2714,6 +2800,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r1-award/file.pdf",
+        "page": 1,
+        "day": "2024-08-06"
+      },
       "cityLease": null
     },
     {
@@ -2724,7 +2815,7 @@
       "homes": 168,
       "credit": "4%",
       "round": 1,
-      "roundPrinted": "2024 Round 1",
+      "roundPrinted": "ROUND 1 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-535/CA-24-535.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-535.pdf",
       "retrieved": "2026-11-29",
@@ -2803,6 +2894,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r1-award/file.pdf",
+        "page": 1,
+        "day": "2024-08-06"
+      },
       "cityLease": null
     },
     {
@@ -2813,7 +2909,7 @@
       "homes": 92,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2024 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-653/CA-24-653.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-653.pdf",
       "retrieved": "2026-11-29",
@@ -2907,6 +3003,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r2-final/file.pdf",
+        "page": 1,
+        "day": "2024-12-11"
+      },
       "cityLease": null
     },
     {
@@ -2917,7 +3018,7 @@
       "homes": 128,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2024 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-670/CA-24-670.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-670.pdf",
       "retrieved": "2026-11-29",
@@ -2996,6 +3097,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r2-final/file.pdf",
+        "page": 1,
+        "day": "2024-12-11"
+      },
       "cityLease": null
     },
     {
@@ -3006,7 +3112,7 @@
       "homes": 95,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2024 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-686/CA-24-686.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-686.pdf",
       "retrieved": "2026-11-29",
@@ -3075,6 +3181,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r2-final/file.pdf",
+        "page": 1,
+        "day": "2024-12-11"
+      },
       "cityLease": null
     },
     {
@@ -3085,7 +3196,7 @@
       "homes": 89,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2024 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-719/CA-24-719.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-719.pdf",
       "retrieved": "2026-11-29",
@@ -3159,6 +3270,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r2-final/file.pdf",
+        "page": 2,
+        "day": "2024-12-11"
+      },
       "cityLease": null
     },
     {
@@ -3169,7 +3285,7 @@
       "homes": 425,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2024 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-745/CA-24-745.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-745.pdf",
       "retrieved": "2026-11-29",
@@ -3243,6 +3359,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r2-final/file.pdf",
+        "page": 3,
+        "day": "2024-12-11"
+      },
       "cityLease": null
     },
     {
@@ -3253,7 +3374,7 @@
       "homes": 85,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2024 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-24-767/CA-24-767.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-767.pdf",
       "retrieved": "2026-11-29",
@@ -3337,6 +3458,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2024-r2-final/file.pdf",
+        "page": 3,
+        "day": "2024-12-11"
+      },
       "cityLease": null
     },
     {
@@ -3347,7 +3473,7 @@
       "homes": 95,
       "credit": "4%",
       "round": 1,
-      "roundPrinted": "2025 Round 1",
+      "roundPrinted": "ROUND 1 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-25-446/CA-25-446.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-446.pdf",
       "retrieved": "2026-11-29",
@@ -3401,6 +3527,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2025-r1-final/file.pdf",
+        "page": 1,
+        "day": "2025-04-08"
+      },
       "cityLease": null
     },
     {
@@ -3411,7 +3542,7 @@
       "homes": 159,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2025 Round 2",
+      "roundPrinted": "ROUND 1 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-25-600/CA-25-600.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-600.pdf",
       "retrieved": "2026-11-29",
@@ -3485,6 +3616,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2025-r2-final/file.pdf",
+        "page": 1,
+        "day": "2025-08-05"
+      },
       "cityLease": null
     },
     {
@@ -3495,7 +3631,7 @@
       "homes": 136,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2025 Round 2",
+      "roundPrinted": "ROUND 1 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-25-634/CA-25-634.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-634.pdf",
       "retrieved": "2026-11-29",
@@ -3564,6 +3700,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2025-r2-final/file.pdf",
+        "page": 1,
+        "day": "2025-08-05"
+      },
       "cityLease": null
     },
     {
@@ -3574,7 +3715,7 @@
       "homes": 202,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2025 Round 2",
+      "roundPrinted": "ROUND 1 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-25-646/CA-25-646.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-646.pdf",
       "retrieved": "2026-11-29",
@@ -3648,6 +3789,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2025-r2-final/file.pdf",
+        "page": 1,
+        "day": "2025-08-05"
+      },
       "cityLease": null
     },
     {
@@ -3658,7 +3804,7 @@
       "homes": 94,
       "credit": "4%",
       "round": 3,
-      "roundPrinted": "2025 Round 3",
+      "roundPrinted": "ROUND 3 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-25-809/CA-25-809.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-809.pdf",
       "retrieved": "2026-11-29",
@@ -3717,6 +3863,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2025-r3-final/file.pdf",
+        "page": 3,
+        "day": "2025-12-10"
+      },
       "cityLease": null
     },
     {
@@ -3727,7 +3878,7 @@
       "homes": 165,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2026 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-26-598/CA-26-598.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-598%20Staff%20Report.pdf",
       "retrieved": "2026-11-29",
@@ -3801,6 +3952,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2026-r2-final/file.pdf",
+        "page": 2,
+        "day": "2026-09-01"
+      },
       "cityLease": null
     },
     {
@@ -3811,7 +3967,7 @@
       "homes": 187,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2026 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-26-636/CA-26-636.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-636%20Staff%20Report.pdf",
       "retrieved": "2026-11-29",
@@ -3885,6 +4041,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2026-r2-final/file.pdf",
+        "page": 2,
+        "day": "2026-09-01"
+      },
       "cityLease": null
     },
     {
@@ -3895,7 +4056,7 @@
       "homes": 100,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2026 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-26-637/CA-26-637.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-637%20Treasure%20Island%20E1.2%20Senior%20%28Staff%20Report%29.pdf",
       "retrieved": "2026-11-29",
@@ -3964,6 +4125,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2026-r2-final/file.pdf",
+        "page": 2,
+        "day": "2026-09-01"
+      },
       "cityLease": null
     },
     {
@@ -3974,7 +4140,7 @@
       "homes": 115,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2026 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-26-642/CA-26-642.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-642%20Freedom%20West%20Senior%20%28Staff%20Report%29.pdf",
       "retrieved": "2026-11-29",
@@ -4053,6 +4219,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2026-r2-final/file.pdf",
+        "page": 3,
+        "day": "2026-09-01"
+      },
       "cityLease": null
     },
     {
@@ -4063,7 +4234,7 @@
       "homes": 175,
       "credit": "4%",
       "round": 2,
-      "roundPrinted": "2026 Round 2",
+      "roundPrinted": "ROUND 2 ALLOCATION",
       "file": "evidence/downloads/state/staff-CA-26-658/CA-26-658.pdf",
       "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-658%20Staff%20Report.pdf",
       "retrieved": "2026-11-29",
@@ -4137,6 +4308,11 @@
           "note": null
         }
       ],
+      "roundSource": {
+        "file": "evidence/downloads/state/r2-4p-2026-r2-final/file.pdf",
+        "page": 2,
+        "day": "2026-09-01"
+      },
       "cityLease": null
     }
   ],
