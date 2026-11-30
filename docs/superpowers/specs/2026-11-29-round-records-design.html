@@ -267,7 +267,7 @@ export interface Calibration {
       <li><code>pipeline/lib/fzp-cal/rounds.ts</code> exports the rounds file's live and fixture paths, as the other enrichment sources export theirs. <code>pipeline/steps/fixture.ts</code> is not changed; <code>affordable-fit</code> wires the reading.</li>
       <li><code>scripts/rounds-extract.ts</code> and its spec.</li>
       <li><code>pipeline/lib/fzp-cal/rounds-accepted.ts</code>, the accepted cases of the cross-check, and <code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>, the fixture's transcription.</li>
-      <li>The mini golden is regenerated with the fixture step's <code>--update-golden</code>, and <code>e2e/fixtures/data/fixture-0</code>, which that also rewrites, is restored to its committed state before the commit.</li>
+      <li>The mini golden is regenerated with the fixture step's <code>--update-golden</code>, and <code>e2e/fixtures/data/fixture-0</code>, which that also rewrites, is committed with it: the pipeline's golden test holds the two to be one output.</li>
       <li><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>pipeline/enrichment/funding.json</code> and <code>funding-schema.ts</code>, for the removal.</li>
     </ul>
   </section>
@@ -305,7 +305,7 @@ export interface Calibration {
       <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
       <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
       <li>The policy document published before this package still parses, loads and runs.</li>
-      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
       <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
       <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
       <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
