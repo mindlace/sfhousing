@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '../../routes/layout.css';
 import { parseManifest } from '$lib/data/manifest';
 import { dayFromUtc, utcParts } from '$lib/fzp/time';
@@ -20,6 +20,8 @@ import {
   compiledMsg,
   filledMsg
 } from '$lib/timeline/test/fake-timeline-worker';
+import { gameWith } from '$lib/timeline/test/game';
+import { outlookCalibration } from '$lib/timeline/test/outlooks';
 import { PLUS_NAME } from '$lib/timeline/test/plus';
 import { statics as baseStatics } from '$lib/timeline/test/fixtures';
 import { roundsCalibration } from '$lib/timeline/test/rounds';
@@ -44,13 +46,15 @@ vi.mock('$lib/sim/client', async (orig) => {
 });
 
 const manifest = parseManifest(manifestJson);
-const cal = roundsCalibration();
+const cal = outlookCalibration(roundsCalibration());
 const asOf = cal.asOf;
 const LAST = 23;
 const { y, m } = utcParts(asOf);
 const MONTHS: Day[] = Array.from({ length: LAST + 1 }, (_, i) => dayFromUtc(y, m + i, 1));
 const STATICS: ScoreStatics = { ...baseStatics({ lastIndex: LAST }), asOf, months: MONTHS };
 
+const bar = () => page.getByTestId('tl-outlook').getByRole('button');
+const select = () => page.getByRole('combobox', { name: 'State and federal rounds' });
 const w = () => workers[workers.length - 1];
 const emit = (r: TimelineHostResponse) => w().emit(r);
 
@@ -109,7 +113,7 @@ afterEach(() => {
 });
 
 describe('SimPage and the round setting', () => {
-  it("a stored document's rounds survives the load and is written back by the autosave", async () => {
+  it("a stored document's rounds survives the load and the autosave writes it back", async () => {
     const mem = seeded(doc4('crunch-2021'));
     await opened({ storage: () => mem });
     await editPolicy();
@@ -121,5 +125,48 @@ describe('SimPage and the round setting', () => {
     await opened({ storage: () => mem });
     await editPolicy();
     await expect.poll(() => 'rounds' in storedDoc(mem)).toBe(false);
+  });
+});
+
+describe('SimPage and the round setting control', () => {
+  it('no game: choosing a setting sends one setPolicy with it, Undo one without', async () => {
+    const mem = new MemoryStorage();
+    await opened({ storage: () => mem });
+    const before = w().all('setPolicy').length;
+    await bar().click();
+    await select().selectOptions('Crunch of 2021');
+    await expect.poll(() => w().all('setPolicy').length).toBe(before + 1);
+    expect(w().lastOf('setPolicy')!.rounds).toBe('crunch-2021');
+    await expect.poll(() => storedDoc(mem).rounds).toBe('crunch-2021');
+    await expect.element(bar()).toHaveTextContent('Controller, low growth · Crunch of 2021');
+    await userEvent.keyboard('{Control>}z{/Control}');
+    await expect.poll(() => w().all('setPolicy').length).toBe(before + 2);
+    expect('rounds' in w().lastOf('setPolicy')!).toBe(false);
+    await expect.poll(() => 'rounds' in storedDoc(mem)).toBe(false);
+    await expect.element(bar()).toHaveTextContent(/^Controller, low growth$/);
+  });
+
+  it("a game's rounds: no select, no rounds in a message, the document keeps its own", async () => {
+    const mem = seeded(doc4('crunch-2021'));
+    await opened({
+      storage: () => mem,
+      game: gameWith({ phase: 'runs', round: 1 }, { storage: mem })
+    });
+    expect('rounds' in w().lastOf('openTimeline')!).toBe(false);
+    await expect.element(bar()).toHaveTextContent(/^Controller, low growth$/);
+    await bar().click();
+    expect(select().elements()).toHaveLength(0);
+    expect(storedDoc(mem).rounds).toBe('crunch-2021');
+  });
+
+  it('/s/<id>: its own setting, read-only, and it runs on it', async () => {
+    await opened({ mode: 'view', opened: { doc: doc4('crunch-2021'), notices: [] } });
+    expect(w().lastOf('openTimeline')!.rounds).toBe('crunch-2021');
+    await expect.element(bar()).toHaveTextContent('Controller, low growth · Crunch of 2021');
+    await bar().click();
+    await expect
+      .element(page.getByText('Bond awards fall to a tenth of today’s odds.'))
+      .toBeVisible();
+    expect(select().elements()).toHaveLength(0);
   });
 });

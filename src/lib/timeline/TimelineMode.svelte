@@ -142,6 +142,7 @@
   import { CHANGE_NOT_APPLIED, STALE_NOTE, UPDATING, WAITING_NOTE } from './copy';
   import Explain from './Explain.svelte';
   import { outlookViewOf } from './outlook-view';
+  import { outlookRowText } from './round-setting-view';
   import Playhead from './Playhead.svelte';
   import type { WorldSetting } from './world-setting';
   import { isPlayKey } from './shortcuts';
@@ -2070,6 +2071,11 @@
           {pinned}
           limits={g?.limits ?? OPEN_LIMITS}
           outlook={outlookViewOf(calibration, asOf, world, false)}
+          outlookText={outlookRowText(
+            outlookViewOf(calibration, asOf, world, false),
+            calibration,
+            rounds
+          )}
           paneId={detailShown ? scoreControls : undefined}
         />
       </div>

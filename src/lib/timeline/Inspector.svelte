@@ -39,6 +39,8 @@
   import AddMenu from './AddMenu.svelte';
   import { spanLens, type EditStore } from './lens';
   import OutlookDetails from './OutlookDetails.svelte';
+  import RoundSettingDetails from './RoundSettingDetails.svelte';
+  import { roundSettingViewOf, roundsEditable, roundsInPlay } from './round-setting-view';
   import { outlookEditable, outlookViewOf, worldInPlay } from './outlook-view';
   import PolicyDetails from './PolicyDetails.svelte';
   import { viewMonthOf } from './playhead';
@@ -113,6 +115,13 @@
   const w = $derived<TimelineWindow>({ asOf, months: WINDOW_MONTHS });
   const playheadMonth = $derived(viewMonthOf(asOf, playheadDay));
   // A fixed ref names no policy: tested before any lookup (rows.ts).
+  const roundSetting = $derived(
+    roundSettingViewOf(
+      calibration,
+      roundsInPlay(store.rounds, limits),
+      roundsEditable(readonly, limits)
+    )
+  );
   const fixed = $derived(selected !== null && isFixedRef(selected) ? selected : null);
   const ref = $derived(selected !== null && !isFixedRef(selected) ? selected : null);
   const policy = $derived(ref ? policyOf(store.policy, ref.kind, ref.id) : undefined);
@@ -452,6 +461,9 @@
         world={store.world}
         onworld={(w, l, c) => store.setWorld(w, l, c)}
       />
+      {#if roundSetting}
+        <RoundSettingDetails view={roundSetting} onrounds={(r, l) => store.setRounds(r, l)} />
+      {/if}
     {:else if fixed !== null}
       <p class={muted}>{KIND_LABEL[fixed.kind]} · whole window</p>
       {#if fixed.id === MARKET_ID}
