@@ -142,6 +142,8 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
         <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
+        <li>The extract of the State's workbook, <code>ctcac-sf-awards.csv</code>, gains three of the workbook's columns after its nine: the placed-in-service date, the parcel number and the site address. The extractor writes them from the locked workbook, never a hand; the nine columns and their readers are unchanged.</li>
+        <li>A record the City's list does not carry takes its lots from that parcel number and joins by it, then by that address, then by the links file.</li>
         <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
         <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
         <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
@@ -151,6 +153,8 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
         <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
         <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
+        <li>An application of the State's workbook that joins no project of the City's lists becomes a record of its own when it is new construction awarded in 2018 or later, the years the staff reports are read for. An earlier one is left out and counted in the report: no staff report says whether the City backed it. One whose construction column is blank is left out and listed in the report by its number.</li>
+        <li>An awarded application's <code>day</code> is the date of the State's meeting on its staff report, else the date MOHCD's report gives the award. The workbook gives a year and no day, so a staff report not held for an awarded record not yet in construction is fetched; with none to be had, the build fails as above, naming the record.</li>
         <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
       </ul>
     </section>
@@ -271,7 +275,12 @@ export interface InFlightProject {
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
         <li>A master with phases carries no <code>affordable</code> of its own: its affordable parts are its phases. The pipeline writes none on a master, and the world's loader reads <code>affordable</code> only on a project that is not a master.</li>
-        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF agreements, the Treasure Island housing plan, the Mission Bay block. A site with no plan on record keeps the fallback.</li>
+        <li>A record that stands on a master's phase is a project of its own, with its loans, awards and lost rounds, as M7 has every listed project load: it becomes an <code>AFF:</code> project, and the part of the phase it covers is marked <code>separate</code> in <code>multiphase.json</code>, the status a phase already has when the records hold it as a project. The master then files no phase for it.</li>
+        <li>Where the record is the whole phase, the phase is marked. Where the phase is larger, it is split in the file: the record's lots and homes become a separate phase, and the rest stays remaining with the homes left. Each such entry cites the record's id.</li>
+        <li>The build fails on a record that loads and shares a lot with a remaining phase, naming both, so none is counted twice. A phase with no record stays remaining, <code>affordable</code> where the plan names it.</li>
+        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF sites, from their agreements. A site with no plan on record keeps the fallback.</li>
+        <li>An entry that has a schedule keeps it. Its phases are marked <code>affordable</code> from the site's plan where one names its 100% affordable parcels: Treasure Island's, from its housing plan's Authority housing lots.</li>
+        <li>A site with no entry gains none: an entry is a project of the planning and permit records. The Mission Bay South block's two phases are rows of the City's list; each loads as a record of its own, at its recorded status, under the site's name.</li>
         <li>A rehabilitation or preservation row is not loaded.</li>
         <li>The fixture carries at least one City-backed project waiting for money, one awarded, one sponsor's own, and one site with an affordable phase.</li>
       </ul>
@@ -286,7 +295,8 @@ export interface InFlightProject {
       <ul>
         <li>The City's pipeline list and portfolio list are fetched and locked as the pipeline's other DataSF sources are (<code>docs/dev/pipeline.md</code>).</li>
         <li>MOHCD's reports to the Board under Administrative Code 109.3: 16 of 25 are held. The other nine are looked for at the Board's file and MOHCD's site; one not found is named in the report with where it was looked for.</li>
-        <li>The State's staff reports for San Francisco applications are held for the awards of 2018 to 2025. One not held for an award in the workbook is fetched, or named as missing.</li>
+        <li>The State's staff reports are read for San Francisco's new construction awards of 2018 to 2025, of either credit, as the workbook's construction column names them. One not held for such an award is fetched, or named as missing.</li>
+        <li>The staff report of a rehabilitation or preservation award is neither fetched nor transcribed, held or not: such a row loads nothing and is in no fit, so nothing reads its sources.</li>
         <li>Every document a transcription reads is saved under the records folder's <code>evidence/downloads/</code>, and the transcription's row names the file, the report and the page.</li>
       </ul>
     </section>
@@ -311,8 +321,12 @@ export interface InFlightProject {
       <ul>
         <li><code>buildAffordableRecords</code> is called once the project records are derived. This unit exports it and does not touch the calibration's assembly: <code>affordable-fit</code> wires the call and passes on the records and the report.</li>
         <li>A record's <code>status</code> is the City's list's construction status: the list's stages before construction are <code>preConstruction</code>.</li>
-        <li>A record the City's list does not carry is <code>complete</code> when the State's workbook gives it a placed-in-service date, else <code>construction</code> when a MOHCD report or the permit records give a construction start, else <code>preConstruction</code>.</li>
+        <li>A record the City's list does not carry is <code>complete</code> when the State's workbook gives it a placed-in-service date or a stage that says it is in service, else <code>construction</code> when a MOHCD report or the permit records give a construction start, else <code>preConstruction</code>.</li>
+        <li>The workbook's stages are mapped in a table beside the procurement table, one line per value it prints, and a value not in the table fails the build. "Placed in Service" and "Extended", in either spelling of each, are in service: the extract's rows of 1990 read Extended. "Preliminary Reservation" is not.</li>
+        <li>The extract's three new columns are added in <code>pipeline/sources/ctcac.ts</code>, where the workbook is read and the extract written and parsed, each under the workbook's own column name, and the extract is regenerated by <code>scripts/ctcac-extract.ts</code> from the locked workbook. The fixture's own extract gains the same columns. <code>days.placedInService</code> is the workbook's date.</li>
         <li><code>homes</code> is the City's list's count; the State's workbook's where the City lists none.</li>
+        <li>A workbook application that joins no City project becomes a record only as R1 says: new construction, awarded from 2018 on. The report counts the earlier ones left out and lists the ones with no construction kind.</li>
+        <li>The fixture's synthetic staff reports give a day to each awarded application of a fixture record not yet in construction.</li>
         <li><code>newConstruction</code> is false for a row the City's list marks rehabilitation or preservation.</li>
         <li><code>inFlightId</code> is set when a lot of the record is a lot of a project in the derived project records, or the links file says so.</li>
         <li><code>origin</code> follows R1. The mapping from a printed procurement source to <code>call</code> or <code>site</code> is a table in <code>pipeline/lib/affordable-records/</code>, one line per distinct printed value, and a value not in the table fails the build.</li>
@@ -331,12 +345,15 @@ export interface InFlightProject {
         <li><code>awarded</code> holds the pool id of each application awarded whose programme R2 lists.</li>
         <li><code>bondAward</code> is the <code>day</code> of the awarded <code>federal-tax-credits</code> application.</li>
         <li>No <code>affordable</code> is written on a master with phases: its affordable parts are its phases.</li>
+        <li>A record on a master's phase loads as its own <code>AFF:</code> project and its part of the phase is marked <code>separate</code> in <code>multiphase.json</code>, as D1 says. The report counts these records.</li>
         <li><code>lost</code> is the count of the record's <code>federal-tax-credits</code> applications whose outcome is <code>notAwarded</code>. One whose outcome is <code>unknown</code> is not counted, here or in any odds.</li>
         <li><code>cityCommitted</code> follows D1. "Spent" is the report's drawn or disbursed column; where a report prints none, nothing is taken as spent before construction.</li>
         <li><code>cityPaid</code> is the record's acquisition and predevelopment loans approved on or before the dataset date.</li>
         <li>A record whose <code>origin</code> is <code>own</code> has both 0. One with a City loan on record is not <code>own</code> (R1), so a mismatch fails the build with the record.</li>
         <li>Both are written as whole dollars. The reports print whole dollars; a figure that is not whole fails the build with its report and page.</li>
-        <li>The multi-phase schedules D1 asks for are transcribed into <code>multiphase.json</code> from each site's own plan, every phase row citing its document and page.</li>
+        <li>The multi-phase schedules D1 asks for are transcribed into <code>multiphase.json</code> from each site's own plan, every phase row citing its document and page: the three HOPE SF entries, which have none.</li>
+        <li>Treasure Island's entry keeps the schedule it has. Each of its phases that the housing plan names an Authority housing lot gains <code>affordable</code>, citing the plan's page.</li>
+        <li>No entry is added for the Mission Bay South block. Its two phases are the City's list's rows and become two records with the site's name.</li>
         <li>The fixture's synthetic sources gain the rows D1 lists. The fixture dataset itself is rebuilt by <code>closing</code>.</li>
       </ul>
     </section>
@@ -362,6 +379,8 @@ export interface InFlightProject {
       <li><code>pipeline/lib/affordable-records/</code>: <code>build.ts</code>, the readers and the procurement table.</li>
       <li><code>pipeline/enrichment/</code>: the three transcriptions and their schema files; <code>multiphase.json</code>.</li>
       <li>The pipeline's source list and lock for the two City lists; the removal of the pinned 2023 date.</li>
+      <li><code>pipeline/sources/ctcac.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code> and the fixture's copy of it, for the extract's three added columns.</li>
+      <li>The date that takes its place is the retrieval day of the City's pipeline list in the lock. This unit reads it in <code>pipeline/steps/calibration.ts</code> and passes it through <code>pipeline/lib/fzp-cal/calibrate.ts</code> to <code>funding.ts</code> and <code>ctcac.ts</code>: the least edit in those two files of the calibration's assembly, with the argument added to the tests that call the functions it reaches. Each edit is listed in the report. <code>affordable-fit</code>, which writes those files next, builds on it.</li>
       <li><code>pipeline/project-records/</code>: the in-flight assembly, for D1.</li>
       <li>The fixture's synthetic sources.</li>
       <li><code>pipeline/enrichment/rounds.json</code>, for the <code>record</code> of each City call's site and nothing else: the R1 id of the site's project, null where no record is its project.</li>
@@ -371,13 +390,17 @@ export interface InFlightProject {
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>Joining: by lot; by address when no lot matches; by the links file when neither does; a name alone never joins.</li>
+      <li>Joining: by lot; by address when no lot matches; by the links file when neither does; a name alone never joins. A record the City's list lacks joins by the workbook's parcel number.</li>
+      <li>The extract: a workbook row writes and parses back with its three new columns; a row with none of them parses with each null; every reader of the nine columns gives what it gave. The State-only status: complete with a date, complete by stage with none, and an unmapped stage failing the build.</li>
       <li>Each build failure of R1, with its message naming the rows.</li>
+      <li>State-only records: a new construction award of 2019 with no City row becomes a record, its day its staff report's; one of 2015 and one with no construction kind do not, and the report counts the first and lists the second.</li>
       <li>Applications: a bond award of 2019 is written as <code>federal-tax-credits</code> with round <code>federal-tax-credits-2019-r0</code>; a State credit application carries its bond round's id; an application to an unlisted programme is <code>other:</code> with its printed round.</li>
       <li>A day after the dataset date is left out; a loan absent from a later report is kept and counted.</li>
+      <li>The homes waiting and the income mix's provenance carry the lock's retrieval day of the City's list; no source file holds 2023-09-30.</li>
       <li><code>cityCapital</code>: true, false and null, from staff reports with and without a City source, and with a City lease only.</li>
       <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded; a record in construction with no in-flight project loads at <code>construction</code>; a record with a null origin and <code>cityCapital</code> false loads City-backed.</li>
       <li><code>cityCommitted</code>: gap loans less spent; 0 in construction.</li>
+      <li>A record on a master's phase: with the phase marked separate it loads as an <code>AFF:</code> project carrying its loans and awards, and the master's phases no longer hold it; with the phase left remaining the build fails naming the record and the phase.</li>
       <li>An unmapped procurement value fails the build.</li>
       <li>The schema checks refuse an entry with no page, an unknown loan kind, and an awarded bond application with no day on a record not in construction.</li>
       <li>The mini fixture's six records build to the expected in-flight projects.</li>
