@@ -28,6 +28,7 @@ import { limitsWith } from './test/limits';
 import { upgradePolicy } from './upgrade';
 import InspectorHost from './test/InspectorHost.svelte';
 import { renewalOf } from './test/renewals';
+import { withoutRounds } from './test/rounds';
 import type { Calibration } from '$lib/timelapse/types';
 import { RENEW_GROUP } from './add';
 
@@ -44,7 +45,9 @@ afterEach(() => {
   renewals.list = null;
 });
 
-const cal = fundingCalibration();
+// fundingCalibration() swaps in its own baseline pools, which fixture-0's rounds model does not
+// name: the money specs here run with no rounds model.
+const cal = withoutRounds(fundingCalibration());
 const asOf = cal.asOf;
 const w: TimelineWindow = { asOf, months: WINDOW_MONTHS };
 const first = (m: number) => monthFirstDay(asOf, m);

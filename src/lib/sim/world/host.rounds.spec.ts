@@ -3,7 +3,10 @@
 // ordinary edit, and refuses a setting the data does not list at `rounds` while the timelines in
 // use keep filling; the host passes `rounds` on openTimeline and setPolicy. Fixture-0 with the
 // test rounds overlay (`datasetFetch`), a fake clock.
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
 import { generate, generateForUnits, type GeneratedBuilding } from '$lib/generator';
 import { createLru } from '$lib/sim/lru';
@@ -33,6 +36,10 @@ vi.mock('./runner/runner', async (importOriginal) => {
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
 const MONTHS = 40;
+const temps: string[] = [];
+afterAll(() => {
+  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+});
 const CRUNCH = 'crunch-2021';
 const FEDERAL = 'federal-tax-credits';
 
@@ -179,7 +186,8 @@ describe('the runner and the round setting', () => {
     expect(r.runner.internals().rounds).toBe(CRUNCH);
     const after = planTimeline(r.runner).frameAt(month);
     expect(after.id).not.toBe(before.id);
-    expect(federalRound(after)!.odds).toBeCloseTo(0.1 * odds, 12);
+    const crunch = ds.loaded.fzp.finance!.rounds!.settings.list.find((s) => s.id === CRUNCH)!;
+    expect(federalRound(after)!.odds).toBeCloseTo(crunch.multiples[FEDERAL]! * odds, 12);
     r.runner.dispose();
   });
 
@@ -248,8 +256,8 @@ describe('the runner and the round setting', () => {
 // --- the host ---
 
 /** A host on fixture-0 (with the rounds overlay unless `rounds` is false) and its posts. */
-function makeHost(opts: { rounds?: boolean } = {}) {
-  const f = datasetFetch(FIXTURE, opts);
+function makeHost(opts: { rounds?: boolean; dir?: string } = {}) {
+  const f = datasetFetch(opts.dir ?? FIXTURE, opts);
   const clock = fakeClock();
   const posts: Msg[] = [];
   made.runners.length = 0;
@@ -321,7 +329,16 @@ describe('the host and the round setting', () => {
   });
 
   it('a setting on an input with no rounds model is bad-request', async () => {
-    const h = makeHost({ rounds: false });
+    // fixture-0 carries its own rounds model: a copy without it (and the affordable model it needs)
+    const dir = mkdtempSync(join(tmpdir(), 'host-rounds-none-'));
+    temps.push(dir);
+    cpSync(FIXTURE, dir, { recursive: true });
+    const cal = join(dir, 'scenarios/fzp/calibration.json');
+    const json = JSON.parse(readFileSync(cal, 'utf8'));
+    delete json.rounds;
+    delete json.affordable;
+    writeFileSync(cal, JSON.stringify(json));
+    const h = makeHost({ rounds: false, dir });
     h.open('today-holds');
     await h.untilError(1);
     expect(h.errors()).toHaveLength(1);

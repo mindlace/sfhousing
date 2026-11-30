@@ -7,3 +7,12 @@ import type { Calibration } from '$lib/timelapse/types';
 export function roundsCalibration(): Calibration {
   return { ...fixtureCalibration(), rounds: miniRoundsModel() };
 }
+
+/** A shallow copy of `cal` with no rounds model (and no affordable model, which it needs):
+ *  fixture-0 carries both. Never edits `cal`. */
+export function withoutRounds(cal: Calibration): Calibration {
+  const copy = { ...cal };
+  delete copy.rounds;
+  delete copy.affordable;
+  return copy;
+}
