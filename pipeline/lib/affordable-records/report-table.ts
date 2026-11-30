@@ -60,7 +60,10 @@ const perHomeOf = (s: string | null): number | null =>
  * kind its type names, on the first of the latest month printed; the earlier ones are untyped,
  * counted back from it; a latest gap amount is the City's total. Two amounts of one approval under
  * a type naming predevelopment and a preliminary gap, the first with no dollars per home, are that
- * pair of loans. A latest amount with no kind or no date gives no loan and no untyped amounts.
+ * pair of loans. A latest amount with no kind or no date gives no loan and no untyped amounts, and
+ * so does a type cell that starts with a digit: there the columns were misread (an amount sits in
+ * the type cell, as on CY2024 Q1 p. 6, where 967 Mission prints no type), so the row is left to the
+ * hand transcription.
  */
 export function tableLoans(printed: PrintedLoan[]): {
   loans: TranscribedLoan[];
@@ -270,6 +273,31 @@ function columnsOf(header: string[]): { name: string; at: number }[] {
   });
 }
 
+/**
+ * The procurement and type cells sit side by side and both wrap, so a line can join the end of
+ * one ("Acquisition NOFA") to the start of the other ("and Acquisition") at a single space. A run
+ * put in either column is split word by word at the midpoint between the two columns' centres;
+ * any other run keeps its one column.
+ */
+function splitAtTypeCell(cols: { name: string; at: number }[], r: Run): [string, string][] {
+  const name = columnOf(cols, r);
+  const proc = cols.find((c) => c.name === 'procurement');
+  const type = cols.find((c) => c.name === 'loanType');
+  if ((name !== 'procurement' && name !== 'loanType') || !proc || !type) return [[name, r.text]];
+  const mid = (proc.at + type.at) / 2;
+  const left: string[] = [];
+  const right: string[] = [];
+  let at = r.start;
+  for (const w of r.text.split(' ')) {
+    (at + w.length / 2 < mid ? left : right).push(w);
+    at += w.length + 1;
+  }
+  const out: [string, string][] = [];
+  if (left.length) out.push(['procurement', left.join(' ')]);
+  if (right.length) out.push(['loanType', right.join(' ')]);
+  return out;
+}
+
 function columnOf(cols: { name: string; at: number }[], r: Run): string {
   const c = centre(r);
   let best = cols[0];
@@ -314,7 +342,9 @@ function pageRows(page: string, pageNo: number, report: string): FinancingRow[] 
   const cols = columnsOf(lines.slice(top, bottom + 1));
   const body = lines.slice(bottom + 1).map((l) => {
     const cells: Record<string, string[]> = {};
-    for (const r of runs(l)) (cells[columnOf(cols, r)] ??= []).push(r.text);
+    for (const r of runs(l)) {
+      for (const [name, text] of splitAtTypeCell(cols, r)) (cells[name] ??= []).push(text);
+    }
     return cells;
   });
   const anchors = body

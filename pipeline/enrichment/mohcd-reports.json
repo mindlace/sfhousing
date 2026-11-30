@@ -6476,7 +6476,18 @@
       "procurement": null,
       "loans": [],
       "spent": null,
-      "applications": [],
+      "applications": [
+        {
+          "programme": "federal-tax-credits",
+          "year": 2023,
+          "stateRound": 3,
+          "roundPrinted": "Round 3 2023",
+          "outcome": "unknown",
+          "dollars": 52000000,
+          "day": null,
+          "printed": "TCAC/CDLAC Submission 2023: Yes 52,000,000 Pending; \"intends to apply for CDLAC / TCAC in Round 3 2023\""
+        }
+      ],
       "bondStatus": "Yes 52,000,000 Pending",
       "constructionStart": null
     },
@@ -6602,6 +6613,16 @@
           "dollars": 35000000,
           "day": null,
           "printed": "Yes MHP/IIG 35,000,000 Pending"
+        },
+        {
+          "programme": "federal-tax-credits",
+          "year": 2023,
+          "stateRound": null,
+          "roundPrinted": "",
+          "outcome": "unknown",
+          "dollars": null,
+          "day": null,
+          "printed": "TCAC/CDLAC Submission 2023: Yes TBD N/A"
         }
       ],
       "bondStatus": "Yes TBD N/A",
@@ -6638,6 +6659,16 @@
           "dollars": 2500000,
           "day": null,
           "printed": "IIG 2,500,000 Pending"
+        },
+        {
+          "programme": "federal-tax-credits",
+          "year": 2023,
+          "stateRound": null,
+          "roundPrinted": "",
+          "outcome": "unknown",
+          "dollars": 45494256,
+          "day": null,
+          "printed": "TCAC/CDLAC Submission 2023: Yes 45,494,256"
         }
       ],
       "bondStatus": "Yes 45,494,256",
@@ -6745,6 +6776,16 @@
           "dollars": null,
           "day": null,
           "printed": "Infill TBD Pending"
+        },
+        {
+          "programme": "federal-tax-credits",
+          "year": 2023,
+          "stateRound": null,
+          "roundPrinted": "",
+          "outcome": "unknown",
+          "dollars": null,
+          "day": null,
+          "printed": "TCAC/CDLAC Submission 2023: Yes TBD Pending"
         }
       ],
       "bondStatus": "Yes TBD Pending",
@@ -7688,7 +7729,7 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "tableTotalRule"
+              "known": "exactSum"
             }
           ]
         }
@@ -8024,12 +8065,7 @@
           "approved": "2022-06-01",
           "dollars": 16759885,
           "printed": "Acquisition Payoff, Predevelopment and Preliminary Gap 16,759,885 June 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -8057,18 +8093,7 @@
       ],
       "bondStatus": "N/A Application Pending Submission",
       "constructionStart": null,
-      "cityTotal": 16759885,
-      "untyped": [
-        {
-          "approved": "2021-04-01",
-          "dollars": 14277516,
-          "perHome": null,
-          "column": 1,
-          "latest": "preliminaryGap",
-          "printed": "14,277,516 April 2021",
-          "includes": []
-        }
-      ]
+      "cityTotal": 16759885
     },
     {
       "report": "mohcd-109-3-cy2023-q1-3",
@@ -8128,16 +8153,18 @@
       "procurement": null,
       "loans": [
         {
+          "kind": "predevelopment",
+          "approved": "2021-04-01",
+          "dollars": 1000000,
+          "printed": "Predevelopment and Preliminary Gap 1,000,000; 13,594,128 107,890 April 2021: predevelopment 1,000,000",
+          "includes": []
+        },
+        {
           "kind": "preliminaryGap",
           "approved": "2021-04-01",
           "dollars": 13594128,
-          "printed": "Predevelopment and Preliminary Gap 13,594,128 April 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "printed": "Predevelopment and Preliminary Gap 1,000,000; 13,594,128 107,890 April 2021: preliminary gap 13,594,128",
+          "includes": []
         }
       ],
       "spent": null,
@@ -8164,19 +8191,7 @@
         }
       ],
       "bondStatus": null,
-      "constructionStart": null,
-      "cityTotal": 13594128,
-      "untyped": [
-        {
-          "approved": "2021-04-01",
-          "dollars": 1000000,
-          "perHome": null,
-          "column": 1,
-          "latest": "preliminaryGap",
-          "printed": "1,000,000 April 2021",
-          "includes": []
-        }
-      ]
+      "constructionStart": null
     },
     {
       "report": "mohcd-109-3-cy2023-q1-3",
@@ -8215,16 +8230,18 @@
       "procurement": null,
       "loans": [
         {
+          "kind": "predevelopment",
+          "approved": "2023-01-01",
+          "dollars": 3000000,
+          "printed": "Predevelopment and Preliminary Gap 3,000,000; 14,000,000 112,903 Jan. 2023: predevelopment 3,000,000",
+          "includes": []
+        },
+        {
           "kind": "preliminaryGap",
           "approved": "2023-01-01",
           "dollars": 14000000,
-          "printed": "Predevelopment and Preliminary Gap 14,000,000 Jan.2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "printed": "Predevelopment and Preliminary Gap 3,000,000; 14,000,000 112,903 Jan. 2023: preliminary gap 14,000,000",
+          "includes": []
         }
       ],
       "spent": null,
@@ -8251,19 +8268,7 @@
         }
       ],
       "bondStatus": null,
-      "constructionStart": null,
-      "cityTotal": 14000000,
-      "untyped": [
-        {
-          "approved": "2023-01-01",
-          "dollars": 3000000,
-          "perHome": null,
-          "column": 1,
-          "latest": "preliminaryGap",
-          "printed": "3,000,000 Jan. 2023",
-          "includes": []
-        }
-      ]
+      "constructionStart": null
     },
     {
       "report": "mohcd-109-3-cy2023-q1-3",
@@ -8276,34 +8281,24 @@
       "procurement": null,
       "loans": [
         {
+          "kind": "predevelopment",
+          "approved": "2023-01-01",
+          "dollars": 3000000,
+          "printed": "Predevelopment and Preliminary Gap 3,000,000; 14,722,000 147,220 Jan 2023: predevelopment 3,000,000",
+          "includes": []
+        },
+        {
           "kind": "preliminaryGap",
           "approved": "2023-01-01",
           "dollars": 14722000,
-          "printed": "Predevelopment and Preliminary Gap 14,722,000 Jan 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "printed": "Predevelopment and Preliminary Gap 3,000,000; 14,722,000 147,220 Jan 2023: preliminary gap 14,722,000",
+          "includes": []
         }
       ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
-      "constructionStart": null,
-      "cityTotal": 14722000,
-      "untyped": [
-        {
-          "approved": "2023-01-01",
-          "dollars": 3000000,
-          "perHome": null,
-          "column": 1,
-          "latest": "preliminaryGap",
-          "printed": "3,000,000 Jan 2023",
-          "includes": []
-        }
-      ]
+      "constructionStart": null
     },
     {
       "report": "mohcd-109-3-cy2023-q1-3",
@@ -9329,7 +9324,7 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "tableTotalRule"
+              "known": "exactSum"
             }
           ]
         }
@@ -9721,18 +9716,7 @@
       ],
       "bondStatus": "N/A Application Pending Submission",
       "constructionStart": null,
-      "cityTotal": 16759885,
-      "untyped": [
-        {
-          "approved": "2021-04-01",
-          "dollars": 14277516,
-          "perHome": 80664,
-          "column": 1,
-          "latest": "preliminaryGap",
-          "printed": "14,277,516 80,664 April 2021",
-          "includes": []
-        }
-      ]
+      "cityTotal": 16759885
     },
     {
       "report": "mohcd-109-3-cy2023-q4",
@@ -9810,12 +9794,7 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -10062,7 +10041,12 @@
           "approved": "2023-11-01",
           "dollars": 24000000,
           "printed": "Predevelopment and Acquisition 24,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "exactSum"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -10108,7 +10092,12 @@
           "approved": "2023-11-01",
           "dollars": 8000000,
           "printed": "Predevelopment and Acquisition 8,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -10154,7 +10143,12 @@
           "approved": "2023-11-01",
           "dollars": 13000000,
           "printed": "Predevelopment and Acquisition 13,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -10713,7 +10707,7 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "tableTotalRule"
+              "known": "exactSum"
             }
           ]
         },
@@ -11404,15 +11398,6 @@
           "latest": "finalGap",
           "printed": "5,264,611 29,744 June 2022",
           "includes": []
-        },
-        {
-          "approved": "2021-04-01",
-          "dollars": 14277516,
-          "perHome": 80664,
-          "column": 2,
-          "latest": "finalGap",
-          "printed": "14,277,516 80,664 April 2021",
-          "includes": []
         }
       ]
     },
@@ -11551,7 +11536,12 @@
           "approved": "2024-02-01",
           "dollars": 6746438,
           "printed": "Predevelopment and Acquisition 6,746,438 Feb. 2024",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -11608,7 +11598,12 @@
           "approved": "2023-11-01",
           "dollars": 24000000,
           "printed": "Predevelopment and Acquisition 24,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "exactSum"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -11654,7 +11649,12 @@
           "approved": "2023-11-01",
           "dollars": 8000000,
           "printed": "Predevelopment and Acquisition 8,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -11677,7 +11677,12 @@
           "approved": "2023-11-01",
           "dollars": 13000000,
           "printed": "Predevelopment and Acquisition 13,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -11969,12 +11974,7 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -12730,7 +12730,7 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "tableTotalRule"
+              "known": "exactSum"
             }
           ]
         },
@@ -13299,15 +13299,6 @@
           "latest": "finalGap",
           "printed": "5,264,611 29,744 June 2022",
           "includes": []
-        },
-        {
-          "approved": "2021-04-01",
-          "dollars": 14277516,
-          "perHome": 80664,
-          "column": 2,
-          "latest": "finalGap",
-          "printed": "14,277,516 80,664 April 2021",
-          "includes": []
         }
       ]
     },
@@ -13611,7 +13602,12 @@
           "approved": "2024-02-01",
           "dollars": 6746438,
           "printed": "Predevelopment and Acquisition 6,746,438 Feb. 2024",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -13657,7 +13653,12 @@
           "approved": "2023-11-01",
           "dollars": 24000000,
           "printed": "Predevelopment and Acquisition 24,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "exactSum"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -13703,7 +13704,12 @@
           "approved": "2023-11-01",
           "dollars": 8000000,
           "printed": "Predevelopment and Acquisition 8,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -13726,7 +13732,12 @@
           "approved": "2023-11-01",
           "dollars": 13000000,
           "printed": "Predevelopment and Acquisition 13,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -13978,12 +13989,7 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -14739,7 +14745,7 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "tableTotalRule"
+              "known": "exactSum"
             }
           ]
         },
@@ -15308,15 +15314,6 @@
           "latest": "finalGap",
           "printed": "5,264,611 29,744 June 2022",
           "includes": []
-        },
-        {
-          "approved": "2021-04-01",
-          "dollars": 14277516,
-          "perHome": 80664,
-          "column": 2,
-          "latest": "finalGap",
-          "printed": "14,277,516 80,664 April 2021",
-          "includes": []
         }
       ]
     },
@@ -15645,7 +15642,12 @@
           "approved": "2024-02-01",
           "dollars": 6746438,
           "printed": "Predevelopment and Acquisition 6,746,438 Feb. 2024",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -15691,7 +15693,12 @@
           "approved": "2023-11-01",
           "dollars": 24000000,
           "printed": "Predevelopment and Acquisition 24,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "exactSum"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -15737,7 +15744,12 @@
           "approved": "2023-11-01",
           "dollars": 8000000,
           "printed": "Predevelopment and Acquisition 8,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -15760,7 +15772,12 @@
           "approved": "2023-11-01",
           "dollars": 13000000,
           "printed": "Predevelopment and Acquisition 13,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -16012,12 +16029,7 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -16626,7 +16638,7 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "tableTotalRule"
+              "known": "exactSum"
             }
           ]
         },
@@ -17154,15 +17166,6 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "5,264,611 29,744 June 2022",
-          "includes": []
-        },
-        {
-          "approved": "2021-04-01",
-          "dollars": 14277516,
-          "perHome": 80664,
-          "column": 2,
-          "latest": "finalGap",
-          "printed": "14,277,516 80,664 April 2021",
           "includes": []
         }
       ]
@@ -17737,8 +17740,7 @@
         }
       ],
       "bondStatus": null,
-      "constructionStart": null,
-      "cityTotal": 14000000
+      "constructionStart": null
     },
     {
       "report": "mohcd-109-3-cy2024-q4",
@@ -17808,10 +17810,17 @@
       "procurement": "2020 Multi-site RFQ",
       "loans": [
         {
+          "kind": "predevelopment",
+          "approved": "2023-09-01",
+          "dollars": 4000000,
+          "printed": "Preliminary Gap and Additional Predevelopment 28,750,000 260,526 Sept. 2023, the approval CY2024 Q1 p. 6 prints as 24,750,000 and 4,000,000: predevelopment 4,000,000",
+          "includes": []
+        },
+        {
           "kind": "preliminaryGap",
           "approved": "2023-09-01",
-          "dollars": 28750000,
-          "printed": "Preliminary Gap and Additional Predevelopment 28,750,000 Sept. 2023",
+          "dollars": 24750000,
+          "printed": "Preliminary Gap and Additional Predevelopment 28,750,000 260,526 Sept. 2023, the approval CY2024 Q1 p. 6 prints as 24,750,000 and 4,000,000: preliminary gap 24,750,000",
           "includes": []
         }
       ],
@@ -17832,16 +17841,18 @@
       "procurement": "Development Agreement",
       "loans": [
         {
+          "kind": "predevelopment",
+          "approved": "2023-01-01",
+          "dollars": 3000000,
+          "printed": "Preliminary Gap and Additional Predevelopment 17,722,000 147,220 Jan. 2023, the approval CY2023 Q4 to CY2024 Q3 print as 3,000,000 and 14,722,000: predevelopment 3,000,000",
+          "includes": []
+        },
+        {
           "kind": "preliminaryGap",
           "approved": "2023-01-01",
-          "dollars": 17722000,
-          "printed": "Preliminary Gap and Additional Predevelopment 17,722,000 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "dollars": 14722000,
+          "printed": "Preliminary Gap and Additional Predevelopment 17,722,000 147,220 Jan. 2023, the approval CY2023 Q4 to CY2024 Q3 print as 3,000,000 and 14,722,000: preliminary gap 14,722,000",
+          "includes": []
         }
       ],
       "spent": null,
@@ -17861,11 +17872,16 @@
       "procurement": "2023 Site Acquisition NOFA",
       "loans": [
         {
-          "kind": "predevelopment",
+          "kind": "acquisition",
           "approved": "2023-11-01",
           "dollars": 24000000,
-          "printed": "Predevelopment 24,000,000 Nov. 2023",
-          "includes": []
+          "printed": "Predevelopment and Acquisition 24,000,000 Nov. 2023",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "exactSum"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -17884,10 +17900,10 @@
       "procurement": "2023 Site Acquisition NOFA",
       "loans": [
         {
-          "kind": "predevelopment",
+          "kind": "acquisition",
           "approved": "2023-11-01",
           "dollars": 15000000,
-          "printed": "Predevelopment 15,000,000 Nov. 2023",
+          "printed": "Predevelopment and Acquisition 15,000,000 Nov. 2023",
           "includes": []
         }
       ],
@@ -17907,11 +17923,16 @@
       "procurement": "2023 Site Acquisition NOFA",
       "loans": [
         {
-          "kind": "predevelopment",
+          "kind": "acquisition",
           "approved": "2023-11-01",
           "dollars": 8000000,
-          "printed": "Predevelopment 8,000,000 Nov. 2023",
-          "includes": []
+          "printed": "Predevelopment and Acquisition 8,000,000 Nov. 2023",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -17930,11 +17951,16 @@
       "procurement": "2023 Site Acquisition NOFA",
       "loans": [
         {
-          "kind": "predevelopment",
+          "kind": "acquisition",
           "approved": "2023-11-01",
           "dollars": 13000000,
-          "printed": "Predevelopment 13,000,000 Nov. 2023",
-          "includes": []
+          "printed": "Predevelopment and Acquisition 13,000,000 Nov. 2023",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,

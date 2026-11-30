@@ -101,6 +101,55 @@ describe('financingRows', () => {
   });
 });
 
+/** AH_Report-Q4_2024-Final.pdf p. 6: 1234 Great Highway, its type "Predevelopment / and
+ *  Acquisition" over two lines beside a procurement cell over two lines. */
+const Q4_2024_P6 = [
+  'HOUSING DELIVERY REPORT - 100% Affordable Housing',
+  '1) Financing Updates',
+  'Q4 CY 2024',
+  'October 1, 2024 - December 31, 2024',
+  '',
+  '                                                         Project Information                                                                                                                             MOHCD Funding                                                                       HCD or State Funding Applied For in 2024            HCD or State Program Funding Awarded To Date    TCAC/CDLAC/Tax Equity',
+  '                                                                                                                                                                                                                                                                                                                                                                                                                          Target or',
+  '                                                                                                                                          Most Recent                                                                                                                                                                                                                                                                    Actual TCO               Summary / Causes of Delay',
+  '                                                                   Street                                    Sup.     Procurement                                        Per-Unit                                       Per-Unit   LC Approval               Per-Unit   LC Approval           Amount                      Amount                            Amount                     Amount',
+  'Status                               Name                                           Street         # Units                              Loan Committee    Amount                      LC Approval Date    Amount                                 Amount                               Type                    Type                      Status   Type                      Type                  Amount        Status     Awarded',
+  '                                                                  Number                                     Dist.       Source                                        Subsidy Amt.                                   Subsidy Amt.     Date                Subsidy Amt.     Date             Applied For                 Applied For                        Awarded                    Awarded',
+  '                                                                                                                                           Approval',
+  '',
+  '',
+  '',
+  ' PREDEVELOPMENT',
+  '                                                                                                                                                                                                                                                                                                                                                                                                                                      Project was selected in 2023 Site Acquisition and and',
+  '                                                                                                                        2023 Site     Predevelopment                        N/A                                                                                                                                                                                                                                                       Predevelopment Financing for New Affordable Rental',
+  '                              1234 Great Highway                   1234        Great Highway        216        4                                          24,000,000                     Nov. 2023                                                                                                                                                                                                                          TBD',
+  '                                                                                                                     Acquisition NOFA and Acquisition                  (Predev/Acq)                                                                                                                                                                                                                                                   Housing NOFA ($66.5M total awarded across 5',
+  '                                                                                                                                                                                                                                                                                                                                                                                                                                      projects).',
+  ''
+].join('\n');
+
+describe('a type over two lines', () => {
+  it('keeps the type apart from the procurement cell beside it', () => {
+    const [r] = financingRows(
+      ['a', 'b', 'c', 'd', 'e', Q4_2024_P6].join('\f'),
+      'mohcd-109-3-cy2024-q4'
+    );
+    expect(r.page).toBe(6);
+    expect(r.project).toBe('1234 Great Highway');
+    expect(r.procurement).toBe('2023 Site Acquisition NOFA');
+    expect(r.printed.loanType).toBe('Predevelopment and Acquisition');
+    expect(r.loans).toEqual([
+      {
+        kind: 'acquisition',
+        approved: '2023-11-01',
+        dollars: 24000000,
+        printed: 'Predevelopment and Acquisition 24,000,000 Nov. 2023',
+        includes: []
+      }
+    ]);
+  });
+});
+
 describe('tableLoans', () => {
   const amount = (column: number, dollars: number, perUnit: string, printed: string) => ({
     column,

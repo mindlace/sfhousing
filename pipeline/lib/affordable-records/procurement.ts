@@ -1,12 +1,9 @@
 /**
- * MOHCD's printed procurement sources, one line per value: `call` for a named funding call (an
- * RFQ, RFP, NOFA, a multi-site call, a State or City programme's solicitation), `site` for a
- * development agreement, public land or a dedicated site. Each names the report and page it was
- * first seen on (the reports' ids in mohcd-reports.json). A value not in the table fails the build.
- * The values the reports do not make plain are entered as their printed words say and listed in
- * the Task 11 report: the programme names (PASS, SSP, Homekey, the 9% credit expression of
- * interest, the Coop Living programme) as calls, the HSH bond loan for a site the City bought as
- * a site.
+ * MOHCD's printed procurement sources, one line per value: `call` for a named funding call, `site`
+ * for a development agreement, public land or a dedicated site. Each names the report and page it
+ * was first seen on (the reports' ids in mohcd-reports.json). A value not in the table fails the
+ * build. The values whose class the reports do not make plain are listed in the Task 11 report and
+ * await the owner.
  */
 export const PROCUREMENT: Readonly<Record<string, { origin: 'call' | 'site'; firstSeen: string }>> =
   {
