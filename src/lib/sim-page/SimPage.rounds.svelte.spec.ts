@@ -155,6 +155,7 @@ describe('SimPage and the round setting control', () => {
     expect('rounds' in w().lastOf('openTimeline')!).toBe(false);
     await expect.element(bar()).toHaveTextContent(/^Controller, low growth$/);
     await bar().click();
+    await expect.element(page.getByText('The world · whole window')).toBeVisible();
     expect(select().elements()).toHaveLength(0);
     expect(storedDoc(mem).rounds).toBe('crunch-2021');
   });

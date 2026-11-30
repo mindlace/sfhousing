@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { OPEN_LIMITS } from '$lib/game/limits';
 import { fixtureCalibration } from '$lib/fzp/fixtures/calibration';
 import { outlookViewOf } from './outlook-view';
-import { outlookRowText, roundSettingViewOf } from './round-setting-view';
+import {
+  chooseRoundSetting,
+  outlookRowText,
+  roundSettingViewOf,
+  roundsEditable,
+  roundsInPlay
+} from './round-setting-view';
 import { ASOF_2026, outlookCalibration } from './test/outlooks';
 import { roundsCalibration } from './test/rounds';
 
@@ -41,5 +48,34 @@ describe('outlookRowText', () => {
     expect(outlookRowText(outlook, cal, undefined)).toBe(outlook.label);
     expect(outlookRowText(outlook, cal, 'today-holds')).toBe(outlook.label);
     expect(outlookRowText(outlook, plain, 'crunch-2021')).toBe(outlook.label);
+  });
+});
+
+const inRounds = { ...OPEN_LIMITS, open: false, whole: false };
+
+describe('the round setting in play', () => {
+  it('roundsInPlay: the document setting when limits.whole, else undefined', () => {
+    expect([
+      roundsInPlay('crunch-2021', OPEN_LIMITS),
+      roundsInPlay('crunch-2021', inRounds),
+      roundsInPlay(undefined, OPEN_LIMITS)
+    ]).toEqual(['crunch-2021', undefined, undefined]);
+  });
+
+  it("roundsEditable: false read-only or in a game's rounds", () => {
+    expect([
+      roundsEditable(false, OPEN_LIMITS),
+      roundsEditable(true, OPEN_LIMITS),
+      roundsEditable(false, inRounds)
+    ]).toEqual([true, false, false]);
+  });
+
+  it('chooseRoundSetting: the default id gives undefined, another id itself', () => {
+    const cal = roundsCalibration();
+    expect(cal.rounds?.settings.default).toBe('today-holds');
+    expect([
+      chooseRoundSetting(cal, 'today-holds'),
+      chooseRoundSetting(cal, 'crunch-2021')
+    ]).toEqual([undefined, 'crunch-2021']);
   });
 });
