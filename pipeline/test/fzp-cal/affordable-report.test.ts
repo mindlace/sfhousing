@@ -70,7 +70,10 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   lostBeforeAward: [],
   phaseRecords: 0,
   workbookBefore2018: 0,
-  workbookNoConstruction: []
+  workbookNoConstruction: [],
+  listDay: LIST_DAY,
+  afterListDay: 0,
+  noStartDay: { records: 0, homes: 0 }
 };
 
 /** The mini records with record 4's gap loan a final gap loan in the five years to `asOf`. */
@@ -193,8 +196,25 @@ describe('the calibration report with the affordable records and the rounds', ()
     );
   });
 
-  it('holds no section 21 yet: the records printer waits on project-records', () => {
-    expect(reportMd).not.toContain(AFFORDABLE_SECTIONS.records);
+  it('the calibrate report holds all three sections in order 21, 22, 23', () => {
+    const at = [
+      AFFORDABLE_SECTIONS.records,
+      AFFORDABLE_SECTIONS.rounds,
+      AFFORDABLE_SECTIONS.fit
+    ].map((h) => reportMd.indexOf(`\n${h}\n`));
+    expect(at[0]).toBeGreaterThan(reportMd.indexOf('## 20. Funding dates'));
+    expect(at[0]).toBeLessThan(at[1]);
+    expect(at[1]).toBeLessThan(at[2]);
+  });
+
+  it("prints the records' report under section 21, from the records builder's report", () => {
+    const records = reportMd.slice(
+      reportMd.indexOf(AFFORDABLE_SECTIONS.records),
+      reportMd.indexOf(AFFORDABLE_SECTIONS.rounds)
+    );
+    expect(records).toContain(`${AFFORDABLE_SECTIONS.records}\n\n`);
+    expect(records).toContain('City list rows: 0');
+    expect(records).not.toContain('(design ');
   });
 
   it('holds none of the three without the records and the rounds', () => {

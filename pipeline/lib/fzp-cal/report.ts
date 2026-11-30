@@ -20,7 +20,8 @@ import {
 } from '../../../src/lib/timelapse/types';
 import { qualityRule } from '../quality';
 import { SITE_MONTHS, type AffordableReport, type FundedGroup, type SiteGroup } from './affordable';
-import { affordableFitReport, type AffordableFitReportInput } from './affordable-fit';
+import { affordableRecordsReport } from '../affordable-records/report';
+import { affordableFitReport } from './affordable-fit';
 import { OUTCOMES, ajEnd } from './aalen-johansen';
 import {
   FZP_BAND,
@@ -30,7 +31,7 @@ import {
   type InitiationTermReport
 } from './initiation';
 import { bonusReport } from './bonus';
-import type { CalOutput } from './calibrate';
+import type { AffordableFitOutput, CalOutput } from './calibrate';
 import { costPartsReport } from './cost-parts';
 import { fundingReportExtra } from './funding';
 import { fundingDatesReport } from './funding-dates';
@@ -116,8 +117,11 @@ export interface ReportInput {
   warnings: string[];
   /** The report hooks' lines (contracts spec, "Hooks this unit adds beside the rows"). */
   extra: ReportExtras;
-  /** The affordable records, the rounds and the affordable model; absent, no sections 21 to 23. */
-  affordableFit?: AffordableFitReportInput;
+  /**
+   * The affordable records, the rounds and the affordable model, with the records builder's
+   * context; absent, no sections 21 to 23.
+   */
+  affordableFit?: AffordableFitOutput;
 }
 
 /**
@@ -161,8 +165,8 @@ export const HOOK_SECTIONS = {
 } as const;
 
 /**
- * The affordable fit's sections after section 20, present only with the records and the rounds.
- * Section 21 (the records, by the records builder's printer) is not written yet.
+ * The affordable fit's sections after section 20, present only with the records and the rounds:
+ * 21 the records (the records builder's own printer), 22 the rounds, 23 the affordable model.
  */
 export const AFFORDABLE_SECTIONS = {
   records: '## 21. Affordable project records',
@@ -170,10 +174,11 @@ export const AFFORDABLE_SECTIONS = {
   fit: '## 23. The affordable model and the funding record'
 } as const;
 
-/** Sections 22 and 23 when the affordable fit ran, else none. */
-function affordableSections(a: AffordableFitReportInput | undefined): string[][] {
+/** Sections 21 to 23 when the affordable fit ran, else none. */
+function affordableSections(a: AffordableFitOutput | undefined): string[][] {
   if (a === undefined) return [];
   return [
+    [AFFORDABLE_SECTIONS.records, '', ...affordableRecordsReport(a.recordsReport, a.buildCtx)],
     [AFFORDABLE_SECTIONS.rounds, '', ...roundsReport(a.file, a.rounds, a.ctx, a.ctcac)],
     [AFFORDABLE_SECTIONS.fit, '', ...affordableFitReport(a)]
   ];

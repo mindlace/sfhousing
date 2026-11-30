@@ -291,7 +291,10 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   lostBeforeAward: [],
   phaseRecords: 0,
   workbookBefore2018: 0,
-  workbookNoConstruction: []
+  workbookNoConstruction: [],
+  listDay: LIST_DAY,
+  afterListDay: 0,
+  noStartDay: { records: 0, homes: 0 }
 };
 
 /** The fixture rounds file with its first City call's first site naming record 1. */
