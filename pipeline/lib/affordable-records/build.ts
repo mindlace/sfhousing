@@ -69,6 +69,13 @@ import type {
 } from './types';
 
 const MOHCD_DATASET = 'mohcd-reports';
+
+/**
+ * A record's MOHCD source id: its own entry, '<report> p. <page>: <project as printed>'. A page
+ * prints several projects, so the page alone would name another project's entry.
+ */
+export const mohcdSourceId = (e: { report: string; page: number; project: string }): string =>
+  `${e.report} p. ${e.page}: ${e.project}`;
 const STAFF_DATASET = 'staff-reports';
 /** The years the staff reports are read for: a State-only record is awarded in one of them. */
 const STATE_RECORDS_FROM = 2018;
@@ -948,7 +955,7 @@ function fillRecord(
   if (d.portfolio) sources.push({ dataset: PORTFOLIO_SOURCE, id: d.portfolio.projectId });
   for (const a of d.workbook) sources.push({ dataset: CTCAC_PROJECTS_ID, id: a.printed });
   for (const e of entries) {
-    sources.push({ dataset: MOHCD_DATASET, id: `${e.report} p. ${e.page}` });
+    sources.push({ dataset: MOHCD_DATASET, id: mohcdSourceId(e) });
   }
   for (const s of d.staff) sources.push({ dataset: STAFF_DATASET, id: s.application });
 

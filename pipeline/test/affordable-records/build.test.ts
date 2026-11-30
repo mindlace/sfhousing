@@ -1379,7 +1379,7 @@ describe('buildAffordableRecords', () => {
       });
       expect(byId(records, 'AFF:P7').sources).toContainEqual({
         dataset: 'mohcd-reports',
-        id: 'A p. 1'
+        id: 'A p. 1: Transbay Block 4W (Family)'
       });
     });
     it('joins none on a name two projects share, and stops with no link', () => {
@@ -1426,7 +1426,7 @@ describe('buildAffordableRecords', () => {
       );
       expect(byId(records, 'AFF:P7').sources).toContainEqual({
         dataset: 'mohcd-reports',
-        id: 'A p. 1'
+        id: 'A p. 1: Transbay Block 4W (Family)'
       });
       expect(byId(records, 'AFF:P1').sources.some((x) => x.dataset === 'mohcd-reports')).toBe(
         false

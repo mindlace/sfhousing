@@ -24,7 +24,7 @@ import { BuildError } from '../build-error';
 import { sharedCache } from '../cache-root';
 import { stateApplicationOf } from '../fzp-cal/rounds';
 import { readLock } from '../lock';
-import { buildAffordableRecords } from './build';
+import { buildAffordableRecords, mohcdSourceId } from './build';
 import { PIPELINE_SOURCE, PORTFOLIO_SOURCE } from './city-lists';
 import { AFFORDABLE_ENRICHMENT, cityListDay, readAffordableRaw } from './read';
 import { affordableRecordsReport } from './report';
@@ -64,8 +64,8 @@ function linked(a: string, b: string, links: readonly AffordableLink[]): boolean
  * Each record's joined sources and how each joined: the City's pipeline row seeds it; a source a
  * link pairs with the record joined by link; a MOHCD source whose page prints the record's own
  * name, where the report lists the record as joined by name, by name; any other by lot or address
- * (the builder does not say which). A MOHCD source is '<report> p. <page>', and a page may print
- * several projects, so the entry is found among the page's names (`pageProjects`).
+ * (the builder does not say which). A MOHCD source names its entry (`mohcdSourceId`), and
+ * `pageProjects` gives that entry's printed name by source id.
  */
 export function joinLines(
   records: readonly AffordableRecord[],
@@ -177,7 +177,7 @@ function main(args: string[]): number {
     const staff = parseStaffReports(raw.staffReports, 'staff-reports.json');
     const pageProjects = new Map<string, string[]>();
     for (const e of mohcd.entries) {
-      const id = `${e.report} p. ${e.page}`;
+      const id = mohcdSourceId(e);
       pageProjects.set(id, [...(pageProjects.get(id) ?? []), e.project]);
     }
     const staffSources = new Map(
