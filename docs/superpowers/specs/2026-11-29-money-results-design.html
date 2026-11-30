@@ -521,7 +521,8 @@ export interface MoneySteps {
       <li><code>World.steps</code>: one loaded entry for each recorded affordable row and none for a market row; an entry for each <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> event with the row's columns just after it; a world copied and stepped on writes the same entries as one never copied.</li>
       <li>The card's standing: each of the six from a row made by hand; a recorded row loaded in construction with no award is <code>building</code>, with two rounds lost before the dataset date as with none, and one loaded in construction with an award is <code>awarded</code>; a recorded row loaded committed is <code>committed</code> with no <code>committed</code> step; one loaded with two rounds lost is <code>applied</code> with <code>lost</code> 2 and no <code>round</code> step, and 3 after it loses one in the run; a State housing round won leaves the standing as it was; a <code>round</code> and an <code>award</code> on one day are listed in that order.</li>
       <li>Rewind and restore: a series restored from its data and stepped on equals one never stopped (<code>docs/dev/world-score.md</code>).</li>
-      <li>No source file names <code>displaced</code>, <code>perAddedHome</code>, <code>DISPLACEMENT_RANGE</code>, <code>lapsed</code>, <code>shut</code> or <code>closed</code> pools.</li>
+      <li>No source file names <code>displacedHomes</code> or <code>displacedShare</code>, alone or at the head of a longer name, the quoted event kind <code>'displaced'</code>, <code>perAddedHome</code>, <code>DISPLACEMENT_RANGE</code>, <code>lapsed</code>, <code>shut</code> or <code>closed</code> pools.</li>
+      <li>The plain word "displaced" is not looked for: it stays for people who must move, the one sense this package keeps for it, and a later count of them is written with it.</li>
     </ul>
   </section>
 
