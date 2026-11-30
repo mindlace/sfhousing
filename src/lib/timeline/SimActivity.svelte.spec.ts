@@ -374,6 +374,20 @@ describe('SimActivity', () => {
     await page.viewport(414, 896);
   });
 
+  it('regression check: the per-home item reads "Per funded home"; no pool, queue, lapse or displaced word', async () => {
+    const r = await renderAtRest(
+      props({
+        atToday: false,
+        totals: { ...TOTALS, effect: 24, cost: { spent: 2.5e6, perFundedHome: 410_000 } }
+      })
+    );
+    const names = pairs().map(([t]) => t);
+    expect(names).toContain('Per funded home');
+    const text = document.querySelector('[data-testid=tl-totals]')!.textContent!;
+    expect(text).not.toMatch(/\b(pool|queue|lapse[ds]?|displaced)\b/i);
+    await r.unmount();
+  });
+
   it('after today with no events: No stage changes yet.', async () => {
     const r = await renderAtRest(props({ atToday: false, totals: TOTALS, events: [] }));
     await expect.element(page.getByRole('heading', { level: 3, name: 'Latest' })).toBeVisible();

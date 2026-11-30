@@ -1775,6 +1775,7 @@
       capacity={session?.capacity ?? null}
       pending={stale}
       {terms}
+      rounds={calibration?.rounds}
       {inForce}
       {goal}
       {onactivity}
