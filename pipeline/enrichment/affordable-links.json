@@ -569,112 +569,112 @@
     {
       "a": "state:CA-21-514",
       "b": "AFF:2017-038",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r1-app (sim-realism/evidence/downloads/unfunded/4p-2021-r1-app/file.xlsx; extracts/out/4p-2021-r1-app.txt, sheet '2021 R1 CDLAC', row 97) prints CA-21-514 as 78 Haight Street, new construction, 63 homes, 63 low income, borrower Octavia RSU Assoc. Record 2017-038, 78 Haight St (Parcel U), has 63 homes; workbook CA-21-095 is at 78 Haight Street with 63."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r1-app/file.xlsx (sheet '2021 R1 CDLAC', row 97; source.txt beside it) prints CA-21-514 as 78 Haight Street, new construction, 63 homes, 63 low income, borrower Octavia RSU Assoc. Record 2017-038, 78 Haight St (Parcel U), has 63 homes; workbook CA-21-095 is at 78 Haight Street with 63."
     },
     {
       "a": "state:CA-21-515",
       "b": "AFF:2017-046",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r1-app (sim-realism/evidence/downloads/unfunded/4p-2021-r1-app/file.xlsx; extracts/out/4p-2021-r1-app.txt, sheet '2021 R1 CDLAC', row 98) prints CA-21-515 as 180 Jones Street, new construction, 70 homes, borrower 180 Jones Associates, L.P. Record 2017-046, 180 Jones (Land Dedication Site), has 70 homes."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r1-app/file.xlsx (sheet '2021 R1 CDLAC', row 98; source.txt beside it) prints CA-21-515 as 180 Jones Street, new construction, 70 homes, borrower 180 Jones Associates, L.P. Record 2017-046, 180 Jones (Land Dedication Site), has 70 homes."
     },
     {
       "a": "state:CA-21-584",
       "b": "AFF:2017-046",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r2-app (sim-realism/evidence/downloads/unfunded/4p-2021-r2-app/file.xlsx; extracts/out/4p-2021-r2-app.txt, sheet '2021 R2 CDLAC', row 45) prints CA-21-584 as 180 Jones Street, new construction, 70 homes, borrower 180 Jones Associates, L.P., as CA-21-515 in Round 1. Record 2017-046, 180 Jones (Land Dedication Site), has 70 homes."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r2-app/file.xlsx (sheet '2021 R2 CDLAC', row 45; source.txt beside it) prints CA-21-584 as 180 Jones Street, new construction, 70 homes, borrower 180 Jones Associates, L.P., as CA-21-515 in Round 1. Record 2017-046, 180 Jones (Land Dedication Site), has 70 homes."
     },
     {
       "a": "state:CA-21-516",
       "b": "AFF:2006-021d",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r1-app (sim-realism/evidence/downloads/unfunded/4p-2021-r1-app/file.xlsx; extracts/out/4p-2021-r1-app.txt, sheet '2021 R1 CDLAC', row 99) prints CA-21-516 as Hunters View Phase 3, new construction, 118 homes, 117 low income, borrower HV Partners 3, LP. Record 2006-021d, Hunters View Phase III, has 118 homes, and its awarded workbook application CA-22-627 is Hunters View Phase 3 at 1151 Fairfax Avenue with 118 and 117."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r1-app/file.xlsx (sheet '2021 R1 CDLAC', row 99; source.txt beside it) prints CA-21-516 as Hunters View Phase 3, new construction, 118 homes, 117 low income, borrower HV Partners 3, LP. Record 2006-021d, Hunters View Phase III, has 118 homes, and its awarded workbook application CA-22-627 is Hunters View Phase 3 at 1151 Fairfax Avenue with 118 and 117."
     },
     {
       "a": "state:CA-21-585",
       "b": "AFF:2006-021d",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r2-app (sim-realism/evidence/downloads/unfunded/4p-2021-r2-app/file.xlsx; extracts/out/4p-2021-r2-app.txt, sheet '2021 R2 CDLAC', row 46) prints CA-21-585 as Hunters View Phase 3, new construction, 118 homes, 117 low income, borrower HV Partners 3, LP. Record 2006-021d has 118 homes; its awarded workbook application CA-22-627 has 118 and 117."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r2-app/file.xlsx (sheet '2021 R2 CDLAC', row 46; source.txt beside it) prints CA-21-585 as Hunters View Phase 3, new construction, 118 homes, 117 low income, borrower HV Partners 3, LP. Record 2006-021d has 118 homes; its awarded workbook application CA-22-627 has 118 and 117."
     },
     {
       "a": "state:CA-22-483",
       "b": "AFF:2006-021d",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2022-r1-app (sim-realism/evidence/downloads/unfunded/4p-2022-r1-app/file.xlsx; extracts/out/4p-2022-r1-app.txt, sheet 'APPLICANT LIST', row 63) prints CA-22-483 as Hunters View Phase 3, new construction, 118 homes, 117 low income, borrower HV Partners 3, LP. Record 2006-021d has 118 homes; its awarded workbook application CA-22-627 has 118 and 117."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2022-r1-app/file.xlsx (sheet 'APPLICANT LIST', row 63; source.txt beside it) prints CA-22-483 as Hunters View Phase 3, new construction, 118 homes, 117 low income, borrower HV Partners 3, LP. Record 2006-021d has 118 homes; its awarded workbook application CA-22-627 has 118 and 117."
     },
     {
       "a": "state:CA-21-517",
       "b": "AFF:2012-019b",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r1-app (sim-realism/evidence/downloads/unfunded/4p-2021-r1-app/file.xlsx; extracts/out/4p-2021-r1-app.txt, sheet '2021 R1 CDLAC', row 100) prints CA-21-517 as Potrero Block B, new construction, 157 homes, borrower Potrero Housing Associates II, L.P. The loan committee memo of 2022-05-06 (lc-memo-potrero-blockb, p. 2) gives Potrero HOPE SF Block B 157 units with ultimate borrower Potrero Housing Associates II, L.P.; record 2012-019b is Eve Community Village (Potrero Block B)."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r1-app/file.xlsx (sheet '2021 R1 CDLAC', row 100; source.txt beside it) prints CA-21-517 as Potrero Block B, new construction, 157 homes, borrower Potrero Housing Associates II, L.P. The loan committee memo of 2022-05-06 (lc-memo-potrero-blockb, p. 2) gives Potrero HOPE SF Block B 157 units with ultimate borrower Potrero Housing Associates II, L.P.; record 2012-019b is Eve Community Village (Potrero Block B)."
     },
     {
       "a": "state:CA-21-586",
       "b": "AFF:2012-019b",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r2-app (sim-realism/evidence/downloads/unfunded/4p-2021-r2-app/file.xlsx; extracts/out/4p-2021-r2-app.txt, sheet '2021 R2 CDLAC', row 47) prints CA-21-586 as Potrero Block B, new construction, 157 homes, borrower Potrero Housing Associates II, L.P. The loan committee memo of 2022-05-06 (lc-memo-potrero-blockb, p. 2) gives Block B 157 units with that ultimate borrower; record 2012-019b is Eve Community Village (Potrero Block B)."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r2-app/file.xlsx (sheet '2021 R2 CDLAC', row 47; source.txt beside it) prints CA-21-586 as Potrero Block B, new construction, 157 homes, borrower Potrero Housing Associates II, L.P. The loan committee memo of 2022-05-06 (lc-memo-potrero-blockb, p. 2) gives Block B 157 units with that ultimate borrower; record 2012-019b is Eve Community Village (Potrero Block B)."
     },
     {
       "a": "state:CA-21-518",
       "b": "AFF:2017-040",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r1-app (sim-realism/evidence/downloads/unfunded/4p-2021-r1-app/file.xlsx; extracts/out/4p-2021-r1-app.txt, sheet '2021 R1 CDLAC', row 101) prints CA-21-518 as Shirley Chisholm Village, new construction, 135 homes, borrower MP Francis Scott Key 2 Associates, LP. Record 2017-040, Shirley Chisholm Village at 1360 43rd Ave, the Francis Scott Key Annex site, has 134 homes on the portfolio list."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r1-app/file.xlsx (sheet '2021 R1 CDLAC', row 101; source.txt beside it) prints CA-21-518 as Shirley Chisholm Village, new construction, 135 homes, borrower MP Francis Scott Key 2 Associates, LP. Record 2017-040, Shirley Chisholm Village at 1360 43rd Ave, the Francis Scott Key Annex site, has 134 homes on the portfolio list."
     },
     {
       "a": "state:CA-21-583",
       "b": "AFF:2017-040",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r2-app (sim-realism/evidence/downloads/unfunded/4p-2021-r2-app/file.xlsx; extracts/out/4p-2021-r2-app.txt, sheet '2021 R2 CDLAC', row 44) prints CA-21-583 as Shirley Chisholm Village, new construction, 135 homes, borrower MP Francis Scott Key 2 Associates, LP. Record 2017-040, Shirley Chisholm Village at 1360 43rd Ave (the Francis Scott Key Annex site), has 134 homes on the portfolio list."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r2-app/file.xlsx (sheet '2021 R2 CDLAC', row 44; source.txt beside it) prints CA-21-583 as Shirley Chisholm Village, new construction, 135 homes, borrower MP Francis Scott Key 2 Associates, LP. Record 2017-040, Shirley Chisholm Village at 1360 43rd Ave (the Francis Scott Key Annex site), has 134 homes on the portfolio list."
     },
     {
       "a": "state:CA-21-722",
       "b": "AFF:2017-040",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r3-app (sim-realism/evidence/downloads/unfunded/4p-2021-r3-app/file.xlsx; extracts/out/4p-2021-r3-app.txt, sheet 'Sheet1', row 54) prints CA-21-722 as Shirley Chisholm Village, new construction, 135 homes, borrower MP Francis Scott Key 2 Associates, LP. Record 2017-040, Shirley Chisholm Village at 1360 43rd Ave (the Francis Scott Key Annex site), has 134 homes on the portfolio list."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r3-app/file.xlsx (sheet 'Sheet1', row 54; source.txt beside it) prints CA-21-722 as Shirley Chisholm Village, new construction, 135 homes, borrower MP Francis Scott Key 2 Associates, LP. Record 2017-040, Shirley Chisholm Village at 1360 43rd Ave (the Francis Scott Key Annex site), has 134 homes on the portfolio list."
     },
     {
       "a": "state:CA-21-587",
       "b": "AFF:2017-037",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r2-app (sim-realism/evidence/downloads/unfunded/4p-2021-r2-app/file.xlsx; extracts/out/4p-2021-r2-app.txt, sheet '2021 R2 CDLAC', row 48) prints CA-21-587 as Treasure Island Parcel C3.1, new construction, 138 homes, borrower Mercy Housing California 82. Record 2017-037, Star View Court (Treasure Island C3.1) at 78 Johnson St, has 137 homes; MOHCD's reports print C3.1 with 138."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r2-app/file.xlsx (sheet '2021 R2 CDLAC', row 48; source.txt beside it) prints CA-21-587 as Treasure Island Parcel C3.1, new construction, 138 homes, borrower Mercy Housing California 82. Record 2017-037, Star View Court (Treasure Island C3.1) at 78 Johnson St, has 137 homes; MOHCD's reports print C3.1 with 138."
     },
     {
       "a": "state:CA-21-758",
       "b": "AFF:2016-065",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r3-app (sim-realism/evidence/downloads/unfunded/4p-2021-r3-app/file.xlsx; extracts/out/4p-2021-r3-app.txt, sheet 'Sheet1', row 90) prints CA-21-758 as Hunters Point Shipyard Block 52 and 54, new construction, 112 homes, borrower HPSY 52-54 LP. The loan committee memo of 2021-07-16 (lc-memo-hps-52-54, p. 2) gives blocks 52 and 54 at 151 and 351 Friedell St, 112 units, ultimate borrower HPSY 52-54, LP; record 2016-065, Oscar James Residences at 151 Friedell St, has 112."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r3-app/file.xlsx (sheet 'Sheet1', row 90; source.txt beside it) prints CA-21-758 as Hunters Point Shipyard Block 52 and 54, new construction, 112 homes, borrower HPSY 52-54 LP. The loan committee memo of 2021-07-16 (lc-memo-hps-52-54, p. 2) gives blocks 52 and 54 at 151 and 351 Friedell St, 112 units, ultimate borrower HPSY 52-54, LP; record 2016-065, Oscar James Residences at 151 Friedell St, has 112."
     },
     {
       "a": "state:CA-22-499",
       "b": "AFF:2016-065",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2022-r1-app (sim-realism/evidence/downloads/unfunded/4p-2022-r1-app/file.xlsx; extracts/out/4p-2022-r1-app.txt, sheet 'APPLICANT LIST', row 79) prints CA-22-499 as Hunters Point Shipyard Block 52 and 54, new construction, 112 homes. The loan committee memo of 2021-07-16 (lc-memo-hps-52-54, p. 2) gives blocks 52 and 54 112 units; record 2016-065, Oscar James Residences at 151 Friedell St, has 112, and its awarded workbook application CA-22-540 is at 151 Friedell St with 112."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2022-r1-app/file.xlsx (sheet 'APPLICANT LIST', row 79; source.txt beside it) prints CA-22-499 as Hunters Point Shipyard Block 52 and 54, new construction, 112 homes. The loan committee memo of 2021-07-16 (lc-memo-hps-52-54, p. 2) gives blocks 52 and 54 112 units; record 2016-065, Oscar James Residences at 151 Friedell St, has 112, and its awarded workbook application CA-22-540 is at 151 Friedell St with 112."
     },
     {
       "a": "state:CA-21-764",
       "b": "AFF:2015-033f",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2021-r3-app (sim-realism/evidence/downloads/unfunded/4p-2021-r3-app/file.xlsx; extracts/out/4p-2021-r3-app.txt, sheet 'Sheet1', row 96) prints CA-21-764 as Sunnydale HOPE SF Block 3B, new construction, 90 homes, 89 low income, borrower Sunnydale Block 3B Housing Partners, L.P. Record 2015-033f, Sunnydale Block 3B, has 89 homes; MOHCD's reports print Block 3B at 1555 Sunnydale Ave with 90."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2021-r3-app/file.xlsx (sheet 'Sheet1', row 96; source.txt beside it) prints CA-21-764 as Sunnydale HOPE SF Block 3B, new construction, 90 homes, 89 low income, borrower Sunnydale Block 3B Housing Partners, L.P. Record 2015-033f, Sunnydale Block 3B, has 89 homes; MOHCD's reports print Block 3B at 1555 Sunnydale Ave with 90."
     },
     {
       "a": "state:CA-22-501",
       "b": "AFF:2015-033f",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2022-r1-app (sim-realism/evidence/downloads/unfunded/4p-2022-r1-app/file.xlsx; extracts/out/4p-2022-r1-app.txt, sheet 'APPLICANT LIST', row 81) prints CA-22-501 as Sunnydale HOPE SF Block 3B, new construction, 90 homes, 89 low income, borrower Sunnydale Block 3B Housing Partners, L.P. Record 2015-033f, Sunnydale Block 3B, has 89 homes; MOHCD's reports print Block 3B with 90."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2022-r1-app/file.xlsx (sheet 'APPLICANT LIST', row 81; source.txt beside it) prints CA-22-501 as Sunnydale HOPE SF Block 3B, new construction, 90 homes, 89 low income, borrower Sunnydale Block 3B Housing Partners, L.P. Record 2015-033f, Sunnydale Block 3B, has 89 homes; MOHCD's reports print Block 3B with 90."
     },
     {
       "a": "state:CA-22-468",
       "b": "AFF:2020-013",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2022-r1-app (sim-realism/evidence/downloads/unfunded/4p-2022-r1-app/file.xlsx; extracts/out/4p-2022-r1-app.txt, sheet 'APPLICANT LIST', row 48) prints CA-22-468 as The Kelsey Civic Center, new construction, 112 homes, 110 low income, borrower The Kelsey Civic Center, L.P. Record 2020-013, Kelsey Civic Center at 240 Van Ness Ave, has 110 homes; MOHCD's reports print The Kelsey at 240 Van Ness with 112."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2022-r1-app/file.xlsx (sheet 'APPLICANT LIST', row 48; source.txt beside it) prints CA-22-468 as The Kelsey Civic Center, new construction, 112 homes, 110 low income, borrower The Kelsey Civic Center, L.P. Record 2020-013, Kelsey Civic Center at 240 Van Ness Ave, has 110 homes; MOHCD's reports print The Kelsey at 240 Van Ness with 112."
     },
     {
       "a": "state:CA-22-588",
       "b": "AFF:2020-013",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2022-r2-app (sim-realism/evidence/downloads/unfunded/4p-2022-r2-app/file.xlsx; extracts/out/4p-2022-r2-app.txt, sheet 'APPLICANT LIST', row 51) prints CA-22-588 as The Kelsey Civic Center, new construction, 112 homes, 110 low income, borrower The Kelsey Civic Center, L.P. Record 2020-013, Kelsey Civic Center at 240 Van Ness Ave, has 110 homes; MOHCD's reports print The Kelsey with 112."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2022-r2-app/file.xlsx (sheet 'APPLICANT LIST', row 51; source.txt beside it) prints CA-22-588 as The Kelsey Civic Center, new construction, 112 homes, 110 low income, borrower The Kelsey Civic Center, L.P. Record 2020-013, Kelsey Civic Center at 240 Van Ness Ave, has 110 homes; MOHCD's reports print The Kelsey with 112."
     },
     {
       "a": "state:CA-22-503",
       "b": "AFF:2020-028",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2022-r1-app (sim-realism/evidence/downloads/unfunded/4p-2022-r1-app/file.xlsx; extracts/out/4p-2022-r1-app.txt, sheet 'APPLICANT LIST', row 83) prints CA-22-503 as 4200 Geary, new construction, seniors, 98 homes, borrower 4200 Geary Associates, L.P. Record 2020-028 is 383 6th Avenue (previously known as 4200 Geary), 99 homes; MOHCD's reports print 4200 Geary with 98."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2022-r1-app/file.xlsx (sheet 'APPLICANT LIST', row 83; source.txt beside it) prints CA-22-503 as 4200 Geary, new construction, seniors, 98 homes, borrower 4200 Geary Associates, L.P. Record 2020-028 is 383 6th Avenue (previously known as 4200 Geary), 99 homes; MOHCD's reports print 4200 Geary with 98."
     },
     {
       "a": "state:CA-22-610",
       "b": "AFF:2020-018",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2022-r2-app (sim-realism/evidence/downloads/unfunded/4p-2022-r2-app/file.xlsx; extracts/out/4p-2022-r2-app.txt, sheet 'APPLICANT LIST', row 73) prints CA-22-610 as Balboa Reservoir Building E, new construction, 128 homes, 127 low income, BRIDGE Housing. Record 2020-018, Balboa Reservoir Building E, has 128 homes, and its awarded workbook application CA-24-670 has 128 and 127."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2022-r2-app/file.xlsx (sheet 'APPLICANT LIST', row 73; source.txt beside it) prints CA-22-610 as Balboa Reservoir Building E, new construction, 128 homes, 127 low income, BRIDGE Housing. Record 2020-018, Balboa Reservoir Building E, has 128 homes, and its awarded workbook application CA-24-670 has 128 and 127."
     },
     {
       "a": "state:CA-24-463",
       "b": "AFF:2023-033",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2024-r1-app (sim-realism/evidence/downloads/unfunded/4p-2024-r1-app/file.xlsx; extracts/out/4p-2024-r1-app.txt, sheet 'April 23, 2024 Applicant List', row 57) prints CA-24-463 as 850 Turk Street, new construction, 92 homes, 91 low income, MidPen Housing. Record 2023-033, 850 Turk at 850 Turk St, has 92 homes, and its staff report CA-24-653 is at 850 Turk Street with 92."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2024-r1-app/file.xlsx (sheet 'April 23, 2024 Applicant List', row 57; source.txt beside it) prints CA-24-463 as 850 Turk Street, new construction, 92 homes, 91 low income, MidPen Housing. Record 2023-033, 850 Turk at 850 Turk St, has 92 homes, and its staff report CA-24-653 is at 850 Turk Street with 92."
     },
     {
       "a": "state:CA-26-741",
       "b": "AFF:2023-002",
-      "reason": "Lost round row: the CDLAC applicant list 4p-2026-r3-app (sim-realism/evidence/downloads/unfunded/4p-2026-r3-app/file.xlsx; extracts/out/4p-2026-r3-app.txt, sheet 'September 8 2026 Applicant List', row 71) prints CA-26-741 as Treasure Island IC4.3, new construction, 150 homes. Record 2023-002, Treasure Island IC4.3 - HomeRise at 401 California Ave, has 150 homes."
+      "reason": "Lost round row: the CDLAC applicant list evidence/downloads/state/4p-2026-r3-app/file.xlsx (sheet 'September 8 2026 Applicant List', row 71; source.txt beside it) prints CA-26-741 as Treasure Island IC4.3, new construction, 150 homes. Record 2023-002, Treasure Island IC4.3 - HomeRise at 401 California Ave, has 150 homes."
     }
   ]
 }
