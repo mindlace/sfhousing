@@ -281,6 +281,7 @@
       <ul>
         <li>Each new 100% affordable project on the City's list that has a block and lot loads as a project at its recorded status, with its lot, homes and site name. Its sponsor stays in the record (R1): the model has no sponsors.</li>
         <li>A listed project with no block and lot cannot be placed and is not loaded: 11 of the 57. They are listed with their homes in the build report and stated as a limit.</li>
+        <li>The City's list is as old as its last change, which can be months before the dataset date. A project that began construction in between loads as not yet begun, and one the list gives as in construction with no start day begins its construction on the dataset date. Stated as a limit, tier 4.</li>
         <li>Its loans, State awards and bond status load from MOHCD's reports, and whether it has City capital from the State's staff report.</li>
         <li>A project that is also in the planning and permit records is one project, not two.</li>
         <li>Money the City has committed to it and not yet spent is committed in the pools at the start.</li>
@@ -462,6 +463,8 @@ export interface AffordableRecord {
 export interface BuildCtx {
   /** The dataset date. */
   asOf: Day;
+  /** The City's lists' date: the earlier of the two lists' `listDay`. */
+  listDay: Day;
   /** True for the fixture's synthetic sources. */
   fixture: boolean;
 }
@@ -505,21 +508,40 @@ export interface AffordableRecordsReport {
   notFound: { mohcdReports: string[]; staffReports: string[] };
   /** Records by bond and credit applications lost before an award: entry n counts those with n. */
   lostBeforeAward: number[];
+  /** The City's lists' date, as the build was given it. */
+  listDay: Day;
+  /** Days of the City's lists left out as after that date, though on or before the dataset date. */
+  afterListDay: number;
+  /** Records in construction with no construction start on record. */
+  noStartDay: { records: number; homes: number };
 }
 
 // pipeline/lib/affordable-records/build.ts
 export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
   records: AffordableRecord[];
   report: AffordableRecordsReport;
-};</code></pre>
+};
+
+// pipeline/lib/affordable-records/list-day.ts
+/** A locked list's date: the day its lock entry says it was last changed, else the day it was retrieved. */
+export function listDay(entry: LockEntry): Day;</code></pre>
       <dl>
-        <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
+        <dt><code>days</code></dt><dd>Actual days only. An estimate is left out, by the rules below, and noted in <code>quality</code>.</dd>
+        <dt><code>status</code></dt><dd>Whether construction has begun; <code>days</code> say when. Neither is made to fit the other.</dd>
         <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
         <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
         <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
       <ul>
-        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
+        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the list's date takes its place.</li>
+        <li>A locked list's date is the day it was last changed, <code>listDay</code> of its lock entry: the entry holds the date DataSF's server gives for the list's last change. Where the entry holds none it is the day the list was retrieved.</li>
+        <li>The two can be months apart: the City's lists retrieved on 30 November 2026 were last changed on 21 May 2026.</li>
+        <li>A day after the dataset date in a source is an estimate and is left out.</li>
+        <li>A day in either City list after <code>ctx.listDay</code> is an estimate too and is left out: a list records nothing that came after it was written. The report counts these days.</li>
+        <li>The City's pipeline list prints one column for a construction start, estimated or actual. It is an actual day only on a row the list gives as in construction. On a row before construction it is an estimate, whatever its date.</li>
+        <li>A construction start in a MOHCD report is an actual day only where that report gives the project as in construction or complete.</li>
+        <li>A record in construction may have no <code>constructionStart</code>: the City's list gives a row as in construction once its site work permit or first construction document is issued, and prints a start for some of those rows only. The build does not fail on it, and the report counts these records.</li>
+        <li>A record before construction may have a <code>constructionStart</code>, from a MOHCD report or the permit records. Its status stays the City's list's.</li>
         <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
         <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
@@ -649,10 +671,13 @@ export interface InFlightProject {
 //   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
       <ul>
         <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
-        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
+        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>. A project loads at its recorded status (M7).</li>
+        <li>The record's <code>status</code> says whether that project is in construction, and its days say when it entered its stage. A record in <code>construction</code> loads at <code>construction</code>, with a start day or without.</li>
+        <li>A record that is <code>preConstruction</code> loads at the latest stage its permit and entitlement days give, <code>preApplication</code> with neither, whatever construction start a source prints for it. The status is the City's word on whether building has begun; a start day beside it is another source's, or an estimate.</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
+        <li>A project is in construction, here and in the loader's refusal below, when the stage it loads at is <code>construction</code>: an <code>AFF:</code> project's by its record's status, an in-flight project's as the planning and permit records give it.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
@@ -1412,8 +1437,11 @@ export function regionalBond(cal: Calibration, start?: Day): FundingPreset | nul
         <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, and moves its programme's odds as any added State money does (E6): the renewal of a pool that holds the rounds keeps them at their odds, and the renewal of a smaller source riding behind it adds that source's share of them.</li>
         <li>Renewals are offered in the open game's Add money menu. The catalogue offers none; its twelve stay twelve.</li>
         <li>A renewal's preset has the id <code>renew-</code> followed by the ending pool's id. Added to a document its pool takes the id every preset's pool does: <code>u-renew-</code>, the ending pool's id, a hyphen and a number. By that id E6 knows which programme a renewed State round pool funds.</li>
-        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
-        <li><code>funding-renewals.ts</code> runs nothing when it is loaded, so it imports <code>cityGrant</code> and the date helpers of <code>funding-presets.ts</code> and calls them, though that file imports it: the City grant's rule is written once.</li>
+        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line.</li>
+        <li><code>cityGrant</code> and the date helpers <code>nextFiscal</code> and <code>yearsAfter</code> are in <code>src/lib/sim-page/funding-grant.ts</code>, which imports neither <code>funding-presets.ts</code> nor <code>funding-renewals.ts</code>. Both import the three from it: the City grant's rule is written once.</li>
+        <li><code>funding-presets.ts</code> still exports the three, so no other importer changes. This row's owner makes that move in the file and changes nothing else in it.</li>
+        <li><code>funding-renewals.ts</code> takes only types from <code>funding-presets.ts</code>, in an <code>import type</code> statement, which leaves no import when the file runs. So the two files make no cycle: <code>funding-presets.ts</code> imports <code>funding-renewals.ts</code>, and nothing leads back.</li>
+        <li>The reason is the browser tests. A test that mocks a module with a factory awaiting the original never starts when that module is in an import cycle: the original's load asks for the mocked module and waits on the factory that is waiting for it.</li>
         <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
       </ul>
     </section>
@@ -1480,7 +1508,7 @@ export interface FundingRecord {
       </thead>
       <tbody>
         <tr><th scope="row"><code>contracts</code></th><td>The type files named in the rows; the parsers' new keys; the stub files; the mini fixtures.</td></tr>
-        <tr><th scope="row"><code>project-records</code></th><td><code>pipeline/lib/affordable-records/</code>; the two transcriptions and the links file with their schemas; the lock entries; <code>pipeline/project-records/</code> for D1; <code>multiphase.json</code>; the State workbook's extract and its three added columns (<code>pipeline/sources/ctcac.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, the fixture's copy); the passing of the City list's retrieval day from the lock to the two files that held the pinned date.</td></tr>
+        <tr><th scope="row"><code>project-records</code></th><td><code>pipeline/lib/affordable-records/</code>; the two transcriptions and the links file with their schemas; the lock entries; <code>pipeline/project-records/</code> for D1; <code>multiphase.json</code>; the State workbook's extract and its three added columns (<code>pipeline/sources/ctcac.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code>, the fixture's copy); the passing of the City list's date from the lock to the two files that held the pinned date; the fields R1 gains, in the contracts' test of its shapes.</td></tr>
         <tr><th scope="row"><code>round-records</code></th><td><code>pipeline/enrichment/rounds.json</code> and its schema; <code>pipeline/lib/fzp-cal/rounds.ts</code>; the funding compile's removal of lapse, hold and roster; <code>scripts/rounds-extract.ts</code>, which reads the State's lists into the rounds file; the mini fixture's synthetic funding, rounds and credit transcription under <code>pipeline/test/fixtures/mini/enrichment/</code>.</td></tr>
         <tr><th scope="row"><code>affordable-fit</code></th><td><code>pipeline/lib/fzp-cal/affordable-fit.ts</code>, <code>pipeline/lib/fzp-cal/funding-record.ts</code>; the calibration's assembly, its step and its report, for its own sections and for the calls to the records' and the rounds' builders and report sections; <code>pipeline/lib/fzp-cal/affordable.ts</code> and <code>invariants.ts</code>, for the routes the compile no longer writes.</td></tr>
         <tr><th scope="row"><code>world-affordable</code></th><td><code>src/lib/sim/world/world.ts</code>, <code>stage.ts</code>, <code>pipeline.ts</code>, <code>holds.ts</code>, <code>columns.ts</code>, <code>due.ts</code>, <code>affordable.ts</code>; one import in <code>funding/clocks.ts</code>.</td></tr>
@@ -1491,8 +1519,8 @@ export interface FundingRecord {
         <tr><th scope="row"><code>own-projects</code></th><td><code>src/lib/sim/world/money/own.ts</code>.</td></tr>
         <tr><th scope="row"><code>money-system</code></th><td><code>src/lib/sim/world/money/system.ts</code>; the runner's wiring; the round setting's path through <code>src/lib/sim/timeline-protocol.ts</code>, <code>src/lib/sim/timeline-client.ts</code>, the host and the runner; the removal of <code>funding/</code>, the old hook, <code>withFunding</code> and the old types, in <code>world.ts</code>, <code>columns.ts</code>, <code>due.ts</code>, <code>read.ts</code> and the type files; the goldens.</td></tr>
         <tr><th scope="row"><code>money-results</code></th><td><code>src/lib/sim/world/score/</code>; the card's builder; <code>src/lib/sim/world/read.ts</code>; S1's events and fields in the type files; <code>src/lib/sim/finance/tiers.ts</code> and <code>index.ts</code> for the removed range; the least edit in every reader of a field S1 removes.</td></tr>
-        <tr><th scope="row"><code>money-page</code></th><td><code>src/lib/sim-page/</code> but <code>funding-renewals.ts</code> and <code>funding-sources.ts</code>, <code>src/lib/fzp/</code> money views, money sources and card lines, <code>src/lib/timeline/</code> money copy, level, details and activity; the presets.</td></tr>
-        <tr><th scope="row"><code>game-policies</code></th><td><code>src/lib/game/catalogue/</code>, <code>src/lib/game/</code> upgrade and limits; <code>src/lib/sim-page/funding-renewals.ts</code>; the <code>EARLIEST</code> entries and the regional bond's sourced figures in <code>src/lib/sim-page/funding-sources.ts</code>.</td></tr>
+        <tr><th scope="row"><code>money-page</code></th><td><code>src/lib/sim-page/</code> but <code>funding-renewals.ts</code>, <code>funding-grant.ts</code> and <code>funding-sources.ts</code>, <code>src/lib/fzp/</code> money views, money sources and card lines, <code>src/lib/timeline/</code> money copy, level, details and activity; the presets.</td></tr>
+        <tr><th scope="row"><code>game-policies</code></th><td><code>src/lib/game/catalogue/</code>, <code>src/lib/game/</code> upgrade and limits; <code>src/lib/sim-page/funding-renewals.ts</code>; <code>src/lib/sim-page/funding-grant.ts</code>, and in <code>funding-presets.ts</code> the move of its three functions out and their export kept; the <code>EARLIEST</code> entries and the regional bond's sourced figures in <code>src/lib/sim-page/funding-sources.ts</code>.</td></tr>
         <tr><th scope="row"><code>checks</code></th><td><code>scripts/lib/funding-checks.ts</code>, <code>scripts/record-check.ts</code> money lines, <code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/money-monotone.ts</code>, the speed tests.</td></tr>
         <tr><th scope="row"><code>closing</code></th><td>The fixture dataset, <code>docs/dev/</code>, <code>CLAUDE.md</code>, the verdicts' entries, the e2e specs the new page and the game move; the calibration's retired keys in <code>src/lib/timelapse/</code> and their last readers.</td></tr>
       </tbody>

@@ -94,12 +94,10 @@ describe('fundingName4', () => {
       ])
     );
     const name = fundingName4(d, baselineFunding);
-    expect(name({ kind: 'affordable', programmes: ['g-bond'], certain: true })).toBe(
-      'Funded by: Housing bond · fully funded'
+    expect(name({ kind: 'affordable', programmes: ['g-bond'] })).toBe('Funded by: Housing bond');
+    expect(name({ kind: 'affordable', programmes: ['baseline-city-a', 'g-bond'] })).toBe(
+      'Funded by: the City and Housing bond'
     );
-    expect(
-      name({ kind: 'affordable', programmes: ['baseline-city-a', 'g-bond'], certain: false })
-    ).toBe('Funded by: the City and Housing bond · partly funded');
   });
 
   it('a programme on a baseline pool added by a policy is named by the group', () => {
@@ -112,14 +110,14 @@ describe('fundingName4', () => {
         }
       ])
     );
-    expect(
-      fundingName4(d, baselineFunding)({ kind: 'market', programmes: ['g-state'], certain: true })
-    ).toBe('Funded by: the state · fully funded');
+    expect(fundingName4(d, baselineFunding)({ kind: 'market', programmes: ['g-state'] })).toBe(
+      'Funded by: the state'
+    );
   });
 
   it('ids that no longer resolve are left out', () => {
-    expect(
-      fundingName4(withMoney(), undefined)({ kind: 'market', programmes: ['nope'], certain: true })
-    ).toBe('Funded by: public money · fully funded');
+    expect(fundingName4(withMoney(), undefined)({ kind: 'market', programmes: ['nope'] })).toBe(
+      'Funded by: public money'
+    );
   });
 });

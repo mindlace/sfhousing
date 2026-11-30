@@ -93,6 +93,8 @@ export interface AffordableRecord {
 export interface BuildCtx {
   /** The dataset date. */
   asOf: Day;
+  /** The City's lists' date: the earlier of the two lists' `listDay`. */
+  listDay: Day;
   /** True for the fixture's synthetic sources. */
   fixture: boolean;
 }
@@ -136,21 +138,40 @@ export interface AffordableRecordsReport {
   notFound: { mohcdReports: string[]; staffReports: string[] };
   /** Records by bond and credit applications lost before an award: entry n counts those with n. */
   lostBeforeAward: number[];
+  /** The City's lists' date, as the build was given it. */
+  listDay: Day;
+  /** Days of the City's lists left out as after that date, though on or before the dataset date. */
+  afterListDay: number;
+  /** Records in construction with no construction start on record. */
+  noStartDay: { records: number; homes: number };
 }
 
 // pipeline/lib/affordable-records/build.ts
 export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
   records: AffordableRecord[];
   report: AffordableRecordsReport;
-};</code></pre>
+};
+
+// pipeline/lib/affordable-records/list-day.ts
+/** A locked list's date: the day its lock entry says it was last changed, else the day it was retrieved. */
+export function listDay(entry: LockEntry): Day;</code></pre>
       <dl>
-        <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
+        <dt><code>days</code></dt><dd>Actual days only. An estimate is left out, by the rules below, and noted in <code>quality</code>.</dd>
+        <dt><code>status</code></dt><dd>Whether construction has begun; <code>days</code> say when. Neither is made to fit the other.</dd>
         <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
         <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
         <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
       <ul>
-        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
+        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the list's date takes its place.</li>
+        <li>A locked list's date is the day it was last changed, <code>listDay</code> of its lock entry: the entry holds the date DataSF's server gives for the list's last change. Where the entry holds none it is the day the list was retrieved.</li>
+        <li>The two can be months apart: the City's lists retrieved on 30 November 2026 were last changed on 21 May 2026.</li>
+        <li>A day after the dataset date in a source is an estimate and is left out.</li>
+        <li>A day in either City list after <code>ctx.listDay</code> is an estimate too and is left out: a list records nothing that came after it was written. The report counts these days.</li>
+        <li>The City's pipeline list prints one column for a construction start, estimated or actual. It is an actual day only on a row the list gives as in construction. On a row before construction it is an estimate, whatever its date.</li>
+        <li>A construction start in a MOHCD report is an actual day only where that report gives the project as in construction or complete.</li>
+        <li>A record in construction may have no <code>constructionStart</code>: the City's list gives a row as in construction once its site work permit or first construction document is issued, and prints a start for some of those rows only. The build does not fail on it, and the report counts these records.</li>
+        <li>A record before construction may have a <code>constructionStart</code>, from a MOHCD report or the permit records. Its status stays the City's list's.</li>
         <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
         <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
@@ -280,10 +301,13 @@ export interface InFlightProject {
 //   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
       <ul>
         <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
-        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
+        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>. A project loads at its recorded status (M7).</li>
+        <li>The record's <code>status</code> says whether that project is in construction, and its days say when it entered its stage. A record in <code>construction</code> loads at <code>construction</code>, with a start day or without.</li>
+        <li>A record that is <code>preConstruction</code> loads at the latest stage its permit and entitlement days give, <code>preApplication</code> with neither, whatever construction start a source prints for it. The status is the City's word on whether building has begun; a start day beside it is another source's, or an estimate.</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
+        <li>A project is in construction, here and in the loader's refusal below, when the stage it loads at is <code>construction</code>: an <code>AFF:</code> project's by its record's status, an in-flight project's as the planning and permit records give it.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
@@ -1043,8 +1067,11 @@ export function regionalBond(cal: Calibration, start?: Day): FundingPreset | nul
         <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, and moves its programme's odds as any added State money does (E6): the renewal of a pool that holds the rounds keeps them at their odds, and the renewal of a smaller source riding behind it adds that source's share of them.</li>
         <li>Renewals are offered in the open game's Add money menu. The catalogue offers none; its twelve stay twelve.</li>
         <li>A renewal's preset has the id <code>renew-</code> followed by the ending pool's id. Added to a document its pool takes the id every preset's pool does: <code>u-renew-</code>, the ending pool's id, a hyphen and a number. By that id E6 knows which programme a renewed State round pool funds.</li>
-        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
-        <li><code>funding-renewals.ts</code> runs nothing when it is loaded, so it imports <code>cityGrant</code> and the date helpers of <code>funding-presets.ts</code> and calls them, though that file imports it: the City grant's rule is written once.</li>
+        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line.</li>
+        <li><code>cityGrant</code> and the date helpers <code>nextFiscal</code> and <code>yearsAfter</code> are in <code>src/lib/sim-page/funding-grant.ts</code>, which imports neither <code>funding-presets.ts</code> nor <code>funding-renewals.ts</code>. Both import the three from it: the City grant's rule is written once.</li>
+        <li><code>funding-presets.ts</code> still exports the three, so no other importer changes. This row's owner makes that move in the file and changes nothing else in it.</li>
+        <li><code>funding-renewals.ts</code> takes only types from <code>funding-presets.ts</code>, in an <code>import type</code> statement, which leaves no import when the file runs. So the two files make no cycle: <code>funding-presets.ts</code> imports <code>funding-renewals.ts</code>, and nothing leads back.</li>
+        <li>The reason is the browser tests. A test that mocks a module with a factory awaiting the original never starts when that module is in an import cycle: the original's load asks for the mocked module and waits on the factory that is waiting for it.</li>
         <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
       </ul>
     </section>
@@ -1137,8 +1164,8 @@ export interface FundingRecord {
         <li>Rows passed over: a row is passed over in a month when, at its end, it is City-backed, ready and not committed, and the City committed that month a row that became ready later. The count is of distinct rows, with the number of months in which any was passed over beside it. Row-months are not counted: one long wait would read as many.</li>
         <li>Commitments: the rows with a <code>'committed'</code> event in the run. Settled lower: of the City-backed rows awarded in the run, a row loaded committed among them, those whose <code>granted</code> at the end of the award's month is below what it was when their <code>'award'</code> event was sent. Nothing but the settle changes an awarded row's <code>granted</code>, and a ledger event names no row, so the row is read at its columns. Beside the count, the dollars released: the run's <code>release</code> ledger events of City sources. A settle that releases nothing is none.</li>
         <li>Rows priced by the binning: at the window's end, the affordable rows with no building option, a recorded project's or a phase's, less those loaded in construction, which nothing prices.</li>
-        <li>Two of the limits' counts are the build's and are read from the calibration report, not the run: the records with no lot and their homes, and the bought lots on record that the site draw could not be fitted from.</li>
-        <li>A row of that last count under current law is not written up as a limit: the unit files a question with the row, its ask and the caps (ruling 3).</li>
+        <li>The limits' counts that are the build's are read from the calibration report, not the run: the records with no lot and their homes; the bought lots on record that the site draw could not be fitted from; and, for the City's list's age, its date beside the dataset date, the days left out as after it, and the records in construction with no start day, with their homes.</li>
+        <li>A City-backed row over the cap of every State programme under current law is not written up as a limit: the unit files a question with the row, its ask and the caps (ruling 3).</li>
         <li>What the first ten years' affordable completions are, beside the last dataset's. The last dataset is the one <code>main</code> builds at <code>bfa1440b</code>, the commit this package started from, run by that commit's own code: the model this package replaces.</li>
         <li>The figure is read from the same score fields on both, under current law on each dataset's default outlook, at the end of month 120: the homes completed in each income tier below market (<code>TimelineScore.tiers.completed</code>), which every run carries, and <code>money.fundedHomes</code>. One script kept in <code>scripts/</code> prints them from a run; it is run in this branch and in a checkout of <code>main</code> at that commit.</li>
         <li>The two runs' numbers, with their dataset versions, are saved in the records folder and written into the docs. Beside the funded homes the docs say what each count takes in: here, no project already in construction on the dataset date; there, the awards of the funding line.</li>
@@ -1173,6 +1200,7 @@ export interface FundingRecord {
         <li>Money a recorded project took before the dataset date is on its card and in no total: the ledger starts on the dataset date, and a project already in construction is not among the funded homes.</li>
         <li>The model has no effect of affordable projects on market building elsewhere, and counts no people who must move.</li>
         <li>Records with no lot are not in the forecast, with their homes.</li>
+        <li>The City's list is as old as its last change. A project that began construction between that day and the dataset date loads as not yet begun, and one the list gives as in construction with no start day begins its construction on the dataset date. Tier 4.</li>
         <li>A parcel of a recorded multi-phase site with no phase on record, and public land with no listed project, are not in the forecast.</li>
       </ul>
       <p>The count each limit carries is the count of what it touched in the live run of current law, or of the record it rests on. A limit that touches nothing countable says "no count" and why; no number is made up to fill the place.</p>
@@ -1191,6 +1219,7 @@ export interface FundingRecord {
         <li>Sources below zero at the start: which, and by how much.</li>
         <li>Money before the dataset date: the rows loaded in construction, with their homes.</li>
         <li>Records with no lot: the records and their homes, from the build's report.</li>
+        <li>The City's list's age: the list's date beside the dataset date, the days left out as after it, and the records in construction with no start day, with their homes, from the build's report.</li>
         <li>Parcels and public land the record does not name: no count. They are what no record lists.</li>
       </ul>
     </section>
