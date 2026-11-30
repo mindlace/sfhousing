@@ -8,6 +8,8 @@ import type { CarModel } from '../sim/cars/types';
 import type { BonusModel, ChoiceModel, HeightTimeModel, OutlookSet } from '../sim/choice/types';
 
 export type { Day } from './time';
+// re-exported so the calibration parser keeps its import list (model.test.ts AC-7)
+export { isRoundSettingId } from './round-setting-id';
 
 // T2: stages, pathways and exits.
 
@@ -122,6 +124,69 @@ export interface Calibration {
   outlooks?: OutlookSet;
   /** B1: the bonus room by law and the take-up by records; absent means no bonus. */
   bonus?: BonusModel;
+  /** C1: the fitted affordable model; absent means no public money can run. */
+  affordable?: AffordableModel;
+  /** C2: the programmes with rounds and the settings over them; optional until the cut-over. */
+  rounds?: RoundsModel;
+}
+
+export interface AffordableModel {
+  /** Stage tables of affordable projects on the ministerial route. A stage absent reads the market's. */
+  transitions: Partial<Record<Exclude<Stage, 'complete' | 'permitIssued'>, Transition>>;
+  /** Days from a bond award to construction start, as recorded. */
+  closingDays: { days: number[]; provenance: Provenance };
+  predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
+  /** What the City pays for a site it buys, per home. */
+  acquisitionPerHome: { dollars: Dollars; provenance: Provenance };
+  /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
+  gapPerHome: { dollars: Dollars; provenance: Provenance };
+  yearsToConstruction: { years: number; provenance: Provenance };
+  /** The homes a City call's site may hold. */
+  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** Terms of the draw among admitted lots; null means an even draw. */
+  siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
+  /** Sponsors' own projects: how many a year, and the homes of each on record. */
+  own: { perYear: number; homes: number[]; provenance: Provenance };
+  /** Days between successive affordable phases of one site. */
+  phaseGap: { days: number[]; provenance: Provenance };
+}
+
+export interface RoundProgramme {
+  /** The baseline pool id whose programmes are awarded by this programme's rounds. */
+  pool: string;
+  label: string;
+  /** True for the bond and credit programme: its award is what construction waits for. */
+  closes: boolean;
+  /** Null when the pool holds its own rounds; else the pool whose rounds it is applied for in, and how. */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+  /** Recorded award days after the dataset date, ascending. */
+  recorded: Day[];
+  /** After the last recorded day, a round is held on each of these days of every year. */
+  yearly: { month: number; day: number }[];
+  /** Days before a round's award day by which a project must be ready. */
+  leadDays: number;
+  /** San Francisco applications awarded over decided, under the rules in force today. */
+  odds: { awarded: number; decided: number };
+  /** The most one application may ask, by round day; null dollars means no cap. */
+  caps: { from: Day; dollars: Dollars | null }[];
+  startWithin: { days: number; extension: number } | null;
+  provenance: Provenance;
+}
+
+export interface RoundSetting {
+  id: string;
+  label: string;
+  line: string;
+  /** A multiple on each programme's odds, by pool id; a pool absent is at 1. */
+  multiples: Record<string, number>;
+  provenance: Provenance;
+}
+
+export interface RoundsModel {
+  programmes: RoundProgramme[];
+  /** The pool id of the programme a State pool a policy adds is a further source of. */
+  addedState: string;
+  settings: { default: string; list: RoundSetting[] };
 }
 
 // T4a: initiation.
@@ -309,6 +374,18 @@ export interface FundingRecord {
   federalHomesPerYear: number;
   federalHomesThreeYearRange: [number, number];
   waitingHomes: { homes: number; projects: number; asOf: string }[];
+  /** Homes with a bond and credit award a year, 2018 to the dataset year. */
+  awardedHomesPerYear?: number;
+  awardedHomesThreeYearRange?: [number, number];
+  /** Of projects awarded, the share that won on the first application. */
+  firstTryShare?: { awarded: number; first: number };
+  /** Of homes awarded, those of records whose origin is `own`. */
+  ownShare?: { homes: number; own: number };
+  /** Of City-backed awards, those holding State housing money: an award of any State programme but the State's tax credits. */
+  stateMoneyShare?: { awards: number; withState: number };
+  /** The City's count of its pre-construction pipeline, new construction only. */
+  pipelineHomes?: { homes: number; asOf: string }[];
+  monthsSiteToConstruction?: { low: number; high: number };
   provenance: Provenance[];
 }
 

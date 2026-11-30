@@ -1,0 +1,1743 @@
+{
+  "schema": 1,
+  "programmes": [
+    {
+      "id": "federal-tax-credits",
+      "label": "Bonds with 4% federal tax credits",
+      "pool": "federal-tax-credits",
+      "rounds": [
+        {
+          "id": "federal-tax-credits-2021-r1",
+          "applicationsDue": 18662,
+          "awarded": 18745,
+          "statewide": {
+            "applications": 122,
+            "awards": 47
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-21-514",
+              "name": "78 Haight Street",
+              "homes": 63,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-515",
+              "name": "180 Jones Street",
+              "homes": 70,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-516",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-517",
+              "name": "Potrero Block B",
+              "homes": 157,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-518",
+              "name": "Shirley Chisholm Village",
+              "homes": 135,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2021 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2021",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2021-r2",
+          "applicationsDue": null,
+          "awarded": 18850,
+          "statewide": {
+            "applications": 129,
+            "awards": 59
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-21-583",
+              "name": "Shirley Chisholm Village",
+              "homes": 135,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-584",
+              "name": "180 Jones Street",
+              "homes": 70,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-585",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-586",
+              "name": "Potrero Block B",
+              "homes": 157,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-587",
+              "name": "Treasure Island Parcel C3.1",
+              "homes": 138,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-588",
+              "name": "SFHA Scattered Sites",
+              "homes": 69,
+              "awarded": true
+            },
+            {
+              "application": "CA-21-589",
+              "name": "San Cristina",
+              "homes": 58,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2021 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2021",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2021-r3",
+          "applicationsDue": null,
+          "awarded": 18969,
+          "statewide": {
+            "applications": 103,
+            "awards": 71
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-21-722",
+              "name": "Shirley Chisholm Village",
+              "homes": 135,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-758",
+              "name": "Hunters Point Shipyard Block 52 and 54",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-760",
+              "name": "600 7th Street",
+              "homes": 221,
+              "awarded": true
+            },
+            {
+              "application": "CA-21-764",
+              "name": "Sunnydale HOPE SF Block 3B",
+              "homes": 90,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2021 program year: Qualified Residential Rental Projects Round 3, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2021",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2022-r1",
+          "applicationsDue": 19067,
+          "awarded": 19158,
+          "statewide": {
+            "applications": 96,
+            "awards": 53
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-22-468",
+              "name": "The Kelsey Civic Center",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-483",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-499",
+              "name": "Hunters Point Shipyard Block 52 and 54",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-501",
+              "name": "Sunnydale HOPE SF Block 3B",
+              "homes": 90,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-503",
+              "name": "4200 Geary",
+              "homes": 98,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2022 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2022",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2022-r2",
+          "applicationsDue": 19213,
+          "awarded": 19326,
+          "statewide": {
+            "applications": 100,
+            "awards": 53
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-22-540",
+              "name": "Hunters Point Shipyard Block 52 and 54",
+              "homes": 112,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-570",
+              "name": "98 Franklin",
+              "homes": 72,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-574",
+              "name": "730 Stanyan",
+              "homes": 160,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-588",
+              "name": "The Kelsey Civic Center",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-590",
+              "name": "Hunters Point Shipyard Block 56",
+              "homes": 73,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-610",
+              "name": "Balboa Reservoir Building E",
+              "homes": 128,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-624",
+              "name": "Sunnydale HOPE SF Block 3A",
+              "homes": 80,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-627",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2022 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2022",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2023-r1",
+          "applicationsDue": 19395,
+          "awarded": 19487,
+          "statewide": {
+            "applications": 85,
+            "awards": 36
+          },
+          "sanFrancisco": [],
+          "source": {
+            "label": "CDLAC 2023 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2023",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2023-r2",
+          "applicationsDue": 19500,
+          "awarded": 19592,
+          "statewide": {
+            "applications": 60,
+            "awards": 34
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-23-565",
+              "name": "All Hallows Apartments",
+              "homes": 157,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-567",
+              "name": "Transbay Block 2 West",
+              "homes": 151,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-569",
+              "name": "La Salle Apartments",
+              "homes": 145,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-570",
+              "name": "Shoreview Apartments",
+              "homes": 156,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-571",
+              "name": "Bayview Apartments",
+              "homes": 146,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2023 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2023",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2023-r3",
+          "applicationsDue": 19606,
+          "awarded": 19697,
+          "statewide": {
+            "applications": 79,
+            "awards": 66
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-23-624",
+              "name": "2550 Irving",
+              "homes": 90,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-629",
+              "name": "Sierra Madre Apartments",
+              "homes": 47,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-630",
+              "name": "1633 Valencia",
+              "homes": 146,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-638",
+              "name": "Transbay Block 2 Family",
+              "homes": 184,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-655",
+              "name": "Lassen Apartments",
+              "homes": 81,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-660",
+              "name": "All Hallows Apartments",
+              "homes": 157,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-661",
+              "name": "Bayview Apartments",
+              "homes": 146,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-662",
+              "name": "La Salle Apartments",
+              "homes": 145,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-664",
+              "name": "Shoreview Apartments",
+              "homes": 156,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2023 program year: Qualified Residential Rental Projects Round 3, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2023",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2024-r1",
+          "applicationsDue": 19836,
+          "awarded": 19941,
+          "statewide": {
+            "applications": 161,
+            "awards": 61
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-24-463",
+              "name": "850 Turk Street",
+              "homes": 92,
+              "awarded": false
+            },
+            {
+              "application": "CA-24-490",
+              "name": "Golden Gate Avenue Phase 1 LIHTC",
+              "homes": 55,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-494",
+              "name": "Sutter Street",
+              "homes": 102,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-535",
+              "name": "Casa Adelante",
+              "homes": 168,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2024 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2024",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2024-r2",
+          "applicationsDue": 19962,
+          "awarded": 20068,
+          "statewide": {
+            "applications": 193,
+            "awards": 79
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-24-653",
+              "name": "850 Turk Street",
+              "homes": 92,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-670",
+              "name": "Balboa Reservoir - Building E",
+              "homes": 128,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-686",
+              "name": "Sunnydale HOPE SF Block 9",
+              "homes": 95,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-719",
+              "name": "Sunnydale HOPE SF Block 7",
+              "homes": 89,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-734",
+              "name": "Mendelsohn House",
+              "homes": 190,
+              "awarded": false
+            },
+            {
+              "application": "CA-24-737",
+              "name": "Larkin Pine Senior Housing",
+              "homes": 63,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-745",
+              "name": "300 De Haro",
+              "homes": 425,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-767",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2024 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2024",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r1",
+          "applicationsDue": 20116,
+          "awarded": 20186,
+          "statewide": {
+            "applications": 91,
+            "awards": 38
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-446",
+              "name": "967 Mission",
+              "homes": 95,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2025 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2025",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r2",
+          "applicationsDue": 20228,
+          "awarded": 20305,
+          "statewide": {
+            "applications": 129,
+            "awards": 50
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-600",
+              "name": "Balboa Reservoir - Building A",
+              "homes": 159,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-622",
+              "name": "Bayshore Apartments",
+              "homes": 119,
+              "awarded": false
+            },
+            {
+              "application": "CA-25-634",
+              "name": "2970 16th Street",
+              "homes": 136,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-639",
+              "name": "Golden Gate Apartments",
+              "homes": 72,
+              "awarded": false
+            },
+            {
+              "application": "CA-25-646",
+              "name": "960 Howard Street",
+              "homes": 202,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-648",
+              "name": "399 5th Street",
+              "homes": 207,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2025 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2025",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r3",
+          "applicationsDue": 20340,
+          "awarded": 20432,
+          "statewide": {
+            "applications": 165,
+            "awards": 108
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-786",
+              "name": "Bayshore Apartments",
+              "homes": 119,
+              "awarded": false
+            },
+            {
+              "application": "CA-25-796",
+              "name": "Golden Gate Apartments",
+              "homes": 72,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-809",
+              "name": "1687 Market Residences",
+              "homes": 94,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-830",
+              "name": "321 Florida",
+              "homes": 176,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2025 program year: Qualified Residential Rental Projects Round 3, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2025",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2026-r1",
+          "applicationsDue": 20487,
+          "awarded": 20585,
+          "statewide": {
+            "applications": 122,
+            "awards": 74
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-26-526",
+              "name": "Ocean Beach Apartments II",
+              "homes": 91,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2026 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2026",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2026-r2",
+          "applicationsDue": 20592,
+          "awarded": 20697,
+          "statewide": {
+            "applications": 123,
+            "awards": 83
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-26-598",
+              "name": "506 China Basin",
+              "homes": 165,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-636",
+              "name": "1939 Market Street",
+              "homes": 187,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-637",
+              "name": "Treasure Island E1.2 Senior",
+              "homes": 100,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-639",
+              "name": "Ocean Beach Apartments II",
+              "homes": 103,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-642",
+              "name": "Freedom West Senior",
+              "homes": 115,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-658",
+              "name": "772+758 Pacific Ave",
+              "homes": 175,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2026 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2026",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2026-r3",
+          "applicationsDue": 20704,
+          "awarded": 20796,
+          "statewide": null,
+          "sanFrancisco": [
+            {
+              "application": "CA-26-741",
+              "name": "Treasure Island IC4.3",
+              "homes": 150,
+              "awarded": null
+            },
+            {
+              "application": "CA-26-748",
+              "name": "Alexis Apartments",
+              "homes": 206,
+              "awarded": null
+            },
+            {
+              "application": "CA-26-757",
+              "name": "Martin Luther Tower",
+              "homes": 121,
+              "awarded": null
+            },
+            {
+              "application": "CA-26-768",
+              "name": "Rich Sorro Commons",
+              "homes": 100,
+              "awarded": null
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2026 program year: Qualified Residential Rental Projects Round 3, applicant list (no award list yet)",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2026",
+            "retrieved": "2026-11-29"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 18312,
+          "dollars": 50000000,
+          "source": {
+            "label": "CDLAC Regulations, adopted 2/20/2020, §5232(a), PDF p.50",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2025-11/20200219.pdf"
+          }
+        },
+        {
+          "from": 18745,
+          "dollars": 75000000,
+          "source": {
+            "label": "CDLAC Regulations, adopted February 1, 2021, §5232(a), p.47 (from the award day of 2021 Round 1)",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2025-11/approved-regulations%20%281%29.pdf"
+          }
+        },
+        {
+          "from": 20186,
+          "dollars": 80000000,
+          "source": {
+            "label": "CDLAC Regulations, adopted December 11, 2024, §5232(a), PDF p.66 (from 2025 Round 1, the first round under them)",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2025-11/approved-regulations-december-2024.pdf"
+          }
+        },
+        {
+          "from": 20432,
+          "dollars": null,
+          "source": {
+            "label": "CDLAC Regulations, adopted December 10, 2025, §5108(b), PDF p.46: \"awards made after Round 2 of 2025 cannot exceed 30% of the aggregated depreciable basis plus land basis\"; no dollar cap (from 2025 Round 3)",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2026-03/approved.pdf"
+          }
+        }
+      ],
+      "startWithin": {
+        "days": 222,
+        "extension": 90,
+        "source": {
+          "label": "CDLAC Regulations, adopted December 10, 2025, §5105(h), PDF pp.36-37: construction begins within 180, 201 or 222 days of the allocation; one extension of up to 90 days",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/2026-03/approved.pdf"
+        }
+      },
+      "rulesFrom": "federal-tax-credits-2022-r2",
+      "rides": null
+    },
+    {
+      "id": "state-tax-credits",
+      "label": "State low-income housing tax credits",
+      "pool": "state-tax-credits",
+      "rounds": [],
+      "caps": [],
+      "startWithin": null,
+      "rulesFrom": "federal-tax-credits-2022-r2",
+      "rides": {
+        "on": "federal-tax-credits",
+        "how": "with"
+      }
+    },
+    {
+      "id": "state-ahsc",
+      "label": "Affordable Housing and Sustainable Communities",
+      "pool": "state-ahsc",
+      "rounds": [
+        {
+          "id": "state-ahsc-2022-r6",
+          "applicationsDue": 18786,
+          "awarded": 19018,
+          "statewide": {
+            "applications": 53,
+            "awards": 37
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2022-r6#1",
+              "name": "Balboa Reservoir",
+              "homes": 124,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2022-r6#2",
+              "name": "Sunnydale HOPE SF Block 3A",
+              "homes": 80,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2022-r6#3",
+              "name": "Sunnydale HOPE SF Block 3B",
+              "homes": 90,
+              "awarded": false
+            },
+            {
+              "application": "state-ahsc-2022-r6#4",
+              "name": "The Kelsey Civic Center",
+              "homes": 112,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 6 Final Score Data (2022-02-08); San Francisco rows by PIN at the Round 6 Application Log (AHD-HRI AHD County San Francisco), homes at the staff recommendations (Item 6 Attachment A, Total Units); award day the Council meeting of 2022-01-26 (Item 6 staff report, p.1; applications due 2021-06-08, p.4)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20220208-AHSC_Round_6_Final_Score_Data.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-ahsc-2023-r7",
+          "applicationsDue": 19451,
+          "awarded": 19599,
+          "statewide": {
+            "applications": 41,
+            "awards": 21
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2023-r7#1",
+              "name": "Balboa Building A (Balboa Gateway)",
+              "homes": 159,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2023-r7#2",
+              "name": "Transbay 2",
+              "homes": 184,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2023-r7#3",
+              "name": "850 Turk Street",
+              "homes": 92,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2023-r7#4",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": false
+            },
+            {
+              "application": "state-ahsc-2023-r7#5",
+              "name": "India Basin",
+              "homes": null,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 7 Final Score Data (2023-09-27); San Francisco rows and homes at the staff recommendations (Appendix A, Project Location, Total Units); award day the Council meeting of 2023-08-30 (Item 6 staff report, p.1; applications due 2023-04-04, p.2)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20230929-AHSC_Round_7_Final_Score_Data.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-ahsc-2024-r8",
+          "applicationsDue": 19801,
+          "awarded": 19957,
+          "statewide": {
+            "applications": 41,
+            "awards": 24
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2024-r8#1",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2024-r8#2",
+              "name": "Sunnydale Block 7",
+              "homes": 89,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2024-r8#3",
+              "name": "1939 Market Street",
+              "homes": 187,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 8 Final Score Data (updated 2024-09-12); San Francisco rows and homes at the Round 8 Awards and Applications (Project Jurisdiction, Total Units); award day the Council meeting of 2024-08-22 (Item 6 staff report, p.1; applications due 2024-03-19, p.2)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20240912-AHSC_Round_8_Final_Score_Data.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-ahsc-2025-r9",
+          "applicationsDue": 20236,
+          "awarded": 20432,
+          "statewide": {
+            "applications": 46,
+            "awards": 21
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2025-r9#1",
+              "name": "1939 Market",
+              "homes": 187,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2025-r9#2",
+              "name": "Treasure Island IC 4.3",
+              "homes": 150,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 9 Final Score Data (updated 2026-01-07); San Francisco rows and homes at the staff recommendations (Item 9 Attachment A, Project Jurisdiction, Total Units); award day the Council meeting of 2025-12-10 (Item 9 staff report, p.1; applications due 2025-05-28, p.2)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/AHSC_Round_9_Final_Score_Data_.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 19018,
+          "dollars": 30000000,
+          "source": {
+            "label": "AHSC Round 6 NOFA (2021-02-26), §C.1, p.5: \"The maximum AHSC program loan or grant award, or combination thereof, is $30 million\"; Round 6 Guidelines (2021-02-24) §104(a), p.18, the same, with no separate limit on the housing loan and housing-related infrastructure grant, so one application's housing capital is at most this (from the award day of Round 6)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/ahsc/docs/final_ahsc_nofa_round_6.pdf"
+          }
+        },
+        {
+          "from": 19599,
+          "dollars": 35000000,
+          "source": {
+            "label": "AHSC Round 7 Guidelines (2022-12-15), p.7: \"Maximum: $50 million ($35 million for AHD/HRI, $15 million for STI/TRA/PGM)\"; Round 7 NOFA (amended 2023-03-15) §C.1, p.6, the Affordable Housing Development loan at most $35 million; the same $35 million in Round 8 (Guidelines 2023-12-14 §103(a)(5), p.13) and Round 9 (NOFA 2025-03-25 §4.b, p.10) (from the award day of Round 7)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20250108-Round_7_Final_Guidelines_with_Amendments_All.pdf"
+          }
+        }
+      ],
+      "startWithin": null,
+      "rulesFrom": "state-ahsc-2022-r6",
+      "rides": null
+    },
+    {
+      "id": "state-prop-1-2026",
+      "label": "Multifamily Housing Program and Super NOFA",
+      "pool": "state-prop-1-2026",
+      "rounds": [
+        {
+          "id": "state-prop-1-2026-2019-r1",
+          "applicationsDue": 18128,
+          "awarded": 18250,
+          "statewide": {
+            "applications": 97,
+            "awards": 24
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2019-r1#1",
+              "name": "Mission Bay South Block 9",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2019-r1#2",
+              "name": "681 Florida Street",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2019-r1#3",
+              "name": "53 Colton",
+              "homes": null,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program 2019 (Round 1) Final Point Score and Awardee List, sheet \"Awardee List\" (Internet Archive copy of 2020-03-02); award day HCD's release of 2019-12-20, \"Announces $262 Million in Awards\"; applications due 2019-08-20 (amended NOFA of 2019-08-01, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/docs/MHP-2019-Final-Point-Score-and-Awardee.xlsx",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2020-r2",
+          "applicationsDue": 18323,
+          "awarded": 18439,
+          "statewide": {
+            "applications": 62,
+            "awards": 24
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2020-r2#1",
+              "name": "78 Haight Street",
+              "homes": null,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2020-r2#2",
+              "name": "Hunters View Phase III",
+              "homes": null,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2020-r2#3",
+              "name": "53 Colton",
+              "homes": null,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program January 2020 (Round 2) Final Point Score and Awardee List, sheet \"Awardee List\" (Internet Archive copy of 2020-08-29); award day the list file's own saved date, 2020-06-26 (its document properties): the list prints no date and no HCD release announcing it was found; HCD's MHP page did not show the list on 2 July 2020 and showed it by 28 August 2020 (Internet Archive captures); applications due 2020-03-02 (NOFA of 2020-01-02, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2021-r3",
+          "applicationsDue": 18520,
+          "awarded": 18634,
+          "statewide": {
+            "applications": 79,
+            "awards": 17
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2021-r3#1",
+              "name": "180 Jones Street",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2021-r3#2",
+              "name": "78 Haight Street",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2021-r3#3",
+              "name": "Hunters View Phase III",
+              "homes": null,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program Round 3 Final Point Score and Awardee List (FINAL 1.7.2021); award day the list's date in its file name, 2021-01-07: HCD's MHP page lists it on 2021-01-28, not on 2020-12-23; applications due 2020-09-15 (amended NOFA of 2020-08-21, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/MHP_Rd_3_Final_Point_Score_and_Awardee_List_(FINAL%201.7.2021).pdf",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2022-r4",
+          "applicationsDue": 18899,
+          "awarded": 19041,
+          "statewide": {
+            "applications": 88,
+            "awards": 20
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2022-r4#1",
+              "name": "4200 Geary Boulevard",
+              "homes": 98,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program Round 4 Final Point Score and Awardee List, as of February 18, 2022; award day the list's date, earlier than HCD's release of 2022-03-10; applications due 2021-09-29 (NOFA of 2021-07-23, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/july-2021-round-4-final-point-score-and-awardee-list.pdf",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2023-r1",
+          "applicationsDue": 19185,
+          "awarded": 19389,
+          "statewide": {
+            "applications": 231,
+            "awards": 72
+          },
+          "sanFrancisco": [
+            {
+              "application": "009",
+              "name": "2550 Irving",
+              "homes": 90,
+              "awarded": true
+            },
+            {
+              "application": "113",
+              "name": "Hunters Point Shipyard Blocks 52 and 54",
+              "homes": 112,
+              "awarded": true
+            },
+            {
+              "application": "026",
+              "name": "730 Stanyan",
+              "homes": 160,
+              "awarded": false
+            },
+            {
+              "application": "111",
+              "name": "Homeless Prenatal Family Housing",
+              "homes": 73,
+              "awarded": false
+            },
+            {
+              "application": "030",
+              "name": "850 Turk Street",
+              "homes": 91,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA Round 1 Final Point Score and Awardee List, sheet \"Awardee List\"; award day the list's date, \"As of February 1, 2023\" (the PDF of the same list); applications due 2022-07-12 (NOFA amended 2022-06-10, p.1)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing.xlsx",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2024-r2",
+          "applicationsDue": 19550,
+          "awarded": 19828,
+          "statewide": {
+            "applications": 241,
+            "awards": 52
+          },
+          "sanFrancisco": [
+            {
+              "application": "61",
+              "name": "Casa Adelante 1515 South Van Ness",
+              "homes": 168,
+              "awarded": true
+            },
+            {
+              "application": "9",
+              "name": "1939 Market Street",
+              "homes": 187,
+              "awarded": false
+            },
+            {
+              "application": "4",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": false
+            },
+            {
+              "application": "222",
+              "name": "Transbay 2 Family",
+              "homes": 184,
+              "awarded": false
+            },
+            {
+              "application": "11",
+              "name": "2530 18th Street",
+              "homes": 74,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024; its rows \"INELIGIBLE OR WITHDREW\" that asked for an amount are counted, as the list cannot tell an ineligible application from a withdrawn one; award day the list's date, earlier than HCD's release of 2024-04-17; applications due 2023-07-12 (NOFA of 2023-05-18, p.7)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2025-r3",
+          "applicationsDue": 20193,
+          "awarded": 20349,
+          "statewide": {
+            "applications": 165,
+            "awards": 30
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2025-r3#1",
+              "name": "772+758 Pacific",
+              "homes": 175,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2025-r3#2",
+              "name": "1939 Market",
+              "homes": 187,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2025-r3#3",
+              "name": "650 Divisadero",
+              "homes": 107,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2025-r3#4",
+              "name": "1234 Great Highway",
+              "homes": 199,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA (Round 3) Award and Applicant List, September 18, 2025; award day the list's date, earlier than HCD's release of 2025-09-22; applications due 2025-04-15 (NOFA of 2025-02-13, p.1)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r-3-award-list.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2026-r4",
+          "applicationsDue": 20609,
+          "awarded": 20676,
+          "statewide": {
+            "applications": 23,
+            "awards": 20
+          },
+          "sanFrancisco": [],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA, MHP Gap NOFA (Round 4) Award and Applicant List, August 21, 2026; award day HCD's release of 2026-08-11, \"Governor Newsom fast-tracks 1,700 new affordable housing units\", earlier than the list; applications due 2026-06-05 (NOFA of 2026-04-20, p.2)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 18250,
+          "dollars": 20000000,
+          "source": {
+            "label": "MHP NOFA 2019 (amended 2019-08-01) §4, p.7: \"The maximum loan per MHP project under this NOFA shall be $20 million\"; the same in Round 2 (NOFA 2020-01-02, p.7), Round 3 (amended NOFA 2020-08-21, p.9) and Round 4 (NOFA 2021-07-23, p.11) (from the award day of Round 1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/2019-AMENDED-MHP-NOFA.pdf"
+          }
+        },
+        {
+          "from": 19389,
+          "dollars": 35000000,
+          "source": {
+            "label": "2022 Super NOFA (2022-03-30, amended 2022-06-10) §G.1, p.21: \"No more than $35,000,000 in total Rental Housing Development loans may be used per Project\" (from the award day of Super NOFA Round 1)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/Super-NOFA-Amendment.pdf"
+          }
+        },
+        {
+          "from": 19828,
+          "dollars": 50000000,
+          "source": {
+            "label": "2023 Super NOFA (2023-05-18), p.15: \"No more than $50,000,000 in total Rental Housing Development loans may be used per Project\"; Round 3 (NOFA 2025-02-13, p.19) the same $50,000,000, counting the MHP capitalized operating subsidy reserve and supportive services reserve grants with the loans (from the award day of Super NOFA Round 2)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2023-mfsn-nofa.pdf"
+          }
+        },
+        {
+          "from": 20676,
+          "dollars": 15000000,
+          "source": {
+            "label": "2026 MHP Gap NOFA (2026-04-20, amended 2026-05-04 and 2026-06-01), p.7: \"The maximum award of MHP funds pursuant to this NOFA is $15,000,000\"; the Department may approve more before the filing deadline (from the award day of the Gap round)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2026-mhp-gap-nofa.pdf"
+          }
+        },
+        {
+          "from": 20677,
+          "dollars": 50000000,
+          "source": {
+            "label": "Tier 2, an inference: the 2026 MHP Gap NOFA's $15,000,000 (p.7) bounds its own round only; later rounds are taken to keep the limit of the latest combined notice, the 2025 Super NOFA (Round 3, 2025-02-13), p.19: \"No more than $50,000,000 in total MFSN Rental Housing Development loans, MHP COSR, and Supportive Services Reserves grant funds may be awarded per Project\" (from the day after the Gap round's award day)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf"
+          }
+        }
+      ],
+      "startWithin": null,
+      "rulesFrom": "state-prop-1-2026-2019-r1",
+      "rides": null
+    },
+    {
+      "id": "state-mhp-general-fund-2026",
+      "label": "Multifamily Housing Program, 2026-27 General Fund",
+      "pool": "state-mhp-general-fund-2026",
+      "rounds": [],
+      "caps": [],
+      "startWithin": null,
+      "rulesFrom": "state-prop-1-2026-2019-r1",
+      "rides": {
+        "on": "state-prop-1-2026",
+        "how": "behind"
+      }
+    }
+  ],
+  "cityCalls": [
+    {
+      "id": "city-2016-upper-yard-rfq",
+      "issued": 16902,
+      "dollars": 2000000,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "Balboa Park Upper Yard",
+          "record": null,
+          "acquisitionDollars": 6150000
+        }
+      ],
+      "source": {
+        "label": "MOHCD, Balboa Park Station Upper Yard Request for Qualifications: issued April 11, 2016 (PDF p.1); a parcel \"currently owned by the City\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\", and \"a City subsidy per unit amount of $250,000 from MOHCD\" (PDF p.10); \"up to $2,000,000 in predevelopment funding\" (PDF p.17). No homes printed. Site: \"In September 2016, after reviewing the proposals, MOHCD selected Related California and Mission Housing\"; \"The Site was purchased by MOHCD from SFMTA in August of 2018 for $6,150,000\" (Loan Committee gap evaluation of 2021-03-19, PDF p.5). Dollars: $2,000,000 for predevelopment: \"MOHCD will provide up to $2,000,000 in predevelopment funding\" (PDF p.17); the gap loan is offered with no sum (PDF p.10).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/Upper%20Yard%20RFQ%202016/Upper%20Yard%20RFQ%20-%20Final.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2016-490-south-van-ness-rfq",
+      "issued": 16941,
+      "dollars": 2000000,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "490 South Van Ness Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 490 South Van Ness Avenue Request for Qualifications: issued May 20, 2016 (PDF p.1); a parcel \"currently owned by the City\" with entitlements \"for a 72-unit multifamily project\" the developer is to enlarge (PDF p.4), so no homes; \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\", and \"a City subsidy per unit amount of $250,000 from MOHCD excluding land costs\" (PDF p.9). Site: \"In October 2016, MOHCD selected Mission Housing Development Corporation (MHDC) and BRIDGE Housing\" (sf.gov release of 2021-07-08, fetched 2026-11-29); MOHCD bought the site in late 2015 (same release), at no price a held document prints, so null. Dollars: $2,000,000 for predevelopment: \"MOHCD will provide up to $2,000,000 in predevelopment funding\" (PDF p.16); the gap loan is offered with no sum (PDF p.9).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/490%20South%20Van%20Ness%20RFQ/490%20SVN%20RFQ%20-%20Final.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2017-octavia-rsu-rfp",
+      "issued": 17336,
+      "dollars": 2000000,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, Octavia Boulevard Parcels R, S and U Request for Proposals: issued June 19, 2017, amended August 16, 2017 (PDF p.1); \"three City-owned, vacant parcels as affordable family rental housing\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\"; \"up to $2,000,000 in predevelopment funding\" (PDF p.19). No cap per home; respondents \"should strive to maximize\" homes (PDF p.11), so no homes. Sites: none, the selection not found. Dollars: $2,000,000 for predevelopment: \"MOHCD will provide up to $2,000,000 in predevelopment funding\" (PDF p.19); the gap loan is offered with no sum (PDF p.17).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/RFPs/Octavia%20Blvd%20Parcels%20RSU%20RFP/Octavia%20Blvd%20Parcels%20RSU%20RFP%20-%20Amended%20081617.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2017-4th-and-folsom-rfp",
+      "issued": 17403,
+      "dollars": 2000000,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": 90,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, 266 4th Street (4th and Folsom) Request for Proposals: issued August 25, 2017 (PDF p.1); \"up to 90 affordable housing units\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\"; \"a City subsidy per unit amount of $250,000 from MOHCD\" (PDF p.9); \"MOHCD will provide up to $2,000,000 in predevelopment funding to the selected Proposer\" (PDF p.11). No minimum homes printed. Sites: none, the selection not found in any held document. Dollars: $2,000,000 for predevelopment: \"MOHCD will provide up to $2,000,000 in predevelopment funding\" (PDF p.11); the gap loan is offered with no sum (PDF p.9).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/RFPs/266%204th%20St%20RFP/266%204th%20St%20RFP%20-%20Final.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2017-francis-scott-key-annex-rfp",
+      "issued": 17442,
+      "dollars": 3000000,
+      "perHomeCap": null,
+      "minHomes": 100,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "1360 43rd Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD with SFUSD, Francis Scott Key Annex Request for Proposals: issued October 3, 2017 (PDF p.1); the site \"owned by SFUSD\" and \"at least 100 mixed-income units\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\"; \"up to $3,000,000 in predevelopment funding\" (PDF p.13). No cap per home or largest site printed. Site: Shirley Chisholm Village, 1360 43rd Avenue, \"MidPen Housing is the project's lead developer\" (sf.gov release of 2022-09-27); SFUSD land on a ground lease (RFP PDF p.13), so no acquisition dollars. Dollars: $3,000,000 for predevelopment: \"MOHCD will provide up to $3,000,000 in predevelopment funding\" (PDF p.13); the gap loan is offered with no sum (PDF p.12).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/RFPs/Francis%20Scott%20Key%20Annex%20RFP/43rd%20and%20Irving%20RFP%20-%20Final.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2017-1064-mission-rfq",
+      "issued": 17449,
+      "dollars": 3000000,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": 250,
+      "sites": [
+        {
+          "name": "1064 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 1064-1068 Mission Street Request for Qualifications: issued October 10, 2017 (PDF p.1); the site conveyed from the federal government through HUD's Federal Property Assistance Program, which \"allows transfers to local governments and non-profits\" (PDF p.4); \"two permanent supportive housing structures containing up to 250 units\" (PDF p.5); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\"; \"up to $3,000,000 in predevelopment funding\" (PDF p.24). No cap per home or minimum printed. Site: \"Mercy Housing was selected to develop the property\" (sf.gov release of 2023-02-01); federal land, so no acquisition dollars. Dollars: $3,000,000 for predevelopment: \"MOHCD will provide up to $3,000,000 in predevelopment funding\" (PDF p.24); the gap loan is offered with no sum (PDF p.18).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/1068%20Mission%20RFQ/1068%20RFQ%2010-10-17%20FINAL.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2019-180-jones-rfq",
+      "issued": 17970,
+      "dollars": 13950000,
+      "perHomeCap": null,
+      "minHomes": 60,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "180 Jones Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 180 Jones Street Request for Qualifications: issued March 15, 2019 (PDF p.1); \"a total amount of $13,950,000 available to MOHCD from the 180 Jones Fund; no additional capital funds are currently allocated\" and \"a minimum 60 efficiency units\" (PDF p.4). No cap per home or largest site printed. Site: TNDC \"was selected\" in June 2019 (sf.gov release of 2024-11-21 on 180 Jones's opening); City land, so no acquisition dollars. Dollars: $13,950,000 for \"the construction of an affordable housing project\": \"a total amount of $13,950,000 available to MOHCD from the 180 Jones Fund\" (PDF p.4).",
+        "url": "https://sfmohcd.org/sites/default/files/180%20Jones%20St%20-%20Request%20for%20Qualifications.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-600-7th-rfq",
+      "issued": 18033,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": 150,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "600 7th Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 600 7th Street Request for Qualifications: issued May 17, 2019 (PDF p.1); \"a minimum of 150 units\" (PDF p.4). No cap per home or largest site printed. Site: \"MHC was selected in September 2019\" (Loan Committee evaluation of 2021-07-02, PDF p.3); land conveyed to MOHCD to meet inclusionary requirements (RFQ PDF p.4), the evaluation's $10,000 acquisition line being title, escrow and legal costs (PDF p.58), so no acquisition dollars. Dollars: no sum printed; the RFQ asks for financing \"that minimizes City General Fund resources\" (PDF p.4).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/600%207th%20St%20RFQ%20final.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-730-stanyan-rfq",
+      "issued": 18149,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": 120,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "730 Stanyan Street",
+          "record": null,
+          "acquisitionDollars": 15900000
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 730 Stanyan Street Request for Qualifications: issued September 10, 2019 (PDF p.1); \"a minimum of 120 units\" (PDF p.4); Addendum #1 adds a scored question and changes no term (fetched 2026-11-29). No cap per home or largest site printed. Site: \"In January 2020, MOHCD selected\" CCDC and TNDC; the \"City acquired the site in 2018 for a purchase price of $15.9 million\" (Loan Committee evaluation of 2022-06-24, PDF pp.6, 3). Dollars: no sum printed; the RFQ asks for financing \"that minimizes City General Fund resources\" (PDF p.4).",
+        "url": "https://sfmohcd.org/sites/default/files/730%20Stanyan%20Street%20-%20RFQ%20FINAL_1.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-laguna-honda-rfq",
+      "issued": 18218,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "Laguna Honda Hospital Senior Housing",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, Laguna Honda Hospital Campus Replacement Lot Request for Qualifications: issued November 18, 2019 (PDF p.1); no cap per home or homes printed (PDF pp.4-5); the revision of Section B, 2.e. changes only an experience rule (fetched 2026-11-29). Site: \"Four comprehensive qualifications were submitted\" and Mercy Housing California was selected (Loan Committee evaluation of 2020-12-18, PDF p.6); publicly owned, \"no acquisition costs\" (PDF p.16). Dollars: no sum printed; the RFQ asks for financing \"that minimizes City General Fund resources\" (PDF p.4).",
+        "url": "https://sfmohcd.org/sites/default/files/Laguna%20Honda%20Hospital%20Campus%20RFQ_11-18-19_0.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2019-prop-a-nofa",
+      "issued": 18257,
+      "dollars": 30000000,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "4200 Geary Boulevard",
+          "record": null,
+          "acquisitionDollars": 10500000
+        },
+        {
+          "name": "2550 Irving Street",
+          "record": null,
+          "acquisitionDollars": 9000000
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2019 Prop A Acquisition and Predevelopment NOFA (updated 1/14/20): issue date December 27, 2019 and \"Available Funds: up to $30,000,000\" (PDF p.1); \"MOHCD intends to select two (2) sites\" (PDF p.3). No cap per home or homes printed. Sites: 4200 Geary, TNDC \"selected ... through the 2019 Affordable Multifamily Rental Housing\" NOFA, \"Acquisition Cost, not including closing fees and holding costs, amounts to $10,500,000\" (Loan Committee evaluation of 2021-01-22, PDF pp.2, 13); 2550 Irving, notified September 14, 2020, purchase price $9,000,000 (evaluation of 2021-04-02, PDF pp.8, 15). Dollars: $30,000,000 for \"Acquisition and Predevelopment Financing\" of affordable multifamily rental housing (PDF p.1).",
+        "url": "https://sfmohcd.org/sites/default/files/2019%20Prop%20A%20Acquisition%20Predev%20NOFA%20final%20updated%201.14.20%20clean_0.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2020-homeownership-nofa",
+      "issued": 18571,
+      "dollars": 1500000,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, NOFA for Development Financing for Affordable Homeownership: issue date November 5, 2020 and \"Available Funds: up to $1,500,000 for homeownership projects\" (PDF p.1); \"MOHCD intends to select one site\" (PDF p.2); funds for \"the production of new affordable homeownership housing\", acquisition among the uses (PDF p.7). No cap per home or homes printed. Sites: none, the selection not found in any held document or search. Dollars: $1,500,000 for \"acquisition and predevelopment funding\" (PDF p.2).",
+        "url": "https://sfmohcd.org/sites/default/files/2020%20Acquisition%20Predev%20NOFA%20v8%20clean%201.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2020-multisite-rfq",
+      "issued": 18596,
+      "dollars": null,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "772 Pacific Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "967 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "1939 Market Street",
+          "record": null,
+          "acquisitionDollars": 12000000
+        },
+        {
+          "name": "1515 South Van Ness Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "88 Bluxome Street",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "Pier 70 Parcel C2A",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "160 Freelon Street",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "71 Boardman Place",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "725 Harrison Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, Multisite Request for Qualifications (nine sites): issued November 30, 2020 (PDF p.1); sources named but no sum (PDF p.7); \"$250,000 of MOHCD subsidy per unit\" for the senior, family and supportive sites (PDF pp.10, 18, 30); a minimum of 100 units at Pier 70 alone (PDF p.27), so no call-wide homes. Sites: the nine teams of the sf.gov release of 2021-05-27; 1939 Market, \"The City acquired the site for $12 MM in 2020\" (Loan Committee evaluation of 2023-07-07, PDF p.6); 967 Mission a land dedication (RFQ PDF p.13); the RFQ prints no other price (PDF pp.11, 22-32). A site's acquisition dollars are its price as a held document prints it; null where the City held the land, was given it, or no held document prints a price. Dollars: no sum printed; \"Sources of funds for development of these nine sites\" are named without a sum (PDF p.7).",
+        "url": "https://sfmohcd.org/sites/default/files/Multisite%20Request%20for%20Qualifications.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2022-families-nofa",
+      "issued": 19107,
+      "dollars": 16000000,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "2530 18th Street",
+          "record": null,
+          "acquisitionDollars": 7000000
+        }
+      ],
+      "source": {
+        "label": "MOHCD and HSH, 2022 Affordable Housing NOFA for Families including Families Experiencing Homelessness: issue date April 25, 2022 and \"Available Funds: up to $16,000,000\" (PDF p.1); \"$250,000 of City subsidy per unit\" (PDF p.9). No homes printed. Site: 2530 18th Street, \"the only qualifying application for the NOFA\" (Loan Committee evaluation of 2024-11-15, PDF p.21); \"HPP purchased the Site for $7 million\" in June 2020 (PDF p.4). Dollars: $16,000,000 for \"Acquisition and Predevelopment Financing\" of \"a new construction project\" (PDF p.1).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/NOFA/2022%20Affordable%20Housing%20NOFA/2022%20Affordable%20Housing%20NOFA%20for%20Families%20including%20Families%20Experiencing%20Homelessness.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2023-site-acquisition-nofa",
+      "issued": 19384,
+      "dollars": 66500000,
+      "perHomeCap": 350000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "1234 Great Highway",
+          "record": null,
+          "acquisitionDollars": 23348500
+        },
+        {
+          "name": "650 Divisadero Street",
+          "record": null,
+          "acquisitionDollars": 12250000
+        },
+        {
+          "name": "250 Laguna Honda Boulevard",
+          "record": null,
+          "acquisitionDollars": 5500000
+        },
+        {
+          "name": "3300 Mission Street",
+          "record": null,
+          "acquisitionDollars": 3850000
+        },
+        {
+          "name": "249 Pennsylvania Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2023 Affordable Housing NOFA for Site Acquisition and Predevelopment: issue date January 27, 2023 (PDF p.1); \"a maximum $350,000 of City subsidy per unit, including land\" (PDF pp.4, 9); funds \"up to $40,000,000\" (PDF p.1), amended May 30, 2023 to \"a total amount of $66,500,000 available under this NOFA\" (Notice of Amendment, PDF p.1, https://sf.gov/sites/default/files/2023-05/Notice%20of%20Amendment%202023%20Acquisition%20NOFA%20for%20posting.pdf). No homes printed. Sites: the five of the sf.gov release of 2023-06-23. Prices from the Loan Committee evaluations: 1234 Great Highway, \"MOHCD Acquisition Cost: $23,348,500\" (2025-04-04, PDF p.3); 650 Divisadero, \"a purchase price of $12,250,000\" (2023-10-13, PDF p.24); 250 Laguna Honda, \"Total Acquisition Cost: $5,500,000\" (2023-10-13, PDF p.2); 3300 Mission, \"purchased the property for $3,850,000\" (2023-08-25, PDF p.16); 249 Pennsylvania, no evaluation held. Dollars: $66,500,000 for site acquisition and predevelopment, the amended funds \"for site acquisition and predevelopment\" (Notice of Amendment, PDF p.1).",
+        "url": "https://www.sf.gov/sites/default/files/2023-01/2023%20Affordable%20Housing%20NOFA%20for%20Site%20Acquisition%20FINAL.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2023-educator-nofa",
+      "issued": 19412,
+      "dollars": 32000000,
+      "perHomeCap": 350000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "750 Golden Gate Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        },
+        {
+          "name": "2205 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2023 Educator Housing NOFA: issue date February 24, 2023 and \"Available Funds: up to $32,000,000\" (PDF p.1); \"a maximum $350,000 of City subsidy per unit\" (PDF pp.4, 10). No homes printed. Sites: the two of the sf.gov release of 2023-07-25; 750 Golden Gate on State land, \"Total Acquisition Cost: $0\" (Loan Committee evaluation of 2024, PDF p.3); 2205 Mission bought by MEDA in December 2017 at no printed price, its evaluation of 2024-08-16 giving an acquisition loan of $5,724,994 with interest and fees (PDF p.28) and an acquisition cost or value of $6,439,495 (PDF p.23), so null. Dollars: $32,000,000 for predevelopment and construction: \"for predevelopment and construction for new construction projects\" (PDF p.1).",
+        "url": "https://www.sf.gov/sites/default/files/2023-02/2023%20Educator%20Housing%20NOFA.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2023-1979-mission-rfq",
+      "issued": 19572,
+      "dollars": null,
+      "perHomeCap": 300000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "1979 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD and HSH, 1979 Mission Request for Qualifications: issued August 3, 2023 (PDF p.1); \"a maximum $300,000 of City subsidy per multi-bedroom unit and $200,000 per studio/PSH unit, excluding land\" (PDF pp.5, 12), the cap here the larger; capacity estimated, \"as many as 200 units\" and \"as many as 150 units\" by program (PDF p.4), so no homes; no sum for housing, the plaza \"up to $500,000\" (PDF p.11). Site: MEDA and Mission Housing selected (sf.gov release of 2023-12-06); \"MOHCD acquired the Property ... for $0\" (Loan Committee evaluation of 2024-05-17, PDF p.8). Dollars: no sum printed; \"Funding for these predevelopment activities is expected to come from these sources\" with no sum (PDF p.2), the plaza's \"up to $500,000\" being one eligible use (PDF p.11).",
+        "url": "https://sf.gov/sites/default/files/2023-08/1979%20Mission%20Request%20for%20Qualifications%20final%20for%20posting%208%203%202023.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2024-western-addition-senior-nofa",
+      "issued": 19856,
+      "dollars": 3000000,
+      "perHomeCap": 200000,
+      "minHomes": 80,
+      "maxHomes": null,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, 2024 NOFA for Predevelopment Financing for New Affordable Rental Senior Housing in the Western Addition: issue date May 13, 2024 and \"Available Funds: up to $3,000,000\" (PDF p.1); \"must include at least 80 units, with up to 120 units preferred\" (PDF p.3), so no largest site; \"a maximum of $200,000 of City subsidy per unit\" (PDF p.4); the June 4, 2024 amendment moves dates only. Sites: none, no selection found. Dollars: $3,000,000 for predevelopment: \"for predevelopment for new construction projects\" (PDF p.1).",
+        "url": "https://www.sf.gov/sites/default/files/2024-05/2024%20WAdd%20Senior%20Housing%20NOFA%20for%20Predevelopment.pdf",
+        "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2024-state-land-family-nofa",
+      "issued": 19866,
+      "dollars": 5000000,
+      "perHomeCap": 55000,
+      "minHomes": 80,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "850 Turk Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 2024 NOFA for New Affordable Rental Family Housing on State-Owned Land: issue date May 23, 2024 and \"Available Funds: up to $5,000,000\" (PDF p.1); \"must include at least 80 units, with up to 120 units preferred\" (PDF p.3), so no largest site; \"a maximum of $55,000 of City subsidy per unit\" (PDF p.4). Site: 850 Turk, \"Out of two developer teams that responded, only one met the minimum qualifications\" (Loan Committee evaluation of 2024-08-16, PDF p.6); State land, so no acquisition dollars. Dollars: $5,000,000 for new construction: \"for new construction projects serving low-income households on state-owned land\" (PDF p.1).",
+        "url": "https://sf.gov/sites/default/files/2024-05/2024%20State%20Land%20Family%20NOFA%20for%20final%20posting.pdf",
+        "retrieved": "2026-11-28"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "today-holds",
+      "label": "Today's rules hold",
+      "line": "San Francisco's odds since the State's 2022 rules.",
+      "source": {
+        "label": "CDLAC program-year pages: applicant lists and Final Lists of Awards",
+        "url": "https://www.treasurer.ca.gov/cdlac/py/2022"
+      }
+    },
+    {
+      "id": "crunch-2021",
+      "label": "The 2021 crunch returns",
+      "line": "San Francisco's odds before the State's 2022 rules.",
+      "source": {
+        "label": "CDLAC program-year pages: applicant lists and Final Lists of Awards",
+        "url": "https://www.treasurer.ca.gov/cdlac/py/2021"
+      }
+    }
+  ]
+}

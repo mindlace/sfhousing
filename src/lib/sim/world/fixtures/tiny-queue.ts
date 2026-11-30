@@ -93,7 +93,6 @@ export interface TinyStackOpts {
   bond?: { share: number; from: Day; to?: Day | null; inflows: Inflow[] };
   off?: { pool: string; from: Day; to: Day | null }[];
   minHomes?: number;
-  slope?: number;
 }
 
 const TOTAL = 861525;
@@ -157,7 +156,6 @@ export function tinyStack(o: TinyStackOpts): NonNullable<SimInput['finance']> {
     pools,
     programmes,
     off: o.off ?? [],
-    slope: o.slope ?? 3,
     terms: resolveTerms()
   };
 }

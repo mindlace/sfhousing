@@ -442,6 +442,6 @@ describe('the money view at filledThrough (rule 12)', () => {
     expect(differ).toBeGreaterThan(0);
     expect(some).toBeGreaterThan(0);
     expect(none).toBeGreaterThan(0);
-    expect(apart).toBeGreaterThan(0);
+    expect(apart).toBe(0);
   });
 });

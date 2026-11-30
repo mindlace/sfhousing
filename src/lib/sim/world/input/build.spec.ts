@@ -19,6 +19,14 @@ import { PATHWAYS, type Calibration, type FeatureId } from '$lib/timelapse/types
 import { miniBin } from '../fixtures/mini-bin';
 import miniCalibrationJson from '../fixtures/mini-calibration.json';
 import { miniFunding, miniMarket } from '../fixtures/mini-market';
+import {
+  FIXTURE_PROVENANCE,
+  miniAffordableModel,
+  miniFinance,
+  miniRoundsModel
+} from '../fixtures/money-mini';
+import { moneyCtx, moneyRun, moneyTimeline } from '../money/test/system';
+import { miniDoc } from '../policy/test/fixtures';
 import { miniOptions } from '../fixtures/mini-options';
 import { resolveTerms, MARKET_TERMS } from '$lib/sim/finance';
 import {
@@ -320,33 +328,158 @@ describe('buildSimInput', () => {
     ]);
   });
 
-  it("the roster's homes reach the finance input; with no roster there is no key", () => {
+  it('a calibration with the retired keys parses and the engine reads none', () => {
     const files = miniFiles();
-    const roster = {
-      homes: 9421,
-      developments: 38,
-      asOf: '2025-07-01',
-      provenance: miniFunding().check.provenance
+    const mini = miniFinance(files.projects.asOf);
+    const provenance = FIXTURE_PROVENANCE;
+    const plain: Calibration = {
+      ...files.calibration,
+      market: miniMarket(),
+      baselineFunding: {
+        ...miniFunding(),
+        pools: mini.pools,
+        programmes: mini.programmes,
+        provenance: Array.from({ length: mini.pools.length + 1 }, () => provenance),
+        check: { impliedHomesPerYear: 0, observedHomesPerYear: 0, provenance }
+      },
+      rounds: miniRoundsModel(),
+      affordable: miniAffordableModel()
+    };
+    const retired: Calibration = {
+      ...plain,
+      baselineFunding: {
+        ...plain.baselineFunding!,
+        pools: mini.pools.map((p) =>
+          p.id === 'city-general' ? { ...p, lapse: 'yearly' as const, holdYears: 2 } : p
+        ),
+        roster: { homes: 9421, developments: 38, asOf: '2025-07-01', provenance }
+      },
+      affordableRoutes: { discretionary: 0.6, streamlined: 0.3, permitOnly: 0.1, provenance }
+    };
+    // parsed without the fixture market, whose today is not its own ratio (the parser's check)
+    const { market: _market, ...parsed } = retired;
+    expect(() => parseCalibration(structuredClone(parsed))).not.toThrow();
+    const a = buildSimInput({ ...files, calibration: plain });
+    const b = buildSimInput({ ...files, calibration: retired });
+    expect(b.finance).toEqual(a.finance);
+    expect(a.finance!.rounds).toBeDefined();
+    const run = (finance: NonNullable<Input['finance']>) => {
+      const ctx = moneyCtx({ months: 24, finance });
+      return moneyRun(ctx, moneyTimeline(miniDoc(), ctx), 7, ctx.windowMonths);
+    };
+    const ra = run(a.finance!);
+    const rb = run(b.finance!);
+    expect(rb.rec.events).toEqual(ra.rec.events);
+    expect(rb.ledger).toEqual(ra.ledger);
+    expect(ra.ledger.length).toBeGreaterThan(0);
+  });
+
+  it('under rounds the track runs on a calibration with a baseline market programme', () => {
+    const files = miniFiles();
+    const mini = miniFinance();
+    const market = (id: string, pool: string) => ({
+      ...mini.programmes[5],
+      id,
+      pool,
+      reach: 'market' as const,
+      tiers: null
+    });
+    const cityMarket = { ...mini.pools[5], id: 'city-market', label: 'city-market' };
+    files.calibration = {
+      ...files.calibration,
+      market: miniMarket(),
+      baselineFunding: {
+        ...miniFunding(),
+        pools: [...mini.pools, cityMarket],
+        programmes: [
+          ...mini.programmes,
+          market('city-general-market', 'city-general'),
+          market('city-market-grant', 'city-market')
+        ]
+      },
+      rounds: miniRoundsModel()
+    };
+    const input = buildSimInput(files);
+    const track = createMoneyTrack(DEFAULT_POLICY4, input);
+    for (let m = 1; m <= 24; m++) {
+      const r = track.month(
+        m,
+        moneyLeversOf(inForceAt(DEFAULT_POLICY4, monthFirstDay(input.asOf, m)))
+      );
+      expect(r).not.toBeNull();
+      const { frame } = r!;
+      expect(frame.offered.length).toBe(frame.programmes.length);
+      expect(frame.programmes.some((g) => g.reach === 'market')).toBe(false);
+      expect(frame.pools.map((p) => p.id)).not.toContain('city-market');
+      expect(frame.rounds).toBeDefined();
+    }
+  });
+
+  it('a calibration with rounds puts the model and its default setting in the finance input', () => {
+    const files = miniFiles();
+    const rounds = miniRoundsModel();
+    files.calibration = {
+      ...files.calibration,
+      market: miniMarket(),
+      baselineFunding: miniFunding(),
+      rounds
+    };
+    const input = buildSimInput(files);
+    expect(input.finance!.rounds).toBe(rounds);
+    expect(input.finance!.roundSetting).toBe('today-holds');
+  });
+
+  it('without rounds there are no rounds keys', () => {
+    const files = miniFiles();
+    files.calibration = {
+      ...files.calibration,
+      market: miniMarket(),
+      baselineFunding: miniFunding()
+    };
+    const input = buildSimInput(files);
+    expect('rounds' in input.finance!).toBe(false);
+    expect('roundSetting' in input.finance!).toBe(false);
+  });
+
+  it('under rounds the input leaves out baseline market programmes and a pool they empty', () => {
+    const files = miniFiles();
+    const mini = miniFinance();
+    const market = (id: string, pool: string) => ({
+      ...mini.programmes[5],
+      id,
+      pool,
+      reach: 'market' as const,
+      tiers: null
+    });
+    const cityMarket = { ...mini.pools[5], id: 'city-market', label: 'city-market' };
+    const baselineFunding = {
+      ...miniFunding(),
+      pools: [...mini.pools, cityMarket],
+      programmes: [
+        ...mini.programmes,
+        market('city-general-market', 'city-general'),
+        market('city-market-grant', 'city-market')
+      ]
     };
     files.calibration = {
       ...files.calibration,
       market: miniMarket(),
-      baselineFunding: { ...miniFunding(), roster }
+      baselineFunding,
+      rounds: miniRoundsModel()
     };
     const input = buildSimInput(files);
-    expect(input.finance!.rosterHomes).toBe(9421);
-    // It reaches the money frames the engine reads.
-    const track = createMoneyTrack(DEFAULT_POLICY4, input);
-    expect(
-      track.month(1, moneyLeversOf(inForceAt(DEFAULT_POLICY4, input.asOf)))!.frame.rosterHomes
-    ).toBe(9421);
-    files.calibration = { ...files.calibration, baselineFunding: miniFunding() };
-    const none = buildSimInput(files);
-    expect('rosterHomes' in none.finance!).toBe(false);
-    const noTrack = createMoneyTrack(DEFAULT_POLICY4, none);
-    expect(
-      'rosterHomes' in noTrack.month(1, moneyLeversOf(inForceAt(DEFAULT_POLICY4, none.asOf)))!.frame
-    ).toBe(false);
+    expect(input.finance!.programmes.some((g) => g.reach === 'market')).toBe(false);
+    const ids = input.finance!.pools.map((p) => p.id);
+    expect(ids).not.toContain('city-market');
+    expect(ids).toContain('city-general');
+    expect(ids).toHaveLength(mini.pools.length);
+
+    const { rounds: _rounds, ...without } = files.calibration;
+    files.calibration = without;
+    const today = buildSimInput(files);
+    expect(today.finance!.programmes.filter((g) => g.reach === 'market')).toHaveLength(2);
+    expect(today.finance!.pools.map((p) => p.id)).toContain('city-market');
+    expect(today.finance!.pools.map((p) => p.id)).toContain('city-general');
   });
 
   describe('the four rows of the market and funding table (spec 4.14)', () => {
@@ -382,7 +515,6 @@ describe('buildSimInput', () => {
             pools: funding.pools,
             programmes: funding.programmes,
             off: [],
-            slope: m.slope.perCostShare,
             terms: resolveTerms(MARKET_TERMS)
           });
           expect(input.finance!.pools).not.toBe(funding.pools);

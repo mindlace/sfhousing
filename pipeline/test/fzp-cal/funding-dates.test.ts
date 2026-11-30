@@ -437,7 +437,7 @@ const HTF_END_CLAUSE = {
  * spans with boundSpan, clauseSpan and stateSpan, then `shasum -a 256` the rest.
  */
 const FUNDING_JSON_UNBOUND_SHA256 =
-  'ae41b27d678f303290e8ad85a8f4a604359bacc34a7520b635bd73ca21f842a9';
+  '2f96ac35ddf1da77d7fb43782441ef2c84f264c008108f65198cc44c36f0104d';
 
 describe('the corrected bounds on the live data', () => {
   const LIVE = 'pipeline/enrichment/funding.json';

@@ -18,8 +18,7 @@ const FIRST_CAPACITY = 64;
 /** Per-row strides of the project columns; every other typed column has one entry per row. */
 const STRIDE: Record<string, number> = { entered: ENTERED_STRIDE };
 const REV_COLUMNS = ['revDay', 'revUnits', 'revStories', 'revLevel', 'revPrev'];
-const DISP_COLUMNS = ['dispRow', 'dispDay', 'dispUnits'];
-const COUNTS = new Set(['n', 'revN', 'dispN']);
+const COUNTS = new Set(['n', 'revN']);
 
 function grown(a: Typed, length: number): Typed {
   const next = new (a.constructor as new (n: number) => Typed)(length);
@@ -110,17 +109,22 @@ function emptyProjects(): ProjectColumns {
     lent: new Float64Array(0),
     guaranteed: new Float64Array(0),
     programmes: [],
+    backing: new Uint8Array(0),
+    fin: new Uint8Array(0),
+    ready: new Int32Array(0),
+    awarded: new Int32Array(0),
+    closing: new Int32Array(0),
+    lost: new Uint8Array(0),
+    held: new Float64Array(0),
+    paid: new Float64Array(0),
+    committedOn: new Int32Array(0),
     revLast: new Int32Array(0),
     revN: 0,
     revDay: new Int32Array(0),
     revUnits: new Int32Array(0),
     revStories: new Float64Array(0),
     revLevel: new Uint16Array(0),
-    revPrev: new Int32Array(0),
-    dispN: 0,
-    dispRow: new Int32Array(0),
-    dispDay: new Int32Array(0),
-    dispUnits: new Int32Array(0)
+    revPrev: new Int32Array(0)
   };
 }
 
@@ -131,17 +135,13 @@ export function emptyWorld(frameId: number): World {
     frame: frameId,
     lots: emptyLots(),
     projects: emptyProjects(),
-    line: { n: 0 },
     pools: { n: 0 }
   };
 }
 
 // The typed columns, named once: every row column of one table has the same row capacity, so one
 // column's length says whether the table must grow.
-const PROJECT_ROW_COLUMNS = typedNames(
-  emptyProjects(),
-  (k) => REV_COLUMNS.includes(k) || DISP_COLUMNS.includes(k)
-);
+const PROJECT_ROW_COLUMNS = typedNames(emptyProjects(), (k) => REV_COLUMNS.includes(k));
 const LOT_COLUMNS = typedNames(emptyLots(), (k) => k === 'rowOf');
 
 /** Appends a project row with its defaults and returns its index. */
@@ -158,6 +158,11 @@ export function addProject(p: ProjectColumns): number {
   p.optCap[row] = NULL_CAP;
   p.revLast[row] = -1;
   p.programmes[row] = '';
+  p.ready[row] = NO_DAY;
+  p.applied[row] = NO_DAY;
+  p.awarded[row] = NO_DAY;
+  p.closing[row] = NO_DAY;
+  p.committedOn[row] = NO_DAY;
   return row;
 }
 
@@ -209,24 +214,6 @@ export function pushRev(
   p.revLevel[at] = level;
   p.revPrev[at] = last;
   p.revLast[row] = at;
-}
-
-/** Appends `units` displaced homes on `day` to `row`'s entries in the displacement side table. */
-export function pushDisplacement(p: ProjectColumns, row: number, day: Day, units: number): void {
-  if (p.dispRow.length <= p.dispN) grow(p, DISP_COLUMNS, p.dispN + 1);
-  const at = p.dispN++;
-  p.dispRow[at] = row;
-  p.dispDay[at] = day;
-  p.dispUnits[at] = units;
-}
-
-/** The homes displaced by `row` on or before `upTo`. */
-export function displacedOf(p: ProjectColumns, row: number, upTo: Day): number {
-  let sum = 0;
-  for (let at = 0; at < p.dispN; at++) {
-    if (p.dispRow[at] === row && p.dispDay[at] <= upTo) sum += p.dispUnits[at];
-  }
-  return sum;
 }
 
 function sameStories(a: number, b: number): boolean {

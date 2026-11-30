@@ -106,7 +106,6 @@ export function lifetimes(
     pools: [...baseline],
     programmes: [],
     off: [],
-    slope: 0,
     terms: resolveTerms(MARKET_TERMS)
   };
   const ids = moneyOrder(doc, finance).pools;

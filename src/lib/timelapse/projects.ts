@@ -11,6 +11,7 @@ import type { Day } from './time';
 import {
   PATHWAYS,
   STAGE_ORDER,
+  type Dollars,
   type Pathway,
   type Provenance,
   type Stage,
@@ -26,6 +27,24 @@ export interface RecordedSize {
   change: 'refiled' | 'resized';
   /** the record that held it */
   source: { dataset: string; id: string };
+}
+
+export interface AffordableInFlight {
+  origin: 'call' | 'site' | 'own';
+  /** False for a sponsor's own project. */
+  cityBacked: boolean;
+  /** City dollars committed and not yet spent at the dataset date. */
+  cityCommitted: Dollars;
+  /** City dollars already paid to it at the dataset date: its acquisition and predevelopment loans. */
+  cityPaid: Dollars;
+  /** Programme pool ids already awarded to it, the bond and credit programme's included. */
+  awarded: string[];
+  /** The day of its bond and credit award; null when it has none. */
+  bondAward: Day | null;
+  /** Bond and credit rounds it applied to and is recorded as not awarded; an application of unknown outcome is not counted. */
+  lost: number;
+  /** The multi-phase site's name; null when it is on none. */
+  site: string | null;
 }
 
 export interface InFlightProject {
@@ -64,6 +83,8 @@ export interface InFlightProject {
         storiesTier?: 1 | null;
         /** the phase's curated DA tallest permitted stories (tier 1); absent means null */
         maxStories?: number | null;
+        /** the phase is a 100% affordable project */
+        affordable?: boolean;
       }[]
     | null;
   /**
@@ -85,6 +106,8 @@ export interface InFlightProject {
   }[];
   /** sorted T14 rule ids that changed or estimated a value of this project; [] if none */
   quality: string[];
+  /** Present exactly on a new 100% affordable project of the City's list or the State's awards. */
+  affordable?: AffordableInFlight;
 }
 
 /** One `qualityRules` entry: a T14 rule named by some project's `quality`. */
@@ -126,7 +149,7 @@ export type ProjectsFile = {
   projects: InFlightProject[];
 };
 
-export const PROJECT_ID_RE = /^(PRJ:[^:]+(:BP:[^:]+)?|BP:[^:]+|CASE:[^:]+|PPA:[^:]+)$/;
+export const PROJECT_ID_RE = /^(PRJ:[^:]+(:BP:[^:]+)?|BP:[^:]+|CASE:[^:]+|PPA:[^:]+|AFF:[^:]+)$/;
 
 /** The `quality` id that marks a score-only master, the only project with empty `parcelIds`. */
 export const SCORE_ONLY_QUALITY_ID = 'pr.multiphase.score-only';
@@ -279,6 +302,30 @@ function checkPhase(v: unknown, path: string): void {
     fail(`${path}.storiesTier`, 'must be null when stories is null');
   }
   checkOptStories(ph.maxStories, `${path}.maxStories`);
+  if (ph.affordable !== undefined && typeof ph.affordable !== 'boolean') {
+    fail(`${path}.affordable`, 'must be a boolean');
+  }
+}
+
+function checkAffordable(v: unknown, path: string): void {
+  const a = obj(v, path);
+  if (a.origin !== 'call' && a.origin !== 'site' && a.origin !== 'own') {
+    fail(`${path}.origin`, 'must be call, site or own');
+  }
+  if (typeof a.cityBacked !== 'boolean') fail(`${path}.cityBacked`, 'must be a boolean');
+  for (const k of ['cityCommitted', 'cityPaid'] as const) {
+    const n = a[k];
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) {
+      fail(`${path}.${k}`, 'must be a finite number >= 0');
+    }
+  }
+  arr(a.awarded, `${path}.awarded`).forEach((id, i) => {
+    if (str(id, `${path}.awarded[${i}]`) === '') fail(`${path}.awarded[${i}]`, 'must be non-empty');
+  });
+  if (a.bondAward !== null) int(a.bondAward, `${path}.bondAward`);
+  int(a.lost, `${path}.lost`, 0);
+  if (a.site !== null && str(a.site, `${path}.site`) === '')
+    fail(`${path}.site`, 'must be non-empty');
 }
 
 /** `prev` and `cur` are consecutive entries of a list that must be sorted and unique. */
@@ -414,6 +461,7 @@ function checkProject(
   }
 
   if (p.sizes !== undefined) checkSizes(p.sizes, `${path}.sizes`);
+  if (p.affordable !== undefined) checkAffordable(p.affordable, `${path}.affordable`);
 
   const sources = arr(p.sources, `${path}.sources`);
   if (sources.length === 0) fail(`${path}.sources`, 'must be non-empty');

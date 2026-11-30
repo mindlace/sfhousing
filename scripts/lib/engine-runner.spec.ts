@@ -412,3 +412,29 @@ function twoDocs(e: Engine): [SimPolicy4, SimPolicy4] {
   const add = (choice: AddChoice) => addPolicy(DEFAULT_POLICY4, choice, ctx).doc;
   return [add({ kind: 'zoning', what: 'transit' }), add({ kind: 'zoning', what: 'paint' })];
 }
+
+describe('the round setting', () => {
+  it('the engine runner opens with no rounds key', async () => {
+    const requests: TimelineHostRequest[] = [];
+    const stub = stubHost((_n, rev, _post, fill) => fill(rev));
+    const recording: typeof createTimelineHost = (deps) => {
+      const host = stub(deps);
+      return {
+        handle(req: TimelineHostRequest) {
+          requests.push(req);
+          host.handle(req);
+        },
+        dispose: () => host.dispose()
+      };
+    };
+    const e = await openEngine({ dir: FIXTURE }, { createHost: recording });
+    try {
+      await e.view(twoDocs(e)[1]);
+      const msgs = requests.filter((r) => r.type === 'openTimeline' || r.type === 'setPolicy');
+      expect(msgs.map((r) => r.type)).toEqual(['openTimeline', 'setPolicy']);
+      for (const req of msgs) expect('rounds' in req).toBe(false);
+    } finally {
+      e.close();
+    }
+  });
+});
