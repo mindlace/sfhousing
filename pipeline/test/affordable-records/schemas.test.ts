@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BuildError } from '../../lib/build-error';
 import { R2_POOLS, RIDES_ON, isProgrammeId } from '../../lib/affordable-records/programmes';
 import {
+  isRehabilitationHeading,
   parseMohcdReports,
   type MohcdReportEntry,
   type MohcdReportsFile,
@@ -208,6 +209,77 @@ describe('mohcd-reports schema', () => {
   it('refuses a notFound entry with nowhere searched', () => {
     const f = { ...mFile(), notFound: [{ name: 'Q2 2024', searched: [] }] };
     fails(() => parseMohcdReports(f, P), /notFound\[0\]\.searched/);
+  });
+  it('reads the leftOut list: a rehabilitation naming its City row, the others their report and page', () => {
+    const leftOut = [
+      { project: 'The Dudley Apartments', kind: 'rehabilitation', cityProject: '2014-001' },
+      {
+        project: 'Sunnydale Phase 3 Infrastructure',
+        kind: 'infrastructure',
+        report: report.id,
+        page: 7
+      },
+      {
+        project: '725 Harrison',
+        kind: 'neitherList',
+        report: report.id,
+        page: 9,
+        addressSearched: '725 Harrison St'
+      }
+    ];
+    expect(parseMohcdReports({ ...mFile(), leftOut }, P).leftOut).toEqual(leftOut);
+    expect(parseMohcdReports(mFile(), P).leftOut).toBeUndefined();
+  });
+  it('refuses a leftOut entry with no evidence', () => {
+    const left = (o: object) => ({ ...mFile(), leftOut: [o] });
+    fails(
+      () => parseMohcdReports(left({ project: 'Knox SRO', kind: 'rehabilitation' }), P),
+      /leftOut\[0\]\.cityProject/
+    );
+    fails(
+      () =>
+        parseMohcdReports(
+          left({ project: 'Sunnydale Phase 3', kind: 'infrastructure', report: report.id }),
+          P
+        ),
+      /leftOut\[0\]\.page/
+    );
+    fails(
+      () =>
+        parseMohcdReports(
+          left({ project: '725 Harrison', kind: 'neitherList', report: report.id, page: 9 }),
+          P
+        ),
+      /leftOut\[0\]\.addressSearched/
+    );
+    fails(
+      () =>
+        parseMohcdReports(
+          left({ project: 'Sunnydale Phase 3', kind: 'infrastructure', report: 'nope', page: 2 }),
+          P
+        ),
+      /leftOut\[0\]\.report/,
+      /nope/
+    );
+  });
+  it('refuses a leftOut entry of an unknown kind', () => {
+    const f = {
+      ...mFile(),
+      leftOut: [{ project: 'X', kind: 'demolition', report: report.id, page: 2 }]
+    };
+    fails(() => parseMohcdReports(f, P), /leftOut\[0\]/);
+  });
+  it('refuses a name listed twice in leftOut', () => {
+    const one = { project: 'Knox SRO', kind: 'rehabilitation', cityProject: 'P9' };
+    fails(() => parseMohcdReports({ ...mFile(), leftOut: [one, one] }, P), /Knox SRO/);
+  });
+  it('knows the Rehabilitation and Preservation headings by the printed status', () => {
+    for (const s of ['REHABILITATION', 'PRESERVATION / CONSTRUCTION', 'PRESERVATION / COMPLETE']) {
+      expect(isRehabilitationHeading(s)).toBe(true);
+    }
+    for (const s of ['CONSTRUCTION', 'Predevelopment', 'COMPLETE', '']) {
+      expect(isRehabilitationHeading(s)).toBe(false);
+    }
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import type {
+  LeftOutProject,
   MohcdReport,
   MohcdReportEntry,
   NotFound,
@@ -64,11 +65,16 @@ const bond = (o: Partial<TranscribedApplication> = {}): TranscribedApplication =
   printed: 'CDLAC',
   ...o
 });
-const mohcdFile = (entries: MohcdReportEntry[], notFound: NotFound[] = []) => ({
+const mohcdFile = (
+  entries: MohcdReportEntry[],
+  notFound: NotFound[] = [],
+  leftOut?: LeftOutProject[]
+) => ({
   schema: 1,
   reports: REPORTS,
   entries,
-  notFound
+  notFound,
+  ...(leftOut ? { leftOut } : {})
 });
 
 const staff = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
@@ -106,6 +112,7 @@ const wb = (o: {
   parcel?: string;
   address?: string;
   stateAward?: number;
+  project?: string;
 }) =>
   [
     o.application,
@@ -113,7 +120,7 @@ const wb = (o: {
     o.credit ?? '4%',
     o.construction ?? 'New Construction',
     o.stage ?? 'Preliminary Reservation',
-    `Project ${o.application}`,
+    o.project ?? `Project ${o.application}`,
     o.units ?? 80,
     (o.units ?? 80) - 1,
     o.stateAward ?? 0,
@@ -1013,9 +1020,397 @@ describe('buildAffordableRecords', () => {
       phaseRecords: 0,
       workbookBefore2018: 1,
       workbookNoConstruction: ['CA-2019-961'],
+      mohcdLeftOut: {
+        rehabilitation: { entries: 0, projects: [] },
+        infrastructure: { entries: 0, projects: [] },
+        neitherList: { entries: 0, projects: [] }
+      },
+      joinedByName: [],
+      staffReportsLeftOut: [],
       listDay: 20742,
       afterListDay: 0,
       noStartDay: { records: 1, homes: 60 }
+    });
+  });
+
+  describe('several records on one lot (affordable-fit-10)', () => {
+    // CA-25-634 is on the lot of 2970 16th Street and 1979 Mission; its site address is the first's.
+    const shared = [
+      cityRow({
+        project_id: 'P2970',
+        project_name: '2970 16th Street',
+        project_status: 'Construction',
+        block: '3553',
+        lot: '1',
+        plannning_approval_address: '2970 16th Street'
+      }),
+      cityRow({
+        project_id: 'P1979',
+        project_name: '1979 Mission',
+        block: '3553',
+        lot: '1',
+        plannning_approval_address: '1979 Mission Street'
+      })
+    ];
+    it('joins an award to the record on its lot at its site address, with no link', () => {
+      const { records } = build({
+        cityPipeline: shared,
+        stateWorkbook: workbook(
+          wb({ application: 'CA-2025-634', parcel: '3553-001', address: '2970 16th St' })
+        )
+      });
+      expect(byId(records, 'AFF:P2970').sources).toContainEqual({
+        dataset: 'ctcac-list-of-projects',
+        id: 'CA-2025-634'
+      });
+      expect(byId(records, 'AFF:P1979').applications).toEqual([]);
+    });
+    it('joins CA-26-598 to the other record on the lot by its address', () => {
+      const { records } = build({
+        cityPipeline: [
+          { ...shared[0], project_status: 'Pre-Construction' },
+          { ...shared[1], project_status: 'Construction' }
+        ],
+        stateWorkbook: workbook(
+          wb({ application: 'CA-2026-598', parcel: '3553-001', address: '1979 Mission St' })
+        )
+      });
+      expect(byId(records, 'AFF:P1979').sources).toContainEqual({
+        dataset: 'ctcac-list-of-projects',
+        id: 'CA-2026-598'
+      });
+    });
+    it('stops naming both when the address picks neither and no link decides', () => {
+      expect(() =>
+        build({
+          cityPipeline: shared,
+          stateWorkbook: workbook(
+            wb({ application: 'CA-2025-634', parcel: '3553-001', address: '5 Elsewhere St' })
+          )
+        })
+      ).toThrow(/AFF:P2970 and AFF:P1979/);
+    });
+  });
+
+  describe('awards before 2018 (affordable-fit-10)', () => {
+    const portfolioRow = (id: string, name: string, address: string) => ({
+      mohcd_development_id: id,
+      development_name: name,
+      marketing_address: address,
+      general_housing_program: 'MOHCD 100% Affordable (New Development)',
+      development_type: 'New Construction',
+      total_project_units: '70'
+    });
+    it('leaves out uncounted, with no link, an award at the address two portfolio rows share', () => {
+      const { records, report } = build({
+        cityPortfolio: [
+          portfolioRow('D1', 'Alice Griffith Phase 3', '2700 Arelious Walker Drive'),
+          portfolioRow('D2', 'Alice Griffith Phase 4', '2700 Arelious Walker Dr'),
+          portfolioRow('D3', '250 Fremont', '250 Fremont Street'),
+          portfolioRow('D4', '450 Folsom', '250 Fremont St')
+        ],
+        stateWorkbook: workbook(
+          wb({ application: 'CA-2015-898', address: '2700 Arelious Walker Dr' }),
+          wb({ application: 'CA-2015-924', address: '250 Fremont Street' })
+        )
+      });
+      expect(records).toEqual([]);
+      expect(report.workbookBefore2018).toBe(0);
+    });
+    it('leaves out uncounted one at the address of a portfolio row already a record', () => {
+      const { report } = build({
+        cityPortfolio: [portfolioRow('D9', 'Done Place', '8 Far Street')],
+        mohcdReports: mohcdFile([
+          entry({ project: 'Done', address: '8 Far St', stage: 'complete', homes: 70 })
+        ]),
+        stateWorkbook: workbook(
+          wb({ application: 'CA-2015-970', address: '8 Far St' }),
+          wb({ application: 'CA-2015-971', address: '9 Near St' })
+        )
+      });
+      expect(report.workbookBefore2018).toBe(1);
+    });
+  });
+
+  describe('report entries left out (conductor-8)', () => {
+    const left = {
+      rehab: (project: string, cityProject: string): LeftOutProject => ({
+        project,
+        kind: 'rehabilitation',
+        cityProject
+      }),
+      infrastructure: (project: string): LeftOutProject => ({
+        project,
+        kind: 'infrastructure',
+        report: 'A',
+        page: 7
+      }),
+      neither: (project: string): LeftOutProject => ({
+        project,
+        kind: 'neitherList',
+        report: 'B',
+        page: 9,
+        addressSearched: '725 Harrison St'
+      })
+    };
+    const far = { address: '8 Far St' };
+    it('leaves out an entry under a Rehabilitation or Preservation heading, joining nothing', () => {
+      const { records, report } = build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([
+          entry({ ...far, project: 'Knox SRO', status: 'REHABILITATION' }),
+          entry({ ...far, project: 'Dudley', status: 'PRESERVATION / CONSTRUCTION' }),
+          entry({ project: 'One', status: 'REHABILITATION', report: 'B' })
+        ])
+      });
+      expect(records.map((r) => r.id)).toEqual(['AFF:P1']);
+      expect(byId(records, 'AFF:P1').sources.some((x) => x.dataset === 'mohcd-reports')).toBe(
+        false
+      );
+      expect(report.mohcdLeftOut.rehabilitation).toEqual({
+        entries: 3,
+        projects: ['Knox SRO', 'Dudley', 'One']
+      });
+    });
+    it('leaves out a listed rehabilitation whose City row is one; the row stays a record', () => {
+      const { records, report } = build({
+        cityPipeline: [
+          cityRow({}),
+          cityRow({
+            project_id: 'P2',
+            project_name: 'The Dudley Apartments',
+            project_type: 'Rehabilitation',
+            lot: '19',
+            plannning_approval_address: '172 6th Street'
+          })
+        ],
+        mohcdReports: mohcdFile(
+          [entry({ project: 'The Dudley Apartments', address: '172 6th St' })],
+          [],
+          [left.rehab('The Dudley Apartments', 'P2')]
+        )
+      });
+      expect(byId(records, 'AFF:P2')).toMatchObject({ newConstruction: false });
+      expect(byId(records, 'AFF:P2').sources.some((x) => x.dataset === 'mohcd-reports')).toBe(
+        false
+      );
+      expect(report.mohcdLeftOut.rehabilitation).toEqual({
+        entries: 1,
+        projects: ['The Dudley Apartments']
+      });
+    });
+    it('fails on a listed rehabilitation whose City row is new construction, or not on the list', () => {
+      const raw = (cityProject: string) => ({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile(
+          [entry({ ...far, project: 'Knox SRO' })],
+          [],
+          [left.rehab('Knox SRO', cityProject)]
+        )
+      });
+      expect(() => build(raw('P1'))).toThrow(
+        /Knox SRO.*City row P1.*not marked rehabilitation or preservation/
+      );
+      expect(() => build(raw('P404'))).toThrow(/Knox SRO.*City row P404.*not on the City/);
+    });
+    it('leaves out a listed infrastructure entry and one on neither list, every report that prints it', () => {
+      const { records, report } = build({
+        mohcdReports: mohcdFile(
+          [
+            entry({ ...far, project: 'Sunnydale Phase 3 Infrastructure' }),
+            entry({ ...far, project: '725 Harrison', report: 'A' }),
+            entry({ ...far, project: '725 Harrison', report: 'B' })
+          ],
+          [],
+          [left.infrastructure('Sunnydale Phase 3 Infrastructure'), left.neither('725 Harrison')]
+        )
+      });
+      expect(records).toEqual([]);
+      expect(report.mohcdLeftOut).toEqual({
+        rehabilitation: { entries: 0, projects: [] },
+        infrastructure: { entries: 1, projects: ['Sunnydale Phase 3 Infrastructure'] },
+        neitherList: { entries: 2, projects: ['725 Harrison'] }
+      });
+    });
+    it('fails on a listed name that no entry prints', () => {
+      expect(() =>
+        build({ mohcdReports: mohcdFile([], [], [left.infrastructure('Sunnydale Phase 3')]) })
+      ).toThrow(/leftOut names 'Sunnydale Phase 3', which no entry prints/);
+    });
+    it('still stops on an entry that neither rule leaves out and nothing joins', () => {
+      expect(() =>
+        build({
+          mohcdReports: mohcdFile(
+            [entry({ ...far, project: 'Nowhere' }), entry({ ...far, project: '725 Harrison' })],
+            [],
+            [left.neither('725 Harrison')]
+          )
+        })
+      ).toThrow(/'Nowhere' \(report A, page 1\) joins no record/);
+    });
+  });
+
+  describe('staff reports (project-records-11)', () => {
+    it('joins a staff report the workbook lacks to the record at its address', () => {
+      const { records, report } = build({
+        cityPipeline: [cityRow({ project_status: 'Construction' })],
+        staffReports: staffFile([staff({ application: 'CA-22-571', address: '1 Main Street' })])
+      });
+      expect(byId(records, 'AFF:P1').sources).toContainEqual({
+        dataset: 'staff-reports',
+        id: 'CA-22-571'
+      });
+      expect(report.staffReportsLeftOut).toEqual([]);
+    });
+    it('leaves out and names one the workbook lacks that nothing joins (CA-22-570, 98 Franklin)', () => {
+      const { records, report } = build({
+        cityPipeline: [cityRow({ project_status: 'Construction' })],
+        staffReports: staffFile([
+          staff({ application: 'CA-22-570', project: '98 Franklin', address: '98 Franklin St' })
+        ])
+      });
+      expect(records.map((r) => r.id)).toEqual(['AFF:P1']);
+      expect(report.staffReportsLeftOut).toEqual([
+        { application: 'CA-22-570', project: '98 Franklin' }
+      ]);
+    });
+    it('stops on one whose application the workbook holds and no record carries', () => {
+      expect(() =>
+        build({
+          stateWorkbook: workbook(wb({ application: 'CA-2015-911', parcel: '1234-002' })),
+          staffReports: staffFile([
+            staff({ application: 'CA-15-911', address: '5 Nowhere St', meeting: '2015-06-01' })
+          ])
+        })
+      ).toThrow(/staff report CA-15-911 .*joins no record/);
+    });
+  });
+
+  describe('joining by name (conductor-9)', () => {
+    const NAME = 'Transbay Block 4W (Family)';
+    const nameRow = cityRow({
+      project_id: 'P7',
+      project_name: NAME,
+      lot: '77',
+      plannning_approval_address: '7 Main St'
+    });
+    it('joins an entry no address joins to the one City project whose name it prints', () => {
+      const { records, report } = build({
+        cityPipeline: [cityRow({}), nameRow],
+        mohcdReports: mohcdFile([
+          entry({ project: `${NAME} `, address: '200 Folsom St', homes: 38, report: 'A' }),
+          entry({ project: NAME, address: null, homes: 39, report: 'B' })
+        ])
+      });
+      expect(
+        byId(records, 'AFF:P7').sources.filter((x) => x.dataset === 'mohcd-reports')
+      ).toHaveLength(2);
+      expect(report.joinedByName).toEqual([
+        { id: 'AFF:P7', name: NAME, reportHomes: [38, 39], listHomes: 40 }
+      ]);
+    });
+    it('joins a portfolio project by name, one project under one id on both lists', () => {
+      const { records } = build({
+        cityPipeline: [nameRow],
+        cityPortfolio: [
+          {
+            mohcd_development_id: 'P7',
+            development_name: NAME,
+            marketing_address: '7 Main Street',
+            general_housing_program: 'MOHCD 100% Affordable (New Development)',
+            development_type: 'New Construction',
+            total_project_units: '40'
+          }
+        ],
+        mohcdReports: mohcdFile([entry({ project: NAME, address: '200 Folsom St' })])
+      });
+      expect(byId(records, 'AFF:P7').sources).toContainEqual({
+        dataset: 'mohcd-reports',
+        id: 'A p. 1'
+      });
+    });
+    it('joins none on a name two projects share, and stops with no link', () => {
+      expect(() =>
+        build({
+          cityPipeline: [nameRow],
+          cityPortfolio: [
+            {
+              mohcd_development_id: 'D8',
+              development_name: NAME,
+              marketing_address: '8 Far Street',
+              general_housing_program: 'MOHCD 100% Affordable (New Development)',
+              development_type: 'New Construction',
+              total_project_units: '70'
+            }
+          ],
+          mohcdReports: mohcdFile([entry({ project: NAME, address: '200 Folsom St' })])
+        })
+      ).toThrow(/joins no record; add a link/);
+    });
+    it('joins none on a name one letter off, or differing in case or inner spacing', () => {
+      for (const printed of [
+        'Transbay Block 4W (Familly)',
+        'transbay block 4w (family)',
+        'Transbay  Block 4W (Family)'
+      ]) {
+        expect(() =>
+          build({
+            cityPipeline: [nameRow],
+            mohcdReports: mohcdFile([entry({ project: printed, address: '200 Folsom St' })])
+          })
+        ).toThrow(/joins no record; add a link/);
+      }
+    });
+    it("stops naming both when the address joins one project and the name another's; a link decides", () => {
+      const raw = (links: unknown[]) => ({
+        cityPipeline: [cityRow({}), nameRow],
+        mohcdReports: mohcdFile([entry({ project: NAME, address: '1 Main Street' })]),
+        links: { schema: 1, links }
+      });
+      expect(() => build(raw([]))).toThrow(/'Transbay Block 4W \(Family\)'.*AFF:P1.*AFF:P7/);
+      const { records } = build(
+        raw([{ a: `mohcd:${NAME}`, b: 'AFF:P7', reason: 'same building' }])
+      );
+      expect(byId(records, 'AFF:P7').sources).toContainEqual({
+        dataset: 'mohcd-reports',
+        id: 'A p. 1'
+      });
+      expect(byId(records, 'AFF:P1').sources.some((x) => x.dataset === 'mohcd-reports')).toBe(
+        false
+      );
+    });
+    it('does not join a left-out entry by name', () => {
+      const { records, report } = build({
+        cityPipeline: [nameRow],
+        mohcdReports: mohcdFile([entry({ project: NAME, address: null, status: 'REHABILITATION' })])
+      });
+      expect(byId(records, 'AFF:P7').sources.some((x) => x.dataset === 'mohcd-reports')).toBe(
+        false
+      );
+      expect(report.joinedByName).toEqual([]);
+    });
+    it('never joins a State source by name', () => {
+      const { records, report } = build({
+        cityPipeline: [nameRow],
+        stateWorkbook: workbook(
+          wb({
+            application: 'CA-2019-940',
+            project: NAME,
+            parcel: '1234-001',
+            address: '200 Folsom St'
+          })
+        ),
+        staffReports: staffFile([
+          staff({ application: 'CA-19-940', project: NAME, address: null }),
+          staff({ application: 'CA-22-570', project: NAME, address: null })
+        ])
+      });
+      expect(records.map((r) => r.id)).toEqual(['AFF:P7', 'AFF:CA-2019-940']);
+      expect(byId(records, 'AFF:P7').sources).toEqual([
+        { dataset: 'datasf-mohcd-pipeline', id: 'P7' }
+      ]);
+      expect(report.staffReportsLeftOut).toEqual([{ application: 'CA-22-570', project: NAME }]);
+      expect(report.joinedByName).toEqual([]);
     });
   });
 });

@@ -50,7 +50,14 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   lostBeforeAward: [],
   phaseRecords: 0,
   workbookBefore2018: 0,
-  workbookNoConstruction: []
+  workbookNoConstruction: [],
+  mohcdLeftOut: {
+    rehabilitation: { entries: 0, projects: [] },
+    infrastructure: { entries: 0, projects: [] },
+    neitherList: { entries: 0, projects: [] }
+  },
+  joinedByName: [],
+  staffReportsLeftOut: []
 };
 
 /** The mini records with record 4's gap loan a final gap loan in the five years to AS_OF. */

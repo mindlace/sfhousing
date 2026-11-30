@@ -9,8 +9,10 @@ import {
   type AffordableLink
 } from '../../enrichment/affordable-links-schema';
 import {
+  isRehabilitationHeading,
   parseMohcdReports,
   type IncludedLoan,
+  type LeftOutKind,
   type MohcdReport,
   type MohcdReportEntry,
   type TranscribedLoan
@@ -43,7 +45,17 @@ import {
   type CityPipelineRow,
   type CityPortfolioRow
 } from './city-lists';
-import { joinTo, type Joinable } from './join';
+import { addressKey } from './address';
+import {
+  cityNames,
+  joinByKey,
+  joinByLink,
+  joinByName,
+  joinTo,
+  linkedTo,
+  type JoinBy,
+  type Joinable
+} from './join';
 import { parcelLots } from './parcel-number';
 import { PROCUREMENT } from './procurement';
 import { awardedBondWithoutDay } from './programmes';
@@ -279,6 +291,17 @@ export function buildAffordableRecords(
     return d;
   };
 
+  const portfolioJoinables: Joinable[] = portfolio
+    .filter((p) => p.projectId !== '')
+    .map((p) => ({ id: `AFF:${p.projectId}`, lots: [], address: p.address }));
+  /** Whether the City's portfolio list holds a probe's site: a row at its address, or a link. */
+  const onPortfolio = (probe: { key: string; address: string | null }): boolean => {
+    const key = addressKey(probe.address);
+    return portfolioJoinables.some(
+      (c) => (key !== null && addressKey(c.address) === key) || linkedTo(probe.key, c.id, links)
+    );
+  };
+
   // The workbook: join a City project, else a record of its own when R1 makes one.
   let workbookBefore2018 = 0;
   const workbookNoConstruction: string[] = [];
@@ -295,26 +318,97 @@ export function buildAffordableRecords(
     }
     if (a.construction !== NEW_CONSTRUCTION) continue;
     if (a.year < STATE_RECORDS_FROM) {
-      // Counted only when it joins neither City list; one the portfolio holds is left out.
-      const portfolioRows = laterCandidates().filter((c) => !drafts.has(c.id));
-      if (!joinTo(portfolioRows, probe, links)) workbookBefore2018++;
+      // It only decides a count, so it joins nothing and asks no link: counted only where the
+      // City's portfolio list holds no row at its site, one row or several.
+      if (!onPortfolio(probe)) workbookBefore2018++;
       continue;
     }
     const later = joinTo(laterCandidates(), probe, links);
     draftFor(later ? later.id : `AFF:${a.printed}`).workbook.push(a);
   }
 
-  // MOHCD's entries: join a record, else a portfolio row, else fail.
+  // MOHCD's entries that are no new affordable project: left out by the report's heading, else by
+  // the transcription's leftOut list, whose rehabilitations' City rows are checked.
+  const leftOutList = mohcd.leftOut ?? [];
+  const leftOutByName = new Map(leftOutList.map((l) => [l.project.trim(), l]));
+  for (const l of leftOutList) {
+    if (!mohcd.entries.some((e) => e.project.trim() === l.project.trim())) {
+      throw new BuildError(
+        `mohcd-reports.json: leftOut names '${l.project}', which no entry prints`
+      );
+    }
+    if (l.kind !== 'rehabilitation') continue;
+    const row = pipeline.find((r) => r.projectId === l.cityProject);
+    if (!row) {
+      throw new BuildError(
+        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names City row ${l.cityProject}, which is not on the City pipeline list`
+      );
+    }
+    if (!row.rehabilitation) {
+      throw new BuildError(
+        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names City row ${l.cityProject}, which is not marked rehabilitation or preservation`
+      );
+    }
+  }
+  const mohcdLeftOut: AffordableRecordsReport['mohcdLeftOut'] = {
+    rehabilitation: { entries: 0, projects: [] },
+    infrastructure: { entries: 0, projects: [] },
+    neitherList: { entries: 0, projects: [] }
+  };
+  const leaveOut = (kind: LeftOutKind, project: string): void => {
+    const k = mohcdLeftOut[kind];
+    k.entries++;
+    if (!k.projects.includes(project)) k.projects.push(project);
+  };
+
+  // The name rule's index: the City's two lists, a project both carry under one id one project.
+  const names = cityNames([
+    ...pipeline.map((r, i) => ({
+      id: r.projectId ? `AFF:${r.projectId}` : `row:${i}`,
+      name: r.name
+    })),
+    ...portfolio.map((p, i) => ({
+      id: p.projectId ? `AFF:${p.projectId}` : `portfolio-row:${i}`,
+      name: p.name
+    }))
+  ]);
+  const byName = new Map<string, MohcdReportEntry[]>();
+
+  // MOHCD's entries: join a record, else a portfolio row, by address; else by name; else by a
+  // link; else fail.
   for (const e of mohcd.entries) {
+    if (isRehabilitationHeading(e.status)) {
+      leaveOut('rehabilitation', e.project.trim());
+      continue;
+    }
+    const listed = leftOutByName.get(e.project.trim());
+    if (listed) {
+      leaveOut(listed.kind, listed.project.trim());
+      continue;
+    }
     const probe = { key: `mohcd:${e.project}`, lots: [], address: e.address };
     const all = [...drafts.values()].map(joinableOf);
-    const found =
-      joinTo(all, probe, links) ??
-      joinTo(
-        laterCandidates().filter((c) => !drafts.has(c.id)),
-        probe,
-        links
-      );
+    const rest = laterCandidates().filter((c) => !drafts.has(c.id));
+    const byKey = joinByKey(all, probe, links) ?? joinByKey(rest, probe, links);
+    const named = joinByName(names, e.project);
+    const nameId = named !== null && (drafts.has(named) || portfolioById.has(named)) ? named : null;
+    let found: { id: string; by: JoinBy } | null;
+    if (byKey !== null && nameId !== null && byKey.id !== nameId) {
+      const linked = [byKey.id, nameId].filter((id) => linkedTo(probe.key, id, links));
+      if (linked.length !== 1) {
+        throw new BuildError(
+          `MOHCD entry '${e.project}' (report ${e.report}, page ${e.page}) joins ${byKey.id} by ${byKey.by} and ${nameId} by name; add a link to decide`
+        );
+      }
+      found = { id: linked[0], by: 'link' };
+    } else {
+      found =
+        byKey ??
+        (nameId !== null ? { id: nameId, by: 'name' } : null) ??
+        joinByLink(all, probe.key, links) ??
+        joinByLink(rest, probe.key, links);
+    }
+    if (found?.by === 'name') byName.set(found.id, [...(byName.get(found.id) ?? []), e]);
     if (!found) {
       throw new BuildError(
         `MOHCD entry '${e.project}' (report ${e.report}, page ${e.page}) joins no record; add a link`
@@ -323,7 +417,9 @@ export function buildAffordableRecords(
     draftFor(found.id).mohcd.push(e);
   }
 
-  // Staff reports: the record holding the application, else a join by address or link.
+  // Staff reports: the record holding the application, else a join by address or link. One that
+  // joins nothing is left out and named where the workbook does not hold its application.
+  const staffReportsLeftOut: AffordableRecordsReport['staffReportsLeftOut'] = [];
   for (const s of staff.entries) {
     const n = stateApplicationOf(s.application);
     let d = [...drafts.values()].find((x) => x.workbook.some((a) => a.number === n));
@@ -336,9 +432,13 @@ export function buildAffordableRecords(
       d = found ? drafts.get(found.id) : undefined;
     }
     if (!d) {
-      throw new BuildError(
-        `staff report ${s.application} (page ${s.page}, ${s.project}) joins no record; add a link`
-      );
+      if (workbook.some((a) => a.number === n)) {
+        throw new BuildError(
+          `staff report ${s.application} (page ${s.page}, ${s.project}) joins no record; add a link`
+        );
+      }
+      staffReportsLeftOut.push({ application: s.application, project: s.project });
+      continue;
     }
     d.staff.push(s);
   }
@@ -437,6 +537,21 @@ export function buildAffordableRecords(
       phaseRecords,
       workbookBefore2018,
       workbookNoConstruction,
+      mohcdLeftOut,
+      joinedByName: [...byName].map(([id, es]) => {
+        const d = drafts.get(id)!;
+        const homes = [...es]
+          .sort(byReport)
+          .map((e) => e.homes)
+          .filter((h): h is number => h !== null);
+        return {
+          id,
+          name: d.city?.name ?? d.portfolio?.name ?? es[0].project.trim(),
+          reportHomes: [...new Set(homes)],
+          listHomes: d.city?.homes ?? d.portfolio?.homes ?? null
+        };
+      }),
+      staffReportsLeftOut,
       listDay: ctx.listDay,
       afterListDay,
       noStartDay: {

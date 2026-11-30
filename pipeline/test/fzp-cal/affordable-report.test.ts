@@ -71,6 +71,13 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   phaseRecords: 0,
   workbookBefore2018: 0,
   workbookNoConstruction: [],
+  mohcdLeftOut: {
+    rehabilitation: { entries: 0, projects: [] },
+    infrastructure: { entries: 0, projects: [] },
+    neitherList: { entries: 0, projects: [] }
+  },
+  joinedByName: [],
+  staffReportsLeftOut: [],
   listDay: LIST_DAY,
   afterListDay: 0,
   noStartDay: { records: 0, homes: 0 }

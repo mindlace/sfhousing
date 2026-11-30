@@ -24,6 +24,26 @@ const designReport = (): AffordableRecordsReport => ({
   phaseRecords: 6,
   workbookBefore2018: 41,
   workbookNoConstruction: ['CA-2019-901', 'CA-2020-077'],
+  mohcdLeftOut: {
+    rehabilitation: { entries: 62, projects: ['Knox SRO', 'The Dudley Apartments'] },
+    infrastructure: { entries: 2, projects: ['Sunnydale Phase 3 Infrastructure'] },
+    neitherList: { entries: 3, projects: ['725 Harrison'] }
+  },
+  joinedByName: [
+    {
+      id: 'AFF:2016-034',
+      name: 'Transbay Block 4W (Family)',
+      reportHomes: [183, 184],
+      listHomes: 184
+    },
+    {
+      id: 'AFF:2019-011',
+      name: 'Mission Bay South Block 4 East (Phase I)',
+      reportHomes: [],
+      listHomes: null
+    }
+  ],
+  staffReportsLeftOut: [{ application: 'CA-22-570', project: '98 Franklin' }],
   listDay: 20594,
   afterListDay: 1234,
   noStartDay: { records: 3, homes: 1250 }
@@ -123,6 +143,33 @@ describe('affordableRecordsReport', () => {
     );
     expect(lines).toContain(
       'Records in construction with no construction start on record: 3, 1,250 homes'
+    );
+  });
+
+  it('prints the report entries left out by kind, the joins by name and the staff reports left out', () => {
+    const lines = affordableRecordsReport(designReport(), fixture);
+    expect(lines).toContain(
+      'MOHCD entries left out, rehabilitation or preservation: 62 (Knox SRO; The Dudley Apartments)'
+    );
+    expect(lines).toContain(
+      "MOHCD entries left out, a site's infrastructure: 2 (Sunnydale Phase 3 Infrastructure)"
+    );
+    expect(lines).toContain('MOHCD entries left out, on neither City list: 3 (725 Harrison)');
+    expect(lines).toContain(
+      'Joined by name: AFF:2016-034 Transbay Block 4W (Family), reports 183 and 184 homes, City list 184; ' +
+        'AFF:2019-011 Mission Bay South Block 4 East (Phase I), reports none, City list none'
+    );
+    expect(lines).toContain('Staff reports left out, joining no record: CA-22-570 (98 Franklin)');
+    const r = designReport();
+    r.mohcdLeftOut.neitherList = { entries: 0, projects: [] };
+    r.joinedByName = [];
+    r.staffReportsLeftOut = [];
+    expect(affordableRecordsReport(r, fixture)).toEqual(
+      expect.arrayContaining([
+        'MOHCD entries left out, on neither City list: 0',
+        'Joined by name: none',
+        'Staff reports left out, joining no record: none'
+      ])
     );
   });
 });

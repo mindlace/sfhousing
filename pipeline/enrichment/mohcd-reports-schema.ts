@@ -93,11 +93,54 @@ export interface NotFound {
   name: string;
   searched: { where: string; url: string; retrieved: IsoDate }[];
 }
+/**
+ * A project the transcription leaves out: no new affordable project (R1). It joins nothing and
+ * makes no record, in every report that prints its name. `project` is its name as a report prints
+ * it; each printed name of a project is listed on its own.
+ */
+export type LeftOutProject =
+  | {
+      project: string;
+      /** A rehabilitation or preservation of a standing building. */
+      kind: 'rehabilitation';
+      /** The City pipeline list's project id of the row that gives it as one; the build checks it. */
+      cityProject: string;
+    }
+  | {
+      project: string;
+      /** A site's infrastructure, with no building. */
+      kind: 'infrastructure';
+      /** The report and page read. */
+      report: string;
+      page: number;
+    }
+  | {
+      project: string;
+      /** A project neither City list carries, with no award in the State's workbook. */
+      kind: 'neitherList';
+      /** The report and page read. */
+      report: string;
+      page: number;
+      /** The address searched for, and not found, in both City lists and the State's workbook. */
+      addressSearched: string;
+    };
+export type LeftOutKind = LeftOutProject['kind'];
 export interface MohcdReportsFile {
   schema: 1;
   reports: MohcdReport[];
   entries: MohcdReportEntry[];
   notFound: NotFound[];
+  /** The projects left out by name; absent where none is. */
+  leftOut?: LeftOutProject[];
+}
+
+/**
+ * Whether a printed status is a Rehabilitation or Preservation heading: the reports from the last
+ * of 2023 to the last of 2024 print one (REHABILITATION, PRESERVATION / CONSTRUCTION). An entry
+ * under one is left out (R1).
+ */
+export function isRehabilitationHeading(status: string): boolean {
+  return /^(REHABILITATION|PRESERVATION)\b/i.test(status.trim());
 }
 
 export const isoDate = z
@@ -172,6 +215,22 @@ const entry = z.strictObject({
   bondStatus: z.string().nullable(),
   constructionStart: isoDate.nullable()
 });
+const leftOutProject = z.discriminatedUnion('kind', [
+  z.strictObject({ project: text, kind: z.literal('rehabilitation'), cityProject: text }),
+  z.strictObject({
+    project: text,
+    kind: z.literal('infrastructure'),
+    report: text,
+    page: z.number().int().min(1)
+  }),
+  z.strictObject({
+    project: text,
+    kind: z.literal('neitherList'),
+    report: text,
+    page: z.number().int().min(1),
+    addressSearched: text
+  })
+]);
 const report = z.strictObject({
   id: text,
   title: text,
@@ -186,10 +245,29 @@ export const MohcdReportsFileSchema = z
     schema: z.literal(1),
     reports: z.array(report),
     entries: z.array(entry),
-    notFound: z.array(notFoundSchema)
+    notFound: z.array(notFoundSchema),
+    leftOut: z.array(leftOutProject).optional()
   })
   .superRefine((f, ctx) => {
     const ids = new Set(f.reports.map((r) => r.id));
+    const listed = new Set<string>();
+    (f.leftOut ?? []).forEach((l, i) => {
+      if (listed.has(l.project)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['leftOut', i, 'project'],
+          message: `'${l.project}' is listed twice`
+        });
+      }
+      listed.add(l.project);
+      if (l.kind !== 'rehabilitation' && !ids.has(l.report)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['leftOut', i, 'report'],
+          message: `report ${l.report} is not listed in reports`
+        });
+      }
+    });
     f.entries.forEach((e, i) => {
       if (!ids.has(e.report)) {
         ctx.addIssue({
