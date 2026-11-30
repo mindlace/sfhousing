@@ -204,6 +204,25 @@ describe('MultiphaseFileSchema', () => {
     expect(() => parseMultiphase(j)).toThrow(/separateRef/);
   });
 
+  it('reads affordableBlockHomes with its fact, on a phase that is not affordable', () => {
+    const j = miniJson();
+    const phases = j.projects[0].phases as Record<string, unknown>[];
+    const p = phases.findIndex((ph) => ph.status === 'remaining');
+    delete phases[p].affordable;
+    delete (phases[p].facts as Record<string, unknown>).affordable;
+    phases[p].affordableBlockHomes = 95;
+    expect(() => parseMultiphase(j)).toThrow(/a fact is required for affordableBlockHomes/);
+    const facts = phases[p].facts as Record<string, unknown>;
+    facts.affordableBlockHomes = { ...(facts.units as object) };
+    expect(parseMultiphase(j).projects[0].phases[p].affordableBlockHomes).toBe(95);
+    phases[p].affordableBlockHomes = 0;
+    expect(() => parseMultiphase(j)).toThrow(MultiphaseFormatError);
+    phases[p].affordableBlockHomes = 95;
+    phases[p].affordable = true;
+    (phases[p].facts as Record<string, unknown>).affordable = { ...(facts.units as object) };
+    expect(() => parseMultiphase(j)).toThrow(/affordableBlockHomes/);
+  });
+
   it('rejects a bad date, a bad url and an unknown schema', () => {
     const bad = miniJson();
     (bad.projects[0].schedule as Record<string, unknown>).retrieved = '2026-1-01';

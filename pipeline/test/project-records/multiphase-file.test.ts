@@ -70,6 +70,16 @@ describe('pipeline/enrichment/multiphase.json (curated)', () => {
     }
   });
 
+  it('counts the homes on affordable blocks of the HOPE SF phases that are not affordable', () => {
+    const f = live();
+    const sum = (caseNo: string): number =>
+      f.projects
+        .find((p) => p.caseNo === caseNo)!
+        .phases.reduce((n, ph) => n + (ph.affordableBlockHomes ?? 0), 0);
+    expect(sum('2010.0515PRX')).toBe(575);
+    expect(sum('2010.0305PRX')).toBe(427);
+  });
+
   it('has no retrieved date after the curation date', () => {
     const dates: string[] = [];
     for (const e of live().projects) {

@@ -33,6 +33,11 @@ export interface MultiphasePhase {
   maxStories?: number;
   /** the City's list or the site's plan names the phase a 100% affordable parcel */
   affordable?: true;
+  /**
+   * Homes on the blocks the site's plan names 100% affordable, in a phase that is not `affordable`
+   * because those blocks share a lot with its market blocks (D1); counted by site in the report.
+   */
+  affordableBlockHomes?: number;
   facts: {
     units: Fact;
     blklots: Fact;
@@ -40,6 +45,7 @@ export interface MultiphasePhase {
     stories?: Fact;
     maxStories?: Fact;
     affordable?: Fact;
+    affordableBlockHomes?: Fact;
   };
 }
 
@@ -134,17 +140,26 @@ const phase = z
     stories: stories.optional(),
     maxStories: stories.optional(),
     affordable: z.literal(true).optional(),
+    affordableBlockHomes: z.number().int().min(1).optional(),
     facts: z.strictObject({
       units: fact,
       blklots: fact,
       plannedPermitFiled: fact.optional(),
       stories: fact.optional(),
       maxStories: fact.optional(),
-      affordable: fact.optional()
+      affordable: fact.optional(),
+      affordableBlockHomes: fact.optional()
     })
   })
   .superRefine((p, ctx) => {
-    factsFor(p, p.facts, ['stories', 'maxStories', 'affordable'], ctx);
+    factsFor(p, p.facts, ['stories', 'maxStories', 'affordable', 'affordableBlockHomes'], ctx);
+    if (p.affordable === true && p.affordableBlockHomes !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['affordableBlockHomes'],
+        message: 'affordableBlockHomes is only allowed on a phase that is not affordable'
+      });
+    }
     if (p.status === 'separate' && p.separateRef === undefined) {
       ctx.addIssue({
         code: 'custom',
