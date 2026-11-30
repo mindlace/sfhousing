@@ -84,7 +84,10 @@ const HEAD = [
   'Project Name',
   'Total Units',
   'Low Income Units',
-  'Total State Award'
+  'Total State Award',
+  'Placed in Service (PIS) Date ',
+  "Assessor's Parcel Number (APN)",
+  'Project Address'
 ];
 const SF: XlsxCell[][] = [
   HEAD,

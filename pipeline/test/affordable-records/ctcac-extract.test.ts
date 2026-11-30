@@ -136,6 +136,16 @@ describe('the extract with three more columns', () => {
   });
 });
 
+describe('the sheet must carry the three columns', () => {
+  it.each(['Placed in Service (PIS) Date ', "Assessor's Parcel Number (APN)", 'Project Address'])(
+    'a workbook without %s throws, naming it',
+    (name) => {
+      const rows = ROWS.map((r) => r.filter((_, i) => HEAD[i] !== name));
+      expect(() => ctcacAwardsOf(makeXlsx(rows))).toThrow(name);
+    }
+  );
+});
+
 describe('parcelLots', () => {
   it('turns a parcel number into block-lots', () => {
     expect(parcelLots('3721-120')).toEqual(['3721120']);

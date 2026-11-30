@@ -8,9 +8,10 @@ import {
   ctcacAwardsOf,
   ctcacCsv,
   parseCtcacCsv,
+  parseCtcacSites,
   readCtcacHeader,
   transcriptionDiff,
-  type CtcacAward,
+  type CtcacAwardRow,
   type CtcacHeader
 } from '../../sources/ctcac';
 import type { XlsxCell } from '../../lib/xlsx';
@@ -50,7 +51,10 @@ const SHEET_HEADER = [
   'Project Name',
   'Total Units',
   'Low Income Units',
-  'Total State Award'
+  'Total State Award',
+  'Placed in Service (PIS) Date ',
+  "Assessor's Parcel Number (APN)",
+  'Project Address'
 ];
 
 const header: CtcacHeader = {
@@ -58,7 +62,7 @@ const header: CtcacHeader = {
   url: 'https://example.test/x.xlsx',
   retrieved: '2026-11-28'
 };
-const award = (over: Partial<CtcacAward>): CtcacAward => ({
+const award = (over: Partial<CtcacAwardRow>): CtcacAwardRow => ({
   application: 'CA-2020-001',
   year: 2020,
   credit: '4%',
@@ -68,6 +72,9 @@ const award = (over: Partial<CtcacAward>): CtcacAward => ({
   totalUnits: 10,
   lowIncomeUnits: 9,
   stateAward: 0,
+  placedInService: null,
+  parcel: null,
+  address: null,
   ...over
 });
 
@@ -90,7 +97,7 @@ describe('the state award column', () => {
     expect(text.split('\n')[1]).toBe(
       'application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward,placedInService,parcel,address'
     );
-    expect(parseCtcacCsv(text)).toEqual(awards);
+    expect(parseCtcacSites(text)).toEqual(awards);
   });
 
   it('a workbook whose state award differs from the CSV fails the diff', () => {

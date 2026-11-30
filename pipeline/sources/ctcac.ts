@@ -68,10 +68,13 @@ const SHEET_COLUMNS = [
   'Project Name',
   'Total Units',
   'Low Income Units',
-  'Total State Award'
+  'Total State Award',
+  'Placed in Service (PIS) Date ',
+  "Assessor's Parcel Number (APN)",
+  'Project Address'
 ] as const;
-// The three the extract adds, as the workbook names them (the date's name ends in a space). A
-// workbook without one reads it as blank.
+// The three the extract adds, as the workbook names them (the date's name ends in a space); all
+// three are required in SHEET_COLUMNS, so a renamed column fails the extract.
 const PIS_COLUMN = 'Placed in Service (PIS) Date ';
 const PARCEL_COLUMN = "Assessor's Parcel Number (APN)";
 const ADDRESS_COLUMN = 'Project Address';
@@ -141,9 +144,9 @@ export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAwardRow[] {
       totalUnits: unitsOf(r['Total Units'], 'Total Units', application),
       lowIncomeUnits: unitsOf(r['Low Income Units'], 'Low Income Units', application),
       stateAward: unitsOf(r['Total State Award'], 'Total State Award', application),
-      placedInService: dayCell(r[PIS_COLUMN] ?? null, application),
-      parcel: optionalText(r[PARCEL_COLUMN] ?? null),
-      address: optionalText(r[ADDRESS_COLUMN] ?? null)
+      placedInService: dayCell(r[PIS_COLUMN], application),
+      parcel: optionalText(r[PARCEL_COLUMN]),
+      address: optionalText(r[ADDRESS_COLUMN])
     });
   }
   if (out.length === 0) throw new BuildError(`sheet "${CTCAC_SHEET}" has no award rows`);
@@ -154,12 +157,9 @@ const field = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"
 
 /**
  * `# original sha256=<hex> <url> retrieved=<YYYY-MM-DD>`, then the column line (twelve columns),
- * then rows. A row without the last three writes them blank.
+ * then rows.
  */
-export function ctcacCsv(
-  awards: readonly (CtcacAward & Partial<Omit<CtcacAwardRow, keyof CtcacAward>>)[],
-  header: CtcacHeader
-): string {
+export function ctcacCsv(awards: readonly CtcacAwardRow[], header: CtcacHeader): string {
   const lines = [
     `# original sha256=${header.sha256} ${header.url} retrieved=${header.retrieved}`,
     SITES_COLUMN_LINE,
