@@ -18,7 +18,7 @@ import { monthFirstDay, monthOfDay } from '$lib/sim/world/months';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration, Inflow, Pool, Programme } from '$lib/timelapse/types';
 import { addPreset, fundingPresets } from './funding-presets';
-import { REGIONAL_BOND, renewalPresets } from './funding-renewals';
+import { regionalBond, renewalPresets } from './funding-renewals';
 import { calendarMonthsOn, earliestStartDay, EARLIEST, ELECTION_DAYS } from './funding-sources';
 
 const asOf = FIXTURE_AS_OF;
@@ -93,7 +93,8 @@ const byId = (id: string) => presets.find((p) => p.id === id)!;
 
 describe('funding renewals', () => {
   it('offers no regional bond yet', () => {
-    expect(REGIONAL_BOND).toBeNull();
+    expect(regionalBond(cal)).toBeNull();
+    expect(regionalBond(cal, 20_000)).toBeNull();
   });
 
   it('the preset list keeps one unavailable regional bond', () => {

@@ -1,0 +1,591 @@
+<article>
+  <header>
+    <h1>Checks implementation plan</h1>
+    <p>The record check's money lines, the emptied verdicts, the money-monotone report and the speed tests for the funding-rounds package (row K1).</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Hold the forecast to the record and to its speed bar once money is rounds and projects: the record check's money lines from the run's events and score, the effect audit's verdict list emptied, money-monotone on the new presets, and the funded-month speed test rewritten for the money system.</dd>
+      <dt>Architecture</dt>
+      <dd><code>scripts/lib/funding-checks.ts</code> becomes a pure function of a run (its events, ledger, money series, world columns and statics) and the calibration, tested on hand-made runs. <code>scripts/record-check.ts</code> only learns to collect the run's events and hand over its statics and S1's <code>pipeline</code> series. The speed test steps a bench-city world holding 400 copies of the mini affordable records under <code>withMoney(createMoneySystem())</code>; a separate server-project spec pins that a money-only frame change replans no due list.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, Vitest (projects <code>server</code> and <code>perf</code>, <code>expect.requireAssertions</code> on), <code>tsx</code> scripts.</dd>
+      <dt>Spec</dt>
+      <dd><a href="../specs/2026-11-29-checks-design.html">docs/superpowers/specs/2026-11-29-checks-design.html</a> (§sec-if-k1, §sec-design-lines with <code>tbl-lines</code>, §sec-design-audit, §sec-design-speed, §sec-files, §sec-tests); design <a href="../design/2026-11-28-2254-funding-rounds.html#sec-model-speed">M9</a>; S1 in <a href="../specs/2026-11-29-money-results-design.html#sec-if-s1">money-results</a>.</dd>
+    </dl>
+    <section id="sec-overview-state">
+      <h3>What the code holds today (verified at the package worktree, HEAD fdb355f9)</h3>
+      <ul>
+        <li>The engine already sends S1's events: <code>'round'</code> and <code>'award'</code> at <code>src/lib/sim/world/money/rounds.ts:208</code> and <code>:215</code> (the award only for the closing programme, with <code>awarded</code>, <code>funded</code>, <code>fin</code> and <code>closing</code> set; a lost bond round adds 1 to <code>lost</code> at <code>:219</code>), <code>'committed'</code> at <code>money/city.ts:213</code>, <code>'ready'</code> at <code>pipeline.ts:436</code> and <code>:667</code>. The union is at <code>src/lib/sim/world/types.ts:193-202</code>.</li>
+        <li>The row columns the lines read exist: <code>kind</code>, <code>funded</code>, <code>programmes</code>, <code>backing</code>, <code>fin</code>, <code>ready</code>, <code>awarded</code>, <code>closing</code>, <code>lost</code>, <code>committedOn</code> (<code>types.ts:145-168</code>). A booking adds its programme id to <code>programmes</code> (<code>money/pools.ts:566</code>). <code>LedgerEvent</code> has no row (<code>types.ts:11-17</code>), so which pools a row holds is read from <code>programmes</code>.</li>
+        <li>A recorded affordable row is one with <code>origin === ORIGIN_PIPELINE</code> whose <code>statics.projects[src[row]].affordable</code> is set (<code>money/pools.ts:211</code>); its record's <code>awarded</code> lists pool ids (<code>src/lib/timelapse/projects.ts:40-41</code>).</li>
+        <li>K1's <code>FundingRecord</code> fields are optional keys beside today's required ones (<code>src/lib/timelapse/types.ts:373-390</code>). <code>awardedHomesThreeYearRange</code> is the lowest and highest <em>sum</em> over three consecutive years (affordable-fit spec, §sec-design-record).</li>
+        <li><code>RoundProgramme</code> carries <code>closes</code>, <code>rides</code> and <code>startWithin</code> (<code>types.ts:154-174</code>); <code>Pool.inflows</code> are <code>once</code> or <code>yearly</code> (<code>types.ts:346-357</code>).</li>
+        <li>Not yet in code (S1, <code>money-results</code>): <code>TimelineScore.money.pipeline</code>, a real <code>waiting</code> (today <code>score/series.ts:24-25</code> answers 0), <code>SeriesChunk.pipeline</code>, <code>TimelineView.pipelineMoney</code>, the series accessor that reads <code>pipeline</code>, and a round pool's <code>applications</code>/<code>awards</code>. Task 2 waits for them; Task 1 tests against the contract's shape.</li>
+        <li><code>scripts/lib/funding-checks.ts:86-232</code> prints the federal line, the waits, the homes waiting, State money per home and pools in awards, and reads stage-entry days as the award day (<code>:59-63</code>). Its only importer is <code>scripts/record-check.ts:111</code>; <code>scripts/record-check.spec.ts:109</code> mocks it for the whole file.</li>
+        <li><code>Worlds.run</code> collects no events (<code>scripts/record-check.ts:401-433</code>); <code>RunMoney</code> holds <code>funded</code>, <code>affordable</code>, <code>waiting</code> (<code>:124-131</code>); <code>main</code> asks <code>series</code> and <code>ledger</code>, not <code>money</code> (<code>:1275-1279</code>).</li>
+        <li><code>scripts/record-check-accepted.ts</code> holds no <code>funding:</code> entry (<code>:72-81</code>): nothing to remove there.</li>
+        <li><code>scripts/effect-audit-verdicts.ts</code> holds seven groups on <code>FINAL_DATASET = '2026-11-28-ecffeb9a'</code> (<code>:8</code>, <code>:53-335</code>); <code>FINAL_DATASET</code> is also read by <code>scripts/lib/effect-audit.spec.ts:4,83</code> and <code>scripts/effect-audit-verdicts.spec.ts:2,82-90</code>. <code>scripts/lib/effect-audit.ts</code> reads <code>funded</code>, <code>affordable</code> and <code>waiting</code> only (<code>:18-20</code>, <code>:62</code>, <code>:234</code>), none of which S1 removes.</li>
+        <li><code>scripts/money-monotone.ts:53-57</code> runs every offered preset that adds money. <code>renewalPresets(cal)</code> is at <code>src/lib/sim-page/funding-renewals.ts:8</code> (merged at 09b195c7; returns an empty list for now); G1 names a renewal's id <code>renew-</code> plus the pool id.</li>
+        <li>The old funded-month test was <code>src/lib/sim/world/funding/funded-month.perf.spec.ts</code>, deleted at <code>53322d63</code>: eight seeds on <code>synthCity</code>, warm 120 months, mean per world-month at most <code>BAR_US = 250</code> µs, with an untimed per-hook print.</li>
+        <li>A frame change runs <code>policyChanged</code> (<code>world.ts:694</code>), which replans every free lot when <code>timeline.touched(month)</code> is null or the market, choice step or odds step moved, else only the touched lots (<code>world.ts:607-619</code>), and re-anchors rows whose speed moved (<code>:620-629</code>). The compile sets <code>touched</code> empty when the zoning view did not change (<code>policy/compile.ts:352</code>). The site call runs only in the month holding 1 July (<code>money/city.ts:341</code>, <code>:369-370</code>).</li>
+        <li><code>host.perf.spec.ts</code> already wraps <code>withMoney</code> (<code>:138-151</code>); its live city is served through <code>datasetFetch</code>, which lays the rounds overlay (<code>runner/test/harness.ts:116-141</code>), but its <code>calibration</code> is parsed from disk without it (<code>host.perf.spec.ts:333-337</code>) and is what <code>reconciled</code> uses (<code>:389</code>).</li>
+      </ul>
+    </section>
+    <section id="sec-overview-lanes">
+      <h3>Groups and lanes</h3>
+      <ul>
+        <li>Group A, the record check: Tasks 1 and 2 (<code>scripts/lib/funding-checks*</code>, <code>scripts/record-check*</code>). Task 2 needs S1 merged.</li>
+        <li>Group B, the audit and the report: Tasks 3 and 4 (<code>scripts/effect-audit-verdicts*</code>, <code>scripts/lib/effect-audit.spec.ts</code>, <code>scripts/money-monotone*</code>).</li>
+        <li>Group C, speed: Tasks 5, 6 and 7 (<code>src/lib/sim/world/money/funded-month*</code>, <code>src/lib/sim/world/host.perf.spec.ts</code>).</li>
+      </ul>
+      <aside data-kind="note"><strong>Lanes</strong> A, B and C share no file and no dependency edge: each can run in its own lane. Inside a group the tasks run in order.</aside>
+    </section>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Copied verbatim: the S1 and K1 rows of the checks spec's interface table and their sections, then the design doc's global constraints as they read on 2026-11-29. Every task's requirements include this section.</p>
+    <table id="tbl-gc-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">S1</th><td><code>money-results</code></td><td>Model commitment</td><td>Events, ledger, score series, homes waiting, the card.</td><td><a href="#sec-gc-if-s1">S1</a></td></tr>
+        <tr><th scope="row">K1</th><td><code>checks</code></td><td>Model commitment</td><td>The record check's money lines and the speed bars.</td><td><a href="#sec-gc-if-k1">K1</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-gc-if-s1">
+      <h3>S1 Results</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
+
+export type WorldEvent =
+  // start, enter, revise, end, phaseFiled, award: as today, then:
+  | { kind: 'ready'; row: number; day: Day }
+  | { kind: 'round'; row: number; day: Day; pool: string; won: boolean }
+  | { kind: 'committed'; row: number; day: Day; dollars: number };
+
+// src/lib/sim/world/input/types.ts, in TimelineScore['money']:
+//   pools[]: every field it has today except `lapsed`, then:
+//     round: boolean;
+//     applications: number[];   // per month, for a round pool
+//     awards: number[];         // per month, for a round pool
+//   waiting: number[];          // homes ready and not yet awarded, at the month's end
+//   pipeline: number[];         // the City's pipeline: homes of City-backed rows not yet in construction, at the month's end
+
+// src/lib/sim/world/score/finance.ts
+/** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
+export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null;
+
+// src/lib/sim/world/score/types.ts, in MoneyView:
+//   perFundedHome: { all: number | null; city: number | null };
+//   perFundedHomeByMonth: { all: (number | null)[]; city: (number | null)[] };
+
+// src/lib/sim/world/input/types.ts, in ProjectCard:
+//   funding: {
+//     programmes: string[];
+//     backing: 'city' | 'own';
+//     /** Where the row stands on the card's day. */
+//     standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+//     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
+//     lost: number;
+//     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
+//   } | null;</code></pre>
+      <ul>
+        <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
+        <li>The card's <code>standing</code> and <code>lost</code> are read from the row's columns on the card's day, never counted from its steps: a recorded row's commitment, award and lost rounds from before the dataset date are in its columns and may have no step.</li>
+        <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
+        <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
+        <li><code>fundedHomes</code> counts homes from the bond and credit award, as today. A row loaded in construction is not counted: its public money was spent before the dataset date and is in no ledger event. It is the funded row whose <code>closing</code> is <code>NO_DAY</code> (E1).</li>
+        <li><code>perFundedHome</code> is <code>publicSpent</code>, or the City's part of it, over <code>fundedHomes</code>, rounded to whole dollars; null when no funded home is complete. The <code>ByMonth</code> series read it at each month, and entry <code>filledThrough</code> equals <code>perFundedHome</code>.</li>
+        <li>Removed from the score, its series, chunks and views (ruling 9): the <code>'displaced'</code> event, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>, <code>displacedShare</code>, <code>displacedShareByMonth</code>, <code>perAddedHome</code> and <code>perAddedHomeByMonth</code>.</li>
+        <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
+        <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
+        <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
+        <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
+        <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
+        <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
+        <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
+        <li>The ledger's identities hold for balance pools. For a round pool, committed equals awards less spent.</li>
+      </ul>
+    </section>
+
+    <section id="sec-gc-if-k1">
+      <h3>K1 Checks</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface FundingRecord {
+  /** Homes with a bond and credit award a year, 2018 to the dataset year. */
+  awardedHomesPerYear: number;
+  awardedHomesThreeYearRange: [number, number];
+  /** Of projects awarded, the share that won on the first application. */
+  firstTryShare: { awarded: number; first: number };
+  /** Of homes awarded, those of records whose origin is `own`. */
+  ownShare: { homes: number; own: number };
+  /** Of City-backed awards, those holding State housing money: an award of any State programme but the State's tax credits. */
+  stateMoneyShare: { awards: number; withState: number };
+  /** The City's count of its pre-construction pipeline, new construction only. */
+  pipelineHomes: { homes: number; asOf: string }[];
+  monthsSiteToConstruction: { low: number; high: number };
+  provenance: Provenance[];
+}</code></pre>
+      <ul>
+        <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
+        <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
+        <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
+        <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
+        <li>The money-monotone report runs on the new preset set and stays a report.</li>
+      </ul>
+    </section>
+
+    <section id="sec-gc-design">
+      <h3>The design's global constraints</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
+        <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+
+    <section id="sec-gc-unit">
+      <h3>This unit's own limits</h3>
+      <ul>
+        <li>Files this unit may write: <code>scripts/lib/funding-checks.ts</code>, the money lines of <code>scripts/record-check.ts</code>, <code>scripts/record-check-accepted.ts</code>; <code>scripts/effect-audit-verdicts.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/money-monotone.ts</code>; the funded-month speed test under <code>src/lib/sim/world/money/</code> and <code>src/lib/sim/world/host.perf.spec.ts</code>; the colocated spec of each. Any other file only by the least-edit test rule above; anything else is a question to the conductor.</li>
+        <li>No timing is evidence. No step asks for a measured time to be recorded or reported as a result. A perf spec is run only through its untimed guard tests (<code>-t guard</code>); <code>closing</code> runs the bars on a quiet machine. If the funded month misses its bar there, it is a question with the printed profile, never an edit to another unit's file.</li>
+        <li>This unit does not run e2e: the suite on <code>fixture-0</code> has 46 known failures that belong to another unit.</li>
+        <li>Every test calls <code>expect</code> (<code>expect.requireAssertions</code>).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li>A window with no award at all, or no City-backed award: every share line is <code>sim: null</code>, never <code>NaN</code>; the gate misses at 0 against a range above 0. Pinned in Task 1 (<code>t1-s1</code>, "no award").</li>
+      <li>A recorded row: its rounds lost before the dataset date (in <code>lost</code>, with no <code>'round'</code> event) make it no first try, and the pools of its record's <code>awarded</code> count as held, though no booking of them is in its <code>programmes</code>. Pinned in Task 1 (row r3).</li>
+      <li>Award boundaries: an <code>'award'</code> on 1 January of the first year and on 31 December of the third year count; one in the fourth year does not, whenever the row started. Pinned in Task 1 (rows r2 and r3, and "boundaries").</li>
+      <li>Round dollars: a commitment dated the dataset date (a recorded award booked at load) is left out, and a pool named in the rounds model but absent from <code>baselineFunding.pools</code>, or with no inflow in a year, prints "no record" instead of throwing. Pinned in Task 1 ("round dollars").</li>
+      <li>The speed test's month is what it claims: every one of the 400 rows sends a <code>'round'</code> in it, and it holds a commitment, a site bought by the call and a sponsor's arrival, on every seed. A world where rows won earlier and stopped applying would time a light month under the same name. Pinned in Task 6 (<code>t6-s1</code>, the guard tests).</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files and what each is for</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Task</th><th scope="col">Responsibility</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>scripts/lib/funding-checks.ts</code></th><td>1</td><td>The money lines of <code>tbl-lines</code> from a run; the old lines removed.</td></tr>
+        <tr><th scope="row"><code>scripts/lib/funding-checks.spec.ts</code></th><td>1, 2</td><td>Each line on a hand-made run; the gate; "no record"; the real run on the fixture with the overlay; the accepted list.</td></tr>
+        <tr><th scope="row"><code>scripts/record-check.ts</code></th><td>1, 2</td><td><code>CheckLine.noRecord</code> and its print (Task 1); the run's events, statics and <code>pipeline</code> series handed to the lines (Task 2).</td></tr>
+        <tr><th scope="row"><code>scripts/record-check.spec.ts</code></th><td>2</td><td>The run handed to the lines carries events, statics and money with <code>pipeline</code>.</td></tr>
+        <tr><th scope="row"><code>scripts/effect-audit-verdicts.ts</code> and its spec</th><td>3</td><td>An empty, well-formed verdict list.</td></tr>
+        <tr><th scope="row"><code>scripts/lib/effect-audit.spec.ts</code></th><td>3</td><td>The least edit for the removed <code>FINAL_DATASET</code>.</td></tr>
+        <tr><th scope="row"><code>scripts/money-monotone.ts</code> and its spec</th><td>4</td><td>Renewals left out; the report on the mini calibration.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/funded-month.spec.ts</code> (new)</th><td>5</td><td>A money-only month replans no due list.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/funded-month.perf.spec.ts</code> (new)</th><td>6</td><td>The funded month on 400 affordable rows against 250 µs, with untimed guards and a per-hook print.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/host.perf.spec.ts</code></th><td>7</td><td>Bars unchanged; the live city's calibration read as the host runs it; a guard that the bars run the money system.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The money lines from a run</h2>
+    <p>Delivers row K1 (part: the record check's money lines, tested on hand-made runs against S1's contract shape).</p>
+    <ul>
+      <li>Modify: <code>scripts/lib/funding-checks.ts</code> (whole body below the imports), <code>scripts/record-check.ts</code> (<code>CheckLine</code> at <code>:816-830</code>, <code>formatLine</code> at <code>:1161-1168</code>, <code>RunMoney</code> and <code>WorldRun</code> at <code>:124-145</code>: types only)</li>
+      <li>Test: <code>scripts/lib/funding-checks.spec.ts</code> (replace the cases of the removed lines)</li>
+    </ul>
+    <section id="sec-task-1-if">
+      <h3>Interfaces</h3>
+      <ul>
+        <li>Consumes: <code>WorldEvent</code>, <code>LedgerEvent</code>, <code>World</code>, <code>ORIGIN_PIPELINE</code>, <code>BACKING_CITY</code>, <code>BACKING_OWN</code> from <code>src/lib/sim/world/types.ts</code>; <code>Statics</code>; <code>Calibration</code>, <code>FundingRecord</code>, <code>RoundsModel</code>; <code>FIXTURE_LABEL</code> from <code>pipeline/lib/fzp-cal/ctcac.ts:23</code>.</li>
+        <li>Produces, in <code>scripts/record-check.ts</code>:
+          <pre><code data-lang="ts">export interface RunMoney {
+  funded: number[];
+  affordable: number[];
+  waiting: number[];
+  /** S1's `pipeline`: the City's pipeline at each row's month end. */
+  pipeline: number[];
+}
+export interface WorldRun {
+  // ...today's fields, then:
+  /** Every world event of the run in the order sent, createWorld's first; only when asked `events`. */
+  events?: readonly WorldEvent[];
+  /** The statics the run stepped with (always set by `Worlds.run`). */
+  statics?: Statics;
+}
+export interface CheckLine {
+  // ...today's fields, then:
+  /** The dataset has no record for this line: it prints "no record" and is a report. */
+  noRecord?: true;
+}</code></pre>
+        </li>
+        <li>Produces, in <code>scripts/lib/funding-checks.ts</code>:
+          <pre><code data-lang="ts">export interface FundingWindow { years: [number, number, number]; from: Day; to: Day } // kept
+export function fundingWindow(asOf: Day): FundingWindow;                               // kept
+/** The line keys, as printed; `ACCEPTED_MISSES` and the tests use these. */
+export const FUNDING_LINE: {
+  awarded: 'funding: homes awarded, three years';
+  firstTry: 'funding: first-try share';
+  own: 'funding: own share of homes awarded';
+  state: 'funding: State money share of City-backed awards';
+  pipeline: 'funding: City pipeline, third December';      // `${pipeline}, against ${asOf}` per record entry
+  siteLow: 'funding: months from site to construction, 10th percentile';
+  siteHigh: 'funding: months from site to construction, 90th percentile';
+  awardLongest: 'funding: days from award to construction, longest';
+  awardMedian: 'funding: days from award to construction, median';
+  roundDollars: 'funding: committed dollars';               // `${roundDollars}, ${pool}, ${year}`
+};
+/** Linear-interpolation quantile (type 7) of `xs`, `q` in [0, 1]; null for no values. */
+export function quantile(xs: readonly number[], q: number): number | null;
+/** Unchanged signature: the lines of tbl-lines, in the table's order. */
+export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[];</code></pre>
+        </li>
+        <li><code>fundedAwards</code> and <code>FundedAward</code> are removed (no importer outside the file and its spec).</li>
+      </ul>
+    </section>
+    <section id="sec-task-1-rules">
+      <h3>The rules the code follows</h3>
+      <ul>
+        <li>The window is <code>fundingWindow(cal.asOf)</code>; a run whose <code>world.month</code> is below the third December's model month throws, as today (<code>funding-checks.ts:92-97</code>). A run with no <code>events</code>, <code>money</code> or <code>statics</code> throws <code>funding checks need the run's events, money series and statics</code>.</li>
+        <li>An award is an <code>'award'</code> event (row, day). Awarded in the window: <code>from &lt;= day &lt;= to</code>. Homes are <code>world.projects.units[row]</code>.</li>
+        <li>Gate: <code>sim</code> the three-year sum, <code>simN</code> the awards, <code>target</code> <code>(lo + hi) / 2</code>, <code>tol</code> <code>(hi - lo) / 2</code>, <code>n</code> <code>record.provenance[0]?.n ?? null</code>; <code>pass</code> when <code>lo &lt;= sum &lt;= hi</code>, else <code>miss</code>.</li>
+        <li>First try: awards in the window whose <code>lost[row]</code> is 0 (a row stops applying once awarded, <code>money/rounds.ts:212-219</code>, so the column at the run's end is the column at the award). Target <code>first / awarded</code>.</li>
+        <li>Own share: homes of awards in the window with <code>backing[row] === BACKING_OWN</code> over all their homes. Target <code>own / homes</code>.</li>
+        <li>State money share: of awards in the window with <code>backing[row] === BACKING_CITY</code>, those holding a State pool. A row's pools: each id of <code>programmes[row]</code> mapped to its pool through <code>cal.baselineFunding.programmes</code> and the run's frame finance at the third December (<code>run.timeline?.frameAt(m).finance?.programmes</code>), plus, for a recorded row (<code>ORIGIN_PIPELINE</code> with <code>statics.projects[src[row]].affordable</code>), its record's <code>awarded</code>. A State pool is a <code>baselineFunding.pools</code> entry of kind <code>'state'</code> that is not a rounds programme with <code>rides.how === 'with'</code> on the closing programme's pool. Target <code>withState / awards</code>.</li>
+        <li>Pipeline: <code>run.money.pipeline[i]</code> where <code>run.months[i]</code> is in December of the window's third year; one line per <code>record.pipelineHomes</code> entry, keyed <code>`${FUNDING_LINE.pipeline}, against ${asOf}`</code>, target its <code>homes</code>; with no entry, one line keyed <code>FUNDING_LINE.pipeline</code>, no record.</li>
+        <li>Site to construction: affordable rows (<code>kind[row] === 1</code>) with a <code>'start'</code> in the window and an <code>'enter'</code> of stage <code>'construction'</code> in the run; months <code>(construction - start) / MONTH_DAYS</code>; the 0.1 and 0.9 <code>quantile</code> against <code>low</code> and <code>high</code>; <code>simN</code> the rows used. Rows not in construction by the run's end are left out (builder's call: a report line, and the count is in <code>simN</code>).</li>
+        <li>Award to construction: awards in the window that entered construction; days between; the longest and the 0.5 <code>quantile</code>, both against the closing programme's <code>startWithin.days</code>; no record when there is no rounds model or no <code>startWithin</code>.</li>
+        <li>Round dollars: for each <code>cal.rounds.programmes[].pool</code> (in that order) and each window year, the <code>'commit'</code> ledger dollars of that pool dated in the year and not on <code>cal.asOf</code>; target the pool's recorded dollars in that year: each <code>once</code> inflow dated in it plus each <code>yearly</code> inflow's <code>dollarsPerYear</code> whose span overlaps it (builder's call: the simplest reading of "yearly dollars" that also covers a bond's single arrival); no record when the pool is not in <code>baselineFunding.pools</code> or brings nothing that year. No rounds model: no round dollar lines.</li>
+        <li>Every line but the gate is <code>report</code>. A line whose record field is absent has <code>target: null</code>, <code>noRecord: true</code>, <code>status: 'report'</code>, its <code>sim</code> still computed. No <code>baselineFunding</code> or no <code>check.record</code>: every line so. On a record whose first provenance label starts with <code>FIXTURE_LABEL</code>, the gate is a report too (kept from <code>funding-checks.ts:98-99</code>).</li>
+        <li><code>formatLine</code> prints <code>records no record</code> for a <code>noRecord</code> line; nothing else in its output changes.</li>
+        <li>The constants and comments of the removed lines go (<code>MEAN_WAIT_MONTHS</code>, <code>FEDERAL_SHARE_OF_AWARDS</code>, <code>STATE_DOLLARS_PER_HOME</code>).</li>
+      </ul>
+    </section>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Rewrite <code>scripts/lib/funding-checks.spec.ts</code> around a hand-made run. Keep the window test. Build the run with a helper in the spec:
+        <pre><code data-lang="ts">// asOf day('2026-11-27'); window 2027-01-01 .. 2029-12-31; world.month = thirdDecember + 12.
+// Rows (projects columns n, origin, kind, units, backing, lost, programmes, src):
+//  r0 sim  City  100 homes lost 0 'fed-g,state-ahsc-g'  start 2027-02-01 award 2027-06-01 build 2027-10-01
+//  r1 sim  own    60 homes lost 1 'fed-g'               start 2027-03-01 award 2028-03-15 build 2028-09-01
+//  r2 sim  City   40 homes lost 0 'fed-g'               start 2027-01-10 award 2030-03-15 build 2030-08-01
+//  r3 pipeline City 80 homes lost 2 ''  src 0 (record awarded ['state-prop-1-2026'])  award 2029-12-31
+//  r4 sim  City   50 homes lost 0 'fed-g,state-tc-g'    start 2026-12-01 award 2028-03-15 build 2028-10-15
+// Ledger: commit federal-tax-credits 10e6 on 2027-06-01, 5e6 on 2028-03-15, 7e6 on asOf;
+//         commit state-ahsc 2e6 on 2027-06-01; a 'spend' of federal-tax-credits 3e6 on 2027-10-01.
+// money.pipeline: 1234 at the third December's row, 0 elsewhere; months: one per row from asOf's month.
+// CAL: pools federal-tax-credits (federal), state-ahsc, state-tax-credits, state-prop-1-2026 (state),
+//      each yearly 20e6 from asOf; programmes fed-g, state-ahsc-g, state-tc-g, prop1-g on those pools;
+//      rounds: federal-tax-credits closes (startWithin 222), state-tax-credits rides 'with' it,
+//      state-ahsc and state-prop-1-2026 hold their own; record with every K1 field.</code></pre>
+        Cases, each asserting the named values:
+        <ul>
+          <li>"each line in tbl-lines order": the keys equal <code>FUNDING_LINE</code>'s in table order, two pipeline lines for two record entries and twelve round dollar lines (4 pools × 3 years).</li>
+          <li>"the gate counts awards by their award event": sum 290 (r0 100, r1 60, r3 80, r4 50; r2's award in 2030 left out though it started in 2027), <code>simN</code> 4; range <code>[250, 330]</code> passes, <code>[300, 330]</code> and <code>[200, 280]</code> miss, and <code>formatLine</code> of a miss contains <code>sim 290</code> and the record's midpoint and half-width.</li>
+          <li>"first try, own and State shares": first try 2 / 4 (r3's two loaded losses make it no first try), own 60 / 290, State 2 / 3 (r0 by its <code>state-ahsc-g</code> booking, r3 by its record; r4's State tax credits are not State money).</li>
+          <li>"pipeline at the third December": 1234 against each entry's homes.</li>
+          <li>"site to construction": <code>sim</code> equals <code>quantile([r0, r1, r2 months], 0.1)</code> and <code>0.9</code>, the months written as <code>(day(b) - day(a)) / MONTH_DAYS</code>; r4 (started before the window) and r3 (no start) are out; <code>simN</code> 3.</li>
+          <li>"award to construction": longest and median of r0, r1, r4's day spans, target 222.</li>
+          <li>"round dollars": federal 2027 is 10e6 (the 7e6 on the dataset date and the spend left out), 2028 5e6, 2029 0, each against 20e6; state-ahsc 2027 2e6.</li>
+          <li>"boundaries": awards on <code>2027-01-01</code> and <code>2029-12-31</code> count, one on <code>2030-01-01</code> does not.</li>
+          <li>"no award": no award events; every share and the award-to-construction lines are <code>sim: null</code>; the gate misses at 0.</li>
+          <li>"no K1 fields": a record with today's fields only; every line has <code>noRecord: true</code>, <code>status: 'report'</code>, and <code>recordExit(lines)</code> is <code>recordExit([])</code>; <code>formatLine</code> prints <code>records no record</code>. The same with no <code>baselineFunding</code>.</li>
+          <li>"a pool with no recorded dollars": a rounds pool missing from <code>baselineFunding.pools</code> prints no record and does not throw.</li>
+          <li>"on the fixture's record the gate is a report".</li>
+          <li>"the removed lines are gone": no key matches <code>/wait|federal-backed|state money per home|awarded homes with/</code>.</li>
+          <li>"a run that stops before the third December throws" (kept); "a run without events throws".</li>
+          <li><code>quantile</code>: <code>[1, 2, 3, 4]</code> at 0.1 is 1.3, at 0.5 is 2.5; empty is null.</li>
+        </ul>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run it and see it fail (missing exports and fields)
+        <pre><code data-lang="sh">npx vitest run --project server scripts/lib/funding-checks.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Add <code>noRecord</code>, <code>RunMoney.pipeline</code>, <code>WorldRun.events</code> and <code>WorldRun.statics</code> to <code>scripts/record-check.ts</code> and the "no record" print in <code>formatLine</code>. Until Task 2, <code>runMoney</code> fills <code>pipeline</code> with zeros in both branches so the file compiles; Task 2 replaces that with S1's series.</li>
+      <li id="t1-s4"><input type="checkbox"> Rewrite <code>fundingCheckLines</code>, <code>quantile</code> and <code>FUNDING_LINE</code> in <code>scripts/lib/funding-checks.ts</code> by the rules above.</li>
+      <li id="t1-s5"><input type="checkbox"> Run the spec and see it pass; type-check and lint the two files
+        <pre><code data-lang="sh">npx vitest run --project server scripts/lib/funding-checks.spec.ts
+npm run check
+npx eslint scripts/lib/funding-checks.ts scripts/lib/funding-checks.spec.ts scripts/record-check.ts
+npx prettier --check scripts/lib/funding-checks.ts scripts/lib/funding-checks.spec.ts scripts/record-check.ts</code></pre>
+      </li>
+      <li id="t1-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add scripts/lib/funding-checks.ts scripts/lib/funding-checks.spec.ts scripts/record-check.ts
+git commit -m "feat(checks): the record check's money lines from a run's events"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The record check hands the lines a real run</h2>
+    <p>Delivers row K1 (the record check's money lines, end to end). Precondition: S1 (<code>money-results</code>) is merged into the branch. If the score series has no accessor for <code>pipeline</code> shaped as <code>waiting</code>'s (<code>score/series.ts:183-186</code>), stop and file a question naming what S1 shipped.</p>
+    <ul>
+      <li>Modify: <code>scripts/record-check.ts</code> (<code>Worlds.run</code> options and sink at <code>:160-169</code> and <code>:401-433</code>; <code>runMoney</code> at <code>:324-340</code>; <code>main</code>'s run at <code>:1275-1279</code>)</li>
+      <li>Test: <code>scripts/record-check.spec.ts</code> (the cases at <code>:1293-1313</code>, <code>:1406-1427</code>, <code>:1510-1521</code>), <code>scripts/lib/funding-checks.spec.ts</code> (new cases on the fixture)</li>
+    </ul>
+    <section id="sec-task-2-if">
+      <h3>Interfaces</h3>
+      <ul>
+        <li>Consumes: S1's series accessor for <code>pipeline</code> (expected <code>extrasOf(series).pipeline(world, from, through): number[]</code>, as <code>waiting</code>); <code>TimelineView.pipelineMoney</code>; Task 1's <code>WorldRun</code>, <code>RunMoney</code>, <code>FUNDING_LINE</code>, <code>fundingCheckLines</code>.</li>
+        <li>Produces: <code>Worlds.run(doc, { ..., events?: boolean })</code>; every run sets <code>statics</code>; with <code>events</code>, <code>run.events</code> holds every event sent, <code>createWorld</code>'s first, whether or not <code>series</code> was asked. <code>main</code> asks <code>{ months: RECORD_MONTHS, series: true, money: true, ledger: true, events: true }</code>.</li>
+      </ul>
+    </section>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <ul>
+          <li>In <code>record-check.spec.ts</code>, "hands the funding lines the run with its month rows": also assert <code>run.events</code> is an array holding at least one <code>'start'</code>, <code>run.statics</code> is set and <code>run.money.pipeline</code> has <code>run.rows.length</code> entries.</li>
+          <li>"gives the funded, affordable and waiting homes the host's view gives": also <code>expect(money.pipeline).toEqual(view.pipelineMoney)</code>, with <code>money.pipeline</code> in the length loop.</li>
+          <li>"reads zeros for a dataset without finance": the expected object gains <code>pipeline: zeros</code>.</li>
+          <li>A new case, "events are collected only when asked": a run without <code>events</code> has none; one with it, on the overlay fixture (<code>fixtureWithRounds()</code>), carries a <code>'round'</code> event.</li>
+          <li>In <code>funding-checks.spec.ts</code> (where the lines are not mocked), "the real lines on the fixture with the rounds overlay": copy the fixture with <code>withRounds</code> as <code>record-check.spec.ts:1375-1383</code> does, <code>openWorlds(dir).run(DEFAULT_POLICY4, main's options)</code>, then <code>fundingCheckLines(run, worlds.cal)</code>: every key is a <code>FUNDING_LINE</code> key or derived from one, no <code>sim</code> is <code>NaN</code>, no line fails the exit. And "the fixture without K1 fields prints no record on every line": on <code>e2e/fixtures/data/fixture-0</code> as is, every line has <code>noRecord</code> and <code>recordExit(lines)</code> is 0. Timeouts as <code>RUN_MS</code> there.</li>
+          <li>"the accepted list names no money line": no <code>ACCEPTED_MISSES</code> check starts with <code>funding:</code>. (The file holds none today, so <code>record-check-accepted.ts</code> is not edited.)</li>
+        </ul>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts scripts/lib/funding-checks.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> In <code>Worlds.run</code>, collect events in the sink before the series' own handling, set <code>statics</code> on every return, and read <code>pipeline</code> in <code>runMoney</code> from S1's accessor (zeros in the no-finance branch). In <code>main</code>, add <code>money: true</code> and <code>events: true</code> to the run. Nothing else in the file changes.</li>
+      <li id="t2-s4"><input type="checkbox"> Run them and see them pass; then the effect audit's specs, which read <code>openWorlds</code> runs, to see nothing else moved
+        <pre><code data-lang="sh">npx vitest run --project server scripts/record-check.spec.ts scripts/lib/funding-checks.spec.ts
+npx vitest run --project server scripts/effect-audit.spec.ts scripts/lib/effect-audit.spec.ts
+npm run check
+npx eslint scripts/record-check.ts scripts/record-check.spec.ts scripts/lib/funding-checks.spec.ts</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Run the check on the fixture once to see it print, exit code as before
+        <pre><code data-lang="sh">npx tsx scripts/record-check.ts e2e/fixtures/data/fixture-0; echo "exit $?"</code></pre>
+        Expected: the money lines print with <code>records no record</code> (fixture-0 has no K1 fields until <code>closing</code> rebuilds it); the exit code is what it is on the branch before this task.</li>
+      <li id="t2-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add scripts/record-check.ts scripts/record-check.spec.ts scripts/lib/funding-checks.spec.ts
+git commit -m "feat(checks): the record check reads the run's events, statics and City pipeline"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The verdict list emptied</h2>
+    <p>Delivers row K1 (the emptied verdicts).</p>
+    <ul>
+      <li>Modify: <code>scripts/effect-audit-verdicts.ts</code> (<code>:8-10</code>, <code>:53-335</code>)</li>
+      <li>Test: <code>scripts/effect-audit-verdicts.spec.ts</code> (<code>:2</code>, <code>:82-90</code>), <code>scripts/lib/effect-audit.spec.ts</code> (<code>:4</code>, <code>:81-84</code>)</li>
+      <li>Check only: <code>scripts/lib/effect-audit.ts</code> reads no field S1 removes (verified above); it is edited only if <code>npm run check</code> says otherwise after S1, and then only where it read the removed field.</li>
+    </ul>
+    <section id="sec-task-3-if">
+      <h3>Interfaces</h3>
+      <ul>
+        <li>Produces: <code>VERDICTS</code> is <code>verdictList(expandGroups([]))</code>, an empty list; <code>expandGroups</code>, <code>verdictList</code> and <code>VerdictGroup</code> unchanged. <code>FINAL_DATASET</code> and <code>RULED</code> are removed (builder's call: they name the old dataset's ruling; <code>closing</code> adds the new dataset's constant with its entries). The header comment says the list answers the new dataset and is filled by <code>closing</code>'s rulings, no stated limit carried over.</li>
+      </ul>
+    </section>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Replace "holds the shipped list to its entries' rules" with "the verdict list loads and is empty": <code>expect(VERDICTS).toEqual([])</code> and <code>expect(verdictList(VERDICTS)).toBe(VERDICTS)</code>; drop the <code>FINAL_DATASET</code> import. In <code>scripts/lib/effect-audit.spec.ts</code>, the least edit: drop the <code>FINAL_DATASET</code> import and the <code>expect(v.dataset).toBe(FINAL_DATASET)</code> line; leave the rest of that case.</li>
+      <li id="t3-s2"><input type="checkbox"> Run and see the verdicts spec fail
+        <pre><code data-lang="sh">npx vitest run --project server scripts/effect-audit-verdicts.spec.ts scripts/lib/effect-audit.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Empty <code>GROUPS</code>, remove <code>FINAL_DATASET</code> and <code>RULED</code>, rewrite the header comment.</li>
+      <li id="t3-s4"><input type="checkbox"> Run and see them pass, with the audit's own spec
+        <pre><code data-lang="sh">npx vitest run --project server scripts/effect-audit-verdicts.spec.ts scripts/lib/effect-audit.spec.ts scripts/effect-audit.spec.ts
+npm run check
+npx eslint scripts/effect-audit-verdicts.ts scripts/effect-audit-verdicts.spec.ts scripts/lib/effect-audit.spec.ts</code></pre>
+        If <code>scripts/effect-audit.spec.ts</code> asserts an entry of the old list, that is a test outside this unit's files: make the least edit the emptied list requires, list it in the report.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add scripts/effect-audit-verdicts.ts scripts/effect-audit-verdicts.spec.ts scripts/lib/effect-audit.spec.ts
+git commit -m "chore(checks): empty the effect audit's verdicts for the new dataset"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Money-monotone on the new presets</h2>
+    <p>Delivers row K1 (the money-monotone report on the new preset set, still a report).</p>
+    <ul>
+      <li>Modify: <code>scripts/money-monotone.ts</code> (<code>offeredPresets</code>, <code>:47-57</code>; the header comment)</li>
+      <li>Test: <code>scripts/money-monotone.spec.ts</code></li>
+    </ul>
+    <section id="sec-task-4-if">
+      <h3>Interfaces</h3>
+      <ul>
+        <li>Produces: <code>export function moneyPresetIds(list: readonly FundingPreset[], renewals: readonly FundingPreset[]): string[]</code>: the ids of <code>menuPresets(list)</code> with no <code>baselineScale</code> below 1 and no id among <code>renewals</code>' ids, in list order. <code>offeredPresets(cal)</code> is <code>moneyPresetIds(fundingPresets(cal), renewalPresets(cal))</code>, with <code>renewalPresets</code> from <code>src/lib/sim-page/funding-renewals.ts</code>. Exit codes stay (0, 1, 2).</li>
+      </ul>
+    </section>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests:
+        <ul>
+          <li>"renewals and withdrawals are left out": <code>moneyPresetIds</code> over a hand list of three available presets, <code>city-bond-2</code> (scale 1), <code>renew-city-bond</code> (scale 1) and <code>federal-credits-off</code> (a scale 0.5), with renewals <code>[renew-city-bond]</code>, gives <code>['city-bond-2']</code>.</li>
+          <li>Open the engine of the existing <code>describe</code> blocks on a copy of the fixture whose calibration carries <code>withRounds</code> (the mini rounds and affordable models), as <code>record-check.spec.ts:1375-1383</code> does, and add to "two presets: 4 sets, every reading finite": some set's <code>funded</code> reading is above 0 (public money runs on the mini calibration). Keep every other assertion.</li>
+        </ul>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run and see them fail
+        <pre><code data-lang="sh">npx vitest run --project server scripts/money-monotone.spec.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Add <code>moneyPresetIds</code>, route <code>offeredPresets</code> through it, and say in the header that renewals are left out and the exit codes report, not gate.</li>
+      <li id="t4-s4"><input type="checkbox"> Run and see them pass
+        <pre><code data-lang="sh">npx vitest run --project server scripts/money-monotone.spec.ts scripts/lib/effect-audit.spec.ts
+npm run check
+npx eslint scripts/money-monotone.ts scripts/money-monotone.spec.ts</code></pre>
+        If no preset is offered on the overlay fixture (the case needs two), that is a question for the conductor (the presets are <code>money-page</code>'s), not an edit to the preset list.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add scripts/money-monotone.ts scripts/money-monotone.spec.ts
+git commit -m "feat(checks): money-monotone over the new presets, renewals left out"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: A money-only month replans no due list</h2>
+    <p>Delivers row K1 (part: the property the speed rests on). This pins behaviour the cut-over already gives (<code>world.ts:607-629</code>, <code>compile.ts:352</code>): the test passes on first run; its control case is what shows it is not vacuous.</p>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/money/funded-month.spec.ts</code> (server project; the colocated spec of the speed test, untimed)</li>
+    </ul>
+    <section id="sec-task-5-if">
+      <h3>Interfaces</h3>
+      <ul>
+        <li>Consumes: <code>moneyCtx</code>, <code>moneyTimeline</code>, <code>MoneyRecorder</code> (<code>money/test/system.ts:62-120</code>); <code>changingAt</code> (<code>world/test/timeline.ts:65</code>); <code>withMoney</code>, <code>createMoneySystem</code>; <code>addPolicy</code>, <code>fundingPresets</code>, <code>offeredPresets</code> from <code>src/lib/sim-page/funding-presets.ts</code>; <code>DueList</code> from <code>world/due.ts:37</code>.</li>
+        <li>Local to the spec: <code>function spyDue(inner: Due): { due: Due; dropsBeforeTake: number[] }</code>, recording the entity of every <code>drop</code> made before the step's first <code>take</code> (system 1 runs before <code>take</code>, <code>world.ts:694-697</code>; a start's drop comes after it).</li>
+      </ul>
+    </section>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the spec:
+        <ul>
+          <li>"a money policy from month M changes the frame and touches no lot": on <code>moneyCtx()</code>, the default document with the first money preset offered on its calibration added from month <code>M = 13</code> (<code>addPolicy(doc, { kind: 'money', what: 'preset', preset }, { w: { asOf, months }, month: M, cal })</code>, as <code>money-monotone.ts:81-88</code>); <code>timeline.changes()</code> contains M, <code>timeline.touched(M)</code> has length 0, and <code>frameAt(M)</code> has the <code>view</code>, <code>market</code>, <code>choiceStep</code> and <code>oddsStep</code> of <code>frameAt(M - 1)</code> while its <code>finance</code> differs. If the mini calibration offers no preset, use a document that switches one pool off from month M instead, under the same assertions.</li>
+          <li>"the step at a money-only change drops nothing before it takes": one world under <code>withMoney(createMoneySystem())</code> stepped to M - 1 on that timeline, then step M through <code>spyDue</code>: <code>dropsBeforeTake</code> is empty.</li>
+          <li>"control: the same step with every lot touched replans": the same world state (a fresh world stepped the same way, same seed) stepped at M on <code>changingAt(M, frameAt(M - 1), frameAt(M), null)</code>: <code>dropsBeforeTake</code> is not empty.</li>
+        </ul>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run it; the first two cases pass and the control's non-empty drops show the spy sees a replan
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/funded-month.spec.ts</code></pre>
+        If the first case fails, the money-only change touches lots: stop and file a question with what <code>touched(M)</code> or the frame fields gave (the compile and the core are other units' files).</li>
+      <li id="t5-s3"><input type="checkbox"> Lint and commit
+        <pre><code data-lang="sh">npx eslint src/lib/sim/world/money/funded-month.spec.ts
+git add src/lib/sim/world/money/funded-month.spec.ts
+git commit -m "test(checks): a money-only month replans no due list"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The funded month rewritten for the money system</h2>
+    <p>Delivers row K1 (the funded-month speed test, same bar). The timed case is run by <code>closing</code> on a quiet machine; here only the guards run.</p>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/money/funded-month.perf.spec.ts</code> (perf project)</li>
+    </ul>
+    <section id="sec-task-6-if">
+      <h3>Interfaces</h3>
+      <ul>
+        <li>Consumes: <code>benchInput()</code> (<code>world/test/cities.node.ts:25</code>, asOf equal to the mini asOf, as <code>money/city.big.spec.ts:17</code> guards); <code>miniAffordable</code>, <code>miniAffordableModel</code>, <code>miniRoundsModel</code>, <code>miniFinance</code> (<code>world/fixtures/money-mini.ts</code>); <code>moneyCtx</code>, <code>moneyTimeline</code> (<code>money/test/system.ts</code>); <code>frameOf</code> (<code>world/test/timeline.ts:41</code>); <code>withMoney</code>, <code>createMoneySystem</code>, <code>staticsOf</code>.</li>
+        <li>Local to the spec (all test values, tier 4, stated in the header):
+          <pre><code data-lang="ts">const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+const ROWS = 400;
+const BAR_US = 250; // the deleted funding/funded-month.perf.spec.ts bar, unchanged
+/** miniRoundsModel() with the bond and credit and AHSC rounds held on 15 and 1 July each year. */
+function julyRounds(): RoundsModel;
+/** miniAffordableModel() with own.perYear 24, so every seed's July holds a sponsor's arrival. */
+function busyModel(): AffordableModel;
+/** benchInput() with miniAffordable()'s four records laid in turn on ROWS of its projects. */
+function fundedMonthInput(): SimInput;
+/** The bench input's frames carrying the finance frames of moneyTimeline(DEFAULT_POLICY4, moneyCtx(...)), month by month. */
+function benchMoneyTimeline(input: SimInput): PolicyTimeline;
+/** The month holding the first 15 July at least leadDays after asOf. */
+const MONTH: number;
+/** One world per seed under withMoney(system ?? createMoneySystem()), planned through MONTH, stepped untimed to MONTH - 1. */
+function warmWorlds(system?: MoneySystem): { core; worlds: World[]; dues: Due[]; statics; timeline };</code></pre>
+        </li>
+      </ul>
+    </section>
+    <section id="sec-task-6-calls">
+      <h3>Builder's calls</h3>
+      <ul>
+        <li>The city is the bench city (150k lots): the site call and a sponsor's arrival look over the free lots (M9), so a small city would hide their cost.</li>
+        <li>The mini rounds model holds no round in July, and the site call runs only in July (<code>money/city.ts:341</code>), so no month of it has both. <code>julyRounds</code> moves the bond and AHSC rounds to July; nothing else in the model changes.</li>
+        <li>Projects: the first <code>ROWS</code> bench projects with <code>phases === null</code> and a stage from <code>entitled</code> to <code>permitIssued</code>, each given <code>affordable: miniAffordable()[i % 4]</code> and a unique id. The frames are <code>frameOf(input, { id, finance })</code> over the mini timeline's finance, memoized per finance object: no compile context exists for the bench city, and the two inputs share asOf.</li>
+        <li>The guards decide the inputs: where one fails, the implementer may change only these test values (which records repeat, the round days, the stage filter, the model's test values), never engine code or another unit's helper, and states each change in the file header. In particular, if the bond-awarded record (index 1) applies to no round in July, the 400 rows repeat records 0, 2 and 3 instead.</li>
+        <li>No warm-up past the first bond round: a row that wins before <code>MONTH</code> no longer applies, and the guard would fail.</li>
+      </ul>
+    </section>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the spec with three untimed guard cases, each name starting <code>guard:</code>, on every seed:
+        <ul>
+          <li>"guard: 400 affordable rows from the mini records": the world after <code>createWorld</code> has exactly <code>ROWS</code> rows with an <code>affordable</code> record (recorded rows, <code>money/pools.ts:211</code>).</li>
+          <li>"guard: every row applies to a round in the month": stepping <code>MONTH</code> sends a <code>'round'</code> event for each of the 400 recorded rows (<code>new Set(rows of 'round' events)</code> contains all 400).</li>
+          <li>"guard: the month holds a commitment, a site call and a sponsor's arrival": at least one <code>'committed'</code>, one <code>'start'</code> of a <code>BACKING_CITY</code> row dated 1 July, and one <code>'start'</code> of a <code>BACKING_OWN</code> row, in <code>MONTH</code>.</li>
+        </ul>
+        Then the timed case, "one funded world-month on 400 affordable rows, mean at most 250 µs": step <code>MONTH</code> once per warm world, mean of the samples at most <code>BAR_US</code>, every world at <code>MONTH</code>, printing p50, p90, mean and max as the deleted test did. And "each hook in the funded month: printed": the money system's four hooks wrapped as the deleted <code>timedSystem</code> did, each one's share printed, asserting only the sample count.</li>
+      <li id="t6-s2"><input type="checkbox"> Run the guards only (no timing read) and see them fail before the builders exist, then pass
+        <pre><code data-lang="sh">npx vitest run --project perf src/lib/sim/world/money/funded-month.perf.spec.ts -t "guard"</code></pre>
+        A guard that cannot be met within the test values above is a question with what the month held, not an edit elsewhere.</li>
+      <li id="t6-s3"><input type="checkbox"> Type-check and lint
+        <pre><code data-lang="sh">npm run check
+npx eslint src/lib/sim/world/money/funded-month.perf.spec.ts</code></pre>
+      </li>
+      <li id="t6-s4"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/funded-month.perf.spec.ts
+git commit -m "test(checks): the funded month on 400 affordable rows against the 250 µs bar"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The host's live bars run the money system</h2>
+    <p>Delivers row K1: with Tasks 2, 3, 4, 5 and 6 this completes the row (the record check's money lines, the emptied verdicts and the speed tests).</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/host.perf.spec.ts</code> (header <code>:1-17</code>; <code>liveCity</code> <code>:330-346</code>; a guard case in the <code>describe</code> at <code>:819</code>)</li>
+    </ul>
+    <section id="sec-task-7-if">
+      <h3>Interfaces</h3>
+      <ul>
+        <li>Consumes: <code>withRounds</code> (<code>runner/test/harness.ts:86</code>).</li>
+        <li>Produces: <code>liveCity</code> parses <code>withRounds(read(fzp.calibration))</code>, so <code>reconciled</code> sees the calibration the host runs (the fetch already lays it). <code>SLICE_BAR_MS</code>, <code>FIRST_BAR_MS</code>, <code>MONTH_BAR_MS</code>, <code>MONTHS</code>, <code>LEAK_MARGIN</code> and <code>HEAP_BOUND_MB</code> keep their values.</li>
+      </ul>
+    </section>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Add "guard: the live bars run the money system" (skipped with no live dataset, as the live cases are): <code>liveCity(LIVE).calibration</code> has <code>rounds</code> and <code>affordable</code>. And a case that runs everywhere, "guard: the bars keep their numbers": <code>SLICE_BAR_MS</code> 50, <code>FIRST_BAR_MS</code> 3000, <code>MONTH_BAR_MS</code> 9, <code>MONTHS</code> 480.</li>
+      <li id="t7-s2"><input type="checkbox"> Run the guards only
+        <pre><code data-lang="sh">npx vitest run --project perf src/lib/sim/world/host.perf.spec.ts -t "guard"</code></pre>
+        With a dataset under <code>pipeline/out/</code> the first guard fails until <code>liveCity</code> reads through <code>withRounds</code> (when the live dataset already carries rounds it passes at once; say so in the report).</li>
+      <li id="t7-s3"><input type="checkbox"> Read the live calibration through <code>withRounds</code>; rewrite the header's live line to say the live city runs the money system under rounds and that the bars are measured by <code>closing</code>, beside <code>main</code>'s, on a quiet machine. Run the guards again and see them pass.</li>
+      <li id="t7-s4"><input type="checkbox"> Type-check, lint and commit
+        <pre><code data-lang="sh">npm run check
+npx eslint src/lib/sim/world/host.perf.spec.ts
+git add src/lib/sim/world/host.perf.spec.ts
+git commit -m "test(checks): the host's live bars run the money system"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>S1's series accessor.</strong> S1 says <code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> are shaped as <code>waiting</code>'s, but not what <code>extrasOf(series)</code> calls the reader. Task 2 assumes <code>pipeline(world, from, through)</code>. Recommendation: confirm when S1 merges; Task 2 stops on a mismatch.</li>
+      <li><strong>Percentiles.</strong> <code>monthsSiteToConstruction</code> is the tenth and ninetieth percentiles in <code>affordable-fit</code>, whose method is not stated. Task 1 uses linear interpolation. Recommendation: use <code>funding-record.ts</code>'s method if it is merged when Task 1 runs; the line is a report either way.</li>
+      <li><strong>The bar's sample.</strong> 250 µs was a mean over 120 ordinary months; the rewritten test times one heavy month per seed. The spec asks for the same bar, so the plan keeps it. Recommendation: keep it; if <code>closing</code> finds the month over it, the printed hook profile goes with the question.</li>
+      <li><strong>Where the no-replan test lives.</strong> It is placed in a new <code>src/lib/sim/world/money/funded-month.spec.ts</code>, read as the colocated spec of the speed test so it runs in signoff. Recommendation: accept; the alternative (an untimed case inside the perf file) would never run outside <code>test:perf</code>.</li>
+      <li><strong>The renewal seam.</strong> <code>renewalPresets</code> merged at 09b195c7; Task 4 leaves out its ids.</li>
+    </ul>
+  </section>
+
+  <section id="sec-self-review">
+    <h2>Self-review</h2>
+    <ul>
+      <li>Spec coverage: every <code>tbl-lines</code> row is a Task 1 rule and case; "no record", the gate's message, the fourth-year award and the removed lines are Task 1 cases; the accepted list is Task 2; the audit is Task 3; money-monotone on the mini calibration is Task 4; §sec-design-speed is Tasks 5 to 7. §sec-tests' six items map to <code>t1-s1</code> (four), <code>t3-s1</code> and <code>t4-s1</code>.</li>
+      <li>Types: <code>FUNDING_LINE</code>, <code>quantile</code>, <code>RunMoney.pipeline</code>, <code>WorldRun.events</code>/<code>statics</code> and <code>CheckLine.noRecord</code> are defined in Task 1 and used under those names in Task 2.</li>
+      <li>Timing: no step reads a time as a result; perf specs run with <code>-t "guard"</code> only.</li>
+    </ul>
+  </section>
+</article>

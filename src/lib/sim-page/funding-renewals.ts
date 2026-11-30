@@ -11,8 +11,6 @@ import type { FundingPreset } from './funding-presets';
 import { calendarMonthsOn, earliestStartDay, EARLIEST, ELECTION_DAYS } from './funding-sources';
 import type { EarliestStart } from './funding-sources';
 
-export const REGIONAL_BOND: FundingPreset | null = null;
-
 const dollarsOf = (f: Inflow): number => (f.kind === 'once' ? f.dollars : f.dollarsPerYear);
 const paying = (pool: Pool): Inflow[] => pool.inflows.filter((f) => dollarsOf(f) > 0);
 
@@ -99,4 +97,12 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
     });
   });
   return out;
+}
+
+/**
+ * The regional bond's preset, every date counted from `start`; null where the calibration has no
+ * affordable programme to copy.
+ */
+export function regionalBond(_cal: Calibration, _start?: Day): FundingPreset | null {
+  return null;
 }
