@@ -1808,6 +1808,8 @@ export function deriveProjects(
   // project holds or names is not loaded, and nets nothing: its homes stay in the master's phases.
   const scheduleOf = new Map(input.multiphase.projects.map((e) => [e.caseNo, e.schedule]));
   // A parcel that is also a scheduled master's land has a phase to mark, and is not counted here.
+  // `masters` is taken before netting: a master netted to 0 keeps no phases to hold a dropped
+  // record's homes, which cannot happen today, since a dropped record nets nothing.
   const unscheduled = new Map<ParcelId, string>();
   const scheduledLand = new Set<ParcelId>();
   const landOf = (m: (typeof masters)[number]): ParcelId[] => [
@@ -1958,7 +1960,13 @@ export function deriveProjects(
   const masterParcels = new Map<ParcelId, string>();
   if (opts.affordable !== undefined) {
     const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
-    for (const { a, da } of inFlightMasters) {
+    // A parcel two masters hold names the scheduled one, whose phase can be marked separate.
+    const ordered = [...inFlightMasters].sort(
+      (x, y) =>
+        Number(byCase.get(y.a.proj.pipelineRows[0].caseNo as string)?.schedule != null) -
+        Number(byCase.get(x.a.proj.pipelineRows[0].caseNo as string)?.schedule != null)
+    );
+    for (const { a, da } of ordered) {
       const entry = byCase.get(a.proj.pipelineRows[0].caseNo as string);
       const lots = (entry?.phases ?? []).filter((ph) => ph.status !== 'built');
       const ids = [

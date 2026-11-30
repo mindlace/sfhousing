@@ -310,10 +310,13 @@ describe('mergeAffordable', () => {
     expect(() =>
       mergeAffordable(fileWith([master()]), [rec(1, { lots: ['M2'] })], new Map(), ctx)
     ).toThrow(/AFF:F-1.*CASE:2007\.0001PRX/);
-    // A record named onto a project still may not share a remaining phase's lot.
+    // A record named onto its permit project loads as it (ruling project-records-14): the check
+    // reads the project's parcels, not the record's lot.
     const file = fileWith([master(), project('PRJ:2')]);
     const named = rec(1, { lots: ['M2'], inFlightId: 'PRJ:2' });
-    expect(() => mergeAffordable(file, [named], new Map(), ctx)).toThrow(/AFF:F-1/);
+    expect(
+      mergeAffordable(file, [named], new Map(), ctx).counts['projects.affordable.joined']
+    ).toBe(1);
   });
 
   it('does not fail on a record that does not load sharing a remaining phase lot', () => {
@@ -468,24 +471,32 @@ describe('a record on an unscheduled master', () => {
     );
   });
 
-  it('with a link to its permit project adds affordable to that project', () => {
-    // The permit project stands on U2, master land its fallback phase does not draw on.
-    const r = rec(1, { lots: ['U2'], inFlightId: 'PRJ:1' });
+  it('with a link to its permit project on other land loads as that project, its lot on a fallback phase', () => {
+    // Balboa's shape: the record's City lot U1 is the fallback phase's parcel; the permit project
+    // that is its building stands on U2.
+    const r = rec(1, { lots: ['U1'], inFlightId: 'PRJ:1' });
     const out = mergeAffordable(
       fileWith([unscheduledMaster(), project('PRJ:1', { parcelIds: ['U2'] })]),
       [r],
       new Map(),
-      {
-        ...onUnscheduled,
-        unscheduled: new Map([
-          ['U1', 'CASE:2010.0002PRX'],
-          ['U2', 'CASE:2010.0002PRX']
-        ])
-      }
+      onUnscheduled
     );
     expect(out.file.projects.find((p) => p.id === 'PRJ:1')?.affordable).toBeDefined();
     expect(out.counts['projects.affordable.joined']).toBe(1);
     expect(out.counts['projects.affordable.unscheduled']).toBe(0);
+    expect(out.file.projects.find((p) => p.id === 'CASE:2010.0002PRX')?.units).toBe(100);
+  });
+
+  it('fails on a linked record whose permit project stands on a remaining phase, naming both', () => {
+    const r = rec(1, { lots: ['U9'], inFlightId: 'PRJ:1' });
+    expect(() =>
+      mergeAffordable(
+        fileWith([unscheduledMaster(), project('PRJ:1', { parcelIds: ['U1'] })]),
+        [r],
+        new Map(),
+        onUnscheduled
+      )
+    ).toThrow(/AFF:F-1 joins PRJ:1, whose lot U1 is a remaining phase's of CASE:2010\.0002PRX/);
   });
 
   it('is no new project to net from the master', () => {
