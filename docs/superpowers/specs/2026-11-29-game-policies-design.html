@@ -94,7 +94,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
 //   };</code></pre>
       <ul>
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
-        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
+        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool or, when it is a renewal, that of the baseline round pool it renews.</li>
+        <li>An added pool is a renewal of a baseline round pool when its id is <code>u-renew-</code>, that pool's id, a hyphen and a whole number: the id <code>addPreset</code> gives the pool of the preset <code>renew-</code> and that pool's id (G1). Every added id starts <code>u-</code>, as the document's parser requires, so the id carries the renewal and a pool gains no field.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
         <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
@@ -168,17 +169,17 @@ export function reconcileRoundSetting(
       <p>No shared type beyond S1 and P1. What the page shows:</p>
       <ul>
         <li>The Funding tab keeps its City group as it is. The State and federal groups show each programme's next round, its odds and its dated changes, and no balance, level or "ran out".</li>
-        <li>The round setting sits beside the Outlook, with the same controls: a named choice, its one line, and its source on demand.</li>
+        <li>The round setting sits beside the Outlook, in the same branch of the Inspector, with the same controls: a named choice, its one line, and its source on demand. The Outlook's row on the timeline names it while it is not the dataset's default.</li>
         <li>The page sends the document's reconciled setting to the worker with every open and every policy edit, beside the world setting (E2).</li>
         <li>A programme's next round and its odds are read on the page from the money frames the page itself builds from the document, the calibration and the setting, as it builds a pool's level today. No message carries them.</li>
         <li>Details' money rows drop "Lapsed" and the closed-pool lines, and add, per round programme, applications and awards to the playhead's month.</li>
         <li>Details' money rows drop "Added homes", the line "Private homes these projects took the place of" and its sources (ruling 9). The per-home figures read "per funded home" in Details and in Activity, and the note under them says only that the figure is high early and falls as projects finish.</li>
         <li>No page text says "displaced" of homes a project did not demolish.</li>
         <li>The card's funding line reads: who backs it, the programmes that fund it, and where it stands: site held, ready, City money committed, applied and lost with the count, awarded.</li>
-        <li>The coverage disclosure's two sentences about a source running short and closing are replaced by one on rounds.</li>
+        <li>The coverage disclosure no longer says that a source closes or that odds fall: City money that runs short makes projects wait, and State and federal money is won in rounds.</li>
         <li>A money policy's bar on the timeline shows a level only for a balance pool.</li>
         <li>The presets: <code>revolving-fund</code> is retired; <code>regional-bond</code> becomes available; one renewal is offered for each baseline source whose money ends inside the window (G1).</li>
-        <li>Copy stays short, and says "round", "applied", "awarded"; never "pool", "line" or "queue".</li>
+        <li>Copy stays short, and says "round", "applied", "awarded" and, for a pool, "source"; never "pool" or "queue", and it speaks of no line of applications.</li>
         <li>Every changed view meets the accessibility checklist of <code>docs/dev/accessibility.md</code>.</li>
       </ul>
     </section>
@@ -188,17 +189,21 @@ export function reconcileRoundSetting(
       <pre><code data-lang="ts">// src/lib/sim-page/funding-renewals.ts
 /** One preset per baseline source whose last arrival falls inside the window. */
 export function renewalPresets(cal: Calibration): FundingPreset[];
-/** The regional bond's preset; null until its source is read. */
-export const REGIONAL_BOND: FundingPreset | null;</code></pre>
+/** The regional bond's preset, every date counted from `start`; null where the calibration has no affordable programme to copy. */
+export function regionalBond(cal: Calibration, start?: Day): FundingPreset | null;</code></pre>
       <ul>
         <li>The catalogue's third round offers <code>regional-bond</code> where it offered <code>revolving-fund</code>, which joins the retired list. A saved game that won it still loads; its policy is dropped as P1 says.</li>
-        <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond: San Francisco's share of the measure, in the issuances its plan gives.</li>
-        <li>The share and the issuance schedule are read from the regional authority's own plan for the 2024 measure. If the plan does not give a county share, the unit files a question and the preset stays unavailable. What the third round offers for good is then the owner's to rule.</li>
-        <li>Its earliest start is the next election that could carry it plus the lag past measures showed, by the rule the last package made for every preset.</li>
+        <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond. Its money is the least the regional authority's 2024 measure has San Francisco put to new homes: 52% of the $2,351,200,000 its bond report allots the City and County, $1,222,624,000. It pays a City grant toward an affordable home, on the terms every City grant preset takes from the dataset.</li>
+        <li>The measure's documents give the share, the least part for production and the number of bond series, seven. They give no year and no size for any series. So the preset's schedule is seven payments, the first on the policy's start and each two years after the one before: 15% of the money in each of the first two, 14% in each of the other five.</li>
+        <li>The count is the authority's, tier 1. The first two's 30% is its figure for the first two issuances of the region's own part, read as the county's, tier 2. The two years between are the model's own, tier 4, and a stated limit: they put the last series twelve years after the first, inside the "approximately, a 15-year period" the authority gives for spending the bond.</li>
+        <li>The authority took the measure off the ballot on 14 August 2024. The policy's premise is that a measure of its size and terms passes; its provenance says so, as the second State bond's does.</li>
+        <li>It is a preset dated from its start, like the housing bond: built again from a new start, every date moves with it.</li>
+        <li>Its earliest start is the next election that could carry it plus the lag past measures showed, by the rule the last package made for every preset. The lag runs from the vote to the first bonds sold, and is the record of the City's own housing bonds, the <code>housing-bond</code> entry's: no regional housing bond has been voted or sold in California.</li>
         <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, and moves its programme's odds as any added State money does (E6): the renewal of a pool that holds the rounds keeps them at their odds, and the renewal of a smaller source riding behind it adds that source's share of them.</li>
-        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none but one, as a fallback: while the regional bond is unavailable its third round offers the renewal of the City's housing bond, a policy ruling 8 admits. The catalogue's twelve stay twelve either way.</li>
-        <li>A renewal's pool has the id <code>renew-</code> followed by the ending pool's id.</li>
-        <li><code>src/lib/sim-page/funding-presets.ts</code> lists <code>REGIONAL_BOND</code> when it is not null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
+        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none; its twelve stay twelve.</li>
+        <li>A renewal's preset has the id <code>renew-</code> followed by the ending pool's id. Added to a document its pool takes the id every preset's pool does: <code>u-renew-</code>, the ending pool's id, a hyphen and a number. By that id E6 knows which programme a renewed State round pool funds.</li>
+        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
+        <li><code>funding-renewals.ts</code> runs nothing when it is loaded, so it imports <code>cityGrant</code> and the date helpers of <code>funding-presets.ts</code> and calls them, though that file imports it: the City grant's rule is written once.</li>
         <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
       </ul>
     </section>
@@ -211,13 +216,21 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
       <h3>The regional bond</h3>
       <ul>
         <li>The preset's id is <code>regional-bond</code>. Its name on the page is "Regional housing bond".</li>
-        <li>Its source is the Bay Area Housing Finance Authority's own plan for its 2024 measure: San Francisco's share and the schedule of issuances. The unit reads the plan itself, saves it to the records folder, and quotes the page for each number.</li>
-        <li>The pool's dollars are San Francisco's share for new affordable construction. Where the plan splits the share between production, preservation and other uses, only production is taken, and the provenance says so.</li>
-        <li>Its inflows are the plan's issuances, each on 1 July of its year where the plan gives a year and no day.</li>
+        <li>Its source is the Bay Area Housing Finance Authority's documents for its 2024 measure, saved in the records folder under <code>evidence/downloads/bahfa-2024/</code>: the bond report for San Francisco's allotment, the ballot measure's text for the least part for production, the tax rate statement for the seven series, and the regional expenditure plan for the first two issuances' share and the years of spending. The unit reads each number at its document and quotes the page.</li>
+        <li>The pool's dollars are $1,222,624,000: 52% of San Francisco's $2,351,200,000. The measure sets least parts only, 52% to production, 15% to preservation and 5% to tenant protections, and leaves the other 28% to the county. So the figure is the least San Francisco would put to new homes, the model's arithmetic on the measure's numbers, tier 2.</li>
+        <li>It is before the bond's costs of issuance and the county's administration, for which the documents give no San Francisco figure. The provenance says each of these.</li>
+        <li>Its inflows are seven single payments: 15% of the pool's dollars on the policy's start and again two years later, then 14% every two years, the seventh twelve years after the first. They sum to the pool's dollars. With no start given the first falls on the next 1 July, as the housing bond's does.</li>
+        <li><code>regionalBond(cal, start)</code> builds it as <code>fundingPresets</code> builds every preset dated from its start, so <code>dateMeasure</code> re-dates a policy made from it.</li>
+        <li>Its one programme is <code>cityGrant</code> from its first inflow's day, with the <code>minHomes</code> and <code>tiers</code> of the calibration's first affordable programme. <code>regionalBond</code> returns null with no funding model or no such programme, and the list then keeps its unavailable entry, as it holds back every City grant preset on such data.</li>
+        <li>Its group is the City's: the money is paid to the City and County and committed as the City's own is.</li>
+        <li>Its provenance holds the City grant's entry, the allotment's, the production part's, the schedule's with its three tiers, the premise, and the start's as the other presets carry it.</li>
         <li>It carries no City debt service: the limit statements on the City's debt do not count it.</li>
-        <li>Its entry in <code>EARLIEST</code> follows the rule the funding-dates package made: after an election, with the lag past regional or State housing bonds showed between the vote and the first money. The unit sources the lag as that package's entries are sourced.</li>
-        <li>If the plan gives no county share, the unit files a question, leaves <code>REGIONAL_BOND</code> null, and the third round offers the renewal of the City's housing bond, <code>renew-city-debt</code>, until the ruling. The question says the third round's policy is the owner's to choose.</li>
-        <li>That fallback needs <code>renewalPresets</code> to give <code>renew-city-debt</code> on the dataset: the City's housing bond must end inside the window. The unit checks it on the mini fixture and the live calibration. Where it does not, the unit says so in the same question and leaves the third round as it found it; it never ships a catalogue of eleven.</li>
+        <li>Its entry in <code>EARLIEST</code> follows the rule the funding-dates package made: after an election, with a lag. The lag runs from the vote to the first bonds sold, the day the money can reach the City's accounts. It is the <code>housing-bond</code> entry's months, with that entry's sources: the median of the City's own three housing bonds.</li>
+        <li>The reasons: no regional housing bond has been voted or sold in California; the City's are California bonds for the same recipient, three of them, sold in series as projects need the money, and the authority says its own will be sold "based on need for construction funds".</li>
+        <li>The entry's method quotes two checks beside the lag and uses neither. One is the only regional housing bond found, Oregon Metro's of 2018, sold whole in one series under another state's law; the unit reads its vote and sale days at Metro's and the county's records and states the months between. The other is the authority's own expectation, for a vote in November 2024, of money "as soon as 2025".</li>
+        <li>The 2018 State bond's thirteen months are not this lag: they run to a State programme's first awards to projects, and here the City's commitments follow the money in the model's own steps.</li>
+        <li>The authority took the measure off the ballot on 14 August 2024 and has since named 2028 as the earliest for another. The preset's description and provenance say that its premise is a measure of the 2024 one's size and terms.</li>
+        <li><code>src/lib/sim-page/funding-sources.ts</code> gains, beside the <code>EARLIEST</code> entry, the preset's sourced figures: the allotment, the production part and the series' shares, each with its document and page.</li>
       </ul>
     </section>
 
@@ -227,12 +240,12 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
         <li><code>renewalPresets</code> returns one preset for each baseline pool whose last inflow is dated inside the forecast window and after the dataset date.</li>
         <li>A yearly source's renewal adds a pool of the same kind whose inflows continue the last yearly amount, each year from the year after its end to the window's end.</li>
         <li>A bond's renewal adds one more bond of the same total, issued on the same pattern of years after the first as the ending bond's.</li>
-        <li>A State round pool's renewal adds a State pool whose inflows are the ending pool's recorded yearly inflow each year, the first one year after the ending pool's last arrival above 0, to the window's end. Its pool id is <code>renew-</code> and the ending pool's id, so it funds that pool's programme (E6). The ending pool pays its last round within twelve months of that last arrival, so the renewal takes the rounds on with no gap and no overlap.</li>
+        <li>A State round pool's renewal adds a State pool whose inflows are the ending pool's recorded yearly inflow each year, the first one year after the ending pool's last arrival above 0, to the window's end. Added to a document its pool's id is <code>u-renew-</code>, the ending pool's id, a hyphen and a number, so it funds that pool's programme (E6). The ending pool pays its last round within twelve months of that last arrival, so the renewal takes the rounds on with no gap and no overlap.</li>
         <li>The renewal of a pool that holds its programme's rounds keeps them at their odds. The renewal of a pool riding behind another adds its own share of the odds: its dollars over the recorded yearly inflow of the pool that holds the rounds.</li>
-        <li>A renewal's preset id is <code>renew-</code> and the pool's id, and so is the id of the pool it adds. Its name is "Renew: " and the source's label.</li>
+        <li>A renewal's preset id is <code>renew-</code> and the pool's id. In the preset its pool and its programme carry the placeholder id every preset's do, <code>u-</code>, the preset's id and <code>-1</code>, and <code>addPreset</code> gives them their ids in a document. A baseline pool has at most one programme, so the one id serves. Its name is "Renew: " and the source's label.</li>
         <li>Its earliest start is the day after the source ends; a bond's is no earlier than its <code>EARLIEST</code> entry allows for a new bond.</li>
         <li>Each renewal's provenance cites the ending source's own entry and is tier 1 or 2 as that entry is.</li>
-        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none, but for the regional bond's one fallback (G1); its twelve stay twelve.</li>
+        <li>Renewals are offered in the open game's Add money menu. The catalogue offers none; its twelve stay twelve.</li>
       </ul>
     </section>
 
@@ -252,8 +265,8 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
   <section id="sec-files">
     <h2>Files</h2>
     <ul>
-      <li><code>src/lib/sim-page/funding-renewals.ts</code>: <code>REGIONAL_BOND</code> and <code>renewalPresets</code>.</li>
-      <li><code>src/lib/sim-page/funding-sources.ts</code>: the <code>EARLIEST</code> entries.</li>
+      <li><code>src/lib/sim-page/funding-renewals.ts</code>: <code>regionalBond</code> and <code>renewalPresets</code>.</li>
+      <li><code>src/lib/sim-page/funding-sources.ts</code>: the <code>EARLIEST</code> entries and the regional bond's sourced figures.</li>
       <li><code>src/lib/game/catalogue/</code>; the game's upgrade and limits in <code>src/lib/game/</code>.</li>
     </ul>
   </section>
@@ -261,9 +274,11 @@ export const REGIONAL_BOND: FundingPreset | null;</code></pre>
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li><code>regional-bond</code> builds a valid policy: a balance pool of kind <code>generalRevenue</code>, its inflows the plan's, no debt service counted.</li>
+      <li><code>regional-bond</code> builds a valid policy: a balance pool of kind <code>generalRevenue</code> with no debt and no debt service counted; seven inflows two years apart from the start, 15%, 15% and five of 14%, summing to $1,222,624,000; one City grant programme with the dataset's <code>minHomes</code> and <code>tiers</code>.</li>
+      <li>Built from a later start, every date of the preset moves with it, and <code>dateMeasure</code> re-dates a policy made from it. With no affordable programme in the calibration <code>regionalBond</code> is null and the list keeps its unavailable entry.</li>
+      <li>Its <code>EARLIEST</code> entry is after an election, with the <code>housing-bond</code> entry's months.</li>
       <li><code>renewalPresets</code> on the mini calibration: one for a yearly source ending in the window, one for a bond, one for a State round pool; none for a source that runs past the window or ended before the dataset date.</li>
-      <li>Each renewal builds, and under it the source's money continues from the day after its end; a renewed State round pool holds rounds on the ending programme's calendar.</li>
+      <li>Each renewal builds, and under it the source's money continues from the day after its end; a renewed State round pool, added through <code>addPreset</code> as the menu adds it, holds rounds on the ending programme's calendar, and a second copy of the same renewal funds the same programme.</li>
       <li>The catalogue has twelve entries; the third round offers <code>regional-bond</code>; no entry offers <code>revolving-fund</code>.</li>
       <li>A saved game that won <code>revolving-fund</code> upgrades, loads and keeps its win; the policy is gone from the document it runs.</li>
       <li>The catalogue's own invariants (<code>docs/dev/game.md</code>) hold.</li>
