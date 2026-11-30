@@ -26,6 +26,7 @@ import type {
 } from '$lib/timelapse/types';
 import { isGiven } from '$lib/game/limits';
 import type { Effect, Policy } from '$lib/timeline/policy4';
+import { regionalBond } from './funding-renewals';
 import { canonicalJson } from './policy';
 import {
   ELECTION_DAYS,
@@ -631,13 +632,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       start ?? nextCalendar(asOf),
       0
     ),
-    unavailable(
-      'regional-bond',
-      'A regional bond',
-      'A Bay Area housing bond.',
-      'state',
-      'There is no regional measure yet.'
-    )
+    regionalBond(cal, start) ??
+      unavailable(
+        'regional-bond',
+        'A regional bond',
+        'A Bay Area housing bond.',
+        'state',
+        'There is no regional measure yet.'
+      )
   ];
   // Proposition C's dates are set in law: they ignore `start`.
   return list.map((p) => ({
