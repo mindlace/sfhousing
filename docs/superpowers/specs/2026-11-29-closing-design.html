@@ -1133,7 +1133,11 @@ export interface FundingRecord {
         <li>The live speed tests in the repo pass.</li>
         <li><code>npm run bench:map</code> is run here, locally, and its result recorded.</li>
         <li>Counts from the live run of current law, each by a script kept in <code>scripts/</code>: sponsors' arrivals dropped for want of a lot; City-backed awards holding State money, beside the record's; sites bought by year; the pipeline by year beside its target; applications and awards by programme and year; the longest wait from ready to award; City-backed rows ready at the window's end with no commitment, and of those the rows over the cap of every State programme then holding rounds.</li>
-        <li>Four more counts from the same run, for the limits: ready City-backed rows passed over in a month the City committed a row that became ready later; commitments made, and those the award settled lower; recorded rows priced with no building option; rows loaded already in construction, with their homes.</li>
+        <li>More counts from the same run and the same script, for the limits: the affordable rows of the window and how many ended unbuilt; each City source below zero free at the start, and by how much; rows loaded already in construction, with their homes; and the three below.</li>
+        <li>Rows passed over: a row is passed over in a month when, at its end, it is City-backed, ready and not committed, and the City committed that month a row that became ready later. The count is of distinct rows, with the number of months in which any was passed over beside it. Row-months are not counted: one long wait would read as many.</li>
+        <li>Commitments: the rows with a <code>'committed'</code> event in the run. Settled lower: of the City-backed rows awarded in the run, a row loaded committed among them, those whose <code>granted</code> at the end of the award's month is below what it was when their <code>'award'</code> event was sent. Nothing but the settle changes an awarded row's <code>granted</code>, and a ledger event names no row, so the row is read at its columns. Beside the count, the dollars released: the run's <code>release</code> ledger events of City sources. A settle that releases nothing is none.</li>
+        <li>Rows priced by the binning: at the window's end, the affordable rows with no building option, a recorded project's or a phase's, less those loaded in construction, which nothing prices.</li>
+        <li>Two of the limits' counts are the build's and are read from the calibration report, not the run: the records with no lot and their homes, and the bought lots on record that the site draw could not be fitted from.</li>
         <li>A row of that last count under current law is not written up as a limit: the unit files a question with the row, its ask and the caps (ruling 3).</li>
         <li>What the first ten years' affordable completions are, beside the last dataset's. The last dataset is the one <code>main</code> builds at <code>bfa1440b</code>, the commit this package started from, run by that commit's own code: the model this package replaces.</li>
         <li>The figure is read from the same score fields on both, under current law on each dataset's default outlook, at the end of month 120: the homes completed in each income tier below market (<code>TimelineScore.tiers.completed</code>), which every run carries, and <code>money.fundedHomes</code>. One script kept in <code>scripts/</code> prints them from a run; it is run in this branch and in a checkout of <code>main</code> at that commit.</li>
@@ -1178,8 +1182,8 @@ export interface FundingRecord {
         <li>Odds scaling with money, and the regional bond's spacing: no count. Neither is in play under current law; each is a rule of a policy a reader adds.</li>
         <li>No project drops out: the affordable rows of the window, none of which ended unbuilt.</li>
         <li>Sponsors' own projects: arrivals, and those dropped for want of a lot.</li>
-        <li>The site draw: sites bought, and the bought lots on record it could not be fitted from.</li>
-        <li>The binning: recorded rows priced with no option.</li>
+        <li>The site draw: sites bought in the run, and from the calibration report the bought lots on record it could not be fitted from.</li>
+        <li>The binning: the rows it prices, as the measurements define them.</li>
         <li>A commitment priced once: commitments made, and those settled lower at the award.</li>
         <li>No late top-up: the State's supplemental allocations to San Francisco projects, as the entry already says.</li>
         <li>A project left short waits: the longest wait from ready to award, and the rows over every cap.</li>
