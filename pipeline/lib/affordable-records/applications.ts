@@ -112,6 +112,15 @@ export interface SourcedApplication extends RecordedApplication {
   source: string;
 }
 
+/** Sets one field of `to` from `from`, the key's type kept. */
+function copyField<K extends keyof SourcedApplication>(
+  to: SourcedApplication,
+  from: SourcedApplication,
+  k: K
+): void {
+  to[k] = from[k];
+}
+
 /**
  * One record's applications with the same programme and round made one. The entry carrying the
  * State's application number decides where entries disagree on outcome, dollars or day, and the
@@ -152,7 +161,7 @@ export function mergeRecordApplications(apps: readonly SourcedApplication[]): {
       for (const o of rest) {
         for (const k of ['outcome', 'dollars', 'day'] as const) {
           const empty = (v: unknown) => v === null || v === 'unknown';
-          if (empty(out[k])) (out as Record<string, unknown>)[k] = o[k];
+          if (empty(out[k])) copyField(out, o, k);
           else if (!empty(o[k]) && o[k] !== out[k]) {
             notes.push(
               `${key}: ${k} is ${String(out[k])} in ${out.source} and ${String(o[k])} in ${o.source}; kept ${out.source}`
