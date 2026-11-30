@@ -722,6 +722,8 @@ export function dateMeasure(policy: Policy, cal: Calibration): Policy {
 
 /** A renewal's preset id: `renew-<ending pool id>` (funding-renewals.ts). */
 const RENEW_PREFIX = 'renew-';
+/** A date field of a pool's money-in row or of a programme. */
+const RENEWAL_DATE = /^(inflows\[\d+\]\.(day|from|to)|from|to)$/;
 
 const DATED_KEYS = new Set(['id', 'label', 'day', 'from', 'to']);
 
@@ -796,8 +798,10 @@ function tableSource(
   item: Pool | Programme,
   field: string
 ): Provenance | null {
-  // A renewal continues one baseline source: each of its values is that source's while unchanged.
-  if (presetId.startsWith(RENEW_PREFIX)) return preset.provenance[0] ?? null;
+  // A renewal continues one baseline source: each value it copies from that source is sourced
+  // there while unchanged. Its dates are the model's, not the source's: no source.
+  if (presetId.startsWith(RENEW_PREFIX))
+    return RENEWAL_DATE.test(field) ? null : (preset.provenance[0] ?? null);
   const isPool = 'inflows' in item;
   const inflow = INFLOW_PATH.exec(field);
   const key = inflow?.[2];

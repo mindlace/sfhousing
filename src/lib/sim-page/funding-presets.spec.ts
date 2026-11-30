@@ -1521,6 +1521,13 @@ describe('money-page presets', () => {
     expect(valueSource(added.programmes[0], 'instrument.share', presets)).toEqual(
       real.provenance[0]
     );
+    // Its dates are the model's, not the source's: an untouched renewal's dates have no source.
+    expect(pool.inflows[0].kind).toBe('yearly');
+    for (const f of ['inflows[0].from', 'inflows[0].to'] as const)
+      expect(valueSource(pool, f, presets)).toBe('custom');
+    for (const f of ['from', 'to'] as const)
+      expect(valueSource(added.programmes[0], f, presets)).toBe('custom');
+    expect(valueSource(added.programmes[0], 'minHomes', presets)).toEqual(real.provenance[0]);
     // Listed without its renewal, the pool is no preset's.
     expect(valueSource(pool, field, fundingPresets(stateCal))).toBe('custom');
   });
