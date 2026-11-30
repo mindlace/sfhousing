@@ -804,10 +804,11 @@ const PROP1_ROUNDS: ListSource[] = [
     source: {
       label:
         'HCD, Multifamily Housing Program January 2020 (Round 2) Final Point Score and Awardee ' +
-        'List, sheet "Awardee List" (Internet Archive copy of 2020-08-29); award day the list\'s ' +
-        "own saved date, 2020-06-26: it prints no date, no HCD release was found, and HCD's MHP " +
-        'page lists it on 2020-08-28, not on 2020-07-02; applications due 2020-03-02 (NOFA of ' +
-        '2020-01-02, p.1)',
+        'List, sheet "Awardee List" (Internet Archive copy of 2020-08-29); award day the list ' +
+        "file's own saved date, 2020-06-26 (its document properties): the list prints no date " +
+        "and no HCD release announcing it was found; HCD's MHP page did not show the list on " +
+        '2 July 2020 and showed it by 28 August 2020 (Internet Archive captures); applications ' +
+        'due 2020-03-02 (NOFA of 2020-01-02, p.1)',
       url: `${HCD}/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx`,
       retrieved: RETRIEVED
     }

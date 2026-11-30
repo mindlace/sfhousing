@@ -520,6 +520,18 @@ export const STATE_TOTALS: Readonly<
         '11_Qualified_Residential_Rental_Projects_Round_1_Final_List_of_Awards.pdf',
       page: 'p.2'
     }
+  },
+  // 24 awards: the Council's table ("Revised week of August 19, 2024", "Approved at the August
+  // 22, 2024 Strategic Growth Council meeting") lists 24 projects, three marked "Council Award",
+  // as the score file does; the staff report recommends 21.
+  'state-ahsc-2024-r8': {
+    projects: 21,
+    source: {
+      label:
+        'SGC, AHSC Round 8 Project Awards staff report (Item 6, August 22, 2024), "21 projects"',
+      url: 'https://www.sgc.ca.gov/meetings-events/council/2024/08-22/docs/20240822-Item6_StaffReport.pdf',
+      page: 'p.1'
+    }
   }
 };
 

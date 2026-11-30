@@ -268,6 +268,24 @@ describe('roundsReport', () => {
     );
   });
 
+  it("prints AHSC round 8's 24 awards with the staff report's 21 beside them", () => {
+    expect(STATE_TOTALS['state-ahsc-2024-r8'].projects).toBe(21);
+    const f = miniCompileFile();
+    const ahsc = f.programmes.find((p) => p.id === 'state-ahsc')!;
+    ahsc.rounds[0] = {
+      ...ahsc.rounds[0],
+      id: 'state-ahsc-2024-r8',
+      statewide: { applications: 37, awards: 24 }
+    };
+    ahsc.rulesFrom = 'state-ahsc-2024-r8';
+    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    const { source } = STATE_TOTALS['state-ahsc-2024-r8'];
+    expect(source.page).toBe('p.1');
+    expect(text).toContain(
+      `state-ahsc-2024-r8: statewide 24 (the State's total: 21 projects, ${source.label}, p.1) awards of 37 applications`
+    );
+  });
+
   it("prints the State's own total beside a round's statewide awards, with its page", () => {
     expect(STATE_TOTALS['federal-tax-credits-2021-r3'].projects).toBe(62);
     const f = bondFile(11, 0);

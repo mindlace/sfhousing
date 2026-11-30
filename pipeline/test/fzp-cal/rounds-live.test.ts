@@ -20,6 +20,7 @@ import {
 } from '../../lib/fzp-cal/rounds';
 import { ACCEPTED_CASES } from '../../lib/fzp-cal/rounds-accepted';
 import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
+import { capOn } from '../../../src/lib/sim/world/policy/round-days';
 
 /** The 2022 round 1 final list's rows marked "N/A - Supplemental" (pp.1-2), none San Francisco's. */
 const SUPPLEMENTALS_2022_R1 = [
@@ -161,6 +162,30 @@ const AHSC_CENSUS: [string, string[], string[]][] = [
   ['state-ahsc-2024-r8', ['160 Freelon', 'Sunnydale Block 7'], ['1939 Market Street']],
   ['state-ahsc-2025-r9', ['1939 Market', 'Treasure Island IC 4.3'], []]
 ];
+
+/** The live file compiled with the live pools (funding.json) and the live transcription rows. */
+function liveModel() {
+  const asOf = Date.parse('2026-11-27T00:00:00Z') / 86_400_000;
+  const fundingPath = resolve(__dirname, '../../enrichment/funding.json');
+  const funding = parseFundingFile(JSON.parse(readFileSync(fundingPath, 'utf8')), fundingPath);
+  // One MOHCD row per income band: the pools do not depend on the rows' homes.
+  const rows: RawRow[] = AMI_BANDS.map((b, i) => {
+    const row: RawRow = {
+      project_id: `B${i}`,
+      general_housing_program: MOHCD_PROGRAM,
+      project_type: 'New Construction',
+      total_project_units: '1',
+      mohcd_affordable_units: '1',
+      ami_undeclared: '0'
+    };
+    for (const other of AMI_BANDS) row[other] = other === b ? '1' : '0';
+    return row;
+  });
+  const dates = fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
+  const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates).baselineFunding.pools;
+  const awards = parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
+  return compileRounds(live(), pools, awards, { asOf, fixture: false });
+}
 
 describe('the live rounds file', () => {
   it("the transcription's header names the stateAward column and its sha256", () => {
@@ -311,26 +336,7 @@ describe('the live rounds file', () => {
     expect(sfCounts(prop1.rounds)).toEqual({ applications: 24, decided: 24, awarded: 10 });
   });
   it('compiled with the live pools and transcription, the rider behind is empty at 0 of 0', () => {
-    const asOf = Date.parse('2026-11-27T00:00:00Z') / 86_400_000;
-    const fundingPath = resolve(__dirname, '../../enrichment/funding.json');
-    const funding = parseFundingFile(JSON.parse(readFileSync(fundingPath, 'utf8')), fundingPath);
-    // One MOHCD row per income band: the pools do not depend on the rows' homes.
-    const rows: RawRow[] = AMI_BANDS.map((b, i) => {
-      const row: RawRow = {
-        project_id: `B${i}`,
-        general_housing_program: MOHCD_PROGRAM,
-        project_type: 'New Construction',
-        total_project_units: '1',
-        mohcd_affordable_units: '1',
-        ami_undeclared: '0'
-      };
-      for (const other of AMI_BANDS) row[other] = other === b ? '1' : '0';
-      return row;
-    });
-    const dates = fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
-    const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates).baselineFunding.pools;
-    const awards = parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
-    const model = compileRounds(live(), pools, awards, { asOf, fixture: false });
+    const model = liveModel();
     expect(model.programmes.map((p) => p.pool)).toEqual([
       'federal-tax-credits',
       'state-tax-credits',
@@ -348,5 +354,38 @@ describe('the live rounds file', () => {
       caps: [],
       startWithin: null
     });
+  });
+  it("MHP round 2's award day is its list file's saved date, with the page captures", () => {
+    const prop1 = live().programmes.find((p) => p.id === 'state-prop-1-2026')!;
+    const r2 = prop1.rounds.find((r) => r.id === 'state-prop-1-2026-2020-r2')!;
+    expect(r2.awarded).toBe(Date.parse('2020-06-26T00:00:00Z') / 86_400_000);
+    expect(r2.source.label).toMatch(/the list file's own saved date/);
+    expect(r2.source.label).toMatch(/did not show the list on 2 July 2020/);
+    expect(r2.source.label).toMatch(/showed it by 28 August 2020/);
+  });
+
+  it("AHSC round 8 counts the 24 awards of the score file and the Council's table", () => {
+    const ahsc = live().programmes.find((p) => p.id === 'state-ahsc')!;
+    expect(ahsc.rounds.find((r) => r.id === 'state-ahsc-2024-r8')!.statewide).toEqual({
+      applications: 37,
+      awards: 24
+    });
+  });
+
+  it("capOn: the gap notice's limit on its own round, the combined notice's again after", () => {
+    const file = live().programmes.find((p) => p.id === 'state-prop-1-2026')!;
+    const gapDay = file.rounds.find((r) => r.id === 'state-prop-1-2026-2026-r4')!.awarded;
+    const prop1 = liveModel().programmes.find((p) => p.pool === 'state-prop-1-2026')!;
+    // The latest combined notice's limit, already in the caps: the 2023 Super NOFA's entry, which
+    // the 2025 notice (Round 3, p.19) keeps.
+    const combined = file.caps.find((c) => c.source.label.startsWith('2023 Super NOFA'))!;
+    expect(combined.dollars).toBe(50_000_000);
+    expect(capOn(prop1, gapDay)).toBe(15_000_000);
+    expect(capOn(prop1, Date.parse('2028-06-15T00:00:00Z') / 86_400_000)).toBe(combined.dollars);
+    const last = file.caps[file.caps.length - 1];
+    expect(last.from).toBe(gapDay + 1);
+    expect(last.source.label).toMatch(/^Tier 2, an inference/);
+    expect(last.source.label).toMatch(/2026 MHP Gap NOFA/);
+    expect(last.source.label).toMatch(/2025 Super NOFA/);
   });
 });

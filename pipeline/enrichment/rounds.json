@@ -1017,7 +1017,7 @@
             }
           ],
           "source": {
-            "label": "HCD, Multifamily Housing Program January 2020 (Round 2) Final Point Score and Awardee List, sheet \"Awardee List\" (Internet Archive copy of 2020-08-29); award day the list's own saved date, 2020-06-26: it prints no date, no HCD release was found, and HCD's MHP page lists it on 2020-08-28, not on 2020-07-02; applications due 2020-03-02 (NOFA of 2020-01-02, p.1)",
+            "label": "HCD, Multifamily Housing Program January 2020 (Round 2) Final Point Score and Awardee List, sheet \"Awardee List\" (Internet Archive copy of 2020-08-29); award day the list file's own saved date, 2020-06-26 (its document properties): the list prints no date and no HCD release announcing it was found; HCD's MHP page did not show the list on 2 July 2020 and showed it by 28 August 2020 (Internet Archive captures); applications due 2020-03-02 (NOFA of 2020-01-02, p.1)",
             "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
             "retrieved": "2026-11-29"
           }
@@ -1257,6 +1257,14 @@
           "source": {
             "label": "2026 MHP Gap NOFA (2026-04-20, amended 2026-05-04 and 2026-06-01), p.7: \"The maximum award of MHP funds pursuant to this NOFA is $15,000,000\"; the Department may approve more before the filing deadline (from the award day of the Gap round)",
             "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2026-mhp-gap-nofa.pdf"
+          }
+        },
+        {
+          "from": 20677,
+          "dollars": 50000000,
+          "source": {
+            "label": "Tier 2, an inference: the 2026 MHP Gap NOFA's $15,000,000 (p.7) bounds its own round only; later rounds are taken to keep the limit of the latest combined notice, the 2025 Super NOFA (Round 3, 2025-02-13), p.19: \"No more than $50,000,000 in total MFSN Rental Housing Development loans, MHP COSR, and Supportive Services Reserves grant funds may be awarded per Project\" (from the day after the Gap round's award day)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf"
           }
         }
       ],
