@@ -949,6 +949,8 @@ City list rows: 10
 New 100% affordable projects: 9
 Their homes: 552
 With a block and lot: 4
+City list rows set aside as one building with another: none
+Buildings: 9, 552 homes
 Multi-phase rows: 3
 Multi-phase sites: 2
 Records by origin: call 2, site 1, own 1, not stated 13
