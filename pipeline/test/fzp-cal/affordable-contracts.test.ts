@@ -159,12 +159,6 @@ type _Checks = [
 ];
 
 describe('affordable contracts', () => {
-  it('the stubs throw', () => {
-    expect(() =>
-      fitAffordable(miniAffordableRecords(), [], miniRoundsFile(), { asOf: 20742, fixture: true })
-    ).toThrow('not implemented: fitAffordable');
-  });
-
   it('the mini rounds file holds five programmes, two riders and one City call', () => {
     const file = miniRoundsFile();
     expect(file.programmes.map((p) => p.pool)).toEqual([

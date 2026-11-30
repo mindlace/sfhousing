@@ -1,13 +1,547 @@
-import type { AffordableModel, Day } from '../../../src/lib/timelapse/types';
-import type { RoundsFile } from '../../enrichment/rounds-schema';
-import type { AffordableRecord } from '../affordable-records/types';
-import type { Spell } from './types';
+/**
+ * C1, the fitted affordable model: every value taken from the affordable records (R1) and the
+ * rounds file (R2) alone, with the cross-check of the records' applications against the rounds
+ * file. The stage tables come from the spells (Task 2); the site draw is fitted apart (Task 8).
+ */
+import type { AffordableModel, Day, Provenance } from '../../../src/lib/timelapse/types';
+import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
+import type { ProgrammeRecord, RoundsFile } from '../../enrichment/rounds-schema';
+import { isoOf } from '../../project-records/parse';
+import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL } from '../../sources/ctcac';
+import type { AffordableRecord, LoanKind, RecordedApplication } from '../affordable-records/types';
+import { FIXTURE_LABEL } from './ctcac';
+import { datasf } from './provenance';
+import { CLOSING_POOL } from './rounds';
+import { CalibrationError, type Spell } from './types';
 
+export const AWARDS_FROM_YEAR = 2018;
+export const GAP_WINDOW_YEARS = 5;
+export const YEARS_MIN_RECORDS = 10;
+export const YEARS_FALLBACK = 6;
+
+/** The design's figures each value is printed beside (spec sec-design-crosscheck). */
+export const DESIGN_FIGURES = {
+  yearsToConstruction: [5, 7],
+  ownShare: { own: 815, homes: 5835 },
+  stateMoneyShare: { withState: 18, awards: 31 },
+  firstTry: { first: 33, awarded: 55 },
+  largestCityBacked: 256,
+  medianAwardHomes: 94
+} as const;
+
+const LOAN_COMMITTEE = {
+  label: 'MOHCD Citywide Affordable Housing Loan Committee: meetings and loan evaluations',
+  url: 'https://sfmohcd.org/meetings/364'
+};
+
+/**
+ * The three loan evaluations read for what a gap loan's amount includes (t1-s1). Each was read
+ * at the document (the run's records folder, city/loaneval-*). `includesEarlier` is null where
+ * the three disagree: R1's builder then decides by each loan's own `includes` marks.
+ */
+export const GAP_LOAN_READING: {
+  /** whether a gap loan's printed amount includes the record's earlier predevelopment and acquisition loans; null when the evaluations disagree */
+  includesEarlier: boolean | null;
+  evaluations: {
+    project: string;
+    file: string;
+    page: string;
+    quote: string;
+    includesEarlier: boolean;
+    /** whether its final gap loan restates the preliminary one (R1's gap commitment) */
+    finalRestatesPreliminary: boolean;
+  }[];
+} = {
+  includesEarlier: null,
+  evaluations: [
+    {
+      project: '1939 Market',
+      file: 'loaneval-1939-market/prelim-gap-eval-2023.pdf',
+      page: 'pp. 1, 6, 26',
+      quote:
+        'p. 1: "$52,360,000 Funding Amount"; "Sources and Amounts of New Funds Recommended: ' +
+        '$6,360,000 Housing Trust, $3,000,000 LMIHAF Funds, $39,000,000 2019 GO Bonds" ' +
+        '(48,360,000); "Sources and Amounts of Previous City Funds Committed: ... Total: ' +
+        '$4,000,000" (the predevelopment loan, p. 6). The preliminary gap loan includes the ' +
+        'predevelopment loan. p. 26: the Sponsor "will be required to continuously seek ' +
+        'additional funding sources to mitigate MOHCD\'s final gap financing".',
+      includesEarlier: true,
+      finalRestatesPreliminary: true
+    },
+    {
+      project: 'Golden Gate Avenue Phase I (750 Golden Gate)',
+      file: 'loaneval-750-golden-gate/final-gap-2024.pdf',
+      page: 'pp. 1, 2, 4',
+      quote:
+        'p. 1: "Up to $20,000,000 Gap Financing"; "Sources and Amounts of New Funds ' +
+        'Recommended: $17,000,000 - 2019 GO Bonds"; "Previous City Funds Committed: $2,600,000 ' +
+        '- Housing Trust Funds, $400,000 - Affordable Housing Inclusionary Funds" (the $3 million ' +
+        'predevelopment loan). The final gap loan includes the predevelopment loan. p. 2: "Loan ' +
+        'Committee approved the preliminary gap commitment on August 4, 2023" for $20 million; ' +
+        'p. 4: "the MOHCD gap has not increased".',
+      includesEarlier: true,
+      finalRestatesPreliminary: true
+    },
+    {
+      project: '1234 Great Highway Senior',
+      file: 'loaneval-1234-great-highway/prelim-gap-2025-04-04.pdf',
+      page: 'pp. 1, 2, 3',
+      quote:
+        'p. 1: "Existing MOHCD Funds Committed: Acquisition: $23,348,500; Predevelopment: ' +
+        '$651,500"; "Total Preliminary Gap Request $11,725,715", all of it new sources. p. 2: ' +
+        '"The acquisition loan of $23,348,500 will be forgiven when MOHCD acquires the land ... ' +
+        'The MOHCD predevelopment loan of $651,500 will be included in the final MOHCD gap loan ' +
+        'amount." p. 3: "MOHCD Acquisition Cost: $23,348,500 (not included in Project budget)". ' +
+        'The preliminary gap loan includes neither earlier loan; the final will include the ' +
+        'predevelopment loan, never the acquisition.',
+      includesEarlier: false,
+      finalRestatesPreliminary: true
+    }
+  ]
+};
+
+/** Tier 4 and the Fixture label: every provenance of a fixture build passes through it. */
+export function fixtureProvenance(p: Provenance): Provenance {
+  return { ...p, tier: 4, label: FIXTURE_LABEL + p.label };
+}
+
+const GAP_KINDS: readonly LoanKind[] = ['preliminaryGap', 'finalGap', 'additionalGap'];
+
+function loanSum(record: AffordableRecord, kind: LoanKind): number {
+  return record.loans.filter((l) => l.kind === kind).reduce((n, l) => n + l.dollars, 0);
+}
+
+/**
+ * R1's gap commitment: the final gap loan where there is one, else the preliminary, plus any
+ * additional. Local until R1 exports its own (pipeline/lib/affordable-records/gap-commitment.ts).
+ */
+function gapCommitment(record: AffordableRecord): number {
+  const hasFinal = record.loans.some((l) => l.kind === 'finalGap');
+  const base = hasFinal ? loanSum(record, 'finalGap') : loanSum(record, 'preliminaryGap');
+  return base + loanSum(record, 'additionalGap');
+}
+
+const ROUND_RE = /^(.+)-(\d{4})-r(\d+)$/;
+
+/** The year of a round id '<programme>-<year>-r<n>' (r0 allowed); null when malformed. */
+export function roundYear(round: string): number | null {
+  const m = ROUND_RE.exec(round);
+  return m ? Number(m[2]) : null;
+}
+
+const yearOf = (d: Day): number => new Date(d * 86_400_000).getUTCFullYear();
+
+/** An application's year: of its day, else of its round id. */
+function applicationYear(a: RecordedApplication): number | null {
+  return a.day !== null ? yearOf(a.day) : roundYear(a.round);
+}
+
+/** The record's latest awarded bond application, by year then day; null when none. */
+function latestBondAward(record: AffordableRecord): RecordedApplication | null {
+  let best: RecordedApplication | null = null;
+  for (const a of record.applications) {
+    if (a.programme !== CLOSING_POOL || a.outcome !== 'awarded') continue;
+    if (best === null || laterThan(a, best)) best = a;
+  }
+  return best;
+}
+
+function laterThan(a: RecordedApplication, b: RecordedApplication): boolean {
+  const ya = applicationYear(a) ?? -Infinity;
+  const yb = applicationYear(b) ?? -Infinity;
+  if (ya !== yb) return ya > yb;
+  return (a.day ?? -Infinity) > (b.day ?? -Infinity);
+}
+
+/** Whether the record's earliest decided bond application, by round year then day, was awarded. */
+function wonFirstTry(record: AffordableRecord): boolean {
+  const decided = record.applications
+    .filter((a) => a.programme === CLOSING_POOL && a.outcome !== 'unknown')
+    .sort(
+      (a, b) =>
+        (roundYear(a.round) ?? applicationYear(a) ?? 0) -
+          (roundYear(b.round) ?? applicationYear(b) ?? 0) ||
+        (a.day ?? -Infinity) - (b.day ?? -Infinity)
+    );
+  return decided.length > 0 && decided[0].outcome === 'awarded';
+}
+
+export interface BondAward {
+  record: AffordableRecord;
+  year: number;
+  day: Day | null;
+  firstTry: boolean;
+}
+
+/** New buildings' latest awarded CLOSING_POOL application, its year in [2018, asOf's year]. */
+export function bondAwards(records: AffordableRecord[], asOf: Day): BondAward[] {
+  const last = yearOf(asOf);
+  const out: BondAward[] = [];
+  for (const record of records) {
+    if (!record.newConstruction) continue;
+    const a = latestBondAward(record);
+    if (a === null) continue;
+    const year = applicationYear(a);
+    if (year === null || year < AWARDS_FROM_YEAR || year > last) continue;
+    out.push({ record, year, day: a.day, firstTry: wonFirstTry(record) });
+  }
+  return out;
+}
+
+/** The programme whose rounds an application of `p` is checked against. */
+function roundsHolder(p: ProgrammeRecord, byId: Map<string, ProgrammeRecord>): ProgrammeRecord {
+  if (p.rides === null) return p;
+  const on = byId.get(p.rides.on);
+  if (on === undefined) {
+    throw new CalibrationError(
+      `affordable: programme ${p.id} rides on ${p.rides.on}, which the rounds file lacks`
+    );
+  }
+  return on;
+}
+
+/** Throws naming the record (sec-design-crosscheck); returns, by programme, the applications before the file's first round. */
+export function checkApplications(
+  records: AffordableRecord[],
+  rounds: RoundsFile
+): Record<string, number> {
+  const byId = new Map(rounds.programmes.map((p) => [p.id, p]));
+  const early: Record<string, number> = {};
+  for (const record of records) {
+    for (const a of record.applications) {
+      if (a.programme.startsWith('other:')) continue;
+      const p = byId.get(a.programme);
+      if (p === undefined) {
+        throw new CalibrationError(
+          `affordable: ${record.id}: programme ${a.programme} is neither other: nor in the rounds file`
+        );
+      }
+      const holder = roundsHolder(p, byId);
+      const m = ROUND_RE.exec(a.round);
+      if (m === null || m[1] !== holder.id) {
+        throw new CalibrationError(
+          `affordable: ${record.id}: round ${a.round} of ${a.programme} is not a round id of ${holder.id}`
+        );
+      }
+      if (holder.rounds.some((r) => r.id === a.round)) continue;
+      const firstDay = Math.min(...holder.rounds.map((r) => r.awarded));
+      if (holder.rounds.length > 0 && Number(m[2]) >= yearOf(firstDay)) {
+        throw new CalibrationError(
+          `affordable: ${record.id}: round ${a.round} of ${a.programme} is not in the rounds file, which holds ${holder.id} from ${yearOf(firstDay)}`
+        );
+      }
+      early[a.programme] = (early[a.programme] ?? 0) + 1;
+    }
+  }
+  return early;
+}
+
+/** Days from each record's latest bond award to its construction start; negative lags left out and counted. */
+export function closingDaysOf(records: AffordableRecord[]): { days: number[]; negative: number } {
+  const days: number[] = [];
+  let negative = 0;
+  for (const record of records) {
+    const a = latestBondAward(record);
+    const start = record.days.constructionStart;
+    if (a === null || a.day === null || start === null) continue;
+    if (start < a.day) negative++;
+    else days.push(start - a.day);
+  }
+  return { days, negative };
+}
+
+/** Gaps between successive phases of each site: by permit where every record has one, else by start. */
+export function phaseGapsOf(records: AffordableRecord[]): {
+  days: number[];
+  byPermit: number;
+  byStart: number;
+} {
+  const bySite = new Map<string, AffordableRecord[]>();
+  for (const r of records) {
+    if (r.site === null) continue;
+    bySite.set(r.site, [...(bySite.get(r.site) ?? []), r]);
+  }
+  const days: number[] = [];
+  let byPermit = 0;
+  let byStart = 0;
+  for (const rs of bySite.values()) {
+    const permits = rs.map((r) => r.days.permitIssued);
+    const usePermits = permits.every((d) => d !== null);
+    const dated = (
+      usePermits ? permits : rs.map((r) => r.days.constructionStart).filter((d) => d !== null)
+    ) as Day[];
+    dated.sort((a, b) => a - b);
+    for (let i = 1; i < dated.length; i++) {
+      days.push(dated[i] - dated[i - 1]);
+      if (usePermits) byPermit++;
+      else byStart++;
+    }
+  }
+  return { days, byPermit, byStart };
+}
+
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function windowOf(days: Day[]): [string, string] | undefined {
+  if (days.length === 0) return undefined;
+  return [isoOf(Math.min(...days)), isoOf(Math.max(...days))];
+}
+
+function nothingToCount(field: string, why: string): never {
+  throw new CalibrationError(`affordable: ${field}: ${why}`);
+}
+
+const MOHCD_SOURCES = [datasf('mohcdPipeline'), LOAN_COMMITTEE];
+const CTCAC_SOURCE = { label: CTCAC_PROJECTS_LABEL, url: CTCAC_PROJECTS_URL };
+const SITES_REPORT = {
+  label: 'SF Planning, Affordable Housing Sites Analysis and Strategies, December 2025',
+  url: 'https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf'
+};
+const homesOf = (rs: AffordableRecord[]) => rs.reduce((n, r) => n + r.homes, 0);
+const ids = (rs: AffordableRecord[]) => rs.map((r) => r.id).join(', ');
+
+function perHome(field: string, rs: AffordableRecord[], dollars: number): number {
+  const homes = homesOf(rs);
+  if (homes <= 0) nothingToCount(field, `the ${rs.length} records counted hold no homes`);
+  return dollars / homes;
+}
+
+/** C1. */
 export function fitAffordable(
-  _records: AffordableRecord[],
+  records: AffordableRecord[],
   _spells: Spell[],
-  _rounds: RoundsFile,
-  _ctx: { asOf: Day; fixture: boolean }
+  rounds: RoundsFile,
+  ctx: { asOf: Day; fixture: boolean }
 ): AffordableModel {
-  throw new Error('not implemented: fitAffordable');
+  const early = checkApplications(records, rounds);
+  const prov = (p: Provenance): Provenance => (ctx.fixture ? fixtureProvenance(p) : p);
+  const asOfYear = yearOf(ctx.asOf);
+
+  // closingDays
+  const closing = closingDaysOf(records);
+  const closingRecords = records.filter((r) => {
+    const a = latestBondAward(r);
+    return a !== null && a.day !== null && r.days.constructionStart !== null;
+  });
+  const earlyText = Object.entries(early)
+    .map(([p, n]) => `${n} ${p}`)
+    .join(', ');
+  const closingDays = {
+    days: closing.days,
+    provenance: prov({
+      tier: 0,
+      label: 'Affordable records: days from a bond award to construction start',
+      sources: [...MOHCD_SOURCES, CTCAC_SOURCE],
+      method: `each record's latest awarded ${CLOSING_POOL} application with a day, paired with its construction start; ${closing.negative} negative lags left out; applications before the rounds file's first round counted: ${earlyText || 'none'}`,
+      n: closing.days.length,
+      window: windowOf(closingRecords.map((r) => r.days.constructionStart as Day))
+    })
+  };
+
+  // predevelopmentPerHome
+  const predev = records.filter((r) => r.loans.some((l) => l.kind === 'predevelopment'));
+  if (predev.length === 0)
+    nothingToCount('predevelopmentPerHome', 'no record has a predevelopment loan');
+  const predevDollars = predev.reduce((n, r) => n + loanSum(r, 'predevelopment'), 0);
+  const predevelopmentPerHome = {
+    dollars: perHome('predevelopmentPerHome', predev, predevDollars),
+    provenance: prov({
+      tier: 0,
+      label: 'Affordable records: MOHCD predevelopment loans per home',
+      sources: MOHCD_SOURCES,
+      method: `total predevelopment loan dollars over total homes of the records with one, in the dollars of the year approved: ${ids(predev)}`,
+      n: predev.length,
+      window: windowOf(
+        predev.flatMap((r) => r.loans.filter((l) => l.kind === 'predevelopment').map((l) => l.day))
+      )
+    })
+  };
+
+  // acquisitionPerHome: the acquisition loans, and a call site's recorded dollars where its record has none.
+  const byId = new Map(records.map((r) => [r.id, r]));
+  const acqLoans = records.filter((r) => r.loans.some((l) => l.kind === 'acquisition'));
+  const acqRecords = [...acqLoans];
+  let acqDollars = acqLoans.reduce((n, r) => n + loanSum(r, 'acquisition'), 0);
+  const acqDays = acqLoans.flatMap((r) =>
+    r.loans.filter((l) => l.kind === 'acquisition').map((l) => l.day)
+  );
+  const callSources: { label: string; url: string }[] = [];
+  let sitesNoRecord = 0;
+  let sitesFromCalls = 0;
+  for (const call of rounds.cityCalls) {
+    for (const site of call.sites) {
+      const r = site.record === null ? undefined : byId.get(site.record);
+      if (r === undefined) {
+        sitesNoRecord++;
+        continue;
+      }
+      if (site.acquisitionDollars === null || acqRecords.includes(r)) continue;
+      acqRecords.push(r);
+      acqDollars += site.acquisitionDollars;
+      acqDays.push(call.issued);
+      sitesFromCalls++;
+      if (!callSources.some((s) => s.url === call.source.url)) {
+        callSources.push({ label: call.source.label, url: call.source.url });
+      }
+    }
+  }
+  if (acqRecords.length === 0) {
+    nothingToCount(
+      'acquisitionPerHome',
+      'no acquisition loan and no City call site with its dollars'
+    );
+  }
+  const acquisitionPerHome = {
+    dollars: perHome('acquisitionPerHome', acqRecords, acqDollars),
+    provenance: prov({
+      tier: 0,
+      label: 'Affordable records and City calls: acquisition per home',
+      sources: [...MOHCD_SOURCES, ...callSources],
+      method: `acquisition loan dollars (${acqLoans.length} records), and a City call's recorded acquisition dollars for a site whose record has no such loan (${sitesFromCalls} sites), over the homes of those records: ${ids(acqRecords)}; ${sitesNoRecord} call sites with no record left out`,
+      n: acqRecords.length,
+      window: windowOf(acqDays)
+    })
+  };
+
+  // gapPerHome: R1's loans are net of what each includes (build.ts), so every City loan is added once.
+  const from = new Date(ctx.asOf * 86_400_000);
+  from.setUTCFullYear(from.getUTCFullYear() - GAP_WINDOW_YEARS);
+  const fromDay = Math.round(from.getTime() / 86_400_000);
+  const gapDays: Day[] = [];
+  const gapRecords = records.filter((r) => {
+    const days = r.loans.filter((l) => GAP_KINDS.includes(l.kind)).map((l) => l.day);
+    if (days.length === 0) return false;
+    const latest = Math.max(...days);
+    if (latest <= fromDay || latest > ctx.asOf) return false;
+    gapDays.push(...days);
+    return true;
+  });
+  if (gapRecords.length === 0) {
+    nothingToCount(
+      'gapPerHome',
+      `no record's latest gap loan was approved from ${isoOf(fromDay + 1)} to ${isoOf(ctx.asOf)}`
+    );
+  }
+  const gapDollars = gapRecords.reduce(
+    (n, r) => n + gapCommitment(r) + loanSum(r, 'predevelopment') + loanSum(r, 'acquisition'),
+    0
+  );
+  const reading = GAP_LOAN_READING.evaluations
+    .map(
+      (e) =>
+        `${e.project} (${e.page}): the gap loan ${e.includesEarlier ? 'includes' : 'does not include'} the earlier loans`
+    )
+    .join('; ');
+  const gapPerHome = {
+    dollars: perHome('gapPerHome', gapRecords, gapDollars),
+    provenance: prov({
+      tier: 0,
+      label: 'Affordable records: the City part per home in recent commitments',
+      sources: MOHCD_SOURCES,
+      method: `records whose latest gap loan was approved in the ${GAP_WINDOW_YEARS} years to the dataset date; each record's gap commitment (the final gap loan, else the preliminary, plus any additional) with its predevelopment and acquisition loans, each loan net of an earlier loan it includes, so each City dollar counts once; total dollars over total homes: ${ids(gapRecords)}. Loan evaluations read: ${reading}`,
+      n: gapRecords.length,
+      window: windowOf(gapDays)
+    })
+  };
+
+  // yearsToConstruction
+  const pairs = records.filter(
+    (r) =>
+      r.days.acquired !== null &&
+      r.days.constructionStart !== null &&
+      r.days.constructionStart >= r.days.acquired
+  );
+  const yearsToConstruction =
+    pairs.length >= YEARS_MIN_RECORDS
+      ? {
+          years:
+            median(pairs.map((r) => (r.days.constructionStart as Day) - (r.days.acquired as Day))) /
+            (12 * MONTH_DAYS),
+          provenance: prov({
+            tier: 0,
+            label: 'Affordable records: years from site acquisition to construction start',
+            sources: MOHCD_SOURCES,
+            method: `median of acquired to constructionStart over the records with both`,
+            n: pairs.length,
+            window: windowOf(pairs.map((r) => r.days.constructionStart as Day))
+          })
+        }
+      : {
+          years: YEARS_FALLBACK,
+          provenance: prov({
+            tier: 1,
+            label:
+              'SF Planning, Affordable Housing Sites Analysis and Strategies, December 2025, pp. 17, 18, 36',
+            sources: [SITES_REPORT],
+            method: `"five to seven years from site acquisition to construction start": ${YEARS_FALLBACK}, the middle; ${pairs.length} records have both days, under ${YEARS_MIN_RECORDS}`,
+            n: pairs.length
+          })
+        };
+
+  // call
+  const named = rounds.cityCalls.flatMap((c) =>
+    c.sites.flatMap((s) => (s.record !== null && byId.has(s.record) ? [byId.get(s.record)!] : []))
+  );
+  if (named.length === 0) nothingToCount('call.minHomes', 'no City call site names a record');
+  const cityBacked = records.filter((r) => r.newConstruction && r.origin !== 'own');
+  if (cityBacked.length === 0) nothingToCount('call.maxHomes', 'no City-backed new building');
+  const call = {
+    minHomes: Math.min(...named.map((r) => r.homes)),
+    maxHomes: Math.max(...cityBacked.map((r) => r.homes)),
+    provenance: prov({
+      tier: 0,
+      label: 'City calls and affordable records: the homes a call site may hold',
+      sources: [...MOHCD_SOURCES, ...rounds.cityCalls.map((c) => ({ ...c.source }))].map(
+        ({ label, url }) => ({ label, url })
+      ),
+      method: `minHomes the fewest homes of the ${named.length} records the City calls selected; maxHomes the most homes of the ${cityBacked.length} City-backed new buildings (origin not own)`,
+      n: named.length + cityBacked.length
+    })
+  };
+
+  // own
+  const ownAwards = bondAwards(records, ctx.asOf).filter((a) => a.record.origin === 'own');
+  const years = asOfYear - AWARDS_FROM_YEAR + 1;
+  const own = {
+    perYear: ownAwards.length / years,
+    homes: ownAwards.map((a) => a.record.homes),
+    provenance: prov({
+      tier: 0,
+      label: "Affordable records: sponsors' own new buildings with a bond award",
+      sources: [...MOHCD_SOURCES, CTCAC_SOURCE],
+      method: `new buildings of origin own whose latest bond award is from ${AWARDS_FROM_YEAR} to ${asOfYear}, over ${years} years`,
+      n: ownAwards.length,
+      window: [`${AWARDS_FROM_YEAR}-01-01`, isoOf(ctx.asOf)]
+    })
+  };
+
+  // phaseGap
+  const gaps = phaseGapsOf(records);
+  const phaseGap = {
+    days: gaps.days,
+    provenance: prov({
+      tier: 0,
+      label: 'Affordable records: days between successive phases of one site',
+      sources: MOHCD_SOURCES,
+      method: `${gaps.byPermit} gaps between permits where every record of the site has one, ${gaps.byStart} between construction starts otherwise`,
+      n: gaps.days.length
+    })
+  };
+
+  return {
+    transitions: {},
+    closingDays,
+    predevelopmentPerHome,
+    acquisitionPerHome,
+    gapPerHome,
+    yearsToConstruction,
+    call,
+    siteDraw: null,
+    own,
+    phaseGap
+  };
 }
