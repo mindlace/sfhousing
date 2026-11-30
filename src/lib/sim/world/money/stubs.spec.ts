@@ -27,13 +27,6 @@ import { closingOf, heldOf, offeredOf, priceRow, type RowPrice } from './price';
 import { holdRounds } from './rounds';
 import { createMoneySystem } from './system';
 
-it.each([['createMoneySystem', () => createMoneySystem()]])(
-  'each money stub throws its name',
-  (name, call) => {
-    expect(call).toThrow(`not implemented: ${name}`);
-  }
-);
-
 it('the money types and signatures are the spec blocks', () => {
   expectTypeOf<MoneyPools>().toExtend<PoolColumns>();
   expectTypeOf<MoneyPools['mProg']>().toEqualTypeOf<string[]>();

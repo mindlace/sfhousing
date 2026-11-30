@@ -91,11 +91,9 @@ type RowSimInput = {
     pools: Pool[];
     programmes: Programme[];
     off: { pool: string; from: Day; to: Day | null }[];
-    slope: number;
     terms: ResolvedTerms;
     rounds?: RoundsModel;
     roundSetting?: string;
-    rosterHomes?: number;
   };
 };
 

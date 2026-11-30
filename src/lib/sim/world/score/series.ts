@@ -5,7 +5,6 @@
 import { TIER_FIELDS, tiersOf, type TierCtx } from '$lib/sim/world/score/finance';
 import type { Day } from '$lib/timelapse/time';
 import { STAGE_ORDER, type Stage, type TierUnits } from '$lib/timelapse/types';
-import { waitingAt } from '../funding/columns';
 import { monthLastDay, monthOfDay } from '../months';
 import { scheduleAt } from '../read';
 import type { Statics } from '../statics';
@@ -22,7 +21,12 @@ const NO_DAY = core.NO_DAY;
 const ORIGIN_MASTER = core.ORIGIN_MASTER;
 const ORIGIN_SIM = core.ORIGIN_SIM;
 const TIER_KEYS = TIER_FIELDS;
-const waitingOf = waitingAt;
+/** Homes waiting for money at the end of model month `m`: 0, the world has no line. */
+const waitingOf = (world: World, m: number): number => {
+  if (!Number.isInteger(m) || m < 0 || m > world.month)
+    throw new RangeError(`waiting: model month ${m} is not a whole month from 0 to ${world.month}`);
+  return 0;
+};
 
 /** The stages a project can be in progress at, in `STAGE_ORDER` (score.ts `LIVE`). */
 const LIVE = STAGE_ORDER.filter((s): s is Live => s !== 'complete');
@@ -177,7 +181,7 @@ export interface Extras {
   tiers(from: number, through: number): TierUnits[];
   /**
    * Homes waiting for money at the end of final calendar months `from..through`: entry k is
-   * `waitingAt(world, finalTable[from + k])`.
+   * `waitingOf(world, finalTable[from + k])`.
    */
   waiting(world: World, from: number, through: number): number[];
   /**

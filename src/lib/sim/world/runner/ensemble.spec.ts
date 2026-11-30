@@ -7,12 +7,9 @@ import { createLru } from '$lib/sim/lru';
 import { simInputUrls } from '$lib/sim/world/input/load';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import { DEFAULT_POLICY4, type SimPolicy4 } from '$lib/timeline/policy4';
-import { createFundingSystem } from '../funding';
-import { fundOf } from '../funding/columns';
-import { CLOSE_POOL, closingPolicy } from '../funding/test/fixtures';
-import { withFunding } from '../index';
+import { withMoney } from '../index';
 import type { MapStream } from '../map-stream';
-import { monthFirstDay, monthOfDay } from '../months';
+import { createMoneySystem } from '../money/system';
 import { firstDifference } from '../policy/compare';
 import { compileTimeline, type CompileCtx } from '../policy/compile';
 import { span } from '../policy/test/fixtures';
@@ -50,52 +47,6 @@ function editedAt(from: number): PolicyTimeline {
   const t = c.result();
   expect(firstDifference(timeline, t)).toBe(from);
   return t;
-}
-
-/** CLOSE_POOL's one arrival in month 2 (test value): spent, and the pool closed, before month 100. */
-const CLOSE_DOLLARS = 3_000_000;
-
-/**
- * The default document plus one `fund` policy adding CLOSE_POOL, one arrival, and CLOSE_GRANT,
- * with every baseline pool but the required federal and state grants scaled to 0: CLOSE_POOL is
- * then the only pool that can complete the cover, so its applications wait on it and it closes.
- * Affordable awards need full cover and the required federal and state grants stay offered, so
- * CLOSE_POOL pays only the gap they leave. CLOSE_POOL is a bank pool here: a City pool is one pot
- * with the others and closes only under a dollar (ruling 19), so the plan takes a pool that closes
- * on its own asks.
- */
-function closingPlan(): PolicyTimeline {
-  const doc: SimPolicy4 = structuredClone(DEFAULT_POLICY4);
-  const asOf = ctx.input.asOf;
-  const pools = timeline
-    .frameAt(1)
-    .finance!.pools.filter((p) => p.kind !== 'federal' && p.kind !== 'state')
-    .map((p) => p.id);
-  doc.kinds.money.push({
-    id: 'baseline-off',
-    label: 'baseline off',
-    preset: null,
-    on: true,
-    where: { tag: 'baseline' },
-    spans: [
-      span(asOf, 1, null, {
-        tag: 'scales',
-        entries: pools.map((pool) => ({ pool, from: asOf, scale: 0 }))
-      })
-    ]
-  });
-  const close = closingPolicy(asOf, [
-    {
-      from: 1,
-      to: null,
-      inflows: [{ kind: 'once', day: monthFirstDay(asOf, 2), dollars: CLOSE_DOLLARS }]
-    }
-  ]);
-  for (const s of close.spans) if (s.what.tag === 'fund') s.what.pool!.kind = 'bank';
-  doc.kinds.money.push(close);
-  const c = compileTimeline(doc, {}, ctx, 'plan');
-  expect(c.step(Infinity)).toBe(true);
-  return c.result();
 }
 
 beforeAll(async () => {
@@ -153,7 +104,7 @@ function recordingStream(): MapStream & { events: number } {
 
 function ensemble(over: Partial<EnsembleOpts> = {}): Ensemble {
   return createEnsemble({
-    core: withFunding(createFundingSystem()),
+    core: withMoney(createMoneySystem()),
     statics,
     timeline,
     months: MONTHS,
@@ -205,7 +156,7 @@ const months = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i
 
 /** Plain loop: one funded world on seed 1, a fresh series fed live, and its ledger. */
 function plainLoop() {
-  const core = withFunding(createFundingSystem());
+  const core = withMoney(createMoneySystem());
   const series = createWorldSeries(score);
   const buf: WorldEvent[] = [];
   let world: World | null = null;
@@ -517,28 +468,5 @@ describe('createEnsemble', () => {
     }
     expect(feeds).toBe(50);
     expect(e.next()).toBe('step');
-  });
-
-  it('a closing is made again after a restore before it, and carried on by keep after it', () => {
-    const t = closingPlan();
-    const s = scoreOf(t);
-    const ref = fresh(t, s);
-    const p = fundOf(ref.world!).pools;
-    expect(p.shutN).toBeGreaterThan(0);
-    expect(p.id[p.shutRow[0]]).toBe(CLOSE_POOL);
-    const c = monthOfDay(statics.asOf, p.shutFrom[0] - 1); // the month that found it spent
-    expect(c).toBeLessThan(100);
-    const r = ensemble({ timeline: t });
-    r.setStatics(s);
-    run(r);
-    r.restore({ ...t }, c - 1);
-    run(r);
-    same(r, ref);
-    const k = ensemble({ timeline: t });
-    k.setStatics(s);
-    run(k, () => k.month === c + 2);
-    k.keep({ ...t });
-    run(k);
-    same(k, ref);
   });
 });

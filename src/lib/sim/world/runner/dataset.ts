@@ -5,7 +5,7 @@
 // - createChunkSet: the loader and its deps, onChunk, failed cells, prefetch.
 // - loadDataset: loadSimInput, the MassingCtx and the LayerCtx (parcels, policy.bin, options.bin);
 //   the memo itself is the caller's (cleared on another datasetVersion).
-// - the world core (car-ownership Task 11): `withFunding(createFundingSystem(), cars)`, built once
+// - the world core (car-ownership Task 11): `withMoney(createMoneySystem(), cars)`, built once
 //   per load because the car system is the dataset's (`carSystemOf`, world/cars/dataset.ts).
 // Worker-bundle module: zod-free, DOM-free, $app-free.
 import type { Manifest } from '$lib/data/manifest';
@@ -33,11 +33,11 @@ import {
 } from '$lib/sim/world/input/load';
 import type { MassingCtx } from '$lib/sim/world/massing';
 import { carSystemOf } from '../cars/dataset';
-import { createFundingSystem } from '../funding';
+import { createMoneySystem } from '../money/system';
 import type { CompileCtx } from '../policy/compile';
 import { staticsOf, type Statics } from '../statics';
 import type { CarSystem } from '../types';
-import { withFunding } from '../world';
+import { withMoney } from '../world';
 import type { WorldCore } from './ensemble';
 
 export interface DatasetDeps {
@@ -101,7 +101,7 @@ export interface Dataset {
   statics: Statics;
   /** The dataset's car system (`carSystemOf`); null without car data or with `carsOff`. */
   cars: CarSystem | null;
-  /** `withFunding(createFundingSystem(), cars)`: both ensembles' worlds step with it. */
+  /** `withMoney(createMoneySystem(), cars)`: both ensembles' worlds step with it. */
   core: WorldCore;
   chunks: ChunkSet;
   memo: Lru<string, GeneratedBuilding | null>;
@@ -201,7 +201,7 @@ export async function loadDataset(
     layers,
     statics: staticsOf(loaded.fzp),
     cars,
-    core: withFunding(createFundingSystem(), cars),
+    core: withMoney(createMoneySystem(), cars),
     chunks,
     memo,
     massing,

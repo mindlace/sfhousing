@@ -95,12 +95,13 @@ export function buildSimInput(
     ...(m && bf && money
       ? {
           finance: {
-            pools: structuredClone(money.pools),
+            // A pool's `lapse` and `holdYears` stay in the calibration: no engine reads them.
+            pools: money.pools.map(({ lapse: _lapse, holdYears: _holdYears, ...p }) =>
+              structuredClone(p)
+            ),
             programmes: structuredClone(money.programmes),
             off: [],
-            slope: m.slope.perCostShare,
             terms: resolveTerms(MARKET_TERMS),
-            ...(bf.roster !== undefined ? { rosterHomes: bf.roster.homes } : {}),
             ...(rounds !== undefined ? { rounds, roundSetting: rounds.settings.default } : {})
           }
         }
