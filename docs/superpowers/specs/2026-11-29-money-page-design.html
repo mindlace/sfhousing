@@ -299,6 +299,7 @@ export interface MoneySteps {
         <li>Removed from the score, its series, chunks and views (ruling 9): the <code>'displaced'</code> event, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>, <code>displacedShare</code>, <code>displacedShareByMonth</code>, <code>perAddedHome</code> and <code>perAddedHomeByMonth</code>.</li>
         <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
         <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
+        <li>A row is in <code>waiting</code> from the day it is ready until its bond and credit award. A row in or past construction is never in it, whatever its record: one loaded in construction with no award on record is building and waits for nothing.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
         <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
         <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
@@ -313,17 +314,17 @@ export interface MoneySteps {
       <p>No shared type beyond S1 and P1. What the page shows:</p>
       <ul>
         <li>The Funding tab keeps its City group as it is. The State and federal groups show each programme's next round, its odds and its dated changes, and no balance, level or "ran out".</li>
-        <li>The round setting sits beside the Outlook, with the same controls: a named choice, its one line, and its source on demand.</li>
+        <li>The round setting sits beside the Outlook, in the same branch of the Inspector, with the same controls: a named choice, its one line, and its source on demand. The Outlook's row on the timeline names it while it is not the dataset's default.</li>
         <li>The page sends the document's reconciled setting to the worker with every open and every policy edit, beside the world setting (E2).</li>
         <li>A programme's next round and its odds are read on the page from the money frames the page itself builds from the document, the calibration and the setting, as it builds a pool's level today. No message carries them.</li>
         <li>Details' money rows drop "Lapsed" and the closed-pool lines, and add, per round programme, applications and awards to the playhead's month.</li>
         <li>Details' money rows drop "Added homes", the line "Private homes these projects took the place of" and its sources (ruling 9). The per-home figures read "per funded home" in Details and in Activity, and the note under them says only that the figure is high early and falls as projects finish.</li>
         <li>No page text says "displaced" of homes a project did not demolish.</li>
         <li>The card's funding line reads: who backs it, the programmes that fund it, and where it stands: site held, ready, City money committed, applied and lost with the count, awarded.</li>
-        <li>The coverage disclosure's two sentences about a source running short and closing are replaced by one on rounds.</li>
+        <li>The coverage disclosure no longer says that a source closes or that odds fall: City money that runs short makes projects wait, and State and federal money is won in rounds.</li>
         <li>A money policy's bar on the timeline shows a level only for a balance pool.</li>
         <li>The presets: <code>revolving-fund</code> is retired; <code>regional-bond</code> becomes available; one renewal is offered for each baseline source whose money ends inside the window (G1).</li>
-        <li>Copy stays short, and says "round", "applied", "awarded"; never "pool", "line" or "queue".</li>
+        <li>Copy stays short, and says "round", "applied", "awarded" and, for a pool, "source"; never "pool" or "queue", and it speaks of no line of applications.</li>
         <li>Every changed view meets the accessibility checklist of <code>docs/dev/accessibility.md</code>.</li>
       </ul>
     </section>
@@ -336,7 +337,8 @@ export interface MoneySteps {
     <section id="sec-design-setting">
       <h3>The round setting</h3>
       <ul>
-        <li>It sits beside the Outlook and is built from the Outlook's control (<code>docs/dev/outlook.md</code>): a named choice, its one line, its source on demand.</li>
+        <li>It sits in the Inspector's Outlook branch ("The world · whole window"), under the Outlook's own choice, and is built from the Outlook's control (<code>docs/dev/outlook.md</code>): a named choice, its one line, its source on demand. It has no timeline row of its own: the two are the world's settings, and one row opens both.</li>
+        <li>The Outlook's row on the timeline shows the round setting's name after the outlook's, joined by " · ", while the setting is not the dataset's default: a shock in play is seen without opening anything (ruling 6). With the default the row shows the outlook alone.</li>
         <li>Its label is "State and federal rounds". The choices' names and lines are the dataset's (<code>RoundSetting.label</code>, <code>.line</code>).</li>
         <li>Choosing one writes <code>rounds</code> into the document; choosing the default removes the key.</li>
         <li>The page passes the document's reconciled <code>rounds</code> to <code>TimelineClient</code>'s <code>open</code> and <code>setPolicy</code> wherever it passes the world setting (E2), so a choice re-runs the simulation as a choice of Outlook does.</li>
@@ -357,7 +359,8 @@ export interface MoneySteps {
         <li>A programme with no round to come in the window, because its source has ended or never pays, shows "No round" in place of both. A programme whose rounds a pool riding behind it now pays still shows them.</li>
         <li>A dated change to a programme reads as it does today for a City source.</li>
         <li>No balance, level or "ran out" is shown for a round programme.</li>
-        <li>The coverage disclosure's two sentences on a source running short and closing become one: "State and federal money is won in rounds; a project that loses applies to the next."</li>
+        <li>A round programme's row loses its yearly amount, "$X a year" or "No ceiling": the programme has no sum on offer, and its recorded dollars are a check on the run. "Pays $Y per home", the row's button and its editor stay.</li>
+        <li>In the coverage disclosure <code>COVERAGE_OFF_SHORT_SENTENCE4</code> reads: "Switching a source off takes it out of every offer. City money that runs short makes projects wait for more. State and federal money is won in rounds; a project that loses applies to the next." Nothing closes and no odds fall with a source switched off, so those words go. <code>COVERAGE_RUN_SENTENCE4</code>, on what the forecast shows, stays as it is.</li>
         <li>On the timeline, a money policy's bar shows a level only for a balance pool.</li>
       </ul>
     </section>
@@ -402,7 +405,8 @@ export interface MoneySteps {
         <li>The menu gains a group "Renew a source that ends", listing <code>renewalPresets(cal)</code>; the group is absent when the list is empty.</li>
         <li>A renewal resolves by its preset id wherever the page resolves a listed preset: the menu's add, the policy summary and a stored value's source.</li>
         <li><code>addPreset</code> adds a renewal as it adds any preset. The pool's id is then <code>u-renew-</code>, the ending pool's id, a hyphen and a number, which is the id the money frame knows a renewal by (E6).</li>
-        <li>A preset that adds State money describes itself as more rounds won, not a balance. Its dollars stay editable: they set by how much the odds rise.</li>
+        <li>A preset that adds State money describes itself as more rounds won, not a balance: the second State bond's description reads "A second state bond the size of Proposition 1 (2026): more State rounds won." Its dollars stay editable, and the hint under an added State source's dollars reads "Sets how much the odds rise."</li>
+        <li>The menu's own entry reads "Your own source" and its notice "Added: your own source". Wherever these views name a pool to the reader, in text or in an accessible name, the word is "source".</li>
         <li>The <code>regional-bond</code> preset's definition and the renewals' are <code>game-policies</code>', in <code>src/lib/sim-page/funding-renewals.ts</code>. This unit does not write that file or <code>funding-sources.ts</code>.</li>
       </ul>
     </section>
@@ -420,7 +424,7 @@ export interface MoneySteps {
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>The setting: renders the dataset's choices; writes and removes the key; hidden with no rounds model; read-only in the read-only view.</li>
+      <li>The setting: renders the dataset's choices in the Inspector's Outlook branch; writes and removes the key; hidden with no rounds model; read-only in the read-only view. The Outlook's row names a setting that is not the default and names none for the default.</li>
       <li>A choice of setting reaches the worker: the next <code>setPolicy</code> carries <code>rounds</code>, and a document opened with a setting carries it on <code>openTimeline</code>; the default sends no key.</li>
       <li>A programme's row at odds 0.74, 1 and with no round; the next round's month from the calendar.</li>
       <li>Details: the applied and awarded counts at two playhead months; the two waiting rows; the per-home rows at a value and at null.</li>
@@ -428,7 +432,7 @@ export interface MoneySteps {
       <li>A pool's level (<code>src/lib/timeline/pool-level.spec.ts</code>): the cases the cut-over deleted, those of a pool's lifetime and of the level set among them, are written again on a run of the money system, for balance pools, with the level's own finance carrying the calibration's rounds model. The level's text in <code>TimelineMode.svelte.spec.ts</code> comes back with them.</li>
       <li>The next round and its odds: a programme's row before, on and after a round day; a source that begins in a later year shows its first round to come; one that has ended shows "No round"; added State money dated before the next round shows in its "Wins"; the frames are not rebuilt as the playhead moves.</li>
       <li>The Add money menu without <code>revolving-fund</code>, with and without renewals.</li>
-      <li>No rendered text in these views holds "pool", "line", "queue", "lapse" or "displaced".</li>
+      <li>No rendered text or accessible name of the Funding tab and its editors, the Add money menu, the round setting, Details' money rows, Activity's money figures or the card's funding line holds the word "pool", "queue", "lapse" or "displaced", in any form of the word. "Line" is not checked by word, since "timeline" and "pipeline" hold it: the review reads these views for any mention of a line of applications.</li>
       <li><code>expectNoA11yViolations</code> on each changed view (<code>docs/dev/accessibility.md</code>); the setting is reachable and operable by keyboard; touch targets are at least 24 px.</li>
     </ul>
   </section>
