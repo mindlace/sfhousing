@@ -776,7 +776,6 @@ describe('Public money (funding-ui 4.12)', () => {
     for (const p of live.baselineFunding!.provenance) {
       expect(s.entries.some((e) => e.prov === p)).toBe(true);
     }
-    expect(live.affordableRoutes).toBeUndefined();
     expect(text).not.toContain('How fully funded affordable projects are approved');
     expect(text.some((l) => l.startsWith('What private buildings are short'))).toBe(true);
     expect(text.some((l) => l.startsWith('Loan and guarantee terms'))).toBe(true);

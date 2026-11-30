@@ -211,9 +211,45 @@ export function choiceOutcomes(cal: Pick<Calibration, 'asOf' | 'choice' | 'heigh
 }
 
 /**
+ * The retired keys a built calibration must not carry (closing unit): the parser drops them from
+ * an older dataset's calibration unread, and the build writes none. Each is a path from the top.
+ */
+const RETIRED_KEYS = {
+  calibration: ['affordableRoutes'],
+  baselineFunding: ['roster'],
+  pool: ['lapse', 'holdYears']
+} as const;
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * V25's refusal of the retired keys in the built calibration object, before parsing: one problem
+ * per key found, naming its path; [] when it carries none.
+ */
+export function retiredKeyProblems(raw: unknown): string[] {
+  if (!isObject(raw)) return [];
+  const found: string[] = RETIRED_KEYS.calibration.filter((k) => k in raw);
+  const bf = raw.baselineFunding;
+  if (isObject(bf)) {
+    found.push(
+      ...RETIRED_KEYS.baselineFunding.filter((k) => k in bf).map((k) => `baselineFunding.${k}`)
+    );
+    if (Array.isArray(bf.pools)) {
+      bf.pools.forEach((p, i) => {
+        if (!isObject(p)) return;
+        for (const k of RETIRED_KEYS.pool)
+          if (k in p) found.push(`baselineFunding.pools[${i}].${k}`);
+      });
+    }
+  }
+  return found.map((path) => `${path} is a retired key the build must not write`);
+}
+
+/**
  * V25: `json` (the file's text, `fileBytes` its size) parses, `asOf` equals the T3 (`projectsAsOf`) and T4d (`historiesAsOf`) snapshot days when given, the
- * file is at most 256 KB, and `fundingOutcomes(cal, live)` and `choiceOutcomes(cal)` find no
- * problem.
+ * file is at most 256 KB, it carries no retired key (`retiredKeyProblems`), and
+ * `fundingOutcomes(cal, live)` and `choiceOutcomes(cal)` find no problem.
  */
 export function checkV25(
   json: string,
@@ -229,6 +265,7 @@ export function checkV25(
   const parsed = parseCalibrationText(json);
   if ('error' in parsed) return [`does not parse: ${parsed.error}`, ...problems];
   const { cal } = parsed;
+  problems.push(...retiredKeyProblems(JSON.parse(json)));
   if (projectsAsOf !== undefined && cal.asOf !== projectsAsOf) {
     problems.push(`asOf ${cal.asOf} differs from projects.json asOf ${projectsAsOf}`);
   }

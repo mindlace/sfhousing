@@ -74,8 +74,7 @@ import { MARKET_TERMS, resolveTerms } from '../src/lib/sim/finance';
 import {
   benchBaselineFunding,
   benchFundingLevers,
-  benchMarket,
-  benchRoutes
+  benchMarket
 } from '../src/lib/sim/world/fixtures/bench-finance';
 import type { Day } from '../src/lib/timelapse/time';
 import { createMoneySystem } from '../src/lib/sim/world/money/system';
@@ -86,7 +85,7 @@ import type { TimelineHostRequest, TimelineHostResponse } from '../src/lib/sim/t
 
 /**
  * The bench city with the bench baseline as money (as `compile.perf.spec.ts` builds the bench
- * calibration): `benchRoutes`, `benchBaselineFunding(asOf)` as `baselineFunding` and the
+ * calibration): `benchBaselineFunding(asOf)` as `baselineFunding` and the
  * `finance`, `benchMarket` and no market steps. `base` is `benchInput()`.
  */
 function benchMoney(base: SimInput): SimInput {
@@ -95,7 +94,6 @@ function benchMoney(base: SimInput): SimInput {
     ...base,
     calibration: {
       ...base.calibration,
-      affordableRoutes: benchRoutes(),
       baselineFunding: baseline,
       market: benchMarket()
     },

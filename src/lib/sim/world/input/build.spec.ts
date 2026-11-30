@@ -19,14 +19,7 @@ import { PATHWAYS, type Calibration, type FeatureId } from '$lib/timelapse/types
 import { miniBin } from '../fixtures/mini-bin';
 import miniCalibrationJson from '../fixtures/mini-calibration.json';
 import { miniFunding, miniMarket } from '../fixtures/mini-market';
-import {
-  FIXTURE_PROVENANCE,
-  miniAffordableModel,
-  miniFinance,
-  miniRoundsModel
-} from '../fixtures/money-mini';
-import { moneyCtx, moneyRun, moneyTimeline } from '../money/test/system';
-import { miniDoc } from '../policy/test/fixtures';
+import { miniFinance, miniRoundsModel } from '../fixtures/money-mini';
 import { miniOptions } from '../fixtures/mini-options';
 import { resolveTerms, MARKET_TERMS } from '$lib/sim/finance';
 import {
@@ -326,52 +319,6 @@ describe('buildSimInput', () => {
     expect(buildSimInput(files).market).toEqual([
       { from: files.projects.asOf, logOdds: market.today.private }
     ]);
-  });
-
-  it('a calibration with the retired keys parses and the engine reads none', () => {
-    const files = miniFiles();
-    const mini = miniFinance(files.projects.asOf);
-    const provenance = FIXTURE_PROVENANCE;
-    const plain: Calibration = {
-      ...files.calibration,
-      market: miniMarket(),
-      baselineFunding: {
-        ...miniFunding(),
-        pools: mini.pools,
-        programmes: mini.programmes,
-        provenance: Array.from({ length: mini.pools.length + 1 }, () => provenance),
-        check: { impliedHomesPerYear: 0, observedHomesPerYear: 0, provenance }
-      },
-      rounds: miniRoundsModel(),
-      affordable: miniAffordableModel()
-    };
-    const retired: Calibration = {
-      ...plain,
-      baselineFunding: {
-        ...plain.baselineFunding!,
-        pools: mini.pools.map((p) =>
-          p.id === 'city-general' ? { ...p, lapse: 'yearly' as const, holdYears: 2 } : p
-        ),
-        roster: { homes: 9421, developments: 38, asOf: '2025-07-01', provenance }
-      },
-      affordableRoutes: { discretionary: 0.6, streamlined: 0.3, permitOnly: 0.1, provenance }
-    };
-    // parsed without the fixture market, whose today is not its own ratio (the parser's check)
-    const { market: _market, ...parsed } = retired;
-    expect(() => parseCalibration(structuredClone(parsed))).not.toThrow();
-    const a = buildSimInput({ ...files, calibration: plain });
-    const b = buildSimInput({ ...files, calibration: retired });
-    expect(b.finance).toEqual(a.finance);
-    expect(a.finance!.rounds).toBeDefined();
-    const run = (finance: NonNullable<Input['finance']>) => {
-      const ctx = moneyCtx({ months: 24, finance });
-      return moneyRun(ctx, moneyTimeline(miniDoc(), ctx), 7, ctx.windowMonths);
-    };
-    const ra = run(a.finance!);
-    const rb = run(b.finance!);
-    expect(rb.rec.events).toEqual(ra.rec.events);
-    expect(rb.ledger).toEqual(ra.ledger);
-    expect(ra.ledger.length).toBeGreaterThan(0);
   });
 
   it('under rounds the track runs on a calibration with a baseline market programme', () => {

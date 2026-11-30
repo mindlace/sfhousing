@@ -77,6 +77,6 @@ describe('the roster is not compiled', () => {
     ).baselineFunding;
     const cal = raw(SMALL) as unknown as Calibration;
     const parsed = parseCalibration(structuredClone({ ...cal, baselineFunding: bf }));
-    expect(parsed.baselineFunding!.roster).toBeUndefined();
+    expect('roster' in parsed.baselineFunding!).toBe(false);
   });
 });

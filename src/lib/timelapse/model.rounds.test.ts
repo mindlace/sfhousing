@@ -72,15 +72,6 @@ describe('parseCalibration: affordable and rounds', () => {
     expect(parsed.rounds).toEqual(miniRoundsModel());
   });
 
-  it('parses without affordableRoutes or roster', () => {
-    const c: any = structuredClone(miniCalibration);
-    const { roster, ...baselineFunding } = baselineFixture().baselineFunding as any;
-    void roster;
-    c.baselineFunding = baselineFunding;
-    expect(c.affordableRoutes).toBeUndefined();
-    expect(parseCalibration(c).baselineFunding).toBeDefined();
-  });
-
   const P = (i: number) => (c: any) => c.rounds.programmes[i];
   const S = (i: number) => (c: any) => c.rounds.settings.list[i];
   const cases: [string, (c: any) => void, string][] = [

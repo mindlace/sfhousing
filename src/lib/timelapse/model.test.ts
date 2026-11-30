@@ -830,12 +830,14 @@ describe('parseCalibration', () => {
       baselineFunding: { ...cal.baselineFunding, pools: [] }
     }).toEqual({
       ...raw,
+      affordableRoutes: undefined,
       initiation: undefined,
       market: undefined,
       baselineFunding: { ...raw.baselineFunding, pools: [] }
     });
+    expect('affordableRoutes' in cal).toBe(false);
     for (const k of Object.keys(raw)) {
-      if (k === 'baselineFunding' || filled.includes(k)) continue;
+      if (k === 'baselineFunding' || k === 'affordableRoutes' || filled.includes(k)) continue;
       expect((cal as any)[k]).toBe(raw[k]);
     }
     for (const k of Object.keys(raw.baselineFunding)) {
@@ -1331,7 +1333,7 @@ describe('parseCalibration', () => {
 });
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-describe('affordableRoutes and baselineFunding', () => {
+describe('baselineFunding', () => {
   const clone = (): any => structuredClone(cal);
   const prov = {
     tier: 4,
@@ -1340,15 +1342,6 @@ describe('affordableRoutes and baselineFunding', () => {
     method: 'm'
   };
   const asOf = cal.asOf;
-
-  function fallbackRoutes(): any {
-    return {
-      discretionary: 0.6,
-      streamlined: 0.3,
-      permitOnly: 0.1,
-      provenance: prov
-    };
-  }
 
   function fixtureFunding(): any {
     const city = [
@@ -1412,13 +1405,9 @@ describe('affordableRoutes and baselineFunding', () => {
     throw new Error('expected parseCalibration to throw');
   }
 
-  it('accepts the small calibration without the keys, with both, and without market', () => {
+  it('accepts the small calibration without the key, with it, and without market', () => {
     expect(parseCalibration(cal)).toBe(cal);
-    const both = {
-      ...clone(),
-      affordableRoutes: fallbackRoutes(),
-      baselineFunding: fixtureFunding()
-    };
+    const both = { ...clone(), baselineFunding: fixtureFunding() };
     expect(parseCalibration(both)).toBe(both);
     const noMarket = { ...clone(), baselineFunding: fixtureFunding() };
     expect(noMarket.market).toBeUndefined();
@@ -1428,48 +1417,39 @@ describe('affordableRoutes and baselineFunding', () => {
   it("accepts the state group's provenance entry after the programmes' entry", () => {
     const f = fixtureFunding();
     f.provenance.push(f.provenance[0]);
-    const c = { ...clone(), affordableRoutes: fallbackRoutes(), baselineFunding: f };
+    const c = { ...clone(), baselineFunding: f };
     expect(parseCalibration(c)).toBe(c);
   });
 
-  describe("the roster's data", () => {
-    const roster = (): any => ({
-      homes: 9421,
-      developments: 38,
-      asOf: '2025-07-01',
-      provenance: { ...prov, tier: 1, n: 6, window: ['2025-07-01', '2025-07-01'] }
-    });
-    const withRoster = (r: any): any => ({
-      ...clone(),
-      baselineFunding: { ...fixtureFunding(), roster: r }
-    });
-
-    it('a calibration with a roster parses; one without parses and has no roster', () => {
-      const c = withRoster(roster());
-      expect(parseCalibration(c).baselineFunding!.roster).toEqual(roster());
-      const without = { ...clone(), baselineFunding: fixtureFunding() };
-      expect(parseCalibration(without).baselineFunding!.roster).toBeUndefined();
-    });
-
-    const bad: [string, (r: any) => void, string, string][] = [
-      ['homes 0', (r) => (r.homes = 0), 'homes', 'expected a positive integer, got 0'],
-      ['homes not whole', (r) => (r.homes = 1.5), 'homes', 'expected a positive integer, got 1.5'],
-      [
-        'developments missing',
-        (r) => delete r.developments,
-        'developments',
-        'expected a positive integer, got undefined'
-      ],
-      ['asOf not a day', (r) => (r.asOf = '2025-02-30'), 'asOf', 'expected an ISO date'],
-      ['provenance tier 1 without n', (r) => delete r.provenance.n, 'provenance.n', 'expected n'],
-      ['an extra key', (r) => (r.total = 1), 'total', 'unexpected key']
-    ];
-    it.each(bad)('rejects a roster with %s', (_name, spoil, at, message) => {
-      const r = roster();
-      spoil(r);
-      const e = rejection(withRoster(r));
-      expect(e.path).toBe(`baselineFunding.roster.${at}`);
-      expect(e.message).toContain(message);
+  describe('the retired keys are dropped unread', () => {
+    it("parses an older dataset's calibration, carrying all four, to one without them", () => {
+      const f = fixtureFunding();
+      f.pools[0].lapse = 'yearly';
+      f.pools[0].holdYears = 1.5;
+      f.roster = {
+        homes: 9421,
+        developments: 38,
+        asOf: '2025-07-01',
+        provenance: { ...prov, tier: 1, n: 6, window: ['2025-07-01', '2025-07-01'] }
+      };
+      const older = {
+        ...clone(),
+        affordableRoutes: {
+          discretionary: 0.6,
+          streamlined: 0.3,
+          permitOnly: 0.1,
+          provenance: prov
+        },
+        baselineFunding: f
+      };
+      const before = structuredClone(older);
+      let c: any;
+      expect(() => (c = parseCalibration(older))).not.toThrow();
+      expect('affordableRoutes' in c).toBe(false);
+      expect('lapse' in c.baselineFunding.pools[0]).toBe(false);
+      expect('holdYears' in c.baselineFunding.pools[0]).toBe(false);
+      expect('roster' in c.baselineFunding).toBe(false);
+      expect(older).toEqual(before);
     });
   });
 
@@ -1583,17 +1563,11 @@ describe('affordableRoutes and baselineFunding', () => {
         ),
       'baselineFunding.provenance',
       "expected 9 or 10 entries (one per pool, then the programmes' tiers and minHomes, then optionally the state group's), got 11"
-    ],
-    [
-      'affordableRoutes summing to 0.9',
-      (c) => (c.affordableRoutes.discretionary = 0.5),
-      'affordableRoutes',
-      'expected values summing to 1, got 0.9'
     ]
   ];
 
   it.each(cases)('rejects %s', (_name, mutate, path, message) => {
-    const c = { ...clone(), affordableRoutes: fallbackRoutes(), baselineFunding: fixtureFunding() };
+    const c = { ...clone(), baselineFunding: fixtureFunding() };
     mutate(c);
     const e = rejection(c);
     expect(e.path).toBe(path);

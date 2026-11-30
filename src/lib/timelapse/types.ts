@@ -72,14 +72,6 @@ export interface Transition {
   tailProvenance: Provenance; // tier 2: extrapolation beyond the observed months
 }
 
-/** F1: the City's roster of pre-construction affordable homes (ruling conductor-17). */
-export interface FundingRoster {
-  homes: number;
-  developments: number;
-  asOf: string;
-  provenance: Provenance;
-}
-
 /** The `scenarios/fzp/calibration.json` object. Keys are emitted in this order. */
 export interface Calibration {
   schema: 1;
@@ -94,11 +86,6 @@ export interface Calibration {
   /** F2: the market term and its slope; absent means shift 0 and no slope (no programme can be compiled). */
   market?: MarketModel;
   /**
-   * F12: the pathway shares of projects of 10 homes or more, first recorded in the planning-side
-   * window, whose Planning record proposes at least 95% affordable homes (sum to 1).
-   */
-  affordableRoutes?: Record<Pathway, number> & { provenance: Provenance };
-  /**
    * F12: today's public funding of affordable homes. `provenance` holds one entry per pool in
    * `pools` order, then one for the programmes' `tiers` and `minHomes`. Absent means no baseline
    * funding.
@@ -108,11 +95,6 @@ export interface Calibration {
     programmes: Programme[];
     provenance: Provenance[];
     check: FundingCheck;
-    /**
-     * The City's new 100% affordable homes not yet in construction, the developments they are
-     * in, and the day of the count. Absent, the line has no cap.
-     */
-    roster?: FundingRoster;
   };
   /** The car-ownership model (`src/lib/sim/cars`); absent means no car model. */
   cars?: CarModel;
@@ -359,14 +341,6 @@ export interface Pool {
   debt: { rate: number; termYears: number } | null;
   /** dollars a pool may have committed or out per dollar received: 1 for every kind but `bank` */
   leverage: number;
-  /** Unspent, uncommitted money is lost on each arrival date of the pool's yearly inflow. */
-  lapse?: 'yearly';
-  /**
-   * How many of a year's arrivals a lapsing pool may hold at once: the largest year's take in its
-   * record over the mean year's, computed by the pipeline, at least 1. Absent, 1: the pool keeps
-   * nothing at an arrival.
-   */
-  holdYears?: number;
 }
 
 /** The federal homes per year and the stock waiting for money, as records give them. */

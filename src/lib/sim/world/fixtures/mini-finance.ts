@@ -168,12 +168,11 @@ export function withFederalYearly(fin: Finance, asOf: Day, dollarsPerYear: numbe
   };
 }
 
-/** The mini calibration with tier 4 `affordableRoutes`, `miniFinanceRounds()` and `miniAffordableModel()`. */
+/** The mini calibration with `miniFinanceRounds()` and `miniAffordableModel()`. */
 export function miniCalibrationWithRoutes(): Calibration {
   const cal = parseCalibration(structuredClone(miniCalibrationJson) as unknown);
   return {
     ...cal,
-    affordableRoutes: { discretionary: 0.3, streamlined: 0.67, permitOnly: 0.03, provenance },
     rounds: miniFinanceRounds(),
     affordable: miniAffordableModel()
   };
