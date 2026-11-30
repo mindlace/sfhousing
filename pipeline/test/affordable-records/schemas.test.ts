@@ -250,6 +250,24 @@ describe('mohcd-reports schema', () => {
     const e = mEntry({ stage: 'preConstruction', applications: [app({ day: null })] });
     fails(() => parseMohcdReports(mFile([e]), P), /applications\[0\]\.day/, /no day/);
   });
+  it('accepts that application on a rehabilitation entry: under its heading, or listed in leftOut', () => {
+    const heading = mEntry({
+      status: 'REHABILITATION',
+      stage: 'preConstruction',
+      applications: [app({ day: null })]
+    });
+    expect(parseMohcdReports(mFile([heading]), P).entries).toHaveLength(1);
+    const listed = mEntry({
+      project: 'Golden Gate Apartments',
+      status: 'Predevelopment',
+      stage: 'preConstruction',
+      applications: [app({ day: null })]
+    });
+    const leftOut = [
+      { project: 'Golden Gate Apartments', kind: 'rehabilitation', cityProject: '1998-013' }
+    ];
+    expect(parseMohcdReports({ ...mFile([listed]), leftOut }, P).entries).toHaveLength(1);
+  });
   it('accepts that application on an entry in construction and on one complete', () => {
     for (const stage of ['construction', 'complete'] as const) {
       const e = mEntry({ stage, applications: [app({ day: null })] });
@@ -321,6 +339,15 @@ describe('mohcd-reports schema', () => {
     expect(parseMohcdReports({ ...mFile(), leftOut }, P).leftOut).toEqual(leftOut);
     expect(parseMohcdReports(mFile(), P).leftOut).toBeUndefined();
   });
+  it("reads a listed rehabilitation's row on the portfolio list, and refuses an unknown list", () => {
+    const one = { project: 'Positive Match', kind: 'rehabilitation', cityProject: '1997-015' };
+    const f = parseMohcdReports({ ...mFile(), leftOut: [{ ...one, cityList: 'portfolio' }] }, P);
+    expect(f.leftOut).toEqual([{ ...one, cityList: 'portfolio' }]);
+    fails(
+      () => parseMohcdReports({ ...mFile(), leftOut: [{ ...one, cityList: 'inclusionary' }] }, P),
+      /leftOut\[0\]/
+    );
+  });
   it('refuses a leftOut entry with no evidence', () => {
     const left = (o: object) => ({ ...mFile(), leftOut: [o] });
     fails(
@@ -351,6 +378,48 @@ describe('mohcd-reports schema', () => {
         ),
       /leftOut\[0\]\.report/,
       /nope/
+    );
+  });
+  it("reads a neitherList entry's near matches, each a source, id, homes and why", () => {
+    const blockF = {
+      project: 'Balboa Reservoir - Block F - Educator Housing',
+      kind: 'neitherList',
+      report: report.id,
+      page: 10,
+      addressSearched: '11 Frida Kahlo Way',
+      nearMatch: [
+        {
+          source: 'workbook',
+          id: 'CA-24-670',
+          homes: 128,
+          why: 'a different building at a shared address: 151 homes against 128'
+        },
+        {
+          source: 'pipeline',
+          id: '2020-018',
+          homes: 128,
+          why: 'a different building at a shared address: 151 homes against 128'
+        }
+      ]
+    };
+    expect(parseMohcdReports({ ...mFile(), leftOut: [blockF] }, P).leftOut).toEqual([blockF]);
+    const left = (m: object) => ({ ...mFile(), leftOut: [{ ...blockF, nearMatch: [m] }] });
+    const one = blockF.nearMatch[0];
+    fails(
+      () => parseMohcdReports(left({ ...one, source: 'inclusionary' }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.source/
+    );
+    fails(
+      () => parseMohcdReports(left({ ...one, homes: -1 }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.homes/
+    );
+    fails(
+      () => parseMohcdReports(left({ ...one, why: '' }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.why/
+    );
+    fails(
+      () => parseMohcdReports(left({ source: 'workbook', homes: 1, why: 'x' }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.id/
     );
   });
   it('refuses a leftOut entry of an unknown kind', () => {

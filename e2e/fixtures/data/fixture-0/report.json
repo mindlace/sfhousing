@@ -330,7 +330,7 @@
     "projects.byStage.permitFiled": 4,
     "projects.byStage.permitIssued": 1,
     "projects.byStage.preApplication": 2,
-    "projects.bytes": 11191,
+    "projects.bytes": 11217,
     "projects.districtMaxStories": -1,
     "projects.districtMaxStories.n": 0,
     "projects.excludedAlterationUnits": 0,
@@ -796,7 +796,7 @@
       "ok": true
     },
     {
-      "detail": "17 projects, 11191 bytes",
+      "detail": "17 projects, 11217 bytes",
       "id": "V20",
       "ok": true
     },

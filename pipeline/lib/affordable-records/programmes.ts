@@ -22,14 +22,18 @@ export function isProgrammeId(s: string): boolean {
 }
 
 /**
- * An awarded federal-tax-credits application with no day on a record not yet in construction.
- * The one predicate the schema check and the build check share.
+ * An awarded federal-tax-credits application with no day on a new construction record not yet in
+ * construction; a rehabilitation needs none (R1). The one predicate the schema check and the build
+ * check share: the schema knows a rehabilitation entry by its heading or its leftOut listing, the
+ * build a rehabilitation record by `newConstruction`.
  */
 export function awardedBondWithoutDay(
   a: { programme: string; outcome: string; day: unknown },
-  stage: 'preConstruction' | 'construction' | 'complete'
+  stage: 'preConstruction' | 'construction' | 'complete',
+  rehabilitation = false
 ): boolean {
   return (
+    !rehabilitation &&
     stage === 'preConstruction' &&
     a.programme === 'federal-tax-credits' &&
     a.outcome === 'awarded' &&

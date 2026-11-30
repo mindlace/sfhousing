@@ -463,9 +463,10 @@ describe("the mini fixture's records for the fit (spec sec-design-dataset)", () 
       expect(r, id).toBeDefined();
       expect(r!.lots, id).toEqual([]);
     }
-    // sha256 of serializeProjects(merged file) at a0fe36a0, before the fit's rows.
+    // sha256 of serializeProjects(merged file) at a0fe36a0, before the fit's rows, with the MOHCD
+    // source ids naming their entry (Task SP).
     expect(createHash('sha256').update(serializeProjects(merged.file)).digest('hex')).toBe(
-      'a7515363180819c5e2c4c070954337573aae08abac5710543675b728341a6999'
+      '9ec95ddbcd4cfbf27666a1e2d8b9368b6e9efc47170b27592b8d801037a2e2e3'
     );
   });
 });
