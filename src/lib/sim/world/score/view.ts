@@ -1,5 +1,10 @@
 import { debtService } from '$lib/sim/finance';
-import { displacedShare, perAddedHome, type Money } from '$lib/sim/world/score/finance';
+import {
+  displacedShare,
+  perAddedHome,
+  perFundedHome,
+  type Money
+} from '$lib/sim/world/score/finance';
 import { targetsOf, tierTargetsOf } from '$lib/sim/world/score/targets';
 import type {
   CarRow,
@@ -85,10 +90,14 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   const paired: Money = { ...money, displacedHomes: displacedHomesCompleted };
   const all: (number | null)[] = [];
   const city: (number | null)[] = [];
+  const fundedAll: (number | null)[] = [];
+  const fundedCity: (number | null)[] = [];
   const share: (number | null)[] = [];
   for (let i = 0; i <= last; i++) {
     all.push(perAddedHome(paired, i, 'all'));
     city.push(perAddedHome(paired, i, 'city'));
+    fundedAll.push(perFundedHome(money, i, 'all'));
+    fundedCity.push(perFundedHome(money, i, 'city'));
     share.push(displacedShare(paired, i));
   }
   return {
@@ -97,6 +106,8 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
     perAddedHome: { all: all[last], city: city[last] },
     displacedShare: share[last],
     perAddedHomeByMonth: { all, city },
+    perFundedHome: { all: fundedAll[last], city: fundedCity[last] },
+    perFundedHomeByMonth: { all: fundedAll, city: fundedCity },
     displacedShareByMonth: share,
     closed,
     shut

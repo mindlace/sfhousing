@@ -490,10 +490,10 @@ export function perAddedHome(money: Money, i: number, scope: 'all' | 'city'): nu
 
 /** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
 export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null {
-  void money;
-  void i;
-  void scope;
-  throw new Error('not implemented: perFundedHome');
+  const d = money.fundedHomes[i];
+  if (d <= 0) return null;
+  const n = scope === 'all' ? money.publicSpent[i] : cityOf(money, i);
+  return Math.round(n / d);
 }
 
 /** Displaced homes over funded homes at month `i`; null when none are funded. */

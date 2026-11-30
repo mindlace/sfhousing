@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { perFundedHome } from './finance';
 import { chunkOf } from './chunk';
 import { chunksBefore, viewOf } from './view';
 import type { MonthRow, MoneyRow, ScoreStatics, SeriesChunk, WorldSeries } from './types';
@@ -124,6 +125,23 @@ describe('viewOf', () => {
       const m = viewOf([moneyChunk(0, lapsedRows)], moneyStatics).money!;
       expect(m.pools[0].lapsed).toEqual([0, 10, 20]);
       expect(m.pools[1].lapsed).toEqual([1, 11, 21]);
+    });
+
+    it('viewOf fills perFundedHomeByMonth, its last entry the scalar', () => {
+      const funded = rows.map((r, i) => ({ ...r, fundedHomes: i * 2, publicSpent: i * 900 }));
+      const v = viewOf([moneyChunk(0, funded)], moneyStatics);
+      const m = v.money!;
+      for (const scope of ['all', 'city'] as const) {
+        expect(m.perFundedHomeByMonth![scope]).toHaveLength(v.filledThrough + 1);
+        m.perFundedHomeByMonth![scope].forEach((x, i) =>
+          expect(x).toBe(perFundedHome(m, i, scope))
+        );
+      }
+      expect(m.perFundedHomeByMonth!.all[2]).toBe(450);
+      expect(m.perFundedHome).toEqual({
+        all: m.perFundedHomeByMonth!.all[v.filledThrough],
+        city: m.perFundedHomeByMonth!.city[v.filledThrough]
+      });
     });
 
     it('viewOf joins waiting into waitingMoney with filledThrough + 1 entries', () => {

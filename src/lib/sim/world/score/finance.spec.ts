@@ -38,6 +38,7 @@ import {
   displacedShare,
   owedAt,
   perAddedHome,
+  perFundedHome,
   poolSeries,
   type Money,
   splitByShares,
@@ -852,6 +853,23 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     const m = hand([0, 0, 2], [0, 0, 0]);
     m.publicSpent[2] = 5;
     expect(perAddedHome(m, 2, 'all')).toBe(3);
+  });
+
+  it('perFundedHome is public money gone over funded homes', () => {
+    expect(perFundedHome(hand(), 2, 'all')).toBe(450);
+    expect(perFundedHome(hand(), 2, 'city')).toBe(150);
+  });
+
+  it('perFundedHome is null with no funded home and 0 with nothing spent', () => {
+    expect(perFundedHome(hand(), 1, 'all')).toBeNull();
+    expect(perFundedHome(hand(), 1, 'city')).toBeNull();
+    expect(perFundedHome(hand([2, 2, 2]), 0, 'all')).toBe(0);
+  });
+
+  it('perFundedHome rounds as perAddedHome does', () => {
+    const m = hand([0, 0, 2]);
+    m.publicSpent[2] = 5;
+    expect(perFundedHome(m, 2, 'all')).toBe(3);
   });
 
   it('displacedShare is displaced over funded, null with none funded', () => {

@@ -351,6 +351,8 @@ describe('the money view at filledThrough (rule 12)', () => {
       'displacedShareByMonth',
       'perAddedHome',
       'perAddedHomeByMonth',
+      'perFundedHome',
+      'perFundedHomeByMonth',
       'closed',
       'shut'
     ];
@@ -364,6 +366,8 @@ describe('the money view at filledThrough (rule 12)', () => {
       perAddedHome: _p,
       displacedShareByMonth: _sm,
       perAddedHomeByMonth: _pm,
+      perFundedHome: _f,
+      perFundedHomeByMonth: _fm,
       closed: _c,
       shut: _sh,
       ...rest
@@ -374,6 +378,8 @@ describe('the money view at filledThrough (rule 12)', () => {
     void _p;
     void _sm;
     void _pm;
+    void _f;
+    void _fm;
     const strip = (m: typeof today) => ({ ...m, limits: [], displacedHomes: [] });
     expect(strip(rest)).toEqual(strip(today));
     expect(displacedHomesCompleted).toHaveLength(ft + 1);
