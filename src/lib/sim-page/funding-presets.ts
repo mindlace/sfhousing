@@ -3,13 +3,7 @@
 // `funding-sources.ts`; this module only places them. Presets carry placeholder ids
 // `u-<presetId>-1`; `addPreset` assigns real ones. `valueSource` says where a stored value of a
 // preset-made item comes from; `pastItems` finds what lies before the simulation starts.
-import {
-  MARKET_TERMS,
-  PROTOTYPES,
-  missingTerms,
-  resolveTerms,
-  uncoveredPerHome
-} from '$lib/sim/finance';
+import { MARKET_TERMS, missingTerms, resolveTerms } from '$lib/sim/finance';
 import { FINANCE_LIMITS, FIRST_DAY, LAST_DAY } from '$lib/sim/levers/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
@@ -27,6 +21,7 @@ import type {
 import { isGiven } from '$lib/game/limits';
 import type { Effect, Policy } from '$lib/timeline/policy4';
 import { regionalBond } from './funding-renewals';
+import { cityGrant, nextFiscal, utcYear, yearsAfter } from './funding-grant';
 import { canonicalJson } from './policy';
 import {
   ELECTION_DAYS,
@@ -35,7 +30,6 @@ import {
   type Evidence,
   BOND_PRINCIPAL,
   CITY_GRANT_SHARE_PROVENANCE,
-  CITY_PER_HOME,
   FEDERAL_SUPPORT_AMOUNT_PROVENANCE,
   FEDERAL_SUPPORT_START_PROVENANCE,
   FEDERAL_SUPPORT_TERM_YEARS,
@@ -53,6 +47,8 @@ import {
   REVOLVING_RATE,
   STATE_DOUBLE_TERM_YEARS
 } from './funding-sources';
+
+export { cityGrant, nextFiscal, yearsAfter };
 
 /** A preset before its earliest start is placed. */
 type Unplaced = Omit<FundingPreset, 'earliest'>;
@@ -112,40 +108,8 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
   return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day)));
 }
 
-const round6 = (x: number): number => Math.round(x * 1e6) / 1e6;
-const utcYear = (d: Day): number => new Date(d * 86_400_000).getUTCFullYear();
-
-/** 1 July of the year after `asOf`'s UTC year. Tier 4 default date. */
-export const nextFiscal = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 7, 1);
 /** 1 January of the year after `asOf`'s UTC year. Tier 4 default date. */
 export const nextCalendar = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 1, 1);
-
-const isLeap = (y: number): boolean => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-
-/** `d` moved `n` years, same month and day; 29 February becomes 28 February in a common year. */
-export function yearsAfter(d: Day, n: number): Day {
-  const at = new Date(d * 86_400_000);
-  const y = at.getUTCFullYear() + n;
-  const m = at.getUTCMonth() + 1;
-  const day = at.getUTCDate();
-  return m === 2 && day === 29 && !isLeap(y) ? dayOf(y, 2, 28) : dayOf(y, m, day);
-}
-
-/**
- * The City's grant toward an affordable home: CITY_PER_HOME over the uncovered cost, from the
- * pool's first arrival, with `minHomes` and `tiers` of the baseline's first affordable programme.
- */
-export function cityGrant(from: Day, base: Programme): Omit<Programme, 'id' | 'label' | 'pool'> {
-  const share = round6(CITY_PER_HOME.value / uncoveredPerHome('affordable', PROTOTYPES[0]));
-  return {
-    reach: 'affordable',
-    instrument: { kind: 'grant', share },
-    from,
-    to: null,
-    minHomes: base.minHomes,
-    tiers: base.tiers === null ? null : { ...base.tiers }
-  };
-}
 
 const firstArrival = (inflows: Inflow[]): Day =>
   Math.min(...inflows.map((f) => (f.kind === 'once' ? f.day : f.from)));

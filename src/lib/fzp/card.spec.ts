@@ -643,7 +643,7 @@ describe('the "Funded by" line (funding-ui 4.13)', () => {
     expect(cardFunding(REAL_ACTUAL)).toBeNull();
     expect(cardFunding(SIMULATED)).toBeNull();
     const funding = FUNDED_AFFORDABLE.funding!;
-    for (const standing of ['site', 'ready', 'committed', 'applied'] as const) {
+    for (const standing of ['site', 'ready', 'committed', 'applied', 'building'] as const) {
       expect(cardFunding({ ...FUNDED_AFFORDABLE, funding: { ...funding, standing } })).toBeNull();
     }
     expect(cardFunding(FUNDED_AFFORDABLE)).toEqual({

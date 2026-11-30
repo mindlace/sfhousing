@@ -142,7 +142,11 @@ const TABLE: Record<string, [label: string, group: string, description: string]>
     'federal',
     'Federal tax credits withdrawn from a date you choose.'
   ],
-  'regional-bond': ['A regional bond', 'state', 'A Bay Area housing bond.']
+  'regional-bond': [
+    'Regional housing bond',
+    'city',
+    "A Bay Area bond the size of the 2024 measure; San Francisco's least part for new homes."
+  ]
 };
 
 describe('the list', () => {
@@ -176,7 +180,7 @@ describe('the list', () => {
       'state-double': [true, undefined],
       'federal-support': [true, undefined],
       'federal-credits-off': [true, undefined],
-      'regional-bond': [false, 'There is no regional measure yet.']
+      'regional-bond': [true, undefined]
     });
   });
 

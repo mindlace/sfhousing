@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dayFromUtc } from '$lib/fzp/time';
 import { baselineFixture, withStateBond } from '$lib/sim/levers/fixtures/finance';
 import miniCalibrationJson from '$lib/sim/world/fixtures/mini-calibration.json';
 import { miniMarket } from '$lib/sim/world/fixtures/mini-market';
@@ -11,7 +12,7 @@ import type { Calibration } from '$lib/timelapse/types';
 import { parsePolicy4 } from '$lib/timeline/parse4';
 import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
 import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
-import { CATALOGUE, keyOf } from './catalogue/rounds';
+import { CATALOGUE, keyOf, roundEntries } from './catalogue/rounds';
 import { limitsOf, runnable } from './limits';
 import { catalogueDoc, offerThrough, onKeys } from './offer';
 import { fitState } from './rounds';
@@ -127,20 +128,59 @@ describe('round 4 and the retired state-double', () => {
     expect(double.every((p) => p.on)).toBe(true);
     // The round's new policy is offered beside it, off.
     expect(shown.kinds.money.some((p) => keyOf(p) === 'state-bond-next' && !p.on)).toBe(true);
-    // It runs: the limits keep it, and reconciling leaves the document as it is less its
-    // revolving fund (public money funds affordable homes only).
+    // It runs: the limits keep it, and the runnable document reconciles to itself.
     const ran = runnable(shown, limitsOf(state));
     expect(ran.kinds.money.filter((p) => keyOf(p) === 'state-double')).toEqual(double);
-    expect(reconcilePolicy4(ran, cal, cal.asOf).doc).toEqual({
-      ...ran,
-      kinds: {
-        ...ran.kinds,
-        money: ran.kinds.money.filter((p) => keyOf(p) !== 'revolving-fund')
-      }
-    });
+    expect(reconcilePolicy4(ran, cal, cal.asOf).doc).toEqual(ran);
     // Before round 4 it is not offered, so it does not run.
     const r3 = runnable(shown, limitsOf({ ...state, round: 3 }));
     expect(r3.kinds.money.some((p) => keyOf(p) === 'state-double')).toBe(false);
+  });
+
+  it('every round offers three policies that run', () => {
+    for (const r of [1, 2, 3, 4]) {
+      const doc = offerThrough(DEFAULT_POLICY4, r, cal);
+      const keys = [...doc.kinds.zoning, ...doc.kinds.permitting, ...doc.kinds.money].map(keyOf);
+      for (const e of roundEntries(r)) expect(keys).toContain(e.key);
+      expect(roundEntries(r)).toHaveLength(3);
+    }
+  });
+
+  it('a saved game that won revolving-fund loads, keeps its win and runs without it', () => {
+    const win = {
+      round: 3,
+      goalMonth: dayFromUtc(2050, 1, 1),
+      beat: dayFromUtc(2055, 12, 1),
+      at: '2026-11-26T00:00:00.000Z',
+      datasetVersion: 'fixture-0'
+    };
+    const stored = JSON.parse(
+      JSON.stringify({
+        ...NEW_GAME,
+        phase: 'runs',
+        firstWinAt: '2026-11-26T00:00:00.000Z',
+        round: 4,
+        editable: ['revolving-fund'],
+        wins: [win]
+      })
+    );
+    const parsed = parseGameState(stored)!;
+    const state = fitState(parsed);
+    expect(state.wins).toEqual(parsed.wins);
+    expect(state.editable).toEqual(['revolving-fund']);
+    const held = catalogueDoc(cal, ['revolving-fund']);
+    const saved = {
+      ...held,
+      kinds: {
+        ...held.kinds,
+        money: [...offerThrough(DEFAULT_POLICY4, 3, cal).kinds.money, ...held.kinds.money]
+      }
+    };
+    const shown = offerThrough(saved, state.round, cal, state.editable);
+    const ran = runnable(shown, limitsOf(state));
+    expect(ran.kinds.money.some((p) => keyOf(p) === 'revolving-fund')).toBe(true);
+    const doc = reconcilePolicy4(ran, cal, cal.asOf).doc;
+    expect(doc.kinds.money.some((p) => keyOf(p) === 'revolving-fund')).toBe(false);
   });
 
   it('a version 2 game that bought state-double keeps it editable', () => {

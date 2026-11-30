@@ -1,29 +1,28 @@
-// The record check's funding lines (money-limited unit): a current-law world run held to the
-// federal record. The lines are appended to the check's own, before its exit code.
+// The record check's money lines: a current-law world run, read from its events, ledger, money
+// series and statics, held to the funding record. The lines are appended to the check's own,
+// before its exit code. One line is a gate (homes awarded a year); every other line is a report.
 import { FIXTURE_LABEL } from '../../pipeline/lib/fzp-cal/ctcac';
 import { dayOf, isoOf } from '../../src/lib/sim/world/dates';
 import { monthOfDay } from '../../src/lib/sim/world/months';
-import { NO_DAY, ORIGIN_SIM, type World } from '../../src/lib/sim/world/types';
+import { recordedYearly } from '../../src/lib/sim/world/policy/money';
+import { BACKING_CITY, BACKING_OWN, ORIGIN_PIPELINE } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
-import { STAGE_ORDER, type Calibration, type FundingRecord } from '../../src/lib/timelapse/types';
+import type { Calibration, FundingRecord } from '../../src/lib/timelapse/types';
 import type { CheckLine, WorldRun } from '../record-check';
 
-// The record values below are not in the calibration's record:
-// - 17 months: the mean wait after a failed first application (tier 3, the money-limited plan's
-//   literature reading).
-// - 1.02: 5,835 credit-financed homes over 5,702 fully affordable completions of 2018 to 2025
-//   (DataSF Housing Production, tier 2).
-// - 118,390: the State's dollars a home, the Budget and Legislative Analyst's average over
-//   projects with a state award and without one (BLA, Exhibit F p. 7, tier 1). The calibration
-//   keeps it as funding.json's perHome.state, which does not reach `Calibration`.
-const MEAN_WAIT_MONTHS = 17;
 /** `kind` of an affordable row. */
 const KIND_AFFORDABLE = 1;
-const FEDERAL_SHARE_OF_AWARDS = 1.02;
-const STATE_DOLLARS_PER_HOME = 118_390;
 
-const STAGES = STAGE_ORDER.length;
-const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
+/** The funding record's money fields (K1), written together by the pipeline's affordable fit. */
+const K1_FIELDS = [
+  'awardedHomesPerYear',
+  'awardedHomesThreeYearRange',
+  'firstTryShare',
+  'ownShare',
+  'stateMoneyShare',
+  'pipelineHomes',
+  'monthsSiteToConstruction'
+] as const satisfies readonly (keyof FundingRecord)[];
 
 export interface FundingWindow {
   years: [number, number, number];
@@ -41,53 +40,56 @@ export function fundingWindow(asOf: Day): FundingWindow {
   };
 }
 
-export interface FundedAward {
-  row: number;
-  applied: Day;
-  awarded: Day; // the row's earliest entered stage day
-  homes: number;
-  programmes: string[];
+/** The line keys, as printed; `ACCEPTED_MISSES` and the tests use these. */
+export const FUNDING_LINE = {
+  awarded: 'funding: homes awarded, three years',
+  firstTry: 'funding: first-try share',
+  own: 'funding: own share of homes awarded',
+  state: 'funding: State money share of City-backed awards',
+  /** `${pipeline}, against ${asOf}` per record entry. */
+  pipeline: 'funding: City pipeline, third December',
+  siteLow: 'funding: months from site to construction, 10th percentile',
+  siteHigh: 'funding: months from site to construction, 90th percentile',
+  awardLongest: 'funding: days from award to construction, longest',
+  awardMedian: 'funding: days from award to construction, median',
+  /** `${roundDollars}, ${pool}, ${year}`. */
+  roundDollars: 'funding: committed dollars'
+} as const;
+
+/** Linear-interpolation quantile (type 7) of `xs`, `q` in [0, 1]; null for no values. */
+export function quantile(xs: readonly number[], q: number): number | null {
+  if (xs.length === 0) return null;
+  const sorted = [...xs].sort((a, b) => a - b);
+  const at = (sorted.length - 1) * q;
+  const below = Math.floor(at);
+  const above = Math.min(below + 1, sorted.length - 1);
+  return sorted[below] + (at - below) * (sorted[above] - sorted[below]);
 }
 
-/** Every simulated, funded, affordable row of the world. */
-export function fundedAwards(world: World): FundedAward[] {
-  const p = world.projects;
-  const out: FundedAward[] = [];
-  for (let row = 0; row < p.n; row++) {
-    if (p.origin[row] !== ORIGIN_SIM || p.kind[row] !== KIND_AFFORDABLE || p.funded[row] !== 1)
-      continue;
-    let awarded = NO_DAY;
-    for (let s = 0; s < STAGES; s++) {
-      const d = p.entered[row * STAGES + s];
-      if (d !== NO_DAY && (awarded === NO_DAY || d < awarded)) awarded = d;
-    }
-    if (awarded === NO_DAY) continue;
-    out.push({
-      row,
-      applied: p.applied[row],
-      awarded,
-      homes: p.units[row],
-      programmes: p.programmes[row] === '' ? [] : p.programmes[row].split(',')
-    });
-  }
-  return out;
+/** A line's record: its target, and the tolerance and n where the record gives them. */
+interface Recorded {
+  target: number;
+  tol?: number;
+  n?: number | null;
 }
 
-const mk = (
+/** A report line; with no record it prints "no record". */
+function report(
   check: string,
-  status: CheckLine['status'],
   sim: number | null,
   simN: number,
-  target: number | null,
-  tol: number | null,
-  n: number | null
-): CheckLine => ({ check, status, sim, simN, target, tol, n });
+  recorded: Recorded | null
+): CheckLine {
+  if (recorded === null)
+    return { check, status: 'report', sim, simN, target: null, tol: null, n: null, noRecord: true };
+  const { target, tol = null, n = null } = recorded;
+  return { check, status: 'report', sim, simN, target, tol, n };
+}
 
+const share = (part: number, whole: number): number | null => (whole === 0 ? null : part / whole);
+
+/** The lines of tbl-lines, in the table's order. */
 export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] {
-  const funding = cal.baselineFunding;
-  const record: FundingRecord | undefined = funding?.check.record;
-  if (!funding || !record)
-    return [mk('funding: record absent', 'report', null, 0, null, null, null)];
   const win = fundingWindow(cal.asOf);
   const thirdDecember = monthOfDay(cal.asOf, win.to);
   const world = run.world;
@@ -95,138 +97,211 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
     throw new Error(
       `funding checks need model month ${thirdDecember}; the run reached ${world.month}`
     );
-  const fixture = record.provenance[0]?.label.startsWith(FIXTURE_LABEL) ?? false;
-  const status = (s: CheckLine['status']): CheckLine['status'] => (fixture ? 'report' : s);
+  const { events, money, statics } = run;
+  if (!events || !money || !statics)
+    throw new Error("funding checks need the run's events, money series and statics");
 
-  const all = fundedAwards(world);
-  const inWindow = all.filter((a) => a.awarded >= win.from && a.awarded <= win.to);
-  const poolOf = new Map(funding.programmes.map((g) => [g.id, g.pool]));
-  const kindOf = new Map(funding.pools.map((q) => [q.id, q.kind]));
-  const poolsOf = (a: FundedAward): Set<string> =>
-    new Set(a.programmes.flatMap((g) => (poolOf.has(g) ? [poolOf.get(g)!] : [])));
-  const federal = (a: FundedAward): boolean =>
-    [...poolsOf(a)].some((q) => kindOf.get(q) === 'federal');
-  const sum = (as: FundedAward[]): number => as.reduce((t, a) => t + a.homes, 0);
+  const funding = cal.baselineFunding;
+  const record = funding?.check.record;
+  // The award-to-construction and round-dollar lines read their figures from the rounds model and
+  // the pools, not the record: they stand beside a record that carries the money fields.
+  const moneyRecord = record !== undefined && K1_FIELDS.some((k) => record[k] !== undefined);
+  const fixture = record?.provenance[0]?.label.startsWith(FIXTURE_LABEL) ?? false;
+  const p = world.projects;
+  const inWindow = (d: Day): boolean => d >= win.from && d <= win.to;
+
+  // Each row's first start, award and entry to construction, from the run's events.
+  const started = new Map<number, Day>();
+  const awarded = new Map<number, Day>();
+  const built = new Map<number, Day>();
+  for (const e of events) {
+    const days =
+      e.kind === 'start'
+        ? started
+        : e.kind === 'award'
+          ? awarded
+          : e.kind === 'enter' && e.stage === 'construction'
+            ? built
+            : null;
+    if (days !== null && !days.has(e.row)) days.set(e.row, e.day);
+  }
+  const awards = [...awarded].filter(([, d]) => inWindow(d)).map(([row]) => row);
+  const homesOf = (rows: readonly number[]): number =>
+    rows.reduce((total, row) => total + p.units[row], 0);
+  const homes = homesOf(awards);
 
   const lines: CheckLine[] = [];
 
-  // Federal-backed homes a year: the record's range is per year, the midpoint ± half-width.
-  const [lo, hi] = record.federalHomesThreeYearRange;
-  const fedAwards = inWindow.filter(federal);
-  const perYear = sum(fedAwards) / 3;
+  // The gate: homes awarded a year, the mean of the window's three years.
+  const range = record?.awardedHomesThreeYearRange;
+  const perYear = homes / 3;
+  if (range) {
+    const [lo, hi] = range;
+    const status = fixture ? 'report' : perYear >= lo && perYear <= hi ? 'pass' : 'miss';
+    lines.push({
+      ...report(FUNDING_LINE.awarded, perYear, awards.length, {
+        target: (lo + hi) / 2,
+        tol: (hi - lo) / 2,
+        n: record.provenance[0]?.n ?? null
+      }),
+      status
+    });
+  } else lines.push(report(FUNDING_LINE.awarded, perYear, awards.length, null));
+
+  // First try: a row stops applying once awarded, so its lost rounds at the run's end are those
+  // before its award.
+  const first = awards.filter((row) => p.lost[row] === 0).length;
+  const firstTry = record?.firstTryShare;
   lines.push(
-    mk(
-      'funding: federal-backed homes a year',
-      status(perYear >= lo && perYear <= hi ? 'pass' : 'miss'),
-      perYear,
-      fedAwards.length,
-      (lo + hi) / 2,
-      (hi - lo) / 2,
-      record.provenance[0]?.n ?? null
+    report(
+      FUNDING_LINE.firstTry,
+      share(first, awards.length),
+      awards.length,
+      firstTry ? { target: firstTry.first / firstTry.awarded } : null
     )
   );
 
-  // Waits, in months.
-  const waits = inWindow.map((a) => (a.awarded - a.applied) / MONTH_DAYS);
-  const longest = waits.length ? Math.max(...waits) : null;
+  const own = homesOf(awards.filter((row) => p.backing[row] === BACKING_OWN));
+  const ownShare = record?.ownShare;
   lines.push(
-    mk('funding: longest wait, months', 'report', longest, waits.length, null, null, null)
-  );
-  lines.push(
-    mk(
-      'funding: mean wait, months',
-      'report',
-      waits.length ? waits.reduce((t, w) => t + w, 0) / waits.length : null,
-      waits.length,
-      MEAN_WAIT_MONTHS,
-      null,
-      null
+    report(
+      FUNDING_LINE.own,
+      share(own, homes),
+      awards.length,
+      ownShare ? { target: ownShare.own / ownShare.homes } : null
     )
   );
 
-  // Homes waiting at the third December: awarded homes not yet started or ended (the world has
-  // no line, so no line's waiting homes).
-  const p = world.projects;
-  const pending = all.filter((a) => {
-    if (a.awarded > win.to) return false;
-    const built = p.entered[a.row * STAGES + CONSTRUCTION];
-    if (built !== NO_DAY && built <= win.to) return false;
-    const end = p.endDay[a.row];
-    return end === NO_DAY || end > win.to;
-  });
-  const waiting = sum(pending);
-  const [first, second] = record.waitingHomes;
-  if (first) {
-    const out = waiting < first.homes / 2 || waiting > first.homes * 2;
+  // State money: a State pool other than one riding with the closing programme's rounds (the
+  // State's tax credits).
+  const rounds = cal.rounds?.programmes ?? [];
+  const closing = rounds.find((r) => r.closes);
+  const ridesWith = new Set(
+    rounds
+      .filter((r) => closing && r.rides?.how === 'with' && r.rides.on === closing.pool)
+      .map((r) => r.pool)
+  );
+  const statePools = new Set(
+    (funding?.pools ?? [])
+      .filter((q) => q.kind === 'state' && !ridesWith.has(q.id))
+      .map((q) => q.id)
+  );
+  const poolOf = new Map<string, string>();
+  for (const g of funding?.programmes ?? []) poolOf.set(g.id, g.pool);
+  for (const g of run.timeline?.frameAt(thirdDecember).finance?.programmes ?? [])
+    poolOf.set(g.id, g.pool);
+  const poolsHeld = (row: number): string[] => {
+    const held = p.programmes[row] === '' ? [] : p.programmes[row].split(',');
+    const pools = held.flatMap((g) => {
+      const q = poolOf.get(g);
+      return q === undefined ? [] : [q];
+    });
+    if (p.origin[row] === ORIGIN_PIPELINE)
+      pools.push(...(statics.projects[p.src[row]]?.affordable?.awarded ?? []));
+    return pools;
+  };
+  const cityAwards = awards.filter((row) => p.backing[row] === BACKING_CITY);
+  const withState = cityAwards.filter((row) => poolsHeld(row).some((q) => statePools.has(q)));
+  const stateShare = record?.stateMoneyShare;
+  lines.push(
+    report(
+      FUNDING_LINE.state,
+      share(withState.length, cityAwards.length),
+      cityAwards.length,
+      stateShare ? { target: stateShare.withState / stateShare.awards } : null
+    )
+  );
+
+  // The City's pipeline at the third December's row.
+  const third = win.years[2];
+  const decemberRow = run.months.findIndex(
+    (d) => d >= dayOf(third, 12, 1) && d <= dayOf(third, 12, 31)
+  );
+  const pipeline = decemberRow < 0 ? null : (money.pipeline[decemberRow] ?? null);
+  const entries = record?.pipelineHomes ?? [];
+  if (entries.length === 0) lines.push(report(FUNDING_LINE.pipeline, pipeline, 0, null));
+  for (const entry of entries)
     lines.push(
-      mk(
-        `funding: homes waiting, third December${out ? ' (outside half to double)' : ''}`,
-        'report',
-        waiting,
-        pending.length,
-        first.homes,
-        null,
-        first.projects
-      )
+      report(`${FUNDING_LINE.pipeline}, against ${entry.asOf}`, pipeline, 0, {
+        target: entry.homes
+      })
     );
+
+  // Months from a site to construction: affordable rows started in the window that entered
+  // construction by the run's end.
+  const siteMonths: number[] = [];
+  for (const [row, start] of started) {
+    const construction = built.get(row);
+    if (p.kind[row] !== KIND_AFFORDABLE || !inWindow(start) || construction === undefined) continue;
+    siteMonths.push((construction - start) / MONTH_DAYS);
   }
-  if (second)
-    lines.push(
-      mk(
-        'funding: homes waiting, third December, against December 2025',
-        'report',
-        waiting,
-        pending.length,
-        second.homes,
-        null,
-        second.projects
-      )
-    );
-
-  // State money per home: state grant dollars committed in the window over the homes of every
-  // award in it, with a state award or without one. A state stream's pool is known by its kind.
-  // Only affordable applications take a state award, so both sides count the same rows. Without
-  // the run's ledger the line has no figure.
-  const statePools = new Set(funding.pools.filter((q) => q.kind === 'state').map((q) => q.id));
-  for (const q of run.timeline?.frameAt(1).finance?.pools ?? [])
-    if (q.kind === 'state') statePools.add(q.id);
-  const homes = sum(inWindow);
-  let stateDollars: number | null = null;
-  if (run.ledger && homes > 0) {
-    stateDollars = 0;
-    for (const e of run.ledger)
-      if (e.kind === 'commit' && statePools.has(e.pool) && e.day >= win.from && e.day <= win.to)
-        stateDollars += e.dollars;
-  }
+  const site = record?.monthsSiteToConstruction;
   lines.push(
-    mk(
-      'funding: state money per home',
-      'report',
-      stateDollars === null ? null : stateDollars / homes,
-      inWindow.length,
-      STATE_DOLLARS_PER_HOME,
-      null,
-      null
+    report(
+      FUNDING_LINE.siteLow,
+      quantile(siteMonths, 0.1),
+      siteMonths.length,
+      site ? { target: site.low } : null
+    ),
+    report(
+      FUNDING_LINE.siteHigh,
+      quantile(siteMonths, 0.9),
+      siteMonths.length,
+      site ? { target: site.high } : null
     )
   );
 
-  // Pools in awards.
-  let federalSeen = false;
-  for (const pool of funding.pools) {
-    const mine = inWindow.filter((a) => poolsOf(a).has(pool.id));
-    const isFirstFederal = pool.kind === 'federal' && !federalSeen;
-    if (pool.kind === 'federal') federalSeen = true;
-    lines.push(
-      mk(
-        `funding: awarded homes with ${pool.id}`,
-        'report',
-        homes > 0 ? sum(mine) / homes : null,
-        mine.length,
-        isFirstFederal ? FEDERAL_SHARE_OF_AWARDS : null,
-        null,
-        null
-      )
-    );
+  // Days from award to construction, against the closing programme's deadline.
+  const awardDays: number[] = [];
+  for (const row of awards) {
+    const construction = built.get(row);
+    if (construction !== undefined) awardDays.push(construction - awarded.get(row)!);
+  }
+  const deadline =
+    moneyRecord && closing?.startWithin ? { target: closing.startWithin.days } : null;
+  lines.push(
+    report(
+      FUNDING_LINE.awardLongest,
+      awardDays.length === 0 ? null : Math.max(...awardDays),
+      awardDays.length,
+      deadline
+    ),
+    report(FUNDING_LINE.awardMedian, quantile(awardDays, 0.5), awardDays.length, deadline)
+  );
+
+  // Each round pool's committed dollars a year; a commitment on the dataset date is a recorded
+  // award booked at load, not the year's.
+  for (const programme of rounds) {
+    const pool = funding?.pools.find((q) => q.id === programme.pool);
+    const recorded = moneyRecord && pool ? { target: recordedYearly(pool) } : null;
+    for (const year of win.years) {
+      const from = dayOf(year, 1, 1);
+      const to = dayOf(year, 12, 31);
+      let dollars: number | null = null;
+      let commits = 0;
+      if (run.ledger) {
+        dollars = 0;
+        for (const e of run.ledger)
+          if (
+            e.kind === 'commit' &&
+            e.pool === programme.pool &&
+            e.day >= from &&
+            e.day <= to &&
+            e.day !== cal.asOf
+          ) {
+            dollars += e.dollars;
+            commits++;
+          }
+      }
+      lines.push(
+        report(
+          `${FUNDING_LINE.roundDollars}, ${programme.pool}, ${year}`,
+          dollars,
+          commits,
+          recorded
+        )
+      );
+    }
   }
   return lines;
 }
