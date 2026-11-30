@@ -20,6 +20,7 @@ import { parseFundingFile, type FundingFile } from '../enrichment/funding-schema
 import { parseMarketFile, type MarketFile } from '../enrichment/market-schema';
 import { BuildError } from '../lib/build-error';
 import { listDay } from '../lib/affordable-records/list-day';
+import { cityListDay } from '../lib/affordable-records/read';
 import { isoOf } from '../project-records/parse';
 import { RECORD_TARGETS_JSON } from '../lib/building-records';
 import type { Duck } from '../lib/duck';
@@ -269,6 +270,7 @@ export async function writeCalibration(o: {
     funding,
     mohcd,
     mohcdDay: isoOf(listDay(o.lock.sources.find((s) => s.id === MOHCD_SOURCE)!)),
+    listDay: cityListDay(o.lock),
     costIndex: readCostIndex(o.lock, o.rawDir, o.byName),
     cars: { model: o.cars ?? null, report: o.carsReport ?? [], backcast: o.carsBackcast ?? [] },
     transit: readTransitNetwork(o.outDir),

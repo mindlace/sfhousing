@@ -173,6 +173,8 @@ export interface CalInput {
   ctcacAwards?: string;
   /** R1's raw sources; with `rounds`, the affordable model and the rounds are written. */
   affordableRaw?: AffordableRaw;
+  /** The earlier of the two City lists' days (R1 `BuildCtx.listDay`); needed with `affordableRaw`. */
+  listDay?: Day;
   /** R2: the rounds file, the CTCAC transcription text of the same kind and its accepted cases. */
   rounds?: { file: RoundsFile; ctcac: string; accepted: readonly AcceptedCase[] };
 }
@@ -575,7 +577,10 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   let fundingRec = record;
   if (input.affordableRaw !== undefined && input.rounds !== undefined) {
     const fixture = cal.name === 'fixture';
-    const buildCtx: BuildCtx = { asOf, fixture };
+    if (input.listDay === undefined) {
+      throw new Error("calibrate: the affordable records' sources come with the City lists' day");
+    }
+    const buildCtx: BuildCtx = { asOf, listDay: input.listDay, fixture };
     const built = buildAffordableRecords(input.affordableRaw, buildCtx);
     const { file, ctcac, accepted } = input.rounds;
     const awards = parseCtcacCsv(ctcac);
