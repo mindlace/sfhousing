@@ -5,6 +5,7 @@
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import type { Day } from '../../../src/lib/timelapse/types';
 import {
+  PROJECT_NONE,
   parseAffordableLinks,
   type AffordableLink
 } from '../../enrichment/affordable-links-schema';
@@ -196,6 +197,7 @@ function checkLinks(
     if (id.startsWith('AFF:')) return true; // checked against the records once they are made
     if (id.startsWith('state:')) return known.state.has(id.slice('state:'.length));
     if (id.startsWith('mohcd:')) return known.mohcd.has(id.slice('mohcd:'.length));
+    if (id === PROJECT_NONE) return true;
     if (id.startsWith('project:')) return known.project.has(id.slice('project:'.length));
     return false;
   };
@@ -582,6 +584,14 @@ export function buildAffordableRecords(
         records: noStart.length,
         homes: noStart.reduce((n, r) => n + r.homes, 0)
       },
+      joinedHomes: records
+        .filter((r) => r.inFlightId !== null)
+        .map((r) => ({
+          record: r.id,
+          homes: r.homes,
+          project: r.inFlightId!,
+          projectHomes: raw.projects.find((p) => p.id === r.inFlightId)!.units
+        })),
       plannedApplications: [...drafts.values()].flatMap((d) =>
         [...d.mohcd].sort(byReport).flatMap((e) =>
           (e.planned ?? []).map((printed) => ({
@@ -676,11 +686,23 @@ function fillRecord(
   // R1: the one project that holds a lot of the record; among several, the one the links file
   // names, else a stop naming them; where none holds one, the one the links file names.
   const held = o.projects.filter((p) => !p.multiPhase && p.parcelIds.some((id) => lotSet.has(id)));
-  const linked = o.links
-    .flatMap((l) => (l.a === d.id ? [l.b] : l.b === d.id ? [l.a] : []))
-    .filter((x) => x.startsWith('project:'))
+  const linkedIds = o.links.flatMap((l) => (l.a === d.id ? [l.b] : l.b === d.id ? [l.a] : []));
+  const linked = linkedIds
+    .filter((x) => x.startsWith('project:') && x !== PROJECT_NONE)
     .map((x) => x.slice('project:'.length));
-  if (held.length === 1) {
+  if (linkedIds.includes(PROJECT_NONE)) {
+    // R1: a link says the record is none of the projects on its lot: no inFlightId, whatever
+    // holds the lot. One on a lot no project holds is refused.
+    if (held.length === 0) {
+      throw new BuildError(
+        `${d.id}: a link names it none of the projects on its lot, and no project holds its lot`
+      );
+    }
+    inFlight = null;
+    quality.push(
+      `lot held by ${held.map((p) => p.id).join(' and ')}; a link says it is none of them`
+    );
+  } else if (held.length === 1) {
     inFlight = held[0];
     const other = linked.filter((id) => id !== held[0].id);
     if (other.length > 0) {

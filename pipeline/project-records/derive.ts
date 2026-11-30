@@ -135,6 +135,8 @@ export interface AffordableInput {
   records: readonly AffordableRecord[];
   spent: ReadonlyMap<string, number | null>;
   separateRecords: ReadonlySet<string>;
+  /** The record ids a `project:none` link sets apart from the projects on their lot (R1). */
+  linkedToNone?: ReadonlySet<string>;
 }
 
 export interface DeriveResult {
@@ -1839,7 +1841,8 @@ export function deriveProjects(
           })),
           opts.affordable.records,
           resolve,
-          unscheduled
+          unscheduled,
+          opts.affordable.linkedToNone
         );
   const netting = netMasters(
     masters.map(({ a, da }) => ({ id: a.proj.id, units: a.units ?? 0, daParcels: da.daParcels })),
@@ -2042,14 +2045,15 @@ export function deriveProjects(
   // D1: the affordable records join their projects or become AFF: projects first, so the shared
   // parcels below count their existing homes once.
   if (opts.affordable !== undefined) {
-    const { records, spent, separateRecords } = opts.affordable;
+    const { records, spent, separateRecords, linkedToNone } = opts.affordable;
     const merged = mergeAffordableProjects(projects, records, spent, {
       asOf,
       resolve,
       existingUnits: (ids) => existingUnitsAt([...ids], input.latestRollYear, input.assessorUnits),
       separateRecords,
       masterParcels,
-      unscheduled
+      unscheduled,
+      linkedToNone
     });
     const before = new Set(projects.map((p) => p.id));
     const made = merged.projects.filter((p) => !before.has(p.id));

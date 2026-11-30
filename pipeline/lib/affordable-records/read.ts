@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
+import { PROJECT_NONE, parseAffordableLinks } from '../../enrichment/affordable-links-schema';
 import { parseMohcdReports, type MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
 import type { MultiphaseFile } from '../../enrichment/schema';
 import { BuildError } from '../build-error';
@@ -29,6 +30,12 @@ export const AFFORDABLE_ENRICHMENT: { live: string; fixture: string } = {
  */
 export function isFixtureEnrichment(multiphasePath: string): boolean {
   return resolve(dirname(multiphasePath)) === AFFORDABLE_ENRICHMENT.fixture;
+}
+
+/** The record ids a `project:none` link sets apart from the projects on their lot (R1). */
+export function linkedToNoneOf(links: unknown): Set<string> {
+  const file = parseAffordableLinks(links, 'affordable-links.json');
+  return new Set(file.links.filter((l) => l.b === PROJECT_NONE).map((l) => l.a));
 }
 
 /** The record ids the phases marked separate in multiphase.json cite (`separateRef.id`). */

@@ -691,6 +691,11 @@ export interface AffordableMergeCtx {
    * phases (D1).
    */
   unscheduled?: ReadonlyMap<ParcelId, string>;
+  /**
+   * The record ids a link names to none of the projects on their lot (`project:none`, R1): each
+   * loads as its own `AFF:` project, joining no project that holds its lot.
+   */
+  linkedToNone?: ReadonlySet<string>;
 }
 
 /** Thrown when an affordable record cannot be placed in the projects file; names the record. */
@@ -743,7 +748,9 @@ export function newAffordableProjects(
   records: readonly AffordableRecord[],
   resolve: (blklots: string[]) => ParcelId[],
   /** As `AffordableMergeCtx.unscheduled`: a record there makes no new project. */
-  unscheduled?: ReadonlyMap<ParcelId, string>
+  unscheduled?: ReadonlyMap<ParcelId, string>,
+  /** As `AffordableMergeCtx.linkedToNone`: a new project whatever holds its lot. */
+  linkedToNone?: ReadonlySet<string>
 ): { id: string; units: number; parcelIds: ParcelId[] }[] {
   const held = new Set<ParcelId>();
   for (const p of projects) if (!p.multiPhase) for (const id of p.parcelIds) held.add(id);
@@ -751,7 +758,8 @@ export function newAffordableProjects(
   for (const r of [...records].sort((a, b) => cmp(a.id, b.id))) {
     if (!loadsIntoDataset(r) || r.inFlightId !== null) continue;
     const parcelIds = [...new Set(resolve([...r.lots].sort(cmp)))].sort(cmp);
-    if (parcelIds.length === 0 || parcelIds.some((id) => held.has(id))) continue;
+    const apart = linkedToNone?.has(r.id) === true;
+    if (parcelIds.length === 0 || (!apart && parcelIds.some((id) => held.has(id)))) continue;
     if (unscheduled !== undefined && parcelIds.some((id) => unscheduled.has(id))) continue;
     out.push({ id: r.id, units: r.homes, parcelIds });
   }
@@ -824,10 +832,14 @@ export function mergeAffordableProjects(
       }
       join = r.inFlightId;
     } else {
-      // D1: on the land of a master with no schedule, held by no permit project.
-      const unscheduled = !parcelIds.some((id) => holders.has(id))
-        ? parcelIds.find((id) => ctx.unscheduled?.has(id))
-        : undefined;
+      // R1: a record a link names to none of the projects on its lot joins none of them.
+      const apart = ctx.linkedToNone?.has(r.id) === true;
+      // D1: on the land of a master with no schedule, where no permit project is its building:
+      // held by none, or held by projects a link says it is none of.
+      const unscheduled =
+        apart || !parcelIds.some((id) => holders.has(id))
+          ? parcelIds.find((id) => ctx.unscheduled?.has(id))
+          : undefined;
       if (unscheduled !== undefined) {
         counts['projects.affordable.unscheduled']++;
         warnings.push(
@@ -842,7 +854,9 @@ export function mergeAffordableProjects(
             'mark that phase separate in multiphase.json'
         );
       }
-      const held = [...new Set(parcelIds.flatMap((id) => holders.get(id) ?? []))].sort(cmp);
+      const held = apart
+        ? []
+        : [...new Set(parcelIds.flatMap((id) => holders.get(id) ?? []))].sort(cmp);
       if (held.length > 1) {
         warnings.push(`${r.id}: its lots are held by ${held.join(' and ')}; joined ${held[0]}`);
       }

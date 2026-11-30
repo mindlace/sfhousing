@@ -1032,7 +1032,8 @@ describe('buildAffordableRecords', () => {
       listDay: 20742,
       afterListDay: 0,
       noStartDay: { records: 1, homes: 60 },
-      plannedApplications: []
+      plannedApplications: [],
+      joinedHomes: []
     });
   });
 
@@ -2137,6 +2138,51 @@ describe('buildAffordableRecords', () => {
       ).toThrow(
         /AFF:P1: links name both BP:202207289451 and BP:202207289452, which hold its lots; keep one/
       );
+    });
+  });
+
+  describe('a link to none, and the joined homes (ruling project-records-18)', () => {
+    // Block 48: two permits at 969 Oakdale, 15 and 11 homes, on the record's one lot.
+    const permits = [
+      project({ id: 'BP:969-1', parcelIds: ['3580018'], units: 15 }),
+      project({ id: 'BP:969-2', parcelIds: ['3580018'], units: 11 })
+    ];
+    const none = {
+      schema: 1,
+      links: [{ a: 'AFF:P1', b: 'project:none', reason: 'neither permit' }]
+    };
+    it('gives a record a link names to none no inFlightId, whatever holds its lot', () => {
+      const r = byId(
+        build({
+          cityPipeline: [cityRow({ total_project_units: '74' })],
+          projects: permits,
+          links: none
+        }).records,
+        'AFF:P1'
+      );
+      expect(r.inFlightId).toBeNull();
+      const one = byId(
+        build({ cityPipeline: [cityRow({})], projects: [permits[0]], links: none }).records,
+        'AFF:P1'
+      );
+      expect(one.inFlightId).toBeNull();
+    });
+    it('fails on a project:none link on a record whose lot no project holds', () => {
+      expect(() => build({ cityPipeline: [cityRow({})], links: none })).toThrow(
+        /AFF:P1: a link names it none of the projects on its lot, and no project holds its lot/
+      );
+    });
+    it("lists each joined record's homes beside its project's", () => {
+      const { report } = build({
+        cityPipeline: [
+          cityRow({ total_project_units: '40' }),
+          cityRow({ project_id: 'P2', lot: '19', plannning_approval_address: '2 Main St' })
+        ],
+        projects: [project({ id: 'PRJ:1', parcelIds: ['3580018'], units: 38 })]
+      });
+      expect(report.joinedHomes).toEqual([
+        { record: 'AFF:P1', homes: 40, project: 'PRJ:1', projectHomes: 38 }
+      ]);
     });
   });
 });

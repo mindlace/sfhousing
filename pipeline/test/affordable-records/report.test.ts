@@ -54,6 +54,9 @@ const designReport = (): AffordableRecordsReport => ({
       page: 3,
       printed: 'MHP (2022 SuperNOFA)'
     }
+  ],
+  joinedHomes: [
+    { record: 'AFF:2019-002', homes: 74, project: 'PRJ:2019-000123PRJ', projectHomes: 26 }
   ]
 });
 
@@ -189,6 +192,17 @@ describe('affordableRecordsReport', () => {
     r.plannedApplications = [];
     expect(affordableRecordsReport(r, fixture)).toContain(
       'Planned applications, no list bears out: none'
+    );
+  });
+
+  it("prints each joined record's homes beside its project's, or none", () => {
+    expect(affordableRecordsReport(designReport(), fixture)).toContain(
+      "Joined records' homes beside their projects': AFF:2019-002 74, PRJ:2019-000123PRJ 26"
+    );
+    const r = designReport();
+    r.joinedHomes = [];
+    expect(affordableRecordsReport(r, fixture)).toContain(
+      "Joined records' homes beside their projects': none"
     );
   });
 });

@@ -588,4 +588,36 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
     );
     expect(out.counts['projects.affordable.unscheduled']).toBe(0);
   });
+
+  it('loads a record linked to none as its own project on a lot a permit project holds', () => {
+    const { records, spent } = miniD1();
+    const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
+    const before = deriveProjects(miniProjectInput(), {
+      affordable: { records, spent, separateRecords }
+    });
+    // Two permit projects hold 3512001, as two permits hold Block 48's lot; neither joins a record.
+    const holders = before.file.projects.filter((p) => p.parcelIds.includes('3512001'));
+    expect(holders.map((p) => p.id)).toEqual(['BP:202501150019', 'PRJ:2020-000010PRJ']);
+    expect(holders.every((p) => p.affordable === undefined)).toBe(true);
+    const base = records.find((r) => r.id === 'AFF:FIXTURE-AFF-WAIT')!;
+    const apart: AffordableRecord = {
+      ...base,
+      id: 'AFF:FIXTURE-NONE',
+      lots: ['3512001'],
+      inFlightId: null
+    };
+    const out = deriveProjects(miniProjectInput(), {
+      affordable: {
+        records: [...records, apart],
+        spent,
+        separateRecords,
+        linkedToNone: new Set(['AFF:FIXTURE-NONE'])
+      }
+    });
+    const made = out.file.projects.find((p) => p.id === 'AFF:FIXTURE-NONE');
+    expect(made?.parcelIds).toEqual(['3512001']);
+    expect(
+      out.file.projects.filter((p) => holders.some((h) => h.id === p.id) && p.affordable)
+    ).toEqual([]);
+  });
 });

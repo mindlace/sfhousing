@@ -509,6 +509,49 @@ describe('a record on an unscheduled master', () => {
   });
 });
 
+describe('a record a link names to none', () => {
+  const permits = [
+    project('BP:969-1', { parcelIds: ['L1'], units: 15 }),
+    project('BP:969-2', { parcelIds: ['L1'], units: 11 })
+  ];
+  const none: AffordableMergeCtx = { ...ctx, linkedToNone: new Set(['AFF:F-1']) };
+  it('loads as its own AFF: project on a lot two permits hold, joining neither', () => {
+    const r = rec(1, { lots: ['L1'], inFlightId: null });
+    const out = mergeAffordable(fileWith(permits), [r], new Map(), none);
+    expect(out.counts['projects.affordable.joined']).toBe(0);
+    expect(out.counts['projects.affordable.new']).toBe(1);
+    const p = out.file.projects.find((x) => x.id === 'AFF:F-1');
+    expect(p?.parcelIds).toEqual(['L1']);
+    expect(out.file.projects.filter((x) => x.affordable !== undefined).map((x) => x.id)).toEqual([
+      'AFF:F-1'
+    ]);
+  });
+  it('is a new project to net, though permits hold its lot', () => {
+    const r = rec(1, { lots: ['L1'], inFlightId: null });
+    const resolve = (b: string[]) => [...new Set(b)].sort();
+    const projects = permits.map((p) => ({ id: p.id, multiPhase: false, parcelIds: p.parcelIds }));
+    expect(newAffordableProjects(projects, [r], resolve)).toEqual([]);
+    expect(newAffordableProjects(projects, [r], resolve, undefined, none.linkedToNone)).toEqual([
+      { id: 'AFF:F-1', units: r.homes, parcelIds: ['L1'] }
+    ]);
+  });
+  it('is not loaded on an unscheduled master land, its building none of the projects there', () => {
+    const r = rec(1, { lots: ['L1'], inFlightId: null });
+    const out = mergeAffordable(fileWith(permits), [r], new Map(), {
+      ...none,
+      unscheduled: new Map([['L1', 'CASE:2010.0002PRX']])
+    });
+    expect(out.counts['projects.affordable.unscheduled']).toBe(1);
+    expect(out.file.projects.map((p) => p.id)).toEqual(['BP:969-1', 'BP:969-2']);
+  });
+  it('still fails on a lot of a remaining phase', () => {
+    const r = rec(1, { lots: ['M2'], inFlightId: null });
+    expect(() => mergeAffordable(fileWith([master()]), [r], new Map(), none)).toThrow(
+      /AFF:F-1 shares lot M2 with a remaining phase/
+    );
+  });
+});
+
 describe('a phase affordable', () => {
   it('accepts a phase marked affordable with its fact, and refuses one without', () => {
     const ok = entry([
