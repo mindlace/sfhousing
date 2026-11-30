@@ -118,6 +118,7 @@ export interface MoneySteps {
 export interface FundingRecord {
   /** Homes with a bond and credit award a year, 2018 to the dataset year. */
   awardedHomesPerYear: number;
+  /** The lowest and highest mean of any three years in a row of that window, in homes a year. */
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
@@ -132,7 +133,7 @@ export interface FundingRecord {
 }</code></pre>
       <ul>
         <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
-        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year, the mean of the run's first three whole calendar years, against <code>awardedHomesThreeYearRange</code>, a range of three-year means. Both are in homes a year, as the range the record carries today is made.</li>
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
@@ -153,7 +154,7 @@ export interface FundingRecord {
           <tr><th scope="col">Line</th><th scope="col">From the run</th><th scope="col">Beside</th><th scope="col">Gate</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Homes awarded a year</th><td>Homes of rows with an <code>'award'</code>, by the award's year, over the first three whole calendar years.</td><td><code>awardedHomesThreeYearRange</code></td><td>Yes</td></tr>
+          <tr><th scope="row">Homes awarded a year</th><td>Homes of rows with an <code>'award'</code>, by the award's year: the mean of the first three whole calendar years, in homes a year.</td><td><code>awardedHomesThreeYearRange</code></td><td>Yes</td></tr>
           <tr><th scope="row">First-try share</th><td>Of rows with an <code>'award'</code> in the check's window, those whose <code>lost</code> is 0 at the award. The column holds a recorded row's rounds lost before the dataset date, so such a row is no first try.</td><td><code>firstTryShare</code></td><td>No</td></tr>
           <tr><th scope="row">Own share</th><td>Of homes awarded, those of sponsors' own rows.</td><td><code>ownShare</code></td><td>No</td></tr>
           <tr><th scope="row">State money share</th><td>Of City-backed rows awarded, those holding a booking of a State pool other than one riding with the bond and credit round. State tax credits are not State housing money, in the run or in the record.</td><td><code>stateMoneyShare</code></td><td>No</td></tr>
@@ -167,7 +168,7 @@ export interface FundingRecord {
         <li><code>scripts/lib/funding-checks.ts</code> computes the lines from a run's events and score, keeping its signature for the record check's caller.</li>
         <li>For a recorded row, the pools its record's <code>awarded</code> names count as held.</li>
         <li>The round dollars line leaves out commitments dated the dataset date: those are recorded awards booked at the start, not awards of the run's first year.</li>
-        <li>The gated line fails when the run's three-year sum is outside the range. Every other line prints its two values and never fails.</li>
+        <li>The gated line fails when that mean is outside the range, which is of three-year means. Every other line prints its two values and never fails.</li>
         <li>A line whose record field is absent from the dataset prints "no record" and does not fail.</li>
         <li>The lines the check prints today about the line of applications, waits, lapses and pools in awards are removed, with their cases in <code>scripts/lib/funding-checks.spec.ts</code> and the inputs only they read. The two homes-waiting cases the cut-over deleted there are not written again.</li>
         <li><code>scripts/record-check-accepted.ts</code> loses its entries for removed lines. No new entry is added here.</li>

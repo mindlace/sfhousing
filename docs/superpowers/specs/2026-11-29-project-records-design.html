@@ -98,7 +98,7 @@ export interface AffordableRaw {
   staffReports: unknown;
   /** affordable-links.json as read; the build checks it with its schema file. */
   links: unknown;
-  /** The derived project records, for `inFlightId` and a construction start. */
+  /** The derived project records, for `inFlightId` and a construction start: never the `AFF:` projects made from these records. */
   projects: InFlightProject[];
 }
 
@@ -145,6 +145,7 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>The extract of the State's workbook, <code>ctcac-sf-awards.csv</code>, gains three of the workbook's columns after its nine: the placed-in-service date, the parcel number and the site address. The extractor writes them from the locked workbook, never a hand; the nine columns and their readers are unchanged.</li>
         <li>A record the City's list does not carry takes its lots from that parcel number and joins by it, then by that address, then by the links file.</li>
         <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
+        <li>A record's gap commitment is its final gap loan where it has one, else its preliminary gap loan, plus any additional gap loan. The final is the preliminary made firm, never a second sum. Where a report or a loan evaluation says a loan's amount includes an earlier loan of the record, the earlier one is not counted again: each City dollar is counted once.</li>
         <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
         <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
         <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
@@ -270,7 +271,7 @@ export interface InFlightProject {
         <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
-        <li><code>cityCommitted</code> is the record's gap loans approved less the amount the report shows spent; 0 when it is in construction.</li>
+        <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>

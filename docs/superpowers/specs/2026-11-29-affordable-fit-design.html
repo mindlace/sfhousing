@@ -97,7 +97,7 @@ export interface AffordableRaw {
   staffReports: unknown;
   /** affordable-links.json as read; the build checks it with its schema file. */
   links: unknown;
-  /** The derived project records, for `inFlightId` and a construction start. */
+  /** The derived project records, for `inFlightId` and a construction start: never the `AFF:` projects made from these records. */
   projects: InFlightProject[];
 }
 
@@ -144,6 +144,7 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>The extract of the State's workbook, <code>ctcac-sf-awards.csv</code>, gains three of the workbook's columns after its nine: the placed-in-service date, the parcel number and the site address. The extractor writes them from the locked workbook, never a hand; the nine columns and their readers are unchanged.</li>
         <li>A record the City's list does not carry takes its lots from that parcel number and joins by it, then by that address, then by the links file.</li>
         <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
+        <li>A record's gap commitment is its final gap loan where it has one, else its preliminary gap loan, plus any additional gap loan. The final is the preliminary made firm, never a second sum. Where a report or a loan evaluation says a loan's amount includes an earlier loan of the record, the earlier one is not counted again: each City dollar is counted once.</li>
         <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
         <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
         <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
@@ -271,17 +272,21 @@ export function fitAffordable(
   spells: Spell[],
   rounds: RoundsFile,
   ctx: { asOf: Day; fixture: boolean }
-): AffordableModel;</code></pre>
+): AffordableModel;
+// and the site draw's own fit, with the arguments its owner chooses:
+//   export function fitSiteDraw(...): AffordableModel['siteDraw'];</code></pre>
       <dl>
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
         <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
-        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>A table is fitted from the spells as they are given, without the market tables' weighting for completions that have no recorded construction start. An affordable row never exits (E1), so the engine reads a table's times and no share of exits. The <code>construction</code> table's provenance says it is unweighted.</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
-        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
+        <li><code>fitAffordable</code> fits everything but the site draw and returns <code>siteDraw</code> null. The site draw needs the lot table, the start model's features and each lot's options, which <code>fitAffordable</code> does not take. <code>fitSiteDraw</code>, a second export of the same file, fits it, and the calibration's assembly, the same unit's, sets it on the model.</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
@@ -298,6 +303,7 @@ export function fitAffordable(
 export interface FundingRecord {
   /** Homes with a bond and credit award a year, 2018 to the dataset year. */
   awardedHomesPerYear: number;
+  /** The lowest and highest mean of any three years in a row of that window, in homes a year. */
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
@@ -312,7 +318,7 @@ export interface FundingRecord {
 }</code></pre>
       <ul>
         <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
-        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year, the mean of the run's first three whole calendar years, against <code>awardedHomesThreeYearRange</code>, a range of three-year means. Both are in homes a year, as the range the record carries today is made.</li>
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
@@ -333,7 +339,7 @@ export interface FundingRecord {
         <li><code>closingDays</code>: for each record with an awarded <code>federal-tax-credits</code> application that has a <code>day</code>, and a <code>constructionStart</code>, the days between them. A negative value is left out and counted.</li>
         <li><code>predevelopmentPerHome</code>: the predevelopment loans' dollars over the homes of the records that have one.</li>
         <li><code>acquisitionPerHome</code>: the acquisition loans' dollars, and the calls' recorded acquisition dollars for a site with no such loan, over the homes of those records.</li>
-        <li><code>gapPerHome</code>: the City's whole part per home, over the records whose latest gap loan was approved in the five years to the dataset date. The unit reads three projects' loan evaluations to learn whether a gap loan's printed amount includes the predevelopment and acquisition loans before it. Where it does, the part is the gap loans' dollars; where it does not, those loans are added. The provenance says which, with the three projects.</li>
+        <li><code>gapPerHome</code>: the City's whole part per home, over the records whose latest gap loan was approved in the five years to the dataset date. A record's gap is its gap commitment as R1 defines it: the final gap loan where there is one, else the preliminary, plus any additional gap loan. The unit reads three projects' loan evaluations to learn whether a gap loan's printed amount includes the predevelopment and acquisition loans before it, and to confirm that a final gap loan restates the preliminary one. The provenance's method records what each of the three says. If they disagree with each other or with R1's rule, the unit files a question with the three. Where it does, the part is the gap loans' dollars; where it does not, those loans are added. The provenance says which, with the three projects.</li>
         <li>Each of the three is total dollars over total homes, in the dollars of the year approved. Its provenance gives the records counted and the window.</li>
         <li><code>yearsToConstruction</code>, <code>call</code>, <code>own</code> and <code>siteDraw</code> follow C1.</li>
         <li><code>own.homes</code> is the homes of each new building awarded since 2018 whose record's <code>origin</code> is <code>own</code>; <code>own.perYear</code> and <code>ownShare</code> count the same records.</li>
@@ -355,7 +361,7 @@ export interface FundingRecord {
       <h3>The record the checks read</h3>
       <ul>
         <li><code>pipeline/lib/fzp-cal/funding-record.ts</code> computes K1's fields from the records and the rounds file.</li>
-        <li><code>awardedHomesPerYear</code> is the homes of new buildings with an awarded bond and credit application, by the year of the award, averaged from 2018 to the dataset year. <code>awardedHomesThreeYearRange</code> is the lowest and highest sum over any three consecutive years of that window.</li>
+        <li><code>awardedHomesPerYear</code> is the homes of new buildings with an awarded bond and credit application, by the year of the award, averaged from 2018 to the dataset year. <code>awardedHomesThreeYearRange</code> is the lowest and highest mean of any three consecutive years of that window, in homes a year, made as <code>pipeline/lib/fzp-cal/ctcac.ts</code> makes the range the record carries today.</li>
         <li><code>firstTryShare</code>, <code>ownShare</code> and <code>stateMoneyShare</code> are counts over the same awards. State housing money is an awarded application to any State programme but the State's tax credits, an <code>other:</code> one included.</li>
         <li><code>pipelineHomes</code> is the City's own count from the funding data's roster entry, with its date.</li>
         <li><code>monthsSiteToConstruction</code> is the tenth and ninetieth percentile of months from <code>acquired</code> to <code>constructionStart</code>.</li>
@@ -367,6 +373,8 @@ export interface FundingRecord {
       <h3>Checks and the report</h3>
       <ul>
         <li><code>fitAffordable</code> throws, naming the record, on an application whose programme is neither <code>other:</code> nor in the rounds file, and on one whose round the file lacks in a year from the programme's first round in the file on (R1). A programme that rides is checked against the rounds of the one it rides on.</li>
+        <li>The calibration's step gives the records' builder the dataset's projects less those whose id starts <code>AFF:</code>. Those are the builder's own output, made by the projects step from the same records; with them left in, each record would join itself. What is left is what the projects step gave the builder, so the two calls build the same records.</li>
+        <li>The City lists' source ids, the transcriptions' paths and the records' report printer are taken from R1's merged code, by the names it exports.</li>
         <li>An application in an earlier year is kept and counted in every count this unit makes from a record's applications: <code>closingDays</code>, <code>awardedHomesPerYear</code> and its range, the three shares and the lost counts. The report prints, by programme, how many there are.</li>
         <li>This unit wires the calibration's assembly: it calls <code>buildAffordableRecords</code>, the rounds' compile and <code>fitAffordable</code>, and writes <code>affordable</code> and <code>rounds</code>. It stops writing <code>affordableRoutes</code>, and removes the pipeline's code that computed and checked it. The key stays in the calibration's type, optional, until <code>closing</code>.</li>
         <li>It passes the rounds' compile the credit transcription's rows: the live <code>ctcac-sf-awards.csv</code>, and on a fixture build the fixture's own (<code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>), with the rounds file of the same kind. The funding compile's own reading of the transcription is not changed.</li>
@@ -391,9 +399,10 @@ export interface FundingRecord {
     <h2>Tests</h2>
     <ul>
       <li>Each value on the mini records, against a hand count.</li>
-      <li>A stage with 29 spells is absent and says so; with 30 it has a table.</li>
+      <li>The <code>construction</code> table is fitted unweighted from its spells, and its provenance says so.</li>
+      <li>A stage with 29 spells is absent, and the report's stage table says so with the count; with 30 it has a table.</li>
       <li><code>yearsToConstruction</code>: the median with 10 records; 6 at tier 1 with 9.</li>
-      <li><code>siteDraw</code> null under 30 bought lots.</li>
+      <li><code>siteDraw</code> null under 30 bought lots, with the report's line reading "an even draw", tier 4, and the count; <code>fitAffordable</code> alone returns it null, and the assembly sets what <code>fitSiteDraw</code> gives.</li>
       <li>The stage tables take spells on the <code>streamlined</code> pathway only: a cohort spell on another pathway changes no table. The phase gap takes permit days where every record of the site has one, and construction starts otherwise.</li>
       <li>The cross-check: an unknown programme throws; a round the file lacks in a year the file covers throws; a bond award of 2019, before the file's first round, does not, and its homes are in <code>awardedHomesPerYear</code> and its days in <code>closingDays</code>; a State credit application is checked against the bond rounds.</li>
       <li>The throw on an unknown programme and on an unknown round; an <code>other:</code> application passes.</li>
