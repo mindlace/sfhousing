@@ -4,6 +4,7 @@ import {
   affordableProject,
   loadsIntoDataset
 } from '../../lib/affordable-records/dataset';
+import { gapCommitment } from '../../lib/affordable-records/gap-commitment';
 import type { AffordableRecord } from '../../lib/affordable-records/types';
 import { miniAffordableRecords } from '../fixtures/affordable-mini';
 
@@ -84,25 +85,27 @@ describe('affordableInFlight', () => {
     expect(() => affordableInFlight(r, ASOF, null, PRE)).toThrow(/AFF:F-3/);
   });
 
-  it('commits the final gap where there is one, not the preliminary too', () => {
-    const r = withLoans([
-      { kind: 'preliminaryGap', day: 19000, dollars: 5000000 },
-      { kind: 'finalGap', day: 20000, dollars: 9000000 }
-    ]);
-    expect(affordableInFlight(r, ASOF, 2000000, PRE).cityCommitted).toBe(7000000);
-  });
-
-  it('adds an additional gap loan to the commitment', () => {
-    const r = withLoans([
-      { kind: 'finalGap', day: 20000, dollars: 9000000 },
-      { kind: 'additionalGap', day: 20100, dollars: 1000000 }
-    ]);
-    expect(affordableInFlight(r, ASOF, 2000000, PRE).cityCommitted).toBe(8000000);
-  });
-
-  it('commits a preliminary gap alone where there is no final', () => {
-    const r = withLoans([{ kind: 'preliminaryGap', day: 19000, dollars: 5000000 }]);
-    expect(affordableInFlight(r, ASOF, null, PRE).cityCommitted).toBe(5000000);
+  it('commits the gap commitment less spent, through gapCommitment', () => {
+    // The rule itself is tested in gap-commitment.test.ts.
+    const sets: AffordableRecord['loans'][] = [
+      [
+        { kind: 'preliminaryGap', day: 19000, dollars: 5000000 },
+        { kind: 'finalGap', day: 20000, dollars: 9000000 }
+      ],
+      [
+        { kind: 'finalGap', day: 20000, dollars: 9000000 },
+        { kind: 'additionalGap', day: 20100, dollars: 1000000 }
+      ],
+      [{ kind: 'preliminaryGap', day: 19000, dollars: 5000000 }]
+    ];
+    for (const loans of sets) {
+      const r = withLoans(loans);
+      expect(affordableInFlight(r, ASOF, 2000000, PRE).cityCommitted).toBe(
+        gapCommitment(r) - 2000000
+      );
+      expect(affordableInFlight(r, ASOF, null, PRE).cityCommitted).toBe(gapCommitment(r));
+    }
+    expect(affordableInFlight(withLoans(sets[0]), ASOF, 2000000, PRE).cityCommitted).toBe(7000000);
   });
 
   it('commits nothing for a project written at construction', () => {

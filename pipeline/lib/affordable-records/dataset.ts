@@ -5,6 +5,7 @@
 import type { ParcelId } from '../../../src/lib/data/parcel';
 import type { AffordableInFlight, InFlightProject } from '../../../src/lib/timelapse/projects';
 import type { Day, Stage } from '../../../src/lib/timelapse/types';
+import { gapCommitment } from './gap-commitment';
 import { R2_POOLS } from './programmes';
 import type { AffordableRecord, LoanKind } from './types';
 
@@ -32,15 +33,6 @@ function sumOf(r: AffordableRecord, kinds: readonly LoanKind[], upTo: Day | null
   return r.loans
     .filter((l) => kinds.includes(l.kind) && (upTo === null || l.day <= upTo))
     .reduce((s, l) => s + l.dollars, 0);
-}
-
-/**
- * R1's gap commitment: the final gap loan where the record has one, else the preliminary, plus
- * any additional gap loan. The builder has already taken out what a later loan includes.
- */
-function gapCommitment(r: AffordableRecord): number {
-  const final = r.loans.some((l) => l.kind === 'finalGap');
-  return sumOf(r, [final ? 'finalGap' : 'preliminaryGap', 'additionalGap'], null);
 }
 
 /**

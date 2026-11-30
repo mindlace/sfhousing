@@ -145,10 +145,6 @@ const byId = (records: AffordableRecord[], id: string) => {
   if (!r) throw new Error(`no record ${id}`);
   return r;
 };
-const gap = (r: AffordableRecord) =>
-  r.loans
-    .filter((l) => ['preliminaryGap', 'finalGap', 'additionalGap'].includes(l.kind))
-    .reduce((n, l) => n + l.dollars, 0);
 
 describe('buildAffordableRecords', () => {
   it('takes status, homes and newConstruction from the City row', () => {
@@ -845,34 +841,6 @@ describe('buildAffordableRecords', () => {
         )
       })
     ).toThrow(/'Reserved Maybe' \(application CA-2019-950\)/);
-  });
-
-  it('keeps the gap commitment as R1 defines it', () => {
-    const run = (a: TranscribedLoan[], b: TranscribedLoan[]) =>
-      byId(
-        build({
-          cityPipeline: [cityRow({})],
-          mohcdReports: mohcdFile([
-            entry({ report: 'A', loans: a }),
-            entry({ report: 'B', loans: b })
-          ])
-        }).records,
-        'AFF:P1'
-      );
-    const final = run([loan('preliminaryGap', 5_000_000)], [loan('finalGap', 9_000_000)]);
-    expect(final.loans.map((l) => l.kind)).toEqual(['finalGap']);
-    expect(gap(final)).toBe(9_000_000);
-    const added = run(
-      [loan('preliminaryGap', 5_000_000)],
-      [loan('finalGap', 9_000_000), loan('additionalGap', 1_000_000)]
-    );
-    expect(gap(added)).toBe(10_000_000);
-    const includes = run(
-      [loan('predevelopment', 1_500_000)],
-      [loan('finalGap', 9_000_000, { includes: ['predevelopment'] })]
-    );
-    expect(gap(includes)).toBe(7_500_000);
-    expect(includes.loans.reduce((n, l) => n + l.dollars, 0)).toBe(9_000_000);
   });
 
   it('sets inFlightId by a project lot, by a phase lot, and by a project: link', () => {
