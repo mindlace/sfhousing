@@ -613,6 +613,12 @@ describe('accepted misses', () => {
   });
 });
 
+describe('the accepted list and the money lines', () => {
+  it('names no money line', () => {
+    expect(ACCEPTED_MISSES.filter((m) => m.check.startsWith('funding:'))).toEqual([]);
+  });
+});
+
 describe('stage-month targets on the spells the height-time fit uses', () => {
   const asOf = isoToDay('2026-09-30');
   /** A completed permit-only history at 3 stories: issued `issued`, construction `days` long. */
@@ -1305,10 +1311,21 @@ describe('main funding lines', () => {
         out: () => {},
         err: () => {}
       });
-      const run = funding.runs[0] as { rows: unknown[]; months: unknown[]; ledger?: unknown[] };
+      const run = funding.runs[0] as {
+        rows: unknown[];
+        months: unknown[];
+        ledger?: unknown[];
+        events?: { kind: string }[];
+        statics?: unknown;
+        money?: { pipeline: number[] };
+      };
       expect(run.rows.length).toBeGreaterThan(0);
       expect(run.months.length).toBeGreaterThan(0);
       expect(Array.isArray(run.ledger)).toBe(true);
+      expect(Array.isArray(run.events)).toBe(true);
+      expect(run.events!.some((e) => e.kind === 'start')).toBe(true);
+      expect(run.statics).toBeDefined();
+      expect(run.money!.pipeline).toHaveLength(run.rows.length);
     },
     RUN_MS
   );
@@ -1355,7 +1372,7 @@ describe('the world builders with no option', () => {
     async () => {
       const w = await openWorlds(FIXTURE);
       const r = w.run(DEFAULT_POLICY4, { series: true });
-      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'timeline', 'world']);
+      expect(Object.keys(r).sort()).toEqual(['months', 'rows', 'statics', 'timeline', 'world']);
       expect(r.rows.length).toBeGreaterThan(0);
       expect(w.run(DEFAULT_POLICY4, { series: true, base: 'plan' }).rows).toEqual(r.rows);
       expect(w.run(DEFAULT_POLICY4, { series: true, money: true }).rows).toEqual(r.rows);
@@ -1395,6 +1412,61 @@ describe("the world builders' ledger", () => {
   );
 });
 
+/**
+ * The rounds overlay with the City's site call opened to any building size (test values only), so
+ * the City buys sites and its pipeline holds homes.
+ */
+function fixtureWithCityPipeline(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'record-check-pipeline-'));
+  temps.push(dir);
+  cpSync(FIXTURE, dir, { recursive: true });
+  const file = join(dir, 'scenarios/fzp/calibration.json');
+  const cal = withRounds(JSON.parse(readFileSync(file, 'utf8'))) as {
+    affordable: { call: { minHomes: number; maxHomes: number } };
+  };
+  cal.affordable.call = { ...cal.affordable.call, minHomes: 1, maxHomes: 100_000 };
+  writeFileSync(file, JSON.stringify(cal));
+  return dir;
+}
+
+describe("the world builders' City pipeline", () => {
+  it(
+    "reads the City's pipeline series the host's view gives, not zeros",
+    async () => {
+      const dir = fixtureWithCityPipeline();
+      const w = await openWorlds(dir);
+      const engine = await openEngine({ dir });
+      try {
+        const r = w.run(DEFAULT_POLICY4, { series: true, money: true });
+        const view = await engine.view(DEFAULT_POLICY4);
+        expect(r.money!.pipeline).toHaveLength(r.rows.length);
+        expect(r.money!.pipeline).toEqual(view.pipelineMoney);
+        // Not vacuous: the City's pipeline holds homes.
+        expect(Math.max(...r.money!.pipeline)).toBeGreaterThan(0);
+      } finally {
+        await engine.close();
+      }
+    },
+    FILL_HOOK_MS
+  );
+});
+
+describe("the world builders' events", () => {
+  it(
+    'events are collected only when asked',
+    async () => {
+      const w = await openWorlds(fixtureWithRounds());
+      const plain = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
+      expect(plain.events).toBeUndefined();
+      expect(plain.statics).toBeDefined();
+      const asked = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, events: true });
+      expect(asked.statics).toBeDefined();
+      expect(asked.events?.some((e) => e.kind === 'round')).toBe(true);
+    },
+    FILL_HOOK_MS
+  );
+});
+
 describe("the world builders' money and base", () => {
   let worlds: Worlds;
   let engine: Engine;
@@ -1414,12 +1486,13 @@ describe("the world builders' money and base", () => {
         const r = worlds.run(doc, { series: true, money: true });
         const view = await engine.view(doc);
         const money = r.money!;
-        for (const s of [money.funded, money.affordable, money.waiting]) {
+        for (const s of [money.funded, money.affordable, money.waiting, money.pipeline]) {
           expect(s).toHaveLength(r.rows.length);
         }
         expect(money.funded).toEqual(view.money!.fundedHomes);
         expect(money.affordable).toEqual(view.tiers!.map((t) => t.veryLow + t.low + t.moderate));
         expect(money.waiting).toEqual(view.waitingMoney);
+        expect(money.pipeline).toEqual(view.pipelineMoney);
         funded += Math.max(...money.funded);
       }
       // Not vacuous: the fixture funds homes.
@@ -1515,7 +1588,12 @@ describe("the world builders' money without finance", () => {
       moneySeam.noFinance = true;
       const r = w.run(DEFAULT_POLICY4, { series: true, money: true });
       const zeros = r.rows.map(() => 0);
-      expect(r.money).toEqual({ funded: zeros, affordable: zeros, waiting: zeros });
+      expect(r.money).toEqual({
+        funded: zeros,
+        affordable: zeros,
+        waiting: zeros,
+        pipeline: zeros
+      });
     },
     FILL_HOOK_MS
   );
