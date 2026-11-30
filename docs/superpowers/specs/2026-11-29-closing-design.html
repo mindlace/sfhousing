@@ -1122,6 +1122,7 @@ export interface FundingRecord {
         <li>Each flag of the effect audit is traced by running the policy and reading the projects that differ. It gets a verdict only when its mechanism exists outside the model, with the evidence named; otherwise the artifact is fixed.</li>
         <li>The reach check: every catalogue policy at its fixed values reaches the goal inside the window. Where one does not, the game's fixed values are tuned, never the model, and the change is listed in the report.</li>
         <li>The money-monotone report is run and its result written into the docs. It gates nothing.</li>
+        <li>Before the upload, this branch's engine is run once on the last published dataset, the one <code>main</code> builds at <code>bfa1440b</code>, loaded locally: its calibration parses, current law steps over the whole window with nothing thrown and no money event, and the result is saved in the records folder. It is the real case of a policy published before this package opening on its own dataset. No end-to-end spec is added for it: the e2e server holds the fixture alone.</li>
       </ul>
     </section>
 
@@ -1211,7 +1212,8 @@ export interface FundingRecord {
       <li>A pipeline test in the place of <code>pipeline/test/fixture-funding.test.ts</code>, which the cut-over deleted: public money runs on the rebuilt fixture, with an award in its first years.</li>
       <li>A run on the fixture books State credits to some bond winners and not others, and holds a housing-programme round paid by the stream behind once the first has ended.</li>
       <li>No source file names a retired key but the parser's list of the keys it drops and the pipeline's invariant that refuses them.</li>
-      <li>A calibration of an older dataset, carrying all four keys, parses to one without them and runs with no public money; the pipeline's invariant fails on a built calibration that carries any.</li>
+      <li>A calibration of an older dataset, carrying all four keys, parses to one without them; the pipeline's invariant fails on a built calibration that carries any.</li>
+      <li>It runs with no public money, shown by a run and not by the track alone. The test makes an older calibration from the mini one, without <code>affordable</code> and <code>rounds</code> and with the four keys, and steps the mini world on it over the whole window: nothing throws, no <code>'round'</code>, <code>'committed'</code> or <code>'award'</code> event and no ledger event is sent, and a recorded project with <code>affordable</code> builds as a project with none does. The rebuilt fixture leaves no other input of the older shape in the tests, so this one keeps the promise to earlier policies.</li>
       <li>The unit suite, the pipeline suite and the e2e suite pass on the rebuilt fixture.</li>
       <li>The three checks exit 0 on <code>pipeline/out/&lt;version&gt;</code>, in order, and their output is kept in the records folder.</li>
       <li>The docs index test passes.</li>
