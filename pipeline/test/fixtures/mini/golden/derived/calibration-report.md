@@ -558,7 +558,7 @@ Grants fill a project's uncovered cost in three tiers: federal, then state, then
 - check warning: none
 
 Funding record: 25 a year (least and greatest three-year mean: 20 to 30).
-Waiting for funds: 40 homes in 2 developments on 2023-09-30.
+Waiting for funds: 40 homes in 2 developments on 2026-10-10.
 State order (tier 4): state-ahsc, state-prop-1-2026, state-mhp-general-fund-2026, state-tax-credits
 State stream state-ahsc: $3,000,000 a year, 2 rows, no end, award per home $100,000, 30 homes a year at its award per home
 State stream state-prop-1-2026: 2 runs of $5,000,000 from 2028-07-01 to 2029-07-01, $0 on 2030-07-01, 1 row, ends 2029-07-01, award per home $100,000, 50 homes a year at its award per home
