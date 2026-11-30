@@ -219,12 +219,12 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row applies to a programme's round once, whichever of the programme's pools pays it.</li>
         <li>The round pays from the frame's <code>pays</code> pool (E6).</li>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
-        <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
+        <li>A City-backed row applies to a State housing round whether or not the City has committed to it, until its bond and credit award. It applies to a bond and credit round only once the City has committed.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
         <li>The cap is held against the most the row could be booked from the paying pool: its part priced with no pool riding with the round, which is what it is booked when every rider loses its draw. So no booking of a round is ever above its cap.</li>
         <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
-        <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
+        <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then: the gap the City commits, or, on a row already committed, the commitment when its bond and credit award settles it (E4).</li>
         <li>A bond and credit award is booked the same way.</li>
         <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
         <li>It sets <code>closing</code> to the award day plus a draw from <code>closingDays</code> on the row's stream.</li>
@@ -608,7 +608,7 @@ export interface MoneySteps {
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>Who applies: not ready; ready too late for the lead; City-backed and uncommitted (State yes, bonds no); committed (State no, bonds yes); committed too late for a bond round's lead, then applying to the next round its commitment meets; a sponsor's own (bonds only, and only rounds its ready day meets the lead of); already awarded by the programme.</li>
+      <li>Who applies: not ready; ready too late for the lead; City-backed and uncommitted (State yes, bonds no); committed (State yes, bonds yes); committed and awarded (neither); committed too late for a bond round's lead, then applying to the next round its commitment meets; a sponsor's own (bonds only, and only rounds its ready day meets the lead of); already awarded by the programme.</li>
       <li>A row awarded, building or complete applies to no round, a recorded one included; <code>'award'</code> is sent once per row over a whole run.</li>
       <li>A recorded row whose record names a State award with no booking does not apply to that programme; a row holding a booking of <code>u-renew-state-ahsc-1</code> does not apply to <code>state-ahsc</code>'s rounds.</li>
       <li>An added State pool: with a baseline pool paying, a win books the baseline pool's parts and none of the added pool's; with none paying, the added pool's. The <code>'round'</code> event names the round's pool both times, and one row's draw is the same with and without the added pool.</li>
