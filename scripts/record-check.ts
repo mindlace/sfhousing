@@ -171,6 +171,8 @@ export interface Worlds {
       money?: boolean;
       base?: 'plan' | 'preFzp';
       ledger?: boolean;
+      /** Collect every world event of the run, `createWorld`'s first, into the run's `events`. */
+      events?: boolean;
     }
   ): WorldRun;
 }
@@ -342,8 +344,7 @@ function runMoney(
     funded: e.homes(0, through).map((h) => h.funded),
     affordable: e.tiers(0, through).map((t) => t.veryLow + t.low + t.moderate),
     waiting: e.waiting(world, 0, through),
-    // Zeros until the record check reads S1's `pipeline` series.
-    pipeline: new Array<number>(through + 1).fill(0)
+    pipeline: e.pipeline(0, through)
   };
 }
 
@@ -409,8 +410,10 @@ export async function openWorlds(
       const early: WorldEvent[] = [];
       let world: World | null = null;
       const ledger: LedgerEvent[] | null = o.ledger ? [] : null;
+      const events: WorldEvent[] | null = o.events ? [] : null;
       const sink: StepSink = {
         event: (e) => {
+          events?.push(e);
           if (series === null) return;
           if (world === null) early.push(e);
           else series.add(e, world, statics);
@@ -425,19 +428,23 @@ export async function openWorlds(
         ds.core.step(w, due, statics, timeline, SEED, sink);
         series?.stepped(m);
       }
-      if (series === null || score === null)
-        return ledger === null
-          ? { world: w, rows: [], months: [], timeline }
-          : { world: w, rows: [], months: [], timeline, ledger };
+      if (series === null || score === null) {
+        const bare: WorldRun = { world: w, rows: [], months: [], timeline, statics };
+        if (ledger !== null) bare.ledger = ledger;
+        if (events !== null) bare.events = events;
+        return bare;
+      }
       const through = series.finalThrough();
       const run: WorldRun = {
         world: w,
         rows: series.rows(0, through),
         months: score.months.slice(0, through + 1),
-        timeline
+        timeline,
+        statics
       };
       if (o.money) run.money = runMoney(series, score, w, through);
       if (ledger !== null) run.ledger = ledger;
+      if (events !== null) run.events = events;
       return run;
     }
   };
@@ -1290,7 +1297,9 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     const run = worlds.run(DEFAULT_POLICY4, {
       months: RECORD_MONTHS,
       series: true,
-      ledger: true
+      money: true,
+      ledger: true,
+      events: true
     });
     const { world, timeline } = run;
     if (timeline === undefined) throw new Error('record-check: the run carries no timeline');

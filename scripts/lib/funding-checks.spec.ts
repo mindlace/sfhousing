@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
 import { FIXTURE_RECORD } from '../../pipeline/lib/fzp-cal/ctcac';
 import { isoToDay as day } from '../../pipeline/project-records/multiphase';
 import { dayOf } from '../../src/lib/sim/world/dates';
@@ -15,7 +18,16 @@ import {
 } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord } from '../../src/lib/timelapse/types';
-import { formatLine, recordExit, type CheckLine, type WorldRun } from '../record-check';
+import { withRounds } from '../../src/lib/sim/world/runner/test/harness';
+import { DEFAULT_POLICY4 } from '../../src/lib/timeline/policy4';
+import {
+  formatLine,
+  openWorlds,
+  RECORD_MONTHS,
+  recordExit,
+  type CheckLine,
+  type WorldRun
+} from '../record-check';
 import { FUNDING_LINE, fundingCheckLines, fundingWindow, quantile } from './funding-checks';
 
 const AS_OF = day('2026-11-27');
@@ -500,4 +512,60 @@ describe('quantile', () => {
     expect(quantile([4, 3, 2, 1], 0.5)).toBe(2.5);
     expect(quantile([], 0.5)).toBeNull();
   });
+});
+
+// --- the lines on a real run ---
+
+const FIXTURE = 'e2e/fixtures/data/fixture-0';
+const RUN_MS = 600_000;
+const temps: string[] = [];
+afterAll(() => {
+  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+});
+
+/** The record check's own run options. */
+const MAIN_RUN = {
+  months: RECORD_MONTHS,
+  series: true,
+  money: true,
+  ledger: true,
+  events: true
+} as const;
+
+describe('fundingCheckLines on a real run', () => {
+  it(
+    'the real lines on the fixture with the rounds overlay',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'funding-checks-rounds-'));
+      temps.push(dir);
+      cpSync(FIXTURE, dir, { recursive: true });
+      const cal = join(dir, 'scenarios/fzp/calibration.json');
+      writeFileSync(cal, JSON.stringify(withRounds(JSON.parse(readFileSync(cal, 'utf8')))));
+      const worlds = await openWorlds(dir);
+      const lines = fundingCheckLines(worlds.run(DEFAULT_POLICY4, MAIN_RUN), worlds.cal);
+      const keys = Object.values(FUNDING_LINE);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const l of lines) {
+        expect(
+          keys.some((k) => l.check === k || l.check.startsWith(`${k},`)),
+          l.check
+        ).toBe(true);
+        expect(Number.isNaN(l.sim), l.check).toBe(false);
+      }
+      expect(recordExit(lines)).toBe(0);
+    },
+    RUN_MS
+  );
+
+  it(
+    'the fixture without K1 fields prints no record on every line',
+    async () => {
+      const worlds = await openWorlds(FIXTURE);
+      const lines = fundingCheckLines(worlds.run(DEFAULT_POLICY4, MAIN_RUN), worlds.cal);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const l of lines) expect(l.noRecord, l.check).toBe(true);
+      expect(recordExit(lines)).toBe(0);
+    },
+    RUN_MS
+  );
 });
