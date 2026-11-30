@@ -78,11 +78,14 @@ interface RowAffordableRecordsReport {
   };
   byOrigin: { call: number; site: number; own: number; notStated: number };
   byProcurement: Record<string, number>;
-  noCityCapital: { records: number; homes: number };
+  noCityCapital: { records: number; homes: number; own: number };
   loansKept: number;
   noLot: { records: number; homes: number };
   notFound: { mohcdReports: string[]; staffReports: string[] };
   lostBeforeAward: number[];
+  phaseRecords: number;
+  workbookBefore2018: number;
+  workbookNoConstruction: string[];
 }
 
 type RowBuildAffordableRecords = (
@@ -160,18 +163,6 @@ describe('affordable contracts', () => {
     expect(() =>
       fitAffordable(miniAffordableRecords(), [], miniRoundsFile(), { asOf: 20742, fixture: true })
     ).toThrow('not implemented: fitAffordable');
-    const raw: Rec.AffordableRaw = {
-      cityPipeline: [],
-      cityPortfolio: [],
-      stateWorkbook: '',
-      mohcdReports: null,
-      staffReports: null,
-      links: null,
-      projects: []
-    };
-    expect(() => buildAffordableRecords(raw, { asOf: 20742, fixture: true })).toThrow(
-      'not implemented: buildAffordableRecords'
-    );
   });
 
   it('the mini rounds file holds five programmes, two riders and one City call', () => {
