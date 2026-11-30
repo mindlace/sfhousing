@@ -82,7 +82,13 @@ describe('mohcd-reports schema', () => {
     );
   });
   it('refuses a loan whose dollars are not whole, naming the report and page', () => {
-    const loan = { kind: 'finalGap' as const, approved: '2022-01-01', dollars: 5.5, printed: 'x' };
+    const loan = {
+      kind: 'finalGap' as const,
+      approved: '2022-01-01',
+      dollars: 5.5,
+      printed: 'x',
+      includes: []
+    };
     fails(
       () => parseMohcdReports(mFile([mEntry({ loans: [loan] })]), P),
       /not whole/,
@@ -117,7 +123,13 @@ describe('mohcd-reports schema', () => {
     }
   });
   it('refuses negative dollars and a negative year', () => {
-    const loan = { kind: 'finalGap' as const, approved: '2022-01-01', dollars: -5, printed: 'x' };
+    const loan = {
+      kind: 'finalGap' as const,
+      approved: '2022-01-01',
+      dollars: -5,
+      printed: 'x',
+      includes: []
+    };
     fails(() => parseMohcdReports(mFile([mEntry({ loans: [loan] })]), P), /loans\[0\]\.dollars/);
     fails(
       () => parseMohcdReports(mFile([mEntry({ applications: [app({ dollars: -1 })] })]), P),

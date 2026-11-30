@@ -74,7 +74,10 @@ interface WorkbookApp {
   totalUnits: number;
   lots: string[];
   address: string | null;
-  placedInService: Day | null;
+  /** Every placed-in-service date its rows print, estimates included. */
+  placedInService: Day[];
+  /** 'Total State Award' summed over its rows: the State credit award. */
+  stateAward: number;
 }
 
 interface Draft {
@@ -84,6 +87,38 @@ interface Draft {
   workbook: WorkbookApp[];
   mohcd: MohcdReportEntry[];
   staff: StaffReportEntry[];
+}
+
+type Sourced = SourcedApplication & { year: number; rank: number };
+
+const roundNumbered = (round: string): boolean => round !== '' && !/-r0$/.test(round);
+
+/**
+ * The record's staff and MOHCD applications of `programme` that are workbook application `w`: the
+ * same State number, else no number and the same year. They take w's number and one round, the
+ * round a source numbers (staff first), else the first. Two numbered rounds that differ fail.
+ */
+function claim(others: Sourced[], programme: string, w: WorkbookApp, record: string): Sourced[] {
+  const matches = others
+    .filter(
+      (o) =>
+        o.programme === programme &&
+        (o.application === w.number || (!o.application && o.year === w.year))
+    )
+    .sort((a, b) => a.rank - b.rank);
+  if (matches.length === 0) return [];
+  const rounds = new Set(matches.map((m) => m.round).filter(roundNumbered));
+  if (rounds.size > 1) {
+    throw new BuildError(
+      `${record}: ${w.printed} (${programme}) is printed in rounds ${[...rounds].join(' and ')}`
+    );
+  }
+  const round = [...rounds][0] ?? matches[0].round;
+  for (const m of matches) {
+    m.round = round;
+    m.application = w.number;
+  }
+  return matches;
 }
 
 const isoOf = (d: Day): string => new Date(d * 86_400_000).toISOString().slice(0, 10);
@@ -110,17 +145,20 @@ function workbookApps(csv: string): WorkbookApp[] {
       totalUnits: a.totalUnits,
       lots: [...lots],
       address: rows.find((r) => r.address !== null)?.address ?? null,
-      placedInService: dayOf(rows.find((r) => r.placedInService !== null)?.placedInService)
+      placedInService: rows
+        .map((r) => dayOf(r.placedInService))
+        .filter((x): x is Day => x !== null),
+      stateAward: rows.reduce((n, r) => n + r.stateAward, 0)
     };
   });
 }
 
 function checkLinks(
   links: readonly AffordableLink[],
-  known: { aff: Set<string>; state: Set<string>; mohcd: Set<string>; project: Set<string> }
+  known: { state: Set<string>; mohcd: Set<string>; project: Set<string> }
 ): void {
   const has = (id: string): boolean => {
-    if (id.startsWith('AFF:')) return known.aff.has(id);
+    if (id.startsWith('AFF:')) return true; // checked against the records once they are made
     if (id.startsWith('state:')) return known.state.has(id.slice('state:'.length));
     if (id.startsWith('mohcd:')) return known.mohcd.has(id.slice('mohcd:'.length));
     if (id.startsWith('project:')) return known.project.has(id.slice('project:'.length));
@@ -166,11 +204,6 @@ export function buildAffordableRecords(
     }
   }
   checkLinks(links, {
-    aff: new Set([
-      ...pipeline.filter((r) => r.projectId !== '').map((r) => `AFF:${r.projectId}`),
-      ...portfolio.filter((r) => r.projectId !== '').map((r) => `AFF:${r.projectId}`),
-      ...workbook.map((a) => `AFF:${a.printed}`)
-    ]),
     state: new Set([...workbook.map((a) => a.number), ...staff.entries.map((e) => e.application)]),
     mohcd: new Set(mohcd.entries.map((e) => e.project)),
     project: new Set(raw.projects.map((p) => p.id))
@@ -246,7 +279,9 @@ export function buildAffordableRecords(
     }
     if (a.construction !== NEW_CONSTRUCTION) continue;
     if (a.year < STATE_RECORDS_FROM) {
-      workbookBefore2018++;
+      // Counted only when it joins neither City list; one the portfolio holds is left out.
+      const portfolioRows = laterCandidates().filter((c) => !drafts.has(c.id));
+      if (!joinTo(portfolioRows, probe, links)) workbookBefore2018++;
       continue;
     }
     const later = joinTo(laterCandidates(), probe, links);
@@ -314,6 +349,16 @@ export function buildAffordableRecords(
   }
 
   // Checks over the records.
+  const recordIds = new Set(records.map((r) => r.id));
+  for (const l of links) {
+    for (const id of [l.a, l.b]) {
+      if (id.startsWith('AFF:') && !recordIds.has(id)) {
+        throw new BuildError(
+          `affordable-links.json: the link ${l.a} and ${l.b} names ${id}, which is not a record`
+        );
+      }
+    }
+  }
   for (let i = 0; i < records.length; i++) {
     const lots = new Set(records[i].lots);
     for (let j = i + 1; j < records.length; j++) {
@@ -430,38 +475,44 @@ function fillRecord(
   // inFlightId: a lot of a project that is not a master; a lot of a master or its phase is a
   // record on a master's phase (never named); else a project: link.
   const lotSet = new Set(lots);
-  let inFlight: InFlightProject | null = null;
-  let onPhase = false;
+  let inFlight: InFlightProject | null;
   const held = o.projects.filter((p) => !p.multiPhase && p.parcelIds.some((id) => lotSet.has(id)));
   if (held.length > 0) {
     inFlight = held[0];
     if (held.length > 1) {
       quality.push(`lots held by ${held.map((p) => p.id).join(' and ')}; joined ${held[0].id}`);
     }
-  } else if (
-    o.projects.some(
-      (p) =>
-        p.multiPhase &&
-        (p.parcelIds.some((id) => lotSet.has(id)) ||
-          (p.phases ?? []).some((ph) => ph.parcelIds.some((id) => lotSet.has(id))))
-    )
-  ) {
-    onPhase = true;
   } else {
     const linked = o.links
       .flatMap((l) => (l.a === d.id ? [l.b] : l.b === d.id ? [l.a] : []))
       .filter((x) => x.startsWith('project:'))
       .map((x) => x.slice('project:'.length));
     inFlight = o.projects.find((p) => linked.includes(p.id)) ?? null;
+    if (inFlight?.multiPhase) {
+      throw new BuildError(
+        `${d.id} is linked to ${inFlight.id}, a master: link the phase's own project`
+      );
+    }
   }
+  const onPhase =
+    inFlight === null &&
+    o.projects.some(
+      (p) =>
+        p.multiPhase &&
+        (p.parcelIds.some((id) => lotSet.has(id)) ||
+          (p.phases ?? []).some((ph) => ph.parcelIds.some((id) => lotSet.has(id))))
+    );
 
   // Days.
-  const placedInService = actual(
-    d.workbook.map((a) => a.placedInService).find((x) => x !== null) ??
-      d.portfolio?.completed ??
-      null,
-    'placed-in-service date'
-  );
+  // The latest actual placed-in-service date; an estimate on one application hides no other.
+  const serviceDays = d.workbook
+    .flatMap((a) =>
+      a.placedInService.map((x) => actual(x, `placed-in-service date (${a.printed})`))
+    )
+    .filter((x): x is Day => x !== null);
+  const placedInService = serviceDays.length
+    ? Math.max(...serviceDays)
+    : actual(d.portfolio?.completed ?? null, 'portfolio completion date');
   let constructionStart = actual(city?.days.constructionStart ?? null, 'construction start');
   for (const e of [...entries].reverse()) {
     if (constructionStart !== null) break;
@@ -547,45 +598,75 @@ function fillRecord(
   const loans = kept.map(({ kind, day, dollars }) => ({ kind, day, dollars }));
   loans.sort((a, b) => a.day - b.day || a.kind.localeCompare(b.kind));
 
-  // Applications.
-  const staffBy = new Map(d.staff.map((s) => [stateApplicationOf(s.application), s]));
-  const sourced: SourcedApplication[] = [];
-  for (const a of d.workbook) {
-    const s = staffBy.get(a.number);
-    if (s) continue; // the staff report holds it, with its round
-    sourced.push({
-      ...(a.credit === '4%'
-        ? {
-            programme: 'federal-tax-credits',
-            round: roundIdOf('federal-tax-credits', a.year, null)
-          }
-        : { programme: 'other:9% tax credits', round: String(a.year) }),
-      outcome: 'awarded',
-      dollars: null,
-      day: null,
-      application: a.number,
-      source: `workbook ${a.printed}`
-    });
-  }
+  // Applications. The staff reports' and MOHCD's are read first; a workbook application is
+  // matched to theirs (by State number, else by programme and year) and keeps their round.
+  const others: Sourced[] = [];
   for (const s of d.staff) {
-    sourced.push({
+    others.push({
       ...staffApplication(s),
       application: stateApplicationOf(s.application),
-      source: `staff report ${s.application}`
+      source: `staff report ${s.application}`,
+      year: Number(s.meeting.slice(0, 4)),
+      rank: 0
     });
   }
   for (const e of [...entries].reverse()) {
     for (const a of e.applications) {
-      sourced.push({
+      others.push({
         ...recordedApplication(a),
         application: null,
-        source: `MOHCD report ${e.report} p. ${e.page}`
+        source: `MOHCD report ${e.report} p. ${e.page}`,
+        year: a.year,
+        rank: 1
       });
     }
   }
-  for (const a of sourced) {
+  for (const a of others) {
     a.day = actual(a.day, `${a.round} decision day (${a.source})`);
   }
+  const fromWorkbook: Sourced[] = [];
+  const credits: Sourced[] = [];
+  for (const w of d.workbook) {
+    const programme = w.credit === '4%' ? 'federal-tax-credits' : 'other:9% tax credits';
+    const bondSources = claim(others, programme, w, d.id);
+    const bondRound =
+      bondSources[0]?.round ??
+      (w.credit === '4%' ? roundIdOf('federal-tax-credits', w.year, null) : '');
+    if (bondSources.length === 0 && w.credit === '9%') {
+      quality.push(`${w.printed}: no round is printed (9% of ${w.year})`);
+    }
+    fromWorkbook.push({
+      programme,
+      round: bondRound,
+      outcome: 'awarded',
+      dollars: null,
+      day: null,
+      application: w.number,
+      source: `workbook ${w.printed}`,
+      year: w.year,
+      rank: 2
+    });
+    if (w.credit === '4%' && w.stateAward > 0) {
+      // The State credit rides on the bond round: its round and its day are the bond award's.
+      const creditSources = claim(others, 'state-tax-credits', w, d.id);
+      for (const c of creditSources) c.round = bondRound;
+      credits.push({
+        programme: 'state-tax-credits',
+        round: bondRound,
+        outcome: 'awarded',
+        dollars: w.stateAward,
+        day: bondSources.map((b) => b.day).find((x) => x !== null) ?? null,
+        application: w.number,
+        source: `workbook ${w.printed}`,
+        year: w.year,
+        rank: 2
+      });
+    }
+  }
+  // The workbook's State credit award decides its dollars; elsewhere staff, then MOHCD, lead.
+  const sourced: SourcedApplication[] = [...credits, ...others, ...fromWorkbook].map(
+    ({ year: _year, rank: _rank, ...a }) => a
+  );
   const merged = mergeRecordApplications(sourced);
   quality.push(...merged.notes);
 
