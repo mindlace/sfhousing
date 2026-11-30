@@ -960,7 +960,7 @@
       "address": "1101 Connecticut Street",
       "homes": 72,
       "status": "Construction complete",
-      "stage": "construction",
+      "stage": "complete",
       "procurement": null,
       "loans": [],
       "spent": null,
@@ -6245,16 +6245,12 @@
           "includes": []
         },
         {
-          "kind": "finalGap",
+          "kind": "additionalGap",
           "approved": null,
           "dollars": 34728757,
           "printed": "MOHCD Final Gap Loan 34,728,757 (latest approval: Final Gap; the table prints no dates)",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": [],
+          "printedKind": "finalGap"
         }
       ],
       "spent": null,
@@ -10400,12 +10396,7 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -10456,12 +10447,7 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -12402,12 +12388,7 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -12458,12 +12439,7 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -14392,12 +14368,7 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -14448,12 +14419,7 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -16412,12 +16378,7 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -16468,12 +16429,7 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,

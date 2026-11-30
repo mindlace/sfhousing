@@ -33,7 +33,7 @@ export const REPORT_STATUSES: Readonly<Record<string, ReportStatus>> = {
   'COMPLETE / LEASED UP': { stage: 'complete', heading: false },
   CONSTRUCTION: { stage: 'construction', heading: false },
   Construction: { stage: 'construction', heading: false },
-  'Construction complete': { stage: 'construction', heading: false },
+  'Construction complete': { stage: 'complete', heading: false },
   'CONSTRUCTION COMPLETING': { stage: 'construction', heading: false },
   'Construction of Infrastructure - Vertical Permitting': {
     stage: 'preConstruction',

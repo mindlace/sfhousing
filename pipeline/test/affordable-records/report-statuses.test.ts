@@ -50,6 +50,12 @@ describe('reportStatus', () => {
       stage: 'preConstruction',
       heading: false
     });
+    // A finished building's milestone (1101 Connecticut, FY2018-19 Q4: "Construction complete.
+    // Grand Opening celebrated 5/9/19") is complete.
+    expect(reportStatus('Construction complete', where)).toEqual({
+      stage: 'complete',
+      heading: false
+    });
     // A group heading printed in the status column names no stage.
     expect(reportStatus('VERTICAL NON-DA PROJECTS', where)).toEqual({
       stage: null,
