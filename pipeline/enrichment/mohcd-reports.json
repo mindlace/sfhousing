@@ -6152,12 +6152,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "awarded",
           "dollars": 22000000,
           "day": null,
-          "printed": "Yes AHSC 22,000,000 Pending"
+          "printed": "Yes AHSC 22,000,000 Pending",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": null,
@@ -6531,7 +6537,13 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ]
         }
@@ -6747,12 +6759,18 @@
         {
           "programme": "state-prop-1-2026",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 1,
           "roundPrinted": "2022 SuperNOFA",
           "outcome": "notAwarded",
           "dollars": null,
           "day": null,
-          "printed": "No MHP/IIG - Not Awarded (HCD MHP and IIG from 2022 SuperNOFA was NOT awarded)"
+          "printed": "No MHP/IIG - Not Awarded (HCD MHP and IIG from 2022 SuperNOFA was NOT awarded)",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "notAwarded"
+          }
         }
       ],
       "bondStatus": "Yes 91,465,569 Awarded",
@@ -6958,10 +6976,16 @@
           "year": 2023,
           "stateRound": 3,
           "roundPrinted": "Round 3 2023",
-          "outcome": "unknown",
+          "outcome": "awarded",
           "dollars": 52000000,
-          "day": null,
-          "printed": "TCAC/CDLAC Submission 2023: Yes 52,000,000 Pending; \"intends to apply for CDLAC / TCAC in Round 3 2023\""
+          "day": "2023-12-06",
+          "printed": "TCAC/CDLAC Submission 2023: Yes 52,000,000 Pending; \"intends to apply for CDLAC / TCAC in Round 3 2023\"",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-4p-2023-r3-final/file.pdf",
+            "page": 1,
+            "day": "2023-12-06",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "Yes 52,000,000 Pending",
@@ -7027,12 +7051,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "awarded",
           "dollars": 33000000,
           "day": null,
-          "printed": "Yes AHSC 33,000,000 Pending"
+          "printed": "Yes AHSC 33,000,000 Pending",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": null,
@@ -7133,20 +7163,10 @@
         }
       ],
       "spent": null,
-      "applications": [
-        {
-          "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
-          "roundPrinted": "",
-          "outcome": "unknown",
-          "dollars": 35000000,
-          "day": null,
-          "printed": "Yes MHP/IIG 35,000,000 Pending"
-        }
-      ],
+      "applications": [],
       "bondStatus": "Yes TBD N/A",
-      "constructionStart": null
+      "constructionStart": null,
+      "planned": ["Yes MHP/IIG 35,000,000 Pending", "TCAC/CDLAC Submission 2023: Yes TBD N/A"]
     },
     {
       "report": "mohcd-109-3-cy2022-q4",
@@ -7178,12 +7198,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "notAwarded",
           "dollars": 24500000,
           "day": null,
-          "printed": "Yes AHSC 24,500,000 Pending"
+          "printed": "Yes AHSC 24,500,000 Pending",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "notAwarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -7197,7 +7223,8 @@
         }
       ],
       "bondStatus": "Yes 45,494,256",
-      "constructionStart": null
+      "constructionStart": null,
+      "planned": ["TCAC/CDLAC Submission 2023: Yes 45,494,256"]
     },
     {
       "report": "mohcd-109-3-cy2022-q4",
@@ -7218,20 +7245,10 @@
         }
       ],
       "spent": null,
-      "applications": [
-        {
-          "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
-          "roundPrinted": "",
-          "outcome": "unknown",
-          "dollars": 39987076,
-          "day": null,
-          "printed": "Yes MHP/IIG 39,987,076"
-        }
-      ],
+      "applications": [],
       "bondStatus": "No",
-      "constructionStart": null
+      "constructionStart": null,
+      "planned": ["Yes MHP/IIG 39,987,076"]
     },
     {
       "report": "mohcd-109-3-cy2022-q4",
@@ -7301,12 +7318,18 @@
         {
           "programme": "state-prop-1-2026",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 1,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "notAwarded",
           "dollars": null,
           "day": null,
-          "printed": "Yes MHP TBD Pending"
+          "printed": "Yes MHP TBD Pending",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "notAwarded"
+          }
         },
         {
           "programme": "other:Infill",
@@ -7320,7 +7343,8 @@
         }
       ],
       "bondStatus": "Yes TBD Pending",
-      "constructionStart": null
+      "constructionStart": null,
+      "planned": ["TCAC/CDLAC Submission 2023: Yes TBD Pending"]
     },
     {
       "report": "mohcd-109-3-cy2022-q4",
@@ -7506,12 +7530,18 @@
         {
           "programme": "state-prop-1-2026",
           "year": 2019,
-          "stateRound": null,
+          "stateRound": 1,
           "roundPrinted": "2019",
           "outcome": "awarded",
           "dollars": 14706000,
           "day": null,
-          "printed": "MHP (2019) 14,706,000"
+          "printed": "MHP (2019) 14,706,000",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mhp-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2019-12-20",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "33,796,286 Committed",
@@ -8262,7 +8292,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2023-q1-3",
+                  "page": 4
+                },
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ],
           "printedKind": "preliminaryGap"
@@ -8459,13 +8499,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "awarded",
           "dollars": 37930397,
           "day": null,
-          "printed": "MHP/IIG 37,930,397 Pending"
+          "printed": "MHP/IIG 37,930,397 Pending",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Pending Submission",
@@ -8510,12 +8556,18 @@
         {
           "programme": "state-prop-1-2026",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 1,
           "roundPrinted": "",
           "outcome": "notAwarded",
           "dollars": null,
           "day": null,
-          "printed": "MHP TBD Not Awarded"
+          "printed": "MHP TBD Not Awarded",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "notAwarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -8557,13 +8609,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "notAwarded",
           "dollars": 39987076,
           "day": null,
-          "printed": "MHP/IIG 39,987,076 Pending"
+          "printed": "MHP/IIG 39,987,076 Pending",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "notAwarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Pending Submission",
@@ -8607,13 +8665,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2022,
-          "stateRound": null,
+          "year": 2023,
+          "stateRound": 1,
           "roundPrinted": "2022 SuperNOFA",
           "outcome": "awarded",
           "dollars": 29363536,
           "day": null,
-          "printed": "MHP (2022 SuperNOFA) 29,363,536"
+          "printed": "MHP (2022 SuperNOFA) 29,363,536",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -8645,12 +8709,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "notAwarded",
           "dollars": 24500000,
           "day": null,
-          "printed": "AHSC 24,500,000 Pending"
+          "printed": "AHSC 24,500,000 Pending",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "notAwarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -8784,12 +8854,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "awarded",
           "dollars": 33000000,
           "day": null,
-          "printed": "AHSC 33,000,000 Pending"
+          "printed": "AHSC 33,000,000 Pending",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -8949,12 +9025,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
           "outcome": "awarded",
           "dollars": 22000000,
           "day": null,
-          "printed": "AHSC 22,000,000 Awarded"
+          "printed": "AHSC 22,000,000 Awarded",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:LGMG",
@@ -9835,7 +9917,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2023-q4",
+                  "page": 4
+                },
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ],
           "printedKind": "preliminaryGap"
@@ -10040,13 +10132,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "awarded",
           "dollars": 37930397,
           "day": null,
-          "printed": "MHP/IIG 37,930,397"
+          "printed": "MHP/IIG 37,930,397",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Pending Submission",
@@ -10091,13 +10189,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "",
           "outcome": "notAwarded",
           "dollars": null,
           "day": null,
-          "printed": "MHP TBD"
+          "printed": "MHP TBD",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "notAwarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -10152,13 +10256,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "notAwarded",
           "dollars": 39987076,
           "day": null,
-          "printed": "MHP/IIG 39,987,076"
+          "printed": "MHP/IIG 39,987,076",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "notAwarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Pending Submission",
@@ -10203,13 +10313,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2022,
-          "stateRound": null,
+          "year": 2023,
+          "stateRound": 1,
           "roundPrinted": "2022 SuperNOFA",
           "outcome": "awarded",
           "dollars": 29363536,
           "day": null,
-          "printed": "MHP (2022 SuperNOFA) 29,363,536"
+          "printed": "MHP (2022 SuperNOFA) 29,363,536",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -10254,12 +10370,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "notAwarded",
           "dollars": 24500000,
           "day": null,
-          "printed": "AHSC 24,500,000"
+          "printed": "AHSC 24,500,000",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "notAwarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -10404,12 +10526,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
-          "outcome": "unknown",
+          "outcome": "awarded",
           "dollars": 33000000,
           "day": null,
-          "printed": "AHSC 33,000,000"
+          "printed": "AHSC 33,000,000",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -10557,7 +10685,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2023-q4",
+                  "page": 5
+                },
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 3
+                }
+              ]
             }
           ]
         }
@@ -10732,12 +10870,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
           "outcome": "awarded",
           "dollars": 22000000,
           "day": null,
-          "printed": "AHSC 22,000,000"
+          "printed": "AHSC 22,000,000",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:LGMG",
@@ -10884,12 +11028,18 @@
         {
           "programme": "state-ahsc",
           "year": 2023,
-          "stateRound": null,
+          "stateRound": 7,
           "roundPrinted": "",
           "outcome": "awarded",
           "dollars": 22000000,
           "day": null,
-          "printed": "AHSC 22,000,000"
+          "printed": "AHSC 22,000,000",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r7-appendixA/20230929-Update_AppendixA.pdf",
+            "page": 1,
+            "day": "2023-08-30",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:LGMG",
@@ -11225,7 +11375,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q1",
+                  "page": 3
+                },
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ]
         },
@@ -11860,13 +12020,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2022,
-          "stateRound": null,
+          "year": 2023,
+          "stateRound": 1,
           "roundPrinted": "2022 SuperNOFA",
           "outcome": "awarded",
           "dollars": 29363536,
           "day": null,
-          "printed": "MHP (2022 SuperNOFA) 29,363,536"
+          "printed": "MHP (2022 SuperNOFA) 29,363,536",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -12089,7 +12255,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q1",
+                  "page": 4
+                },
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 3
+                }
+              ]
             }
           ]
         }
@@ -12228,13 +12404,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "2023 SuperNOFA",
           "outcome": "awarded",
           "dollars": 37930397,
           "day": null,
-          "printed": "MHP (2023 SuperNOFA) 37,930,397"
+          "printed": "MHP (2023 SuperNOFA) 37,930,397",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Pending Submission",
@@ -12280,12 +12462,18 @@
         {
           "programme": "state-ahsc",
           "year": 2024,
-          "stateRound": null,
+          "stateRound": 8,
           "roundPrinted": "2024 Super NOFA",
-          "outcome": "unknown",
+          "outcome": "notAwarded",
           "dollars": 39987076,
           "day": null,
-          "printed": "AHSC (2024 Super NOFA) 39,987,076"
+          "printed": "AHSC (2024 Super NOFA) 39,987,076",
+          "roundSource": {
+            "file": "evidence/downloads/state/c-ahsc-r8-awards-apps/20240827-Round_8_Awards_and_Applications.pdf",
+            "page": 2,
+            "day": "2024-08-22",
+            "outcome": "notAwarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Pending Submission",
@@ -13213,7 +13401,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q2",
+                  "page": 3
+                },
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ]
         },
@@ -13731,13 +13929,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2022,
-          "stateRound": null,
+          "year": 2023,
+          "stateRound": 1,
           "roundPrinted": "2022 SuperNOFA",
           "outcome": "awarded",
           "dollars": 29363536,
           "day": null,
-          "printed": "MHP (2022 SuperNOFA) 29,363,536"
+          "printed": "MHP (2022 SuperNOFA) 29,363,536",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -13787,13 +13991,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "2023 SuperNOFA",
           "outcome": "awarded",
           "dollars": 37930397,
           "day": null,
-          "printed": "MHP (2023 SuperNOFA) 37,930,397"
+          "printed": "MHP (2023 SuperNOFA) 37,930,397",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Submitted",
@@ -14104,7 +14314,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q2",
+                  "page": 5
+                },
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 3
+                }
+              ]
             }
           ]
         }
@@ -15193,7 +15413,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q3",
+                  "page": 3
+                },
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ]
         },
@@ -15711,13 +15941,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2022,
-          "stateRound": null,
+          "year": 2023,
+          "stateRound": 1,
           "roundPrinted": "2022 SuperNOFA",
           "outcome": "awarded",
           "dollars": 29363536,
           "day": null,
-          "printed": "MHP (2022 SuperNOFA) 29,363,536"
+          "printed": "MHP (2022 SuperNOFA) 29,363,536",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -15782,13 +16018,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "2023 SuperNOFA",
           "outcome": "awarded",
           "dollars": 37930397,
           "day": null,
-          "printed": "MHP (2023 SuperNOFA) 37,930,397"
+          "printed": "MHP (2023 SuperNOFA) 37,930,397",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "N/A Application Submitted",
@@ -16114,7 +16356,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q3",
+                  "page": 5
+                },
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 3
+                }
+              ]
             }
           ]
         }
@@ -17066,7 +17318,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q4",
+                  "page": 3
+                },
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ]
         },
@@ -17544,13 +17806,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2022,
-          "stateRound": null,
+          "year": 2023,
+          "stateRound": 1,
           "roundPrinted": "2022 SuperNOFA",
           "outcome": "awarded",
           "dollars": 29363536,
           "day": null,
-          "printed": "MHP (2022 SuperNOFA) 29,363,536"
+          "printed": "MHP (2022 SuperNOFA) 29,363,536",
+          "roundSource": {
+            "file": "evidence/downloads/state/r2-mfsn-r1-list/file.xlsx",
+            "page": 1,
+            "day": "2023-02-01",
+            "outcome": "awarded"
+          }
         },
         {
           "programme": "other:IIG",
@@ -17810,13 +18078,19 @@
       "applications": [
         {
           "programme": "state-prop-1-2026",
-          "year": 2023,
-          "stateRound": null,
+          "year": 2024,
+          "stateRound": 2,
           "roundPrinted": "2023 SuperNOFA",
           "outcome": "awarded",
           "dollars": 37930397,
           "day": null,
-          "printed": "MHP (2023 SuperNOFA) 37,930,397"
+          "printed": "MHP (2023 SuperNOFA) 37,930,397",
+          "roundSource": {
+            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "page": 1,
+            "day": "2024-04-15",
+            "outcome": "awarded"
+          }
         }
       ],
       "bondStatus": "$78,523,805 Committed",
@@ -18277,7 +18551,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "exactSum"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2024-q4",
+                  "page": 6
+                },
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 3
+                }
+              ]
             }
           ]
         }
@@ -19499,7 +19783,23 @@
           "approved": null,
           "dollars": 8559766,
           "printed": "MOHCD Additional Gap $8,559,766 Committed",
-          "includes": []
+          "includes": [
+            {
+              "kind": "finalGap",
+              "known": "exactSum",
+              "dollars": 4780239,
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 6
+                },
+                {
+                  "report": "mohcd-109-3-cy2024-q4",
+                  "page": 3
+                }
+              ]
+            }
+          ]
         },
         {
           "kind": "finalGap",
@@ -19516,7 +19816,17 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "rolledInRule"
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 6
+                },
+                {
+                  "report": "mohcd-109-3-cy2022-q4",
+                  "page": 4
+                }
+              ]
             }
           ]
         }
@@ -21319,7 +21629,26 @@
           "approved": "2025-01-24",
           "dollars": 37697619,
           "printed": "MOHCD Preliminary Gap $37,697,619 Committed; Preliminary Gap 1/24/2025",
-          "includes": []
+          "includes": [
+            {
+              "kind": "additionalGap",
+              "known": "exactSum",
+              "pages": [
+                {
+                  "report": "mohcd-109-3-cy2026-q1-2",
+                  "page": 4
+                },
+                {
+                  "report": "mohcd-109-3-cy2025-q1-2",
+                  "page": 5
+                },
+                {
+                  "report": "mohcd-109-3-cy2024-q4",
+                  "page": 6
+                }
+              ]
+            }
+          ]
         }
       ],
       "spent": null,
@@ -21403,7 +21732,13 @@
           "includes": [
             {
               "kind": "predevelopment",
-              "known": "rolledInRule"
+              "known": "rolledInRule",
+              "dollars": 7180991
+            },
+            {
+              "kind": "predevelopment",
+              "known": "rolledInRule",
+              "dollars": 4000000
             }
           ]
         }
