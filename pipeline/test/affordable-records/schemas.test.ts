@@ -74,6 +74,37 @@ describe('mohcd-reports schema', () => {
     const { page: _p, ...e } = mEntry();
     fails(() => parseMohcdReports(mFile([e]), P), /mohcd-reports\.json/, /entries\[0\]\.page/);
   });
+  it('reads a committed loan line with no approval date', () => {
+    const loan = {
+      kind: 'finalGap',
+      approved: null,
+      dollars: 26746467,
+      printed: 'Final Gap 26,746,467',
+      includes: []
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P);
+    expect(f.entries[0].loans[0].approved).toBeNull();
+  });
+  it('reads the kind a page prints where another page bears out the kind entered', () => {
+    const loan = {
+      kind: 'finalGap',
+      printedKind: 'preliminaryGap',
+      approved: '2022-04-01',
+      dollars: 26746467,
+      printed: 'Preliminary Gap 26,746,467 Apr. 2022',
+      includes: []
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P);
+    expect(f.entries[0].loans[0].printedKind).toBe('preliminaryGap');
+    fails(
+      () =>
+        parseMohcdReports(
+          mFile([mEntry({ loans: [{ ...loan, printedKind: 'finalGap' } as never] })]),
+          P
+        ),
+      /loans\[0\]\.printedKind/
+    );
+  });
   it('refuses an unknown loan kind', () => {
     const loan = { kind: 'bridge', approved: '2022-01-01', dollars: 5, printed: 'x' };
     fails(

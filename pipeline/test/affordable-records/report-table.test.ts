@@ -188,6 +188,9 @@ describe('the transcribed reports', () => {
     const empty = file.reports.filter((r) => !file.entries.some((e) => e.report === r.id));
     expect(empty.map((r) => r.id)).toEqual([]);
   });
+  it('gives the City money printed as a procurement source no origin', () => {
+    expect(PROCUREMENT['HSH SF Health & Recovery GO Bond Loan'].origin).toBeNull();
+  });
   it('maps every printed procurement source in PROCUREMENT', () => {
     const missing = file.entries.filter(
       (e) => e.procurement !== null && !(e.procurement in PROCUREMENT)

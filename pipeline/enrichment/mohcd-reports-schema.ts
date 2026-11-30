@@ -35,7 +35,16 @@ export interface IncludedLoan {
 }
 export interface TranscribedLoan {
   kind: LoanKind;
-  approved: IsoDate;
+  /**
+   * Where reports print one approval under two kinds, the kind this page prints, beside `kind`, the
+   * kind another page bears out; absent where the page prints `kind`.
+   */
+  printedKind?: LoanKind;
+  /**
+   * The approval date the page prints for this line; null where it prints none. A committed line of
+   * the five kinds is entered dated or not; the build gives an undated one its day (R1).
+   */
+  approved: IsoDate | null;
   /** The amount as printed: in the table of approvals, the City's total at that approval. */
   dollars: number;
   printed: string;
@@ -163,7 +172,8 @@ const included = z.strictObject({
 });
 const loan = z.strictObject({
   kind: loanKind,
-  approved: isoDate,
+  printedKind: loanKind.optional(),
+  approved: isoDate.nullable(),
   dollars: z.number().nonnegative(),
   printed: text,
   includes: z.array(included).default([])
@@ -269,6 +279,13 @@ export const MohcdReportsFileSchema = z
         });
       }
       e.loans.forEach((l, j) => {
+        if (l.printedKind === l.kind) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['entries', i, 'loans', j, 'printedKind'],
+            message: `printedKind is the kind entered (report ${e.report}, page ${e.page})`
+          });
+        }
         if (!Number.isInteger(l.dollars)) {
           ctx.addIssue({
             code: 'custom',

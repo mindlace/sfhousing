@@ -458,7 +458,7 @@ export function buildAffordableRecords(
   let afterListDay = 0;
   const records: AffordableRecord[] = [];
   for (const d of drafts.values()) {
-    const filled = fillRecord(d, { ctx, links, projects: raw.projects, byReport });
+    const filled = fillRecord(d, { ctx, links, projects: raw.projects, byReport, reportOrder });
     loansKept += filled.loansKept;
     if (filled.onPhase) phaseRecords++;
     afterListDay += filled.afterListDay;
@@ -599,6 +599,7 @@ function fillRecord(
     links: readonly AffordableLink[];
     projects: readonly InFlightProject[];
     byReport: (a: MohcdReportEntry, b: MohcdReportEntry) => number;
+    reportOrder: ReadonlyMap<string, MohcdReport>;
   }
 ): { record: AffordableRecord; loansKept: number; onPhase: boolean; afterListDay: number } {
   const quality: string[] = [];
@@ -738,8 +739,16 @@ function fillRecord(
 
   // Loans: an untyped table amount is typed first (R1); then the latest report's loans of a kind
   // replace the earlier, and a kind absent later is kept.
-  const typedLoans = typeUntyped(entries, quality);
+  const typedLoans = dateLoans(entries, typeUntyped(entries, quality), o.reportOrder, quality);
   checkMarks(d.id, entries, typedLoans);
+  typedLoans.forEach((ls, i) => {
+    for (const l of ls) {
+      if (l.printedKind === undefined) continue;
+      quality.push(
+        `the ${l.dollars} approval (report ${entries[i].report}, page ${entries[i].page}) is printed as ${l.printedKind}; taken as ${l.kind}, which another page bears out`
+      );
+    }
+  });
   const byKind = new Map<
     LoanKind,
     { at: number; loans: { kind: LoanKind; day: Day; dollars: number; includes: IncludedLoan[] }[] }
@@ -768,6 +777,19 @@ function fillRecord(
     if (at < entries.length - 1) loansKept += loans.length;
   }
   const kept = [...byKind.values()].flatMap((k) => k.loans);
+  // R1: no rule marks a preliminary gap; where one stands beside a predevelopment line, nothing
+  // shows which way it is, and the gap commitment rests on it, quality says so.
+  const preliminary = byKind.get('preliminaryGap');
+  if (
+    preliminary !== undefined &&
+    typedLoans[preliminary.at].some((l) => l.kind === 'predevelopment') &&
+    !preliminary.loans.some((l) => l.includes.some((m) => m.kind === 'predevelopment'))
+  ) {
+    const e = entries[preliminary.at];
+    quality.push(
+      `the preliminaryGap loan (report ${e.report}, page ${e.page}) is printed beside a predevelopment loan and nothing shows whether it contains it; the gap commitment rests on it as printed`
+    );
+  }
   const loans = netLoans(d.id, kept, quality);
   const totalAt = [...entries].reverse().find((e) => e.cityTotal != null);
   if (totalAt !== undefined) {
@@ -868,12 +890,29 @@ function fillRecord(
     }
   }
 
+  // A value the table gives no origin is the City's money printed in that column: no procurement
+  // source (R1).
+  for (const e of entries) {
+    if (e.procurement !== null && PROCUREMENT[e.procurement].origin === null) {
+      quality.push(
+        `procurement '${e.procurement}' (report ${e.report}, page ${e.page}) is no procurement source`
+      );
+    }
+  }
   const procurement =
-    [...entries].reverse().find((e) => e.procurement !== null)?.procurement ?? null;
+    [...entries]
+      .reverse()
+      .find((e) => e.procurement !== null && PROCUREMENT[e.procurement].origin !== null)
+      ?.procurement ?? null;
+  // A City loan in MOHCD's reports is a document of the City paying the debt: never own (R1).
+  const cityLoan = typedLoans.some((ls) => ls.length > 0);
+  if (procurement === null && cityCapital === false && !lease && cityLoan) {
+    quality.push("a City loan in MOHCD's reports: never own, whatever its staff report lists");
+  }
   const origin: AffordableRecord['origin'] =
     procurement !== null
       ? PROCUREMENT[procurement].origin
-      : cityCapital === false && !lease
+      : cityCapital === false && !lease && !cityLoan
         ? 'own'
         : null;
 
@@ -917,6 +956,58 @@ function fillRecord(
   };
 }
 
+/**
+ * R1: an undated committed line keeps its kind and takes a day. An amount of the same dollars a
+ * report of the record dates is the same approval, and gives its day. Else the latest day any
+ * report of the record gives a loan of its kind, on or before the end of the line's report's
+ * period; where that approval prints another amount, quality says so. Else, with no dated approval
+ * of its kind, the last day of the period of the first report that prints the kind for the record:
+ * an estimate, tier 2, said in quality.
+ */
+function dateLoans(
+  entries: MohcdReportEntry[],
+  typed: TranscribedLoan[][],
+  reports: ReadonlyMap<string, MohcdReport>,
+  quality: string[]
+): TranscribedLoan[][] {
+  const dated = typed.flatMap((ls, i) =>
+    ls
+      .filter((l) => l.approved !== null)
+      .map((l) => ({ l, at: `report ${entries[i].report}, page ${entries[i].page}` }))
+  );
+  const latest = (xs: typeof dated) =>
+    [...xs].sort((a, b) => b.l.approved!.localeCompare(a.l.approved!))[0];
+  return typed.map((ls, i) =>
+    ls.map((l) => {
+      if (l.approved !== null) return l;
+      const e = entries[i];
+      const what = `the undated ${l.kind} loan of ${l.dollars} (report ${e.report}, page ${e.page})`;
+      const same = latest(dated.filter((x) => x.l.dollars === l.dollars));
+      if (same !== undefined) {
+        quality.push(
+          `${what} is the approval of ${same.l.approved} of the same dollars (${same.at})`
+        );
+        return { ...l, approved: same.l.approved };
+      }
+      const end = reports.get(e.report)!.period.to;
+      const ofKind = latest(dated.filter((x) => x.l.kind === l.kind && x.l.approved! <= end));
+      if (ofKind !== undefined) {
+        const other = ofKind.l.dollars === l.dollars ? '' : `, which prints ${ofKind.l.dollars}`;
+        quality.push(
+          `${what} takes the day ${ofKind.l.approved} of the latest ${l.kind} approval (${ofKind.at})${other}`
+        );
+        return { ...l, approved: ofKind.l.approved };
+      }
+      const first = entries[typed.findIndex((xs) => xs.some((x) => x.kind === l.kind))];
+      const day = reports.get(first.report)!.period.to;
+      quality.push(
+        `${what}: no report dates a ${l.kind} loan; dated ${day}, the end of the period of report ${first.report}, the first that prints it: an estimate, tier 2`
+      );
+      return { ...l, approved: day };
+    })
+  );
+}
+
 /** The kind the gap stage before the table's latest amount takes, by the table's order. */
 const STAGE_BEFORE: Partial<Record<LoanKind, LoanKind>> = {
   finalGap: 'preliminaryGap',
@@ -938,7 +1029,9 @@ function typeUntyped(entries: MohcdReportEntry[], quality: string[]): Transcribe
       const other = entries
         .filter((x) => x !== e)
         .flatMap((x) => x.loans.map((l) => ({ x, l })))
-        .find(({ l }) => l.approved === u.approved && l.dollars === u.dollars);
+        .find(
+          ({ l }) => (l.approved === u.approved || l.approved === null) && l.dollars === u.dollars
+        );
       let kind: LoanKind | undefined;
       if (other !== undefined) {
         kind = other.l.kind;
@@ -982,6 +1075,11 @@ function checkMarks(id: string, entries: MohcdReportEntry[], typed: TranscribedL
         if (!held.has(m.kind)) {
           throw new BuildError(
             `${id}: the ${l.kind} loan (report ${e.report}, page ${e.page}) includes ${m.kind}, a loan the record never held`
+          );
+        }
+        if (m.known === 'tableTotalRule' && l.kind !== 'finalGap' && l.kind !== 'additionalGap') {
+          throw new BuildError(
+            `${id}: the ${l.kind} loan (report ${e.report}, page ${e.page}) carries a tableTotalRule mark; the table rule marks a final or an additional gap only`
           );
         }
         if (m.known === 'rolledInRule' && loans.some((x) => x.kind === m.kind)) {
@@ -1045,7 +1143,9 @@ function netLoans(
       quality.push(
         m.known === 'rolledInRule'
           ? `the ${l.kind} loan includes the ${m.kind} loan, inferred (tier 2): rolled in at closing, its report prints no ${m.kind} line; ${earlier} counted once`
-          : `the ${l.kind} loan includes the ${m.kind} loan (${m.known}); ${earlier} counted once`
+          : m.known === 'tableTotalRule'
+            ? `the ${l.kind} loan includes the ${m.kind} loan, inferred (tier 2) by the table rule: the amount beside it is an earlier approval; ${earlier} counted once`
+            : `the ${l.kind} loan includes the ${m.kind} loan (${m.known}); ${earlier} counted once`
       );
     }
     return { kind: l.kind, day: l.day, dollars };

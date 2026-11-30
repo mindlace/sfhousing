@@ -438,14 +438,15 @@ describe('buildAffordableRecords', () => {
     ).toThrow(/'Mystery Deal' \(report A, page 2/);
   });
 
-  it('fails on an own record with a City loan, naming it', () => {
-    expect(() =>
-      build({
-        cityPipeline: [cityRow({})],
-        staffReports: staffFile([staff({ application: 'CA-19-901' })]),
-        mohcdReports: mohcdFile([entry({ loans: [loan('predevelopment', 1_000_000)] })])
-      })
-    ).toThrow(/AFF:P1: origin own with a City loan/);
+  it('never makes own a record with a City loan in the reports, whatever its staff report lists', () => {
+    const { records } = build({
+      cityPipeline: [cityRow({})],
+      staffReports: staffFile([staff({ application: 'CA-19-901' })]),
+      mohcdReports: mohcdFile([entry({ loans: [loan('predevelopment', 1_000_000)] })])
+    });
+    const r = byId(records, 'AFF:P1');
+    expect(r).toMatchObject({ cityCapital: false, origin: null });
+    expect(r.quality.some((q) => q.includes('City loan') && q.includes('never own'))).toBe(true);
   });
 
   it('fails on a pre-construction 100% row with no record, naming it', () => {
@@ -1462,6 +1463,170 @@ describe('buildAffordableRecords', () => {
       ]);
       expect(report.staffReportsLeftOut).toEqual([{ application: 'CA-22-570', project: NAME }]);
       expect(report.joinedByName).toEqual([]);
+    });
+  });
+
+  describe("loans' days and kinds (project-records-12)", () => {
+    const loansOf = (r: AffordableRecord) => r.loans.map((l) => [l.kind, l.day, l.dollars]);
+    it('keeps an undated line, dated by the latest approval of its kind up to its period end', () => {
+      // Report B (to 2023-06-30) prints the preliminary gap with no date; report A dates two.
+      const { records } = build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([
+          entry({
+            report: 'A',
+            loans: [
+              loan('preliminaryGap', 5_000_000, { approved: '2022-06-01' }),
+              loan('preliminaryGap', 1, { approved: '2023-09-01' })
+            ]
+          }),
+          entry({ report: 'B', loans: [loan('preliminaryGap', 6_000_000, { approved: null })] })
+        ])
+      });
+      const r = byId(records, 'AFF:P1');
+      // Not dropped: the older 5,000,000 of its kind does not stand.
+      expect(loansOf(r)).toEqual([['preliminaryGap', day('2022-06-01'), 6_000_000]]);
+      expect(
+        r.quality.some(
+          (q) => q.includes('6000000') && q.includes('5000000') && q.includes('2022-06-01')
+        )
+      ).toBe(true);
+    });
+    it('dates a kind no report dates at the end of its first report period, tier 2, noted', () => {
+      const { records } = build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([
+          entry({ report: 'A', loans: [loan('predevelopment', 1_000_000, { approved: null })] }),
+          entry({ report: 'B', loans: [loan('preliminaryGap', 5_000_000)] })
+        ])
+      });
+      const r = byId(records, 'AFF:P1');
+      expect(loansOf(r)).toContainEqual(['predevelopment', day('2023-03-31'), 1_000_000]);
+      expect(
+        r.quality.some(
+          (q) => q.includes('predevelopment') && q.includes('2023-03-31') && q.includes('tier 2')
+        )
+      ).toBe(true);
+    });
+    it('takes the day of a dated approval of the same dollars, and the kind another page bears out (78 Haight)', () => {
+      const { records } = build({
+        cityPipeline: [cityRow({ project_status: 'Construction' })],
+        mohcdReports: mohcdFile([
+          entry({
+            report: 'A',
+            loans: [
+              loan('finalGap', 26_746_467, {
+                printedKind: 'preliminaryGap',
+                approved: '2022-04-01',
+                printed: 'Preliminary Gap 26,746,467 Apr. 2022'
+              })
+            ]
+          }),
+          entry({
+            report: 'B',
+            loans: [loan('finalGap', 26_746_467, { approved: null, printed: '26,746,467' })]
+          })
+        ])
+      });
+      const r = byId(records, 'AFF:P1');
+      expect(loansOf(r)).toEqual([['finalGap', day('2022-04-01'), 26_746_467]]);
+      expect(
+        r.quality.some(
+          (q) =>
+            q.includes('preliminaryGap') && q.includes('finalGap') && q.includes('report A, page 1')
+        )
+      ).toBe(true);
+    });
+    it('lowers a final gap in the table by the predevelopment amount beside it, inferred', () => {
+      const { records } = build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([
+          entry({
+            loans: [
+              loan('predevelopment', 2),
+              loan('finalGap', 10, {
+                includes: [{ kind: 'predevelopment', known: 'tableTotalRule' }]
+              })
+            ]
+          })
+        ])
+      });
+      const r = byId(records, 'AFF:P1');
+      expect(r.loans.map((l) => [l.kind, l.dollars])).toEqual([
+        ['finalGap', 8],
+        ['predevelopment', 2]
+      ]);
+      expect(r.quality.some((q) => q.includes('finalGap') && q.includes('inferred (tier 2)'))).toBe(
+        true
+      );
+    });
+    it('fails on a table-rule mark on a preliminary gap, naming it', () => {
+      expect(() =>
+        build({
+          cityPipeline: [cityRow({})],
+          mohcdReports: mohcdFile([
+            entry({
+              page: 4,
+              loans: [
+                loan('predevelopment', 2),
+                loan('preliminaryGap', 10, {
+                  includes: [{ kind: 'predevelopment', known: 'tableTotalRule' }]
+                })
+              ]
+            })
+          ])
+        })
+      ).toThrow(
+        /AFF:P1: the preliminaryGap loan \(report A, page 4\) carries a tableTotalRule mark/
+      );
+    });
+    it('does not lower an unmarked preliminary gap beside a predevelopment loan, and says nothing shows which way', () => {
+      const run = (includes: TranscribedLoan['includes']) =>
+        byId(
+          build({
+            cityPipeline: [cityRow({})],
+            mohcdReports: mohcdFile([
+              entry({
+                loans: [loan('predevelopment', 2), loan('preliminaryGap', 10, { includes })]
+              })
+            ])
+          }).records,
+          'AFF:P1'
+        );
+      const unmarked = run([]);
+      expect(unmarked.loans.map((l) => [l.kind, l.dollars])).toEqual([
+        ['predevelopment', 2],
+        ['preliminaryGap', 10]
+      ]);
+      expect(
+        unmarked.quality.some((q) => q.includes('preliminaryGap') && q.includes('nothing shows'))
+      ).toBe(true);
+      const shown = run([{ kind: 'predevelopment', known: 'exactSum' }]);
+      expect(shown.loans.find((l) => l.kind === 'preliminaryGap')!.dollars).toBe(8);
+      expect(shown.quality.some((q) => q.includes('nothing shows'))).toBe(false);
+    });
+    it('gives 1633 Valencia origin null: its procurement cell is no source and it has a City loan', () => {
+      const { records, report } = build({
+        cityPipeline: [cityRow({})],
+        staffReports: staffFile([staff({ application: 'CA-19-901' })]),
+        mohcdReports: mohcdFile([
+          entry({
+            procurement: 'HSH SF Health & Recovery GO Bond Loan',
+            loans: [
+              loan('preliminaryGap', 39_036_048, {
+                approved: '2024-04-01',
+                printed: 'Acquisition and Preliminary Gap 39,036,048 Apr. 2024'
+              })
+            ]
+          })
+        ])
+      });
+      expect(byId(records, 'AFF:P1')).toMatchObject({
+        origin: null,
+        procurement: null,
+        cityCapital: false
+      });
+      expect(report.byProcurement).toEqual({});
     });
   });
 });
