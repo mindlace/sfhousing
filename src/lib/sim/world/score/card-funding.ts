@@ -43,8 +43,9 @@ export function cardFundingOf(
     if (what === STEP_AWARD) awardLogged = true;
     const d = s.day[i];
     if (d > day) continue;
-    // The row's last entry on or before the day (the latest day, then the latest written).
-    if (last < 0 || d >= s.day[last]) last = i;
+    // The row's last entry written among those on or before the day: the log may be out of day
+    // order within a month (State rounds are held before bond rounds, each on its own day).
+    last = i;
     if (what === STEP_ROUND)
       steps.push({ day: d, what: 'round', pool: s.pool[i], won: s.won[i] === 1 });
     else if (what === STEP_COMMITTED) steps.push({ day: d, what: 'committed' });

@@ -92,6 +92,17 @@ describe('cardFundingOf on hand rows', () => {
     expect(card.steps.at(-1)).toEqual({ day: RDAY, what: 'round', pool: 'state-ahsc', won: true });
   });
 
+  it('reads the last entry written on or before the day, whatever the days of earlier ones', () => {
+    // One month: the State round is held first, on a later day than the bond round after it.
+    const w = emptyWorld(0);
+    const row = handRow(w);
+    pushStep(w.steps, row, RDAY + 10, STEP_ROUND, 'state-ahsc', true, 'state-ahsc-grant', 0);
+    pushStep(w.steps, row, RDAY, STEP_ROUND, 'fed', false, 'state-ahsc-grant', 1);
+    const card = cardFundingOf(w, st, row, RDAY + 20)!;
+    expect(card).toMatchObject({ standing: 'applied', lost: 1, programmes: ['state-ahsc-grant'] });
+    expect(card.steps.slice(-2).map((s) => s.day)).toEqual([RDAY, RDAY + 10]);
+  });
+
   it('a round and an award on one day are listed in that order', () => {
     const w = emptyWorld(0);
     const row = handRow(w);
