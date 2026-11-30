@@ -20,6 +20,7 @@ import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
 import type { ProgrammeRecord, RoundsFile } from '../../enrichment/rounds-schema';
 import { isoOf } from '../../project-records/parse';
 import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL } from '../../sources/ctcac';
+import { gapCommitment } from '../affordable-records/gap-commitment';
 import type {
   AffordableRecord,
   AffordableRecordsReport,
@@ -147,16 +148,6 @@ const GAP_KINDS: readonly LoanKind[] = ['preliminaryGap', 'finalGap', 'additiona
 
 function loanSum(record: AffordableRecord, kind: LoanKind): number {
   return record.loans.filter((l) => l.kind === kind).reduce((n, l) => n + l.dollars, 0);
-}
-
-/**
- * R1's gap commitment: the final gap loan where there is one, else the preliminary, plus any
- * additional. Local until R1 exports its own (pipeline/lib/affordable-records/gap-commitment.ts).
- */
-function gapCommitment(record: AffordableRecord): number {
-  const hasFinal = record.loans.some((l) => l.kind === 'finalGap');
-  const base = hasFinal ? loanSum(record, 'finalGap') : loanSum(record, 'preliminaryGap');
-  return base + loanSum(record, 'additionalGap');
 }
 
 const ROUND_RE = /^(.+)-(\d{4})-r(\d+)$/;

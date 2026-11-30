@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Pathway } from '../../../src/lib/timelapse/types';
 import { parseRoundsFile, type RoundsFile } from '../../enrichment/rounds-schema';
 import { buildAffordableRecords } from '../../lib/affordable-records/build';
+import { cityListDay } from '../../lib/affordable-records/read';
 import type {
   AffordableRaw,
   AffordableRecord,
@@ -19,6 +20,7 @@ import {
 } from '../../lib/fzp-cal/affordable-fit';
 import { calibrate, type CalInput } from '../../lib/fzp-cal/calibrate';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
+import type { Lock, LockEntry } from '../../lib/lock';
 import { fundingRecordFields } from '../../lib/fzp-cal/funding-record';
 import { AFFORDABLE_SECTIONS } from '../../lib/fzp-cal/report';
 import { ACCEPTED, ROUNDS_JSON } from '../../lib/fzp-cal/rounds';
@@ -26,6 +28,22 @@ import type { Spell } from '../../lib/fzp-cal/types';
 import { readParcelsBin } from '../../steps/scenario';
 import { miniAffordableRecords, miniRoundsFile } from '../fixtures/affordable-mini';
 import { AS_OF, FIXTURE_BIN, fundingFile, miniCalInput } from './mini-cal-input';
+
+/** The earlier of two City lists last changed on different days. */
+const LIST_DAY = cityListDay({
+  sources: [
+    {
+      id: 'datasf-mohcd-pipeline',
+      upstreamVersion: '2026-06-10',
+      retrievedAt: '2026-11-30T00:00:00Z'
+    },
+    {
+      id: 'datasf-mohcd-portfolio',
+      upstreamVersion: '2026-05-20',
+      retrievedAt: '2026-11-30T00:00:00Z'
+    }
+  ] as unknown as LockEntry[]
+} as unknown as Lock);
 
 vi.mock('../../lib/affordable-records/build', () => ({ buildAffordableRecords: vi.fn() }));
 
@@ -156,6 +174,7 @@ beforeAll(async () => {
   withAffordable = {
     ...miniCalInput(parcels),
     affordableRaw: EMPTY_RAW,
+    listDay: LIST_DAY,
     rounds: { file: wiringRounds(), ctcac: csv, accepted: ACCEPTED.fixture }
   };
   reportMd = (await calibrate(withAffordable, FIXTURE_CAL)).reportMd;
