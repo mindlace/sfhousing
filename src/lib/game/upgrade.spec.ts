@@ -39,13 +39,29 @@ describe('upgradeV2', () => {
   });
 
   it("the keys a bought node maps to are the known permitting and money keys of version 2's day", () => {
-    // state-bond-next came after version 2; state-double, retired since, was a node.
-    const keys = KNOWN.filter((e) => e.kind !== 'zoning' && e.key !== 'state-bond-next').map(
+    // state-bond-next and regional-bond came after version 2; state-double and revolving-fund,
+    // retired since, were nodes.
+    const after = ['state-bond-next', 'regional-bond'];
+    const keys = KNOWN.filter((e) => e.kind !== 'zoning' && !after.includes(e.key)).map(
       (e) => e.key
     );
     expect(keys).toContain('state-double');
     expect([...V2_KEYS]).toEqual([...keys].sort());
     expect(ROUNDS).toBe(V2_LADDER_YEARS.length);
+  });
+
+  it('a version 2 game that bought revolving-fund upgrades with it editable and its wins kept', () => {
+    const r = upgradeV2(
+      v2({
+        rung: 2,
+        runs: 5,
+        bought: { 'revolving-fund': 1 },
+        met: [0, 1, 2].map((rung) => met(rung, dayFromUtc(2050, 1, 9)))
+      })
+    );
+    expect(r?.editable).toEqual(['revolving-fund']);
+    expect(r?.wins).toHaveLength(3);
+    expect(r).toMatchObject({ round: 3, own: true });
   });
 
   it('an opening state is NEW_GAME with its firstWinAt', () => {
