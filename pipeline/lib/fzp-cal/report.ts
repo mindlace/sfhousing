@@ -19,6 +19,9 @@ import {
   type Stage
 } from '../../../src/lib/timelapse/types';
 import { qualityRule } from '../quality';
+import { num, share } from './num';
+
+export { num };
 import { SITE_MONTHS, type AffordableReport, type FundedGroup, type SiteGroup } from './affordable';
 import { OUTCOMES, ajEnd } from './aalen-johansen';
 import {
@@ -183,15 +186,6 @@ export const REPORT_SECTIONS = [
   '## 15. Car back-cast',
   "## 16. The developer's choice and height-band stage time"
 ] as const;
-
-/** A number for the report: integers as is, others to 6 significant digits, non-finite "none". */
-export function num(x: number | null | undefined): string {
-  if (x === null || x === undefined || !Number.isFinite(x)) return 'none';
-  if (Number.isInteger(x)) return String(x);
-  return String(Number(x.toPrecision(6)));
-}
-
-const share = (a: number, b: number): string => (b > 0 ? `${num((100 * a) / b)}%` : 'none');
 
 function table(head: string[], rows: (string | number)[][]): string[] {
   const cell = (v: string | number) =>

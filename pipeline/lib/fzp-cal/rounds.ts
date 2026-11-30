@@ -17,7 +17,7 @@ import {
 } from '../../enrichment/rounds-schema';
 import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL, type CtcacAward } from '../../sources/ctcac';
 import { FIXTURE_LABEL } from './ctcac';
-import { num } from './report';
+import { num, share } from './num';
 import { round6 } from './round';
 import { CalibrationError } from './types';
 
@@ -232,26 +232,45 @@ const BOND_CAPS =
   ' The caps end with the rules of December 2025, whose cap is 30% of a project’s cost basis; ' +
   'the model does not compute that basis, so no cap applies from them.';
 
+interface OddsCount {
+  awarded: number;
+  decided: number;
+  /** True when the counts are the statewide awards over applications of the held rounds. */
+  statewide: boolean;
+}
+
+/** The odds the compile writes over these rounds: San Francisco's, or under 10 decided the statewide share. */
+function writtenOdds(rounds: readonly RoundRecord[]): OddsCount {
+  const sf = sfCounts(rounds);
+  if (sf.decided >= MIN_DECIDED)
+    return { awarded: sf.awarded, decided: sf.decided, statewide: false };
+  return statewideOdds(rounds);
+}
+
+function statewideOdds(rounds: readonly RoundRecord[]): OddsCount {
+  const held = rounds.filter(heldList);
+  return {
+    awarded: held.reduce((s, r) => s + r.statewide!.awards, 0),
+    decided: held.reduce((s, r) => s + r.statewide!.applications, 0),
+    statewide: true
+  };
+}
+
 function compileHolder(
   p: ProgrammeRecord,
   bondLead: number | null,
   ctx: CompileCtx
 ): RoundProgramme {
   const from = roundsFrom(p.rounds, p.rulesFrom);
-  const sf = sfCounts(from);
-  let odds = { awarded: sf.awarded, decided: sf.decided };
-  let oddsLine = `odds are San Francisco’s ${sf.awarded} awarded of ${sf.decided} decided applications from ${p.rulesFrom}`;
-  if (sf.decided < MIN_DECIDED) {
-    const held = from.filter(heldList);
-    odds = {
-      awarded: held.reduce((s, r) => s + r.statewide!.awards, 0),
-      decided: held.reduce((s, r) => s + r.statewide!.applications, 0)
-    };
-    oddsLine =
-      `San Francisco has ${sf.decided} decided applications from ${p.rulesFrom}, fewer than ` +
-      `${MIN_DECIDED}, so odds are the statewide share: ${odds.awarded} awards of ` +
-      `${odds.decided} applications over the ${held.length} held rounds from ${p.rulesFrom}`;
-  }
+  const written = writtenOdds(from);
+  const odds = { awarded: written.awarded, decided: written.decided };
+  const oddsLine = written.statewide
+    ? `San Francisco has ${sfCounts(from).decided} decided applications from ${p.rulesFrom}, ` +
+      `fewer than ${MIN_DECIDED}, so odds are the statewide share: ${odds.awarded} awards of ` +
+      `${odds.decided} applications over the ${from.filter(heldList).length} held rounds from ` +
+      `${p.rulesFrom}`
+    : `odds are San Francisco’s ${odds.awarded} awarded of ${odds.decided} decided applications ` +
+      `from ${p.rulesFrom}`;
   if (odds.decided === 0) {
     throw new CalibrationError(
       `rounds: ${p.pool} has no decided application from ${p.rulesFrom}, in San Francisco or statewide`
@@ -391,30 +410,6 @@ export const DESIGN_BOND_FIGURES = {
 /** The City calls not transcribed and why; filled in Task 8. */
 export const CITY_CALLS_LEFT_OUT: readonly { call: string; why: string }[] = [];
 
-interface OddsCount {
-  awarded: number;
-  decided: number;
-  /** True when the counts are the statewide awards over applications of the held rounds. */
-  statewide: boolean;
-}
-
-/** The odds the compile writes over these rounds: San Francisco's, or under 10 decided the statewide share. */
-function writtenOdds(rounds: readonly RoundRecord[]): OddsCount {
-  const sf = sfCounts(rounds);
-  if (sf.decided >= MIN_DECIDED)
-    return { awarded: sf.awarded, decided: sf.decided, statewide: false };
-  return statewideOdds(rounds);
-}
-
-function statewideOdds(rounds: readonly RoundRecord[]): OddsCount {
-  const held = rounds.filter(heldList);
-  return {
-    awarded: held.reduce((s, r) => s + r.statewide!.awards, 0),
-    decided: held.reduce((s, r) => s + r.statewide!.applications, 0),
-    statewide: true
-  };
-}
-
 function oddsWords(o: OddsCount): string {
   return o.statewide
     ? `${o.awarded} awards of ${o.decided} applications statewide`
@@ -504,9 +499,6 @@ function compileSetting(
   };
 }
 
-const share = (awarded: number, of: number): string =>
-  of > 0 ? `${num(round6((100 * awarded) / of))}%` : 'none';
-
 function figureLine(name: string, build: string, design: string): string {
   return `  - ${name}: ${build} (design ${design}) ${build === design ? 'matches' : 'differs'}`;
 }
@@ -532,11 +524,11 @@ function programmeLines(p: ProgrammeRecord, model: RoundsModel): string[] {
       `decided ${all.decided}, awarded ${all.awarded}, undecided ${all.applications - all.decided}`
   ];
   if (written) {
-    const sf = sfCounts(roundsFrom(p.rounds, p.rulesFrom));
-    const basis =
-      sf.decided < MIN_DECIDED
-        ? `the statewide share (San Francisco has ${sf.decided} decided, fewer than ${MIN_DECIDED})`
-        : 'San Francisco’s';
+    const from = roundsFrom(p.rounds, p.rulesFrom);
+    const basis = writtenOdds(from).statewide
+      ? `the statewide share (San Francisco has ${sfCounts(from).decided} decided, ` +
+        `fewer than ${MIN_DECIDED})`
+      : 'San Francisco’s';
     lines.push(
       `  - odds written: ${written.odds.awarded} of ${written.odds.decided}, ${basis}, ` +
         `from ${p.rulesFrom}`
