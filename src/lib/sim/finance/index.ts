@@ -40,7 +40,6 @@ export type { BundleFunding, BundleItem, ItemFunding } from './instruments';
 export {
   AMI_TIER_BOUNDS,
   ASSUMED_TENURE,
-  DISPLACEMENT_RANGE,
   INCLUSIONARY,
   inclusionaryUnits,
   tierOfAmi

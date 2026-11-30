@@ -63,6 +63,7 @@ export function logRefill(log: ChunkLog, from: number): ChunkLog {
 
 type PoolRow = MoneyRow['pools'][number];
 
+/** `p`'s pool with every monthly figure 0; `round` describes the pool, so it is `p`'s. */
 function zeroPool(p: PoolRow): PoolRow {
   return {
     id: p.id,
@@ -75,7 +76,9 @@ function zeroPool(p: PoolRow): PoolRow {
     repaid: 0,
     lost: 0,
     lostCredit: 0,
-    lapsed: 0
+    round: p.round,
+    applications: 0,
+    awards: 0
   };
 }
 
@@ -83,9 +86,9 @@ function zeroRow(ref: readonly PoolRow[]): MoneyRow {
   return {
     pools: ref.map(zeroPool),
     fundedHomes: 0,
-    displacedHomes: 0,
-    displacedHomesCompleted: 0,
-    publicSpent: 0
+    publicSpent: 0,
+    waiting: 0,
+    pipeline: 0
   };
 }
 

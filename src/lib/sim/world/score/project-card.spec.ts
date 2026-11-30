@@ -1014,7 +1014,7 @@ describe('projectCard: kind and funding (finance-engine spec 4.12, section 6 tes
     // starts happen too
     finance: withFederalYearly(miniFinance(AS_OF), AS_OF, 20_000_000)
   };
-  it('copies certain from the schedule whatever ctx.input.finance holds', () => {
+  it('gives funding null whatever ctx.input.finance holds (cardAt fills it)', () => {
     const s = sched({
       projectId: 'sim:3512008:0',
       origin: 'simulated',
@@ -1026,16 +1026,14 @@ describe('projectCard: kind and funding (finance-engine spec 4.12, section 6 tes
         applied: AS_OF + 1,
         granted: 1,
         lent: 0,
-        guaranteed: 0,
-        displaced: 0,
-        certain: true
+        guaranteed: 0
       }
     });
     for (const inp of [input, fin]) {
       const { ctx: c2 } = mkCtx({ input: inp });
       const c = projectCard(s, AS_OF + 5, c2);
       expect(c.kind).toBe('affordable');
-      expect(c.funding).toEqual({ programmes: ['nowhere'], certain: true });
+      expect(c.funding).toBeNull();
     }
   });
 });

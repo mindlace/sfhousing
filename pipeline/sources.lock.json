@@ -1310,20 +1310,38 @@
     {
       "files": [
         {
-          "archiveKey": "sources/295f88092668ee3014821fccf711fa561b16522ca5eb6e39c3ecb36e624d89f5.json",
-          "bytes": 94531,
+          "archiveKey": "sources/422a1a149a410ffeb509ca6f48bb0dc7304dd345f5d716d141ea1da908711f75.json",
+          "bytes": 184599,
           "name": "datasf-mohcd-pipeline.page-000.json",
-          "sha256": "295f88092668ee3014821fccf711fa561b16522ca5eb6e39c3ecb36e624d89f5",
-          "url": "https://data.sf.gov/resource/aaxw-2cb8.json?%24select=project_id%2Cproject_name%2Cproject_status%2Cgeneral_housing_program%2Cproject_type%2Chousing_tenure%2Ctotal_project_units%2Cmohcd_affordable_units%2C_20_ami%2C_30_ami%2C_40_ami%2C_50_ami%2C_55_ami%2C_60_ami%2C_80_ami%2C_90_ami%2C_100_ami%2C_105_ami%2C_110_ami%2C_120_ami%2C_130_ami%2C_150_ami%2Cami_undeclared&%24order=%3Aid&%24limit=50000&%24offset=0"
+          "sha256": "422a1a149a410ffeb509ca6f48bb0dc7304dd345f5d716d141ea1da908711f75",
+          "url": "https://data.sf.gov/resource/aaxw-2cb8.json?%24select=project_id%2Cproject_name%2Cproject_status%2Cgeneral_housing_program%2Cproject_type%2Chousing_tenure%2Ctotal_project_units%2Cmohcd_affordable_units%2C_20_ami%2C_30_ami%2C_40_ami%2C_50_ami%2C_55_ami%2C_60_ami%2C_80_ami%2C_90_ami%2C_100_ami%2C_105_ami%2C_110_ami%2C_120_ami%2C_130_ami%2C_150_ami%2Cami_undeclared%2Cconstruction_status%2Cplannning_approval_address%2Cblock%2Clot%2Cprogram_area%2Cmultiphase_or_multisite_project_name%2Cproject_area%2Cssp_rad_acquisition_date%2Cissuance_of_building_permit%2Cissuance_of_first_construction_document%2Cestimated_actual_construction_start_date%2Cestimated_construction_completion%2Cproject_lead_sponsor%2Cplanning_case_number%2Centitlement_approval%2Clead_agency&%24order=%3Aid&%24limit=50000&%24offset=0"
         }
       ],
       "homepage": "https://data.sf.gov/d/aaxw-2cb8",
       "id": "datasf-mohcd-pipeline",
       "label": "DataSF MOHCD Affordable Housing Pipeline",
       "license": "PDDL-1.0",
-      "retrievedAt": "2026-11-27T00:04:17.006Z",
+      "retrievedAt": "2026-11-30T05:01:36.421Z",
       "rowCount": 190,
       "upstreamVersion": "Thu, 21 May 2026 20:57:40 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/618f8d959f85af0c0cfdd5e1aac1b4c7320a8a10865b3572cb352b2993b098db.json",
+          "bytes": 402585,
+          "name": "datasf-mohcd-portfolio.page-000.json",
+          "sha256": "618f8d959f85af0c0cfdd5e1aac1b4c7320a8a10865b3572cb352b2993b098db",
+          "url": "https://data.sf.gov/resource/pyxv-n29e.json?%24select=mohcd_development_id%2Cdevelopment_name%2Cmarketing_address%2Cproject_status%2Cdevelopment_type%2Cgeneral_housing_program%2Chousing_program_program_name%2Cmultiphase_or_multisite_project_name%2Cestimated_actual_construction%2Ctotal_project_units%2Cincome_restricted_resid_units%2Clead_agency_account_name&%24order=%3Aid&%24limit=50000&%24offset=0"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/pyxv-n29e",
+      "id": "datasf-mohcd-portfolio",
+      "label": "DataSF MOHCD Affordable Housing Portfolio",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-11-30T05:01:36.862Z",
+      "rowCount": 850,
+      "upstreamVersion": "Thu, 21 May 2026 20:49:52 GMT"
     },
     {
       "files": [

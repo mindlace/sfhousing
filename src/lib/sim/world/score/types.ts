@@ -36,54 +36,36 @@ export interface MoneyRow {
     repaid: number;
     lost: number;
     lostCredit: number;
-    /** Dollars lapsed in this month. */
-    lapsed: number;
-    /**
-     * The first day the pool was closed, once the day before it (the pool's spent day) is within
-     * this month; null before. A row built without it reads as null.
-     */
-    closed?: Day | null;
-    /** The pool is closed at the end of this calendar month. A row without it reads as false. */
-    shut?: boolean;
+    /** The run's input names it a round pool (the frame's `finance.round`). */
+    round: boolean;
+    /** Its 'round' events dated in this month; 0 on a balance pool. */
+    applications: number;
+    /** Its 'round' events won in this month; 0 on a balance pool. */
+    awards: number;
   }[];
   fundedHomes: number;
-  /** Homes in 'displaced' events by each event's own day (rule 2). */
-  displacedHomes: number;
-  /**
-   * The displaced homes of funded projects completed by this month (rule 12): the term of the
-   * `perAddedHome` and `displacedShare` denominators, paired with `fundedHomes`, which also counts
-   * at completion.
-   */
-  displacedHomesCompleted: number;
   publicSpent: number;
+  /** Homes ready and not yet awarded at the end of this month. */
+  waiting: number;
+  /** The City's pipeline at the end of this month: homes of City-backed rows not yet building. */
+  pipeline: number;
 }
 
 /**
- * Today's `TimelineScore['money']`, its series cut at `filledThrough`, with rule 12's figures read
- * at `filledThrough`: today's `perAddedHome` and `displacedShare` over `displacedHomesCompleted`.
+ * Today's `TimelineScore['money']`, its series cut at `filledThrough`, with `perFundedHome` read
+ * at `filledThrough`.
  */
 export type MoneyView = NonNullable<TimelineScore['money']> & {
-  /** `MoneyRow.displacedHomesCompleted` by month. */
-  displacedHomesCompleted: number[];
-  /** Public money per added home at `filledThrough`, all money and the City's; null as today's. */
-  perAddedHome: { all: number | null; city: number | null };
-  /** Displaced homes (of completed funded projects) over funded homes at `filledThrough`. */
-  displacedShare: number | null;
   /**
-   * `perAddedHome` by month: entry i is the figure read at calendar month i (null where none are
-   * added); entry `filledThrough` equals `perAddedHome`.
+   * Public money gone over the homes funded projects completed, at `filledThrough`, all money and
+   * the City's; null with no funded home complete.
    */
-  perAddedHomeByMonth: { all: (number | null)[]; city: (number | null)[] };
-  /** Public money gone over homes funded projects completed, at `filledThrough`; unset until the money results land. */
-  perFundedHome?: { all: number | null; city: number | null };
-  /** `perFundedHome` by month, as `perAddedHomeByMonth`. */
-  perFundedHomeByMonth?: { all: (number | null)[]; city: (number | null)[] };
-  /** `displacedShare` by month, as `perAddedHomeByMonth`; entry `filledThrough` equals it. */
-  displacedShareByMonth: (number | null)[];
-  /** Each pool's `closed` at `filledThrough`, by pool id: null while it has not closed. */
-  closed: Record<string, Day | null>;
-  /** Each pool's `shut` by calendar month, by pool id; one entry per filled month. */
-  shut: Record<string, boolean[]>;
+  perFundedHome: { all: number | null; city: number | null };
+  /**
+   * `perFundedHome` by month: entry i is the figure read at calendar month i; entry
+   * `filledThrough` equals `perFundedHome`.
+   */
+  perFundedHomeByMonth: { all: (number | null)[]; city: (number | null)[] };
 };
 
 /** The score numbers for a run of final months, one entry per calendar month from `from`. */
@@ -97,8 +79,13 @@ export interface SeriesChunk {
   tiers: TierUnits[] | null;
   /** The plan world's cars; null for a world without a car system. */
   cars: CarRow[] | null;
-  /** E2: homes waiting in the plan's funding line. Optional for good; absent reads as null. */
+  /**
+   * Homes ready and not yet awarded, from the money rows. Optional for good; absent reads as
+   * null.
+   */
   waiting?: number[] | null;
+  /** The City's pipeline homes, from the money rows. Optional for good; absent reads as null. */
+  pipeline?: number[] | null;
 }
 
 /** One calendar month's cars: the last model month ending in it, or the one before it. */
@@ -127,12 +114,12 @@ export interface CarsView {
  * One world's series as plain data that `structuredClone` copies. Per-row columns are indexed by
  * the world's project row and grow as rows start; per-month arrays hold `SERIES_FIELDS` entries
  * per calendar month (pipeline, new, entitledNew, exited, `inProgress` in LIVE order, then the
- * funded homes, the displaced homes by event day and those of completed funded projects, then the
- * homes by income tier in `TIER_FIELDS` order). Every funded world files money and tiers; a chunk
- * carries the plan world's.
+ * funded homes, the homes waiting for money and those in the City's pipeline, then the homes by
+ * income tier in `TIER_FIELDS` order). Every funded world files money and tiers; a chunk carries
+ * the plan world's.
  */
 export interface WorldSeriesData {
-  version: 6;
+  version: 7;
   /** The last model month passed to `stepped`; 0 before any. */
   stepped: number;
   /** `finalThrough()`. */
@@ -160,14 +147,24 @@ export interface WorldSeriesData {
    * completed first awaits it, `NO_DAY + 2` once its step was stepped without it.
    */
   award: Int32Array;
-  /** A funded row's displaced homes before its completion (rule 12). */
-  disp: Int32Array;
+  /**
+   * An affordable row's money bits: 1 affordable, 2 City-backed, 4 in the waiting homes, 8 in the
+   * City's pipeline homes.
+   */
+  money: Uint8Array;
   /** A funded row's completion day, else `NO_DAY`. */
   done: Int32Array;
   /** Per-month deltas. */
   delta: Int32Array;
   /** Per-month prefix sums through `summed`. */
   sum: Int32Array;
+  /** The round pools that had a 'round' event, in the order first seen. */
+  roundPools: string[];
+  /**
+   * Per round pool, in `roundPools` order, a block of `2 × (lastIndex + 1)` counts: applications
+   * by calendar month, then awards by calendar month (not running totals).
+   */
+  roundCounts: Int32Array;
   /**
    * Cars by calendar month, 4 entries each (households, cars, carless, spaces per home; NaN
    * households: no model month filed there yet, NaN spaces: none started). Length 0 until the
@@ -194,11 +191,6 @@ export interface WorldSeries {
   finalThrough(): number;
   rows(from: number, through: number): MonthRow[];
   data(): WorldSeriesData;
-}
-
-/** Joined into each pool's money series: dollars lapsed in each month. */
-export interface MoneyLapse {
-  lapsed: number[];
 }
 
 /** The plan world's money inputs. */
@@ -243,8 +235,13 @@ export interface TimelineView {
   phasing: TimelineScore['phasing'];
   references: TimelineScore['references'];
   compare: 'plan' | 'preFzp';
-  /** E2: homes waiting for money by month. Optional for good; absent reads as null. */
+  /** `money.waiting`: homes waiting for money by month. Optional for good; absent reads as null. */
   waitingMoney?: number[] | null;
+  /**
+   * `money.pipeline`: the City's pipeline homes by month. Optional for good; absent reads as
+   * null.
+   */
+  pipelineMoney?: number[] | null;
 }
 
 /** What `cardAt` needs beyond the world. */

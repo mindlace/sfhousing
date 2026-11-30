@@ -13,8 +13,8 @@ import { indexOfDay } from './playhead';
 
 /**
  * Today's TimelineScore shape over the filled months: shown = the world's rows, no band, tiers from
- * view.tiers + tierBaseline + tierTargets, money = view.money (its perAddedHome and displacedShare
- * are the view's own).
+ * view.tiers + tierBaseline + tierTargets, money = view.money (its perFundedHome is the view's
+ * own).
  */
 export function scoreOfView(view: TimelineView, tierBaseline: TierUnits | null): TimelineScore {
   const k = view.filledThrough + 1;

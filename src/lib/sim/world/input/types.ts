@@ -64,8 +64,7 @@ export interface Schedule {
   /**
    * F10: only on simulated schedules of a run with `finance`. `programmes` pay the project, in
    * `finance.programmes` order (a programme pays when its exact amount per home is above 0,
-   * before rounding); `certain` is whether they fully fund it; the dollars are project totals;
-   * `displaced` is the homes of the ordinary start this funded start pre-empted on its lot.
+   * before rounding); the dollars are project totals.
    */
   funding?: {
     programmes: string[];
@@ -73,8 +72,6 @@ export interface Schedule {
     granted: Dollars;
     lent: Dollars;
     guaranteed: Dollars;
-    displaced: number;
-    certain: boolean;
   };
   /**
    * A start that took the density bonus: `base` the most homes an in-limit option holds after the
@@ -143,8 +140,24 @@ export type ProjectCard = {
   phase: Schedule['phase'];
   /** F10: copied from the schedule */
   kind?: 'affordable';
-  /** F10: copied from the schedule */
-  funding?: { programmes: string[]; certain: boolean };
+  /**
+   * The row's money on the card's day (S1), read from its dated columns and `World.steps`; null
+   * on a market row. `projectCard` gives null; `cardAt` sets it.
+   */
+  funding: {
+    programmes: string[];
+    backing: 'city' | 'own';
+    /** Where the row stands on the card's day. */
+    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+    /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
+    lost: number;
+    steps: {
+      day: Day;
+      what: 'site' | 'ready' | 'committed' | 'round' | 'award';
+      pool?: string;
+      won?: boolean;
+    }[];
+  } | null;
   /** Copied from the schedule's `bonus.within` (`projectCard`). */
   bonus?: { within: { units: number; stories: number } };
   /** Copied from the recorded project's earlier sizes (`projectCard`). */
@@ -215,21 +228,19 @@ export interface TimelineScore {
       repaid: number[];
       lost: number[]; // every `loss` event, including grants paid to projects that then dropped out
       lostCredit: number[]; // the part of `lost` that is loan principal and guarantee reserves
-      /** Dollars lapsed in each month (not cumulative). */
-      lapsed: number[];
-      round?: boolean;
-      /** Per month, for a round pool. */
-      applications?: number[];
-      /** Per month, for a round pool. */
-      awards?: number[];
+      /** The run's input names it a round pool (E6); false for a balance pool. */
+      round: boolean;
+      /** Per month, for a round pool: its applications dated in the month; 0 on a balance pool. */
+      applications: number[];
+      /** Per month, for a round pool: its applications won in the month; 0 on a balance pool. */
+      awards: number[];
     }[];
     fundedHomes: number[];
-    displacedHomes: number[];
     publicSpent: number[];
     /** Homes ready and not yet awarded, at the month's end. */
-    waiting?: number[];
+    waiting: number[];
     /** The City's pipeline: homes of City-backed rows not yet in construction, at the month's end. */
-    pipeline?: number[];
+    pipeline: number[];
     owed: { pool: string; principal: Dollars; repayment: number; nominal: true }[];
     limits: LimitStatement[];
   };

@@ -13,7 +13,6 @@
  *                                  2,000,000 out from month 12; at L: repaid 1,000,000, lost and
  *                                  lostCredit 250,000, out 750,000
  *   fundedHomes   0 before month 100, 2 from it, 3 at L
- *   displacedHomes 0, 1 at L
  *   publicSpent[i] the sum over pools of spent[i] + lostCredit[i]
  *   owed          u-bond, principal received[L], repayment debtService(principal, 6%, 20 y).total
  *   limits        from limitStatements on that borrowing: goCap (within) then goRate (exceeded),
@@ -50,7 +49,9 @@ function makeMoney(): Money {
       repaid: zeros(),
       lost: idx.map((i) => (i === L ? 500_000 : 0)),
       lostCredit: zeros(),
-      lapsed: zeros()
+      round: false,
+      applications: zeros(),
+      awards: zeros()
     },
     {
       id: 'state',
@@ -63,7 +64,9 @@ function makeMoney(): Money {
       repaid: zeros(),
       lost: zeros(),
       lostCredit: zeros(),
-      lapsed: zeros()
+      round: false,
+      applications: zeros(),
+      awards: zeros()
     },
     {
       id: 'federal',
@@ -76,7 +79,9 @@ function makeMoney(): Money {
       repaid: zeros(),
       lost: zeros(),
       lostCredit: zeros(),
-      lapsed: zeros()
+      round: false,
+      applications: zeros(),
+      awards: zeros()
     },
     {
       id: 'u-bond',
@@ -89,7 +94,9 @@ function makeMoney(): Money {
       repaid: idx.map((i) => (i === L ? 1_000_000 : 0)),
       lost: idx.map((i) => (i === L ? 250_000 : 0)),
       lostCredit: idx.map((i) => (i === L ? 250_000 : 0)),
-      lapsed: zeros()
+      round: false,
+      applications: zeros(),
+      awards: zeros()
     }
   ];
   const statements = limitStatements([
@@ -103,8 +110,9 @@ function makeMoney(): Money {
   return {
     pools,
     fundedHomes: idx.map((i) => (i === L ? 3 : i >= 100 ? 2 : 0)),
-    displacedHomes: idx.map((i) => (i === L ? 1 : 0)),
     publicSpent: idx.map((i) => pools.reduce((s, p) => s + p.spent[i] + p.lostCredit[i], 0)),
+    waiting: zeros(),
+    pipeline: zeros(),
     owed: [
       {
         pool: 'u-bond',

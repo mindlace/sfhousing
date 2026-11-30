@@ -2,16 +2,14 @@
  * Details' public money and income tiers at one month (funding-ui spec 4.11), and the
  * market paragraph's text (4.12). Pure. Every value is read at the month index the caller passes,
  * the playhead's month; only the limit statements are not series.
- * The per-home figures are `finance-score`'s `perAddedHome`: nothing here divides.
+ * The per-home figures are `finance-score`'s `perFundedHome`: nothing here divides.
  */
-import { DISPLACEMENT_RANGE } from '$lib/sim/finance';
 import { marketLevel } from '$lib/sim/world/input/market';
 import {
   CITY_POOL_KINDS,
   cityOf,
-  displacedShare,
   owedAt,
-  perAddedHome,
+  perFundedHome,
   type Money
 } from '$lib/sim/world/score/finance';
 import type { TimelineScore } from '$lib/sim/protocol';
@@ -28,14 +26,7 @@ import {
   type Provenance
 } from '$lib/timelapse/types';
 import { isNoCeiling } from '$lib/timelapse/model';
-import { addMonths } from '$lib/sim/world/dates';
-import type { Day } from '$lib/timelapse/time';
-import {
-  formatDollars,
-  formatDollarsExact,
-  formatShortMonthYear,
-  formatSourcePercent
-} from './format';
+import { formatDollars, formatDollarsExact } from './format';
 import { marketSentence } from './market-view';
 
 /**
@@ -54,10 +45,9 @@ export function plainSources(items: readonly Provenance[]): Provenance[] {
 export interface MoneyAt {
   spent: Dollars;
   citySpent: Dollars;
-  perAddedHome: Dollars | null;
-  cityPerAddedHome: Dollars | null;
+  perFundedHome: Dollars | null;
+  cityPerFundedHome: Dollars | null;
   fundedHomes: number;
-  displacedHomes: number;
   pools: {
     id: string;
     label: string;
@@ -68,8 +58,6 @@ export interface MoneyAt {
     repaid: Dollars;
     lost: Dollars;
     lostCredit: Dollars;
-    /** Dollars lapsed through the month, summed from the series. */
-    lapsed: Dollars;
   }[];
 }
 
@@ -82,27 +70,25 @@ export interface TiersAt {
 type Tiers = NonNullable<TimelineScore['tiers']>;
 
 /**
- * The per-home dollars and the displaced share at month `i`. A stepped view's money carries them by
- * month (entry `i`, null past its filled end, as the other rows have no entry there); a scored
- * run's are its own series at `i`. Never divided here for a view.
+ * The per funded home dollars at month `i`. A stepped view's money carries them by month (entry
+ * `i`, null past its filled end, as the other rows have no entry there); a scored run's are its
+ * own series at `i`. Never divided here for a view.
  */
 export function moneyFigureAt(
   money: Money,
   i: number
-): { perAddedHome: { all: Dollars | null; city: Dollars | null }; displacedShare: number | null } {
-  if ('perAddedHomeByMonth' in money && 'displacedShareByMonth' in money) {
+): { perFundedHome: { all: Dollars | null; city: Dollars | null } } {
+  if ('perFundedHomeByMonth' in money) {
     const v = money as MoneyView;
     return {
-      perAddedHome: {
-        all: v.perAddedHomeByMonth.all[i] ?? null,
-        city: v.perAddedHomeByMonth.city[i] ?? null
-      },
-      displacedShare: v.displacedShareByMonth[i] ?? null
+      perFundedHome: {
+        all: v.perFundedHomeByMonth.all[i] ?? null,
+        city: v.perFundedHomeByMonth.city[i] ?? null
+      }
     };
   }
   return {
-    perAddedHome: { all: perAddedHome(money, i, 'all'), city: perAddedHome(money, i, 'city') },
-    displacedShare: displacedShare(money, i)
+    perFundedHome: { all: perFundedHome(money, i, 'all'), city: perFundedHome(money, i, 'city') }
   };
 }
 
@@ -112,10 +98,9 @@ export function moneyAt(money: Money, i: number): MoneyAt {
   return {
     spent: money.publicSpent[i],
     citySpent: cityOf(money, i),
-    perAddedHome: fig.perAddedHome.all,
-    cityPerAddedHome: fig.perAddedHome.city,
+    perFundedHome: fig.perFundedHome.all,
+    cityPerFundedHome: fig.perFundedHome.city,
     fundedHomes: money.fundedHomes[i],
-    displacedHomes: money.displacedHomes[i],
     pools: money.pools.map((p) => ({
       id: p.id,
       label: p.label,
@@ -125,16 +110,9 @@ export function moneyAt(money: Money, i: number): MoneyAt {
       out: p.out[i],
       repaid: p.repaid[i],
       lost: p.lost[i],
-      lostCredit: p.lostCredit[i],
-      lapsed: p.lapsed.slice(0, i + 1).reduce((a, b) => a + b, 0)
+      lostCredit: p.lostCredit[i]
     }))
   };
-}
-
-/** "Lapsed: $X" over every pool through the month; null when 0. */
-export function lapsedLine(m: MoneyAt): string | null {
-  const total = m.pools.reduce((a, p) => a + p.lapsed, 0);
-  return total > 0 ? `Lapsed: ${formatDollars(total)}` : null;
 }
 
 /** Homes by income tier at month `i`: the dataset's baseline plus what the run completed. */
@@ -160,17 +138,17 @@ export const TIER_NAME: Record<IncomeTier, string> = {
 };
 
 const perHome = (x: Dollars | null): string =>
-  x === null ? 'no homes added yet' : `${formatDollarsExact(x)} per added home`;
+  x === null ? 'no funded homes finished yet' : `${formatDollarsExact(x)} per funded home`;
 
 /** The City's line, or null when no pool is the City's. */
 export function cityLine(m: MoneyAt): string | null {
   if (!m.pools.some((p) => CITY_POOL_KINDS.has(p.kind))) return null;
-  return `City money: ${perHome(m.cityPerAddedHome)} · ${formatDollars(m.citySpent)} spent so far`;
+  return `City money: ${perHome(m.cityPerFundedHome)} · ${formatDollars(m.citySpent)} spent so far`;
 }
 
 /** All public money's line; `publicSpent` is `money.publicSpent[i]`, as F14 defines it. */
 export function allLine(m: MoneyAt, publicSpent: number): string {
-  return `All public money: ${perHome(m.perAddedHome)} · ${formatDollars(publicSpent)} spent so far`;
+  return `All public money: ${perHome(m.perFundedHome)} · ${formatDollars(publicSpent)} spent so far`;
 }
 
 /**
@@ -185,22 +163,9 @@ export function lostGrantsLine(m: MoneyAt, lossOnExit: number): string | null {
   return `Grants paid to projects that stopped after construction began, ${counted} (assumption): ${formatDollars(sum)}. They are in Spent.`;
 }
 
-/** Funded and added homes; "added" is funded less displaced (F14), a subtraction only. */
+/** The homes funded projects have finished by the month. */
 export function fundedLine(m: MoneyAt): string {
-  return `Funded homes finished: ${formatCount(m.fundedHomes)}. Added homes: ${formatCount(m.fundedHomes - m.displacedHomes)}.`;
-}
-
-/** The displaced homes beside the published range; the share comes from `moneyFigureAt`. */
-export function displacementLine(money: Money, i: number): string {
-  const share = moneyFigureAt(money, i).displacedShare;
-  const pct = share === null ? '' : ` (${formatPercent(share)} of funded homes)`;
-  const { low, high } = DISPLACEMENT_RANGE.value;
-  const tier = DISPLACEMENT_RANGE.provenance.tier;
-  return (
-    `Private homes these projects took the place of: ${formatCount(money.displacedHomes[i])}${pct}. ` +
-    `Studies outside San Francisco find ${formatSourcePercent(low)} to ${formatSourcePercent(high)} ` +
-    `(tier ${tier}); none has measured San Francisco.`
-  );
+  return `Funded homes finished: ${formatCount(m.fundedHomes)}.`;
 }
 
 /** One line per `owed` entry whose pool has borrowed by month `i`, read through `owedAt`. */
@@ -214,24 +179,6 @@ export function owedLines(money: Money, i: number): string[] {
     out.push(
       `${pool.label}: ${formatDollars(received)} borrowed, ${formatDollars(owedAt(entry, received))} to repay over the years it is paid (not adjusted for inflation).`
     );
-  }
-  return out;
-}
-
-/** One line per pool of `money` that ran out by the end of the calendar month starting `at`. */
-export function closedLines(money: Money | MoneyView, at: Day): string[] {
-  return closedPools(money, at).map((c) => c.line);
-}
-
-/** `closedLines` with each line's pool id, for a keyed list. */
-export function closedPools(money: Money | MoneyView, at: Day): { id: string; line: string }[] {
-  const closed = 'closed' in money ? money.closed : null;
-  const end = addMonths(at, 1);
-  const out: { id: string; line: string }[] = [];
-  for (const p of money.pools) {
-    const day = closed?.[p.id] ?? null;
-    if (day === null || day - 1 >= end) continue;
-    out.push({ id: p.id, line: `${p.label}: ran out ${formatShortMonthYear(day - 1)}` });
   }
   return out;
 }

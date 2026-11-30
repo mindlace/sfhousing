@@ -1,0 +1,57 @@
+/**
+ * Schema of `pipeline/enrichment/affordable-links.json`: joins neither the lot nor the address
+ * makes, each decided with a reason. Pipeline only (zod).
+ */
+import { z } from 'zod';
+import { BuildError } from '../lib/build-error';
+import { issueList } from './mohcd-reports-schema';
+
+/** ids: 'AFF:<City or State id>', 'state:<CA-yy-nnn>', 'mohcd:<project as printed>', 'project:<in-flight id>' */
+export interface AffordableLink {
+  a: string;
+  b: string;
+  reason: string;
+}
+export interface AffordableLinksFile {
+  schema: 1;
+  links: AffordableLink[];
+}
+
+const linkId = z
+  .string()
+  .regex(/^(AFF:\S.*|state:CA-\d{2}-\d{3}|mohcd:\S.*|project:\S.*)$/, 'id is of no known form');
+
+export const AffordableLinksFileSchema = z
+  .strictObject({
+    schema: z.literal(1),
+    links: z.array(
+      z.strictObject({ a: linkId, b: linkId, reason: z.string().trim().min(1, 'reason is empty') })
+    )
+  })
+  .superRefine((f, ctx) => {
+    const seen = new Set<string>();
+    f.links.forEach((l, i) => {
+      if (l.a === l.b) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['links', i],
+          message: `link joins ${l.a} to itself`
+        });
+      }
+      const key = [l.a, l.b].sort().join('\n');
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['links', i],
+          message: `duplicate link ${l.a} and ${l.b}`
+        });
+      }
+      seen.add(key);
+    });
+  });
+
+export function parseAffordableLinks(json: unknown, path: string): AffordableLinksFile {
+  const r = AffordableLinksFileSchema.safeParse(json);
+  if (r.success) return r.data;
+  throw new BuildError(issueList(r.error, path));
+}

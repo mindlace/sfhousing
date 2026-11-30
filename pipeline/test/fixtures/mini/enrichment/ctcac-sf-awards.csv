@@ -1,11 +1,11 @@
 # original sha256=addea78b4aaece002e08c873c66495042f87daadeafcfec266b4744440d96e3c https://fixture.invalid/ctcac/List%20of%20Projects.xlsx retrieved=2026-11-29
-application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward
-CA-2021-201,2021,4%,New Construction,Placed in Service,Fixture project CA-21-201,90,89,0
-CA-2022-301,2022,4%,New Construction,Placed in Service,Fixture project CA-22-301,100,99,1500000
-CA-2022-302,2022,4%,New Construction,Placed in Service,Fixture project CA-22-302,75,74,0
-CA-2022-401,2022,4%,New Construction,Placed in Service,Fixture project CA-22-401,110,109,0
-CA-2022-403,2022,4%,New Construction,Placed in Service,Fixture project CA-22-403,75,74,0
-CA-2023-050,2023,9%,New Construction,Placed in Service,Fixture project CA-23-050,40,39,0
-CA-2023-501,2023,4%,New Construction,Preliminary Reservation,Fixture project CA-23-501,120,119,0
-CA-2025-601,2025,4%,New Construction,Preliminary Reservation,Fixture project CA-25-601,140,139,2000000
-CA-2025-701,2025,4%,New Construction,Preliminary Reservation,Fixture project CA-25-701,95,94,0
+application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward,placedInService,parcel,address
+CA-2021-201,2021,4%,New Construction,Placed in Service,Fixture project CA-21-201,90,89,0,,,
+CA-2022-301,2022,4%,New Construction,Placed in Service,Fixture project CA-22-301,100,99,1500000,,,
+CA-2022-302,2022,4%,New Construction,Placed in Service,Fixture project CA-22-302,75,74,0,,,
+CA-2022-401,2022,4%,New Construction,Placed in Service,Fixture project CA-22-401,110,109,0,,,
+CA-2022-403,2022,4%,New Construction,Placed in Service,Fixture project CA-22-403,75,74,0,,,
+CA-2023-050,2023,9%,New Construction,Placed in Service,Fixture project CA-23-050,40,39,0,,,
+CA-2023-501,2023,4%,New Construction,Preliminary Reservation,Fixture project CA-23-501,120,119,0,,,
+CA-2025-601,2025,4%,New Construction,Preliminary Reservation,Fixture project CA-25-601,140,139,2000000,,,
+CA-2025-701,2025,4%,New Construction,Preliminary Reservation,Fixture project CA-25-701,95,94,0,,,

@@ -1,0 +1,907 @@
+import { describe, expect, it } from 'vitest';
+import type { InFlightProject } from '../../../src/lib/timelapse/projects';
+import type {
+  MohcdReport,
+  MohcdReportEntry,
+  NotFound,
+  TranscribedApplication,
+  TranscribedLoan
+} from '../../enrichment/mohcd-reports-schema';
+import type { StaffReportEntry } from '../../enrichment/staff-reports-schema';
+import { buildAffordableRecords } from '../../lib/affordable-records/build';
+import type { AffordableRaw, AffordableRecord } from '../../lib/affordable-records/types';
+import { WORKBOOK_HEADER, cityRow, rawWith } from './raw-helper';
+
+const ctx = { asOf: 20742, fixture: true };
+const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+
+const report = (id: string, to: string): MohcdReport => ({
+  id,
+  title: `Report ${id}`,
+  period: { from: `${to.slice(0, 4)}-01-01`, to },
+  file: `city/${id}.pdf`,
+  url: `https://example.invalid/${id}.pdf`,
+  retrieved: '2026-11-01'
+});
+const REPORTS = [report('A', '2023-03-31'), report('B', '2023-06-30')];
+
+const entry = (o: Partial<MohcdReportEntry> = {}): MohcdReportEntry => ({
+  report: 'A',
+  page: 1,
+  project: 'One',
+  address: '1 Main St',
+  homes: 40,
+  status: 'Predevelopment',
+  stage: 'preConstruction',
+  procurement: null,
+  loans: [],
+  spent: null,
+  applications: [],
+  bondStatus: null,
+  constructionStart: null,
+  ...o
+});
+const loan = (
+  kind: TranscribedLoan['kind'],
+  dollars: number,
+  o: Partial<TranscribedLoan> = {}
+): TranscribedLoan => ({
+  kind,
+  approved: '2022-01-01',
+  dollars,
+  printed: `${kind} ${dollars}`,
+  includes: [],
+  ...o
+});
+const bond = (o: Partial<TranscribedApplication> = {}): TranscribedApplication => ({
+  programme: 'federal-tax-credits',
+  year: 2023,
+  stateRound: null,
+  roundPrinted: '',
+  outcome: 'awarded',
+  dollars: null,
+  day: null,
+  printed: 'CDLAC',
+  ...o
+});
+const mohcdFile = (entries: MohcdReportEntry[], notFound: NotFound[] = []) => ({
+  schema: 1,
+  reports: REPORTS,
+  entries,
+  notFound
+});
+
+const staff = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
+  application: 'CA-19-901',
+  meeting: '2019-06-12',
+  project: 'One',
+  address: '1 Main St',
+  homes: 40,
+  credit: '4%',
+  round: null,
+  roundPrinted: '',
+  file: 'state/CA-19-901.pdf',
+  url: 'https://example.invalid/CA-19-901.pdf',
+  retrieved: '2026-11-01',
+  page: 3,
+  construction: [{ name: 'Bank of America', dollars: 1000, note: null }],
+  permanent: [{ name: 'Tax credit equity', dollars: 1000, note: null }],
+  cityLease: null,
+  ...o
+});
+const staffFile = (entries: StaffReportEntry[], notFound: NotFound[] = []) => ({
+  schema: 1,
+  entries,
+  notFound
+});
+
+const wb = (o: {
+  application: string;
+  credit?: '4%' | '9%';
+  construction?: string;
+  stage?: string;
+  units?: number;
+  pis?: string;
+  parcel?: string;
+  address?: string;
+  stateAward?: number;
+}) =>
+  [
+    o.application,
+    o.application.slice(3, 7),
+    o.credit ?? '4%',
+    o.construction ?? 'New Construction',
+    o.stage ?? 'Preliminary Reservation',
+    `Project ${o.application}`,
+    o.units ?? 80,
+    (o.units ?? 80) - 1,
+    o.stateAward ?? 0,
+    o.pis ?? '',
+    o.parcel ?? '',
+    `"${o.address ?? ''}"`
+  ].join(',');
+const workbook = (...lines: string[]) => [WORKBOOK_HEADER, ...lines].join('\n') + '\n';
+
+const project = (o: Partial<InFlightProject> & { id: string }): InFlightProject => ({
+  label: null,
+  parcelIds: [],
+  pathway: 'discretionary',
+  stage: 'entitled',
+  history: {},
+  units: 40,
+  existingUnits: 0,
+  stories: null,
+  storiesTier: null,
+  multiPhase: false,
+  phases: null,
+  sources: [],
+  quality: [],
+  ...o
+});
+
+const build = (patch: Partial<AffordableRaw>) => buildAffordableRecords(rawWith(patch), ctx);
+const byId = (records: AffordableRecord[], id: string) => {
+  const r = records.find((x) => x.id === id);
+  if (!r) throw new Error(`no record ${id}`);
+  return r;
+};
+const gap = (r: AffordableRecord) =>
+  r.loans
+    .filter((l) => ['preliminaryGap', 'finalGap', 'additionalGap'].includes(l.kind))
+    .reduce((n, l) => n + l.dollars, 0);
+
+describe('buildAffordableRecords', () => {
+  it('takes status, homes and newConstruction from the City row', () => {
+    const { records } = build({
+      cityPipeline: [
+        cityRow({}),
+        cityRow({
+          project_id: 'P2',
+          project_status: 'Building Rehabilitation (Construction)',
+          project_type: 'Rehabilitation',
+          total_project_units: '120',
+          lot: '19',
+          plannning_approval_address: '2 Main St'
+        })
+      ]
+    });
+    expect(byId(records, 'AFF:P1')).toMatchObject({
+      status: 'preConstruction',
+      homes: 40,
+      newConstruction: true,
+      lots: ['3580018'],
+      sponsor: 'Sponsor A'
+    });
+    expect(byId(records, 'AFF:P2')).toMatchObject({
+      status: 'construction',
+      homes: 120,
+      newConstruction: false
+    });
+  });
+
+  it('leaves out a day after the dataset date', () => {
+    const { records } = build({
+      cityPipeline: [
+        cityRow({
+          estimated_actual_construction_start_date: '2030-11-30T00:00:00.000',
+          entitlement_approval: '2020-01-02T00:00:00.000'
+        })
+      ]
+    });
+    const r = byId(records, 'AFF:P1');
+    expect(r.days.constructionStart).toBeNull();
+    expect(r.days.entitled).toBe(day('2020-01-02'));
+    expect(r.quality.some((q) => q.includes('2030-11-30') && q.includes('dataset date'))).toBe(
+      true
+    );
+  });
+
+  it('leaves out a placed-in-service date after the dataset date and is not complete on it', () => {
+    // as CA-2022-056 prints 2500-02-15
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-056', credit: '9%', pis: '2500-02-15', parcel: '0334-014' })
+      )
+    });
+    const r = byId(records, 'AFF:CA-2022-056');
+    expect(r.days.placedInService).toBeNull();
+    expect(r.status).toBe('preConstruction');
+    expect(r.quality.some((q) => q.includes('2500-02-15'))).toBe(true);
+  });
+
+  it('keeps a loan absent from a later report and counts it', () => {
+    const { records, report } = build({
+      cityPipeline: [cityRow({})],
+      mohcdReports: mohcdFile([
+        entry({
+          report: 'A',
+          loans: [loan('predevelopment', 1_000_000), loan('preliminaryGap', 5_000_000)]
+        }),
+        entry({ report: 'B', loans: [loan('preliminaryGap', 5_000_000)] })
+      ])
+    });
+    expect(byId(records, 'AFF:P1').loans).toEqual([
+      { kind: 'predevelopment', day: day('2022-01-01'), dollars: 1_000_000 },
+      { kind: 'preliminaryGap', day: day('2022-01-01'), dollars: 5_000_000 }
+    ]);
+    expect(report.loansKept).toBe(1);
+  });
+
+  it('replaces a loan of one kind by the later report', () => {
+    const { records, report } = build({
+      cityPipeline: [cityRow({})],
+      mohcdReports: mohcdFile([
+        entry({
+          report: 'B',
+          loans: [loan('predevelopment', 1_200_000, { approved: '2023-02-01' })]
+        }),
+        entry({ report: 'A', loans: [loan('predevelopment', 1_000_000)] })
+      ])
+    });
+    expect(byId(records, 'AFF:P1').loans).toEqual([
+      { kind: 'predevelopment', day: day('2023-02-01'), dollars: 1_200_000 }
+    ]);
+    expect(report.loansKept).toBe(0);
+  });
+
+  const four = () => [
+    cityRow({}),
+    cityRow({ project_id: 'P2', lot: '19', plannning_approval_address: '2 Main St' }),
+    cityRow({ project_id: 'P3', lot: '20', plannning_approval_address: '3 Main St' }),
+    cityRow({ project_id: 'P4', lot: '21', plannning_approval_address: '4 Main St' })
+  ];
+  const lease = { page: 9, printed: 'City master lease' };
+  const capitalStaff = () =>
+    staffFile([
+      staff({
+        application: 'CA-19-901',
+        address: '1 Main Street',
+        permanent: [{ name: 'SF MOHCD Housing Loan', dollars: 1000, note: null }]
+      }),
+      staff({ application: 'CA-19-902', address: '2 Main Street' }),
+      staff({ application: 'CA-19-904', address: '4 Main Street', cityLease: lease })
+    ]);
+
+  it('reads cityCapital true, false and null', () => {
+    const { records } = build({ cityPipeline: four(), staffReports: capitalStaff() });
+    expect(byId(records, 'AFF:P1').cityCapital).toBe(true);
+    expect(byId(records, 'AFF:P2').cityCapital).toBe(false);
+    expect(byId(records, 'AFF:P3').cityCapital).toBeNull();
+    const p4 = byId(records, 'AFF:P4');
+    expect(p4.cityCapital).toBe(false);
+    expect(p4.quality.some((q) => q.includes('City master lease'))).toBe(true);
+  });
+
+  it('decides origin: a call, a site, own, and null for a City lease', () => {
+    const { records, report } = build({
+      cityPipeline: four(),
+      staffReports: capitalStaff(),
+      mohcdReports: mohcdFile([
+        entry({ project: 'One', address: '1 Main St', procurement: '2018 RFQ' }),
+        entry({ project: 'Three', address: '3 Main St', procurement: 'Development Agreement' })
+      ])
+    });
+    expect(byId(records, 'AFF:P1').origin).toBe('call');
+    expect(byId(records, 'AFF:P1').procurement).toBe('2018 RFQ');
+    expect(byId(records, 'AFF:P2').origin).toBe('own');
+    expect(byId(records, 'AFF:P3').origin).toBe('site');
+    expect(byId(records, 'AFF:P4').origin).toBeNull();
+    expect(report.byOrigin).toEqual({ call: 1, site: 1, own: 1, notStated: 1 });
+  });
+
+  it('fails on a procurement value the table lacks, naming value, report and page', () => {
+    expect(() =>
+      build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([entry({ page: 2, procurement: 'Mystery Deal' })])
+      })
+    ).toThrow(/'Mystery Deal' \(report A, page 2/);
+  });
+
+  it('fails on an own record with a City loan, naming it', () => {
+    expect(() =>
+      build({
+        cityPipeline: [cityRow({})],
+        staffReports: staffFile([staff({ application: 'CA-19-901' })]),
+        mohcdReports: mohcdFile([entry({ loans: [loan('predevelopment', 1_000_000)] })])
+      })
+    ).toThrow(/AFF:P1: origin own with a City loan/);
+  });
+
+  it('fails on a pre-construction 100% row with no record, naming it', () => {
+    expect(() =>
+      build({ cityPipeline: [cityRow({ project_id: '', project_name: 'Lost Row' })] })
+    ).toThrow(/'Lost Row'.*no record/);
+  });
+
+  it('fails on two records with one lot and one status, naming both; not with two statuses', () => {
+    const second = { project_id: 'P2', plannning_approval_address: '9 Other St' };
+    expect(() => build({ cityPipeline: [cityRow({}), cityRow(second)] })).toThrow(
+      /AFF:P1 and AFF:P2 share a lot/
+    );
+    const { records } = build({
+      cityPipeline: [cityRow({}), cityRow({ ...second, project_status: 'Construction' })]
+    });
+    expect(records.map((r) => r.id)).toEqual(['AFF:P1', 'AFF:P2']);
+  });
+
+  it('fails on an awarded bond application with no day on a record before construction', () => {
+    // the MOHCD entry says construction (its schema check passes); the City list says not yet
+    expect(() =>
+      build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([entry({ stage: 'construction', applications: [bond()] })])
+      })
+    ).toThrow(
+      /AFF:P1: awarded federal-tax-credits application in round federal-tax-credits-2023-r0/
+    );
+  });
+
+  it('fails on a MOHCD entry that joins nothing, naming report, page and project', () => {
+    expect(() =>
+      build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([entry({ project: 'Nowhere', address: '8 Far St', page: 4 })])
+      })
+    ).toThrow(/'Nowhere' \(report A, page 4\) joins no record/);
+  });
+
+  it('joins a MOHCD entry to a portfolio row as a record of its own', () => {
+    const { records } = build({
+      cityPortfolio: [
+        {
+          mohcd_development_id: 'D9',
+          development_name: 'Done Place',
+          marketing_address: '8 Far Street',
+          general_housing_program: 'MOHCD 100% Affordable (New Development)',
+          development_type: 'New Construction',
+          total_project_units: '70',
+          estimated_actual_construction: '2019-05-01T00:00:00.000'
+        }
+      ],
+      mohcdReports: mohcdFile([
+        entry({ project: 'Done', address: '8 Far St', stage: 'complete', homes: 70 })
+      ])
+    });
+    expect(byId(records, 'AFF:D9')).toMatchObject({
+      name: 'Done Place',
+      homes: 70,
+      lots: [],
+      status: 'complete',
+      days: { placedInService: day('2019-05-01') }
+    });
+  });
+
+  it('fails on a links-file entry that names an id no source has, naming the entry', () => {
+    expect(() =>
+      build({
+        cityPipeline: [cityRow({})],
+        links: { schema: 1, links: [{ a: 'AFF:P1', b: 'AFF:NOPE', reason: 'typo' }] }
+      })
+    ).toThrow(/link AFF:P1 and AFF:NOPE names AFF:NOPE/);
+  });
+
+  it('joins a record the City list lacks by the workbook parcel number, then its address', () => {
+    const { records } = build({
+      cityPipeline: [cityRow({})],
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2019-905', parcel: '3580-018' }),
+        wb({ application: 'CA-2019-901', parcel: '3721-120', address: '5 Oak Street' }),
+        wb({ application: 'CA-2020-902', credit: '9%', parcel: '3721120' }),
+        wb({ application: 'CA-2021-903', credit: '9%', address: '5 OAK ST, San Francisco' })
+      ),
+      staffReports: staffFile([
+        staff({ application: 'CA-19-901', address: null }),
+        staff({ application: 'CA-19-905', address: null, meeting: '2019-07-01' })
+      ])
+    });
+    expect(records.map((r) => r.id)).toEqual(['AFF:P1', 'AFF:CA-2019-901']);
+    expect(byId(records, 'AFF:P1').sources).toContainEqual({
+      dataset: 'ctcac-list-of-projects',
+      id: 'CA-2019-905'
+    });
+    const s = byId(records, 'AFF:CA-2019-901');
+    expect(s.lots).toEqual(['3721120']);
+    // A 9% application is other:; the workbook prints no round, so its round is '' and noted.
+    expect(s.applications.map((a) => a.round).sort()).toEqual([
+      '',
+      '',
+      'federal-tax-credits-2019-r0'
+    ]);
+    expect(s.quality.filter((q) => q.includes('no round is printed'))).toHaveLength(2);
+  });
+
+  it('keeps the round MOHCD prints for a workbook 4% award of the same year', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-801', parcel: '1234-001', address: '9 Elm St' })
+      ),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [bond({ year: 2022, stateRound: 2, day: '2022-08-10' })]
+        }),
+        entry({
+          report: 'B',
+          project: 'Elm',
+          address: '9 Elm Street',
+          applications: [bond({ year: 2022, stateRound: 2, day: '2022-08-10' })]
+        })
+      ])
+    });
+    expect(byId(records, 'AFF:CA-2022-801').applications).toEqual([
+      {
+        programme: 'federal-tax-credits',
+        round: 'federal-tax-credits-2022-r2',
+        outcome: 'awarded',
+        dollars: null,
+        day: day('2022-08-10')
+      }
+    ]);
+  });
+
+  it('merges a workbook award with the awarded round, never the lost one of that year', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-810', parcel: '1234-001', address: '9 Elm St' })
+      ),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [
+            bond({ year: 2022, stateRound: 1, outcome: 'notAwarded', day: '2022-03-01' }),
+            bond({ year: 2022, stateRound: 2, day: '2022-08-10' })
+          ]
+        })
+      ])
+    });
+    const apps = byId(records, 'AFF:CA-2022-810').applications;
+    expect(apps).toHaveLength(2);
+    expect(apps).toContainEqual({
+      programme: 'federal-tax-credits',
+      round: 'federal-tax-credits-2022-r1',
+      outcome: 'notAwarded',
+      dollars: null,
+      day: day('2022-03-01')
+    });
+    expect(apps).toContainEqual({
+      programme: 'federal-tax-credits',
+      round: 'federal-tax-credits-2022-r2',
+      outcome: 'awarded',
+      dollars: null,
+      day: day('2022-08-10')
+    });
+  });
+
+  it('matches two workbook awards of one record and year each to its own entry', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-811', parcel: '1234-001', address: '9 Elm St' }),
+        wb({ application: 'CA-2022-812', parcel: '1234-001' })
+      ),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [
+            bond({ year: 2022, stateRound: 1, day: '2022-03-01' }),
+            bond({ year: 2022, stateRound: 2, day: '2022-08-10' })
+          ]
+        })
+      ])
+    });
+    const apps = byId(records, 'AFF:CA-2022-811').applications;
+    expect(apps.map((a) => [a.round, a.outcome, a.day]).sort()).toEqual([
+      ['federal-tax-credits-2022-r1', 'awarded', day('2022-03-01')],
+      ['federal-tax-credits-2022-r2', 'awarded', day('2022-08-10')]
+    ]);
+  });
+
+  it('keeps the staff round over a MOHCD r0 for one State number', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-802', parcel: '1234-001', address: '9 Elm St' })
+      ),
+      staffReports: staffFile([
+        staff({ application: 'CA-22-802', meeting: '2022-08-10', round: 2, address: null })
+      ]),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [bond({ year: 2022, dollars: 30_000_000, day: '2022-08-10' })]
+        })
+      ])
+    });
+    expect(byId(records, 'AFF:CA-2022-802').applications).toEqual([
+      {
+        programme: 'federal-tax-credits',
+        round: 'federal-tax-credits-2022-r2',
+        outcome: 'awarded',
+        dollars: 30_000_000,
+        day: day('2022-08-10')
+      }
+    ]);
+  });
+
+  it('keeps the round MOHCD prints for a workbook 9% award', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2019-803', credit: '9%', parcel: '1234-001', address: '9 Elm St' })
+      ),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [
+            bond({
+              programme: 'other:9% tax credits',
+              year: 2019,
+              roundPrinted: '2019 Second Round',
+              day: '2019-09-18'
+            })
+          ]
+        })
+      ])
+    });
+    const r = byId(records, 'AFF:CA-2019-803');
+    expect(r.applications).toEqual([
+      {
+        programme: 'other:9% tax credits',
+        round: '2019 Second Round',
+        outcome: 'awarded',
+        dollars: null,
+        day: day('2019-09-18')
+      }
+    ]);
+    expect(r.quality.some((q) => q.includes('no round is printed'))).toBe(false);
+  });
+
+  it('records the workbook State credit award on its bond round, once', () => {
+    const elm = (applications: TranscribedApplication[]) =>
+      byId(
+        build({
+          stateWorkbook: workbook(
+            wb({
+              application: 'CA-2022-804',
+              parcel: '1234-001',
+              address: '9 Elm St',
+              stateAward: 1_500_000
+            })
+          ),
+          mohcdReports: mohcdFile([
+            entry({
+              project: 'Elm',
+              address: '9 Elm Street',
+              procurement: '2018 RFQ',
+              applications
+            })
+          ])
+        }).records,
+        'AFF:CA-2022-804'
+      ).applications;
+    const bondApp = bond({ year: 2022, stateRound: 2, day: '2022-08-10' });
+    const credit = {
+      programme: 'state-tax-credits',
+      round: 'federal-tax-credits-2022-r2',
+      outcome: 'awarded',
+      dollars: 1_500_000,
+      day: day('2022-08-10')
+    };
+    const alone = elm([bondApp]);
+    expect(alone).toHaveLength(2);
+    expect(alone).toContainEqual(credit);
+    expect(alone).toContainEqual(
+      expect.objectContaining({ programme: 'federal-tax-credits', round: credit.round })
+    );
+    const both = elm([
+      bondApp,
+      bond({ programme: 'state-tax-credits', year: 2022, stateRound: 2, dollars: 1_500_000 })
+    ]);
+    expect(both.filter((a) => a.programme === 'state-tax-credits')).toEqual([credit]);
+    expect(both).toHaveLength(2);
+  });
+
+  it('takes the latest actual placed-in-service date over an estimate on another application', () => {
+    const { records } = build({
+      cityPipeline: [cityRow({})],
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-056', credit: '9%', pis: '2500-02-15', parcel: '3580-018' }),
+        wb({ application: 'CA-2019-057', credit: '9%', pis: '2021-06-30', parcel: '3580-018' })
+      )
+    });
+    const r = byId(records, 'AFF:P1');
+    expect(r.days.placedInService).toBe(day('2021-06-30'));
+    expect(r.quality.some((q) => q.includes('2500-02-15'))).toBe(true);
+  });
+
+  it('counts before 2018 only the applications that join no City list', () => {
+    const { report } = build({
+      cityPortfolio: [
+        {
+          mohcd_development_id: 'D9',
+          development_name: 'Done Place',
+          marketing_address: '8 Far Street',
+          general_housing_program: 'MOHCD 100% Affordable (New Development)',
+          development_type: 'New Construction',
+          total_project_units: '70'
+        }
+      ],
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2015-970', address: '8 Far St' }),
+        wb({ application: 'CA-2015-971', parcel: '1234-001' })
+      )
+    });
+    expect(report.workbookBefore2018).toBe(1);
+  });
+
+  it('refuses a link naming an AFF: id that is not a record, naming the entry', () => {
+    expect(() =>
+      build({
+        stateWorkbook: workbook(wb({ application: 'CA-2015-911', parcel: '1234-002' })),
+        projects: [project({ id: 'PRJ:1' })],
+        links: {
+          schema: 1,
+          links: [{ a: 'AFF:CA-2015-911', b: 'project:PRJ:1', reason: 'same building' }]
+        }
+      })
+    ).toThrow(
+      /link AFF:CA-2015-911 and project:PRJ:1 names AFF:CA-2015-911, which is not a record/
+    );
+  });
+
+  it('makes a new construction award of 2019 with no City row a record, its day its staff report', () => {
+    const { records, report } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2019-910', parcel: '1234-001', units: 99 }),
+        wb({ application: 'CA-2015-911', parcel: '1234-002' }),
+        wb({ application: 'CA-2019-901', construction: '', parcel: '1234-003' })
+      ),
+      staffReports: staffFile([staff({ application: 'CA-19-910', address: null })])
+    });
+    expect(records.map((r) => r.id)).toEqual(['AFF:CA-2019-910']);
+    expect(byId(records, 'AFF:CA-2019-910')).toMatchObject({
+      name: 'Project CA-2019-910',
+      homes: 99,
+      newConstruction: true,
+      lots: ['1234001'],
+      status: 'preConstruction',
+      cityCapital: false,
+      applications: [
+        {
+          programme: 'federal-tax-credits',
+          round: 'federal-tax-credits-2019-r0',
+          outcome: 'awarded',
+          dollars: null,
+          day: day('2019-06-12')
+        }
+      ]
+    });
+    expect(report.workbookBefore2018).toBe(1);
+    expect(report.workbookNoConstruction).toEqual(['CA-2019-901']);
+  });
+
+  it('takes the award day from MOHCD where no staff report is held', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2019-920', parcel: '1234-001', address: '9 Elm St' })
+      ),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [bond({ year: 2019, day: '2019-08-01' })]
+        })
+      ])
+    });
+    expect(byId(records, 'AFF:CA-2019-920').applications).toEqual([
+      {
+        programme: 'federal-tax-credits',
+        round: 'federal-tax-credits-2019-r0',
+        outcome: 'awarded',
+        dollars: null,
+        day: day('2019-08-01')
+      }
+    ]);
+  });
+
+  it('fails naming the record when an awarded State-only record before construction has no day', () => {
+    expect(() =>
+      build({ stateWorkbook: workbook(wb({ application: 'CA-2019-930', parcel: '1234-001' })) })
+    ).toThrow(
+      /AFF:CA-2019-930: awarded federal-tax-credits application in round federal-tax-credits-2019-r0/
+    );
+  });
+
+  it('makes a State-only record complete by its date, complete by stage with none', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({
+          application: 'CA-2019-940',
+          credit: '9%',
+          stage: 'Placed in Service',
+          pis: '2021-06-30',
+          parcel: '1234-001'
+        }),
+        wb({ application: 'CA-2019-941', credit: '9%', stage: 'EXTENDED', parcel: '1234-002' }),
+        wb({ application: 'CA-2019-942', credit: '9%', parcel: '1234-003' })
+      )
+    });
+    expect(byId(records, 'AFF:CA-2019-940')).toMatchObject({
+      status: 'complete',
+      days: { placedInService: day('2021-06-30') }
+    });
+    expect(byId(records, 'AFF:CA-2019-941').status).toBe('complete');
+    expect(byId(records, 'AFF:CA-2019-942').status).toBe('preConstruction');
+  });
+
+  it('fails on a workbook stage the table lacks', () => {
+    expect(() =>
+      build({
+        stateWorkbook: workbook(
+          wb({ application: 'CA-2019-950', stage: 'Reserved Maybe', parcel: '1234-001' })
+        )
+      })
+    ).toThrow(/'Reserved Maybe' \(application CA-2019-950\)/);
+  });
+
+  it('keeps the gap commitment as R1 defines it', () => {
+    const run = (a: TranscribedLoan[], b: TranscribedLoan[]) =>
+      byId(
+        build({
+          cityPipeline: [cityRow({})],
+          mohcdReports: mohcdFile([
+            entry({ report: 'A', loans: a }),
+            entry({ report: 'B', loans: b })
+          ])
+        }).records,
+        'AFF:P1'
+      );
+    const final = run([loan('preliminaryGap', 5_000_000)], [loan('finalGap', 9_000_000)]);
+    expect(final.loans.map((l) => l.kind)).toEqual(['finalGap']);
+    expect(gap(final)).toBe(9_000_000);
+    const added = run(
+      [loan('preliminaryGap', 5_000_000)],
+      [loan('finalGap', 9_000_000), loan('additionalGap', 1_000_000)]
+    );
+    expect(gap(added)).toBe(10_000_000);
+    const includes = run(
+      [loan('predevelopment', 1_500_000)],
+      [loan('finalGap', 9_000_000, { includes: ['predevelopment'] })]
+    );
+    expect(gap(includes)).toBe(7_500_000);
+    expect(includes.loans.reduce((n, l) => n + l.dollars, 0)).toBe(9_000_000);
+  });
+
+  it('sets inFlightId by a project lot, by a phase lot, and by a project: link', () => {
+    // A lot of a master's phase is a record on that phase: inFlightId never names a master
+    // (Builder's calls); the report counts it.
+    const { records, report } = build({
+      cityPipeline: [
+        cityRow({}),
+        cityRow({
+          project_id: 'P2',
+          block: '3512',
+          lot: '14',
+          plannning_approval_address: '2 A St'
+        }),
+        cityRow({ project_id: 'P3', block: '9999', lot: '1', plannning_approval_address: '3 A St' })
+      ],
+      projects: [
+        project({
+          id: 'PRJ:1',
+          parcelIds: ['3580018'],
+          history: { construction: day('2024-02-01') }
+        }),
+        project({
+          id: 'PRJ:M',
+          multiPhase: true,
+          parcelIds: ['3512001'],
+          phases: [{ units: 100, parcelIds: ['3512014'], plannedPermitFiled: null, source: null }]
+        }),
+        project({ id: 'PRJ:3' })
+      ],
+      links: { schema: 1, links: [{ a: 'AFF:P3', b: 'project:PRJ:3', reason: 'same building' }] }
+    });
+    expect(byId(records, 'AFF:P1').inFlightId).toBe('PRJ:1');
+    expect(byId(records, 'AFF:P1').days.constructionStart).toBe(day('2024-02-01'));
+    expect(byId(records, 'AFF:P2').inFlightId).toBeNull();
+    expect(report.phaseRecords).toBe(1);
+    expect(byId(records, 'AFF:P3').inFlightId).toBe('PRJ:3');
+  });
+
+  it('reads a project: link for a record on a master phase; refuses one naming the master', () => {
+    const raw = (b: string) => ({
+      cityPipeline: [cityRow({ block: '3512', lot: '14' })],
+      projects: [
+        project({
+          id: 'PRJ:M',
+          multiPhase: true,
+          phases: [{ units: 100, parcelIds: ['3512014'], plannedPermitFiled: null, source: null }]
+        }),
+        project({ id: 'PRJ:3' })
+      ],
+      links: { schema: 1, links: [{ a: 'AFF:P1', b, reason: 'same building' }] }
+    });
+    const { records, report } = build(raw('project:PRJ:3'));
+    expect(byId(records, 'AFF:P1').inFlightId).toBe('PRJ:3');
+    expect(report.phaseRecords).toBe(0);
+    expect(() => build(raw('project:PRJ:M'))).toThrow(/AFF:P1 is linked to PRJ:M, a master/);
+  });
+
+  it('fills the report', () => {
+    const notFound = (name: string): NotFound => ({
+      name,
+      searched: [{ where: 'sf.gov', url: 'https://example.invalid', retrieved: '2026-11-01' }]
+    });
+    const { report } = build({
+      cityPipeline: [
+        cityRow({ multiphase_or_multisite_project_name: 'Site X' }),
+        cityRow({
+          project_id: 'P2',
+          project_status: 'Construction',
+          block: '',
+          lot: '',
+          total_project_units: '60',
+          plannning_approval_address: '2 Main St',
+          multiphase_or_multisite_project_name: 'Site X'
+        }),
+        cityRow({ project_id: 'P3', general_housing_program: 'Inclusionary', lot: '30' })
+      ],
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2015-960', parcel: '1234-001' }),
+        wb({ application: 'CA-2019-961', construction: '', parcel: '1234-002' })
+      ),
+      mohcdReports: mohcdFile(
+        [
+          entry({
+            report: 'A',
+            procurement: '2018 RFQ',
+            loans: [loan('predevelopment', 1_000_000), loan('preliminaryGap', 5_000_000)]
+          }),
+          entry({
+            report: 'B',
+            loans: [loan('preliminaryGap', 5_000_000)],
+            applications: [
+              bond({ year: 2021, outcome: 'notAwarded', day: '2021-05-01' }),
+              bond({ year: 2022, day: '2022-06-01' })
+            ]
+          })
+        ],
+        [notFound('Q2 2019 report')]
+      ),
+      staffReports: staffFile(
+        [staff({ application: 'CA-19-970', address: '2 Main Street' })],
+        [notFound('CA-20-555')]
+      )
+    });
+    expect(report).toEqual({
+      cityList: {
+        rows: 3,
+        projects: 2,
+        homes: 100,
+        withLot: 1,
+        multiPhaseRows: 2,
+        multiPhaseSites: 1
+      },
+      byOrigin: { call: 1, site: 0, own: 1, notStated: 0 },
+      byProcurement: { '2018 RFQ': 1 },
+      noCityCapital: { records: 1, homes: 60, own: 1 },
+      loansKept: 1,
+      noLot: { records: 1, homes: 60 },
+      notFound: { mohcdReports: ['Q2 2019 report'], staffReports: ['CA-20-555'] },
+      lostBeforeAward: [1, 1],
+      phaseRecords: 0,
+      workbookBefore2018: 1,
+      workbookNoConstruction: ['CA-2019-961']
+    });
+  });
+});
