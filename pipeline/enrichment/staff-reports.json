@@ -1,5 +1,4144 @@
 {
   "schema": 1,
-  "entries": [],
+  "entries": [
+    {
+      "application": "CA-18-602",
+      "meeting": "2018-07-18",
+      "project": "1950 Mission Street",
+      "address": "1950 Mission Street",
+      "homes": 157,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-18-602/CA-18-602.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/ca-18-602.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Bank of America",
+          "dollars": 60488962,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Housing Loan",
+          "dollars": 36843105,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 1880849,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1430000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4133924,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Bank of America",
+          "dollars": 5992000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Housing Loan",
+          "dollars": 46193105,
+          "note": null
+        },
+        {
+          "name": "HCD AHSC",
+          "dollars": 10000000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1430000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 41161735,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-18-604",
+      "meeting": "2018-07-18",
+      "project": "2060 Folsom Family Housing",
+      "address": "2060 Folsom Street",
+      "homes": 127,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-18-604/CA-18-604.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/ca-18-604.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank",
+          "dollars": 50639862,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Housing Loan",
+          "dollars": 29507110,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 1098490,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2799900,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3206822,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank",
+          "dollars": 6776000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Housing Loan",
+          "dollars": 33207110,
+          "note": null
+        },
+        {
+          "name": "HCD - AHSC",
+          "dollars": 9300000,
+          "note": null
+        },
+        {
+          "name": "Federal Home Loan Bank - AHP",
+          "dollars": 1930950,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2799900,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 33238224,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-18-655",
+      "meeting": "2018-12-12",
+      "project": "88 Broadway",
+      "address": "88 Broadway Street",
+      "homes": 125,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-18-655/CA-18-655.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/ca-18-655.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Bank of America",
+          "dollars": 55280000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 29897002,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 306044,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 10076184,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3492758,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Bank of America",
+          "dollars": 17794000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 33020095,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 306044,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1140000,
+          "note": null
+        },
+        {
+          "name": "Commercial Proceeds",
+          "dollars": 2168946,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 10076184,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 36570082,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-18-658",
+      "meeting": "2018-12-12",
+      "project": "735 Davis",
+      "address": "735 Davis Street",
+      "homes": 53,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-18-658/CA-18-658.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/ca-18-658.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Bank of America - T.E. Bonds",
+          "dollars": 21885000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 11875492,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3892536,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 1441910,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 18851516,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 520000,
+          "note": null
+        },
+        {
+          "name": "Commercial Proceeds",
+          "dollars": 559127,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3892536,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 16061598,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-18-662",
+      "meeting": "2018-12-12",
+      "project": "Mission Bay South Block 6 West",
+      "address": "691 China Basin Street",
+      "homes": 152,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-18-662/CA-18-662.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/ca-18-662.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Citibank",
+          "dollars": 68000000,
+          "note": null
+        },
+        {
+          "name": "SF OCII Loan",
+          "dollars": 33959369,
+          "note": null
+        },
+        {
+          "name": "SF OCII deferred Interest",
+          "dollars": 498077,
+          "note": null
+        },
+        {
+          "name": "HCD IIG",
+          "dollars": 5000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4926123,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank Tranche A",
+          "dollars": 5840000,
+          "note": null
+        },
+        {
+          "name": "Citibank Tranche B",
+          "dollars": 8601000,
+          "note": null
+        },
+        {
+          "name": "SF OCII Loan",
+          "dollars": 44782474,
+          "note": null
+        },
+        {
+          "name": "SF OCII Deferred Interest",
+          "dollars": 498077,
+          "note": null
+        },
+        {
+          "name": "HCD IIG",
+          "dollars": 5000000,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1510000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1180000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 3400000,
+          "note": null
+        },
+        {
+          "name": "Energy Tax Credit Equity",
+          "dollars": 167523,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 48993707,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-18-773",
+      "meeting": "2018-07-18",
+      "project": "490 South Van Ness Ave.",
+      "address": "490 South Van Ness Ave.",
+      "homes": 81,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-18-773/CA-18-773.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/ca-18-773.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Bank of America",
+          "dollars": 35172500,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Housing Loan",
+          "dollars": 19764702,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 1340375,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2294742,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Barings Loan",
+          "dollars": 6190000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Housing Loan",
+          "dollars": 27837398,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 24544921,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-18-778",
+      "meeting": "2018-10-17",
+      "project": "1990 Folsom",
+      "address": "1990 Folsom Street",
+      "homes": 143,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-18-778/CA-18-778.pdf",
+      "url": "http://web.archive.org/web/20181106075425id_/https://www.treasurer.ca.gov/ctcac/meeting/2018/20181017/staff/4/ca-18-778.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "JP Morgan Chase",
+          "dollars": 57908250,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 24631536,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1420000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2288358,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 4918358,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3760790,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "JP Morgan Chase",
+          "dollars": 17291000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 32954616,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1420000,
+          "note": null
+        },
+        {
+          "name": "Income from Operations",
+          "dollars": 96000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2288358,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 4918358,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 38975901,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-19-057",
+      "meeting": "2019-06-12",
+      "project": "Casa de la Mision",
+      "address": "3001-3021 24th Street",
+      "homes": 45,
+      "credit": "9%",
+      "round": 1,
+      "roundPrinted": "2019 First Round",
+      "file": "evidence/downloads/state/staff-CA-19-057/CA-19-057.pdf",
+      "url": "http://web.archive.org/web/20240719111713id_/https://www.treasurer.ca.gov/ctcac/meeting/2019/20190612/staff/6/ca-19-057.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Silicon Valley Bank",
+          "dollars": 20460264,
+          "note": null
+        },
+        {
+          "name": "Developer Loan",
+          "dollars": 5000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2450000,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Developer Loan",
+          "dollars": 5000000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 24370000,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-19-509",
+      "meeting": "2019-07-17",
+      "project": "Sunnydale HOPE SF Block 6",
+      "address": "242 Hahn Street",
+      "homes": 167,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-19-509/CA-19-509.pdf",
+      "url": "http://web.archive.org/web/2021id_/https://www.treasurer.ca.gov/ctcac/meeting/2019/20190717/staff/5/ca-19-509.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Bank of America TE Loan",
+          "dollars": 76680000,
+          "note": null
+        },
+        {
+          "name": "Bank of America Loan",
+          "dollars": 25398681,
+          "note": null
+        },
+        {
+          "name": "¹MOHCD Gap Loan",
+          "dollars": 18892995,
+          "note": "footnote: ¹MOHCD - Mayors Office Housing and Community Development"
+        },
+        {
+          "name": "¹MOHCD Infrastructure Loan",
+          "dollars": 11000000,
+          "note": "footnote: ¹MOHCD - Mayors Office Housing and Community Development"
+        },
+        {
+          "name": "¹MOHCD Interest",
+          "dollars": 1283145,
+          "note": "footnote: ¹MOHCD - Mayors Office Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2738974,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 6490637,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 10373377,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 6298517,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Bank of America Tranche A",
+          "dollars": 7902000,
+          "note": null
+        },
+        {
+          "name": "Bank of America Tranche B",
+          "dollars": 38501000,
+          "note": null
+        },
+        {
+          "name": "¹MOHCD Gap Loan",
+          "dollars": 18892995,
+          "note": "footnote: ¹MOHCD - Mayors Office Housing and Community Development"
+        },
+        {
+          "name": "¹MOHCD Infrastructure Loan",
+          "dollars": 11000000,
+          "note": "footnote: ¹MOHCD - Mayors Office Housing and Community Development"
+        },
+        {
+          "name": "¹MOHCD Interest",
+          "dollars": 1283145,
+          "note": "footnote: ¹MOHCD - Mayors Office Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 6490637,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 10373377,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 64713172,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-19-545",
+      "meeting": "2019-10-16",
+      "project": "1064 Mission Permanent Supportive Housing",
+      "address": "1064-1068 Mission Street",
+      "homes": 258,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-19-545/CA-19-545.pdf",
+      "url": "http://web.archive.org/web/20240719111511id_/https://www.treasurer.ca.gov/ctcac/meeting/2019/20191016/staff/3/ca-19-545.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "JP Morgan Chase",
+          "dollars": 87000000,
+          "note": null
+        },
+        {
+          "name": "MOHCD¹",
+          "dollars": 31705926,
+          "note": "footnote: ¹City of San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Costs Deferred to Perm Conversion",
+          "dollars": 4371962,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 12477553,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 5083214,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "HCD - NPLH",
+          "dollars": 43730355,
+          "note": null
+        },
+        {
+          "name": "MOHCD¹",
+          "dollars": 27769645,
+          "note": "footnote: ¹City of San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "AHP",
+          "dollars": 1500000,
+          "note": null
+        },
+        {
+          "name": "General Partner Loan",
+          "dollars": 2168971,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 12477553,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 52992131,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-19-552",
+      "meeting": "2019-10-16",
+      "project": "Maceo May Apartments",
+      "address": "401 Avenue of the Palms",
+      "homes": 105,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-19-552/CA-19-552.pdf",
+      "url": "http://web.archive.org/web/20240719111517id_/https://www.treasurer.ca.gov/ctcac/meeting/2019/20191016/staff/3/ca-19-552.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase",
+          "dollars": 44615000,
+          "note": null
+        },
+        {
+          "name": "City of San Francisco MOHCD",
+          "dollars": 23978497,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest - MOHCD",
+          "dollars": 964503,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 3137241,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 450405,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2930206,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Chase",
+          "dollars": 7041059,
+          "note": null
+        },
+        {
+          "name": "City of San Francisco MOHCD",
+          "dollars": 25102580,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest - MOHCD",
+          "dollars": 964503,
+          "note": null
+        },
+        {
+          "name": "HCD VHHP",
+          "dollars": 10000000,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1040000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 450405,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 915244,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 30562061,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-19-555",
+      "meeting": "2019-10-16",
+      "project": "555 Larkin/500-520 Turk",
+      "address": "555 Larkin Street and 500-520 Turk Street",
+      "homes": 108,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-19-555/CA-19-555.pdf",
+      "url": "http://web.archive.org/web/20240719111520id_/https://www.treasurer.ca.gov/ctcac/meeting/2019/20191016/staff/3/ca-19-555.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Wells Fargo",
+          "dollars": 47347500,
+          "note": null
+        },
+        {
+          "name": "Wells Fargo",
+          "dollars": 3002206,
+          "note": null
+        },
+        {
+          "name": "City of San Francisco",
+          "dollars": 30311893,
+          "note": null
+        },
+        {
+          "name": "Collateral Account GIC Earning",
+          "dollars": 1578250,
+          "note": null
+        },
+        {
+          "name": "Operating Income",
+          "dollars": 281902,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 3553321,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 7322145,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3291262,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Wells Fargo",
+          "dollars": 10822000,
+          "note": null
+        },
+        {
+          "name": "City of San Francisco",
+          "dollars": 30311893,
+          "note": null
+        },
+        {
+          "name": "HCD - AHSC",
+          "dollars": 13700000,
+          "note": null
+        },
+        {
+          "name": "Collateral Account GIC Earnings",
+          "dollars": 1578250,
+          "note": null
+        },
+        {
+          "name": "Fannie Mae Rebate",
+          "dollars": 81165,
+          "note": null
+        },
+        {
+          "name": "Operating Income",
+          "dollars": 281902,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 7322145,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 32591124,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-20-432",
+      "meeting": "2020-01-15",
+      "project": "Mission Bay South Block 9",
+      "address": "410 China Basin Street",
+      "homes": 141,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-20-432/CA-20-432.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-20-432.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "US Bank",
+          "dollars": 49132841,
+          "note": null
+        },
+        {
+          "name": "San Francisco OCII¹",
+          "dollars": 28029487,
+          "note": "footnote: ¹San Francisco Office of Community Investment and Infrastructure"
+        },
+        {
+          "name": "AHP",
+          "dollars": 1500000,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2014432,
+          "note": null
+        },
+        {
+          "name": "General Partner Contribution",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4061882,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "San Francisco OCII¹",
+          "dollars": 40954826,
+          "note": "footnote: ¹San Francisco Office of Community Investment and Infrastructure"
+        },
+        {
+          "name": "AHP",
+          "dollars": 1500000,
+          "note": null
+        },
+        {
+          "name": "General Partner Contribution",
+          "dollars": 250000,
+          "note": null
+        },
+        {
+          "name": "General Partner Contribution",
+          "dollars": 250000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 42283816,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-20-530",
+      "meeting": "2020-04-14",
+      "project": "53 Colton",
+      "address": "53 Colton Street",
+      "homes": 96,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-20-530/CA-20-530.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-20-530.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Silicon Valley Bank - T.E. Bonds",
+          "dollars": 29520000,
+          "note": null
+        },
+        {
+          "name": "Silicon Valley Bank",
+          "dollars": 4603845,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 1708464,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 13373596,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2004701,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "HCD - MHP",
+          "dollars": 11530497,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1250000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 13373596,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 25056513,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-20-545",
+      "meeting": "2020-04-14",
+      "project": "833 Bryant Apartments",
+      "address": "833 Bryant Street",
+      "homes": 146,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-20-545/CA-20-545.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-20-545.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank, N.A.",
+          "dollars": 38930000,
+          "note": null
+        },
+        {
+          "name": "SFHAF - HHF¹",
+          "dollars": 21435638,
+          "note": "footnote: ¹SFHAF - San Francisco Housing Accelerator Fund / HHF - Homes for the Homeless fund; label printed over two lines in the text extract, the mark with the amount; read against the PDF"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 3352922,
+          "note": null
+        },
+        {
+          "name": "General Partner Capital",
+          "dollars": 5139970,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2173372,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citigroup Global Markets, Inc.",
+          "dollars": 34256000,
+          "note": null
+        },
+        {
+          "name": "SFHAF - HHF¹",
+          "dollars": 7787208,
+          "note": "footnote: ¹SFHAF - San Francisco Housing Accelerator Fund / HHF - Homes for the Homeless fund; label printed over two lines in the text extract, the mark with the amount; read against the PDF"
+        },
+        {
+          "name": "General Partner Capital",
+          "dollars": 5139970,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 23848724,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-20-552",
+      "meeting": "2020-04-14",
+      "project": "681 Florida Street",
+      "address": "681 Florida Street",
+      "homes": 130,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-20-552/CA-20-552.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-20-552.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "US Bank",
+          "dollars": 50000000,
+          "note": null
+        },
+        {
+          "name": "US Bank - Taxable",
+          "dollars": 5972500,
+          "note": null
+        },
+        {
+          "name": "San Francisco - MOHCD",
+          "dollars": 27645289,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3709724,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "CCRC",
+          "dollars": 2786000,
+          "note": null
+        },
+        {
+          "name": "San Francisco - MOHCD",
+          "dollars": 32605112,
+          "note": null
+        },
+        {
+          "name": "HCD MHP Loan",
+          "dollars": 14706000,
+          "note": null
+        },
+        {
+          "name": "Deferred Interest",
+          "dollars": 1129931,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 838669,
+          "note": null
+        },
+        {
+          "name": "GP Equity",
+          "dollars": 2170432,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 36944742,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-20-640",
+      "meeting": "2020-10-14",
+      "project": "921 Howard Street",
+      "address": "921 Howard Street",
+      "homes": 203,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-20-640/CA-20-640.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-20-640.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase Bank - Tax-Exempt",
+          "dollars": 88187814,
+          "note": null
+        },
+        {
+          "name": "Chase Bank - Taxable",
+          "dollars": 5425836,
+          "note": null
+        },
+        {
+          "name": "MOHCD - New Loan",
+          "dollars": 40000000,
+          "note": null
+        },
+        {
+          "name": "MOHCD - Existing Loan",
+          "dollars": 6257638,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 2336629,
+          "note": null
+        },
+        {
+          "name": "Costs Deferred Until Conversion",
+          "dollars": 3796199,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3500000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 3250000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 5502539,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "PGIM - Tax-Exempt Loan",
+          "dollars": 47814000,
+          "note": null
+        },
+        {
+          "name": "MOHCD - New Loan",
+          "dollars": 40000000,
+          "note": null
+        },
+        {
+          "name": "MOHCD - Existing Loan",
+          "dollars": 6257638,
+          "note": null
+        },
+        {
+          "name": "Sale of Commercial Space",
+          "dollars": 433000,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 2336629,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3500000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 3250000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 54665388,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-20-709",
+      "meeting": "2020-12-21",
+      "project": "4840 Mission Street",
+      "address": "4840 Mission Street",
+      "homes": 137,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-20-709/CA-20-709.pdf",
+      "url": "http://web.archive.org/web/20260109142820id_/https://www.treasurer.ca.gov/ctcac/meeting/2020/20201221/meeting-materials-and-staff-reports.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Bank of America - Tax-Exempt",
+          "dollars": 51340687,
+          "note": null
+        },
+        {
+          "name": "Bank of America",
+          "dollars": 6472827,
+          "note": null
+        },
+        {
+          "name": "SF Mayor's Office",
+          "dollars": 33625775,
+          "note": null
+        },
+        {
+          "name": "Costs Deferred Until Conversion",
+          "dollars": 2955638,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2120618,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3476795,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Bank of America - Tax-Exempt",
+          "dollars": 27687000,
+          "note": null
+        },
+        {
+          "name": "SF Mayor's Office",
+          "dollars": 33625775,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2120618,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 36558947,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-20-737",
+      "meeting": "2020-12-21",
+      "project": "Balboa Park Upper Yard",
+      "address": "2340 San Jose Avenue",
+      "homes": 131,
+      "credit": "4%",
+      "round": null,
+      "roundPrinted": "",
+      "file": "evidence/downloads/state/staff-CA-20-737/CA-20-737.pdf",
+      "url": "http://web.archive.org/web/20260109142820id_/https://www.treasurer.ca.gov/ctcac/meeting/2020/20201221/meeting-materials-and-staff-reports.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "US Bank - Tax Exempt",
+          "dollars": 62500000,
+          "note": null
+        },
+        {
+          "name": "US Bank - Taxable",
+          "dollars": 17889123,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD RR",
+          "dollars": 30493722,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 784885,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2400000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 2050000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4521779,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "US Bank Tax Exempt - Tranche A",
+          "dollars": 9838000,
+          "note": null
+        },
+        {
+          "name": "US Bank Tax Exempt - Tranche B",
+          "dollars": 11690000,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD RR",
+          "dollars": 30493722,
+          "note": null
+        },
+        {
+          "name": "HCD - AHSC",
+          "dollars": 20000000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1350000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 2050000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 45217787,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-21-095",
+      "meeting": "2021-10-20",
+      "project": "78 Haight Street",
+      "address": "78 Haight Street",
+      "homes": 63,
+      "credit": "9%",
+      "round": 2,
+      "roundPrinted": "2021 Second Round",
+      "file": "evidence/downloads/state/staff-CA-21-095/CA-21-095.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/21-095.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Silicon Valley Bank",
+          "dollars": 20173527,
+          "note": null
+        },
+        {
+          "name": "MOHCD Loan",
+          "dollars": 21966228,
+          "note": null
+        },
+        {
+          "name": "MOHCD NPLH AP Loan",
+          "dollars": 4780239,
+          "note": null
+        },
+        {
+          "name": "Donated Land",
+          "dollars": 3207500,
+          "note": null
+        },
+        {
+          "name": "Costs Deferred Until Conversion",
+          "dollars": 2012669,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2245133,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "MOHCD Loan",
+          "dollars": 21966228,
+          "note": null
+        },
+        {
+          "name": "MOHCD NPLH AP Loan",
+          "dollars": 4780239,
+          "note": null
+        },
+        {
+          "name": "Donated Land",
+          "dollars": 3207500,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 24431329,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-21-760",
+      "meeting": "2022-01-19",
+      "project": "600 7th Street",
+      "address": "600 7th Street",
+      "homes": 221,
+      "credit": "4%",
+      "round": 3,
+      "roundPrinted": "2021 Round 3",
+      "file": "evidence/downloads/state/staff-CA-21-760/CA-21-760.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/21-760.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase Bank Tax-Exempt Loan",
+          "dollars": 71076486,
+          "note": null
+        },
+        {
+          "name": "Chase Bank Taxable Loan",
+          "dollars": 4121270,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 52375986,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Accrued Interest",
+          "dollars": 2026665,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 4580891,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4749553,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Chase Bank Tax-Exempt Loan",
+          "dollars": 12889000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Loan",
+          "dollars": 52375986,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD Accrued Interest",
+          "dollars": 2026665,
+          "note": null
+        },
+        {
+          "name": "HCD - NPLH Loan",
+          "dollars": 17500000,
+          "note": null
+        },
+        {
+          "name": "HCD - IIG Loan",
+          "dollars": 3706167,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1250000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 49183033,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-014",
+      "meeting": "2022-06-15",
+      "project": "Shirley Chisholm Village",
+      "address": "1360 43rd Avenue",
+      "homes": 35,
+      "credit": "9%",
+      "round": 1,
+      "roundPrinted": "2022 First Round",
+      "file": "evidence/downloads/state/staff-CA-22-014/CA-22-014.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-014.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Union Bank",
+          "dollars": 22427003,
+          "note": null
+        },
+        {
+          "name": "MOHCD Gap Loan",
+          "dollars": 1717483,
+          "note": null
+        },
+        {
+          "name": "Value of Below-Market Lease",
+          "dollars": 5729630,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 800000,
+          "note": null
+        },
+        {
+          "name": "Costs Deferred Until Conversion",
+          "dollars": 839815,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2370637,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Union Bank",
+          "dollars": 1444000,
+          "note": null
+        },
+        {
+          "name": "MOHCD Gap Loan",
+          "dollars": 1717483,
+          "note": null
+        },
+        {
+          "name": "Value of Below-Market Lease",
+          "dollars": 5729630,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 800000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 24193455,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-540",
+      "meeting": "2022-11-30",
+      "project": "Hunters Point Shipyard Block 52 and 54",
+      "address": "351 and 151 Friedell Street",
+      "homes": 112,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Round 2",
+      "file": "evidence/downloads/state/staff-CA-22-540/CA-22-540.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-540.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Bank of America",
+          "dollars": 63000000,
+          "note": null
+        },
+        {
+          "name": "SFOCII**",
+          "dollars": 48648599,
+          "note": "footnote: **San Francisco Office of Community Investment and Infrastructure"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 440034,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1311367,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 5492040,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Bank of America",
+          "dollars": 4651116,
+          "note": null
+        },
+        {
+          "name": "SFOCII**",
+          "dollars": 59129155,
+          "note": "footnote: **San Francisco Office of Community Investment and Infrastructure"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 191367,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 54920404,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-570",
+      "meeting": "2022-11-30",
+      "project": "98 Franklin",
+      "address": "98 Franklin Street",
+      "homes": 72,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Round 2",
+      "file": "evidence/downloads/state/staff-CA-22-570/CA-22-570.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-570.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citi Community Capital - Tax-Exempt",
+          "dollars": 26794425,
+          "note": null
+        },
+        {
+          "name": "Citi Community Capital - Recycled",
+          "dollars": 5302721,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 19792962,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citi Community Capital - Subordinate",
+          "dollars": 27794425,
+          "note": null
+        },
+        {
+          "name": "Citi Community Capital - Recycled",
+          "dollars": 5302721,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 19792962,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-574",
+      "meeting": "2022-11-30",
+      "project": "730 Stanyan",
+      "address": "730 Stanyan Street",
+      "homes": 160,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Round 2",
+      "file": "evidence/downloads/state/staff-CA-22-574/CA-22-574.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-574.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Chase Tax-Exempt",
+          "dollars": 81104569,
+          "note": null
+        },
+        {
+          "name": "Chase Taxable",
+          "dollars": 6452685,
+          "note": null
+        },
+        {
+          "name": "San Francisco-MOHCD",
+          "dollars": 43416759,
+          "note": null
+        },
+        {
+          "name": "San Francisco-NPLH",
+          "dollars": 8583241,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 1704291,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 600000,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2764953,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 10591362,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Chase Tax-Exempt",
+          "dollars": 4541000,
+          "note": null
+        },
+        {
+          "name": "HCD-MHP",
+          "dollars": 23790157,
+          "note": null
+        },
+        {
+          "name": "San Francisco-MOHCD",
+          "dollars": 43416759,
+          "note": null
+        },
+        {
+          "name": "San Francisco-NPLH",
+          "dollars": 8583241,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 1704291,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 600000,
+          "note": null
+        },
+        {
+          "name": "General Partner Contribution",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 72082412,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-590",
+      "meeting": "2022-11-30",
+      "project": "Hunters Point Shipyard Block 56",
+      "address": "11 Innes Court",
+      "homes": 73,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Round 2",
+      "file": "evidence/downloads/state/staff-CA-22-590/CA-22-590.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-590.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase Bank",
+          "dollars": 36361354,
+          "note": null
+        },
+        {
+          "name": "San Francisco - OCII¹",
+          "dollars": 26383849,
+          "note": "footnote: ¹San Francisco Office of Community Infrastructure and Investment (OCII)"
+        },
+        {
+          "name": "Accrued Interest on Soft Loans",
+          "dollars": 747762,
+          "note": null
+        },
+        {
+          "name": "Costs Deferred Until Conversion",
+          "dollars": 2396025,
+          "note": null
+        },
+        {
+          "name": "General Partner Capital",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2994802,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "San Francisco - OCII¹",
+          "dollars": 35253013,
+          "note": "footnote: ¹San Francisco Office of Community Infrastructure and Investment (OCII)"
+        },
+        {
+          "name": "AHP",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest on Soft Loans",
+          "dollars": 747762,
+          "note": "printed with an empty box after the name and no footnote for it"
+        },
+        {
+          "name": "General Partner Capital",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 31883017,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-624",
+      "meeting": "2022-11-30",
+      "project": "Sunnydale HOPE SF Block 3A",
+      "address": "1500 block of Sunnydale Avenue",
+      "homes": 80,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Round 2",
+      "file": "evidence/downloads/state/staff-CA-22-624/CA-22-624.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-624.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "US Bank - Tax-Exempt",
+          "dollars": 43761006,
+          "note": null
+        },
+        {
+          "name": "US Bank - Taxable",
+          "dollars": 16895722,
+          "note": null
+        },
+        {
+          "name": "MOHCD**",
+          "dollars": 13676150,
+          "note": "footnote: **San Francisco Mayor's Office of Housing and Community Development Loan"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 667258,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3771000,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2929884,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3767977,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "US Bank - Tax-Exempt",
+          "dollars": 17002000,
+          "note": null
+        },
+        {
+          "name": "HCD - AHSC",
+          "dollars": 10850000,
+          "note": null
+        },
+        {
+          "name": "MOHCD**",
+          "dollars": 13676150,
+          "note": "footnote: **San Francisco Mayor's Office of Housing and Community Development Loan"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 667258,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3771000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 39502589,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-627",
+      "meeting": "2022-11-30",
+      "project": "Hunters View Phase 3",
+      "address": "1151 Fairfax Avenue",
+      "homes": 118,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Round 2",
+      "file": "evidence/downloads/state/staff-CA-22-627/CA-22-627.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/22-627.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase Tax-Exempt",
+          "dollars": 65000000,
+          "note": null
+        },
+        {
+          "name": "Chase Taxable",
+          "dollars": 22500000,
+          "note": null
+        },
+        {
+          "name": "HTSV Apple",
+          "dollars": 2200000,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD",
+          "dollars": 25000000,
+          "note": null
+        },
+        {
+          "name": "HCD - IIG",
+          "dollars": 3000000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2690000,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 1496473,
+          "note": null
+        },
+        {
+          "name": "Limited Partner Equity",
+          "dollars": 11144409,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "JLL Freddie Mac Mortgage",
+          "dollars": 29000000,
+          "note": null
+        },
+        {
+          "name": "HTSV Apple",
+          "dollars": 2200000,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD",
+          "dollars": 25000000,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD",
+          "dollars": 12961860,
+          "note": null
+        },
+        {
+          "name": "HCD - IIG",
+          "dollars": 3000000,
+          "note": null
+        },
+        {
+          "name": "General Partners Capital",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1300000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 59568921,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-23-567",
+      "meeting": "2023-08-23",
+      "project": "Transbay Block 2 West",
+      "address": "200 Folsom West",
+      "homes": 151,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2023 Round 2",
+      "file": "evidence/downloads/state/staff-CA-23-567/CA-23-567.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-23-567.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase: Tax Exempt",
+          "dollars": 65180000,
+          "note": null
+        },
+        {
+          "name": "Chase: Taxable",
+          "dollars": 3982251,
+          "note": null
+        },
+        {
+          "name": "City of SF",
+          "dollars": 46260000,
+          "note": null
+        },
+        {
+          "name": "City of SF: Accrued Interest",
+          "dollars": 1481706,
+          "note": null
+        },
+        {
+          "name": "Deferred Cost",
+          "dollars": 2230158,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 8764943,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "City of SF",
+          "dollars": 46260000,
+          "note": null
+        },
+        {
+          "name": "City of SF: Secondary",
+          "dollars": 18751065,
+          "note": null
+        },
+        {
+          "name": "City of SF: Accrued Interest",
+          "dollars": 1481706,
+          "note": null
+        },
+        {
+          "name": "AHP",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 59906287,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-23-624",
+      "meeting": "2023-12-06",
+      "project": "2550 Irving",
+      "address": "2550 Irving Street",
+      "homes": 90,
+      "credit": "4%",
+      "round": 3,
+      "roundPrinted": "2023 Round 3",
+      "file": "evidence/downloads/state/staff-CA-23-624/CA-23-624.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/23-624.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase: Tax-Exempt",
+          "dollars": 51846000,
+          "note": null
+        },
+        {
+          "name": "Chase: Taxable",
+          "dollars": 23182716,
+          "note": null
+        },
+        {
+          "name": "HCD: IIG",
+          "dollars": 6999486,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 16759885,
+          "note": "footnote: ¹ San Francisco Mayor Office of Housing and Community Development"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 572609,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4343656,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Chase: Tax-Exempt",
+          "dollars": 2145000,
+          "note": null
+        },
+        {
+          "name": "HCD: MHP",
+          "dollars": 29363536,
+          "note": null
+        },
+        {
+          "name": "HCD: IIG",
+          "dollars": 6999486,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 16759885,
+          "note": "footnote: ¹ San Francisco Mayor Office of Housing and Community Development"
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 4506880,
+          "note": "footnote: ¹ San Francisco Mayor Office of Housing and Community Development"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 572609,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 45808063,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-23-630",
+      "meeting": "2023-12-06",
+      "project": "1633 Valencia",
+      "address": "1633 Valencia Street",
+      "homes": 146,
+      "credit": "4%",
+      "round": 3,
+      "roundPrinted": "2023 Round 3",
+      "file": "evidence/downloads/state/staff-CA-23-630/CA-23-630.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/23-630.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase: Tax-Exempt",
+          "dollars": 42799116,
+          "note": null
+        },
+        {
+          "name": "SFHAF¹",
+          "dollars": 35309207,
+          "note": "footnote: ¹ San Francisco Housing Accelerator Fund"
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 3238487,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2492169,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Chase: Tax-Exempt",
+          "dollars": 39936000,
+          "note": null
+        },
+        {
+          "name": "SFHAF¹",
+          "dollars": 16798792,
+          "note": "footnote: ¹ San Francisco Housing Accelerator Fund"
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 27104186,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-23-638",
+      "meeting": "2023-12-06",
+      "project": "Transbay Block 2 Family",
+      "address": "200 Folsom Street",
+      "homes": 184,
+      "credit": "4%",
+      "round": 3,
+      "roundPrinted": "2023 Round 3",
+      "file": "evidence/downloads/state/staff-CA-23-638/CA-23-638.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/23-638.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "US Bank - Tax-Exempt",
+          "dollars": 95866019,
+          "note": null
+        },
+        {
+          "name": "US Bank - Taxable",
+          "dollars": 9947946,
+          "note": null
+        },
+        {
+          "name": "OCII¹",
+          "dollars": 65968539,
+          "note": "footnote: ¹Office of Community Investment and Infrastructure; label printed over two lines in the text extract, the mark with the amount; read against the PDF"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2392938,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 840000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 8172434,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "US Bank",
+          "dollars": 1840000,
+          "note": null
+        },
+        {
+          "name": "OCII¹",
+          "dollars": 65968539,
+          "note": "footnote: ¹Office of Community Investment and Infrastructure; the text extract reads OCII1; the PDF prints the 1 as a superscript mark"
+        },
+        {
+          "name": "HCD: AHSC",
+          "dollars": 28000000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 840000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 86539337,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-003",
+      "meeting": "2024-05-15",
+      "project": "3300 Mission Street",
+      "address": "3300-3308 Mission Street",
+      "homes": 35,
+      "credit": "9%",
+      "round": 1,
+      "roundPrinted": "2024 First Round",
+      "file": "evidence/downloads/state/staff-CA-24-003/CA-24-003.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-003.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "US Bank",
+          "dollars": 19492796,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD¹",
+          "dollars": 15810177,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3439905,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 15817553,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 22800325,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-490",
+      "meeting": "2024-08-06",
+      "project": "Golden Gate Avenue Phase 1 LIHTC",
+      "address": "750 Golden Gate Avenue",
+      "homes": 55,
+      "credit": "4%",
+      "round": 1,
+      "roundPrinted": "2024 Round 1",
+      "file": "evidence/downloads/state/staff-CA-24-490/CA-24-490.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-490.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Silicon Valley Bank: Tax-Exempt",
+          "dollars": 31132689,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 19500000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Accrued/Deferred Interest",
+          "dollars": 890603,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 1921675,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 5778478,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 2728707,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Silicon Valley Bank: Tax-Exempt",
+          "dollars": 6606000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 19500000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Accrued/Deferred Interest",
+          "dollars": 890603,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 5778478,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 29177071,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-494",
+      "meeting": "2024-08-06",
+      "project": "Sutter Street",
+      "address": "1101-1123 Sutter Street",
+      "homes": 102,
+      "credit": "4%",
+      "round": 1,
+      "roundPrinted": "2024 Round 1",
+      "file": "evidence/downloads/state/staff-CA-24-494/CA-24-494.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-494.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 40195709,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 23476586,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 13333078,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 7513879,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "CalHFA: Tax-Exempt",
+          "dollars": 12412020,
+          "note": null
+        },
+        {
+          "name": "CalHFA: MIP",
+          "dollars": 4000000,
+          "note": null
+        },
+        {
+          "name": "Master Developer Loan",
+          "dollars": 11500000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 6796258,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 49810974,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-535",
+      "meeting": "2024-08-06",
+      "project": "Casa Adelante 1515 South Van Ness",
+      "address": "1515 South Van Ness Avenue",
+      "homes": 168,
+      "credit": "4%",
+      "round": 1,
+      "roundPrinted": "2024 Round 1",
+      "file": "evidence/downloads/state/staff-CA-24-535/CA-24-535.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-535.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Chase Bank: Tax-Exempt",
+          "dollars": 82142319,
+          "note": null
+        },
+        {
+          "name": "Chase Bank: Taxable",
+          "dollars": 21645336,
+          "note": null
+        },
+        {
+          "name": "City & County of San Francisco",
+          "dollars": 45360000,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 458900,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2521297,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 10803010,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Chase Bank: Tax-Exempt",
+          "dollars": 4749000,
+          "note": null
+        },
+        {
+          "name": "City & County of San Francisco",
+          "dollars": 45360000,
+          "note": null
+        },
+        {
+          "name": "HCD: MHP",
+          "dollars": 37930397,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 458900,
+          "note": null
+        },
+        {
+          "name": "General Partner Contribution",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 500000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 73932565,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-653",
+      "meeting": "2024-12-11",
+      "project": "850 Turk Street",
+      "address": "850 Turk Street",
+      "homes": 92,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2024 Round 2",
+      "file": "evidence/downloads/state/staff-CA-24-653/CA-24-653.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-653.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Wells Fargo: Tax-Exempt",
+          "dollars": 48478327,
+          "note": null
+        },
+        {
+          "name": "Wells Fargo: Taxable",
+          "dollars": 13769242,
+          "note": null
+        },
+        {
+          "name": "HCD: IIG",
+          "dollars": 1317000,
+          "note": null
+        },
+        {
+          "name": "HCD: LGMG",
+          "dollars": 7760753,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 5000000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2328126,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 9256854,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 6287240,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "CCRC²",
+          "dollars": 5503000,
+          "note": "footnote: ²California Community Reinvestment Corporation"
+        },
+        {
+          "name": "HCD: AHSC",
+          "dollars": 22000000,
+          "note": null
+        },
+        {
+          "name": "HCD: IIG",
+          "dollars": 1317000,
+          "note": null
+        },
+        {
+          "name": "HCD: LGMG",
+          "dollars": 7760753,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 5000000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 9256854,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 43359935,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-670",
+      "meeting": "2024-12-11",
+      "project": "Balboa Reservoir - Building E",
+      "address": "11 Frida Kahlo Way",
+      "homes": 128,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2024 Round 2",
+      "file": "evidence/downloads/state/staff-CA-24-670/CA-24-670.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-670.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank: Tax Exempt",
+          "dollars": 73004348,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 6862434,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 37531286,
+          "note": "footnote: ¹San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "Developer Fee Contribution",
+          "dollars": 13601029,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1030000,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2845234,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4957415,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 15672000,
+          "note": null
+        },
+        {
+          "name": "HCD: AHSC",
+          "dollars": 19610404,
+          "note": null
+        },
+        {
+          "name": "HCD: AHSC STI²",
+          "dollars": 1179373,
+          "note": "footnote: ²Sustainable Transportation Infrastructure"
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 37531286,
+          "note": "footnote: ¹San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "Developer Fee Contribution",
+          "dollars": 13601029,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1030000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 51207654,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-686",
+      "meeting": "2024-12-11",
+      "project": "Sunnydale HOPE SF Block 9",
+      "address": "1652 Sunnydale Avenue",
+      "homes": 95,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2024 Round 2",
+      "file": "evidence/downloads/state/staff-CA-24-686/CA-24-686.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-686.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 57075000,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 15453890,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 27250000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "SF MOHCD¹: Accrued Interest",
+          "dollars": 1287011,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 3736715,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2803570,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4988716,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 29124000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 27250000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "SF MOHCD¹: Accrued Interest",
+          "dollars": 1287011,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 2803570,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 52130321,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-719",
+      "meeting": "2024-12-11",
+      "project": "Sunnydale HOPE SF Block 7",
+      "address": "65 Santos Street",
+      "homes": 89,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2024 Round 2",
+      "file": "evidence/downloads/state/staff-CA-24-719/CA-24-719.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-719.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "CitiBank: Tax-Exempt",
+          "dollars": 53305000,
+          "note": null
+        },
+        {
+          "name": "CitiBank: Taxable",
+          "dollars": 29220305,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 15350000,
+          "note": "footnote: ¹San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 820983,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2202364,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1536468,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4655160,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "CitiBank: Tax-Exempt",
+          "dollars": 22468000,
+          "note": null
+        },
+        {
+          "name": "HCD: AHSC",
+          "dollars": 18500000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 15350000,
+          "note": "footnote: ¹San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 820983,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1536468,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 48414829,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-745",
+      "meeting": "2024-12-11",
+      "project": "300 De Haro",
+      "address": "300 De Haro Street",
+      "homes": 425,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2024 Round 2",
+      "file": "evidence/downloads/state/staff-CA-24-745/CA-24-745.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-745.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 101746126,
+          "note": null
+        },
+        {
+          "name": "Citibank: Recycled Tax-Exempt",
+          "dollars": 16324009,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 16341466,
+          "note": null
+        },
+        {
+          "name": "Net Operating Income",
+          "dollars": 2667061,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 4053591,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 26696839,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 17200000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 18971023,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 94082805,
+          "note": null
+        },
+        {
+          "name": "Net Operating Income",
+          "dollars": 2667061,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 26696839,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 17200000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 63353410,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-24-767",
+      "meeting": "2024-12-11",
+      "project": "160 Freelon",
+      "address": "160 Freelon Street",
+      "homes": 85,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2024 Round 2",
+      "file": "evidence/downloads/state/staff-CA-24-767/CA-24-767.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-24-767.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 48900000,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 16511096,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 22577921,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "SF MOHCD¹: Accrued Interest",
+          "dollars": 1776000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 3565000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 777000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 6353488,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 3973000,
+          "note": null
+        },
+        {
+          "name": "HCD: AHSC",
+          "dollars": 29000000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 22577921,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "SF MOHCD¹: Accrued Interest",
+          "dollars": 1776000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 777000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 42356584,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-25-446",
+      "meeting": "2025-04-08",
+      "project": "967 Mission",
+      "address": "967 Mission Street",
+      "homes": 95,
+      "credit": "4%",
+      "round": 1,
+      "roundPrinted": "2025 Round 1",
+      "file": "evidence/downloads/state/staff-CA-25-446/CA-25-446.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-446.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "JP Morgan Chase: Tax-Exempt",
+          "dollars": 41500000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 36795135,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 700000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3775168,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 44318000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 700000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 37752303,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-25-600",
+      "meeting": "2025-08-05",
+      "project": "Balboa Reservoir - Building A",
+      "address": "11 Frida Kahlo Way",
+      "homes": 159,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2025 Round 2",
+      "file": "evidence/downloads/state/staff-CA-25-600/CA-25-600.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-600.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 91504000,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 13431007,
+          "note": null
+        },
+        {
+          "name": "MOHCD¹",
+          "dollars": 50965629,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 2454901,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3265127,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 16926520,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 6038201,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 18337000,
+          "note": null
+        },
+        {
+          "name": "MOHCD¹",
+          "dollars": 50965629,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "AHSC AHD",
+          "dollars": 33000000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3265127,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 16926520,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 62091109,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-25-634",
+      "meeting": "2025-08-05",
+      "project": "2970 16th Street",
+      "address": "2970 16th Street",
+      "homes": 136,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2025 Round 2",
+      "file": "evidence/downloads/state/staff-CA-25-634/CA-25-634.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-634.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase: Tax-Exempt",
+          "dollars": 54544222,
+          "note": null
+        },
+        {
+          "name": "MOHCD²: NPLH",
+          "dollars": 17766257,
+          "note": "footnote: ²Mayor's Office of Housing and Community Development: City and County of San Francisco"
+        },
+        {
+          "name": "MOHCD²",
+          "dollars": 27200000,
+          "note": "footnote: ²Mayor's Office of Housing and Community Development: City and County of San Francisco"
+        },
+        {
+          "name": "MOHCD²: Accrued Interest",
+          "dollars": 1369584,
+          "note": "footnote: ²Mayor's Office of Housing and Community Development: City and County of San Francisco"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 5942105,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4611855,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "CPC¹: Tax Exempt",
+          "dollars": 6719000,
+          "note": "footnote: ¹CPC Mortgage Company LLC"
+        },
+        {
+          "name": "MOHCD²: NPLH",
+          "dollars": 26264280,
+          "note": "footnote: ²Mayor's Office of Housing and Community Development: City and County of San Francisco"
+        },
+        {
+          "name": "MOHCD²",
+          "dollars": 27200000,
+          "note": "footnote: ²Mayor's Office of Housing and Community Development: City and County of San Francisco"
+        },
+        {
+          "name": "MOHCD²: Accrued Interest",
+          "dollars": 1369584,
+          "note": "footnote: ²Mayor's Office of Housing and Community Development: City and County of San Francisco"
+        },
+        {
+          "name": "FHLB³: AHP",
+          "dollars": 1350000,
+          "note": "footnote: ³Federal Home Loan Bank: San Francisco"
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 48531159,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-25-646",
+      "meeting": "2025-08-05",
+      "project": "960 Howard Street",
+      "address": "960 Howard Street",
+      "homes": 202,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2025 Round 2",
+      "file": "evidence/downloads/state/staff-CA-25-646/CA-25-646.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-646.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "KNB¹: Tax-Exempt",
+          "dollars": 47265334,
+          "note": "footnote: ¹Key National Bank"
+        },
+        {
+          "name": "KNB¹: Recycled Tax-Exempt",
+          "dollars": 3412361,
+          "note": "footnote: ¹Key National Bank"
+        },
+        {
+          "name": "KNB¹: Taxable",
+          "dollars": 10385513,
+          "note": "footnote: ¹Key National Bank"
+        },
+        {
+          "name": "MCFHT²: Grant",
+          "dollars": 4000000,
+          "note": "footnote: ²Michael Chang Family Heritage Trust"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 4636273,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 8733795,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 24707589,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "CalHFA",
+          "dollars": 38630000,
+          "note": null
+        },
+        {
+          "name": "CalHFA: MIP",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "MCFHT²: Grant",
+          "dollars": 4000000,
+          "note": "footnote: ²Michael Chang Family Heritage Trust"
+        },
+        {
+          "name": "Net Operating Income",
+          "dollars": 1276660,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 8733795,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 49500410,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-25-809",
+      "meeting": "2025-12-10",
+      "project": "1687 Market Residences",
+      "address": "1687 Market Street",
+      "homes": 94,
+      "credit": "4%",
+      "round": 3,
+      "roundPrinted": "2025 Round 3",
+      "file": "evidence/downloads/state/staff-CA-25-809/CA-25-809.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/CA-25-809.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase: Tax-Exempt",
+          "dollars": 26102000,
+          "note": null
+        },
+        {
+          "name": "AHoM¹: Taxable",
+          "dollars": 59231433,
+          "note": "footnote: ¹Artists Hub on Market"
+        },
+        {
+          "name": "Costs Deferred",
+          "dollars": 3973245,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1500000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 4285523,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Chase: Tax-Exempt",
+          "dollars": 1803000,
+          "note": null
+        },
+        {
+          "name": "AHoM¹: Taxable",
+          "dollars": 59231433,
+          "note": "footnote: ¹Artists Hub on Market"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1500000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 1650000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 30907768,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-26-598",
+      "meeting": "2026-09-01",
+      "project": "506 China Basin",
+      "address": "506 China Basin Street",
+      "homes": 165,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2026 Round 2",
+      "file": "evidence/downloads/state/staff-CA-26-598/CA-26-598.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-598%20Staff%20Report.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 47702264,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 33805649,
+          "note": null
+        },
+        {
+          "name": "San Francisco OCII¹",
+          "dollars": 84080399,
+          "note": "footnote: ¹San Francisco Office of Community Investment and Infrastructure"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 4365212,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 4316850,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 7794307,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 12336000,
+          "note": null
+        },
+        {
+          "name": "CalHFA: MIP",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "San Francisco OCII¹",
+          "dollars": 84080399,
+          "note": "footnote: ¹San Francisco Office of Community Investment and Infrastructure"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 4365212,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 1000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 80283070,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-26-636",
+      "meeting": "2026-09-01",
+      "project": "1939 Market Street",
+      "address": "1939 Market Street",
+      "homes": 187,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2026 Round 2",
+      "file": "evidence/downloads/state/staff-CA-26-636/CA-26-636.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-636%20Staff%20Report.pdf",
+      "retrieved": "2026-11-29",
+      "page": 4,
+      "construction": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 45702865,
+          "note": null
+        },
+        {
+          "name": "Citibank: Taxable",
+          "dollars": 56538646,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 54360000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "SF MOHCD¹: Accrued Interest",
+          "dollars": 2642991,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 6064322,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 6200000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 7455703,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "Citibank: Tax-Exempt",
+          "dollars": 4382000,
+          "note": null
+        },
+        {
+          "name": "HCD: AHSC",
+          "dollars": 35000000,
+          "note": null
+        },
+        {
+          "name": "SF MOHCD¹",
+          "dollars": 54360000,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "SF MOHCD¹: Accrued Interest",
+          "dollars": 2642991,
+          "note": "footnote: ¹San Francisco Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 6200000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 76379536,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-26-637",
+      "meeting": "2026-09-01",
+      "project": "Treasure Island E1.2 Senior",
+      "address": "Phillips Lane & Trade Winds Avenue",
+      "homes": 100,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2026 Round 2",
+      "file": "evidence/downloads/state/staff-CA-26-637/CA-26-637.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-637%20Treasure%20Island%20E1.2%20Senior%20%28Staff%20Report%29.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "JPMorgan Chase Bank: Tax-Exempt",
+          "dollars": 24381747,
+          "note": null
+        },
+        {
+          "name": "JPMorgan Chase Bank: Taxable",
+          "dollars": 9538027,
+          "note": null
+        },
+        {
+          "name": "MOHCD¹",
+          "dollars": 41222000,
+          "note": "footnote: ¹ San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 11488001,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 2061100,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 100,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 3441942,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "MOHCD¹",
+          "dollars": 42222000,
+          "note": "footnote: ¹ San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "HUD: PRAC",
+          "dollars": 6178158,
+          "note": null
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 2061100,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 5524244,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 36147415,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-26-642",
+      "meeting": "2026-09-01",
+      "project": "Freedom West Senior",
+      "address": "880 McAllister Street",
+      "homes": 115,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2026 Round 2",
+      "file": "evidence/downloads/state/staff-CA-26-642/CA-26-642.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-642%20Freedom%20West%20Senior%20%28Staff%20Report%29.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "JP Morgan Chase: Tax-Exempt",
+          "dollars": 30000000,
+          "note": null
+        },
+        {
+          "name": "JP Morgan Chase: Taxable",
+          "dollars": 38861292,
+          "note": null
+        },
+        {
+          "name": "MOHCD¹",
+          "dollars": 23000000,
+          "note": "footnote: ¹San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 10615814,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3750000,
+          "note": null
+        },
+        {
+          "name": "General Partner Equity",
+          "dollars": 3400000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 9096066,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "JP Morgan Chase: Taxable",
+          "dollars": 35562000,
+          "note": null
+        },
+        {
+          "name": "MOHCD¹",
+          "dollars": 23000000,
+          "note": "footnote: ¹San Francisco Mayor’s Office of Housing and Community Development"
+        },
+        {
+          "name": "Accrued Interest",
+          "dollars": 1192880,
+          "note": null
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 6100000,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 3750000,
+          "note": null
+        },
+        {
+          "name": "General Parner Equity",
+          "dollars": 3400000,
+          "note": "sic"
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 45718292,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-26-658",
+      "meeting": "2026-09-01",
+      "project": "772+758 Pacific Ave",
+      "address": "772+758 Pacific Avenue",
+      "homes": 175,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2026 Round 2",
+      "file": "evidence/downloads/state/staff-CA-26-658/CA-26-658.pdf",
+      "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/26-658%20Staff%20Report.pdf",
+      "retrieved": "2026-11-29",
+      "page": 3,
+      "construction": [
+        {
+          "name": "Chase: Tax- Exempt",
+          "dollars": 45471616,
+          "note": null
+        },
+        {
+          "name": "Chase: Taxable",
+          "dollars": 52069049,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD¹",
+          "dollars": 51881272,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "MOHCD¹: Accrued Interest",
+          "dollars": 3183168,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Costs",
+          "dollars": 5938052,
+          "note": null
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 5000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 7285442,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "HCD: MHP",
+          "dollars": 32000000,
+          "note": null
+        },
+        {
+          "name": "MHP: Supportive Services Grant",
+          "dollars": 1514730,
+          "note": null
+        },
+        {
+          "name": "San Francisco MOHCD¹",
+          "dollars": 53621272,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "MOHCD¹: Accrued Interest",
+          "dollars": 3183168,
+          "note": "footnote: ¹Mayor's Office of Housing and Community Development"
+        },
+        {
+          "name": "Deferred Developer Fee",
+          "dollars": 5000000,
+          "note": null
+        },
+        {
+          "name": "Tax Credit Equity",
+          "dollars": 75509429,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    }
+  ],
   "notFound": []
 }

@@ -45,7 +45,9 @@ export const CITY_CAPITAL_NAMES: readonly { name: string; firstSeen: string }[] 
   { name: 'MOHCD', firstSeen: 'CA-18-602' },
   { name: 'OCII', firstSeen: 'CA-18-662' },
   { name: 'City of SF', firstSeen: 'CA-23-567' },
-  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' }
+  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' },
+  { name: "SF Mayor's Office", firstSeen: 'CA-20-709' },
+  { name: 'SFOCII', firstSeen: 'CA-22-540' }
 ];
 
 /** Case, '&' as 'and', 'SF' as 'San Francisco', punctuation and whitespace collapsed. */
