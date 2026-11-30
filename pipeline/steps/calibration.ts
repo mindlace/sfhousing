@@ -335,6 +335,7 @@ export async function writeCalibration(o: {
     mohcd,
     mohcdDay: isoOf(listDay(o.lock.sources.find((s) => s.id === MOHCD_SOURCE)!)),
     listDay: cityListDay(o.lock),
+    phaseRecords: o.counts['projects.affordable.onPhase'],
     costIndex: readCostIndex(o.lock, o.rawDir, o.byName),
     cars: { model: o.cars ?? null, report: o.carsReport ?? [], backcast: o.carsBackcast ?? [] },
     transit: readTransitNetwork(o.outDir),

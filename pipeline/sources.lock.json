@@ -1150,7 +1150,7 @@
       "id": "datasf-dev-pipeline",
       "label": "DataSF SF Development Pipeline",
       "license": "CC0-1.0",
-      "retrievedAt": "2026-11-27T00:04:10.087Z",
+      "retrievedAt": "2026-11-30T13:13:10.472Z",
       "rowCount": 1920,
       "upstreamVersion": "Wed, 18 Nov 2026 21:14:15 GMT"
     },
@@ -1253,10 +1253,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/0c2f9f0df0819934959eec248040f0d723e7aecf7647ad3695413d12ea879a22.json",
-          "bytes": 1520795,
+          "archiveKey": "sources/773cd10f0e2a3e779eaeebd77b58723d6a29c0c4cbd3566230ba54f85edde2dc.json",
+          "bytes": 1521534,
           "name": "datasf-housing-production.page-000.json",
-          "sha256": "0c2f9f0df0819934959eec248040f0d723e7aecf7647ad3695413d12ea879a22",
+          "sha256": "773cd10f0e2a3e779eaeebd77b58723d6a29c0c4cbd3566230ba54f85edde2dc",
           "url": "https://data.sf.gov/resource/xdht-4php.json?%24select=bpa%2Cblocklot%2Cform_no%2Cnet_units_completed%2Cfirst_completion_date%2Cextremely_low_income%2Cvery_low_income%2Clow_income%2Cmoderate_income%2Caffordable_units&%24order=%3Aid&%24limit=50000&%24offset=0"
         }
       ],
@@ -1264,9 +1264,9 @@
       "id": "datasf-housing-production",
       "label": "DataSF Housing Production",
       "license": "public-domain",
-      "retrievedAt": "2026-11-27T00:04:09.325Z",
-      "rowCount": 6169,
-      "upstreamVersion": "Fri, 20 Nov 2026 05:04:24 GMT"
+      "retrievedAt": "2026-11-30T13:13:09.953Z",
+      "rowCount": 6172,
+      "upstreamVersion": "Fri, 27 Nov 2026 05:04:23 GMT"
     },
     {
       "files": [
@@ -1456,10 +1456,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/26ef4ba94ded91a689c459c91af2bcaaa6b4b8a13f9bcfb609b0d48759623c99.json",
-          "bytes": 10121152,
+          "archiveKey": "sources/4f44257d5fd773ded09079aed6c093458cea6acef281c56182a92af9f36094b8.json",
+          "bytes": 10121122,
           "name": "datasf-permits-named.page-000.json",
-          "sha256": "26ef4ba94ded91a689c459c91af2bcaaa6b4b8a13f9bcfb609b0d48759623c99",
+          "sha256": "4f44257d5fd773ded09079aed6c093458cea6acef281c56182a92af9f36094b8",
           "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag&%24where=permit_type+in%28%273%27%2C%278%27%29+and+proposed_units+%3E+existing_units&%24order=%3Aid&%24limit=50000&%24offset=0"
         }
       ],
@@ -1467,17 +1467,17 @@
       "id": "datasf-permits-named",
       "label": "DataSF Building Permits (unit-adding alterations)",
       "license": "PDDL-1.0",
-      "retrievedAt": "2026-11-27T00:04:00.999Z",
+      "retrievedAt": "2026-11-30T13:12:19.333Z",
       "rowCount": 17278,
-      "upstreamVersion": "Thu, 26 Nov 2026 13:47:00 GMT"
+      "upstreamVersion": "Sun, 29 Nov 2026 13:38:02 GMT"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/a2e141ca56806e75c569349f989b683c4d665a4bda3010cd99eed34893475fa6.json",
-          "bytes": 8982428,
+          "archiveKey": "sources/f1f199665d13a65d1991ef2e87e2efafe0920aef417222bcd96288bf576ee93f.json",
+          "bytes": 8982350,
           "name": "datasf-permits-newcon.page-000.json",
-          "sha256": "a2e141ca56806e75c569349f989b683c4d665a4bda3010cd99eed34893475fa6",
+          "sha256": "f1f199665d13a65d1991ef2e87e2efafe0920aef417222bcd96288bf576ee93f",
           "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag&%24where=permit_type+in%28%271%27%2C%272%27%29&%24order=%3Aid&%24limit=50000&%24offset=0"
         }
       ],
@@ -1485,24 +1485,24 @@
       "id": "datasf-permits-newcon",
       "label": "DataSF Building Permits (new construction)",
       "license": "PDDL-1.0",
-      "retrievedAt": "2026-11-27T00:03:57.794Z",
+      "retrievedAt": "2026-11-30T13:11:56.068Z",
       "rowCount": 15678,
-      "upstreamVersion": "Thu, 26 Nov 2026 13:47:00 GMT"
+      "upstreamVersion": "Sun, 29 Nov 2026 13:38:02 GMT"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/a6fd01328179619987409755abf04f3adb32aa331b427a67f52dc8ffe09d7bc3.json",
-          "bytes": 25338769,
+          "archiveKey": "sources/9acf531fe3b95409c954abe457ffe6acd5d15d99a571badc5e8923f3c76a7dca.json",
+          "bytes": 25338493,
           "name": "datasf-planning-projects.page-000.json",
-          "sha256": "a6fd01328179619987409755abf04f3adb32aa331b427a67f52dc8ffe09d7bc3",
+          "sha256": "9acf531fe3b95409c954abe457ffe6acd5d15d99a571badc5e8923f3c76a7dca",
           "url": "https://data.sf.gov/resource/qvu5-m3a2.json?%24select=record_id%2Crecord_status%2Cproject_address%2Cblock%2Clot%2Copen_date%2Cclose_date%2Cbuilding_permits%2Cproject_decision%2Cproject_decision_date%2Cnumber_of_units_prop%2Cnumber_of_units_exist%2Cnumber_affordable_units_prop%2Cnew_construction%2Csb35%2Chousing_sustainability_dist%2Cab2162%2Cdescription&%24order=%3Aid&%24limit=50000&%24offset=0"
         },
         {
-          "archiveKey": "sources/edbb2f125b03729a5b0d98fb3df5fab6333913f815c1f9b0431fa0c9efb9f60e.json",
-          "bytes": 1978518,
+          "archiveKey": "sources/a2c223dc9538f52d604dcf80f68561980d38ac957a06d23f6b6cb45fbdae1f64.json",
+          "bytes": 1979191,
           "name": "datasf-planning-projects.page-001.json",
-          "sha256": "edbb2f125b03729a5b0d98fb3df5fab6333913f815c1f9b0431fa0c9efb9f60e",
+          "sha256": "a2c223dc9538f52d604dcf80f68561980d38ac957a06d23f6b6cb45fbdae1f64",
           "url": "https://data.sf.gov/resource/qvu5-m3a2.json?%24select=record_id%2Crecord_status%2Cproject_address%2Cblock%2Clot%2Copen_date%2Cclose_date%2Cbuilding_permits%2Cproject_decision%2Cproject_decision_date%2Cnumber_of_units_prop%2Cnumber_of_units_exist%2Cnumber_affordable_units_prop%2Cnew_construction%2Csb35%2Chousing_sustainability_dist%2Cab2162%2Cdescription&%24order=%3Aid&%24limit=50000&%24offset=50000"
         }
       ],
@@ -1510,17 +1510,17 @@
       "id": "datasf-planning-projects",
       "label": "DataSF Planning Projects",
       "license": "public-domain",
-      "retrievedAt": "2026-11-27T00:04:07.006Z",
-      "rowCount": 54766,
-      "upstreamVersion": "Thu, 26 Nov 2026 07:08:49 GMT"
+      "retrievedAt": "2026-11-30T13:12:29.785Z",
+      "rowCount": 54767,
+      "upstreamVersion": "Mon, 30 Nov 2026 07:08:39 GMT"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/757e77d5fcfdfc6adb246d89c082924e9e4d486b0a4b94e38b3dfe5b8a11c62e.json",
-          "bytes": 10163448,
+          "archiveKey": "sources/3f18553ce6ce4d7104e113aaea750f092b92fcb3ef79dff9192ad5ccdea65f1e.json",
+          "bytes": 10163454,
           "name": "datasf-planning-records.page-000.json",
-          "sha256": "757e77d5fcfdfc6adb246d89c082924e9e4d486b0a4b94e38b3dfe5b8a11c62e",
+          "sha256": "3f18553ce6ce4d7104e113aaea750f092b92fcb3ef79dff9192ad5ccdea65f1e",
           "url": "https://data.sf.gov/resource/y673-d69b.json?%24select=record_id%2Crecord_type%2Crecord_status%2Cblock%2Clot%2Cparent_id%2Copen_date%2Cclose_date&%24where=record_type+in%28%27PPA%27%2C%27ENV%27%2C%27CUA%27%2C%27VAR%27%2C%27DNX%27%2C%27ENX%27%2C%27OFA%27%2C%27AHB%27%2C%27PHA%27%2C%27DVA%27%2C%27COA%27%2C%27PTA%27%2C%27MAP%27%2C%27PCA%27%2C%27GPA%27%2C%27CTZ%27%2C%27DRP%27%2C%27DRM%27%29&%24order=%3Aid&%24limit=50000&%24offset=0"
         }
       ],
@@ -1528,17 +1528,17 @@
       "id": "datasf-planning-records",
       "label": "DataSF Planning Records",
       "license": "public-domain",
-      "retrievedAt": "2026-11-27T00:04:07.931Z",
+      "retrievedAt": "2026-11-30T13:12:54.496Z",
       "rowCount": 49809,
-      "upstreamVersion": "Thu, 26 Nov 2026 07:12:06 GMT"
+      "upstreamVersion": "Mon, 30 Nov 2026 07:11:33 GMT"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/d09905b6800146a04ac162657d5c352a8539c90e4a797b6b5af8ea281e9c2800.json",
+          "archiveKey": "sources/e800df5c97789b95ead371b21f9660c2e2b0b5203c8874479b57042db3aa2448.json",
           "bytes": 2880584,
           "name": "datasf-planning-review.page-000.json",
-          "sha256": "d09905b6800146a04ac162657d5c352a8539c90e4a797b6b5af8ea281e9c2800",
+          "sha256": "e800df5c97789b95ead371b21f9660c2e2b0b5203c8874479b57042db3aa2448",
           "url": "https://data.sf.gov/resource/d4jk-jw33.json?%24select=b1_alt_id%2Cstart_event_type%2Cstart_event_date%2Cend_event_type%2Cend_event_date&%24where=project_stage%3D%27accepted+to+approved%27&%24order=%3Aid&%24limit=50000&%24offset=0"
         }
       ],
@@ -1546,9 +1546,9 @@
       "id": "datasf-planning-review",
       "label": "DataSF Planning Review Time Metrics",
       "license": "PDDL-1.0",
-      "retrievedAt": "2026-11-27T00:04:08.423Z",
+      "retrievedAt": "2026-11-30T13:13:08.313Z",
       "rowCount": 16220,
-      "upstreamVersion": "Thu, 26 Nov 2026 15:17:22 GMT"
+      "upstreamVersion": "Sun, 29 Nov 2026 15:18:03 GMT"
     },
     {
       "files": [
@@ -1582,7 +1582,7 @@
       "id": "datasf-unit-completions",
       "label": "DataSF Dwelling Unit Completions",
       "license": "PDDL-1.0",
-      "retrievedAt": "2026-11-27T00:04:08.755Z",
+      "retrievedAt": "2026-11-30T13:13:08.967Z",
       "rowCount": 2574,
       "upstreamVersion": "Tue, 03 Nov 2026 17:42:21 GMT"
     },

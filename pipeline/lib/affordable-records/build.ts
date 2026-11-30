@@ -5,6 +5,8 @@
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import type { Day } from '../../../src/lib/timelapse/types';
 import {
+  PART_PREFIX,
+  PROJECT_NONE,
   parseAffordableLinks,
   type AffordableLink
 } from '../../enrichment/affordable-links-schema';
@@ -196,6 +198,8 @@ function checkLinks(
     if (id.startsWith('AFF:')) return true; // checked against the records once they are made
     if (id.startsWith('state:')) return known.state.has(id.slice('state:'.length));
     if (id.startsWith('mohcd:')) return known.mohcd.has(id.slice('mohcd:'.length));
+    if (id === PROJECT_NONE) return true;
+    if (id.startsWith(PART_PREFIX)) return known.project.has(id.slice(PART_PREFIX.length));
     if (id.startsWith('project:')) return known.project.has(id.slice('project:'.length));
     return false;
   };
@@ -219,7 +223,7 @@ export function buildAffordableRecords(
 } {
   const mohcd = parseMohcdReports(raw.mohcdReports, 'mohcd-reports.json');
   const staff = parseStaffReports(raw.staffReports, 'staff-reports.json');
-  const links = parseAffordableLinks(raw.links, 'affordable-links.json').links;
+  const parsedLinks = parseAffordableLinks(raw.links, 'affordable-links.json').links;
   const pipeline = readCityPipeline(raw.cityPipeline);
   const portfolio = readCityPortfolio(raw.cityPortfolio);
   const workbook = workbookApps(raw.stateWorkbook);
@@ -231,7 +235,7 @@ export function buildAffordableRecords(
       );
     }
   }
-  checkLinks(links, {
+  checkLinks(parsedLinks, {
     state: new Set([...workbook.map((a) => a.number), ...staff.entries.map((e) => e.application)]),
     mohcd: new Set(mohcd.entries.map((e) => e.project)),
     project: new Set(raw.projects.map((p) => p.id))
@@ -253,6 +257,41 @@ export function buildAffordableRecords(
     if (drafts.has(id)) throw new BuildError(`City list project ${r.projectId} is listed twice`);
     drafts.set(id, { id, city: r, portfolio: null, workbook: [], mohcd: [], staff: [] });
   }
+
+  // R1 (ruling project-records-20): a link between two City rows' AFF: ids makes them one record.
+  // The first row stands; the second is set aside, and every other link and the name rule read
+  // it as the first, so its sources join the standing record.
+  const alias = new Map<string, string>();
+  const rowsSetAside: AffordableRecordsReport['rowsSetAside']['rows'] = [];
+  const setAsideProgramme: string[] = [];
+  for (const l of parsedLinks) {
+    if (!l.a.startsWith('AFF:') || !l.b.startsWith('AFF:')) continue;
+    const what = `affordable-links.json: the link ${l.a} and ${l.b}`;
+    for (const id of [l.a, l.b]) {
+      if (drafts.get(id)?.city == null) {
+        throw new BuildError(`${what}: ${id} is no row of the City pipeline list`);
+      }
+    }
+    const [a, b] = [drafts.get(l.a)!.city!, drafts.get(l.b)!.city!];
+    if (a.status !== b.status) {
+      throw new BuildError(
+        `${what}: the two City rows differ in status (${a.status} and ${b.status})`
+      );
+    }
+    if (a.homes !== b.homes) {
+      throw new BuildError(
+        `${what}: the two City rows differ in homes (${a.homes} and ${b.homes})`
+      );
+    }
+    alias.set(l.b, l.a);
+    drafts.delete(l.b);
+    rowsSetAside.push({ record: l.b, standing: l.a, homes: b.homes ?? 0 });
+    setAsideProgramme.push(b.programme);
+  }
+  const asStanding = (id: string): string => alias.get(id) ?? id;
+  const links = parsedLinks
+    .filter((l) => !(l.a.startsWith('AFF:') && l.b.startsWith('AFF:')))
+    .map((l) => ({ ...l, a: asStanding(l.a), b: asStanding(l.b) }));
   const cityJoinables: Joinable[] = [...drafts.values()].map((d) => ({
     id: d.id,
     lots: d.city!.blklots,
@@ -369,7 +408,7 @@ export function buildAffordableRecords(
   // The name rule's index: the City's two lists, a project both carry under one id one project.
   const names = cityNames([
     ...pipeline.map((r, i) => ({
-      id: r.projectId ? `AFF:${r.projectId}` : `row:${i}`,
+      id: r.projectId ? asStanding(`AFF:${r.projectId}`) : `row:${i}`,
       name: r.name
     })),
     ...portfolio.map((p, i) => ({
@@ -533,6 +572,16 @@ export function buildAffordableRecords(
     records,
     report: {
       cityList: cityListCounts(pipeline),
+      rowsSetAside: (() => {
+        // The buildings: the list's new 100% affordable projects less the rows set aside.
+        const list = cityListCounts(pipeline);
+        const gone = rowsSetAside.filter((_, i) => setAsideProgramme[i] === MOHCD_PROGRAM);
+        return {
+          rows: rowsSetAside,
+          buildings: list.projects - gone.length,
+          homes: list.homes - gone.reduce((n, x) => n + x.homes, 0)
+        };
+      })(),
       byOrigin: {
         call: records.filter((r) => r.origin === 'call').length,
         site: records.filter((r) => r.origin === 'site').length,
@@ -582,6 +631,14 @@ export function buildAffordableRecords(
         records: noStart.length,
         homes: noStart.reduce((n, r) => n + r.homes, 0)
       },
+      joinedHomes: records
+        .filter((r) => r.inFlightId !== null)
+        .map((r) => ({
+          record: r.id,
+          homes: r.homes,
+          project: r.inFlightId!,
+          projectHomes: raw.projects.find((p) => p.id === r.inFlightId)!.units
+        })),
       plannedApplications: [...drafts.values()].flatMap((d) =>
         [...d.mohcd].sort(byReport).flatMap((e) =>
           (e.planned ?? []).map((printed) => ({
@@ -676,11 +733,41 @@ function fillRecord(
   // R1: the one project that holds a lot of the record; among several, the one the links file
   // names, else a stop naming them; where none holds one, the one the links file names.
   const held = o.projects.filter((p) => !p.multiPhase && p.parcelIds.some((id) => lotSet.has(id)));
-  const linked = o.links
-    .flatMap((l) => (l.a === d.id ? [l.b] : l.b === d.id ? [l.a] : []))
-    .filter((x) => x.startsWith('project:'))
+  const linkedIds = o.links.flatMap((l) => (l.a === d.id ? [l.b] : l.b === d.id ? [l.a] : []));
+  const linked = linkedIds
+    .filter((x) => x.startsWith('project:') && x !== PROJECT_NONE)
     .map((x) => x.slice('project:'.length));
-  if (held.length === 1) {
+  // One decision per record: a part: link stands alone (ruling project-records-19).
+  const parts = linkedIds.filter((x) => x.startsWith(PART_PREFIX));
+  if (parts.length > 0) {
+    const others = linkedIds.filter((x) => x === PROJECT_NONE || x.startsWith('project:'));
+    if (parts.length + others.length > 1) {
+      throw new BuildError(
+        `${d.id}: links decide its project twice: ${[...parts, ...others].join(' and ')}; keep one`
+      );
+    }
+  }
+  if (parts.length > 0) {
+    // R1: one building of a larger filing: no inFlightId; the merge loads it apart and lowers the
+    // filing's homes by its own.
+    inFlight = null;
+    quality.push(`one building of the filing ${parts[0].slice(PART_PREFIX.length)}`);
+  } else if (linkedIds.includes(PROJECT_NONE)) {
+    // R1: a link says the record is none of the projects on its lot: no inFlightId, whatever
+    // holds the lot. The merge refuses one whose resolved lots no project holds: only it resolves
+    // a retired lot through parcel lineage.
+    if (linked.length > 0) {
+      throw new BuildError(
+        `${d.id}: links name it none of the projects on its lot and ${linked.join(' and ')}; keep one`
+      );
+    }
+    inFlight = null;
+    quality.push(
+      held.length > 0
+        ? `lot held by ${held.map((p) => p.id).join(' and ')}; a link says it is none of them`
+        : 'a link says it is none of the projects on its lot'
+    );
+  } else if (held.length === 1) {
     inFlight = held[0];
     const other = linked.filter((id) => id !== held[0].id);
     if (other.length > 0) {

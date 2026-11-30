@@ -58,7 +58,9 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   },
   joinedByName: [],
   staffReportsLeftOut: [],
-  plannedApplications: []
+  plannedApplications: [],
+  joinedHomes: [],
+  rowsSetAside: { rows: [], buildings: 0, homes: 0 }
 };
 
 /** The mini records with record 4's gap loan a final gap loan in the five years to AS_OF. */

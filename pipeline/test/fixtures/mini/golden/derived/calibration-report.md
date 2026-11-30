@@ -949,6 +949,8 @@ City list rows: 10
 New 100% affordable projects: 9
 Their homes: 552
 With a block and lot: 4
+City list rows set aside as one building with another: none
+Buildings: 9, 552 homes
 Multi-phase rows: 3
 Multi-phase sites: 2
 Records by origin: call 2, site 1, own 1, not stated 13
@@ -960,7 +962,7 @@ Records with no lot: 13, 923 homes
 MOHCD reports not found: none
 Staff reports not found: none
 Records by bond rounds lost before an award: 0 lost 9
-Records on a master's phase: 0
+Records on a master's phase: 1
 Workbook applications before 2018 left out: 0
 Workbook applications with no construction kind: none
 MOHCD entries left out, rehabilitation or preservation: 0
@@ -972,6 +974,7 @@ City lists' date: 2026-10-10
 City list days after the lists' date, on or before the dataset date, left out: 0
 Records in construction with no construction start on record: 2, 8 homes
 Planned applications, no list bears out: none
+Joined records' homes beside their projects': AFF:FIXTURE-AFF-WAIT 24, PRJ:2026-000012PRJ 24; AFF:FIXTURE-AFF-AWARD 140, PRJ:2026-000002PRJ 40
 
 ## 22. Rounds and City calls
 

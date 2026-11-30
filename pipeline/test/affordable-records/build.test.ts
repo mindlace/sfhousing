@@ -520,7 +520,7 @@ describe('buildAffordableRecords', () => {
         cityPipeline: [cityRow({})],
         links: { schema: 1, links: [{ a: 'AFF:P1', b: 'AFF:NOPE', reason: 'typo' }] }
       })
-    ).toThrow(/link AFF:P1 and AFF:NOPE names AFF:NOPE/);
+    ).toThrow(/link AFF:P1 and AFF:NOPE: AFF:NOPE is no row of the City pipeline list/);
   });
 
   it('joins a record the City list lacks by the workbook parcel number, then its address', () => {
@@ -1032,7 +1032,9 @@ describe('buildAffordableRecords', () => {
       listDay: 20742,
       afterListDay: 0,
       noStartDay: { records: 1, homes: 60 },
-      plannedApplications: []
+      plannedApplications: [],
+      joinedHomes: [],
+      rowsSetAside: { rows: [], buildings: 2, homes: 100 }
     });
   });
 
@@ -2136,6 +2138,184 @@ describe('buildAffordableRecords', () => {
         })
       ).toThrow(
         /AFF:P1: links name both BP:202207289451 and BP:202207289452, which hold its lots; keep one/
+      );
+    });
+  });
+
+  describe('a link to none, and the joined homes (ruling project-records-18)', () => {
+    // Block 48: two permits at 969 Oakdale, 15 and 11 homes, on the record's one lot.
+    const permits = [
+      project({ id: 'BP:969-1', parcelIds: ['3580018'], units: 15 }),
+      project({ id: 'BP:969-2', parcelIds: ['3580018'], units: 11 })
+    ];
+    const none = {
+      schema: 1,
+      links: [{ a: 'AFF:P1', b: 'project:none', reason: 'neither permit' }]
+    };
+    it('gives a record a link names to none no inFlightId, whatever holds its lot', () => {
+      const r = byId(
+        build({
+          cityPipeline: [cityRow({ total_project_units: '74' })],
+          projects: permits,
+          links: none
+        }).records,
+        'AFF:P1'
+      );
+      expect(r.inFlightId).toBeNull();
+      const one = byId(
+        build({ cityPipeline: [cityRow({})], projects: [permits[0]], links: none }).records,
+        'AFF:P1'
+      );
+      expect(one.inFlightId).toBeNull();
+    });
+    it('leaves the holds-its-lot check to the merge, which resolves the lots', () => {
+      // The City list's lot may be retired: only the merge resolves it through lineage.
+      const r = byId(build({ cityPipeline: [cityRow({})], links: none }).records, 'AFF:P1');
+      expect(r.inFlightId).toBeNull();
+    });
+    it('fails on a record linked both to none and to a project, naming both links', () => {
+      expect(() =>
+        build({
+          cityPipeline: [cityRow({})],
+          projects: permits,
+          links: {
+            schema: 1,
+            links: [
+              { a: 'AFF:P1', b: 'project:none', reason: 'neither permit' },
+              { a: 'AFF:P1', b: 'project:BP:969-1', reason: 'the first permit' }
+            ]
+          }
+        })
+      ).toThrow(/AFF:P1: links name it none of the projects on its lot and BP:969-1/);
+    });
+
+    it("lists each joined record's homes beside its project's", () => {
+      const { report } = build({
+        cityPipeline: [
+          cityRow({ total_project_units: '40' }),
+          cityRow({ project_id: 'P2', lot: '19', plannning_approval_address: '2 Main St' })
+        ],
+        projects: [project({ id: 'PRJ:1', parcelIds: ['3580018'], units: 38 })]
+      });
+      expect(report.joinedHomes).toEqual([
+        { record: 'AFF:P1', homes: 40, project: 'PRJ:1', projectHomes: 38 }
+      ]);
+    });
+  });
+
+  describe('a part: link (ruling project-records-19)', () => {
+    const filing = project({ id: 'PRJ:2019-021884PRJ', parcelIds: ['3580018'], units: 513 });
+    it('gives a record that is one building of a larger filing no inFlightId', () => {
+      const r = byId(
+        build({
+          cityPipeline: [cityRow({ total_project_units: '99' })],
+          projects: [filing],
+          links: {
+            schema: 1,
+            links: [{ a: 'AFF:P1', b: 'part:PRJ:2019-021884PRJ', reason: '99 of 513' }]
+          }
+        }).records,
+        'AFF:P1'
+      );
+      expect(r.inFlightId).toBeNull();
+    });
+    it('fails on a record with two link forms, naming both', () => {
+      for (const other of ['project:none', 'project:PRJ:2019-021884PRJ', 'part:PRJ:OTHER']) {
+        expect(() =>
+          build({
+            cityPipeline: [cityRow({})],
+            projects: [filing, project({ id: 'PRJ:OTHER', parcelIds: ['9999001'] })],
+            links: {
+              schema: 1,
+              links: [
+                { a: 'AFF:P1', b: 'part:PRJ:2019-021884PRJ', reason: 'r' },
+                { a: 'AFF:P1', b: other, reason: 'r' }
+              ]
+            }
+          })
+        ).toThrow(/AFF:P1: links decide its project twice: .*part:PRJ:2019-021884PRJ/);
+      }
+    });
+  });
+
+  it('marks nothing for an operating subsidy: no City capital, no lease, own (53 Colton)', () => {
+    const { records } = build({
+      cityPipeline: [cityRow({})],
+      staffReports: staffFile([
+        staff({
+          application: 'CA-19-901',
+          permanent: [
+            { name: 'Tax credit equity', dollars: 1000, note: null },
+            {
+              name: 'Operating Income',
+              dollars: 500,
+              note: 'Local Operating Subsidy Program, 96 homes'
+            }
+          ]
+        })
+      ])
+    });
+    const r = byId(records, 'AFF:P1');
+    expect(r).toMatchObject({ cityCapital: false, origin: 'own' });
+    expect(r.quality.some((q) => q.includes('lease'))).toBe(false);
+  });
+
+  describe('two City rows that are one building (ruling project-records-20)', () => {
+    // Transbay Block 4W: 2016-133 and 2025-001, each pre-construction, 314 homes, no lot or address.
+    const row = (id: string, name: string, o: Record<string, string> = {}) =>
+      cityRow({
+        project_id: id,
+        project_name: name,
+        total_project_units: '314',
+        block: '',
+        lot: '',
+        plannning_approval_address: '',
+        ...o
+      });
+    const rows = (o: Record<string, string> = {}) => [
+      row('2016-133', 'Transbay Block 4W (Family)'),
+      row('2025-001', 'Transbay Block 4W', o)
+    ];
+    const oneBuilding = (a = 'AFF:2016-133', b = 'AFF:2025-001') => ({
+      schema: 1,
+      links: [{ a, b, reason: 'one building, listed twice' }]
+    });
+    it('makes the two rows one record: the first stands and the second row joins it', () => {
+      const { records, report } = build({
+        cityPipeline: rows(),
+        mohcdReports: mohcdFile([
+          entry({ project: 'Transbay Block 4W', address: null, homes: 314 })
+        ]),
+        links: oneBuilding()
+      });
+      expect(records.map((r) => r.id)).toEqual(['AFF:2016-133']);
+      expect(byId(records, 'AFF:2016-133').sources).toContainEqual({
+        dataset: 'mohcd-reports',
+        id: 'A p. 1: Transbay Block 4W'
+      });
+      expect(report.rowsSetAside).toEqual({
+        rows: [{ record: 'AFF:2025-001', standing: 'AFF:2016-133', homes: 314 }],
+        buildings: 1,
+        homes: 314
+      });
+      // The list's own counts stay as printed.
+      expect(report.cityList).toMatchObject({ rows: 2, projects: 2, homes: 628 });
+    });
+    it('refuses a link between rows of different homes or status, naming the link', () => {
+      expect(() =>
+        build({ cityPipeline: rows({ total_project_units: '300' }), links: oneBuilding() })
+      ).toThrow(
+        /link AFF:2016-133 and AFF:2025-001: the two City rows differ in homes \(314 and 300\)/
+      );
+      expect(() =>
+        build({ cityPipeline: rows({ project_status: 'Construction' }), links: oneBuilding() })
+      ).toThrow(/link AFF:2016-133 and AFF:2025-001: the two City rows differ in status/);
+    });
+    it('refuses a link between AFF: ids that names no row of the list', () => {
+      expect(() =>
+        build({ cityPipeline: rows(), links: oneBuilding('AFF:2016-133', 'AFF:2099-999') })
+      ).toThrow(
+        /link AFF:2016-133 and AFF:2099-999: AFF:2099-999 is no row of the City pipeline list/
       );
     });
   });
