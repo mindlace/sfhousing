@@ -225,11 +225,12 @@ export interface RoundsFile {
         <li>A stream applied for in another's rounds names it in <code>rides</code> and has no rounds of its own in the file.</li>
         <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
         <li>An application and its award are tied by the State's application number, never by name. Where a list prints no number, a row's <code>application</code> is the round's id, <code>#</code>, and the row's place among the list's San Francisco rows as printed.</li>
-        <li>A row is awarded when the State's list awards it, an award the sponsor declined among them: the odds count the round's decision. Every other status on a held list is not awarded.</li>
+        <li>A row is awarded when the State's list awards it, an award the sponsor declined or an allocation it later returned among them: the odds count the round's decision. A round's statewide awards are the final list's rows; where the State's own total leaves out returned allocations, the report prints that total beside the count. Every other status on a held list is not awarded.</li>
         <li><code>statewide</code> is null exactly when the round's award list is not held. Every San Francisco row of such a round is undecided, and no row of a held round is.</li>
         <li>A City call site's <code>record</code> is the R1 id of its project. <code>round-records</code> writes it null; <code>project-records</code>, which builds those ids, fills it and changes nothing else in the file.</li>
         <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number as the State prints it: its number in the year for a bond round, the programme's own running number for the others. No round of the file is numbered 0.</li>
         <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award of the 4% credit, the build fails with both rows. The 9% credit's rows are outside the check: it has no programme.</li>
+        <li>A round's own award list is the State's final list of awards for the round, its waiting-list section and any later one included. A sheet of the award meeting is not the round's list where a final list exists: awards made from the waiting list before the year's end are the round's.</li>
         <li>A row's <code>awarded</code> is what its round's own award list says. A credit award in a round whose list is not held leaves the row undecided and is no disagreement; the report lists it.</li>
         <li>Where the State's two documents themselves disagree, the row follows the round's list and the case is entered, with both rows and what each document says, in the accepted cases beside the compile. An accepted case does not fail the build and is printed as accepted. A case enters that list only by a ruling.</li>
       </ul>
@@ -496,7 +497,7 @@ export function withMoney(
         <li>A row loaded in construction keeps <code>closing</code> at <code>NO_DAY</code>, whatever its record. Every row the run releases to construction has a <code>closing</code> day, so <code>NO_DAY</code> on a row in or past construction marks one whose construction began before the dataset date. Its <code>funded</code> is still 1 with a <code>bondAward</code>, for its card and its income tiers.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
         <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
-        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
+        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>StepCtx.startProject</code> are removed whole: only the funding line started a row through it. The core starts a market row itself, and <code>startAffordable</code> starts an affordable one.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
         <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
         <li><code>withFunding</code> stays beside it, unchanged, until the cut-over removes it.</li>
@@ -730,7 +731,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
         <li>A pool riding with a round is listed in its <code>riders</code> only while it pays. Added State money of a rider's programme raises the rider's odds while it is listed and funds nothing in its place.</li>
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
-        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held, and on the month's first day in a month with none.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
+        <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -1042,6 +1044,7 @@ export interface FundingRecord {
         <li>The fixture is rebuilt by the pipeline's <code>fixture</code> command from its synthetic sources, which <code>project-records</code> and <code>round-records</code> extended.</li>
         <li>It carries what D1 lists: a City-backed project waiting for money, one awarded, a sponsor's own, and a site with an affordable phase. A test asserts each.</li>
         <li>The pipeline's compile writes none of the retired keys, and the rebuilt fixture has none.</li>
+        <li><code>FinanceFrame</code>'s <code>round</code>, <code>rounds</code>, <code>scale</code>, <code>programmePool</code> and <code>closing</code> become required here, and their readers drop the reading of an absent one. <code>rounds</code> and <code>roundSetting</code> in the input's finance stay optional: a dataset built before this package has none.</li>
         <li>Once the fixture is rebuilt, the retired keys (<code>affordableRoutes</code>, a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>) are removed from the calibration's types and parser, with every reader left in <code>src/</code>, <code>pipeline/</code> and <code>scripts/</code>. A calibration that carries one is then refused.</li>
         <li>Every e2e spec the cut-over listed as failing passes again. A spec that asserted the line, a lapse, a closed source or the displaced line is rewritten to assert what the page now shows; none is deleted without a spec of the new behaviour in its place.</li>
         <li>The game's journeys run with <code>regional-bond</code> in the third round.</li>
@@ -1119,6 +1122,7 @@ export interface FundingRecord {
     <h2>Tests</h2>
     <ul>
       <li>The fixture's four cases, each asserted on the loaded dataset.</li>
+      <li>A pipeline test in the place of <code>pipeline/test/fixture-funding.test.ts</code>, which the cut-over deleted: public money runs on the rebuilt fixture, with an award in its first years.</li>
       <li>A run on the fixture books State credits to some bond winners and not others, and holds a housing-programme round paid by the stream behind once the first has ended.</li>
       <li>No source file names a retired key.</li>
       <li>The unit suite, the pipeline suite and the e2e suite pass on the rebuilt fixture.</li>
