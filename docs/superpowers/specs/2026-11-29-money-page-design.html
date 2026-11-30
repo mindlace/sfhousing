@@ -323,7 +323,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>The City group is unchanged.</li>
         <li>A pool that rides on another has no row of its own for rounds: its label is listed under the programme it rides on.</li>
         <li>An added State source has no rounds row of its own either: its label is listed under its programme, whose "Wins" percent carries its money.</li>
-        <li>A State or federal programme's row shows its label, then "Next round: March 2027", then "Wins 74%": that round's odds, as a whole percent.</li>
+        <li>A State or federal programme's row shows its label, then "Next round: March 2027", then "Wins 69%": that round's odds, as a whole percent.</li>
         <li>The next round is the first round of the programme's pool on or after the playhead's day, in the money frames from the playhead's month to the window's end. Its odds are that frame's <code>odds</code> for it, so they carry the setting, the policies in force in its month and the added money of the twelve months to its day (E6). A rider's are its entry's in that round.</li>
         <li>The page builds those frames itself with <code>createMoneyTrack</code>, from the document it shows, the calibration's baseline pools and rounds model and the document's setting, as <code>src/lib/timeline/pool-level.ts</code> builds a pool's level. They are built once for a document and a setting, never as the playhead moves.</li>
         <li>A programme with no round to come in the window, because its source has ended or never pays, shows "No round" in place of both. A programme whose rounds a pool riding behind it now pays still shows them.</li>
