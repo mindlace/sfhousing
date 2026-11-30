@@ -412,6 +412,7 @@ export interface FundingRecord {
     <h2>Files</h2>
     <ul>
       <li><code>pipeline/lib/fzp-cal/affordable-fit.ts</code>, <code>pipeline/lib/fzp-cal/funding-record.ts</code>.</li>
+      <li><code>pipeline/lib/fzp-cal/transitions.ts</code>, for the word <code>export</code> on <code>ajCell</code>, <code>buildTransition</code>, <code>keptReasons</code> and <code>tailProv</code> and nothing else. The affordable tables are built by the functions that build the market's plain tables, so the two cannot drift apart; no unit of this package writes that file.</li>
       <li>The calibration's assembly (<code>calibrate.ts</code>), its step (<code>pipeline/steps/calibration.ts</code>) and the report (<code>report.ts</code>). No other unit of this package writes them before <code>closing</code>.</li>
       <li><code>pipeline/lib/fzp-cal/affordable.ts</code> and <code>invariants.ts</code>, where they compute or check the routes the compile no longer writes.</li>
     </ul>
