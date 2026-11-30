@@ -385,6 +385,14 @@ export interface MoneySteps {
       <ul>
         <li>An affordable project's funding line has three parts joined by " · ": who backs it, its programmes' labels, and where it stands.</li>
         <li>Who backs it: "City-backed" or "Sponsor's own".</li>
+        <li>The middle part names the money the project holds. The card's <code>programmes</code> are ids of finance programmes, the document's or the baseline's; each is resolved as today's line resolves it (<code>fundingName</code>, <code>src/lib/sim-page/funding-view.ts</code>) and named by its pool.</li>
+        <li>A pool that holds rounds is named by its programme's label in the dataset's rounds model (C2, <code>RoundProgramme.label</code>): "Bonds with 4% federal tax credits". These are the names the rounds' rows use.</li>
+        <li>A pool a policy adds is named by its own label, whichever tier it is in: the reader sees the money their policy brought.</li>
+        <li>A baseline pool of the City's is not named: "City-backed" already says it, and a commitment draws on up to all eight of the City's sources.</li>
+        <li>Any other baseline pool is named by its own label.</li>
+        <li>The names are distinct, in the order of the card's <code>programmes</code>, joined by ", ". An id that no longer resolves is left out.</li>
+        <li>So a City-backed project with a commitment and no award reads "City-backed · City money committed", and one awarded "City-backed · Bonds with 4% federal tax credits, State low-income housing tax credits · Awarded".</li>
+        <li>The rounds model reaches the line where the baseline funding does: the page passes the calibration's <code>rounds</code> beside its <code>baselineFunding</code> to <code>fundingName4</code> (<code>src/lib/timeline/owner.ts</code>). With no rounds model every pool is named as a pool with no rounds.</li>
         <li>Where it stands is the card's <code>standing</code> (S1), one string for each:
           <ul>
             <li>"Site held".</li>
@@ -395,7 +403,7 @@ export interface MoneySteps {
             <li>"Funded earlier", for <code>building</code>: a project already building at the start, with no award on record.</li>
           </ul>
         </li>
-        <li>With no programme yet, the middle part is left out.</li>
+        <li>With no name to give, the middle part is left out: no programme yet, or the City's baseline sources alone.</li>
         <li>The line that said a project's money was not certain is removed.</li>
       </ul>
     </section>
@@ -419,7 +427,7 @@ export interface MoneySteps {
     <ul>
       <li><code>src/lib/sim-page/</code>: the Funding tab, its view model, the policy summary, the presets' list and menu.</li>
       <li><code>src/lib/fzp/</code>: the money views, the money sources and the card's lines.</li>
-      <li><code>src/lib/timeline/</code>: the money copy, the level on a policy's bar, Details, Activity, and the round setting's control.</li>
+      <li><code>src/lib/timeline/</code>: the money copy, the level on a policy's bar, Details, Activity, the round setting's control, and the card line's names (<code>owner.ts</code>).</li>
     </ul>
   </section>
 
@@ -431,6 +439,7 @@ export interface MoneySteps {
       <li>A programme's row at odds 0.74, 1 and with no round; the next round's month from the calendar.</li>
       <li>Details: the applied and awarded counts at two playhead months; the two waiting rows; the per-home rows at a value and at null.</li>
       <li>The card's line for each of the six standings and both backings, read from <code>standing</code> and <code>lost</code>.</li>
+      <li>The line's names: a round pool's programme by its C2 label; an added pool's by the pool's label, a City one among them; the City's baseline sources unnamed, the middle part gone when they are all the row holds; two programmes of one pool named once; an id that resolves to nothing left out.</li>
       <li>A pool's level (<code>src/lib/timeline/pool-level.spec.ts</code>): the cases the cut-over deleted, those of a pool's lifetime and of the level set among them, are written again on a run of the money system, for balance pools, with the level's own finance carrying the calibration's rounds model. The level's text in <code>TimelineMode.svelte.spec.ts</code> comes back with them.</li>
       <li>The next round and its odds: a programme's row before, on and after a round day; a source that begins in a later year shows its first round to come; one that has ended shows "No round"; added State money dated before the next round shows in its "Wins"; the frames are not rebuilt as the playhead moves.</li>
       <li>The Add money menu without <code>revolving-fund</code>, with and without renewals.</li>
