@@ -550,6 +550,16 @@
       "a": "AFF:2016-136",
       "b": "project:BP:202512172072",
       "reason": "Lot 8711029B is held by two permits. City list row 2016-136 is Mission Bay South Block 4 East (Phase II) at 505 Mission Rock St (233 homes). Permit 202512172072 is at 505 Mission Rock St with 233 units. The other permit, 202512161871, is Phase I at 506 China Basin St."
+    },
+    {
+      "a": "AFF:2016-091",
+      "b": "project:none",
+      "reason": "HPSY I, Block 48 (OCII 1): City list row 2016-091, 74 homes, pre-construction, on lots 4591D123, 4591D133, 4591D134 and 4591D135. Those are retired lots, and their parcel lineage resolves them to 4591D150. On 4591D150 the only projects are two building permits at 969 Oakdale Av, 201603293366 and 201603293371. Both were filed 2016-03-29 and issued 2021-08-30 (datasf-permits-newcon). They are three-story Type V buildings of 15 and 11 units, which 6jgi-cpb4 gives under the Hunters Point Shipyard I development agreement. Neither is the 74-home affordable building."
+    },
+    {
+      "a": "AFF:2020-015",
+      "b": "part:PRJ:2019-021884PRJ",
+      "reason": "One building of a larger filing. City list row 2020-015 is Potrero Yard Affordable Housing on lot 3971001, 99 homes, at 2888 Bryant St; the City pipeline list of 2022-12-06 (Wayback copy of aaxw-2cb8) gives it at 2500 Mariposa St, and MOHCD's reports print MTA Potrero Yards with 96. Planning record 2019-021884PRJ (qvu5-m3a2; 6jgi-cpb4 case 2019-021884PRJ) is the whole Potrero Yard Modernization at 2500 Mariposa St, block 3971 lot 001: a bus maintenance facility under about 150 feet of mixed use with 513 dwelling units. The record's 99 homes are one building of those 513; the filing keeps 414."
     }
   ]
 }
