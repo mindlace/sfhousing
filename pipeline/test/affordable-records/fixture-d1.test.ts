@@ -291,6 +291,8 @@ describe('D1 on the mini fixture', () => {
     };
     const raw = readAffordableRaw(o);
     expect(raw).toEqual(miniAffordableRaw([]));
+    // The rounds file beside the transcriptions, read whole; the builder takes its SF bond rows.
+    expect(raw.stateRounds).toEqual(JSON.parse(readFileSync(MINI_ROUNDS, 'utf8')));
     const without = { sources: lock.sources.filter((s) => s.id !== 'datasf-mohcd-portfolio') };
     expect(() => readAffordableRaw({ ...o, lock: without })).toThrow(
       /lock has no entry for datasf-mohcd-portfolio: run npm run pipeline -- fetch/

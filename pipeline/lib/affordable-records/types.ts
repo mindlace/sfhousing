@@ -70,6 +70,8 @@ export interface AffordableRaw {
   staffReports: unknown;
   /** affordable-links.json as read; the build checks it with its schema file. */
   links: unknown;
+  /** rounds.json as read, where given: the build reads the San Francisco rows of its bond and credit rounds and nothing else of it. */
+  stateRounds?: unknown;
   /** The derived project records, for `inFlightId` and a construction start: never the `AFF:` projects made from these records. */
   projects: InFlightProject[];
 }
@@ -137,4 +139,14 @@ export interface AffordableRecordsReport {
     buildings: number;
     homes: number;
   };
+  /**
+   * San Francisco rows of the bond and credit rounds that join no record (ruling closing-13): a
+   * rehabilitation's, or a project's with no record, each with its round and outcome.
+   */
+  roundRowsUnjoined: {
+    application: string;
+    name: string;
+    round: string;
+    outcome: 'awarded' | 'notAwarded' | 'unknown';
+  }[];
 }

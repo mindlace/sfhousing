@@ -16,7 +16,7 @@ const designReport = (): AffordableRecordsReport => ({
   },
   byOrigin: { call: 30, site: 12, own: 2, notStated: 13 },
   byProcurement: { '2018 RFQ': 5, 'Development Agreement': 12 },
-  noCityCapital: { records: 9, homes: 512, own: 2 },
+  noCityCapital: { records: 8, homes: 1263, own: 2 },
   loansKept: 3,
   noLot: { records: 11, homes: 1460 },
   notFound: { mohcdReports: [], staffReports: [] },
@@ -58,6 +58,14 @@ const designReport = (): AffordableRecordsReport => ({
   joinedHomes: [
     { record: 'AFF:2019-002', homes: 74, project: 'PRJ:2019-000123PRJ', projectHomes: 26 }
   ],
+  roundRowsUnjoined: [
+    {
+      application: 'CA-21-515',
+      name: '180 Jones Street',
+      round: 'federal-tax-credits-2021-r1',
+      outcome: 'notAwarded'
+    }
+  ],
   rowsSetAside: {
     rows: [{ record: 'AFF:2025-001', standing: 'AFF:2016-133', homes: 314 }],
     buildings: 56,
@@ -74,7 +82,8 @@ describe('affordableRecordsReport', () => {
       withLot: 46,
       multiPhaseRows: 40,
       multiPhaseSites: 14,
-      noCityCapital: 9,
+      noCityCapital: 8,
+      noCityCapitalHomes: 1263,
       buildings: 56,
       buildingHomes: 6765
     });
@@ -88,7 +97,9 @@ describe('affordableRecordsReport', () => {
     expect(lines).toContain('With a block and lot: 46 (design 46)');
     expect(lines).toContain('Multi-phase rows: 40 (design 40)');
     expect(lines).toContain('Multi-phase sites: 14 (design 14)');
-    expect(lines).toContain('Records with no City capital: 9 (design 9), 512 homes');
+    expect(lines).toContain(
+      'Records with no City capital: 8 (design 8), 1,263 homes (design 1,263)'
+    );
   });
 
   it('marks a count that differs from the design', () => {
@@ -135,7 +146,7 @@ describe('affordableRecordsReport', () => {
 
   it('prints the records with no City capital, and of those the own ones', () => {
     const lines = affordableRecordsReport(designReport(), fixture);
-    expect(lines).toContain('Records with no City capital: 9, 512 homes');
+    expect(lines).toContain('Records with no City capital: 8, 1,263 homes');
     expect(lines).toContain('Of those, origin own: 2');
   });
 
@@ -226,6 +237,17 @@ describe('affordableRecordsReport', () => {
         'City list rows set aside as one building with another: none',
         'Buildings: 57 (design 56; differs, a question for the operator), 7,079 homes (design 6,765; differs, a question for the operator)'
       ])
+    );
+  });
+
+  it('names each round row that joins no record, with its round and outcome, or none', () => {
+    expect(affordableRecordsReport(designReport(), fixture)).toContain(
+      "Bond rounds' San Francisco rows joining no record: 1 (CA-21-515 180 Jones Street, federal-tax-credits-2021-r1, notAwarded)"
+    );
+    const r = designReport();
+    r.roundRowsUnjoined = [];
+    expect(affordableRecordsReport(r, fixture)).toContain(
+      "Bond rounds' San Francisco rows joining no record: 0"
     );
   });
 });
