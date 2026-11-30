@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMohcdReports } from '../../enrichment/mohcd-reports-schema';
 import { PROCUREMENT } from '../../lib/affordable-records/procurement';
 import {
+  draftStage,
   financingRows,
   latestMonthDay,
   tableLoans
@@ -192,5 +193,16 @@ describe('the transcribed reports', () => {
       (e) => e.procurement !== null && !(e.procurement in PROCUREMENT)
     );
     expect(missing.map((e) => `${e.report} p. ${e.page}: ${e.procurement}`)).toEqual([]);
+  });
+});
+
+describe('draftStage', () => {
+  it('gives the stage REPORT_STATUSES gives a status cell, none for a cell it lacks or one naming none', () => {
+    expect(draftStage('COMPLETE / LEASED UP')).toBe('complete');
+    expect(draftStage('PRESERVATION / CONSTRUCTION')).toBe('construction');
+    expect(draftStage('REHABILITATION')).toBe('preConstruction');
+    expect(draftStage('PREDEVELOPMENT PREDEVELOPMENT PREDEVELOPMENT')).toBeUndefined();
+    expect(draftStage('PRESERVATION CONSTRUCTION')).toBeUndefined();
+    expect(draftStage('')).toBeUndefined();
   });
 });

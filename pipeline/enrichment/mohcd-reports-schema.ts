@@ -134,15 +134,6 @@ export interface MohcdReportsFile {
   leftOut?: LeftOutProject[];
 }
 
-/**
- * Whether a printed status is a Rehabilitation or Preservation heading: the reports from the last
- * of 2023 to the last of 2024 print one (REHABILITATION, PRESERVATION / CONSTRUCTION). An entry
- * under one is left out (R1).
- */
-export function isRehabilitationHeading(status: string): boolean {
-  return /^(REHABILITATION|PRESERVATION)\b/i.test(status.trim());
-}
-
 export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'not a YYYY-MM-DD date')
@@ -252,14 +243,15 @@ export const MohcdReportsFileSchema = z
     const ids = new Set(f.reports.map((r) => r.id));
     const listed = new Set<string>();
     (f.leftOut ?? []).forEach((l, i) => {
-      if (listed.has(l.project)) {
+      const name = l.project.trim();
+      if (listed.has(name)) {
         ctx.addIssue({
           code: 'custom',
           path: ['leftOut', i, 'project'],
           message: `'${l.project}' is listed twice`
         });
       }
-      listed.add(l.project);
+      listed.add(name);
       if (l.kind !== 'rehabilitation' && !ids.has(l.report)) {
         ctx.addIssue({
           code: 'custom',

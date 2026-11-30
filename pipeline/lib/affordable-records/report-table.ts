@@ -24,6 +24,7 @@ import type {
   TranscribedLoan,
   UntypedAmount
 } from '../../enrichment/mohcd-reports-schema';
+import { REPORT_STATUSES } from './report-statuses';
 import type { LoanKind } from './types';
 
 export interface PrintedLoan {
@@ -309,10 +310,16 @@ const clean = (s: string): string => s.replace(/\s+/g, ' ').trim();
 const dollarsOf = (s: string | undefined): number | null =>
   s && AMOUNT.test(s.trim()) ? Number(s.replace(/[$,]/g, '')) : null;
 
-function stageOf(status: string): MohcdReportEntry['stage'] {
-  if (/COMPLETE/i.test(status)) return 'complete';
-  if (/CONSTRUCTION/i.test(status)) return 'construction';
-  return 'preConstruction';
+/**
+ * The draft's stage: what REPORT_STATUSES gives the status cell as read. A cell the table lacks
+ * (the layout stacks the reports' rotated group labels into it, or leaves it blank) or one naming
+ * no stage gives none: the transcriber enters the status and stage by hand, and the build fails on
+ * a status the table lacks.
+ */
+export function draftStage(status: string): MohcdReportEntry['stage'] | undefined {
+  return Object.hasOwn(REPORT_STATUSES, status)
+    ? (REPORT_STATUSES[status].stage ?? undefined)
+    : undefined;
 }
 
 function pageRows(page: string, pageNo: number, report: string): FinancingRow[] {
@@ -411,7 +418,7 @@ function pageRows(page: string, pageNo: number, report: string): FinancingRow[] 
       address: [printed.streetNumber, printed.street].filter((x) => x).join(' ') || null,
       homes: /^\d+$/.test(printed.units ?? '') ? Number(printed.units) : null,
       status,
-      stage: stageOf(status),
+      stage: draftStage(status),
       procurement: printed.procurement ?? null,
       bondStatus: tcac || null,
       loans: table.loans,

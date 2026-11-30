@@ -59,12 +59,12 @@ describe('joinTo', () => {
 
   // 2970 16th Street's award (CA-25-634) is on the lot of 2970 16th Street and 1979 Mission.
   const shared = [
-    cand('AFF:2970', ['3553001'], '2970 16th Street'),
-    cand('AFF:1979', ['3553001'], '1979 Mission Street')
+    cand('AFF:2970', ['3553052'], '2970 16th Street'),
+    cand('AFF:1979', ['3553052'], '1979 Mission Street')
   ];
   const award = (key: string, address: string | null) => ({
     key,
-    lots: ['3553001'],
+    lots: ['3553052'],
     address
   });
   it('takes the one of two on the lot at the probe address, with no link', () => {
@@ -72,10 +72,15 @@ describe('joinTo', () => {
       id: 'AFF:2970',
       by: 'address'
     });
-    expect(joinTo(shared, award('state:CA-26-598', '1979 Mission St'), [])).toEqual({
-      id: 'AFF:1979',
-      by: 'address'
-    });
+    // CA-26-598 (506 China Basin) on its own lot 8711029B, shared with another record.
+    const china = [
+      cand('AFF:506', ['8711029B'], '506 China Basin Street'),
+      cand('AFF:OTHER', ['8711029B'], '9 Other Street')
+    ];
+    const at506 = '506 China Basin Street, San Francisco, CA 94158';
+    expect(
+      joinTo(china, { key: 'state:CA-26-598', lots: ['8711029B'], address: at506 }, [])
+    ).toEqual({ id: 'AFF:506', by: 'address' });
   });
   it("gives the link's when neither of two on the lot is at the address, else throws naming both", () => {
     const links = [{ a: 'state:CA-25-634', b: 'AFF:1979', reason: 'r' }];

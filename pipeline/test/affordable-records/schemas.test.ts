@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { BuildError } from '../../lib/build-error';
 import { R2_POOLS, RIDES_ON, isProgrammeId } from '../../lib/affordable-records/programmes';
 import {
-  isRehabilitationHeading,
   parseMohcdReports,
   type MohcdReportEntry,
   type MohcdReportsFile,
@@ -272,14 +271,8 @@ describe('mohcd-reports schema', () => {
   it('refuses a name listed twice in leftOut', () => {
     const one = { project: 'Knox SRO', kind: 'rehabilitation', cityProject: 'P9' };
     fails(() => parseMohcdReports({ ...mFile(), leftOut: [one, one] }, P), /Knox SRO/);
-  });
-  it('knows the Rehabilitation and Preservation headings by the printed status', () => {
-    for (const s of ['REHABILITATION', 'PRESERVATION / CONSTRUCTION', 'PRESERVATION / COMPLETE']) {
-      expect(isRehabilitationHeading(s)).toBe(true);
-    }
-    for (const s of ['CONSTRUCTION', 'Predevelopment', 'COMPLETE', '']) {
-      expect(isRehabilitationHeading(s)).toBe(false);
-    }
+    const spaced = { ...one, project: ' Knox SRO ', cityProject: 'P8' };
+    fails(() => parseMohcdReports({ ...mFile(), leftOut: [one, spaced] }, P), /Knox SRO/);
   });
 });
 

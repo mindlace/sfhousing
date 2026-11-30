@@ -9,7 +9,6 @@ import {
   type AffordableLink
 } from '../../enrichment/affordable-links-schema';
 import {
-  isRehabilitationHeading,
   parseMohcdReports,
   type IncludedLoan,
   type LeftOutKind,
@@ -58,6 +57,7 @@ import {
 } from './join';
 import { parcelLots } from './parcel-number';
 import { PROCUREMENT } from './procurement';
+import { reportStatus } from './report-statuses';
 import { awardedBondWithoutDay } from './programmes';
 import { WORKBOOK_STAGES } from './stages';
 import type {
@@ -224,13 +224,6 @@ export function buildAffordableRecords(
       );
     }
   }
-  for (const e of mohcd.entries) {
-    if (e.procurement !== null && !(e.procurement in PROCUREMENT)) {
-      throw new BuildError(
-        `procurement '${e.procurement}' (report ${e.report}, page ${e.page}, ${e.project}) is not in PROCUREMENT`
-      );
-    }
-  }
   checkLinks(links, {
     state: new Set([...workbook.map((a) => a.number), ...staff.entries.map((e) => e.application)]),
     mohcd: new Set(mohcd.entries.map((e) => e.project)),
@@ -377,7 +370,7 @@ export function buildAffordableRecords(
   // MOHCD's entries: join a record, else a portfolio row, by address; else by name; else by a
   // link; else fail.
   for (const e of mohcd.entries) {
-    if (isRehabilitationHeading(e.status)) {
+    if (reportStatus(e.status, `report ${e.report}, page ${e.page}`).heading) {
       leaveOut('rehabilitation', e.project.trim());
       continue;
     }
@@ -385,6 +378,12 @@ export function buildAffordableRecords(
     if (listed) {
       leaveOut(listed.kind, listed.project.trim());
       continue;
+    }
+    // A left-out entry's procurement is never read.
+    if (e.procurement !== null && !(e.procurement in PROCUREMENT)) {
+      throw new BuildError(
+        `procurement '${e.procurement}' (report ${e.report}, page ${e.page}, ${e.project}) is not in PROCUREMENT`
+      );
     }
     const probe = { key: `mohcd:${e.project}`, lots: [], address: e.address };
     const all = [...drafts.values()].map(joinableOf);

@@ -1041,14 +1041,14 @@ describe('buildAffordableRecords', () => {
         project_name: '2970 16th Street',
         project_status: 'Construction',
         block: '3553',
-        lot: '1',
+        lot: '52',
         plannning_approval_address: '2970 16th Street'
       }),
       cityRow({
         project_id: 'P1979',
         project_name: '1979 Mission',
         block: '3553',
-        lot: '1',
+        lot: '52',
         plannning_approval_address: '1979 Mission Street'
       })
     ];
@@ -1056,7 +1056,7 @@ describe('buildAffordableRecords', () => {
       const { records } = build({
         cityPipeline: shared,
         stateWorkbook: workbook(
-          wb({ application: 'CA-2025-634', parcel: '3553-001', address: '2970 16th St' })
+          wb({ application: 'CA-2025-634', parcel: '3553/052', address: '2970 16th St' })
         )
       });
       expect(byId(records, 'AFF:P2970').sources).toContainEqual({
@@ -1065,27 +1065,46 @@ describe('buildAffordableRecords', () => {
       });
       expect(byId(records, 'AFF:P1979').applications).toEqual([]);
     });
-    it('joins CA-26-598 to the other record on the lot by its address', () => {
+    it('joins CA-26-598 (506 China Basin, 8711/029B) to the record on its lot at its address', () => {
       const { records } = build({
         cityPipeline: [
-          { ...shared[0], project_status: 'Pre-Construction' },
-          { ...shared[1], project_status: 'Construction' }
+          cityRow({
+            project_id: 'P506',
+            project_name: '506 China Basin',
+            project_status: 'Construction',
+            block: '8711',
+            lot: '029B',
+            plannning_approval_address: '506 China Basin Street'
+          }),
+          cityRow({
+            project_id: 'POTHER',
+            project_name: 'Other on the lot',
+            block: '8711',
+            lot: '029B',
+            plannning_approval_address: '9 Other Street'
+          })
         ],
         stateWorkbook: workbook(
-          wb({ application: 'CA-2026-598', parcel: '3553-001', address: '1979 Mission St' })
+          wb({
+            application: 'CA-2026-598',
+            parcel: '8711/029B',
+            address: '506 China Basin Street, San Francisco, CA 94158'
+          })
         )
       });
-      expect(byId(records, 'AFF:P1979').sources).toContainEqual({
+      expect(byId(records, 'AFF:P506').lots).toEqual(['8711029B']);
+      expect(byId(records, 'AFF:P506').sources).toContainEqual({
         dataset: 'ctcac-list-of-projects',
         id: 'CA-2026-598'
       });
+      expect(byId(records, 'AFF:POTHER').applications).toEqual([]);
     });
     it('stops naming both when the address picks neither and no link decides', () => {
       expect(() =>
         build({
           cityPipeline: shared,
           stateWorkbook: workbook(
-            wb({ application: 'CA-2025-634', parcel: '3553-001', address: '5 Elsewhere St' })
+            wb({ application: 'CA-2025-634', parcel: '3553/052', address: '5 Elsewhere St' })
           )
         })
       ).toThrow(/AFF:P2970 and AFF:P1979/);
@@ -1231,6 +1250,38 @@ describe('buildAffordableRecords', () => {
         infrastructure: { entries: 1, projects: ['Sunnydale Phase 3 Infrastructure'] },
         neitherList: { entries: 2, projects: ['725 Harrison'] }
       });
+    });
+    it('reads no procurement of a left-out entry', () => {
+      const { records } = build({
+        mohcdReports: mohcdFile(
+          [
+            entry({
+              ...far,
+              project: 'Knox SRO',
+              status: 'REHABILITATION',
+              procurement: 'Unmapped A'
+            }),
+            entry({ ...far, project: '725 Harrison', procurement: 'Unmapped B' })
+          ],
+          [],
+          [left.neither('725 Harrison')]
+        )
+      });
+      expect(records).toEqual([]);
+      expect(() =>
+        build({
+          cityPipeline: [cityRow({})],
+          mohcdReports: mohcdFile([entry({ procurement: 'Unmapped C' })])
+        })
+      ).toThrow(/procurement 'Unmapped C'/);
+    });
+    it('fails on a printed status the status table lacks, naming it, its report and page', () => {
+      expect(() =>
+        build({
+          cityPipeline: [cityRow({})],
+          mohcdReports: mohcdFile([entry({ status: 'Rehabilitation', page: 5 })])
+        })
+      ).toThrow(/status 'Rehabilitation' \(report A, page 5\)/);
     });
     it('fails on a listed name that no entry prints', () => {
       expect(() =>
