@@ -7,13 +7,14 @@ import { parseRoundsFile } from '../../enrichment/rounds-schema';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
 import { baselineFunding } from '../../lib/fzp-cal/funding';
 import {
+  ACCEPTED,
+  bondCtcacAwards,
   compileRounds,
   crunchMultiple,
   ctcacCheck,
   roundPoolProblems,
   ROUNDS_JSON
 } from '../../lib/fzp-cal/rounds';
-import { ACCEPTED_CASES } from '../../lib/fzp-cal/rounds-accepted';
 import { isoToDay as day } from '../../project-records/multiphase';
 import { parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
@@ -24,7 +25,7 @@ const FIXTURE_CTCAC = join(import.meta.dirname, '../fixtures/mini/enrichment/ctc
 const file = parseRoundsFile(JSON.parse(readFileSync(ROUNDS_JSON.fixture, 'utf8')), 'fixture');
 const rows = parseCtcacCsv(readFileSync(FIXTURE_CTCAC, 'utf8'));
 const bf = baselineFunding(fundingFile, MOHCD_RAW, AS_OF, FIXTURE_CAL).baselineFunding;
-const m = compileRounds(file, bf.pools, rows, { asOf: AS_OF, fixture: true });
+const m = compileRounds(file, bf.pools, rows, { asOf: AS_OF, fixture: true }, ACCEPTED.fixture);
 
 describe("the fixture's synthetic sources", () => {
   it("the fixture's synthetic rounds compile to five programmes, one riding with and one behind", () => {
@@ -40,8 +41,21 @@ describe("the fixture's synthetic sources", () => {
   });
 
   it("the fixture's transcription passes against the fixture's rounds", () => {
-    expect(ctcacCheck(file, rows, ACCEPTED_CASES).mismatches).toEqual([]);
+    const check = ctcacCheck(file, rows, ACCEPTED.fixture);
+    expect(check.mismatches).toEqual([]);
+    expect(check.accepted).toEqual([]);
+    expect(ACCEPTED.fixture).toEqual([]);
     expect(readCtcacHeader(readFileSync(FIXTURE_CTCAC, 'utf8'))).not.toBeNull();
+  });
+
+  it('leaves the 9% row out of the check', () => {
+    const nine = rows.filter((r) => r.credit === '9%');
+    expect(nine.map((r) => r.application)).toEqual(['CA-2023-050']);
+    expect(bondCtcacAwards(rows).has('CA-23-050')).toBe(false);
+    const without = rows.filter((r) => r.credit !== '9%');
+    expect(ctcacCheck(file, without, ACCEPTED.fixture)).toEqual(
+      ctcacCheck(file, rows, ACCEPTED.fixture)
+    );
   });
 
   it('gives the State credits odds above 0 and below 1', () => {

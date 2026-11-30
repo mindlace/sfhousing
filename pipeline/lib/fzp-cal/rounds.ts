@@ -35,6 +35,12 @@ export const ROUNDS_JSON: { live: string; fixture: string } = {
   fixture: path.resolve(import.meta.dirname, '../../test/fixtures/mini/enrichment/rounds.json')
 };
 
+/** The cross-check's accepted cases: the live rulings, and none for the fixture's own rounds. */
+export const ACCEPTED: { live: readonly AcceptedCase[]; fixture: readonly AcceptedCase[] } = {
+  live: ACCEPTED_CASES,
+  fixture: []
+};
+
 export interface RoundCounts {
   applications: number;
   decided: number;

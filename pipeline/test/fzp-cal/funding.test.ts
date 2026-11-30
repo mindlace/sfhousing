@@ -73,8 +73,6 @@ const POOLS: [string, string][] = [
   ['state-tax-credits', 'state'],
   ['federal-tax-credits', 'federal']
 ];
-/** The mini fixture's pools: the live ids and kinds (round-records Task 10). */
-const FIXTURE_POOLS: [string, string][] = POOLS;
 
 const BAND_TIERS: [AmiBand, IncomeTier][] = [
   ['_20_ami', 'veryLow'],
@@ -683,7 +681,7 @@ describe('baselineFunding in a fixture build', () => {
   });
 
   it('has the funding shape funding-ui needs', () => {
-    expect(bf.pools.map((p) => [p.id, p.kind])).toEqual(FIXTURE_POOLS);
+    expect(bf.pools.map((p) => [p.id, p.kind])).toEqual(POOLS);
     expect(poolOf(bf.pools, 'federal-tax-credits').inflows).toEqual([
       { kind: 'yearly', from: AS_OF, to: null, dollarsPerYear: 11_077_700 }
     ]);
