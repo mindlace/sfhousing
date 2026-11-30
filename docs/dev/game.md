@@ -416,12 +416,13 @@ page and goes to `/`; a spec that seeds its own game and wants `/` calls `gotoHy
 | `policyRow`, `policyRowNamed`     | A policy's row parts by id (a catalogue transit rule's id is its key) or by label                                       |
 
 `FIXTURE_AMOUNT` (451), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
-`FIXTURE_LAW_MONTH` (Jun 2038) and `FIXTURE_RAIL_MONTH` (Jul 2033) are the probe's: on fixture-0
-at 451 homes current law reaches the goal in Jun 2038 and the rail rule alone in Jul 2033, 59
-months earlier ("4 yr 11 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
-the only round 1 policy that wins alone at 450 to 452 homes (re-probed on the money-limited engine);
-451 sits in the middle. Below 450 the SB 423 clock wins too, or no round 1 policy is earlier than
-current law; at 453 to 460 the rail rule is later than current law. A test has 30 s. The
+`FIXTURE_LAW_MONTH` (Nov 2040) and `FIXTURE_RAIL_MONTH` (Mar 2039) are the probe's: on fixture-0
+at 451 homes current law reaches the goal in Nov 2040 and the rail rule alone in Mar 2039, 20
+months earlier ("1 yr 8 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
+the only round 1 policy that wins alone at 446 to 455 homes (re-probed on the rebuilt fixture with
+its rounds and affordable projects); 451 sits in the middle. Below 446 only the SB 423 clock wins,
+or no round 1 policy is earlier than current law; from 456 current law's month moves to 2043 and
+later, so a play from today is longer. A test has 30 s. The
 probe is a scratch script over `openEngine` (`scripts/lib/engine-runner.ts`) and `catalogueDoc`; run
 it again and update the constants when the engine or the fixture changes the months.
 `monthDay(y, m)` is the first day of a month as a `Day`.
@@ -445,18 +446,18 @@ journey whole plays about 8 s of months on top of the page's work and nears a te
   opening's pitch with buildings drawn; Play at 3x to current law's
   win, the gift, three explainers, three New rows off. Then round 1: Play, the rail rule
   switched on (playback stops, the playhead goes to the later of today and its first month,
-  pending), played to the win "4 yr 11 mo early", the gift, round 2's explainers; the rail row
+  pending), played to the win "1 yr 8 mo early", the gift, round 2's explainers; the rail row
   reads Edit and band 2 set to 1,200 m holds; the account holds the one game, in round 2.
 - **By keyboard only** (desktop): the same loop with Tab, Shift+Tab, Enter, Space and the
   ruler's End: Enter stamps on the map and presses Start, End wins current law, the gift by keys
   (focus then on the goal); the New pane by Enter (focus stays on New) and closed; the rail rule
   switched on by Space; 3x by Enter, Space plays to the win; Edit by Enter, 1,200 m typed into
   band 2.
-- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 5 mo late", no gift, the
+- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "5 yr 10 mo late", no gift, the
   saved state unchanged.
 - **The ending**: round 4 with Jan 2045 to beat; played to the win, the gift "Open the gift: every
-  policy", one explainer "Every policy", the saved game finished; the zoning "+" offers "Transit
-  rule".
+  policy", one explainer "Every policy", the saved game finished, the regional bond among its
+  money policies (preset `regional-bond`, no revolving fund); the zoning "+" offers "Transit rule".
 - **A saved version 2 game** (`seedV2Game`, its own transit rule at 3,219 m and 12 stories, a
   plan): it opens on the simulation in round 2 with its plan kept, the rule in the document as
   stored and on, the worker's height limits naming it with contours at its 12 stories, and its
