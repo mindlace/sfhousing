@@ -598,6 +598,11 @@ export function buildAffordableRecords(
       const linked = links
         .flatMap((l) => (l.a === key ? [l.b] : l.b === key ? [l.a] : []))
         .filter((id) => drafts.has(id));
+      if (linked.length > 1) {
+        throw new BuildError(
+          `affordable-links.json: ${key} is linked to ${linked.join(' and ')}; keep one`
+        );
+      }
       d = linked.length === 1 ? drafts.get(linked[0]) : undefined;
     }
     if (!d) {
@@ -1092,8 +1097,14 @@ function fillRecord(
       rank: 0
     });
   }
-  // The rounds' own lists, after the staff reports and before MOHCD's (ruling closing-13).
+  // The rounds' own lists, after the staff reports and before MOHCD's (ruling closing-13). One
+  // number is one application: a row of a staff report's number takes the staff round where the
+  // staff report numbers one, and gives the staff application its own round where it does not.
   for (const row of d.rounds) {
+    const fromStaff = others.find(
+      (o) => o.rank === 0 && o.programme === BOND_POOL && o.application === row.number
+    );
+    if (fromStaff !== undefined && !roundNumbered(fromStaff.round)) fromStaff.round = row.round;
     others.push({
       programme: BOND_POOL,
       round: row.round,
@@ -1102,6 +1113,9 @@ function fillRecord(
       day: row.day,
       application: row.number,
       source: `round list ${row.round}`,
+      ...(fromStaff !== undefined && roundNumbered(fromStaff.round)
+        ? { round: fromStaff.round }
+        : {}),
       year: new Date(row.day * 86_400_000).getUTCFullYear(),
       rank: 0.5,
       fromList: true

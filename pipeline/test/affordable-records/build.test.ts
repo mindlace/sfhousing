@@ -10,6 +10,7 @@ import type {
 } from '../../enrichment/mohcd-reports-schema';
 import type { StaffReportEntry } from '../../enrichment/staff-reports-schema';
 import { buildAffordableRecords } from '../../lib/affordable-records/build';
+import { bondAwards } from '../../lib/fzp-cal/affordable-fit';
 import type { AffordableRaw, AffordableRecord } from '../../lib/affordable-records/types';
 import { WORKBOOK_HEADER, cityRow, rawWith } from './raw-helper';
 
@@ -2437,7 +2438,7 @@ describe('buildAffordableRecords', () => {
     });
 
     it('counts a record that lost two rounds and won the third under two, not a first try', () => {
-      const { report } = build({
+      const { records, report } = build({
         cityPipeline: city(),
         stateWorkbook: workbook(wb({ application: 'CA-2022-301', parcel: '3580-018' })),
         stateRounds: rounds(
@@ -2454,6 +2455,85 @@ describe('buildAffordableRecords', () => {
         }
       });
       expect(report.lostBeforeAward).toEqual([0, 0, 1]);
+      const award = bondAwards(records, ctx.asOf).find((b) => b.record.id === 'AFF:P1');
+      expect(award?.firstTry).toBe(false);
+      // Control: the award alone is a first try.
+      const alone = build({
+        cityPipeline: city(),
+        stateWorkbook: workbook(wb({ application: 'CA-2022-301', parcel: '3580-018' })),
+        stateRounds: rounds(round('federal-tax-credits-2022-r1', R3, [row('CA-22-301', true)]))
+      });
+      expect(
+        bondAwards(alone.records, ctx.asOf).find((b) => b.record.id === 'AFF:P1')?.firstTry
+      ).toBe(true);
+    });
+
+    const staffR1 = (o: Partial<StaffReportEntry> = {}) =>
+      staff({
+        application: 'CA-21-760',
+        meeting: '2021-05-12',
+        round: 1,
+        roundPrinted: '2021 Round 1',
+        roundSource: { file: 'state/cdlac-2021-r1.pdf', page: 2, day: '2021-04-28' },
+        ...o
+      });
+    it("keeps a staff report's round over the list's, one application with no throw", () => {
+      const { records } = build({
+        cityPipeline: city(),
+        stateWorkbook: wb760(),
+        staffReports: staffFile([staffR1()]),
+        stateRounds: rounds(round('federal-tax-credits-2021-r2', R2, [row('CA-21-760', true)]))
+      });
+      expect(bondApps(byId(records, 'AFF:P1'))).toEqual([
+        {
+          programme: 'federal-tax-credits',
+          round: 'federal-tax-credits-2021-r1',
+          outcome: 'awarded',
+          dollars: null,
+          day: day('2021-05-12')
+        }
+      ]);
+    });
+
+    it("merges a row with a staff report's application of its number though no workbook row holds it", () => {
+      const { records } = build({
+        cityPipeline: city(),
+        staffReports: staffFile([staffR1()]),
+        stateRounds: rounds(round('federal-tax-credits-2021-r2', R2, [row('CA-21-760', true)]))
+      });
+      expect(bondApps(byId(records, 'AFF:P1'))).toEqual([
+        expect.objectContaining({ round: 'federal-tax-credits-2021-r1', outcome: 'awarded' })
+      ]);
+      // A staff report of a year with no numbered round takes the row's round.
+      const r0 = build({
+        cityPipeline: city(),
+        staffReports: staffFile([staff({ application: 'CA-19-901', meeting: '2019-06-12' })]),
+        stateRounds: rounds(
+          round('federal-tax-credits-2019-r1', day('2019-06-12'), [row('CA-19-901', true)])
+        )
+      });
+      expect(bondApps(byId(r0.records, 'AFF:P1'))).toEqual([
+        expect.objectContaining({ round: 'federal-tax-credits-2019-r1', outcome: 'awarded' })
+      ]);
+    });
+
+    it('fails on a state: link naming two records, naming the link', () => {
+      expect(() =>
+        build({
+          cityPipeline: [
+            ...city(),
+            cityRow({ project_id: 'P2', lot: '19', plannning_approval_address: '2 Main St' })
+          ],
+          stateRounds: rounds(round('federal-tax-credits-2021-r1', R1, [row('CA-21-514', false)])),
+          links: {
+            schema: 1,
+            links: [
+              { a: 'AFF:P1', b: 'state:CA-21-514', reason: 'r' },
+              { a: 'AFF:P2', b: 'state:CA-21-514', reason: 'r' }
+            ]
+          }
+        })
+      ).toThrow(/state:CA-21-514 is linked to AFF:P1 and AFF:P2; keep one/);
     });
 
     it('reads only the federal credits programme: another programme of the same number joins nothing', () => {

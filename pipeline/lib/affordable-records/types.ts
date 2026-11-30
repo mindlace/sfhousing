@@ -134,6 +134,11 @@ export interface AffordableRecordsReport {
    * set aside and the row that stands, and the buildings and their homes, the list's new 100%
    * affordable projects less those rows. The list's own counts (`cityList`) stay as printed.
    */
+  rowsSetAside: {
+    rows: { record: string; standing: string; homes: number }[];
+    buildings: number;
+    homes: number;
+  };
   /**
    * San Francisco rows of the bond and credit rounds that join no record (ruling closing-13): a
    * rehabilitation's, or a project's with no record, each with its round and outcome.
@@ -144,9 +149,4 @@ export interface AffordableRecordsReport {
     round: string;
     outcome: 'awarded' | 'notAwarded' | 'unknown';
   }[];
-  rowsSetAside: {
-    rows: { record: string; standing: string; homes: number }[];
-    buildings: number;
-    homes: number;
-  };
 }

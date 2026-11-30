@@ -11,6 +11,8 @@ export const DESIGN_COUNTS = {
   multiPhaseRows: 40,
   multiPhaseSites: 14,
   noCityCapital: 8,
+  /** The records' eight buildings with no City capital hold 1,263 homes (98 Franklin is in none). */
+  noCityCapitalHomes: 1263,
   /** One of the 57 is listed twice: the buildings are 56, with 6,765 homes. */
   buildings: 56,
   buildingHomes: 6765
@@ -68,7 +70,7 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
     `Multi-phase sites: ${count(c.multiPhaseSites, DESIGN_COUNTS.multiPhaseSites)}`,
     `Records by origin: call ${fmt(o.call)}, site ${fmt(o.site)}, own ${fmt(o.own)}, not stated ${fmt(o.notStated)}`,
     `By procurement: ${listOr(procurement, ', ')}`,
-    `Records with no City capital: ${count(report.noCityCapital.records, DESIGN_COUNTS.noCityCapital)}, ${fmt(report.noCityCapital.homes)} homes`,
+    `Records with no City capital: ${count(report.noCityCapital.records, DESIGN_COUNTS.noCityCapital)}, ${count(report.noCityCapital.homes, DESIGN_COUNTS.noCityCapitalHomes).replace(/^([\d,]+)/, '$1 homes')}`,
     `Of those, origin own: ${fmt(report.noCityCapital.own)}`,
     `Loans kept from an earlier report: ${fmt(report.loansKept)}`,
     `Records with no lot: ${fmt(report.noLot.records)}, ${fmt(report.noLot.homes)} homes`,

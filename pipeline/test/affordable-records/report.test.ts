@@ -83,6 +83,7 @@ describe('affordableRecordsReport', () => {
       multiPhaseRows: 40,
       multiPhaseSites: 14,
       noCityCapital: 8,
+      noCityCapitalHomes: 1263,
       buildings: 56,
       buildingHomes: 6765
     });
@@ -96,7 +97,9 @@ describe('affordableRecordsReport', () => {
     expect(lines).toContain('With a block and lot: 46 (design 46)');
     expect(lines).toContain('Multi-phase rows: 40 (design 40)');
     expect(lines).toContain('Multi-phase sites: 14 (design 14)');
-    expect(lines).toContain('Records with no City capital: 8 (design 8), 1,263 homes');
+    expect(lines).toContain(
+      'Records with no City capital: 8 (design 8), 1,263 homes (design 1,263)'
+    );
   });
 
   it('marks a count that differs from the design', () => {
