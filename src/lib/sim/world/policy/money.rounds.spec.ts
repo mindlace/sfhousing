@@ -346,15 +346,20 @@ describe('the money frame under rounds', () => {
   });
 
   it("a pool id ending in digits: u-renew-state-prop-1-2026-1 moves state-prop-1-2026's rounds and no other's", () => {
+    // addedState names another round pool, so the fallback and the matched id differ
+    const other = structuredClone(fin);
+    other.rounds!.addedState = 'state-ahsc';
     const doc = miniDoc(addState('u-renew-state-prop-1-2026-1', [yearly(AS_OF + 1, 20_000_000)]));
-    expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds[0]).toMatchObject({
+    expect(frameOn(doc, dayOf(2026, 11, 1), other).frame.rounds[0]).toMatchObject({
       pool: PROP1,
       odds: 1
     });
-    expect(frameOn(doc, dayOf(2027, 6, 1)).frame.rounds[0].odds).toBe(
-      frameOn(miniDoc(), dayOf(2027, 6, 1)).frame.rounds[0].odds
+    expect(frameOn(doc, dayOf(2027, 6, 1), other).frame.rounds[0].odds).toBe(
+      frameOn(miniDoc(), dayOf(2027, 6, 1), other).frame.rounds[0].odds
     );
-    expect([...frameOn(doc, dayOf(2026, 11, 1)).frame.programmePool].slice(7)).toEqual([PROP1]);
+    expect([...frameOn(doc, dayOf(2026, 11, 1), other).frame.programmePool].slice(7)).toEqual([
+      PROP1
+    ]);
   });
 
   it('riders', () => {
