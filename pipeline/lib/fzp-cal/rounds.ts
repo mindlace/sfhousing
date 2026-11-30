@@ -543,37 +543,16 @@ export const STATE_TOTALS: Readonly<
 export const NO_FINAL_LIST: readonly { round: string; note: string }[] = [];
 
 /**
- * The City calls not transcribed and why (funding-rounds surveys/evidence-city.md §B): a call whose
- * own document is not held, then each document that is no call for building money.
+ * The City calls not transcribed and why (funding-rounds surveys/evidence-city.md §B): each
+ * document that is no call for building money for new affordable homes. Every call found for such
+ * money is in the rounds file.
  */
 export const CITY_CALLS_LEFT_OUT: readonly { call: string; why: string }[] = [
   {
-    call: 'Balboa Park Upper Yard RFQ (2016)',
-    why: 'the RFQ itself was not found; only the 2021 gap evaluation names it (issued April 11, 2016)'
-  },
-  {
-    call: 'Francis Scott Key Annex educator RFP (2017)',
-    why: 'the RFP document was not found; only its 2018 listing page is held'
-  },
-  {
-    call: '1064-1068 Mission Street RFQ',
-    why: 'listed on sfmohcd.org; its RFQ document is not held'
-  },
-  {
-    call: '490 South Van Ness Avenue RFQ (2016)',
-    why: 'found by search only; its RFQ document is not held'
-  },
-  {
-    call: 'Octavia Boulevard Parcels R, S and U RFP',
-    why: 'listed on sfmohcd.org; its RFP document is not held'
-  },
-  {
-    call: 'Housing for a Healthy California PSH RFP',
-    why: 'listed on sfmohcd.org; its RFP document is not held'
-  },
-  {
-    call: '2020 Affordable Homeownership NOFA',
-    why: 'listed on sfmohcd.org; its NOFA document is not held'
+    call: 'Housing for a Healthy California PSH RFP (2021)',
+    why:
+      'no call for new homes: its "Project Type: Rehabilitation of under-utilized permanent ' +
+      'supportive housing" (MOHCD HHC RFP of April 29, 2021, p.2)'
   },
   {
     call: 'Interim-use RFPs (180 Jones, 600 7th, 967 Mission)',

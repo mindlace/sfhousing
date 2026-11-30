@@ -1294,17 +1294,111 @@
   ],
   "cityCalls": [
     {
+      "id": "city-2016-upper-yard-rfq",
+      "issued": 16902,
+      "dollars": null,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "Balboa Park Upper Yard",
+          "record": null,
+          "acquisitionDollars": 6150000
+        }
+      ],
+      "source": {
+        "label": "MOHCD, Balboa Park Station Upper Yard Request for Qualifications: issued April 11, 2016 (PDF p.1); a parcel \"currently owned by the City\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\" with no sum offered, so dollars null, and \"a City subsidy per unit amount of $250,000 from MOHCD\" (PDF p.10); \"up to $2,000,000 in predevelopment funding\" (PDF p.17). No homes printed. Site: \"In September 2016, after reviewing the proposals, MOHCD selected Related California and Mission Housing\"; \"The Site was purchased by MOHCD from SFMTA in August of 2018 for $6,150,000\" (Loan Committee gap evaluation of 2021-03-19, PDF p.5).",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/Upper%20Yard%20RFQ%202016/Upper%20Yard%20RFQ%20-%20Final.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2016-490-south-van-ness-rfq",
+      "issued": 16941,
+      "dollars": null,
+      "perHomeCap": 250000,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "490 South Van Ness Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 490 South Van Ness Avenue Request for Qualifications: issued May 20, 2016 (PDF p.1); a parcel \"currently owned by the City\" with entitlements \"for a 72-unit multifamily project\" the developer is to enlarge (PDF p.4), so no homes; \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\" with no sum offered, so dollars null, and \"a City subsidy per unit amount of $250,000 from MOHCD excluding land costs\" (PDF p.9). Site: \"In October 2016, MOHCD selected Mission Housing Development Corporation (MHDC) and BRIDGE Housing\" (sf.gov release of 2021-07-08, fetched 2026-11-29); MOHCD bought the site in late 2015 (same release), at no price a held document prints, so null.",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/490%20South%20Van%20Ness%20RFQ/490%20SVN%20RFQ%20-%20Final.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2017-octavia-rsu-rfp",
+      "issued": 17336,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, Octavia Boulevard Parcels R, S and U Request for Proposals: issued June 19, 2017, amended August 16, 2017 (PDF p.1); \"three City-owned, vacant parcels as affordable family rental housing\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\" with no sum offered (PDF p.17), so dollars null; \"up to $2,000,000 in predevelopment funding\" (PDF p.19). No cap per home; respondents \"should strive to maximize\" homes (PDF p.11), so no homes. Sites: none, the selection not found.",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/RFPs/Octavia%20Blvd%20Parcels%20RSU%20RFP/Octavia%20Blvd%20Parcels%20RSU%20RFP%20-%20Amended%20081617.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
       "id": "city-2017-4th-and-folsom-rfp",
       "issued": 17403,
-      "dollars": 2000000,
+      "dollars": null,
       "perHomeCap": 250000,
       "minHomes": null,
       "maxHomes": 90,
       "sites": [],
       "source": {
-        "label": "MOHCD, 266 4th Street (4th and Folsom) Request for Proposals: issued August 25, 2017 (PDF p.1); \"up to 90 affordable housing units\" (PDF p.4); \"a City subsidy per unit amount of $250,000 from MOHCD\" (PDF p.9); \"MOHCD will provide up to $2,000,000 in predevelopment funding to the selected Proposer\" (PDF p.11), the gap loan printed as no sum. No minimum homes printed. Sites: none, the selection not found in any held document.",
+        "label": "MOHCD, 266 4th Street (4th and Folsom) Request for Proposals: issued August 25, 2017 (PDF p.1); \"up to 90 affordable housing units\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\" with no sum offered (PDF p.9), so dollars null; \"a City subsidy per unit amount of $250,000 from MOHCD\" (PDF p.9); \"MOHCD will provide up to $2,000,000 in predevelopment funding to the selected Proposer\" (PDF p.11), predevelopment money, not counted as the call's dollars. No minimum homes printed. Sites: none, the selection not found in any held document.",
         "url": "https://sfmohcd.org/sites/default/files/Documents/RFPs/266%204th%20St%20RFP/266%204th%20St%20RFP%20-%20Final.pdf",
         "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2017-francis-scott-key-annex-rfp",
+      "issued": 17442,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": 100,
+      "maxHomes": null,
+      "sites": [
+        {
+          "name": "1360 43rd Avenue",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD with SFUSD, Francis Scott Key Annex Request for Proposals: issued October 3, 2017 (PDF p.1); the site \"owned by SFUSD\" and \"at least 100 mixed-income units\" (PDF p.4); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\" with no sum offered (PDF p.12), so dollars null; \"up to $3,000,000 in predevelopment funding\" (PDF p.13). No cap per home or largest site printed. Site: Shirley Chisholm Village, 1360 43rd Avenue, \"MidPen Housing is the project's lead developer\" (sf.gov release of 2022-09-27); SFUSD land on a ground lease (RFP PDF p.13), so no acquisition dollars.",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/RFPs/Francis%20Scott%20Key%20Annex%20RFP/43rd%20and%20Irving%20RFP%20-%20Final.pdf",
+        "retrieved": "2026-11-29"
+      }
+    },
+    {
+      "id": "city-2017-1064-mission-rfq",
+      "issued": 17449,
+      "dollars": null,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": 250,
+      "sites": [
+        {
+          "name": "1064 Mission Street",
+          "record": null,
+          "acquisitionDollars": null
+        }
+      ],
+      "source": {
+        "label": "MOHCD, 1064-1068 Mission Street Request for Qualifications: issued October 10, 2017 (PDF p.1); the site conveyed from the federal government through HUD's Federal Property Assistance Program, which \"allows transfers to local governments and non-profits\" (PDF p.4); \"two permanent supportive housing structures containing up to 250 units\" (PDF p.5); \"MOHCD gap funds (in the form of a 55-year, residual receipts loan), minimized\" with no sum offered (PDF p.18), so dollars null; \"up to $3,000,000 in predevelopment funding\" (PDF p.24). No cap per home or minimum printed. Site: \"Mercy Housing was selected to develop the property\" (sf.gov release of 2023-02-01); federal land, so no acquisition dollars.",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/RFQs/1068%20Mission%20RFQ/1068%20RFQ%2010-10-17%20FINAL.pdf",
+        "retrieved": "2026-11-29"
       }
     },
     {
@@ -1410,6 +1504,20 @@
         "label": "MOHCD, 2019 Prop A Acquisition and Predevelopment NOFA (updated 1/14/20): issue date December 27, 2019 and \"Available Funds: up to $30,000,000\" (PDF p.1); \"MOHCD intends to select two (2) sites\" (PDF p.3). No cap per home or homes printed. Sites: 4200 Geary, TNDC \"selected ... through the 2019 Affordable Multifamily Rental Housing\" NOFA, \"Acquisition Cost, not including closing fees and holding costs, amounts to $10,500,000\" (Loan Committee evaluation of 2021-01-22, PDF pp.2, 13); 2550 Irving, notified September 14, 2020, purchase price $9,000,000 (evaluation of 2021-04-02, PDF pp.8, 15).",
         "url": "https://sfmohcd.org/sites/default/files/2019%20Prop%20A%20Acquisition%20Predev%20NOFA%20final%20updated%201.14.20%20clean_0.pdf",
         "retrieved": "2026-11-28"
+      }
+    },
+    {
+      "id": "city-2020-homeownership-nofa",
+      "issued": 18571,
+      "dollars": 1500000,
+      "perHomeCap": null,
+      "minHomes": null,
+      "maxHomes": null,
+      "sites": [],
+      "source": {
+        "label": "MOHCD, NOFA for Development Financing for Affordable Homeownership: issue date November 5, 2020 and \"Available Funds: up to $1,500,000 for homeownership projects\" (PDF p.1); \"MOHCD intends to select one site\" (PDF p.2); funds for \"the production of new affordable homeownership housing\", acquisition among the uses (PDF p.7). No cap per home or homes printed. Sites: none, the selection not found in any held document or search.",
+        "url": "https://sfmohcd.org/sites/default/files/2020%20Acquisition%20Predev%20NOFA%20v8%20clean%201.pdf",
+        "retrieved": "2026-11-29"
       }
     },
     {

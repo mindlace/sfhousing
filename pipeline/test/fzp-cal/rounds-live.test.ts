@@ -168,9 +168,17 @@ const AHSC_CENSUS: [string, string[], string[]][] = [
   ['state-ahsc-2025-r9', ['1939 Market', 'Treasure Island IC 4.3'], []]
 ];
 
+const dayOf = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+
+/**
+ * The dataset date the live rounds compile at. The repo exposes no as-of constant: the live
+ * calibration's asOf is computed from the build's inputs, so the tests share this one.
+ */
+const LIVE_AS_OF = dayOf('2026-11-27');
+
 /** The live file compiled with the live pools (funding.json) and the live transcription rows. */
 function liveModel() {
-  const asOf = Date.parse('2026-11-27T00:00:00Z') / 86_400_000;
+  const asOf = LIVE_AS_OF;
   const fundingPath = resolve(__dirname, '../../enrichment/funding.json');
   const funding = parseFundingFile(JSON.parse(readFileSync(fundingPath, 'utf8')), fundingPath);
   // One MOHCD row per income band: the pools do not depend on the rows' homes.
@@ -415,8 +423,12 @@ describe('the live rounds file', () => {
   });
 });
 
-/** Each City call as its own document prints it: id, issued, dollars, cap per home, homes, sites. */
+/**
+ * Each City call as its own document prints it: id, the document's name, issued, dollars, cap per
+ * home, smallest and largest site, and the sites with their acquisition dollars.
+ */
 const CITY_CALLS: [
+  string,
   string,
   string,
   number | null,
@@ -425,9 +437,69 @@ const CITY_CALLS: [
   number | null,
   [string, number | null][]
 ][] = [
-  ['city-2017-4th-and-folsom-rfp', '2017-08-25', 2_000_000, 250_000, null, 90, []],
+  [
+    'city-2016-upper-yard-rfq',
+    'Balboa Park Upper Yard RFQ (2016)',
+    '2016-04-11',
+    null,
+    250_000,
+    null,
+    null,
+    [['Balboa Park Upper Yard', 6_150_000]]
+  ],
+  [
+    'city-2016-490-south-van-ness-rfq',
+    '490 South Van Ness Avenue RFQ (2016)',
+    '2016-05-20',
+    null,
+    250_000,
+    null,
+    null,
+    [['490 South Van Ness Avenue', null]]
+  ],
+  [
+    'city-2017-octavia-rsu-rfp',
+    'Octavia Boulevard Parcels R, S and U RFP (2017)',
+    '2017-06-19',
+    null,
+    null,
+    null,
+    null,
+    []
+  ],
+  [
+    'city-2017-4th-and-folsom-rfp',
+    '266 4th Street (4th and Folsom) RFP (2017)',
+    '2017-08-25',
+    null,
+    250_000,
+    null,
+    90,
+    []
+  ],
+  [
+    'city-2017-francis-scott-key-annex-rfp',
+    'Francis Scott Key Annex educator RFP (2017)',
+    '2017-10-03',
+    null,
+    null,
+    100,
+    null,
+    [['1360 43rd Avenue', null]]
+  ],
+  [
+    'city-2017-1064-mission-rfq',
+    '1064-1068 Mission Street RFQ (2017)',
+    '2017-10-10',
+    null,
+    null,
+    null,
+    250,
+    [['1064 Mission Street', null]]
+  ],
   [
     'city-2019-180-jones-rfq',
+    '180 Jones Street RFQ (2019)',
     '2019-03-15',
     13_950_000,
     null,
@@ -435,9 +507,19 @@ const CITY_CALLS: [
     null,
     [['180 Jones Street', null]]
   ],
-  ['city-2019-600-7th-rfq', '2019-05-17', null, null, 150, null, [['600 7th Street', null]]],
+  [
+    'city-2019-600-7th-rfq',
+    '600 7th Street RFQ (2019)',
+    '2019-05-17',
+    null,
+    null,
+    150,
+    null,
+    [['600 7th Street', null]]
+  ],
   [
     'city-2019-730-stanyan-rfq',
+    '730 Stanyan Street RFQ (2019)',
     '2019-09-10',
     null,
     null,
@@ -447,6 +529,7 @@ const CITY_CALLS: [
   ],
   [
     'city-2019-laguna-honda-rfq',
+    'Laguna Honda Hospital Campus RFQ (2019)',
     '2019-11-18',
     null,
     null,
@@ -456,6 +539,7 @@ const CITY_CALLS: [
   ],
   [
     'city-2019-prop-a-nofa',
+    '2019 Prop A Acquisition and Predevelopment NOFA',
     '2019-12-27',
     30_000_000,
     null,
@@ -467,7 +551,18 @@ const CITY_CALLS: [
     ]
   ],
   [
+    'city-2020-homeownership-nofa',
+    '2020 Affordable Homeownership NOFA',
+    '2020-11-05',
+    1_500_000,
+    null,
+    null,
+    null,
+    []
+  ],
+  [
     'city-2020-multisite-rfq',
+    'Multisite RFQ (2020)',
     '2020-11-30',
     null,
     250_000,
@@ -487,6 +582,7 @@ const CITY_CALLS: [
   ],
   [
     'city-2022-families-nofa',
+    '2022 NOFA for Families including Families Experiencing Homelessness',
     '2022-04-25',
     16_000_000,
     250_000,
@@ -496,6 +592,7 @@ const CITY_CALLS: [
   ],
   [
     'city-2023-site-acquisition-nofa',
+    '2023 Site Acquisition and Predevelopment NOFA',
     '2023-01-27',
     66_500_000,
     350_000,
@@ -511,6 +608,7 @@ const CITY_CALLS: [
   ],
   [
     'city-2023-educator-nofa',
+    '2023 Educator Housing NOFA',
     '2023-02-24',
     32_000_000,
     350_000,
@@ -523,6 +621,7 @@ const CITY_CALLS: [
   ],
   [
     'city-2023-1979-mission-rfq',
+    '1979 Mission Street RFQ (2023)',
     '2023-08-03',
     null,
     300_000,
@@ -530,9 +629,19 @@ const CITY_CALLS: [
     null,
     [['1979 Mission Street', null]]
   ],
-  ['city-2024-western-addition-senior-nofa', '2024-05-13', 3_000_000, 200_000, 80, null, []],
+  [
+    'city-2024-western-addition-senior-nofa',
+    '2024 Western Addition Senior Rental NOFA',
+    '2024-05-13',
+    3_000_000,
+    200_000,
+    80,
+    null,
+    []
+  ],
   [
     'city-2024-state-land-family-nofa',
+    '2024 Family Rental on State-Owned Land NOFA',
     '2024-05-23',
     5_000_000,
     55_000,
@@ -542,10 +651,51 @@ const CITY_CALLS: [
   ]
 ];
 
-const dayOf = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+/** The calls left out, each with the reason its own document gives. */
+const LEFT_OUT: { call: string; why: string }[] = [
+  {
+    call: 'Housing for a Healthy California PSH RFP (2021)',
+    why:
+      'no call for new homes: its "Project Type: Rehabilitation of under-utilized permanent ' +
+      'supportive housing" (MOHCD HHC RFP of April 29, 2021, p.2)'
+  },
+  {
+    call: 'Interim-use RFPs (180 Jones, 600 7th, 967 Mission)',
+    why: 'no call for building money: they lease vacant sites for uses until construction'
+  },
+  {
+    call: '2022 9% tax credit queue RFP',
+    why: "no call for building money: it ranks projects for San Francisco's 9% credit set-aside"
+  },
+  {
+    call: '2024 Prop A bond programmes',
+    why: "no call: the bond's spending programmes, its first issuance lent to pipeline projects"
+  },
+  {
+    call: '2025 Prop A RFI, victims and survivors housing',
+    why: 'no call for new affordable homes: an unscored request for information on transitional housing'
+  },
+  {
+    call: '2026 Affordable Housing Opportunity Fund NOFA (Prop G)',
+    why: 'no call for building money: rent-subsidy grants to existing affordable sites'
+  },
+  {
+    call: '2026 Midtown Park Apartments RFQ',
+    why: 'no call for new homes: the rehabilitation of a 140-unit City-owned property'
+  }
+];
+
+/** A call's printed name with its year dropped, lower case: how a left-out entry would name it. */
+const nameKey = (name: string): string =>
+  name
+    .replace(/\s*\((?:19|20)\d{2}\)$/, '')
+    .replace(/^(?:19|20)\d{2}\s+/, '')
+    .toLowerCase();
+
+const callOf = (id: string) => live().cityCalls.find((c) => c.id === id)!;
 
 describe("the live file's City calls", () => {
-  it('holds each call for new affordable homes whose own document is held, as it prints', () => {
+  it('holds each call for new affordable homes, every one found, as its own document prints it', () => {
     const calls = live().cityCalls;
     expect(
       calls.map((c) => [
@@ -558,7 +708,7 @@ describe("the live file's City calls", () => {
         c.sites.map((s) => [s.name, s.acquisitionDollars])
       ])
     ).toEqual(
-      CITY_CALLS.map(([id, issued, dollars, cap, min, max, sites]) => [
+      CITY_CALLS.map(([id, , issued, dollars, cap, min, max, sites]) => [
         id,
         dayOf(issued),
         dollars,
@@ -580,25 +730,52 @@ describe("the live file's City calls", () => {
     }
   });
 
-  it('names each call left out and why: no document found, or no call for building money', () => {
-    expect(CITY_CALLS_LEFT_OUT.map((c) => c.call)).toEqual([
-      'Balboa Park Upper Yard RFQ (2016)',
-      'Francis Scott Key Annex educator RFP (2017)',
-      '1064-1068 Mission Street RFQ',
-      '490 South Van Ness Avenue RFQ (2016)',
-      'Octavia Boulevard Parcels R, S and U RFP',
-      'Housing for a Healthy California PSH RFP',
-      '2020 Affordable Homeownership NOFA',
-      'Interim-use RFPs (180 Jones, 600 7th, 967 Mission)',
-      '2022 9% tax credit queue RFP',
-      '2024 Prop A bond programmes',
-      '2025 Prop A RFI, victims and survivors housing',
-      '2026 Affordable Housing Opportunity Fund NOFA (Prop G)',
-      '2026 Midtown Park Apartments RFQ'
-    ]);
-    for (const c of CITY_CALLS_LEFT_OUT) expect(c.why.length).toBeGreaterThan(20);
-    const held = new Set(live().cityCalls.map((c) => c.id));
-    expect(CITY_CALLS_LEFT_OUT.filter((c) => held.has(c.call))).toEqual([]);
+  it('names each document left out with the reason it gives, and none of them is a held call', () => {
+    expect(CITY_CALLS_LEFT_OUT).toEqual(LEFT_OUT);
+    const held = new Set(CITY_CALLS.map(([, name]) => nameKey(name)));
+    expect(CITY_CALLS_LEFT_OUT.filter((c) => held.has(nameKey(c.call)))).toEqual([]);
+    // The check bites: a held call's name, entered as left out, is caught.
+    expect(held.has(nameKey('1064-1068 Mission Street RFQ'))).toBe(true);
+  });
+
+  it('4th and Folsom offers no gap sum: dollars null, its predevelopment offer in the source', () => {
+    const c = callOf('city-2017-4th-and-folsom-rfp');
+    expect(c.dollars).toBeNull();
+    expect(c.source.label).toContain('up to $2,000,000 in predevelopment funding');
+  });
+
+  it("1979 Mission's cap is the multi-bedroom one, the studio cap in its source", () => {
+    const c = callOf('city-2023-1979-mission-rfq');
+    expect(c.perHomeCap).toBe(300_000);
+    expect(c.source.label).toContain('$200,000 per studio/PSH');
+  });
+
+  it('the 2024 calls name a smallest site and, 120 being only preferred, no largest', () => {
+    for (const id of [
+      'city-2024-western-addition-senior-nofa',
+      'city-2024-state-land-family-nofa'
+    ]) {
+      const c = callOf(id);
+      expect([c.minHomes, c.maxHomes]).toEqual([80, null]);
+      expect(c.source.label).toContain('with up to 120 units preferred');
+    }
+  });
+
+  it("acquisition dollars: the City's price, else its acquisition loan; evaluation costs give null", () => {
+    const site = (id: string, name: string) => callOf(id).sites.find((s) => s.name === name)!;
+    // A price the City paid.
+    expect(site('city-2016-upper-yard-rfq', 'Balboa Park Upper Yard').acquisitionDollars).toBe(
+      6_150_000
+    );
+    // No price printed: the City's acquisition loan.
+    expect(site('city-2023-site-acquisition-nofa', '1234 Great Highway').acquisitionDollars).toBe(
+      23_348_500
+    );
+    expect(callOf('city-2023-site-acquisition-nofa').source.label).toContain(
+      '"MOHCD Acquisition Cost: $23,348,500"'
+    );
+    // Only an evaluation's cost lines, no price or City loan for the site: null.
+    expect(site('city-2023-educator-nofa', '2205 Mission Street').acquisitionDollars).toBeNull();
   });
 });
 
@@ -609,7 +786,7 @@ describe('the whole live file compiled', () => {
     const file = live();
     const model = liveModel();
     const check = ctcacCheck(file, awards(), ACCEPTED_CASES);
-    const ctx = { asOf: dayOf('2026-11-27'), fixture: false };
+    const ctx = { asOf: LIVE_AS_OF, fixture: false };
     const text = roundsReport(file, model, ctx, check).join('\n');
     expect(check.accepted.length).toBeGreaterThan(0);
     for (const a of check.accepted) expect(text).toContain(`  - ${a}`);
