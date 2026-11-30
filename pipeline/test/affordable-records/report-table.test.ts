@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseMohcdReports } from '../../enrichment/mohcd-reports-schema';
 import { PROCUREMENT } from '../../lib/affordable-records/procurement';
-import { financingRows, latestMonthDay } from '../../lib/affordable-records/report-table';
+import {
+  financingRows,
+  latestMonthDay,
+  tableLoans
+} from '../../lib/affordable-records/report-table';
 
 /** AH_Report-Q1_2024-FINAL.pdf p. 3 as pdftotext -layout prints it: the header and the Kapuso row. */
 const PAGE_3 = [
@@ -62,6 +66,27 @@ describe('financingRows', () => {
         day: '2019-06-01'
       }
     ]);
+    expect(r.loans).toEqual([
+      {
+        kind: 'finalGap',
+        approved: '2021-03-01',
+        dollars: 23151666,
+        printed: 'Final Gap 23,151,666 Jan. 2019 (amended Mar. 2021)',
+        includes: []
+      }
+    ]);
+    expect(r.untyped).toEqual([
+      {
+        approved: '2019-06-01',
+        dollars: 4300000,
+        perHome: null,
+        column: 1,
+        latest: 'finalGap',
+        printed: '4,300,000 Mar. 2017 (amended June 2019)',
+        includes: []
+      }
+    ]);
+    expect(r.cityTotal).toBe(23151666);
     expect(r.printed.awardedType1).toBe('AHSC (2020/Rd. 5)');
     expect(r.printed.awardedAmount1).toBe('20,000,000');
     expect(r.printed.tco).toBe('5/25/2023 (actual)');
@@ -73,6 +98,34 @@ describe('financingRows', () => {
     expect(latestMonthDay('April 2023')).toBe('2023-04-01');
     expect(latestMonthDay('Sept. 2021')).toBe('2021-09-01');
     expect(latestMonthDay('-')).toBeNull();
+  });
+});
+
+describe('tableLoans', () => {
+  const amount = (column: number, dollars: number, perUnit: string, printed: string) => ({
+    column,
+    type: null,
+    dollars,
+    perUnit,
+    printed,
+    day: latestMonthDay(printed)
+  });
+  it('types the pair a predevelopment-and-preliminary-gap approval prints', () => {
+    const t = tableLoans([
+      { ...amount(1, 3000000, '-', 'Jan. 2023'), type: 'Predevelopment and Preliminary Gap' },
+      amount(2, 14000000, '112,903', 'Jan. 2023')
+    ]);
+    expect(t.loans.map((l) => [l.kind, l.dollars])).toEqual([
+      ['predevelopment', 3000000],
+      ['preliminaryGap', 14000000]
+    ]);
+    expect(t.untyped).toEqual([]);
+  });
+  it('gives no loan for a type that names no kind', () => {
+    const t = tableLoans([
+      { ...amount(1, 4000000, '52,632', 'Mar. 2024'), type: 'Rehabilitation' }
+    ]);
+    expect(t).toEqual({ loans: [], untyped: [], cityTotal: null });
   });
 });
 

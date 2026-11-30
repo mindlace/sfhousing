@@ -9,15 +9,22 @@
  * homes and district, with the lines around it up to the longest blank run before the next row.
  *
  * The loan amounts are given raw (`printedLoans`): their column, the type printed over the first
- * (the others print none), dollars, per-unit text and date text. Which loan kind each is, and
- * whether an amount takes in an earlier loan, is decided in the transcription, not here.
+ * (the others print none), dollars, per-unit text and date text. `tableLoans` shapes them as R1's
+ * table of approvals: the latest amount a loan of the kind its type names, the earlier amounts
+ * `untyped`, and the latest gap amount the City's total. What an amount contains (`includes`) is
+ * marked in the transcription, which sees the record's other reports; here it is always [].
  *
  * CLI: npx tsx pipeline/lib/affordable-records/report-table.ts <report.txt> <report id>
  * Prints the drafts as JSON. Exit 2 on bad arguments.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
+import type {
+  MohcdReportEntry,
+  TranscribedLoan,
+  UntypedAmount
+} from '../../enrichment/mohcd-reports-schema';
+import type { LoanKind } from './types';
 
 export interface PrintedLoan {
   /** 1 to 3, left to right. */
@@ -29,6 +36,100 @@ export interface PrintedLoan {
   printed: string;
   /** The first of the latest month printed, YYYY-MM-DD; null when none reads. */
   day: string | null;
+}
+
+/** The loan kind a printed approval type names; null for one that names none (rehabilitation). */
+export function kindOfType(type: string): LoanKind | null {
+  const t = type.toLowerCase();
+  if (t.includes('rehabilitation')) return null;
+  if (t.includes('additional gap')) return 'additionalGap';
+  if (t.includes('final gap')) return 'finalGap';
+  if (t.includes('preliminary gap')) return 'preliminaryGap';
+  if (t.includes('acquisition')) return 'acquisition';
+  if (t.includes('predevelopment')) return 'predevelopment';
+  return null;
+}
+
+const GAPS: readonly LoanKind[] = ['preliminaryGap', 'finalGap', 'additionalGap'];
+const usd = (n: number): string => n.toLocaleString('en-US');
+const perHomeOf = (s: string | null): number | null =>
+  s !== null && /^\d{1,3}(,\d{3})*$/.test(s) ? Number(s.replace(/,/g, '')) : null;
+
+/**
+ * R1's table of approvals from a row's printed amounts: the first (latest) amount is a loan of the
+ * kind its type names, on the first of the latest month printed; the earlier ones are untyped,
+ * counted back from it; a latest gap amount is the City's total. Two amounts of one approval under
+ * a type naming predevelopment and a preliminary gap, the first with no dollars per home, are that
+ * pair of loans. A latest amount with no kind or no date gives no loan and no untyped amounts.
+ */
+export function tableLoans(printed: PrintedLoan[]): {
+  loans: TranscribedLoan[];
+  untyped: UntypedAmount[];
+  cityTotal: number | null;
+} {
+  const none = { loans: [], untyped: [], cityTotal: null };
+  const [latest, ...earlier] = printed;
+  if (latest === undefined || latest.column !== 1 || latest.type === null) return none;
+  const type = latest.type;
+  const kind = kindOfType(type);
+  if (kind === null || latest.day === null || /^\d/.test(type)) return none;
+  const first = earlier[0];
+  if (
+    kind === 'preliminaryGap' &&
+    /predevelopment/i.test(type) &&
+    perHomeOf(latest.perUnit) === null &&
+    first !== undefined &&
+    first.day === latest.day &&
+    perHomeOf(first.perUnit) !== null
+  ) {
+    return {
+      loans: [
+        {
+          kind: 'predevelopment',
+          approved: latest.day,
+          dollars: latest.dollars,
+          printed: `${type} ${usd(latest.dollars)} ${latest.printed}`,
+          includes: []
+        },
+        {
+          kind: 'preliminaryGap',
+          approved: first.day,
+          dollars: first.dollars,
+          printed: `${type} ${usd(first.dollars)} ${first.perUnit} ${first.printed}`,
+          includes: []
+        }
+      ],
+      untyped: [],
+      cityTotal: null
+    };
+  }
+  const untyped: UntypedAmount[] = [];
+  earlier.slice(0, 2).forEach((a, i) => {
+    if (a.day === null) return;
+    const perHome = perHomeOf(a.perUnit);
+    untyped.push({
+      approved: a.day,
+      dollars: a.dollars,
+      perHome,
+      column: (i + 1) as 1 | 2,
+      latest: kind,
+      printed: `${usd(a.dollars)} ${perHome === null ? '' : `${usd(perHome)} `}${a.printed}`.trim(),
+      includes: []
+    });
+  });
+  return {
+    loans: [
+      {
+        kind,
+        approved: latest.day,
+        dollars: latest.dollars,
+        printed: `${type} ${usd(latest.dollars)} ${latest.printed}`.trim(),
+        includes: []
+      }
+    ],
+    untyped,
+    cityTotal: GAPS.includes(kind) ? latest.dollars : null
+  };
 }
 
 export type FinancingRow = Partial<MohcdReportEntry> & {
@@ -271,6 +372,7 @@ function pageRows(page: string, pageNo: number, report: string): FinancingRow[] 
       });
     }
     const status = printed.status ?? '';
+    const table = tableLoans(loans);
     const tcac = [printed.tcacAmount, printed.tcacStatus].filter((x) => x).join(' ');
     rows.push({
       report,
@@ -282,6 +384,9 @@ function pageRows(page: string, pageNo: number, report: string): FinancingRow[] 
       stage: stageOf(status),
       procurement: printed.procurement ?? null,
       bondStatus: tcac || null,
+      loans: table.loans,
+      untyped: table.untyped,
+      cityTotal: table.cityTotal,
       printedLoans: loans,
       printed
     });
