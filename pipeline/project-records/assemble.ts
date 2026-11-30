@@ -930,10 +930,20 @@ export function mergeAffordableProjects(
         apart || filingId !== undefined || unscheduled !== undefined
           ? []
           : [...new Set(parcelIds.flatMap((id) => holders.get(id) ?? []))].sort(cmp);
+      // The builder decides a lot several projects hold (R1, ruling project-records-15); a lot that
+      // only joins after lineage reaches here, where the same rule holds: a link decides.
       if (held.length > 1) {
-        warnings.push(`${r.id}: its lots are held by ${held.join(' and ')}; joined ${held[0]}`);
+        throw new AffordableMergeError(
+          `${r.id}: its resolved lots are held by ${held.join(' and ')}; add a project: link to decide`
+        );
       }
       join = held[0] ?? null;
+      if (join !== null) {
+        // A join by resolved lots, with both homes, so that a wrong join shows (R1).
+        warnings.push(
+          `joined homes: ${r.id} ${r.homes}, ${join} ${projects[index.get(join)!].units} (joined by its resolved lots)`
+        );
+      }
     }
 
     if (join !== null) {

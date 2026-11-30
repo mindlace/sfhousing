@@ -2236,4 +2236,26 @@ describe('buildAffordableRecords', () => {
       }
     });
   });
+
+  it('marks nothing for an operating subsidy: no City capital, no lease, own (53 Colton)', () => {
+    const { records } = build({
+      cityPipeline: [cityRow({})],
+      staffReports: staffFile([
+        staff({
+          application: 'CA-19-901',
+          permanent: [
+            { name: 'Tax credit equity', dollars: 1000, note: null },
+            {
+              name: 'Operating Income',
+              dollars: 500,
+              note: 'Local Operating Subsidy Program, 96 homes'
+            }
+          ]
+        })
+      ])
+    });
+    const r = byId(records, 'AFF:P1');
+    expect(r).toMatchObject({ cityCapital: false, origin: 'own' });
+    expect(r.quality.some((q) => q.includes('lease'))).toBe(false);
+  });
 });

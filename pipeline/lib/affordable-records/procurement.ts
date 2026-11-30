@@ -4,8 +4,10 @@
  * procurement source (the City's money printed in that column, as at 1633 Valencia): it gives no
  * origin, and the record's origin follows R1's other rules. Each names the report and page it
  * was first seen on (the reports' ids in mohcd-reports.json). A value not in the table fails the
- * build. The values whose class the reports do not make plain are listed in the Task 11 report and
- * await the owner.
+ * build. Where the reports do not make a value's class plain (PASS, SSP and their pairings, Homekey
+ * Acquisition and Rehabilitation, the 9% Credit Expression of Interest, the 2021 Coop Living
+ * programme), `call` is the model's own reading: no ruling settled it, and no record reads it today,
+ * since every entry printing one is a rehabilitation the Rehabilitation heading leaves out.
  */
 export const PROCUREMENT: Readonly<
   Record<string, { origin: 'call' | 'site' | null; firstSeen: string }>

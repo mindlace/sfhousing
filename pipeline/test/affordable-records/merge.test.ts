@@ -653,6 +653,37 @@ describe('a record that is one building of a larger filing (part:)', () => {
   });
 });
 
+describe('a lot that only joins after lineage (final review I2, M1)', () => {
+  // The City's lot OLD1 is retired; parcel lineage resolves it to L1.
+  const lineage: AffordableMergeCtx = {
+    ...ctx,
+    resolve: (b) => [...new Set(b.map((x) => (x === 'OLD1' ? 'L1' : x)))].sort()
+  };
+  it('stops where several projects hold the resolved lot, naming them and asking for a link', () => {
+    const r = rec(1, { lots: ['OLD1'], inFlightId: null });
+    const holders = [
+      project('BP:A', { parcelIds: ['L1'], units: 15 }),
+      project('BP:B', { parcelIds: ['L1'], units: 11 })
+    ];
+    expect(() => mergeAffordable(fileWith(holders), [r], new Map(), lineage)).toThrow(
+      /AFF:F-1: its resolved lots are held by BP:A and BP:B; add a project: link to decide/
+    );
+  });
+  it("lists a join by resolved lots with the record's homes beside the project's", () => {
+    const r = rec(1, { lots: ['OLD1'], inFlightId: null });
+    const out = mergeAffordable(
+      fileWith([project('PRJ:1', { parcelIds: ['L1'], units: 70 })]),
+      [r],
+      new Map(),
+      lineage
+    );
+    expect(out.counts['projects.affordable.joined']).toBe(1);
+    expect(out.warnings).toContain(
+      `joined homes: AFF:F-1 ${r.homes}, PRJ:1 70 (joined by its resolved lots)`
+    );
+  });
+});
+
 describe('a phase affordable', () => {
   it('accepts a phase marked affordable with its fact, and refuses one without', () => {
     const ok = entry([
