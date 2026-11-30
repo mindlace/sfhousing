@@ -357,7 +357,8 @@ export interface InFlightProject {
   affordable?: AffordableInFlight;
 }
 // and in a phase of `phases`:
-//   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
+//   affordable?: boolean;   // the phase is a 100% affordable project
+//   demolishes?: number;    // the existing homes the site's plan has this phase demolish</code></pre>
       <ul>
         <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
         <li>Where the links file says the record is one building of a larger filing (R1), the record loads as a project of its own with its homes, and the filing keeps the homes left and gains no <code>affordable</code>. Potrero Yard's affordable building, 99 homes on the City's list with a predevelopment loan of $3,000,000, stands in a planning filing of 513 homes: the City backs the 99.</li>
@@ -385,6 +386,11 @@ export interface InFlightProject {
         <li>No schedule is written for a site whose plan is not on record, to hold a record or for any other reason.</li>
         <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF sites, from their agreements. A site with no plan on record keeps the fallback.</li>
         <li>An entry that has a schedule keeps it. Its phases are marked <code>affordable</code> from the site's plan where one names its 100% affordable parcels: Treasure Island's, from its housing plan's Authority housing lots.</li>
+        <li>A phase demolishes the homes its site's plan stages for it, where the plan gives a count: <code>demolishes</code>, a whole number of at least 0. Potrero's agreement (Exhibit C, pp. C-3 and C-4) has Phase 3 demolish 133 homes, Phase 4, Block J1, 45, and Phase 5 329 before its three sub-phases. Sunnydale's (Exhibit C, pp. C-4 and C-5) has 148, 92, 101, 44 and 44 for Phases 2A, 2B, 2C, 3A and 3B, and none for 3C. The counts are tier 1. That the homes of a phase not yet begun still stand is an inference, tier 2.</li>
+        <li>The assessor's lots do not stage a site's demolitions. One lot underlies several phases, and the first phase to take a lot would demolish all of it: 195 homes at Block J1's start against the agreement's 45. Sunnydale's lots, new since its final maps, carry no existing homes at all, against 429 the agreement has its remaining phases demolish.</li>
+        <li>A count the plan gives a phase with sub-phases falls on the first of them, since the plan lists the demolition before them. Phases the build merges add their counts. A phase the records hold as a project, or as built, carries none.</li>
+        <li>Where a record later than the plan shows a phase's demolition done, the phase's count is 0, citing that record.</li>
+        <li>A phase with no <code>demolishes</code> demolishes the existing homes on its lots, as before: a site with no plan on record, and a plan that gives no counts.</li>
         <li>A site with no entry gains none: an entry is a project of the planning and permit records. The Mission Bay South block's two phases are rows of the City's list; each loads as a record of its own, at its recorded status, under the site's name.</li>
         <li>A rehabilitation or preservation row is not loaded.</li>
         <li>The fixture carries at least one City-backed project waiting for money, one awarded, one sponsor's own, and one site with an affordable phase.</li>
@@ -494,6 +500,10 @@ export interface InFlightProject {
         <li>A record whose <code>origin</code> is <code>own</code> has both 0. One with a City loan on record is not <code>own</code> (R1), so a mismatch fails the build with the record.</li>
         <li>Both are written as whole dollars. The reports print whole dollars; a figure that is not whole fails the build with its report and page.</li>
         <li>The multi-phase schedules D1 asks for are transcribed into <code>multiphase.json</code> from each site's own plan, every phase row citing its document and page: the three HOPE SF entries, which have none.</li>
+        <li>A phase row of <code>multiphase.json</code> gains <code>demolishes</code> where the site's plan stages its demolitions, with a fact of its own citing the plan's page and words, as <code>units</code> has. The schema takes a whole number of at least 0. Every remaining phase of the three HOPE SF entries has it where its agreement's list of phases gives a count.</li>
+        <li>Before a count is written the unit reads the latest record it holds of the site (MOHCD's reports and the infrastructure loan evaluations) for that phase's demolition. Where one shows it done, the count is 0 and the fact cites that record beside the plan.</li>
+        <li>The phase assembly (<code>multiphase.ts</code>) carries <code>demolishes</code> to the project's phase. It is not scaled with the phase's homes. Merged phases add theirs; a merge of a phase that has a count with one that has none keeps the count.</li>
+        <li>The projects step's check refuses a <code>demolishes</code> that is not a whole number of at least 0. The build report lists, for each site with a count, the homes its remaining phases demolish beside the existing homes on its lots.</li>
         <li>Treasure Island's entry keeps the schedule it has. Each of its phases that the housing plan names an Authority housing lot gains <code>affordable</code>, citing the plan's page.</li>
         <li>No entry is added for the Mission Bay South block. Its two phases are the City's list's rows and become two records with the site's name.</li>
         <li>The fixture's synthetic sources gain the rows D1 lists. The fixture dataset itself is rebuilt by <code>closing</code>.</li>
@@ -557,6 +567,7 @@ export interface InFlightProject {
       <li>Unnumbered applications: one entered with the State's round merges with the same round's application from another report; a planned application the entry keeps apart is in no record's <code>applications</code> and is named in the report.</li>
       <li>Round rows: a not-awarded row linked to a record adds a not-awarded application of that round, and one to the record's rounds lost; an awarded row with a record's number is one application with the workbook's; a row of a round whose list is not held is of unknown outcome and counts as no loss; a row with no record is counted and named and fails nothing; with no rounds file given the build is as it was.</li>
       <li>The first-try share and the rounds lost before an award, on records with such rows: a record that lost two rounds and won the third is not a first try and is counted under two.</li>
+      <li>Demolitions: a phase with <code>demolishes</code> carries it to the project's phase unscaled; two merged phases add theirs; a phase with none has none; a count that is negative or not whole fails the build; the report's line for a site gives its phases' sum beside its lots' existing homes.</li>
       <li>Days: one after the dataset date is left out; one in a City list after <code>listDay</code> and on or before the dataset date is left out and counted; the City's start on a row before construction is left out whatever its date, and kept on a row in construction; a report's start for a project it gives as before construction is left out. Each is noted in <code>quality</code>.</li>
       <li><code>listDay</code>: the day of an entry whose <code>upstreamVersion</code> is a date; the retrieval day of one whose is not.</li>
       <li>The assembly gives the records' builder the dataset date and the City lists' date from the lock: with two entries last changed on different days, the earlier. <code>npm run check</code> passes on this branch with the integration branch merged in.</li>
