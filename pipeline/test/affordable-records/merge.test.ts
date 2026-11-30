@@ -544,11 +544,31 @@ describe('a record a link names to none', () => {
     expect(out.counts['projects.affordable.unscheduled']).toBe(1);
     expect(out.file.projects.map((p) => p.id)).toEqual(['BP:969-1', 'BP:969-2']);
   });
-  it('still fails on a lot of a remaining phase', () => {
-    const r = rec(1, { lots: ['M2'], inFlightId: null });
-    expect(() => mergeAffordable(fileWith([master()]), [r], new Map(), none)).toThrow(
-      /AFF:F-1 shares lot M2 with a remaining phase/
+  it('loads as its own project where its retired lot resolves to a lot permits hold (Block 48)', () => {
+    const r = rec(1, { lots: ['OLD1'], inFlightId: null });
+    const out = mergeAffordable(fileWith(permits), [r], new Map(), {
+      ...none,
+      resolve: (b) => [...new Set(b.map((x) => (x === 'OLD1' ? 'L1' : x)))].sort()
+    });
+    expect(out.file.projects.find((p) => p.id === 'AFF:F-1')?.parcelIds).toEqual(['L1']);
+  });
+  it('fails where no project holds its resolved lots, naming it', () => {
+    const r = rec(1, { lots: ['L9'], inFlightId: null });
+    expect(() => mergeAffordable(fileWith(permits), [r], new Map(), none)).toThrow(
+      /AFF:F-1: a link names it none of the projects on its lot, and no project holds its lot L9/
     );
+  });
+  it('still fails on a lot of a remaining phase', () => {
+    // A permit stands on M2, so the link to none is not refused; the phase's lot still fails it.
+    const r = rec(1, { lots: ['M2'], inFlightId: null });
+    expect(() =>
+      mergeAffordable(
+        fileWith([master(), project('BP:M2', { parcelIds: ['M2'] })]),
+        [r],
+        new Map(),
+        none
+      )
+    ).toThrow(/AFF:F-1 shares lot M2 with a remaining phase/);
   });
 });
 

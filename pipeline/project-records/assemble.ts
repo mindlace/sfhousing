@@ -832,8 +832,14 @@ export function mergeAffordableProjects(
       }
       join = r.inFlightId;
     } else {
-      // R1: a record a link names to none of the projects on its lot joins none of them.
+      // R1: a record a link names to none of the projects on its lot joins none of them. Its
+      // resolved lots must be held by one: a link to none on a lot no project holds is refused.
       const apart = ctx.linkedToNone?.has(r.id) === true;
+      if (apart && !parcelIds.some((id) => holders.has(id))) {
+        throw new AffordableMergeError(
+          `${r.id}: a link names it none of the projects on its lot, and no project holds its lot ${parcelIds.join(', ') || '(none resolves)'}`
+        );
+      }
       // D1: on the land of a master with no schedule, where no permit project is its building:
       // held by none, or held by projects a link says it is none of.
       const unscheduled =

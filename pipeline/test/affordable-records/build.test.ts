@@ -2167,11 +2167,27 @@ describe('buildAffordableRecords', () => {
       );
       expect(one.inFlightId).toBeNull();
     });
-    it('fails on a project:none link on a record whose lot no project holds', () => {
-      expect(() => build({ cityPipeline: [cityRow({})], links: none })).toThrow(
-        /AFF:P1: a link names it none of the projects on its lot, and no project holds its lot/
-      );
+    it('leaves the holds-its-lot check to the merge, which resolves the lots', () => {
+      // The City list's lot may be retired: only the merge resolves it through lineage.
+      const r = byId(build({ cityPipeline: [cityRow({})], links: none }).records, 'AFF:P1');
+      expect(r.inFlightId).toBeNull();
     });
+    it('fails on a record linked both to none and to a project, naming both links', () => {
+      expect(() =>
+        build({
+          cityPipeline: [cityRow({})],
+          projects: permits,
+          links: {
+            schema: 1,
+            links: [
+              { a: 'AFF:P1', b: 'project:none', reason: 'neither permit' },
+              { a: 'AFF:P1', b: 'project:BP:969-1', reason: 'the first permit' }
+            ]
+          }
+        })
+      ).toThrow(/AFF:P1: links name it none of the projects on its lot and BP:969-1/);
+    });
+
     it("lists each joined record's homes beside its project's", () => {
       const { report } = build({
         cityPipeline: [

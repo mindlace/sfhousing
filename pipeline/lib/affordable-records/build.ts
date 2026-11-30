@@ -692,15 +692,18 @@ function fillRecord(
     .map((x) => x.slice('project:'.length));
   if (linkedIds.includes(PROJECT_NONE)) {
     // R1: a link says the record is none of the projects on its lot: no inFlightId, whatever
-    // holds the lot. One on a lot no project holds is refused.
-    if (held.length === 0) {
+    // holds the lot. The merge refuses one whose resolved lots no project holds: only it resolves
+    // a retired lot through parcel lineage.
+    if (linked.length > 0) {
       throw new BuildError(
-        `${d.id}: a link names it none of the projects on its lot, and no project holds its lot`
+        `${d.id}: links name it none of the projects on its lot and ${linked.join(' and ')}; keep one`
       );
     }
     inFlight = null;
     quality.push(
-      `lot held by ${held.map((p) => p.id).join(' and ')}; a link says it is none of them`
+      held.length > 0
+        ? `lot held by ${held.map((p) => p.id).join(' and ')}; a link says it is none of them`
+        : 'a link says it is none of the projects on its lot'
     );
   } else if (held.length === 1) {
     inFlight = held[0];

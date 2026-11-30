@@ -136,7 +136,7 @@ export interface AffordableInput {
   spent: ReadonlyMap<string, number | null>;
   separateRecords: ReadonlySet<string>;
   /** The record ids a `project:none` link sets apart from the projects on their lot (R1). */
-  linkedToNone?: ReadonlySet<string>;
+  linkedToNone: ReadonlySet<string>;
 }
 
 export interface DeriveResult {

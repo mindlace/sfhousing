@@ -10,6 +10,7 @@ import { buildAffordableRecords } from '../../lib/affordable-records/build';
 import {
   AFFORDABLE_ENRICHMENT,
   isFixtureEnrichment,
+  linkedToNoneOf,
   readAffordableRaw,
   separateRecordsOf,
   spentByRecord
@@ -40,7 +41,7 @@ function miniD1() {
   const spent = spentByRecord(records, raw.mohcdReports);
   const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
   const merged = deriveProjects(miniProjectInput(), {
-    affordable: { records, spent, separateRecords }
+    affordable: { records, spent, separateRecords, linkedToNone: new Set() }
   });
   return { records, report, spent, merged };
 }
@@ -230,7 +231,8 @@ describe('D1 on the mini fixture', () => {
         affordable: {
           records: without,
           spent,
-          separateRecords: separateRecordsOf(miniProjectInput().multiphase)
+          separateRecords: separateRecordsOf(miniProjectInput().multiphase),
+          linkedToNone: new Set()
         }
       })
     ).toThrow(/Phase A.*AFF:FIXTURE-AFF-PHASE.*CASE:2007\.0001PRX/);
@@ -499,7 +501,12 @@ describe('deriveProjects with no affordable records', () => {
     // Before D1's phase: with Phase A separate, an empty set fails (no record nets the phase).
     const none = deriveProjects(beforeD1());
     const empty = deriveProjects(beforeD1(), {
-      affordable: { records: [], spent: new Map(), separateRecords: new Set() }
+      affordable: {
+        records: [],
+        spent: new Map(),
+        separateRecords: new Set(),
+        linkedToNone: new Set()
+      }
     });
     expect(serializeProjects(empty.file)).toBe(serializeProjects(none.file));
     expect(empty.warnings).toEqual(none.warnings);
@@ -514,7 +521,7 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
     const { records, spent } = miniD1();
     const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
     const asFixture = deriveProjects(miniProjectInput(), {
-      affordable: { records, spent, separateRecords }
+      affordable: { records, spent, separateRecords, linkedToNone: new Set() }
     });
     expect(asFixture.counts['multiphase.affordableBlockHomes.2007.0001PRX']).toBeUndefined();
     // The affordable row on its own lot is affordable.
@@ -527,7 +534,9 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
     delete b.facts.affordable;
     b.affordableBlockHomes = 60;
     b.facts.affordableBlockHomes = b.facts.units;
-    const mixed = deriveProjects(input, { affordable: { records, spent, separateRecords } });
+    const mixed = deriveProjects(input, {
+      affordable: { records, spent, separateRecords, linkedToNone: new Set() }
+    });
     expect(mixed.counts['multiphase.affordableBlockHomes.2007.0001PRX']).toBe(60);
     expect(mixed.warnings).toContain(
       "2007.0001PRX: 60 homes on affordable blocks of phases not marked affordable load as a market phase's"
@@ -547,10 +556,15 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
     };
     const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
     const before = deriveProjects(miniProjectInput(), {
-      affordable: { records, spent, separateRecords }
+      affordable: { records, spent, separateRecords, linkedToNone: new Set() }
     });
     const out = deriveProjects(miniProjectInput(), {
-      affordable: { records: [...records, onVillage], spent, separateRecords }
+      affordable: {
+        records: [...records, onVillage],
+        spent,
+        separateRecords,
+        linkedToNone: new Set()
+      }
     });
     expect(out.counts['projects.affordable.unscheduled']).toBe(1);
     expect(out.warnings).toContain(
@@ -565,7 +579,7 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
     const { records, spent } = miniD1();
     const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
     const before = deriveProjects(miniProjectInput(), {
-      affordable: { records, spent, separateRecords }
+      affordable: { records, spent, separateRecords, linkedToNone: new Set() }
     });
     const village = before.file.projects.find((p) => p.id === 'CASE:2010.0002PRX')!;
     expect(village.phases?.[0].parcelIds).toEqual(['3512009']);
@@ -580,7 +594,7 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
       inFlightId: permit.id
     };
     const out = deriveProjects(miniProjectInput(), {
-      affordable: { records: [...records, linked], spent, separateRecords }
+      affordable: { records: [...records, linked], spent, separateRecords, linkedToNone: new Set() }
     });
     expect(out.file.projects.find((p) => p.id === permit.id)?.affordable).toBeDefined();
     expect(out.counts['projects.affordable.joined']).toBe(
@@ -593,7 +607,7 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
     const { records, spent } = miniD1();
     const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
     const before = deriveProjects(miniProjectInput(), {
-      affordable: { records, spent, separateRecords }
+      affordable: { records, spent, separateRecords, linkedToNone: new Set() }
     });
     // Two permit projects hold 3512001, as two permits hold Block 48's lot; neither joins a record.
     const holders = before.file.projects.filter((p) => p.parcelIds.includes('3512001'));
@@ -619,5 +633,34 @@ describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling p
     expect(
       out.file.projects.filter((p) => holders.some((h) => h.id === p.id) && p.affordable)
     ).toEqual([]);
+  });
+
+  it('takes a project:none link from the raw links file through the build and the merge', () => {
+    const derived = deriveProjects(miniProjectInput());
+    const raw = miniAffordableRaw(derived.file.projects);
+    const ctxRecords = { asOf: MINI_ASOF, listDay: MINI_ASOF, fixture: true };
+    const joined = buildAffordableRecords(raw, ctxRecords).records.find(
+      (r) => r.id === 'AFF:FIXTURE-AFF-WAIT'
+    )!;
+    expect(joined.inFlightId).toBe('PRJ:2026-000012PRJ');
+    const links = {
+      schema: 1,
+      links: [{ a: 'AFF:FIXTURE-AFF-WAIT', b: 'project:none', reason: 'not that project' }]
+    };
+    const apartRaw = { ...raw, links };
+    const { records } = buildAffordableRecords(apartRaw, ctxRecords);
+    const out = deriveProjects(miniProjectInput(), {
+      affordable: {
+        records,
+        spent: spentByRecord(records, apartRaw.mohcdReports),
+        separateRecords: separateRecordsOf(miniProjectInput().multiphase),
+        linkedToNone: linkedToNoneOf(apartRaw.links)
+      }
+    });
+    const own = out.file.projects.find((p) => p.id === 'AFF:FIXTURE-AFF-WAIT');
+    expect(own?.parcelIds).toEqual(joined.lots);
+    expect(
+      out.file.projects.find((p) => p.id === 'PRJ:2026-000012PRJ')?.affordable
+    ).toBeUndefined();
   });
 });
