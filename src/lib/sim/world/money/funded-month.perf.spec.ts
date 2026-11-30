@@ -17,7 +17,10 @@
 // - busyModel: miniAffordableModel() with own.perYear OWN_PER_YEAR, 48 (at 24 seed 6 had no
 //   sponsor's arrival in the month);
 // - CITY_INFLOW: each City pool's yearly inflow, $1B, leaving room after the recorded commitments
-//   for the site call and the month's commitments (miniFinance's $20M is held many times over);
+//   for the site call and the month's commitments (miniFinance's $20M is held many times over).
+//   At $1B the call's target sits far above the City's pipeline, so the call buys its cap of 255
+//   sites on every seed: the timed month carries the site call at its cap. The inflow is not
+//   lowered to lighten the month, which would pick a test value by its effect on a time;
 // - CITY_READY: a City-backed record that is ready, holds no commitment and holds a State Prop 1
 //   award, so its bundle is covered only once it wins the month's AHSC round, and it is committed
 //   at the month's end, not before;
@@ -49,6 +52,7 @@ import {
   BACKING_CITY,
   BACKING_OWN,
   ORIGIN_PIPELINE,
+  ORIGIN_SIM,
   type Due,
   type MoneySystem,
   type StepSink,
@@ -245,6 +249,19 @@ function recordedRows(world: World, statics: Statics): number[] {
   return out;
 }
 
+/**
+ * The rows the City's site call started: City-backed rows the model made. Before MONTH no call has
+ * been held (MONTH holds the first 1 July), so after it these are the month's sites.
+ */
+function sitesBought(world: World): number {
+  const p = world.projects;
+  let n = 0;
+  for (let row = 0; row < p.n; row++) {
+    if (p.origin[row] === ORIGIN_SIM && p.backing[row] === BACKING_CITY) n++;
+  }
+  return n;
+}
+
 interface SeedMonth {
   world: World;
   recorded: number[];
@@ -367,9 +384,10 @@ describe('funded month cost, bench city (benchInput, 400 recorded affordable row
         core.step(worlds[i], dues[i], statics, timeline, SEEDS[i], NOWHERE);
         samples.push((performance.now() - t0) * 1000);
       }
+      const sites = worlds.map((w) => sitesBought(w));
       console.log(
         `funded month ${MONTH}, bench city, ${ROWS} affordable rows, ${SEEDS.length} worlds: ` +
-          `per world-month ${fmt(samples)}`
+          `per world-month ${fmt(samples)}; sites the call bought by seed ${sites.join(', ')}`
       );
       expect(worlds.every((w) => w.month === MONTH)).toBe(true);
       expect(samples).toHaveLength(SEEDS.length);
