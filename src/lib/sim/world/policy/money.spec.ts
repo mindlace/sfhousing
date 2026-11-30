@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { baselineFixture, fundingOnly } from '$lib/sim/levers/fixtures/finance';
 import type { SimInput } from '$lib/sim/world/input/types';
+import type { SimPolicy4 } from '$lib/timeline/policy4';
 import type { Inflow, Pool, Programme } from '$lib/timelapse/types';
-import { monthFirstDay } from '../months';
+import { monthFirstDay, monthLastDay, monthOfDay } from '../months';
 import { inForceAt, moneyLeversOf } from './combine';
-import { createMoneyTrack } from './money';
-import { AS_OF, fundPolicy, miniDoc, type Months } from './test/fixtures';
+import type { FinanceFrame } from './frame';
+import { createMoneyTrack, moneyOrder } from './money';
+import {
+  AS_OF,
+  baselinePolicy,
+  fundPolicy,
+  miniDoc,
+  off,
+  termsPolicy,
+  type Months
+} from './test/fixtures';
 
 type Finance = NonNullable<SimInput['finance']>;
 const BASE = (): Finance => baselineFixture(AS_OF).finance;
+const BASE_POOLS = ['city-a', 'city-b', 'state', 'federal'];
+const BASE_PROGS = BASE_POOLS.map((p) => `baseline-${p}`);
 const first = (m: number) => monthFirstDay(AS_OF, m);
 
 /** An added pool with `inflows`. */
@@ -39,6 +51,164 @@ const fund = (id: string, p: Pool, g: Omit<Programme, 'pool'>[], months?: Months
     months
   );
 
+/** The money frames and keys of months 1..n, levers as the compiler takes them. */
+function track(doc: SimPolicy4, n: number, finance: Finance = BASE()) {
+  const t = createMoneyTrack(doc, { asOf: AS_OF, finance });
+  return Array.from({ length: n }, (_, k) => {
+    const r = t.month(k + 1, moneyLeversOf(inForceAt(doc, first(k + 1))));
+    expect(r).not.toBeNull();
+    return r!;
+  });
+}
+
+const progAt = (f: FinanceFrame, id: string) => f.programmes.findIndex((g) => g.id === id);
+const offeredOf = (rs: { frame: FinanceFrame }[], id: string) =>
+  rs.map(({ frame }) => frame.offered[progAt(frame, id)]);
+
+describe('moneyOrder and the frame order (rule 15)', () => {
+  it('baseline first, then added in document order, one entry per id, every month', () => {
+    const doc = miniDoc(
+      fund(
+        'f-a',
+        pool('u-a'),
+        [prog('u-pa', 'u-a')],
+        [
+          [1, 3],
+          [6, null]
+        ]
+      ),
+      fundPolicy('f-b', 'city-b', null, [prog('u-pb', 'city-b')], [[2, null]]),
+      off(fund('f-c', pool('u-c'), [prog('u-pc', 'u-c')]))
+    );
+    const order = moneyOrder(doc, BASE());
+    expect(order).toEqual({
+      pools: [...BASE_POOLS, 'u-a', 'u-c'],
+      programmes: [...BASE_PROGS, 'u-pa', 'u-pb', 'u-pc']
+    });
+    for (const { frame } of track(doc, 24)) {
+      expect(frame.pools.map((p) => p.id)).toEqual(order.pools);
+      expect(frame.programmes.map((g) => g.id)).toEqual(order.programmes);
+      expect(frame.offered).toHaveLength(order.programmes.length);
+    }
+  });
+});
+
+describe('definitions', () => {
+  it('the definition in force, else the last in force, else the first span', () => {
+    const p = fund(
+      'f',
+      pool('u-a'),
+      [prog('u-pa', 'u-a', { minHomes: 3 })],
+      [
+        [3, 5],
+        [8, null]
+      ]
+    );
+    const second = p.spans[1].what;
+    if (second.tag !== 'fund') throw new Error('fixture');
+    second.programmes[0].minHomes = 5;
+    const rs = track(miniDoc(p), 10);
+    expect(rs.map(({ frame }) => frame.programmes[progAt(frame, 'u-pa')].minHomes)).toEqual([
+      3, 3, 3, 3, 3, 3, 3, 5, 5, 5
+    ]);
+    expect(offeredOf(rs, 'u-pa')).toEqual([0, 0, 1, 1, 1, 0, 0, 1, 1, 1]);
+    const offRs = track(miniDoc(off(p)), 10);
+    expect(offRs.map(({ frame }) => frame.programmes[progAt(frame, 'u-pa')].minHomes)).toEqual(
+      Array(10).fill(3)
+    );
+    expect(offeredOf(offRs, 'u-pa')).toEqual(Array(10).fill(0));
+  });
+
+  it('a month with the same levers reuses the one buildFinance', () => {
+    const doc = miniDoc(baselinePolicy('b', [{ pool: 'state', from: AS_OF, scale: 2 }]));
+    const rs = track(doc, 3);
+    expect(rs[1].frame.pools[2]).toBe(rs[0].frame.pools[2]);
+    expect(rs[2].frame.pools[2]).toBe(rs[0].frame.pools[2]);
+    expect(rs[0].frame.pools[2]).not.toBe(BASE().pools[2]);
+  });
+});
+
+describe('offered (rule 7)', () => {
+  it('offered on the first day only', () => {
+    const doc = miniDoc(
+      fund('f', pool('u-a'), [prog('u-pa', 'u-a', { to: first(4) + 9 })]),
+      fund('g', pool('u-b'), [prog('u-pb', 'u-b', { from: first(3) + 1 })]),
+      baselinePolicy('b', [
+        { pool: 'city-a', from: first(5) + 9, scale: 0 },
+        { pool: 'city-b', from: first(3), scale: 0 }
+      ])
+    );
+    const rs = track(doc, 6);
+    expect(offeredOf(rs, 'u-pa')).toEqual([1, 1, 1, 1, 0, 0]);
+    expect(offeredOf(rs, 'u-pb')).toEqual([0, 0, 0, 1, 1, 1]);
+    expect(offeredOf(rs, 'baseline-city-b')).toEqual([1, 1, 0, 0, 0, 0]);
+    expect(offeredOf(rs, 'baseline-city-a')).toEqual([1, 1, 1, 1, 1, 0]);
+    expect(offeredOf(rs, 'baseline-state')).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+});
+
+describe('identity key (rule 16)', () => {
+  const N = 24;
+  const D0 = () =>
+    fund('f', pool('u-pool-1', [{ kind: 'once', day: AS_OF + 100, dollars: 1_000_000 }]), [
+      prog('u-prog-1', 'u-pool-1')
+    ]);
+  const keys = (doc: SimPolicy4) => track(doc, N).map((r) => r.key);
+
+  it('raising an inflow changes arrivals, not keys', () => {
+    const raised = D0();
+    const w = raised.spans[0].what;
+    if (w.tag !== 'fund' || w.pool === null) throw new Error('fixture');
+    w.pool.inflows = [{ kind: 'once', day: AS_OF + 100, dollars: 2_000_000 }];
+    const a = track(miniDoc(D0()), N);
+    const b = track(miniDoc(raised), N);
+    expect(b.map((r) => r.key)).toEqual(a.map((r) => r.key));
+    const m = monthOfDay(AS_OF, AS_OF + 100);
+    expect(b[m - 1].frame.arrivals).not.toEqual(a[m - 1].frame.arrivals);
+  });
+
+  it('a fund from month 10 leaves earlier keys and changes month 10', () => {
+    const a = keys(miniDoc(D0()));
+    const b = keys(miniDoc(D0(), fund('g', pool('u-g'), [prog('u-pg', 'u-g')], [[10, null]])));
+    expect(b.slice(0, 9)).toEqual(a.slice(0, 9));
+    expect(b[9]).not.toBe(a[9]);
+  });
+
+  it('a programme setting changed in a span from month 10 changes keys from 10 only', () => {
+    const two = () => {
+      const p = D0();
+      p.spans = [
+        { ...structuredClone(p.spans[0]), to: monthLastDay(AS_OF, 9) },
+        { ...structuredClone(p.spans[0]), from: first(10) }
+      ];
+      return p;
+    };
+    const edited = two();
+    const w = edited.spans[1].what;
+    if (w.tag !== 'fund') throw new Error('fixture');
+    w.programmes[0].minHomes = 4;
+    const a = keys(miniDoc(two()));
+    const b = keys(miniDoc(edited));
+    expect(b.slice(0, 9)).toEqual(a.slice(0, 9));
+    for (let k = 9; k < N; k++) expect(b[k]).not.toBe(a[k]);
+  });
+
+  it('a programme not on offer changes no key', () => {
+    const a = keys(miniDoc(D0()));
+    const later = fund('h', pool('u-h'), [prog('u-ph', 'u-h', { from: first(30) })]);
+    expect(keys(miniDoc(D0(), later))).toEqual(a);
+    const switched = fund('k', pool('u-k'), [prog('u-pk', 'u-k')]);
+    expect(keys(miniDoc(D0(), off(switched)))).toEqual(a);
+  });
+
+  it('terms in force from month 5 change keys from 5', () => {
+    const a = keys(miniDoc(D0()));
+    const b = keys(miniDoc(D0(), termsPolicy('t', { constructionRate: 0.07 }, [[5, null]])));
+    expect(b.slice(0, 4)).toEqual(a.slice(0, 4));
+    expect(b[4]).not.toBe(a[4]);
+  });
+});
+
 describe('without finance', () => {
   it('month is null', () => {
     const doc = miniDoc(fund('f', pool('u-a'), [prog('u-pa', 'u-a')]));
@@ -49,6 +219,7 @@ describe('without finance', () => {
   it('month is null for finance with no rounds', () => {
     const doc = miniDoc(fund('f', pool('u-a'), [prog('u-pa', 'u-a')]));
     const finance = BASE();
+    delete finance.rounds;
     expect(finance.rounds).toBeUndefined();
     const t = createMoneyTrack(doc, { asOf: AS_OF, finance });
     for (let m = 1; m <= 24; m++)

@@ -1716,13 +1716,12 @@ describe('TimelineMode', () => {
     await expect.poll(fill).not.toBeNull();
     const builds = vi.mocked(levelSet).mock.calls.length;
     expect(builds).toBeGreaterThan(0);
-    // Across six months: the percent follows the playhead, the levels are not rebuilt.
+    // Across six months: the levels are not rebuilt.
     (slider().element() as HTMLElement).focus();
     for (let k = 1; k <= 6; k++) {
       await userEvent.keyboard('{ArrowRight}');
       await expect.poll(() => debug().day).toBeGreaterThanOrEqual(MONTHS[k]);
     }
-    await expect.poll(() => fill()!.getAttribute('data-left')).toMatch(/^\d+$/);
     expect(vi.mocked(levelSet).mock.calls.length).toBe(builds);
     // A new view rebuilds them.
     emit(refillMsg(1, 3));

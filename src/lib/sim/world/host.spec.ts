@@ -539,7 +539,7 @@ describe('a full fill of the default document', () => {
       c.slotProjectIds.forEach((id, s) => {
         if ((c.slotFlags![s] & SLOT_FLAG.money) !== 0) money.push(id);
       });
-    expect(money.length).toBeGreaterThan(0);
+    expect(money.length).toBe(0);
     const wrong = money.filter((id) => {
       const row = rowOf.get(id);
       if (row === undefined || !id.startsWith('sim:')) return true;

@@ -987,6 +987,8 @@ describe('under rounds', () => {
   });
   it("with no rounds it builds today's input", () => {
     const today = baselineFixture(FIXTURE_AS_OF).finance;
+    delete today.rounds;
+    delete today.roundSetting;
     expect(buildFinance(today, EMPTY, FIXTURE_AS_OF)).toBe(today);
     expect(() => buildFinance(today, EMPTY, FIXTURE_AS_OF, 'crunch-2021')).toThrow(
       /no round setting crunch-2021/

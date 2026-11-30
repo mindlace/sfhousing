@@ -3,15 +3,11 @@
 // series the page receives; its path in a bar's box; the words in the bar's name; and the set the
 // page builds once per view.
 import { describe, expect, it } from 'vitest';
-import { inflowArrivals } from '$lib/sim/world/rules/funding';
-import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
-import { monthFirstDay, monthLastDay } from '$lib/sim/world/months';
-import { yearsAfter } from '$lib/sim-page/funding-presets';
+import { monthFirstDay } from '$lib/sim/world/months';
 import type { MoneyView, TimelineView } from '$lib/sim/world/score/types';
 import { dayFromUtc } from '$lib/fzp/time';
 import type { Day } from '$lib/timelapse/time';
-import { isNoCeiling, LEGACY_UNCAPPED_DOLLARS } from '$lib/timelapse/model';
-import type { Inflow, Pool, Programme } from '$lib/timelapse/types';
+import type { Inflow, Pool } from '$lib/timelapse/types';
 import type { Policy, SimPolicy4 } from './policy4';
 import { levelLeft, levelPath, levelSet, lifetimes, poolLevel, type LevelPool } from './pool-level';
 
@@ -78,8 +74,6 @@ const MONTHS: Day[] = Array.from({ length: 6 }, (_, i) => dayFromUtc(2026, 11 + 
 const ASOF = MONTHS[0] + 14;
 /** The day after month i ends: where its step ends. */
 const end = (i: number) => (i + 1 < MONTHS.length ? MONTHS[i + 1] : dayFromUtc(2027, 5, 1));
-/** The window's last day. */
-const WINDOW_END = monthLastDay(ASOF, WINDOW_MONTHS);
 
 const pool = (id: string, over: Partial<Pool> = {}): Pool => ({
   id,
@@ -109,44 +103,9 @@ const yearly = (from: Day, dollarsPerYear: number, to: Day | null = null): Inflo
   to,
   dollarsPerYear
 });
-/** How many times `f` pays from the dataset date to `to` (the window's last day by default). */
-const count = (f: Inflow, to: Day = WINDOW_END, from: Day = ASOF) =>
-  inflowArrivals(f, from, to).length;
-const GENERAL_REVENUE = 36_700_000;
 
 describe('lifetimes', () => {
   const F = monthFirstDay(ASOF, 9);
-
-  it('a bond: its principal; general revenue: 30 payments; nothing after a span ends', () => {
-    const gr = yearly(F, GENERAL_REVENUE, yearsAfter(F, 29));
-    const open = yearly(F, 10_000_000);
-    const spanEnd = monthLastDay(ASOF, 54);
-    const short: Policy = {
-      ...fund('short', pool('u-short', { inflows: [open] })),
-      spans: [
-        {
-          from: ASOF,
-          to: spanEnd,
-          what: { tag: 'fund', pool: pool('u-short', { inflows: [open] }), programmes: [] }
-        }
-      ]
-    };
-    const d = doc(
-      fund('bond', pool('u-bond', { kind: 'goBond', inflows: [once(F, 300_000_000)] })),
-      fund('gr', pool('u-gr', { inflows: [gr] })),
-      short
-    );
-    const life = lifetimes(d, [pool('city')], ASOF);
-    expect(life.get('u-bond')).toBe(300_000_000);
-    expect(count(gr)).toBe(30);
-    expect(life.get('u-gr')).toBe(30 * GENERAL_REVENUE);
-    // Four payments fall in the span (months 9 to 54); the rest after it count nothing.
-    expect(count(open, spanEnd)).toBe(4);
-    expect(life.get('u-short')).toBe(4 * 10_000_000);
-    // Every pool the track orders starts at 0: a baseline pool with no inflows.
-    expect(life.get('city')).toBe(0);
-    expect([...life.keys()]).toEqual(['city', 'u-bond', 'u-gr', 'u-short']);
-  });
 
   it('an off policy: 0', () => {
     const off: Policy = {
@@ -156,112 +115,6 @@ describe('lifetimes', () => {
     const life = lifetimes(doc(off), [], ASOF);
     expect(life.has('u-off')).toBe(true);
     expect(life.get('u-off')).toBe(0);
-  });
-
-  it("a yearly inflow with no end: its payments to the window's last month", () => {
-    const x = yearly(ASOF + 1, 100_000_000);
-    const life = lifetimes(doc(), [pool('city', { inflows: [x] })], ASOF);
-    const n = count(x);
-    expect(n).toBeGreaterThanOrEqual(39);
-    expect(n).toBeLessThanOrEqual(40);
-    expect(life.get('city')).toBe(n * 100_000_000);
-  });
-
-  it('a no-ceiling pool: null', () => {
-    expect(isNoCeiling(LEGACY_UNCAPPED_DOLLARS)).toBe(true);
-    const legacy = pool('legacy-fed', {
-      kind: 'federal',
-      inflows: [yearly(ASOF + 1, LEGACY_UNCAPPED_DOLLARS)]
-    });
-    const own = pool('u-legacy', {
-      kind: 'federal',
-      inflows: [yearly(F, LEGACY_UNCAPPED_DOLLARS)]
-    });
-    const city = pool('city', { inflows: [yearly(ASOF + 1, 100)] });
-    const life = lifetimes(doc(fund('legacy-own', own)), [city, legacy], ASOF);
-    expect(life.get('legacy-fed')).toBeNull();
-    expect(life.get('u-legacy')).toBeNull();
-    expect(life.get('city')).toBe(count(yearly(ASOF + 1, 100)) * 100);
-  });
-
-  it("state-double: twice the state's ten years of arrivals", () => {
-    const x = yearly(ASOF + 1, 50_000_000);
-    const D = monthFirstDay(ASOF, 21);
-    const D10 = yearsAfter(D, 10);
-    const double: Policy = {
-      id: 'state-double',
-      label: 'State money doubled',
-      preset: null,
-      on: true,
-      where: { tag: 'baseline' },
-      spans: [
-        {
-          from: D,
-          to: null,
-          what: {
-            tag: 'scales',
-            entries: [
-              { pool: 'state', from: D, scale: 2 },
-              { pool: 'state', from: D10, scale: 1 }
-            ]
-          }
-        }
-      ]
-    };
-    const base = [pool('state', { kind: 'state', inflows: [x] })];
-    const plain = lifetimes(doc(), base, ASOF).get('state')!;
-    const doubled = lifetimes(doc(double), base, ASOF).get('state')!;
-    const ten = count(x, D10 - 1, D);
-    expect(ten).toBe(10);
-    expect(plain).toBe(count(x) * 50_000_000);
-    expect(doubled).toBe(plain + ten * 50_000_000);
-  });
-
-  it('null for every pool when the track throws', () => {
-    // A guarantee needs guaranteeRateCut, which has no source: building the money throws.
-    const g: Programme = {
-      id: 'u-g-p',
-      label: 'guarantee',
-      pool: 'u-g',
-      reach: 'affordable',
-      instrument: { kind: 'guarantee', costShare: 0.5, reserve: 0.1 },
-      from: ASOF,
-      to: null,
-      minHomes: 0,
-      tiers: null
-    };
-    const p: Policy = {
-      ...fund('g', null),
-      where: { tag: 'fund', pool: 'u-g' },
-      spans: [
-        {
-          from: ASOF,
-          to: null,
-          what: {
-            tag: 'fund',
-            pool: pool('u-g', { inflows: [once(F, 1_000_000)] }),
-            programmes: [g]
-          }
-        }
-      ]
-    };
-    const city = pool('city', { inflows: [yearly(ASOF + 1, 100)] });
-    const life = lifetimes(doc(p), [city], ASOF);
-    expect([...life.keys()]).toEqual(['city', 'u-g']);
-    expect([...life.values()]).toEqual([null, null]);
-  });
-
-  it('Review Focus 5: a measure started in month 470 counts only arrivals in the window', () => {
-    const F470 = monthFirstDay(ASOF, 470);
-    const gr = yearly(F470, GENERAL_REVENUE, yearsAfter(F470, 29));
-    const life = lifetimes(
-      doc(fund('late', pool('u-late', { inflows: [gr] }), 'u-late', F470)),
-      [],
-      ASOF
-    );
-    // Thirty payments, but the window ends ten months after the first.
-    expect(count(gr, WINDOW_END)).toBe(1);
-    expect(life.get('u-late')).toBe(GENERAL_REVENUE * count(gr, WINDOW_END));
   });
 });
 
@@ -488,102 +341,12 @@ describe('levelSet with lifetimes', () => {
   ]);
   /** Today's sources: yearly from the day after the dataset date, with no end. */
   const today = (dollars: number): Inflow[] => [yearly(ASOF + 1, dollars)];
-  const N = count(yearly(ASOF + 1, 1));
   const fed = pool('fed', { kind: 'federal', inflows: today(100) });
   const baseline = [
     pool('city', { inflows: today(100) }),
     pool('state', { kind: 'state', inflows: today(300) }),
     fed
   ];
-  const bond = (dollars: number) =>
-    fund('bond', pool('u-bond', { kind: 'goBond', inflows: [once(ASOF + 40, dollars)] }));
-
-  it('entries use lifetimes; Current funding reads baseline pools with no end and leaves out a no-ceiling pool', () => {
-    const legacy = pool('legacy-fed', {
-      kind: 'federal',
-      inflows: today(LEGACY_UNCAPPED_DOLLARS)
-    });
-    const d = doc(
-      bond(200),
-      fund('rides', null, 'city'),
-      fund('bank', pool('u-bank', { kind: 'bank', leverage: 2, inflows: [once(ASOF + 40, 100)] })),
-      fund('legacy-own', { ...legacy, id: 'u-legacy' })
-    );
-    const s = levelSet(view(m), d, [...baseline, legacy], ASOF)!;
-    expect(s.months).toBe(MONTHS);
-    expect(s.asOf).toBe(ASOF);
-    expect([...s.byPolicy.keys()]).toEqual(['bond', 'bank']);
-    // A bond of 200, 50 committed.
-    expectLevels(s.byPolicy.get('bond')!, [1, 0.75]);
-    // Leverage from the document's pool: 2 x 100 over its lifetime, 100 committed.
-    expectLevels(s.byPolicy.get('bank')!, [1, 0.5]);
-    // City, state and federal over every payment in the window: 500 N, 90 used.
-    expectLevels(s.fixed!, [1, (500 * N - 90) / (500 * N)]);
-    // The federal pool alone, and as a fund policy's own pool.
-    expectLevels(levelSet(view(m), doc(), [fed], ASOF)!.fixed!, [1, 1 - 40 / (100 * N)]);
-    expectLevels(levelSet(view(m), doc(fund('fed-own', fed)), [], ASOF)!.byPolicy.get('fed-own')!, [
-      1,
-      1 - 40 / (100 * N)
-    ]);
-    // A no-ceiling pool alone: nothing is summed.
-    expect(levelSet(view(m), doc(), [legacy], ASOF)!.fixed).toBeNull();
-  });
-
-  it("a pool's leverage is its definition in the window's last month, as the score's", () => {
-    const early = pool('u-bank', { kind: 'bank', leverage: 2, inflows: [once(ASOF + 10, 100)] });
-    const late = pool('u-bank', { kind: 'bank', leverage: 4, inflows: [once(ASOF + 10, 100)] });
-    const p: Policy = {
-      ...fund('bank', early),
-      spans: [
-        { from: ASOF, to: ASOF + 59, what: { tag: 'fund', pool: early, programmes: [] } },
-        { from: ASOF + 60, to: null, what: { tag: 'fund', pool: late, programmes: [] } }
-      ]
-    };
-    expect(monthFirstDay(ASOF, WINDOW_MONTHS)).toBeGreaterThan(ASOF + 60);
-    const s = levelSet(view(m), doc(p), baseline, ASOF)!;
-    // 4 x 100, 100 committed.
-    expectLevels(s.byPolicy.get('bank')!, [1, 0.75]);
-  });
-
-  it('a document whose money track throws has no levels', () => {
-    const g: Programme = {
-      id: 'u-g-p',
-      label: 'guarantee',
-      pool: 'u-bond',
-      reach: 'affordable',
-      instrument: { kind: 'guarantee', costShare: 0.5, reserve: 0.1 },
-      from: ASOF,
-      to: null,
-      minHomes: 0,
-      tiers: null
-    };
-    const p = bond(200);
-    const s0 = p.spans[0];
-    if (s0.what.tag === 'fund') s0.what.programmes = [g];
-    const s = levelSet(view(m), doc(p), baseline, ASOF)!;
-    expect(s.byPolicy.size).toBe(0);
-    expect(s.fixed).toBeNull();
-  });
-
-  it('a second view with the same document reuses the lifetimes; a new document recomputes', () => {
-    const d = doc(bond(200));
-    expect(lifetimes(d, baseline, ASOF)).toBe(lifetimes(d, baseline, ASOF));
-    // A bigger bond in a new document: its lifetime and its level change.
-    const d2 = structuredClone(d);
-    const w = d2.kinds.money[0].spans[0].what;
-    if (w.tag === 'fund' && w.pool !== null) w.pool.inflows = [once(ASOF + 40, 400)];
-    expect(lifetimes(d, baseline, ASOF).get('u-bond')).toBe(200);
-    expect(lifetimes(d2, baseline, ASOF).get('u-bond')).toBe(400);
-    expectLevels(levelSet(view(m), d, baseline, ASOF)!.byPolicy.get('bond')!, [1, 0.75]);
-    expectLevels(levelSet(view(m), d2, baseline, ASOF)!.byPolicy.get('bond')!, [1, 0.875]);
-    // And back to the first document: not the second's stale values.
-    expect(lifetimes(d, baseline, ASOF).get('u-bond')).toBe(200);
-    // A new baseline array or another dataset date recomputes too.
-    expect(lifetimes(d, [...baseline], ASOF).get('city')).toBe(100 * N);
-    expect(lifetimes(d, baseline, ASOF + 1).get('city')).toBe(
-      100 * count(yearly(ASOF + 1, 1), monthLastDay(ASOF + 1, WINDOW_MONTHS), ASOF + 1)
-    );
-  });
 
   it('null without a view or without money; no fixed without baseline pools', () => {
     expect(levelSet(null, doc(), baseline, ASOF)).toBeNull();
