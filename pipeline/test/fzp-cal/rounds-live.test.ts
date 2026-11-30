@@ -203,7 +203,7 @@ function liveModel() {
 describe('the live rounds file', () => {
   it("the transcription's header names the stateAward column and its sha256", () => {
     const csv = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
-    expect(csv.split('\n')[1].endsWith(',stateAward')).toBe(true);
+    expect(csv.split('\n')[1].endsWith(',stateAward,placedInService,parcel,address')).toBe(true);
     expect(readCtcacHeader(csv)?.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 

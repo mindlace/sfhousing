@@ -1,0 +1,303 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { BuildError } from '../../lib/build-error';
+import { R2_POOLS, RIDES_ON, isProgrammeId } from '../../lib/affordable-records/programmes';
+import {
+  parseMohcdReports,
+  type MohcdReportEntry,
+  type MohcdReportsFile,
+  type TranscribedApplication
+} from '../../enrichment/mohcd-reports-schema';
+import {
+  CITY_CAPITAL_NAMES,
+  isCityCapital,
+  parseStaffReports,
+  type StaffReportEntry
+} from '../../enrichment/staff-reports-schema';
+import { parseAffordableLinks } from '../../enrichment/affordable-links-schema';
+
+const P = 'mohcd-reports.json';
+const report = {
+  id: 'mohcd-109-3-2024-q1',
+  title: 'Q1 2024',
+  period: { from: '2024-01-01', to: '2024-03-31' },
+  file: 'evidence/downloads/city/mohcd-109-3-2024-q1/report.pdf',
+  url: 'https://example.org/r.pdf',
+  retrieved: '2026-11-01'
+};
+const app = (o: Partial<TranscribedApplication> = {}): TranscribedApplication => ({
+  programme: 'federal-tax-credits',
+  year: 2022,
+  stateRound: 1,
+  roundPrinted: 'Round 1',
+  outcome: 'awarded',
+  dollars: 1000,
+  day: '2022-05-18',
+  printed: 'awarded',
+  ...o
+});
+const mEntry = (o: Partial<MohcdReportEntry> = {}): MohcdReportEntry => ({
+  report: report.id,
+  page: 4,
+  project: 'Kapuso at the Upper Yard',
+  address: '1 Main St',
+  homes: 100,
+  status: 'Construction',
+  stage: 'construction',
+  procurement: null,
+  loans: [],
+  spent: null,
+  applications: [],
+  bondStatus: null,
+  constructionStart: null,
+  ...o
+});
+const mFile = (entries: unknown[] = [], reports: unknown[] = [report]) => ({
+  schema: 1,
+  reports,
+  entries,
+  notFound: []
+});
+const fails = (f: () => unknown, ...words: (string | RegExp)[]) => {
+  expect(f).toThrow(BuildError);
+  for (const w of words) expect(f).toThrow(w);
+};
+
+describe('mohcd-reports schema', () => {
+  it('accepts the empty live file and a minimal entry', () => {
+    const live = JSON.parse(readFileSync('pipeline/enrichment/mohcd-reports.json', 'utf8'));
+    expect(parseMohcdReports(live, P)).toEqual(live);
+    const f = mFile([mEntry({ applications: [app()] })]);
+    expect((parseMohcdReports(f, P) as MohcdReportsFile).entries).toHaveLength(1);
+  });
+  it('refuses an entry with no page', () => {
+    const { page: _p, ...e } = mEntry();
+    fails(() => parseMohcdReports(mFile([e]), P), /mohcd-reports\.json/, /entries\[0\]\.page/);
+  });
+  it('refuses an unknown loan kind', () => {
+    const loan = { kind: 'bridge', approved: '2022-01-01', dollars: 5, printed: 'x' };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P),
+      /loans\[0\]\.kind/
+    );
+  });
+  it('refuses a loan whose dollars are not whole, naming the report and page', () => {
+    const loan = {
+      kind: 'finalGap' as const,
+      approved: '2022-01-01',
+      dollars: 5.5,
+      printed: 'x',
+      includes: []
+    };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [loan] })]), P),
+      /not whole/,
+      report.id,
+      /page 4/
+    );
+  });
+  it('refuses an awarded federal-tax-credits application with no day on a preConstruction entry', () => {
+    const e = mEntry({ stage: 'preConstruction', applications: [app({ day: null })] });
+    fails(() => parseMohcdReports(mFile([e]), P), /applications\[0\]\.day/, /no day/);
+  });
+  it('accepts that application on an entry in construction and on one complete', () => {
+    for (const stage of ['construction', 'complete'] as const) {
+      const e = mEntry({ stage, applications: [app({ day: null })] });
+      expect(parseMohcdReports(mFile([e]), P).entries).toHaveLength(1);
+    }
+  });
+  it('refuses a programme that is neither an R2 pool id nor other:', () => {
+    for (const programme of ['AHSC', 'other:']) {
+      const e = mEntry({ applications: [app({ programme })] });
+      fails(() => parseMohcdReports(mFile([e]), P), /programme/);
+    }
+    const ok = mEntry({ applications: [app({ programme: 'other:Sustainable Communities' })] });
+    expect(parseMohcdReports(mFile([ok]), P).entries).toHaveLength(1);
+  });
+  it('refuses an impossible date', () => {
+    for (const day of ['2024-13-45', '2023-02-30']) {
+      fails(
+        () => parseMohcdReports(mFile([], [{ ...report, retrieved: day }]), P),
+        /reports\[0\]\.retrieved/
+      );
+    }
+  });
+  it('refuses negative dollars and a negative year', () => {
+    const loan = {
+      kind: 'finalGap' as const,
+      approved: '2022-01-01',
+      dollars: -5,
+      printed: 'x',
+      includes: []
+    };
+    fails(() => parseMohcdReports(mFile([mEntry({ loans: [loan] })]), P), /loans\[0\]\.dollars/);
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ applications: [app({ dollars: -1 })] })]), P),
+      /applications\[0\]\.dollars/
+    );
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ applications: [app({ year: -2022 })] })]), P),
+      /applications\[0\]\.year/
+    );
+  });
+  it('refuses an entry naming a report the file does not list', () => {
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ report: 'nope' })]), P),
+      /entries\[0\]\.report/,
+      /nope/
+    );
+  });
+  it('refuses a notFound entry with nowhere searched', () => {
+    const f = { ...mFile(), notFound: [{ name: 'Q2 2024', searched: [] }] };
+    fails(() => parseMohcdReports(f, P), /notFound\[0\]\.searched/);
+  });
+});
+
+const src = { name: 'SF MOHCD Housing Loan', dollars: 10, note: null };
+const sEntry = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
+  application: 'CA-24-653',
+  meeting: '2024-06-12',
+  project: 'X',
+  address: null,
+  homes: 50,
+  credit: '9%',
+  round: null,
+  roundPrinted: '',
+  file: 'f.pdf',
+  url: 'https://example.org/f.pdf',
+  retrieved: '2026-11-01',
+  page: 3,
+  construction: [src],
+  permanent: [src],
+  cityLease: null,
+  ...o
+});
+const sFile = (entries: unknown[]) => ({ schema: 1, entries, notFound: [] });
+const SP = 'staff-reports.json';
+
+describe('staff-reports schema', () => {
+  it('accepts a minimal entry and the empty live file', () => {
+    const live = JSON.parse(readFileSync('pipeline/enrichment/staff-reports.json', 'utf8'));
+    expect(parseStaffReports(live, SP)).toEqual(live);
+    expect(parseStaffReports(sFile([sEntry()]), SP).entries).toHaveLength(1);
+  });
+  it('refuses a source whose dollars are not whole', () => {
+    const e = sEntry({ permanent: [{ ...src, dollars: 1.5 }] });
+    fails(() => parseStaffReports(sFile([e]), SP), /permanent\[0\]\.dollars/, /CA-24-653/);
+  });
+  it('refuses an entry with no page', () => {
+    const { page: _p, ...e } = sEntry();
+    fails(() => parseStaffReports(sFile([e]), SP), /entries\[0\]\.page/);
+  });
+  it('counts MOHCD, OCII, City of SF and City & County of San Francisco as City capital', () => {
+    expect(isCityCapital({ name: 'SF MOHCD Housing Loan', dollars: 1, note: null })).toBe(true);
+    expect(
+      isCityCapital({
+        name: 'OCII¹',
+        dollars: 1,
+        note: 'Office of Community Investment and Infrastructure'
+      })
+    ).toBe(true);
+    expect(isCityCapital({ name: 'City of SF', dollars: 1, note: null })).toBe(true);
+    expect(isCityCapital({ name: 'City & County of San Francisco', dollars: 1, note: null })).toBe(
+      true
+    );
+    expect(
+      isCityCapital({
+        name: 'SFHAF - HHF',
+        dollars: 1,
+        note: 'San Francisco Housing Accelerator Fund'
+      })
+    ).toBe(false);
+    expect(isCityCapital({ name: 'Citibank: Tax-Exempt', dollars: 1, note: null })).toBe(false);
+  });
+  it('names the report each City-capital name was first seen in', () => {
+    expect(CITY_CAPITAL_NAMES.length).toBeGreaterThan(0);
+    for (const n of CITY_CAPITAL_NAMES) {
+      expect(n.name).not.toBe('');
+      expect(n.firstSeen).not.toBe('');
+    }
+  });
+  it('counts the other spellings of the City and County as City capital', () => {
+    for (const name of [
+      'City and County of San Francisco',
+      'City & County of SF',
+      'City and County of SF',
+      'CITY OF S.F.'
+    ]) {
+      expect(isCityCapital({ name, dollars: 1, note: null })).toBe(true);
+    }
+    expect(
+      isCityCapital({ name: 'X', dollars: 1, note: 'City  and  County of San Francisco' })
+    ).toBe(true);
+  });
+  it('does not count a non-City name that holds the words San Francisco', () => {
+    const name = 'San Francisco Housing Accelerator Fund';
+    expect(isCityCapital({ name, dollars: 1, note: null })).toBe(false);
+    expect(isCityCapital({ name: 'X', dollars: 1, note: 'Bank of San Francisco County' })).toBe(
+      false
+    );
+  });
+  it('refuses a negative source dollars', () => {
+    const e = sEntry({ construction: [{ ...src, dollars: -1 }] });
+    fails(() => parseStaffReports(sFile([e]), SP), /construction\[0\]\.dollars/);
+  });
+  it('refuses a 4% entry from 2021 on whose round is null', () => {
+    const e = sEntry({ credit: '4%', round: null, meeting: '2021-03-10' });
+    fails(() => parseStaffReports(sFile([e]), SP), /entries\[0\]\.round/);
+    const old = sEntry({ credit: '4%', round: null, meeting: '2020-03-10' });
+    expect(parseStaffReports(sFile([old]), SP).entries).toHaveLength(1);
+  });
+});
+
+describe('programmes', () => {
+  it('pins R2_POOLS and RIDES_ON to rounds.json', () => {
+    const rounds = JSON.parse(readFileSync('pipeline/enrichment/rounds.json', 'utf8')) as {
+      programmes: { id: string; rides?: { on: string } }[];
+    };
+    expect(rounds.programmes.map((p) => p.id)).toEqual([...R2_POOLS]);
+    const rides = Object.fromEntries(
+      rounds.programmes.filter((p) => p.rides).map((p) => [p.id, p.rides!.on])
+    );
+    expect({ ...RIDES_ON }).toEqual(rides);
+    expect(isProgrammeId('state-ahsc')).toBe(true);
+  });
+});
+
+describe('affordable-links schema', () => {
+  const L = 'affordable-links.json';
+  const link = { a: 'AFF:1', b: 'state:CA-24-653', reason: 'same building' };
+  it('accepts the empty live file and a link', () => {
+    expect(parseAffordableLinks({ schema: 1, links: [link] }, L).links).toHaveLength(1);
+    const live = JSON.parse(readFileSync('pipeline/enrichment/affordable-links.json', 'utf8'));
+    expect(parseAffordableLinks(live, L)).toEqual(live);
+  });
+  it('refuses a link with no reason', () => {
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...link, reason: '' }] }, L),
+      /links\[0\]\.reason/
+    );
+  });
+  it('refuses an id of another form', () => {
+    fails(
+      () =>
+        parseAffordableLinks({ schema: 1, links: [{ ...link, a: 'Kapuso at the Upper Yard' }] }, L),
+      /links\[0\]\.a/
+    );
+  });
+  it('refuses a link whose two ids are the same', () => {
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...link, b: link.a }] }, L),
+      /links\[0\]/,
+      /itself/
+    );
+  });
+  it('refuses the same pair twice, either way round', () => {
+    const swapped = { ...link, a: link.b, b: link.a };
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [link, swapped] }, L),
+      /links\[1\]/,
+      /duplicate/
+    );
+  });
+});
