@@ -333,7 +333,10 @@ type Arrival = { pool: string; day: Day; dollars: number };
 function arrivalsByMonth(fin: NonNullable<SimInput['finance']>, poolOrder: string[]) {
   const idx = financeIndexOf(fin);
   const out = new Map<number, Arrival[]>(months.map((m) => [m, []]));
+  // A round pool's inflows reach no balance (money-frame E6): they are not frame arrivals.
+  const round = new Set(CTX.input.finance!.rounds!.programmes.map((r) => r.pool));
   fin.pools.forEach((p, q) => {
+    if (round.has(p.id)) return;
     for (const fl of p.inflows) {
       const dollars = fl.kind === 'once' ? fl.dollars : fl.dollarsPerYear;
       for (const day of inflowArrivals(fl, ASOF, monthLastDay(ASOF, W))) {
@@ -444,7 +447,6 @@ describe('round trip: dated policies reproduce today’s levers', () => {
         expect(ff.programmes.map((g) => g.id)).toEqual(progIds);
         expect(ff.programmes).toEqual(fin.programmes);
         expect(ff.terms).toEqual(fin.terms);
-        expect(ff.slope).toBe(fin.slope);
         const first = monthFirstDay(ASOF, m);
         const offered = progIds.map((_, g) => (isOffered(idx, g, first) ? 1 : 0));
         expect(Array.from(ff.offered), `offered, month ${m}`).toEqual(offered);

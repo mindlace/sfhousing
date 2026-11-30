@@ -10,7 +10,7 @@ import {
   type Pathway,
   type Stage
 } from '$lib/timelapse/types';
-import { bonusOf, displacedOf, revisionsOf } from './columns';
+import { bonusOf, revisionsOf } from './columns';
 import type { Statics } from './statics';
 import {
   END_ALIVE,
@@ -100,7 +100,7 @@ function simulatedAt(w: World, statics: Statics, row: number, day: Day): Schedul
       granted: p.granted[row],
       lent: p.lent[row],
       guaranteed: p.guaranteed[row],
-      displaced: displacedOf(p, row, day),
+      displaced: 0,
       certain: p.certain[row] === 1
     };
   }

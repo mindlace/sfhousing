@@ -102,6 +102,8 @@ export type OpenTimelineRequest = {
   policy: SimPolicy4;
   /** K3: the whole world setting; absent means the dataset's default outlook. */
   world?: WorldSetting;
+  /** The round setting's id, reconciled by the page; absent means the dataset's default. */
+  rounds?: string;
   lots: Record<string, ParcelId[]>;
   months: number;
 };
@@ -154,6 +156,8 @@ export type SetPolicyRequest = {
   policy: SimPolicy4;
   /** K3: the whole world setting, as on `OpenTimelineRequest`. */
   world?: WorldSetting;
+  /** The round setting's id, as on `OpenTimelineRequest`. */
+  rounds?: string;
   lots: Record<string, ParcelId[]>;
 };
 
@@ -243,6 +247,11 @@ function lotsProblem(lots: unknown): string | null {
   return null;
 }
 
+/** The round setting, when present, is an id: whether the data lists it is the runner's check. */
+function roundsProblem(req: Record<string, unknown>): string | null {
+  return 'rounds' in req && typeof req.rounds !== 'string' ? 'rounds must be a string' : null;
+}
+
 /** A message for the first thing wrong with an `openTimeline` request, or null when it is sound. */
 export function openTimelineProblem(req: unknown): string | null {
   if (!isObject(req)) return 'openTimeline must be an object';
@@ -252,7 +261,7 @@ export function openTimelineProblem(req: unknown): string | null {
   const lots = lotsProblem(req.lots);
   if (lots !== null) return lots;
   if (!isInt(req.months) || req.months < 1) return 'months must be an integer >= 1';
-  return null;
+  return roundsProblem(req);
 }
 
 /** A message for the first thing wrong with a `setPolicy` request, or null when it is sound. */
@@ -260,5 +269,5 @@ export function setPolicyProblem(req: unknown): string | null {
   if (!isObject(req)) return 'setPolicy must be an object';
   if (!isInt(req.rev)) return 'rev must be an integer';
   if (!isObject(req.policy)) return 'policy must be an object';
-  return lotsProblem(req.lots);
+  return lotsProblem(req.lots) ?? roundsProblem(req);
 }

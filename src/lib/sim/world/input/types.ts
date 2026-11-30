@@ -121,14 +121,10 @@ export type SimInput = {
     pools: Pool[];
     programmes: Programme[];
     off: { pool: string; from: Day; to: Day | null }[];
-    slope: number;
     terms: ResolvedTerms;
     rounds?: RoundsModel;
     /** The round setting's id. */
     roundSetting?: string;
-    // The City's roster (money-limited sec-design-p4): an affordable application joins the funding
-    // line only while the affordable homes waiting are fewer than this. Absent: no cap.
-    rosterHomes?: number;
   };
 };
 

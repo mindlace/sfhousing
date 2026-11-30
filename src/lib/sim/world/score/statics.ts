@@ -63,7 +63,6 @@ function tierTableOf(
           pools: f.pools,
           programmes: f.programmes,
           off: [],
-          slope: f.slope,
           terms: f.terms
         }
       });
@@ -165,7 +164,7 @@ export function planFinanceOf(
     }
     return { ...shape, inflows };
   });
-  return { pools, programmes: last.programmes, off, slope: last.slope, terms: last.terms };
+  return { pools, programmes: last.programmes, off, terms: last.terms };
 }
 
 /**

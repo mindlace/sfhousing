@@ -9,10 +9,6 @@
 // `SFH_PERF_QUIET=1` marks a run made while holding the measurement lock.
 import { describe, expect, it } from 'vitest';
 import type { LedgerEvent } from '$lib/sim/world/types';
-import type { SimInput } from '$lib/sim/world/input/types';
-import { benchFunded } from '../funding/test/cities.node';
-import { oneMoneyTimeline, runFunded } from '../funding/test/fixtures';
-import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf, type Statics } from '../statics';
 import { benchInput } from '../test/cities.node';
 import { Recorder, runWorld } from '../test/run';
@@ -20,7 +16,7 @@ import { frameOf, oneFrame } from '../test/timeline';
 import type { World, WorldEvent } from '../types';
 import { chunkOf } from './chunk';
 import { createWorldSeries } from './series';
-import { testStatics, timelineStatics } from './test/feed';
+import { testStatics } from './test/feed';
 import type { MoneyFeed, ScoreStatics, WorldSeries } from './types';
 
 const WINDOW = 480;
@@ -148,54 +144,6 @@ describe('scoring timing, bench city', () => {
     );
     expect(chunks).toBeGreaterThan(0);
     expect(median, `median ${ms(median)} ms per month`).toBeLessThanOrEqual(BAR);
-  }, 600_000);
-});
-
-describe('scoring timing, funded bench city (no bar)', () => {
-  it(`one funded pair, the plan world's whole ledger: months 101-150 and 400-450`, () => {
-    const TO = 450;
-    const input: SimInput = benchFunded('baseline').input;
-    const statics = staticsOf(input);
-    const timeline: PolicyTimeline = oneMoneyTimeline(input, input.finance!);
-    const score = timelineStatics(input, timeline, WINDOW);
-    const t0 = performance.now();
-    const ledgerLen: number[] = [0];
-    const got = runFunded(statics, timeline, SEED, TO, {
-      afterStep: (_w, _m, ledger) => ledgerLen.push(ledger.length)
-    });
-    const m: Money = {
-      feed: {
-        ledger: [],
-        finance: timeline.frameAt(1).finance!,
-        world: got.world,
-        statics
-      },
-      all: got.ledger,
-      ledgerLen
-    };
-    const run: Run = { world: got.world, byMonth: byMonthOf(got.events, TO) };
-    const setup = performance.now() - t0;
-
-    const { plan, twin } = seriesFor(score, run, statics, 101);
-    const report = (from: number, through: number) => {
-      const { times, chunks } = timeMonths(run, plan, twin, statics, from, through, m);
-      const { median, p90, worst } = stats(times);
-      console.log(
-        `[perf] funded scoring one pair, ` +
-          `months ${from}-${through}, the plan world's ledger ${m.feed.ledger.length} events: ` +
-          `median ${ms(median)} ms, p90 ${ms(p90)} ms, worst ${ms(worst)} ms per month ` +
-          `(${chunks} chunks; setup ${(setup / 1000).toFixed(1)} s), ${QUIET}, ${DATASET}`
-      );
-      return times;
-    };
-    const early = report(101, 150);
-    feed(run, plan, twin, statics, 151, 399);
-    while (m.feed.ledger.length < m.ledgerLen[399]) {
-      m.feed.ledger.push(m.all[m.feed.ledger.length]);
-    }
-    const late = report(400, 450);
-    expect(early.length).toBeGreaterThan(0);
-    expect(late.length).toBeGreaterThan(0);
   }, 600_000);
 });
 

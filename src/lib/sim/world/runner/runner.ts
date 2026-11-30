@@ -57,7 +57,10 @@
 // A world edit (K3): each document carries its world setting resolved (`WorldInForce`, an absent
 // one the dataset's default), both sides compile on its applied input, and one whose resolution
 // key differs from the one in force recompiles both and is accepted restoring from month 1 (a
-// `refill` from 0); one that does not resolve is rejected at once, as a missing query is.
+// `refill` from 0); one that does not resolve is rejected at once, as a missing query is. The round
+// setting (money-system E2) is applied after the world setting and is part of the same key: the
+// setting in force, named or absent, is one world; one the data does not list is rejected at
+// `rounds` as a world that does not resolve is.
 //
 // After a throw (rule 21) the next accepted edit recompiles both sides and re-creates every
 // world: a world whose step threw is not trusted.
@@ -83,6 +86,7 @@ import { canonicalJson } from '$lib/sim-page/policy';
 import { queriesOf4, type SimPolicy4 } from '$lib/timeline/policy4';
 import type { WorldSetting } from '$lib/timeline/world-setting';
 import { applyOutlook, resolveOutlook } from '../input/outlook';
+import { applyRoundSetting } from '../input/round-setting';
 import type { SimInput } from '../input/types';
 import { createMapStream, type MapStream } from '../map-stream';
 import { monthLastDay, monthOfDay } from '../months';
@@ -133,7 +137,9 @@ export interface Runner {
     /** The document is an accepted `setPolicy`'s (taken before the load): a `refill` is owed. */
     edited?: boolean,
     /** K3: the whole world setting; absent means the dataset's default outlook. */
-    world?: WorldSetting
+    world?: WorldSetting,
+    /** The round setting's id (money-system E2); absent means the dataset's default. */
+    rounds?: string
   ): void;
   /**
    * Rules 12 to 17: compile the edit; keep or restore each ensemble once it is accepted. S14: one
@@ -144,7 +150,9 @@ export interface Runner {
     policy: SimPolicy4,
     lots: Record<string, ParcelId[]>,
     /** K3: as on `open`; absent means the dataset's default outlook. */
-    world?: WorldSetting
+    world?: WorldSetting,
+    /** As on `open`; absent means the dataset's default round setting. */
+    rounds?: string
   ): void;
   /** The `rev` of the timelines in use: the open's, or the last accepted edit's. */
   readonly rev: Rev;
@@ -193,6 +201,8 @@ export interface RunnerInternals {
   lookedAt: object | null;
   /** K3: the resolved outlook id in force; null before an open resolves. */
   outlook: string | null;
+  /** The round setting id in force; null before an open resolves or where the data has none. */
+  rounds: string | null;
 }
 
 /** `cityInput`: a city build's inputs (`cityInputAt`); `heights`: a city or lid build's step. */
@@ -269,13 +279,18 @@ interface EditDoc {
   world: WorldInForce;
 }
 
-/** K3: a world setting resolved and applied to the dataset's input. */
+/** K3: a world setting and a round setting resolved and applied to the dataset's input. */
 interface WorldInForce {
-  /** `canonicalJson(resolveOutlook(...))`: two settings with one key are one world. */
+  /**
+   * `canonicalJson({ outlook: resolveOutlook(...), rounds })`, `rounds` the setting id the applied
+   * input holds (null for none): two settings with one key are one world.
+   */
   key: string;
   /** The resolved outlook id. */
   id: string;
-  /** The loaded input with the setting applied (`applyOutlook`). */
+  /** The round setting id in force, or null where the data has no rounds model. */
+  rounds: string | null;
+  /** The loaded input with the world setting applied, then the round setting. */
   input: SimInput;
 }
 
@@ -529,16 +544,27 @@ export function createRunner(deps: RunnerDeps): Runner {
   }
 
   /**
-   * K3: `world` resolved against the dataset; throws `LeverFormatError` rooted at `world` when it
-   * does not resolve. A setting whose resolution is the one in force is that world itself, so an
-   * applied input the memo has since dropped never reads as a change (Review Focus 5).
+   * K3: `world` resolved against the dataset, then the round setting `rounds`; throws
+   * `LeverFormatError` rooted at `world` when the world does not resolve, else at `rounds` when the
+   * data does not list the setting. A pair whose resolution is the one in force is that world
+   * itself, so an applied input the memo has since dropped never reads as a change (Review Focus
+   * 5). The key holds the setting the input ends with, so an absent `rounds` and the named default
+   * are one world.
    */
-  function worldOf(world: WorldSetting | undefined): WorldInForce {
+  function worldOf(world: WorldSetting | undefined, rounds: string | undefined): WorldInForce {
     const base = ds.loaded.fzp;
     const r = resolveOutlook(base.calibration, asOf, world);
-    const key = canonicalJson(r);
+    // applying to the base checks the setting without applying the outlook (the outlook keeps
+    // `finance` as the base's)
+    const setting = applyRoundSetting(base, rounds).finance?.roundSetting ?? null;
+    const key = canonicalJson({ outlook: r, rounds: setting });
     if (inForce !== null && inForce.key === key) return inForce;
-    return { key, id: r.id, input: applyOutlook(base, world) };
+    return {
+      key,
+      id: r.id,
+      rounds: setting,
+      input: applyRoundSetting(applyOutlook(base, world), rounds)
+    };
   }
 
   /**
@@ -1276,13 +1302,14 @@ export function createRunner(deps: RunnerDeps): Runner {
     policy: SimPolicy4,
     lots: Record<string, ParcelId[]>,
     edited: boolean,
-    setting: WorldSetting | undefined
+    setting: WorldSetting | undefined,
+    rounds: string | undefined
   ): void {
     let world: WorldInForce;
     let at: CompileCtx;
     try {
       // K3: a world that does not resolve rejects the document as the compiler would
-      world = worldOf(setting);
+      world = worldOf(setting, rounds);
       at = ds.ctx(months, world.input);
       const c = comparisonOf(policy);
       plan = sideOf(true, 'plan', compileTimeline(policy, lots, at, 'plan'), '');
@@ -1315,7 +1342,7 @@ export function createRunner(deps: RunnerDeps): Runner {
     get rev() {
       return rev;
     },
-    open(r, policy, lots, m, edited = false, world) {
+    open(r, policy, lots, m, edited = false, world, rounds) {
       rev = r;
       months = m;
       ctx = ds.ctx(months);
@@ -1334,21 +1361,21 @@ export function createRunner(deps: RunnerDeps): Runner {
         },
         months
       );
-      start(policy, lots, edited, world);
+      start(policy, lots, edited, world, rounds);
     },
-    setPolicy(r, policy, lots, world) {
+    setPolicy(r, policy, lots, world, rounds) {
       if (disposed || ctx === null) return;
       if (plan === null || comp === null) {
         // the open's document was rejected: this one opens
         dropEdits();
         rev = r;
-        return start(policy, lots, true, world);
+        return start(policy, lots, true, world, rounds);
       }
       let ed: Edit;
       try {
         // M4: inside the try, so a throw is answered at this rev; K3: so is a world that does not
         // resolve
-        ed = editOf({ rev: r, policy, lots, world: worldOf(world) });
+        ed = editOf({ rev: r, policy, lots, world: worldOf(world, rounds) });
       } catch (e) {
         // rule 12: the timelines in use go on filling; S14: a rejected document leaves the edit
         // pending as it is (the page's last accepted document)
@@ -1446,7 +1473,8 @@ export function createRunner(deps: RunnerDeps): Runner {
         kept: kept.length,
         owed: owed.length,
         lookedAt,
-        outlook: inForce?.id ?? null
+        outlook: inForce?.id ?? null,
+        rounds: inForce?.rounds ?? null
       };
     },
     dispose() {

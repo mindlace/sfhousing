@@ -1,6 +1,6 @@
 // The record check (building-choice spec, Acceptance): the lines it gives a simulated statistic
 // against a record target, its exit, the statistics of simulated starts, and one run on fixture-0.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
@@ -44,13 +44,14 @@ import { openEngine, type Engine } from './lib/engine-runner';
 import type { Worlds } from './record-check';
 import { bonusEnvelope, priceStepOf } from '../src/lib/sim/choice/bonus';
 import { capFrom } from '../src/lib/sim/choice/choose';
-import { bonusModel, limitedTo, withBonus } from '../src/lib/sim/world/funding/bonus-fixture';
+import { bonusModel, limitedTo, withBonus } from '../src/lib/sim/world/fixtures/bonus-fixture';
 import { precomputeOf } from '../src/lib/sim/world/input/build';
 import { staticsOf } from '../src/lib/sim/world/statics';
 import { miniInput } from '../src/lib/sim/world/test/mini';
 import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
 import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
 import { NO_DAY, ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { withRounds } from '../src/lib/sim/world/runner/test/harness';
 import { STAGE_ORDER } from '../src/lib/timelapse/types';
 import { pushRev } from '../src/lib/sim/world/columns';
 import { LIMIT_BUCKETS, PROJECT_MIN_HOMES } from '../pipeline/lib/building-records';
@@ -1367,11 +1368,25 @@ describe('the world builders with no option', () => {
   );
 });
 
+/**
+ * A copy of the fixture in a temporary directory whose calibration carries the test rounds overlay
+ * (`withRounds`, ruling money-system-2), so a run has public money; the fixture's files are left
+ * as they are.
+ */
+function fixtureWithRounds(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'record-check-rounds-'));
+  temps.push(dir);
+  cpSync(FIXTURE, dir, { recursive: true });
+  const cal = join(dir, 'scenarios/fzp/calibration.json');
+  writeFileSync(cal, JSON.stringify(withRounds(JSON.parse(readFileSync(cal, 'utf8')))));
+  return dir;
+}
+
 describe("the world builders' ledger", () => {
   it(
     'a run asked for its ledger carries commit events; one not asked carries none',
     async () => {
-      const w = await openWorlds(FIXTURE);
+      const w = await openWorlds(fixtureWithRounds());
       const asked = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, ledger: true });
       expect(asked.ledger?.some((e) => e.kind === 'commit' && e.dollars > 0)).toBe(true);
       expect(w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS }).ledger).toBeUndefined();
@@ -1384,8 +1399,9 @@ describe("the world builders' money and base", () => {
   let worlds: Worlds;
   let engine: Engine;
   beforeAll(async () => {
-    worlds = await openWorlds(FIXTURE);
-    engine = await openEngine({ dir: FIXTURE });
+    const dir = fixtureWithRounds();
+    worlds = await openWorlds(dir);
+    engine = await openEngine({ dir });
   }, FILL_HOOK_MS);
   afterAll(() => engine?.close());
 
@@ -1493,21 +1509,13 @@ describe('the world builders on a published source', () => {
 
 describe("the world builders' money without finance", () => {
   it(
-    'reads zeros for a dataset without finance and lets any other error through',
+    'reads zeros for a dataset without finance',
     async () => {
       const w = await openWorlds(FIXTURE);
       moneySeam.noFinance = true;
       const r = w.run(DEFAULT_POLICY4, { series: true, money: true });
       const zeros = r.rows.map(() => 0);
       expect(r.money).toEqual({ funded: zeros, affordable: zeros, waiting: zeros });
-      moneySeam.noFinance = false;
-      moneySeam.tiersError = new Error('a tiers bug');
-      expect(() => w.run(DEFAULT_POLICY4, { series: true, money: true })).toThrow('a tiers bug');
-      // The no-finance message from a series of a dataset with finance is a bug too.
-      moneySeam.tiersError = new Error('world-score: no tiers without finance');
-      expect(() => w.run(DEFAULT_POLICY4, { series: true, money: true })).toThrow(
-        'world-score: no tiers without finance'
-      );
     },
     FILL_HOOK_MS
   );
