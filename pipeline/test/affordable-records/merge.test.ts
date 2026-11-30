@@ -13,6 +13,7 @@ import { affordableInFlight } from '../../lib/affordable-records/dataset';
 import type { AffordableRecord } from '../../lib/affordable-records/types';
 import {
   checkUnscheduledNetted,
+  homesBeyondMaster,
   mergeAffordable,
   newAffordableProjects,
   orderProject,
@@ -527,17 +528,51 @@ describe('a record on an unscheduled master', () => {
     ).toThrow(/AFF:F-1 stands on lot M1 of CASE:2007\.0001PRX, and no phase marked separate/);
   });
 
-  it('fails where a record on unscheduled land lowers no master, naming both', () => {
+  it('fails where a record on a master land is not among the projects netting that master', () => {
     const made = [{ id: 'AFF:F-1', units: 60, parcelIds: ['U1'] }];
     const unscheduled = new Map([['U1', 'CASE:2010.0002PRX']]);
+    const message =
+      /AFF:F-1 stands on lot U1 of CASE:2010\.0002PRX, a master with no schedule, and is not among the projects netting it: its homes would be in the forecast twice/;
     expect(() =>
       checkUnscheduledNetted(made, unscheduled, [{ id: 'CASE:2010.0002PRX', by: [] }])
-    ).toThrow(
-      /AFF:F-1 stands on lot U1 of CASE:2010\.0002PRX, a master with no schedule, and lowers no master's homes/
-    );
+    ).toThrow(message);
+    // Netting another master is no netting of this one.
+    expect(() =>
+      checkUnscheduledNetted(made, unscheduled, [
+        { id: 'CASE:2010.0002PRX', by: [] },
+        { id: 'CASE:2007.0001PRX', by: ['AFF:F-1'] }
+      ])
+    ).toThrow(message);
     expect(() =>
       checkUnscheduledNetted(made, unscheduled, [{ id: 'CASE:2010.0002PRX', by: ['AFF:F-1'] }])
     ).not.toThrow();
+  });
+
+  it("gives the homes a record has beyond what it took off its master: 74 on a master's 33 gives 41", () => {
+    expect(
+      homesBeyondMaster(
+        [{ id: 'CASE:2013.0196PRX', before: 33, by: ['BP:1', 'AFF:2016-091'] }],
+        new Map([
+          ['BP:1', 0],
+          ['AFF:2016-091', 74]
+        ]),
+        new Set(['AFF:2016-091'])
+      )
+    ).toEqual([{ master: 'CASE:2013.0196PRX', record: 'AFF:2016-091', homes: 74, beyond: 41 }]);
+    // A second record on a master already at 0 took nothing: all its homes are beyond.
+    expect(
+      homesBeyondMaster(
+        [{ id: 'CASE:M', before: 33, by: ['AFF:A', 'AFF:B'] }],
+        new Map([
+          ['AFF:A', 50],
+          ['AFF:B', 20]
+        ]),
+        new Set(['AFF:A', 'AFF:B'])
+      )
+    ).toEqual([
+      { master: 'CASE:M', record: 'AFF:A', homes: 50, beyond: 17 },
+      { master: 'CASE:M', record: 'AFF:B', homes: 20, beyond: 20 }
+    ]);
   });
 });
 
