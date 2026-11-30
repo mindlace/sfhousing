@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AffordableModel, Provenance } from '../../../src/lib/timelapse/types';
+import type { AffordableModel, Pathway, Provenance } from '../../../src/lib/timelapse/types';
+import type { Spell } from '../../lib/fzp-cal/types';
 import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
 import type { RoundsFile } from '../../enrichment/rounds-schema';
 import { isoOf } from '../../project-records/parse';
@@ -11,6 +12,7 @@ import type {
 import {
   bondAwards,
   checkApplications,
+  affordableTransitions,
   closingDaysOf,
   fitAffordable,
   fixtureProvenance,
@@ -484,5 +486,114 @@ describe('the applications against the rounds file', () => {
       ['AFF:F-3', true],
       ['AFF:F-4', true]
     ]);
+  });
+});
+
+describe('affordableTransitions: the stage tables', () => {
+  /** n spells, spell k entering on 17000 + k at age 0 and advancing after 45 + 30k days. */
+  function run(n: number, stage: Spell['stage'], pathway: Pathway | null): Spell[] {
+    return Array.from({ length: n }, (_, k) => ({
+      pathway,
+      stage,
+      a: 0,
+      e: 17000 + k,
+      x: 45 + 30 * k,
+      outcome: 'advance' as const,
+      projectId: `PRJ:A${k}`
+    }));
+  }
+  const filed = (n: number, pathway: Pathway | null = 'streamlined') => run(n, 'filed', pathway);
+  /** the hand set plus censored spells beyond the table, so the tail has exposure */
+  const withTail = (spells: Spell[]): Spell[] => [
+    ...spells,
+    ...Array.from({ length: 10 }, (_, k) => ({
+      ...spells[0],
+      e: 17100 + k,
+      x: 2000 + k,
+      outcome: 'censored' as const,
+      projectId: `PRJ:C${k}`
+    }))
+  ];
+
+  it('a stage with 29 streamlined spells is absent; with 30 it has a table', () => {
+    expect(
+      affordableTransitions(withTail(filed(19)), ASOF, false).transitions.filed
+    ).toBeUndefined();
+    const t = affordableTransitions(withTail(filed(30)), ASOF, false).transitions.filed!;
+    expect(t.months).toBeGreaterThan(0);
+    expect(t.provenance.tier).toBe(0);
+    expect(t.provenance.n).toBe(40);
+  });
+
+  it('counts only the streamlined spells toward the floor', () => {
+    const t = affordableTransitions(
+      [...filed(30), ...filed(5, 'discretionary'), ...filed(5, null)],
+      ASOF,
+      false
+    ).transitions.filed;
+    expect(t?.provenance.n).toBe(30);
+  });
+
+  it('a cohort spell on another pathway changes no table and is counted by pathway', () => {
+    const base = affordableTransitions(withTail(filed(30)), ASOF, false);
+    const more = affordableTransitions(
+      [...withTail(filed(30)), ...filed(5, 'discretionary')],
+      ASOF,
+      false
+    );
+    expect(more.transitions).toEqual(base.transitions);
+    expect(more.stages.find((s) => s.stage === 'filed')!.pathways).toMatchObject({
+      streamlined: 40,
+      discretionary: 5
+    });
+  });
+
+  it('fits no table for permitIssued', () => {
+    const r = affordableTransitions(withTail(run(40, 'permitIssued', 'streamlined')), ASOF, false);
+    expect('permitIssued' in r.transitions).toBe(false);
+    expect(r.stages.map((s) => s.stage)).not.toContain('permitIssued');
+  });
+
+  it('fits the construction table unweighted from the spells as given, and says so', () => {
+    const t = affordableTransitions(withTail(run(30, 'construction', 'streamlined')), ASOF, false)
+      .transitions.construction!;
+    expect(t.provenance.n).toBe(40);
+    expect(t.provenance.method).toContain('unweighted');
+  });
+
+  it('words the provenance and the tail as the market does', () => {
+    const t = affordableTransitions(withTail(filed(30)), ASOF, false).transitions.filed!;
+    expect(t.provenance.label).toBe(
+      'SF Planning & permit records 2015–2026, 100% affordable projects, streamlined (tier 0)'
+    );
+    expect(t.provenance.sources.map((s) => s.label)).toHaveLength(2);
+    expect(t.provenance.method).toContain('Aalen–Johansen');
+    expect(t.tailProvenance.tier).toBe(2);
+    expect(Object.keys(t.exit)).toEqual(Object.keys(t.tail.exit));
+  });
+
+  it('a fixture build marks the provenance tier 4', () => {
+    const t = affordableTransitions(withTail(filed(30)), ASOF, true).transitions.filed!;
+    expect(t.provenance.tier).toBe(4);
+  });
+
+  it('an absent stage keeps its row with its spell count for the report', () => {
+    const rows = affordableTransitions(filed(29), ASOF, false).stages;
+    expect(rows.find((s) => s.stage === 'filed')).toMatchObject({
+      fitted: false,
+      pathways: { streamlined: 29 }
+    });
+    expect(rows.map((s) => s.stage)).toEqual([
+      'preApplication',
+      'filed',
+      'entitled',
+      'permitFiled',
+      'construction'
+    ]);
+  });
+
+  it('fitAffordable writes the tables of the spells it is given', () => {
+    const m = fitAffordable(recent(), withTail(filed(30)), miniRoundsFile(), live);
+    expect(m.transitions.filed).toBeDefined();
   });
 });

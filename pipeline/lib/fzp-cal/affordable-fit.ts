@@ -3,16 +3,27 @@
  * rounds file (R2) alone, with the cross-check of the records' applications against the rounds
  * file. The stage tables come from the spells (Task 2); the site draw is fitted apart (Task 8).
  */
-import type { AffordableModel, Day, Provenance } from '../../../src/lib/timelapse/types';
+import {
+  pathwayStages,
+  type AffordableModel,
+  type Day,
+  type Pathway,
+  type Provenance,
+  type Stage
+} from '../../../src/lib/timelapse/types';
 import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
 import type { ProgrammeRecord, RoundsFile } from '../../enrichment/rounds-schema';
 import { isoOf } from '../../project-records/parse';
 import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL } from '../../sources/ctcac';
 import type { AffordableRecord, LoanKind, RecordedApplication } from '../affordable-records/types';
+import { LIVE_CAL, FIXTURE_CAL } from './config';
 import { FIXTURE_LABEL } from './ctcac';
 import { datasf } from './provenance';
 import { CLOSING_POOL } from './rounds';
+import { rejects } from './tail';
+import { ajCell, buildTransition, keptReasons, tailProv } from './transitions';
 import { CalibrationError, type Spell } from './types';
+import { PLANNING_START } from './window';
 
 export const AWARDS_FROM_YEAR = 2018;
 export const GAP_WINDOW_YEARS = 5;
@@ -354,10 +365,84 @@ function perHome(field: string, rs: AffordableRecord[], dollars: number): number
   return dollars / homes;
 }
 
+/** The fewest streamlined spells of a stage that fit a table of its own. */
+export const AFFORDABLE_MIN_SPELLS = 30;
+
+export interface AffordableStageRow {
+  stage: Exclude<Stage, 'complete' | 'permitIssued'>;
+  /** the cohort's spells of the stage by pathway */
+  pathways: Record<Pathway | 'null', number>;
+  fitted: boolean;
+}
+
+/**
+ * The affordable stage tables: per stage the cohort's streamlined spells as given (unweighted: no
+ * weighting for completions with no recorded construction start), fitted with the market's own
+ * cell, table and tail. A stage under `AFFORDABLE_MIN_SPELLS` spells, or whose cell fails the
+ * events floor or the rejection checks, has no table and reads the market's.
+ */
+export function affordableTransitions(
+  spells: Spell[],
+  asOf: Day,
+  fixture: boolean
+): { transitions: AffordableModel['transitions']; stages: AffordableStageRow[] } {
+  const cal = fixture ? FIXTURE_CAL : LIVE_CAL;
+  const prov = (p: Provenance): Provenance => (fixture ? fixtureProvenance(p) : p);
+  const window: [string, string] = [PLANNING_START, isoOf(asOf)];
+  const sources = [datasf('planningProjects'), datasf('permits')];
+  const transitions: AffordableModel['transitions'] = {};
+  const stages: AffordableStageRow[] = [];
+  for (const stage of pathwayStages('streamlined')) {
+    if (stage === 'permitIssued' || stage === 'complete') continue;
+    const inStage = spells.filter((s) => s.stage === stage);
+    const pathways: Record<Pathway | 'null', number> = {
+      discretionary: 0,
+      streamlined: 0,
+      permitOnly: 0,
+      null: 0
+    };
+    for (const s of inStage) pathways[s.pathway ?? 'null']++;
+    const own = inStage.filter((s) => s.pathway === 'streamlined');
+    let fitted = false;
+    if (own.length >= AFFORDABLE_MIN_SPELLS) {
+      const cell = ajCell(own, cal);
+      const { table, tail, events } = cell;
+      if (events >= cal.nEventsMin && !rejects(table.advance, table.exit, tail.tail)) {
+        const parts = [
+          'Aalen–Johansen cumulative incidence, right-censored at last observation, left-truncated at window start',
+          `streamlined spells of 100% affordable projects: n = ${own.length}, events = ${events}`
+        ];
+        if (stage === 'construction') {
+          parts.push(
+            'unweighted: no weighting for completions with no recorded construction start'
+          );
+        }
+        const provenance = prov({
+          tier: 0,
+          label: `SF Planning & permit records ${window[0].slice(0, 4)}–${window[1].slice(0, 4)}, 100% affordable projects, streamlined (tier 0)`,
+          sources,
+          method: parts.join('; '),
+          n: own.length,
+          window
+        });
+        transitions[stage] = buildTransition(
+          { ...table, tail: tail.tail },
+          keptReasons(own),
+          provenance,
+          prov(tailProv(provenance, table.months, tail.k0, tail.observedEvents, false))
+        );
+        fitted = true;
+      }
+    }
+    stages.push({ stage, pathways, fitted });
+  }
+  return { transitions, stages };
+}
+
 /** C1. */
 export function fitAffordable(
   records: AffordableRecord[],
-  _spells: Spell[],
+  spells: Spell[],
   rounds: RoundsFile,
   ctx: { asOf: Day; fixture: boolean }
 ): AffordableModel {
@@ -574,7 +659,7 @@ export function fitAffordable(
   };
 
   return {
-    transitions: {},
+    transitions: affordableTransitions(spells, ctx.asOf, ctx.fixture).transitions,
     closingDays,
     predevelopmentPerHome,
     acquisitionPerHome,
