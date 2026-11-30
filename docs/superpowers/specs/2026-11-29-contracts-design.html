@@ -186,6 +186,9 @@ export function gapCommitment(record: AffordableRecord): number;</code></pre>
         <li>The report counts the entries left out by kind and names their projects.</li>
         <li>A rehabilitation the City's pipeline list carries is a record all the same, from the list alone, with <code>newConstruction</code> false.</li>
         <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
+        <li>A staff report joins the record that holds its application, else a record at its address or by a link. A staff report alone makes no record: a record the City does not list comes from the State's workbook.</li>
+        <li>Where nothing joins it and the workbook holds its application, the build stops. Where the workbook does not hold the application, the staff report is left out and the report names it.</li>
+        <li>98 Franklin's (CA-22-570) is left out so. It is the affordable part of a market tower, which the City lists under its inclusionary programme and not as a 100% affordable project. The bond round's list gives it an award (R2), and the workbook holds none.</li>
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
         <li>Where several records share the lot, the one of them at the joining source's address is taken. The State's award for 2970 16th Street is on the lot of two City projects, 2970 16th Street and 1979 Mission, and its site address is the first's.</li>
         <li>Where the address picks none of them or several, or several records share the address and none the lot, a link decides between them. With no link the build stops and names them.</li>
