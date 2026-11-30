@@ -1,279 +1,284 @@
 # original sha256=fe1999ab0a96d6c9962aaf0f491f31a4ebb0c9bb8d659866a93f80879c8ab1ae https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx retrieved=2026-11-28
-application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward
-CA-1990-101,1990,9%,New Construction,Extended,Embarcadero Triangle,177,167,0
-CA-1990-153,1990,9%,New Construction,Extended,Connecticut Street Court,10,10,0
-CA-1990-154,1990,9%,New Construction,Extended,Steamboat Point Apartments,108,108,0
-CA-1991-028,1991,9%,New Construction,Extended,Del Carlo Court,25,25,0
-CA-1991-031,1991,9%,New Construction,Extended,111 Jones Street Apartments,108,107,0
-CA-1992-075,1992,9%,New Construction,EXTENDED,Minna Street Apartments,24,23,0
-CA-1992-140,1992,9%,New Construction,Extended,Larkin Pine Senior Housing,63,62,0
-CA-1992-141,1992,9%,New Construction,Extended,1028 Howard Street Apartments,30,30,0
-CA-1992-163,1992,9%,New Construction,Extended,The Knox SRO,140,140,0
-CA-1992-198,1992,9%,New Construction,Extended,Plaza del Sol,58,57,0
-CA-1994-020,1994,9%,New Construction,EXTENDED,Gabriela Apartments,29,29,0
-CA-1994-082,1994,9%,New Construction,Extended,555 Ellis Street Family Apartments,38,37,0
-CA-1994-159,1994,9%,Acquisition/Rehab,Extended,205 Jones Street Apartments,51,50,674046
-CA-1994-161,1994,9%,New Construction,Extended,1101 Howard Street,34,34,0
-CA-1994-167,1994,9%,Acquisition/Rehab,Extended,The Altamont Hotel,88,88,0
-CA-1995-047,1995,9%,New Construction,EXTENDED,Good Samaritan Family Apartments,20,19,0
-CA-1995-051,1995,9%,New Construction,EXTENDED,Juan Pifarre Plaza,30,29,1659698
-CA-1995-074,1995,9%,Rehabilitation,EXTENDED,Lyric Hotel,58,58,0
-CA-1995-075,1995,9%,Rehabilitation,EXTENDED,Plaza-Ramona Apartments,63,61,1125715
-CA-1995-086,1995,9%,New Construction,EXTENDED,Yerba Buena Commons,257,256,0
-CA-1995-097,1995,9%,New Construction,EXTENDED,479 Natoma Street,30,29,0
-CA-1995-098,1995,9%,Rehabilitation,EXTENDED,2300 Van Ness Ave. Apartments,22,22,0
-CA-1995-114,1995,9%,Acquisition/Rehab,EXTENDED,Rose Hotel,75,75,0
-CA-1996-037,1996,9%,Acquisition/Rehab,EXTENDED,Apollo Hotel,81,80,0
-CA-1997-017,1997,9%,Rehabilitation,EXTENDED,Hotel Grand Southern,72,72,0
-CA-1997-050,1997,9%,New Construction,EXTENDED,Cecil Williams Glide Community House,53,52,0
-CA-1997-189,1997,9%,New Construction,EXTENDED,Minna Park Family Apartments,26,26,0
-CA-1998-087,1998,9%,New Construction,EXTENDED,Heritage Homes,148,146,0
-CA-1998-804,1998,4%,Acquisition/Rehab,EXTENDED,Laurel Gardens Apartments,52,51,0
-CA-1999-016,1999,9%,Rehabilitation,Extended,Ellis Street Apartments,25,24,0
-CA-1999-065,1999,9%,New Construction,Extended,Canon Barcus Community House,48,47,0
-CA-1999-130,1999,9%,New Construction,Extended,Plaza East Apartments,193,193,0
-CA-1999-903,1999,4%,Acquisition/Rehab,EXTENDED,Golden Gate Apartments,72,55,0
-CA-2000-099,2000,9%,New Construction,Extended,Bayview Commons Apartments,30,29,0
-CA-2000-155,2000,9%,Rehabilitation,Extended,The Bayanihan House,152,151,0
-CA-2000-213,2000,9%,New Construction,Extended,SOMA Studios,88,87,0
-CA-2000-886,2000,4%,Acquisition/Rehab,Extended,Maria Manor,119,118,0
-CA-2000-887,2000,4%,Acquisition/Rehab,Extended,Antonia Manor,133,132,0
-CA-2000-889,2000,4%,Acquisition/Rehab,EXTENDED,Notre Dame Apartments,204,201,0
-CA-2000-894,2000,4%,Acquisition/Rehab,EXTENDED,Thomas Paine Square Apartments,98,97,0
-CA-2001-019,2001,9%,Rehabilitation,EXTENDED,Dalt Hotel,178,177,0
-CA-2001-020,2001,9%,Rehabilitation,EXTENDED,The West Hotel,105,104,2000000
-CA-2001-021,2001,9%,Acquisition/Rehab,EXTENDED,Alexander Residence,179,178,0
-CA-2001-034,2001,9%,Acquisition/Rehab,Extended,Marlton Manor,151,150,0
-CA-2001-810,2001,4%,New Construction,Extended,8th and Howard Family Apartments,74,73,0
-CA-2001-835,2001,4%,New Construction,EXTENDED,1045 Mission Apartments,258,55,0
-CA-2001-856,2001,4%,Acquisition/Rehab,Extended,Ocean Beach Apartments,85,84,0
-CA-2001-878,2001,4%,Acquisition/Rehab,Extended,Namiki Apartments,34,33,0
-CA-2002-079,2002,9%,New Construction,EXTENDED,North Beach Place,341,333,17152150
-CA-2002-189,2002,9%,Rehabilitation,Extended,The Dudley,75,74,0
-CA-2002-204,2002,9%,New Construction,EXTENDED,421 Turk Street Apartments,29,28,0
-CA-2002-803,2002,4%,Acquisition/Rehab,Extended,Lassen Apartments,81,80,0
-CA-2002-858,2002,4%,New Construction,Extended,Rich Sorro Commons,100,99,0
-CA-2002-869,2002,4%,New Construction,EXTENDED,Carter Terrace,101,100,0
-CA-2002-871,2002,4%,Acquisition/Rehab,EXTENDED,Derek Silva Community,68,68,0
-CA-2002-872,2002,4%,Acquisition/Rehab,EXTENDED,Leland Polk Senior Community,72,71,0
-CA-2002-884,2002,4%,New Construction,EXTENDED,Folsom/Dore Apartments,98,96,0
-CA-2002-916,2002,4%,New Construction,EXTENDED,The Arc Apartments,9,8,0
-CA-2003-046,2003,9%,New Construction,EXTENDED,Curran House,67,66,0
-CA-2003-179,2003,9%,New Construction,EXTENDED,Plaza Apartments,106,106,0
-CA-2003-202,2003,9%,Acquisition/Rehab,EXTENDED,Mariposa Gardens,63,62,0
-CA-2003-843,2003,4%,Rehabilitation,EXTENDED,Herald Hotel,73,72,0
-CA-2003-874,2003,4%,New Construction,EXTENDED,Mission Creek Senior Community,140,139,0
-CA-2003-903,2003,4%,Rehabilitation,EXTENDED,The Salvation Army SF Silvercrest Residence,257,254,0
-CA-2004-078,2004,9%,Rehabilitation,EXTENDED,Klimm Apartments,42,41,0
-CA-2004-829,2004,4%,New Construction,EXTENDED,Valencia Gardens HOPE VI Development,260,254,0
-CA-2004-884,2004,4%,Acquisition/Rehab,EXTENDED,Vista Del Monte Apartments,104,102,0
-CA-2004-886,2004,4%,New Construction,EXTENDED,Broadway Family Apartments,81,80,0
-CA-2005-097,2005,9%,New Construction,EXTENDED,Parkview Terrace Senior Housing,101,100,0
-CA-2005-854,2005,4%,Acquisition/Rehab,EXTENDED,Ceatrice Polite Apartments,91,90,0
-CA-2005-855,2005,4%,Acquisition/Rehab,EXTENDED,Martin Luther Tower,121,96,0
-CA-2005-858,2005,4%,New Construction,EXTENDED,Block N5 - Mission Bay aka Crescent Cove,236,234,0
-CA-2005-891,2005,4%,,EXTENDED,Jackie Robinson Apartments,130,129,0
-CA-2005-897,2005,4%,Acquisition/Rehab,EXTENDED,Banneker Homes,108,107,0
-CA-2005-914,2005,4%,Acquisition/Rehab,EXTENDED,1030 Post Street Apartments,63,62,0
-CA-2006-029,2006,9%,New Construction,EXTENDED,Polk & Geary Senior Housing,110,109,0
-CA-2006-820,2006,4%,New Construction,EXTENDED,The Salvation Army Railton Place,113,110,0
-CA-2006-858,2006,4%,New Construction,Extended,Alabama Street Senior Housing,24,24,0
-CA-2006-860,2006,4%,New Construction,Extended,Alabama Street Family Housing,93,92,0
-CA-2006-887,2006,4%,Acquisition/Rehab,EXTENDED,Hotel Essex,84,84,0
-CA-2006-903,2006,4%,Acquisition/Rehab,EXTENDED,Bayview Apartments,146,143,0
-CA-2006-926,2006,4%,Acquisition/Rehab,EXTENDED,La Salle Apartments,145,140,0
-CA-2006-927,2006,4%,Acquisition/Rehab,EXTENDED,Shoreview Apartments,156,152,0
-CA-2007-116,2007,9%,Rehabilitation,EXTENDED,Civic Center Residence,212,211,0
-CA-2007-800,2007,4%,New Construction,EXTENDED,Edith Witt Senior Community,107,106,0
-CA-2007-801,2007,4%,New Construction,EXTENDED,10th and Mission Family Housing,136,135,0
-CA-2007-803,2007,4%,New Construction,EXTENDED,Arnett Watson Apartments,83,83,0
-CA-2007-861,2007,4%,New Construction,EXTENDED,125 Mason Street,81,80,0
-CA-2007-882,2007,4%,New Construction,EXTENDED,Bishop Swing Community House,135,134,0
-CA-2008-054,2008,9%,New Construction,EXTENDED,Westbrook Plaza,49,48,0
-CA-2008-812,2008,4%,New Construction,EXTENDED,Mason Street Housing,56,55,0
-CA-2008-831,2008,4%,Acquisition/Rehab,EXTENDED,Reardon Heights,82,81,0
-CA-2008-859,2008,4%,New Construction,EXTENDED,The Coronet,150,148,5852656
-CA-2008-860,2008,4%,New Construction,EXTENDED,Armstrong Place Senior Housing,116,115,0
-CA-2008-866,2008,4%,New Construction,EXTENDED,The Zygmunt Arendt House,47,46,0
-CA-2008-964,2008,4%,Acquisition/Rehab,EXTENDED,Nihonmachi Terrace,245,232,0
-CA-2009-210,2009,9%,New Construction,EXTENDED,Drs. Julian and Raye Richardson Apartments,120,120,7577042
-CA-2009-503,2009,9%,Rehabilitation,EXTENDED,Turk/Eddy Preservation Project (Site A),82,80,0
-CA-2009-503,2009,9%,,EXTENDED,Turk/Eddy Preservation Project (Site B),0,0,0
-CA-2009-570,2009,4%,New Construction,Placed in Service,2235 Third Street,39,39,0
-CA-2009-571,2009,4%,New Construction,Placed in Service,Arc Light Company,18,18,0
-CA-2010-234,2010,9%,New Construction,Placed in Service,Veterans Commons,76,75,0
-CA-2010-243,2010,9%,New Construction,Placed in Service,Mary Helen Rogers Senior Community,100,99,3349110
-CA-2010-510,2010,4%,Acquisition/Rehab,Placed in Service,Arlington Hotel,154,153,0
-CA-2010-511,2010,4%,Acquisition/Rehab,Placed in Service,220 Golden Gate Avenue,174,172,0
-CA-2010-801,2010,4%,Acquisition/Rehab,EXTENDED,Crescent Manor Apartments,94,93,0
-CA-2010-828,2010,4%,New Construction,Placed in Service,Hunters View Phase I,107,105,0
-CA-2011-024,2011,9%,Acquisition/Rehab,Placed in Service,Madonna,70,69,0
-CA-2011-056,2011,9%,New Construction,Placed in Service,Rene Cazenave Apartments,120,120,0
-CA-2011-131,2011,9%,Rehabilitation,Placed in Service,The Cambridge Rehab,60,60,0
-CA-2011-153,2011,9%,New Construction,Placed in Service,1075 Le Conte Affordable Housing,73,72,0
-CA-2011-875,2011,4%,Acquisition/Rehab,Placed in Service,Fell Street Apartments,82,81,0
-CA-2011-886,2011,4%,New Construction,Placed in Service,121 Golden Gate Avenue Senior Community,90,89,0
-CA-2011-920,2011,4%,New Construction,Placed in Service,Natoma Family Apartments,60,59,0
-CA-2011-921,2011,4%,Acquisition/Rehab,Placed in Service,Woolf House,182,180,0
-CA-2011-932,2011,4%,New Construction,Placed in Service,1180 Fourth Street,150,149,0
-CA-2012-004,2012,9%,Rehabilitation,Placed in Service,Franciscan Towers,105,104,0
-CA-2012-843,2012,4%,Acquisition/Rehab,Placed in Service,Ridgeview Terrace,101,100,0
-CA-2012-854,2012,4%,New Construction,Placed in Service,Broadway Sansome Apartments,75,74,0
-CA-2012-870,2012,4%,New Construction,Placed in Service,Candlestick Heights,196,194,0
-CA-2012-879,2012,4%,Acquisition/Rehabilitation,Placed in Service,Tenderloin Family Housing,175,174,0
-CA-2013-074,2013,9%,Acquisition/Rehabilitation,Placed in Service,Edward II Rehab,25,24,0
-CA-2013-845,2013,4%,New Construction,Placed in Service,1100 Ocean Avenue Apartments,71,70,0
-CA-2013-853,2013,4%,Acquisition/Rehabilitation,Placed In Service,Western Park Apartments,182,182,0
-CA-2013-888,2013,4%,New Construction,Placed in Service,Bayview Senior Housing,121,120,0
-CA-2014-008,2014,9%,Rehabilitation,Placed in Service,Richardson Hall,40,39,0
-CA-2014-165,2014,9%,New Construction,Placed in Service,Mercy Arc Housing,17,16,0
-CA-2014-810,2014,4%,Acquisition/Rehabilitation,Placed in Service,Esperanza & Colosimo Apartments (Site A),50,49,0
-CA-2014-810,2014,4%,,Placed in Service,Esperanza & Colosimo Apartments (Site B),0,0,0
-CA-2014-814,2014,4%,Acquisition/Rehabilitation,Placed in Service,Rosa Parks II,98,97,0
-CA-2014-822,2014,4%,New Construction,Placed in Service,Transbay Block 6,70,69,0
-CA-2014-846,2014,4%,New Construction,Placed in Service,2175 Market Street Apartments,19,18,0
-CA-2014-852,2014,4%,New Construction,Placed in Service,Hunters View Phase IIa,107,106,0
-CA-2014-857,2014,4%,New Construction,Placed in Service,Pacific Pointe at the Shipyard,60,59,0
-CA-2014-861,2014,4%,New Construction,Placed in Service,Bill Sorro Community,67,66,0
-CA-2014-887,2014,4%,Acquisition/Rehabilitation,Placed in Service,Buchanan Park Apartments,68,63,0
-CA-2014-895,2014,4%,New Construction,Placed in Service,Alice Griffith Phase 1,93,89,0
-CA-2014-900,2014,4%,New Construction,Placed in Service,Alice Griffith Phase 2,91,87,0
-CA-2015-053,2015,9%,New Construction,Placed in Service,Hunters View Block 10,72,71,0
-CA-2015-086,2015,9%,New Construction,Placed in Service,Alice Griffith Phase 3B,40,39,0
-CA-2015-812,2015,4%,Acquisition/Rehabilitation,Placed in Service,Betel Apartments,50,35,0
-CA-2015-816,2015,4%,New Construction,Placed in Service,Mission Bay Block 7,200,198,0
-CA-2015-829,2015,4%,New Construction,Placed in Service,John Burton Foundation Housing Complex,50,49,0
-CA-2015-868,2015,4%,Acquisition/Rehabilitation,Placed in Service,25 Sanchez,90,87,0
-CA-2015-869,2015,4%,Acquisition/Rehabilitation,Placed in Service,462 Duboce,42,41,0
-CA-2015-870,2015,4%,Acquisition/Rehabilitation,Placed in Service,255 Woodside,109,108,0
-CA-2015-871,2015,4%,Acquisition/Rehabilitation,Placed in Service,Holly Courts,118,112,0
-CA-2015-872,2015,4%,Acquisition/Rehabilitation,Placed in Service,666 Ellis Street,99,99,0
-CA-2015-873,2015,4%,Acquisition/Rehabilitation,Placed in Service,227 Bay Street,50,49,0
-CA-2015-874,2015,4%,Acquisition/Rehabilitation,Placed in Service,990 Pacific Avenue,92,91,0
-CA-2015-875,2015,4%,Acquisition/Rehabilitation,Placed in Service,345 Arguello,69,68,0
-CA-2015-876,2015,4%,Acquisition/Rehabilitation,Placed in Service,1880 Pine,113,112,0
-CA-2015-877,2015,4%,Acquisition/Rehabilitation,Placed in Service,Hunters Point East West (Site A),213,210,0
-CA-2015-877,2015,4%,,Placed in Service,Hunters Point East West (Site B),0,0,0
-CA-2015-878,2015,4%,Acquisition/Rehabilitation,Placed in Service,491 31st Ave,75,74,0
-CA-2015-879,2015,4%,Acquisition/Rehabilitation,Placed in Service,939 & 951 Eddy Street,62,61,0
-CA-2015-880,2015,4%,Acquisition/Rehabilitation,Placed in Service,430 Turk Street,89,89,0
-CA-2015-881,2015,4%,Acquisition/Rehabilitation,Placed in Service,Robert Pitts,201,196,0
-CA-2015-892,2015,4%,Acquisition/Rehabilitation,Placed in Service,Park Sunset Apartments,30,29,0
-CA-2015-898,2015,4%,New Construction,Placed in Service,Alice Griffith Phase 3A,82,80,0
-CA-2015-899,2015,4%,Acquisition/Rehabilitation,Placed in Service,O'Farrell Towers,101,100,0
-CA-2015-924,2015,4%,New Construction,Placed in Service,Transbay Block 8 - Affordable Apartments,80,79,0
-CA-2015-925,2015,4%,New Construction,Placed in Service,Transbay Block 8 - 80/20 Apartments,71,70,0
-CA-2015-945,2015,4%,New Construction,Placed in Service,Transbay Block 7,120,119,0
-CA-2015-946,2015,4%,Acquisition/Rehabilitation,Placed in Service,Columbia Park Apartments,50,49,0
-CA-2016-016,2016,9%,Acquisition/Rehabilitation,Placed in Service,Canon Kip Community House,104,103,2077872
-CA-2016-810,2016,4%,New Construction,Placed in Service,1036 Mission Family Housing,83,83,0
-CA-2016-835,2016,4%,Acquisition/Rehabilitation,Placed in Service,3850 18th Street,107,105,0
-CA-2016-836,2016,4%,Acquisition/Rehabilitation,Placed in Service,Mission Dolores,91,90,0
-CA-2016-837,2016,4%,Acquisition/Rehabilitation,Placed in Service,Westside Courts,135,131,0
-CA-2016-838,2016,4%,Acquisition/Rehabilitation,Placed in Service,Westbrook Apartments,223,217,0
-CA-2016-839,2016,4%,Acquisition/Rehabilitation,Placed in Service,1760 Bush,108,107,0
-CA-2016-840,2016,4%,Acquisition/Rehabilitation,Placed in Service,Rosa Parks,203,202,0
-CA-2016-841,2016,4%,Acquisition/Rehabilitation,Placed in Service,350 Ellis,96,96,0
-CA-2016-842,2016,4%,Acquisition/Rehabilitation,Placed in Service,320 & 330 Clementina,276,274,0
-CA-2016-843,2016,4%,Acquisition/Rehabilitation,Placed in Service,2698 California,40,39,0
-CA-2016-844,2016,4%,Acquisition/Rehabilitation,Placed in Service,JFK Tower,98,97,0
-CA-2016-845,2016,4%,Acquisition/Rehabilitation,Placed in Service,1750 McAllister Street,97,97,0
-CA-2016-852,2016,4%,Acquisition/Rehabilitation,Placed in Service,Ping Yuen,234,233,0
-CA-2016-853,2016,4%,Acquisition/Rehabilitation,Placed in Service,Ping Yuen North,200,191,0
-CA-2016-866,2016,4%,Acquisition/Rehabilitation,Placed in Service,Francis of Assisi Community,110,108,0
-CA-2016-886,2016,4%,Acquisition/Rehabilitation,Placed in Service,Alemany,150,143,0
-CA-2016-900,2016,4%,New Construction,Placed in Service,1300 4th Street,143,142,0
-CA-2016-925,2016,4%,New Construction,Placed in Service,500 Folsom (also known as Transbay 9),109,108,0
-CA-2016-926,2016,4%,New Construction,Placed in Service,Potrero Block X,72,71,0
-CA-2017-052,2017,9%,New Construction,Placed in Service,95 Laguna Senior Housing,79,78,0
-CA-2017-088,2017,9%,New Construction,Placed in Service,Casala Apartments (fka: Sunnydale Parcel Q),55,54,0
-CA-2017-700,2017,4%,New Construction,Placed in Service,Eddy & Taylor Family Housing,113,112,0
-CA-2017-706,2017,4%,New Construction,Placed in Service,1601 Mariposa Street - 80/20 Apartments,61,60,0
-CA-2017-732,2017,4%,New Construction,Placed in Service,Alice Griffith Phase 4,31,29,0
-CA-2017-753,2017,4%,New Construction,Placed in Service,455 Fell,108,107,0
-CA-2017-756,2017,4%,New Construction,Placed in Service,1150 Third Street (Mission Bay South Block 3 East),119,118,0
-CA-2017-771,2017,4%,Acquisition/Rehabilitation,Placed in Service,Britton Courts,92,91,0
-CA-2017-775,2017,4%,New Construction,Placed in Service,1500 Mission Street - 80/20 Apartments,110,109,0
-CA-2017-802,2017,4%,New Construction,Placed in Service,1296 Shotwell Senior Housing,94,93,0
-CA-2018-602,2018,4%,New Construction,Placed in Service,1950 Mission Street,157,155,0
-CA-2018-604,2018,4%,New Construction,Placed in Service,2060 Folsom Family Housing,127,126,0
-CA-2018-636,2018,4%,Acquisition/Rehabilitation,Placed in Service,Market Heights Apartments,46,45,0
-CA-2018-655,2018,4%,New Construction,Placed in Service,88 Broadway,125,114,0
-CA-2018-658,2018,4%,New Construction,Placed in Service,735 Davis,53,52,0
-CA-2018-662,2018,4%,New Construction,Placed in Service,Mission Bay South Block 6 West,152,151,0
-CA-2018-700,2018,4%,Acquisition/Rehabilitation,Placed in Service,Dorothy Day Community,100,99,0
-CA-2018-701,2018,4%,Acquisition/Rehabilitation,Placed in Service,One Church Street Apartments,93,92,0
-CA-2018-773,2018,4%,New Construction,Placed in Service,490 South Van Ness Ave,81,80,0
-CA-2018-778,2018,4%,New Construction,Placed in Service,1990 Folsom,143,142,0
-CA-2019-057,2019,9%,New Construction,Placed in Service,Casa de la Mision,45,44,0
-CA-2019-412,2019,4%,Acquisition/Rehab,Placed in Service,Abel Gonzales Apartments,30,29,0
-CA-2019-413,2019,4%,Acquisition/Rehabilitation,Placed in Service,Bernal Gateway Apartments,55,54,0
-CA-2019-450,2019,4%,Acquisition/Rehabilitation,Placed in Service,Eastern Park Apartments,201,201,0
-CA-2019-478,2019,4%,Acquisition/Rehabilitation,Placed in Service,Hamlin Hotel,67,67,0
-CA-2019-509,2019,4%,New Construction,Placed in Service,Sunnydale HOPE SF Block 6,167,166,0
-CA-2019-531,2019,4%,Acquisition/Rehabilitation,Placed in Service,Bernal Dwellings,160,159,0
-CA-2019-545,2019,4%,New Construction,Placed in Service,1064 Mission Permanent Supportive Housing,258,256,0
-CA-2019-552,2019,4%,New Construction,Placed in Service,Maceo May Apartments,105,104,0
-CA-2019-555,2019,4%,New Construction,Placed in Service,555 Larkin/500-520 Turk,108,107,0
-CA-2019-568,2019,4%,Acquisition/Rehabilitation,Placed in Service,South Park Scattered Sites,108,103,0
-CA-2019-581,2019,4%,Acquisition/Rehabilitation,Placed in Service,Frederick Douglas Haynes Gardens Apartments,104,101,0
-CA-2019-592,2019,4%,Acquisition/Rehabilitation,Placed in Service,Hayes Valley South,110,109,0
-CA-2020-152,2020,9%,Acquisition/Rehabilitation,Placed in Service,Ambassador 9%,36,35,0
-CA-2020-432,2020,4%,New Construction,Placed in Service,Mission Bay South Block 9,141,140,12276445
-CA-2020-530,2020,4%,New Construction,Placed in Service,53 Colton,96,96,6377500
-CA-2020-545,2020,4%,New Construction,Placed in Service,833 Bryant Apartments,146,145,0
-CA-2020-552,2020,4%,New Construction,Placed in Service,681 Florida Street,130,129,0
-CA-2020-624,2020,4%,Acquisition/Rehabilitation,Placed in Service,Fillmore Marketplace,120,118,0
-CA-2020-640,2020,4%,New Construction,Placed in Service,921 Howard Street,203,201,0
-CA-2020-641,2020,4%,Acquisition/Rehabilitation,Placed in Service,Hayes Valley North,84,83,0
-CA-2020-660,2020,4%,Acquisition/Rehabilitation,Placed in Service,Ambassador Ritz,187,187,0
-CA-2020-709,2020,4%,New Construction,Placed in Service,4840 Mission Street,137,135,0
-CA-2020-737,2020,4%,New Construction,Placed in Service,Balboa Park Upper Yard,131,130,0
-CA-2021-095,2021,9%,New Construction,Preliminary Reservation,78 Haight Street,63,63,2692243
-CA-2021-588,2021,4%,Acquisition/Rehabilitation,Placed in Service,SFHA Scattered Sites (Site 1),69,66,0
-CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 2),0,0,0
-CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 3),0,0,0
-CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 4),0,0,0
-CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 5),0,0,0
-CA-2021-760,2021,4%,New Construction,Placed in Service,600 7th Street,221,220,0
-CA-2022-014,2022,9%,New Construction,Placed in Service,Shirley Chisholm Village,35,34,0
-CA-2022-056,2022,9%,Rehabilitation,Placed in Service,Yosemite Apartments,32,31,0
-CA-2022-540,2022,4%,New Construction,Preliminary Reservation,Hunters Point Shipyard Block 52 and 54,112,110,0
-CA-2022-574,2022,4%,New Construction,Preliminary Reservation,730 Stanyan,160,159,0
-CA-2022-590,2022,4%,New Construction,Placed in Service,Hunters Point Shipyard Block 56,73,72,0
-CA-2022-624,2022,4%,New Construction,Placed in Service,Sunnydale HOPE SF Block 3A,80,79,0
-CA-2022-627,2022,4%,New Construction,Preliminary Reservation,Hunters View Phase 3,118,117,0
-CA-2023-151,2023,9%,Rehabilitation,Preliminary Reservation,El Dorado Apartments,62,62,2200000
-CA-2023-567,2023,4%,New Construction,Preliminary Reservation,Transbay Block 2 West,151,150,0
-CA-2023-624,2023,4%,New Construction,Preliminary Reservation,2550 Irving,90,89,0
-CA-2023-630,2023,4%,New Construction,Preliminary Reservation,1633 Valencia,146,145,0
-CA-2023-638,2023,4%,New Construction,Preliminary Reservation,Transbay Block 2 Family,184,182,0
-CA-2023-660,2023,4%,Acquisition/Rehabilitation,Placed in Service,All Hallows Apartments,157,156,0
-CA-2023-661,2023,4%,Acquisition/Rehabilitation,Preliminary Reservation,Bayview Apartments,146,144,0
-CA-2023-662,2023,4%,Acquisition/Rehabilitation,Preliminary Reservation,La Salle Apartments,145,142,0
-CA-2023-664,2023,4%,Acquisition/Rehabilitation,Preliminary Reservation,Shoreview Apartments,156,154,0
-CA-2024-003,2024,9%,New Construction,Preliminary Reservation,3300 Mission Street,35,34,0
-CA-2024-087,2024,9%,Acquisition/Rehabilitation,Preliminary Reservation,Sierra Madre Apartments,47,46,8200000
-CA-2024-490,2024,4%,New Construction,Preliminary Reservation,Golden Gate Avenue Phase 1 LIHTC,55,54,0
-CA-2024-494,2024,4%,New Construction,Preliminary Reservation,Sutter Street,102,101,20400000
-CA-2024-535,2024,4%,New Construction,Preliminary Reservation,Casa Adelante 1515 South Van Ness,168,167,0
-CA-2024-653,2024,4%,New Construction,Preliminary Reservation,850 Turk Street,92,91,0
-CA-2024-670,2024,4%,New Construction,Preliminary Reservation,Balboa Reservoir - Building E,128,127,0
-CA-2024-686,2024,4%,New Construction,Preliminary Reservation,Sunnydale HOPE SF Block 9,95,94,0
-CA-2024-719,2024,4%,New Construction,Preliminary Reservation,Sunnydale HOPE SF Block 7,89,88,0
-CA-2024-737,2024,4%,Acq and Rehabilitation,Preliminary Reservation,Larkin Pine Senior Housing,63,62,0
-CA-2024-745,2024,4%,New Construction,Preliminary Reservation,300 De Haro,425,421,0
-CA-2024-767,2024,4%,New Construction,Preliminary Reservation,160 Freelon,85,84,0
-CA-2025-097,2025,9%,Rehabilitation,Preliminary Reservation,125 Mason Street Apartments,81,80,6237824
-CA-2025-446,2025,4%,New Construction,Preliminary Reservation,967 Mission,95,94,0
-CA-2025-600,2025,4%,New Construction,Preliminary Reservation,Balboa Reservoir - Building A,159,158,0
-CA-2025-634,2025,4%,New Construction,Preliminary Reservation,2970 16th Street,136,136,0
-CA-2025-646,2025,4%,New Construction,Preliminary Reservation,960 Howard Street,202,200,25393178
-CA-2025-796,2025,4%,Acquisition/Rehabilitation,Preliminary Reservation,Golden Gate Apartments,72,66,0
-CA-2025-809,2025,4%,New Construction,Preliminary Reservation,1687 Market Residences,94,93,0
-CA-2026-598,2026,4%,New Construction,Preliminary Reservation,506 China Basin,165,163,7500000
-CA-2026-636,2026,4%,New Construction,Preliminary Reservation,1939 Market Street,187,185,0
-CA-2026-637,2026,4%,New Construction,Preliminary Reservation,Treasure Island E1.2 Senior,100,93,0
-CA-2026-639,2026,4%,Acquisition/Rehabilitation,Preliminary Reservation,Ocean Beach Apartments II,103,102,0
-CA-2026-642,2026,4%,New Construction,Preliminary Reservation,Freedom West Senior,115,114,0
-CA-2026-658,2026,4%,New Construction,Preliminary Reservation,772+758 Pacific Ave,175,174,0
+application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward,placedInService,parcel,address
+CA-1990-101,1990,9%,New Construction,Extended,Embarcadero Triangle,177,167,0,1990-10-30,,"600 Embarcadero, San Francisco, CA 94107"
+CA-1990-153,1990,9%,New Construction,Extended,Connecticut Street Court,10,10,0,1992-09-30,,"1206 Connecticut Street, San Francisco, CA 94107"
+CA-1990-154,1990,9%,New Construction,Extended,Steamboat Point Apartments,108,108,0,1992-08-27,,"800 The Embarcadero, San Francisco, CA 94107"
+CA-1991-028,1991,9%,New Construction,Extended,Del Carlo Court,25,25,0,1993-01-28,,"3330 Army Street, San Francisco, CA 94110"
+CA-1991-031,1991,9%,New Construction,Extended,111 Jones Street Apartments,108,107,0,1993-04-30,,"111 Jones Street, San Francisco, CA 94102"
+CA-1992-075,1992,9%,New Construction,EXTENDED,Minna Street Apartments,24,23,0,1994-12-23,,"518 Minna Street, San Francisco, CA 94103"
+CA-1992-140,1992,9%,New Construction,Extended,Larkin Pine Senior Housing,63,62,0,1994-11-18,,"1303 Larkin St, San Francisco, CA 94109"
+CA-1992-141,1992,9%,New Construction,Extended,1028 Howard Street Apartments,30,30,0,1994-03-18,,"1028 Howard Street, San Francisco, CA 94103"
+CA-1992-163,1992,9%,New Construction,Extended,The Knox SRO,140,140,0,1994-12-27,,"241 6th Street, San Francisco, CA 94103"
+CA-1992-198,1992,9%,New Construction,Extended,Plaza del Sol,58,57,0,1994-10-31,,"440 Valencia Street, San Francisco, CA 94103"
+CA-1994-020,1994,9%,New Construction,EXTENDED,Gabriela Apartments,29,29,0,1996-12-13,,"587 Natoma Street, San Francisco, CA 94103"
+CA-1994-082,1994,9%,New Construction,Extended,555 Ellis Street Family Apartments,38,37,0,1995-02-17,,"555 Ellis Street, San Francisco, CA 94109"
+CA-1994-159,1994,9%,Acquisition/Rehab,Extended,205 Jones Street Apartments,51,50,674046,1996-12-05,,"205 Jones Street, San Francisco, CA 94102"
+CA-1994-161,1994,9%,New Construction,Extended,1101 Howard Street,34,34,0,1994-12-29,,"1101 Howard Street, San Francisco, CA 94103"
+CA-1994-167,1994,9%,Acquisition/Rehab,Extended,The Altamont Hotel,88,88,0,1996-07-06,,"3048 16th Street, San Francisco, CA 94103"
+CA-1995-047,1995,9%,New Construction,EXTENDED,Good Samaritan Family Apartments,20,19,0,1997-02-13,,"1290 Potrero Avenue, San Francisco, CA 94110"
+CA-1995-051,1995,9%,New Construction,EXTENDED,Juan Pifarre Plaza,30,29,1659698,1998-02-09,,"3101 21st Street, San Francisco, CA 94110"
+CA-1995-074,1995,9%,Rehabilitation,EXTENDED,Lyric Hotel,58,58,0,1997-12-01,,"140 Jones Street, San Francisco, CA 94102"
+CA-1995-075,1995,9%,Rehabilitation,EXTENDED,Plaza-Ramona Apartments,63,61,1125715,1997-09-11,,"250 McAllister Street, San Francisco, CA 94102"
+CA-1995-086,1995,9%,New Construction,EXTENDED,Yerba Buena Commons,257,256,0,1997-05-12,,"88 Perry Street, San Francisco, CA 94107"
+CA-1995-097,1995,9%,New Construction,EXTENDED,479 Natoma Street,30,29,0,1997-09-16,,"479 Natoma Street, San Francisco, CA 94103"
+CA-1995-098,1995,9%,Rehabilitation,EXTENDED,2300 Van Ness Ave. Apartments,22,22,0,1997-12-31,,"2300 Van Ness Avenue, San Francisco, CA 94109"
+CA-1995-114,1995,9%,Acquisition/Rehab,EXTENDED,Rose Hotel,75,75,0,1997-11-05,,"125 Sixth Street, San Francisco, CA 94103"
+CA-1996-037,1996,9%,Acquisition/Rehab,EXTENDED,Apollo Hotel,81,80,0,1999-04-01,,"422 Valencia Street, San Francisco, CA 94103"
+CA-1997-017,1997,9%,Rehabilitation,EXTENDED,Hotel Grand Southern,72,72,0,1999-04-01,Block 105,"1095 Mission Street, San Francisco, CA 94103"
+CA-1997-050,1997,9%,New Construction,EXTENDED,Cecil Williams Glide Community House,53,52,0,1999-07-28,Lot 4-Block 324,"333 Taylor Street, San Francisco, CA 94102"
+CA-1997-189,1997,9%,New Construction,EXTENDED,Minna Park Family Apartments,26,26,0,1999-12-08,3726-94,"535 Minna Street, San Francisco, CA 94103"
+CA-1998-087,1998,9%,New Construction,EXTENDED,Heritage Homes,148,146,0,2000-04-20,lot 1 block6363,"248 Rey Street, San Francisco, CA 94134"
+CA-1998-804,1998,4%,Acquisition/Rehab,EXTENDED,Laurel Gardens Apartments,52,51,0,1999-02-01,0754 028,"1555 Turk Street, San Francisco, CA 94115"
+CA-1999-016,1999,9%,Rehabilitation,Extended,Ellis Street Apartments,25,24,0,2001-11-30,,"864 Ellis Street, San Francisco, CA 94102"
+CA-1999-065,1999,9%,New Construction,Extended,Canon Barcus Community House,48,47,0,2001-12-31,3727/61,"670 Natoma Street, San Francisco, CA 94103"
+CA-1999-130,1999,9%,New Construction,Extended,Plaza East Apartments,193,193,0,2001-11-27,001-0747,"1300 Buchanan Street, San Francisco, CA 94102"
+CA-1999-903,1999,4%,Acquisition/Rehab,EXTENDED,Golden Gate Apartments,72,55,0,2000-11-01,Lot 45 block 684,"1820 Post Street, San Francisco, CA 94115"
+CA-2000-099,2000,9%,New Construction,Extended,Bayview Commons Apartments,30,29,0,2003-11-18,5291,"4445 Third Street, San Francisco, CA 94124"
+CA-2000-155,2000,9%,Rehabilitation,Extended,The Bayanihan House,152,151,0,2002-12-31,3703,"88 Sixth Street, San Francisco, CA 94103"
+CA-2000-213,2000,9%,New Construction,Extended,SOMA Studios,88,87,0,2002-12-31,3727,"1166 Howard Street, San Francisco, CA 94103"
+CA-2000-886,2000,4%,Acquisition/Rehab,Extended,Maria Manor,119,118,0,2002-05-01,010-0326,"174 Ellis Street, San Francisco, CA 94102"
+CA-2000-887,2000,4%,Acquisition/Rehab,Extended,Antonia Manor,133,132,0,2002-05-01,011A-0339,"180 Turk Street, San Francisco, CA 94102"
+CA-2000-889,2000,4%,Acquisition/Rehab,EXTENDED,Notre Dame Apartments,204,201,0,2002-07-31,"571,5&14","1590 Broadway Street, San Francisco, CA 94109"
+CA-2000-894,2000,4%,Acquisition/Rehab,EXTENDED,Thomas Paine Square Apartments,98,97,0,2002-05-01,758-28,"1157 Turk Street, San Francisco, CA 94102"
+CA-2001-019,2001,9%,Rehabilitation,EXTENDED,Dalt Hotel,178,177,0,2003-10-01,"Lot 7, Block 340","34 Turk Street, San Francisco, CA 94102"
+CA-2001-020,2001,9%,Rehabilitation,EXTENDED,The West Hotel,105,104,2000000,2003-12-01,"Lot 18, Block 340","141 Eddy Street, San Francisco, CA 94102"
+CA-2001-021,2001,9%,Acquisition/Rehab,EXTENDED,Alexander Residence,179,178,0,2003-10-01,"Lot 4, Block 332","230 Eddy Street, San Francisco, CA 94102"
+CA-2001-034,2001,9%,Acquisition/Rehab,Extended,Marlton Manor,151,150,0,2002-05-31,0339014,"240 Jones Street, San Francisco, CA 94103"
+CA-2001-810,2001,4%,New Construction,Extended,8th and Howard Family Apartments,74,73,0,2003-04-03,3727-026,"1166 Howard Street, San Francisco, CA 94103"
+CA-2001-835,2001,4%,New Construction,EXTENDED,1045 Mission Apartments,258,55,0,2000-11-18,1093726,"1045 Mission Street, San Francisco, CA 94103"
+CA-2001-856,2001,4%,Acquisition/Rehab,Extended,Ocean Beach Apartments,85,84,0,2002-05-01,1596-042,"720 La Playa Street, San Francisco, CA 94121"
+CA-2001-878,2001,4%,Acquisition/Rehab,Extended,Namiki Apartments,34,33,0,2002-05-01,49-675,"1776 Sutter Street, San Francisco, CA 94109"
+CA-2002-079,2002,9%,New Construction,EXTENDED,North Beach Place,341,333,17152150,2004-09-07,"42-1, 43-1","567 Bay Street, San Francisco, CA 94133"
+CA-2002-189,2002,9%,Rehabilitation,Extended,The Dudley,75,74,0,2002-02-01,3726-10,"172 6th Street, San Francisco, CA 94103"
+CA-2002-204,2002,9%,New Construction,EXTENDED,421 Turk Street Apartments,29,28,0,2004-11-30,"Lot 107, Block No. 0346","421 Turk Street, San Francisco, CA 94102"
+CA-2002-803,2002,4%,Acquisition/Rehab,Extended,Lassen Apartments,81,80,0,2002-05-30,0331-20,"441 Ellis Street, San Francisco, CA 94102"
+CA-2002-858,2002,4%,New Construction,Extended,Rich Sorro Commons,100,99,0,2002-05-24,Lot 3 Block 8706,"150 Berry Street, San Francisco, CA 94107"
+CA-2002-869,2002,4%,New Construction,EXTENDED,Carter Terrace,101,100,0,2004-12-23,"6428-002, -003, -004, -006","530 Carter Street, San Francisco, CA 94134"
+CA-2002-871,2002,4%,Acquisition/Rehab,EXTENDED,Derek Silva Community,68,68,0,2004-07-01,836-010,"20 Franklin Street, San Francisco, CA 94103"
+CA-2002-872,2002,4%,Acquisition/Rehab,EXTENDED,Leland Polk Senior Community,72,71,0,2005-02-01,"Lot 3, Block 667","1315 Polk Street, San Francisco, CA 94109"
+CA-2002-884,2002,4%,New Construction,EXTENDED,Folsom/Dore Apartments,98,96,0,2005-02-28,,"75 Dore Street, San Francisco, CA 94103"
+CA-2002-916,2002,4%,New Construction,EXTENDED,The Arc Apartments,9,8,0,2001-03-01,4-30,"416 Bay Street, San Francisco, CA 94109"
+CA-2003-046,2003,9%,New Construction,EXTENDED,Curran House,67,66,0,2005-09-07,"Block 339, Lot 19 former Lots 2 and 18","145 Taylor Street, San Francisco, CA 94102"
+CA-2003-179,2003,9%,New Construction,EXTENDED,Plaza Apartments,106,106,0,2005-12-06,3725-025,"988 Howard Street, San Francisco, CA 94103"
+CA-2003-202,2003,9%,Acquisition/Rehab,EXTENDED,Mariposa Gardens,63,62,0,2004-02-24,4014-001,"500 Potrero Street, San Francisco, CA 94110"
+CA-2003-843,2003,4%,Rehabilitation,EXTENDED,Herald Hotel,73,72,0,2004-06-07,0033-006,"308 Eddy Street, San Francisco, CA 94102"
+CA-2003-874,2003,4%,New Construction,EXTENDED,Mission Creek Senior Community,140,139,0,2006-03-17,8708,"225 Berry Street, San Francisco, CA 94158"
+CA-2003-903,2003,4%,Rehabilitation,EXTENDED,The Salvation Army SF Silvercrest Residence,257,254,0,2005-08-30,3752/107,"133 Shipley Street, San Francisco, CA 94107"
+CA-2004-078,2004,9%,Rehabilitation,EXTENDED,Klimm Apartments,42,41,0,2006-01-01,0323-014,"460 Ellis Street, San Francisco, CA 94102"
+CA-2004-829,2004,4%,New Construction,EXTENDED,Valencia Gardens HOPE VI Development,260,254,0,2006-06-14,"Lot 2,Block 3546","340 Valencia Street, San Francisco, CA 94103"
+CA-2004-884,2004,4%,Acquisition/Rehab,EXTENDED,Vista Del Monte Apartments,104,102,0,2005-01-01,,"49 Goldmine Drive, San Francisco, CA 94131"
+CA-2004-886,2004,4%,New Construction,EXTENDED,Broadway Family Apartments,81,80,0,2008-03-25,,"810 Battery Street, San Francisco, CA 94108"
+CA-2005-097,2005,9%,New Construction,EXTENDED,Parkview Terrace Senior Housing,101,100,0,2008-03-13,,"871 Turk Street, San Francisco, CA 94109"
+CA-2005-854,2005,4%,Acquisition/Rehab,EXTENDED,Ceatrice Polite Apartments,91,90,0,2006-03-28,Block 3733 Lot 105,"321 Clementina Street, San Francisco, CA 94103"
+CA-2005-855,2005,4%,Acquisition/Rehab,EXTENDED,Martin Luther Tower,121,96,0,2006-12-19,Lot: 036 Block: 0720,"1001 Franklin Street, San Francisco, CA 94109"
+CA-2005-858,2005,4%,New Construction,EXTENDED,Block N5 - Mission Bay aka Crescent Cove,236,234,0,2007-03-26,LOT: 001 BLK: 8703,"420 Berry Street, San Francisco, CA 94158"
+CA-2005-891,2005,4%,,EXTENDED,Jackie Robinson Apartments,130,129,0,2006-08-01,"Block 4720,  Lots 005, 007-01, 028, 029","1340 Hudson Avenue, San Francisco, CA 94124"
+CA-2005-897,2005,4%,Acquisition/Rehab,EXTENDED,Banneker Homes,108,107,0,2007-08-01,0796 004,"765 Fulton Street, San Francisco, CA 94102"
+CA-2005-914,2005,4%,Acquisition/Rehab,EXTENDED,1030 Post Street Apartments,63,62,0,2006-08-30,"Block 0692, Lot 007","1030 Post Street, San Francisco, CA 94109"
+CA-2006-029,2006,9%,New Construction,EXTENDED,Polk & Geary Senior Housing,110,109,0,2008-10-09,0716-006 and 0716-007,"990 Polk Street, San Francisco, CA 94109"
+CA-2006-820,2006,4%,New Construction,EXTENDED,The Salvation Army Railton Place,113,110,0,2008-06-25,338-25,"230 Turk Street, San Francisco, CA 94102"
+CA-2006-858,2006,4%,New Construction,Extended,Alabama Street Senior Housing,24,24,0,2008-12-26,4021-001,"655 Alabama Street, San Francisco, CA 94110"
+CA-2006-860,2006,4%,New Construction,Extended,Alabama Street Family Housing,93,92,0,2008-12-26,4021-001,"2949 18th Street, San Francisco, CA 94110"
+CA-2006-887,2006,4%,Acquisition/Rehab,EXTENDED,Hotel Essex,84,84,0,2007-08-01,0321-20,"684 Ellis Street, San Francisco, CA 94109"
+CA-2006-903,2006,4%,Acquisition/Rehab,EXTENDED,Bayview Apartments,146,143,0,2007-08-01,"29-4711-009-01, 29-4711-011-01, 29-4711-12-01, 29-","5 Commer Court, San Francisco, CA 94124"
+CA-2006-926,2006,4%,Acquisition/Rehab,EXTENDED,La Salle Apartments,145,140,0,2007-04-10,"4715-012, 4715-013 & 4715-014","30 Whitfield Court, San Francisco, CA 94124"
+CA-2006-927,2006,4%,Acquisition/Rehab,EXTENDED,Shoreview Apartments,156,152,0,2007-08-01,"4713-007, 4713-009, 4713-010, 4713-011","35 Lillian Street, San Francisco, CA 94124"
+CA-2007-116,2007,9%,Rehabilitation,EXTENDED,Civic Center Residence,212,211,0,2009-12-31,,"44 McAllister Street, San Francisco, CA 94102"
+CA-2007-800,2007,4%,New Construction,EXTENDED,Edith Witt Senior Community,107,106,0,2010-07-01,"Block 3508, Lot 54","66 Ninth Street, San Francisco, CA 94103"
+CA-2007-801,2007,4%,New Construction,EXTENDED,10th and Mission Family Housing,136,135,0,2009-09-15,Block 3508 Lot 53,"1390 Mission Street, San Francisco, CA 94103"
+CA-2007-803,2007,4%,New Construction,EXTENDED,Arnett Watson Apartments,83,83,0,2009-01-13,Block 740 Lot 45 formerly 11 and 12,"650 Eddy Street, San Francisco, CA 94109"
+CA-2007-861,2007,4%,New Construction,EXTENDED,125 Mason Street,81,80,0,2008-08-26,"Lot 18, Block 331","125 Mason Street, San Francisco, CA 94102"
+CA-2007-882,2007,4%,New Construction,EXTENDED,Bishop Swing Community House,135,134,0,2009-07-13,3518-088,"275 10th Street, San Francisco, CA 94103"
+CA-2008-054,2008,9%,New Construction,EXTENDED,Westbrook Plaza,49,48,0,2010-12-20,"Lot 154, Block 3731","227-255 7th Street, San Francisco, CA 94103"
+CA-2008-812,2008,4%,New Construction,EXTENDED,Mason Street Housing,56,55,0,2009-12-07,Block 0331 Lot 17,"149 Mason Street, San Francisco, CA 94102"
+CA-2008-831,2008,4%,Acquisition/Rehab,EXTENDED,Reardon Heights,82,81,0,2008-12-31,"Parcel 52, Block 4700","8 Reardon Rd., San Francisco, CA 94124"
+CA-2008-859,2008,4%,New Construction,EXTENDED,The Coronet,150,148,5852656,2010-11-10,1083-002 & 1084-004,"3575 Geary Blvd., San Francisco, CA 94118"
+CA-2008-860,2008,4%,New Construction,EXTENDED,Armstrong Place Senior Housing,116,115,0,2010-08-18,"Block 5421, Lot 13","5600 Third St., San Francisco, CA 94124"
+CA-2008-866,2008,4%,New Construction,EXTENDED,The Zygmunt Arendt House,47,46,0,2010-01-11,"block 1156, lot 023","850 Broderick St., San Francisco, CA 94115"
+CA-2008-964,2008,4%,Acquisition/Rehab,EXTENDED,Nihonmachi Terrace,245,232,0,2009-12-31,Lot 36 Block 687,"1615 Sutter Street, San Francisco, CA 94109"
+CA-2009-210,2009,9%,New Construction,EXTENDED,Drs. Julian and Raye Richardson Apartments,120,120,7577042,2011-07-15,792 lot 85,"365 Fulton Street, San Francisco, CA 94102"
+CA-2009-503,2009,9%,Rehabilitation,EXTENDED,Turk/Eddy Preservation Project (Site A),82,80,0,2010-12-31,,"161 Turk Street, San Francisco, CA 94102"
+CA-2009-503,2009,9%,,EXTENDED,Turk/Eddy Preservation Project (Site B),0,0,0,2010-12-31,,"249 Eddy Street, San Francisco, CA 94102"
+CA-2009-570,2009,4%,New Construction,Placed in Service,2235 Third Street,39,39,0,2012-10-01,,"2235 Third Street, San Francisco, CA 94107"
+CA-2009-571,2009,4%,New Construction,Placed in Service,Arc Light Company,18,18,0,2012-04-25,,"178 Townsend Street, San Francisco, CA 94107"
+CA-2010-234,2010,9%,New Construction,Placed in Service,Veterans Commons,76,75,0,2012-10-19,3513-007,"150 Otis Street, San Francisco, CA 94103"
+CA-2010-243,2010,9%,New Construction,Placed in Service,Mary Helen Rogers Senior Community,100,99,3349110,2012-11-30,Block 768 Lot 013,"701 Golden Gate Avenue, San Francisco, CA 94102"
+CA-2010-510,2010,4%,Acquisition/Rehab,Placed in Service,Arlington Hotel,154,153,0,2012-12-31,323-15,"480 Ellis Street, San Francisco, CA 94102"
+CA-2010-511,2010,4%,Acquisition/Rehab,Placed in Service,220 Golden Gate Avenue,174,172,0,2012-10-09,0345-004,"220 Golden Gate Avenue, San Francisco, CA 94102"
+CA-2010-801,2010,4%,Acquisition/Rehab,EXTENDED,Crescent Manor Apartments,94,93,0,2011-07-01,"Lot 13, Block 0346","467 Turk Street, San Francisco, CA 94102"
+CA-2010-828,2010,4%,New Construction,Placed in Service,Hunters View Phase I,107,105,0,2012-12-14,,"227 West Point Road, San Francisco, CA 94124"
+CA-2011-024,2011,9%,Acquisition/Rehab,Placed in Service,Madonna,70,69,0,2012-08-01,"Lot 005, Block 0346","350 Golden Gate Avenue, San Francisco, CA 94102"
+CA-2011-056,2011,9%,New Construction,Placed in Service,Rene Cazenave Apartments,120,120,0,2013-10-30,"3749-64 portion, 3749-53 portion","25 Essex Street, San Francisco, CA 94105"
+CA-2011-131,2011,9%,Rehabilitation,Placed in Service,The Cambridge Rehab,60,60,0,2013-06-10,Block 333 Lot 16,"473 Ellis Street, San Francisco, CA 94102"
+CA-2011-153,2011,9%,New Construction,Placed in Service,1075 Le Conte Affordable Housing,73,72,0,2013-10-03,Block 5476 Lot 009,"1075 Le Conte Avenue, San Francisco, CA 94124"
+CA-2011-875,2011,4%,Acquisition/Rehab,Placed in Service,Fell Street Apartments,82,81,0,2012-03-01,0832-067; 0832-069,"333 Fell Street, San Francisco, CA 94102"
+CA-2011-886,2011,4%,New Construction,Placed in Service,121 Golden Gate Avenue Senior Community,90,89,0,2014-09-23,Block 0349/Lot 001,"129 Golden Gate Avenue, San Francisco, CA 94102"
+CA-2011-920,2011,4%,New Construction,Placed in Service,Natoma Family Apartments,60,59,0,2013-11-21,3725-101,"474 Natoma Street, San Francisco, CA 94103"
+CA-2011-921,2011,4%,Acquisition/Rehab,Placed in Service,Woolf House,182,180,0,2013-01-01,Block 3733 Lot 171,"801 Howard Street, San Francisco, CA 94103"
+CA-2011-932,2011,4%,New Construction,Placed in Service,1180 Fourth Street,150,149,0,2014-09-22,Lot 014 Block 8711,"1180 4th Street, San Francisco, CA 94158"
+CA-2012-004,2012,9%,Rehabilitation,Placed in Service,Franciscan Towers,105,104,0,2015-07-02,0339-017,"217 Eddy Street, San Francisco, CA 94102"
+CA-2012-843,2012,4%,Acquisition/Rehab,Placed in Service,Ridgeview Terrace,101,100,0,2013-12-01,,"140 Cashmere Street, San Francisco, CA 94124"
+CA-2012-854,2012,4%,New Construction,Placed in Service,Broadway Sansome Apartments,75,74,0,2015-02-11,0165/021,"255 Broadway, San Francisco, CA 94111"
+CA-2012-870,2012,4%,New Construction,Placed in Service,Candlestick Heights,196,194,0,2013-03-07,"Block 4991, Lot 277","833 Jamestown Avenue, San Francisco, CA 94124"
+CA-2012-879,2012,4%,Acquisition/Rehabilitation,Placed in Service,Tenderloin Family Housing,175,174,0,2014-05-31,0344/010,"201 Turk Street, San Francisco, CA 94102"
+CA-2013-074,2013,9%,Acquisition/Rehabilitation,Placed in Service,Edward II Rehab,25,24,0,2014-11-19,LOT 001; BLOCK 0937,"3155 Scott Street, San Francisco, CA 94123"
+CA-2013-845,2013,4%,New Construction,Placed in Service,1100 Ocean Avenue Apartments,71,70,0,2015-02-20,"Block 3180, a portion of Lot 001","1100 Ocean Avenue , San Francisco, CA 94112"
+CA-2013-853,2013,4%,Acquisition/Rehabilitation,Placed In Service,Western Park Apartments,182,182,0,2014-11-25,735030,"1280 Laguna Street, San Francisco, CA 94115"
+CA-2013-888,2013,4%,New Construction,Placed in Service,Bayview Senior Housing,121,120,0,2016-05-24,"5431A/042, portion of 5415/005, 5431A/030, 5415/00","1751 Carroll Avenue, San Francisco, CA 94124"
+CA-2014-008,2014,9%,Rehabilitation,Placed in Service,Richardson Hall,40,39,0,2016-11-10,Block 0857 Lot 3,"55 Laguna Street, San Francisco, CA, 94102"
+CA-2014-165,2014,9%,New Construction,Placed in Service,Mercy Arc Housing,17,16,0,2016-12-14,1223004,"1500 Page Street, San Francisco, CA, 94117"
+CA-2014-810,2014,4%,Acquisition/Rehabilitation,Placed in Service,Esperanza & Colosimo Apartments (Site A),50,49,0,2015-07-17,3588-050; 3588-052;6519-021,"3590 19th Street, San Francisco, CA, 94110"
+CA-2014-810,2014,4%,,Placed in Service,Esperanza & Colosimo Apartments (Site B),0,0,0,2015-07-17,3588-050; 3588-052;6519-021,"3298 25th Street, San Francisco, CA, 94110"
+CA-2014-814,2014,4%,Acquisition/Rehabilitation,Placed in Service,Rosa Parks II,98,97,0,2016-07-19,Lot 027 (formerly Lot 025); Block 0757,"1239 Turk Street, San Francisco, CA, 94115"
+CA-2014-822,2014,4%,New Construction,Placed in Service,Transbay Block 6,70,69,0,2015-06-23,"Block 3738, a portion of lot 15","280 Beale Street, San Francisco, CA, 94105"
+CA-2014-846,2014,4%,New Construction,Placed in Service,2175 Market Street Apartments,19,18,0,2014-10-17,23-3543-011,"2175 Market Street, San Francisco, CA, 94114"
+CA-2014-852,2014,4%,New Construction,Placed in Service,Hunters View Phase IIa,107,106,0,2016-12-30,Lots 29 and 31; Block 4624,"112 Middle Point Road, San Francisco, CA, 94124"
+CA-2014-857,2014,4%,New Construction,Placed in Service,Pacific Pointe at the Shipyard,60,59,0,2016-04-06,"Lot 103, Block 4591-C","350 Friedell Street, San Francisco, CA, 94124"
+CA-2014-861,2014,4%,New Construction,Placed in Service,Bill Sorro Community,67,66,0,2017-03-17,3731/001,"1009 Howard Street, San Francisco, CA, 94103"
+CA-2014-887,2014,4%,Acquisition/Rehabilitation,Placed in Service,Buchanan Park Apartments,68,63,0,2015-02-28,748032,"1150 Webster Street, San Francisco, CA, 94115"
+CA-2014-895,2014,4%,New Construction,Placed in Service,Alice Griffith Phase 1,93,89,0,2017-04-04,portions of the following:  4884/025; 4884/026; 48,"2600 Arelious Walker Drive, San Francisco, CA, 94121"
+CA-2014-900,2014,4%,New Construction,Placed in Service,Alice Griffith Phase 2,91,87,0,2017-04-25,portions of the following: Lot 4884/026 and Lot 48,"2700 Arelious Walker Drive, San Francisco, CA, 94121"
+CA-2015-053,2015,9%,New Construction,Placed in Service,Hunters View Block 10,72,71,0,2017-08-31,"Lot 55, Block 4624","112 Middle Point Road, San Francisco, CA 94124"
+CA-2015-086,2015,9%,New Construction,Placed in Service,Alice Griffith Phase 3B,40,39,0,2017-11-20,"Block 8804, Lot 003","2500 Arelious Walker Drive, San Francisco , CA 94121"
+CA-2015-812,2015,4%,Acquisition/Rehabilitation,Placed in Service,Betel Apartments,50,35,0,2016-09-27,4265-026,"1227 Hampshire Street, San Francisco, CA 94110"
+CA-2015-816,2015,4%,New Construction,Placed in Service,Mission Bay Block 7,200,198,0,2017-01-31,"Lot 226, Block 8711, as to Parcel One; Lot 227, Bl","588 Mission Bay Boulevard North, San Francisco, CA 94158"
+CA-2015-829,2015,4%,New Construction,Placed in Service,John Burton Foundation Housing Complex,50,49,0,2017-08-31,1073-013,"800 Presido Avenue, San Francisco, CA 94115"
+CA-2015-868,2015,4%,Acquisition/Rehabilitation,Placed in Service,25 Sanchez,90,87,0,2017-08-01,3537/090,"25 Sanchez Street, San Francisco, CA 94114"
+CA-2015-869,2015,4%,Acquisition/Rehabilitation,Placed in Service,462 Duboce,42,41,0,2017-08-04,0875/023,"462 Duboce Avenue, San Francisco, CA 94117"
+CA-2015-870,2015,4%,Acquisition/Rehabilitation,Placed in Service,255 Woodside,109,108,0,2017-08-22,2842/008,"255 Woodside Avenue, San Francisco, CA 94127"
+CA-2015-871,2015,4%,Acquisition/Rehabilitation,Placed in Service,Holly Courts,118,112,0,2017-09-13,5714/001,"100 Appleton Avenue, San Francisco, CA 94110"
+CA-2015-872,2015,4%,Acquisition/Rehabilitation,Placed in Service,666 Ellis Street,99,99,0,2018-02-01,Block 0321 Lot 039,"666 Ellis Street, San Francisco, CA 94109"
+CA-2015-873,2015,4%,Acquisition/Rehabilitation,Placed in Service,227 Bay Street,50,49,0,2017-09-12,"Lot 018, Block 0040","227 Bay Street, San Francisco, CA 94133"
+CA-2015-874,2015,4%,Acquisition/Rehabilitation,Placed in Service,990 Pacific Avenue,92,91,0,2017-06-01,"Lot 044, Block 0159","990 Pacific Avenue, San Francisco, CA 94133"
+CA-2015-875,2015,4%,Acquisition/Rehabilitation,Placed in Service,345 Arguello,69,68,0,2017-09-18,"Block 1432, Lot 049","345 Arguello Boulevard, San Francisco, CA 94118"
+CA-2015-876,2015,4%,Acquisition/Rehabilitation,Placed in Service,1880 Pine,113,112,0,2017-09-18,"Block 0649, Lot 024","1880 Pine Street, San Francisco, CA 94109"
+CA-2015-877,2015,4%,Acquisition/Rehabilitation,Placed in Service,Hunters Point East West (Site A),213,210,0,2017-01-01,"Lot 031, Block 4700, 
+Lot 039, Block 4700, 
+Lot 043, B","1068 Oakdale Ave, San Francisco, CA 94124"
+CA-2015-877,2015,4%,,Placed in Service,Hunters Point East West (Site B),0,0,0,2017-01-01,"Lot 031, Block 4700, 
+Lot 039, Block 4700, 
+Lot 043, B","798 Jerrold Ave, San Francisco, CA 94124"
+CA-2015-878,2015,4%,Acquisition/Rehabilitation,Placed in Service,491 31st Ave,75,74,0,2017-07-12,"Block 1463, Lot 053","491 31st Ave., San Francisco, CA 94121"
+CA-2015-879,2015,4%,Acquisition/Rehabilitation,Placed in Service,939 & 951 Eddy Street,62,61,0,2016-12-31,0744-013; 0744-012,"939 Eddy Street, San Francisco, CA 94109"
+CA-2015-880,2015,4%,Acquisition/Rehabilitation,Placed in Service,430 Turk Street,89,89,0,2016-12-31,0336-005,"430 Turk Street, San Francisco, CA 94102"
+CA-2015-881,2015,4%,Acquisition/Rehabilitation,Placed in Service,Robert Pitts,201,196,0,2016-05-25,"0752 / 001
+1128 / 001","1150 Scott Street, San Francisco, CA 94115"
+CA-2015-892,2015,4%,Acquisition/Rehabilitation,Placed in Service,Park Sunset Apartments,30,29,0,2016-02-01,1762049,"1353 7th Ave, San Francisco, CA 94122"
+CA-2015-898,2015,4%,New Construction,Placed in Service,Alice Griffith Phase 3A,82,80,0,2017-11-20,"Block 8804, Lot 003","2500 Arelious Walker Drive, San Francisco, CA 94124"
+CA-2015-899,2015,4%,Acquisition/Rehabilitation,Placed in Service,O'Farrell Towers,101,100,0,2017-11-15,,"477 O'Farrell Street, San Francisco, CA 94102"
+CA-2015-924,2015,4%,New Construction,Placed in Service,Transbay Block 8 - Affordable Apartments,80,79,0,2019-04-04,"Assessor's Block 3737, Portions of Lot 005, 012, 0","250 Fremont Street, San Francisco, CA 94105"
+CA-2015-925,2015,4%,New Construction,Placed in Service,Transbay Block 8 - 80/20 Apartments,71,70,0,2019-04-12,"Assessor's Block 3737, Portions of Lot 005, 012, 0","498 Folsom Street, San Francisco, CA 94105"
+CA-2015-945,2015,4%,New Construction,Placed in Service,Transbay Block 7,120,119,0,2018-02-15,"Block 3738, Lots 13 & 14 (to be merged)","222 Beale Street, San Francisco, CA 94105"
+CA-2015-946,2015,4%,Acquisition/Rehabilitation,Placed in Service,Columbia Park Apartments,50,49,0,2017-07-11,25-3754-058,"21 Columbia Square Street, San Francisco, CA 94103"
+CA-2016-016,2016,9%,Acquisition/Rehabilitation,Placed in Service,Canon Kip Community House,104,103,2077872,2018-01-01,3728/007,"705 Natoma Street, San Francisco, CA 94103"
+CA-2016-810,2016,4%,New Construction,Placed in Service,1036 Mission Family Housing,83,83,0,2018-06-29,Block 3703; Lot 162,"1036 Mission Street, San Francisco, CA 94103"
+CA-2016-835,2016,4%,Acquisition/Rehabilitation,Placed in Service,3850 18th Street,107,105,0,2018-04-13,3580/076,"3850 18th Street, San Francisco, CA 94114"
+CA-2016-836,2016,4%,Acquisition/Rehabilitation,Placed in Service,Mission Dolores,91,90,0,2018-04-30,3556/055,"1855 15th Street, San Francisco, CA 94103"
+CA-2016-837,2016,4%,Acquisition/Rehabilitation,Placed in Service,Westside Courts,135,131,0,2017-10-17,1075/001,"2501 Sutter Street, San Francisco, CA 94155"
+CA-2016-838,2016,4%,Acquisition/Rehabilitation,Placed in Service,Westbrook Apartments,223,217,0,2016-10-14,"Lot 039, Block 4700;    Lot 040, Block 4700,  Lot","90 Kiska Road, San Francisco, CA 94124"
+CA-2016-839,2016,4%,Acquisition/Rehabilitation,Placed in Service,1760 Bush,108,107,0,2018-01-01,0664/031,"1760 Bush Street, San Francisco, CA 94109"
+CA-2016-840,2016,4%,Acquisition/Rehabilitation,Placed in Service,Rosa Parks,203,202,0,2018-01-01,028/0757,"1251 Turk Street, San Francisco, CA 94115"
+CA-2016-841,2016,4%,Acquisition/Rehabilitation,Placed in Service,350 Ellis,96,96,0,2018-12-05,324023,"350 Ellis Street, San Francisco, CA 94102"
+CA-2016-842,2016,4%,Acquisition/Rehabilitation,Placed in Service,320 & 330 Clementina,276,274,0,2019-01-01,Block 3733 / Lot 161,"320 Clementina Street, San Francisco, CA 94103"
+CA-2016-843,2016,4%,Acquisition/Rehabilitation,Placed in Service,2698 California,40,39,0,2018-10-15,,"2698 California Street, San Francisco, CA 94115"
+CA-2016-844,2016,4%,Acquisition/Rehabilitation,Placed in Service,JFK Tower,98,97,0,2018-12-11,"Block 0636, Lot 038","2451 Sacramento Street, San Francisco, CA 94115"
+CA-2016-845,2016,4%,Acquisition/Rehabilitation,Placed in Service,1750 McAllister Street,97,97,0,2018-12-06,1157/007-008,"1750 McAllister Street, San Francisco, CA 94115"
+CA-2016-852,2016,4%,Acquisition/Rehabilitation,Placed in Service,Ping Yuen,234,233,0,2017-08-23,"Lot 022, Block 0177 (655 Pacific Ave); Lot 001, Bl","655 Pacific Ave., San Francisco, CA 94133"
+CA-2016-853,2016,4%,Acquisition/Rehabilitation,Placed in Service,Ping Yuen North,200,191,0,2019-08-16,"Lot 030, Block 0160","838 Pacific Avenue, San Francisco, CA 94133"
+CA-2016-866,2016,4%,Acquisition/Rehabilitation,Placed in Service,Francis of Assisi Community,110,108,0,2018-06-26,3533-037,"145 Guerrero Street, San Francisco, CA 94103"
+CA-2016-886,2016,4%,Acquisition/Rehabilitation,Placed in Service,Alemany,150,143,0,2019-08-27,"5843/007, 5843/008","938 Ellsworth Avenue, San Francisco, CA 94110"
+CA-2016-900,2016,4%,New Construction,Placed in Service,1300 4th Street,143,142,0,2018-08-24,8711/021,"626 Mission Bay Boulevard North, San Francisco, CA 94158"
+CA-2016-925,2016,4%,New Construction,Placed in Service,500 Folsom (also known as Transbay 9),109,108,0,2019-09-11,"Block 3736, Lot 120","500 Folsom Street, San Francisco, CA 94105"
+CA-2016-926,2016,4%,New Construction,Placed in Service,Potrero Block X,72,71,0,2019-03-14,Block 4287;Lot001A & Block 4287;Lot 007,"1101 Connecticut St., San Francisco, CA 94107"
+CA-2017-052,2017,9%,New Construction,Placed in Service,95 Laguna Senior Housing,79,78,0,2019-04-25,Assessor's Lot 007; Block 0857,"95 Laguna Street, San Francisco, CA 94102"
+CA-2017-088,2017,9%,New Construction,Placed in Service,Casala Apartments (fka: Sunnydale Parcel Q),55,54,0,2019-10-04,Block 6356 / Lots 061-068,"1491 Sunnydale Avenue, San Francisco, CA 94134"
+CA-2017-700,2017,4%,New Construction,Placed in Service,Eddy & Taylor Family Housing,113,112,0,2019-04-30,0331-010; 0331-011,"222 Taylor Street, San Francisco, CA 94102"
+CA-2017-706,2017,4%,New Construction,Placed in Service,1601 Mariposa Street - 80/20 Apartments,61,60,0,2020-09-03,"4006-019, 4006-020, 4005-04, 4006-06, 4006-010, 40","1601 Mariposa Street, San Francisco, CA 94107"
+CA-2017-732,2017,4%,New Construction,Placed in Service,Alice Griffith Phase 4,31,29,0,2019-02-07,8812-001,"2800 Arelious Walker Drive, San Francisco, CA 94124"
+CA-2017-753,2017,4%,New Construction,Placed in Service,455 Fell,108,107,0,2019-08-23,"Block no. 831, Lot no. 24","455 Fell Street, San Francisco, CA 94102"
+CA-2017-756,2017,4%,New Construction,Placed in Service,1150 Third Street (Mission Bay South Block 3 East),119,118,0,2020-01-30,"Block 8711, Lot 026","1150 Third Street, San Francisco, CA 94158"
+CA-2017-771,2017,4%,Acquisition/Rehabilitation,Placed in Service,Britton Courts,92,91,0,2018-03-26,6300/043,"1250 Sunnydale Avenue, San Francisco, CA 94134"
+CA-2017-775,2017,4%,New Construction,Placed in Service,1500 Mission Street - 80/20 Apartments,110,109,0,2020-03-09,3506-011,"1500 Mission Street, San Francisco, CA 94103"
+CA-2017-802,2017,4%,New Construction,Placed in Service,1296 Shotwell Senior Housing,94,93,0,2019-11-13,"Block 6571, Lot 051","1296 Shotwell Street, San Francisco, CA 94110"
+CA-2018-602,2018,4%,New Construction,Placed in Service,1950 Mission Street,157,155,0,2020-09-11,3554005,"1950 Mission Street, San Francisco, CA 94103"
+CA-2018-604,2018,4%,New Construction,Placed in Service,2060 Folsom Family Housing,127,126,0,2021-04-30,"Block 3571, Lot 031","2060 Folsom Street, San Francisco, CA 94110"
+CA-2018-636,2018,4%,Acquisition/Rehabilitation,Placed in Service,Market Heights Apartments,46,45,0,2019-12-31,5731/002,"211 Putnam Street, San Francisco, CA 94110"
+CA-2018-655,2018,4%,New Construction,Placed in Service,88 Broadway,125,114,0,2021-03-31,APN: 007; Block 0140,"88 Broadway, San Francisco, CA 94111"
+CA-2018-658,2018,4%,New Construction,Placed in Service,735 Davis,53,52,0,2021-07-30,APN: 008; Block 0140,"735 Davis, San Francisco, CA 94111"
+CA-2018-662,2018,4%,New Construction,Placed in Service,Mission Bay South Block 6 West,152,151,0,2021-03-29,"Block 8711, Lot 020","691 China Basin Street, San Francisco, CA 94158"
+CA-2018-700,2018,4%,Acquisition/Rehabilitation,Placed in Service,Dorothy Day Community,100,99,0,2020-02-19,0349-014 & 0349-009,"54 McAllister Street, San Francisco, CA 94102"
+CA-2018-701,2018,4%,Acquisition/Rehabilitation,Placed in Service,One Church Street Apartments,93,92,0,2020-07-14,"Lot: 014, Block: 0874","1 Church Street, San Francisco, CA 94114"
+CA-2018-773,2018,4%,New Construction,Placed in Service,490 South Van Ness Ave,81,80,0,2021-02-01,3553/008,"490 South Van Ness Ave, San Francisco, CA 94103"
+CA-2018-778,2018,4%,New Construction,Placed in Service,1990 Folsom,143,142,0,2021-12-21,3552/012,"1990 Folsom Street, San Francisco, CA 94702"
+CA-2019-057,2019,9%,New Construction,Placed in Service,Casa de la Mision,45,44,0,2021-06-30,Lot 064 Block 6522,"3001 24th Street, San Francisco, CA 94110"
+CA-2019-412,2019,4%,Acquisition/Rehab,Placed in Service,Abel Gonzales Apartments,30,29,0,2021-05-26,6527/046,"1045 Capp Street, San Francisco, CA 94110"
+CA-2019-413,2019,4%,Acquisition/Rehabilitation,Placed in Service,Bernal Gateway Apartments,55,54,0,2020-12-31,5501/079,"3101 Mission Street, San Francisco, CA 94110"
+CA-2019-450,2019,4%,Acquisition/Rehabilitation,Placed in Service,Eastern Park Apartments,201,201,0,2022-12-01,"Lot 014, Block 0742 and Lot 013, Block 0742","711 Eddy Street, San Francisco, CA 94109"
+CA-2019-478,2019,4%,Acquisition/Rehabilitation,Placed in Service,Hamlin Hotel,67,67,0,2021-05-31,Lot 018 Block 0338,"385 Eddy Street, San Francisco, CA 94102"
+CA-2019-509,2019,4%,New Construction,Placed in Service,Sunnydale HOPE SF Block 6,167,166,0,2021-11-30,"Block 6311, Lot 001","242 Hahn Street, San Francisco, CA 94134"
+CA-2019-531,2019,4%,Acquisition/Rehabilitation,Placed in Service,Bernal Dwellings,160,159,0,2020-06-24,6573-001,"3138 Kamille Court, San Francisco, CA 94110"
+CA-2019-545,2019,4%,New Construction,Placed in Service,1064 Mission Permanent Supportive Housing,258,256,0,2022-10-21,3703/ lots 84 and 40,"1064 Mission Street, San Francisco, CA 94103"
+CA-2019-552,2019,4%,New Construction,Placed in Service,Maceo May Apartments,105,104,0,2023-01-31,8905-004,"401 Avenue of the Palms, San Francisco, CA 94130"
+CA-2019-555,2019,4%,New Construction,Placed in Service,555 Larkin/500-520 Turk,108,107,0,2022-10-21,00741 002,"555 Larkin Street, San Francisco, CA 94102"
+CA-2019-568,2019,4%,Acquisition/Rehabilitation,Placed in Service,South Park Scattered Sites,108,103,0,2022-12-31,"3775/048, 3775/057, 3775/058","104 South Park Street, San Francisco, CA 94107"
+CA-2019-581,2019,4%,Acquisition/Rehabilitation,Placed in Service,Frederick Douglas Haynes Gardens Apartments,104,101,0,2021-05-03,,"1049 Golden Gate Avenue, San Francisco, CA 94115"
+CA-2019-592,2019,4%,Acquisition/Rehabilitation,Placed in Service,Hayes Valley South,110,109,0,2020-12-18,,"401 Rose Street, San Francisco, CA 94102"
+CA-2020-152,2020,9%,Acquisition/Rehabilitation,Placed in Service,Ambassador 9%,36,35,0,2023-01-01,0340-001,"55 Mason Street, San Francisco, CA 94102"
+CA-2020-432,2020,4%,New Construction,Placed in Service,Mission Bay South Block 9,141,140,12276445,2022-09-01,8719-003,"410 China Basin St San Francisco, CA 94158"
+CA-2020-530,2020,4%,New Construction,Placed in Service,53 Colton,96,96,6377500,2022-06-22,03505-027; 03505-028,"53 Colton Street, San Francisco, CA 94103"
+CA-2020-545,2020,4%,New Construction,Placed in Service,833 Bryant Apartments,146,145,0,2021-11-01,3779 133,"833 Bryant Street, San Francisco, CA 94103"
+CA-2020-552,2020,4%,New Construction,Placed in Service,681 Florida Street,130,129,0,2022-08-18,LOT 028; BLOCK 4022,"681 Florida Street, San Francisco, CA 94115"
+CA-2020-624,2020,4%,Acquisition/Rehabilitation,Placed in Service,Fillmore Marketplace,120,118,0,2022-09-30,"lots 1-11, lots 25-28, and lot 31, block 0732","1223 Webster Street, San Francisco, CA 94115"
+CA-2020-640,2020,4%,New Construction,Placed in Service,921 Howard Street,203,201,0,2023-05-30,,"921 Howard Street, San Francisco, CA 94103"
+CA-2020-641,2020,4%,Acquisition/Rehabilitation,Placed in Service,Hayes Valley North,84,83,0,2021-07-09,0820-026,"650 Linden Street, San Francisco, CA 94102"
+CA-2020-660,2020,4%,Acquisition/Rehabilitation,Placed in Service,Ambassador Ritz,187,187,0,2022-04-01,Ambassador: 0340/001  Ritz: 0332/003,"55 Mason Street, San Francisco, CA 94102"
+CA-2020-709,2020,4%,New Construction,Placed in Service,4840 Mission Street,137,135,0,2024-02-16,6959 019; 6959 025;  6959 026;,"4840 Mission Street, San Francisco, CA 94112"
+CA-2020-737,2020,4%,New Construction,Placed in Service,Balboa Park Upper Yard,131,130,0,2023-05-25,6973-039,"2340 San Jose Avenue, San Francisco, CA 94112"
+CA-2021-095,2021,9%,New Construction,Preliminary Reservation,78 Haight Street,63,63,2692243,,BLOCK 0853' LOT 032,"78 Haight Street San Francisco, CA 94102"
+CA-2021-588,2021,4%,Acquisition/Rehabilitation,Placed in Service,SFHA Scattered Sites (Site 1),69,66,0,2023-01-01,"3564/070; 0748/016, 016A, 016B, 016C; 7089/49; 208","363 Noe Street, San Francisco, CA 94114"
+CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 2),0,0,0,2023-01-01,,"1357 Eddy St., San Francisco, CA 94115"
+CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 3),0,0,0,2023-01-01,,"200 Randolph St. & 409 Head St, San Francisco, CA 94132"
+CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 4),0,0,0,2023-01-01,,"101 Noriega St, San Francisco, CA 94122"
+CA-2021-588,2021,4%,,Placed in Service,SFHA Scattered Sites (Site 5),0,0,0,2023-01-01,,"2206 Great Highway, San Francisco, CA 94116"
+CA-2021-760,2021,4%,New Construction,Placed in Service,600 7th Street,221,220,0,2025-01-28,3783/010,"600 7th Street, San Francisco, CA 94103"
+CA-2022-014,2022,9%,New Construction,Placed in Service,Shirley Chisholm Village,35,34,0,2024-09-09,"Block 1797, Lot 007","1360 43rd Avenue, San Francisco CA, 94122"
+CA-2022-056,2022,9%,Rehabilitation,Placed in Service,Yosemite Apartments,32,31,0,2500-02-15,0334-014,"480 Eddy Street San Francisco CA, 94109"
+CA-2022-540,2022,4%,New Construction,Preliminary Reservation,Hunters Point Shipyard Block 52 and 54,112,110,0,,"4591C204, 4591C673","151 Friedell St., San Francisco, CA, 94124"
+CA-2022-574,2022,4%,New Construction,Preliminary Reservation,730 Stanyan,160,159,0,,1249/014,"730 Stanyan Street, San Francisco, CA, 94117"
+CA-2022-590,2022,4%,New Construction,Placed in Service,Hunters Point Shipyard Block 56,73,72,0,2025-04-28,"Block 4591C, Lot 217","11 Innes Court, San Francisco, CA, 94124"
+CA-2022-624,2022,4%,New Construction,Placed in Service,Sunnydale HOPE SF Block 3A,80,79,0,2025-01-22,6311-013,"Lot 3 Final Map 11040, San Francisco, CA, 94134"
+CA-2022-627,2022,4%,New Construction,Preliminary Reservation,Hunters View Phase 3,118,117,0,,"Block 4324, Lot 32","1151 Fairfax Avenue, San Francisco, CA, 94124"
+CA-2023-151,2023,9%,Rehabilitation,Preliminary Reservation,El Dorado Apartments,62,62,2200000,,"Lot 7, Block 3509","150 9th Street, San Francisco, CA 94103"
+CA-2023-567,2023,4%,New Construction,Preliminary Reservation,Transbay Block 2 West,151,150,0,,3739/014,"200 Folsom West, San Francisco, CA 94105"
+CA-2023-624,2023,4%,New Construction,Preliminary Reservation,2550 Irving,90,89,0,,1724/038,"2550 Irving Street, San Francisco, CA 94122"
+CA-2023-630,2023,4%,New Construction,Preliminary Reservation,1633 Valencia,146,145,0,,6574/068 (to be subdivided into Parcel B as said parcel is shown on Map 6671 to be recorded),"1633 Valencia Street, San Francisco, CA 94110"
+CA-2023-638,2023,4%,New Construction,Preliminary Reservation,Transbay Block 2 Family,184,182,0,,3739/014,"200 Folsom Street, San Francisco, CA 94105"
+CA-2023-660,2023,4%,Acquisition/Rehabilitation,Placed in Service,All Hallows Apartments,157,156,0,2025-12-04,"4714001, 002, 004 - 006, 008","65 Navy Road, San Francisco, CA 94124"
+CA-2023-661,2023,4%,Acquisition/Rehabilitation,Preliminary Reservation,Bayview Apartments,146,144,0,,"4715005, 4715007-09, 4715011, 4711009, 47110011 - 12","5 Commer Court, San Francisco, CA 94124"
+CA-2023-662,2023,4%,Acquisition/Rehabilitation,Preliminary Reservation,La Salle Apartments,145,142,0,,"Block 4715, Lot: 012, 013, 014","30 Whitefield Ct, San Francisco, CA 94124"
+CA-2023-664,2023,4%,Acquisition/Rehabilitation,Preliminary Reservation,Shoreview Apartments,156,154,0,,"Block 4713, Lot: 007, 009, 010, 011","35 Lillian Street, San Francisco, CA 94124"
+CA-2024-003,2024,9%,New Construction,Preliminary Reservation,3300 Mission Street,35,34,0,,6635/001,"3300 Mission Street, San Francisco, CA 94110"
+CA-2024-087,2024,9%,Acquisition/Rehabilitation,Preliminary Reservation,Sierra Madre Apartments,47,46,8200000,,322002,"421 Leavenworth Street, San Francisco, CA 94102"
+CA-2024-490,2024,4%,New Construction,Preliminary Reservation,Golden Gate Avenue Phase 1 LIHTC,55,54,0,,"0761-002, 0761-003, 0761-022, 0761-062","750 Golden Gate Avenue, San Francisco, CA 94102"
+CA-2024-494,2024,4%,New Construction,Preliminary Reservation,Sutter Street,102,101,20400000,,0692019; 0692001,"1101-1123 Sutter Street, San Francisco, CA 94109"
+CA-2024-535,2024,4%,New Construction,Preliminary Reservation,Casa Adelante 1515 South Van Ness,168,167,0,,"Application for a lot line adjustment to merge these three adjacent lots is under review: 6571/001, 6571/001A, 6571/008.","1515 South Van Ness Ave, San Francisco, CA 94110"
+CA-2024-653,2024,4%,New Construction,Preliminary Reservation,850 Turk Street,92,91,0,,0744-066,"850 Turk Street, San Francisco, CA 94102"
+CA-2024-670,2024,4%,New Construction,Preliminary Reservation,Balboa Reservoir - Building E,128,127,0,,3180-202,"11 Frida Kahlo Way, San Francisco, CA 94112"
+CA-2024-686,2024,4%,New Construction,Preliminary Reservation,Sunnydale HOPE SF Block 9,95,94,0,,6310-006,"1652 Sunnydale Avenue, San Francisco, CA 94134"
+CA-2024-719,2024,4%,New Construction,Preliminary Reservation,Sunnydale HOPE SF Block 7,89,88,0,,6311-015,"65 Santos Street, San Francisco, CA 94134"
+CA-2024-737,2024,4%,Acq and Rehabilitation,Preliminary Reservation,Larkin Pine Senior Housing,63,62,0,,,"1303 Larkin Street, San Francisco, CA 94109"
+CA-2024-745,2024,4%,New Construction,Preliminary Reservation,300 De Haro,425,421,0,,3956008,"300 De Haro Street, San Francisco, CA 94103"
+CA-2024-767,2024,4%,New Construction,Preliminary Reservation,160 Freelon,85,84,0,,3777/052,"160 Freelon Street, San Francisco, CA 94107"
+CA-2025-097,2025,9%,Rehabilitation,Preliminary Reservation,125 Mason Street Apartments,81,80,6237824,,0331/018,"125 Mason Street, San Francisco, CA 94102"
+CA-2025-446,2025,4%,New Construction,Preliminary Reservation,967 Mission,95,94,0,,3725/086,"967 Mission Street, San Francisco, CA 94103"
+CA-2025-600,2025,4%,New Construction,Preliminary Reservation,Balboa Reservoir - Building A,159,158,0,,3180-201,"11 Frida Kahlo Way, San Francisco, CA 94112"
+CA-2025-634,2025,4%,New Construction,Preliminary Reservation,2970 16th Street,136,136,0,,3553/052,"2970 16th Street, San Francisco, CA 94103"
+CA-2025-646,2025,4%,New Construction,Preliminary Reservation,960 Howard Street,202,200,25393178,,"3725-019, -018","960 Howard Street, San Francisco, CA 94103"
+CA-2025-796,2025,4%,Acquisition/Rehabilitation,Preliminary Reservation,Golden Gate Apartments,72,66,0,,0684-045,"1820 Post Street, San Francisco, CA 94115"
+CA-2025-809,2025,4%,New Construction,Preliminary Reservation,1687 Market Residences,94,93,0,,Existing parcels 3504-039 and 3504-040 to be combined into 3504-TBD (vertical air rights parcel),"1687 Market Street, San Francisco, CA 94103"
+CA-2026-598,2026,4%,New Construction,Preliminary Reservation,506 China Basin,165,163,7500000,,8711/029B,"506 China Basin Street, San Francisco, CA 94158"
+CA-2026-636,2026,4%,New Construction,Preliminary Reservation,1939 Market Street,187,185,0,,3501-015,"1939 Market Street, San Francisco, CA 94103"
+CA-2026-637,2026,4%,New Construction,Preliminary Reservation,Treasure Island E1.2 Senior,100,93,0,,Lots 002 (portion) & 003 (portion); Block 8937,"Phillips Lane & Trade Winds Avenue, San Francisco, CA 94130"
+CA-2026-639,2026,4%,Acquisition/Rehabilitation,Preliminary Reservation,Ocean Beach Apartments II,103,102,0,,1596-042,"720-760 La Playa Street, San Francisco, CA 94121"
+CA-2026-642,2026,4%,New Construction,Preliminary Reservation,Freedom West Senior,115,114,0,,0770-027,"880 McAllister Street, San Francisco, CA 94102"
+CA-2026-658,2026,4%,New Construction,Preliminary Reservation,772+758 Pacific Ave,175,174,0,,0161/015 and 0161/014,"772+758 Pacific Avenue, San Francisco, CA 94133"

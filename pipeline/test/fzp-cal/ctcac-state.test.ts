@@ -88,7 +88,7 @@ describe('the state award column', () => {
     const awards = [award({ stateAward: 5 }), award({ application: 'CA-2020-002' })];
     const text = ctcacCsv(awards, header);
     expect(text.split('\n')[1]).toBe(
-      'application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward'
+      'application,year,credit,construction,stage,project,totalUnits,lowIncomeUnits,stateAward,placedInService,parcel,address'
     );
     expect(parseCtcacCsv(text)).toEqual(awards);
   });

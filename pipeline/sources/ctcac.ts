@@ -34,6 +34,12 @@ export interface CtcacAward {
   lowIncomeUnits: number;
   stateAward: number; // 'Total State Award' dollars; blank reads as 0
 }
+/** The extract's row: the nine columns, then three the State-only records join and finish by. */
+export interface CtcacAwardRow extends CtcacAward {
+  placedInService: string | null; // 'YYYY-MM-DD'
+  parcel: string | null; // as the workbook prints it
+  address: string | null; // as the workbook prints it
+}
 export interface CtcacHeader {
   sha256: string;
   url: string;
@@ -51,7 +57,9 @@ const COLUMNS = [
   'lowIncomeUnits',
   'stateAward'
 ] as const;
+const SITE_COLUMNS = ['placedInService', 'parcel', 'address'] as const;
 const COLUMN_LINE = COLUMNS.join(',');
+const SITES_COLUMN_LINE = [...COLUMNS, ...SITE_COLUMNS].join(',');
 const SHEET_COLUMNS = [
   'Application Number',
   'Type of Tax Credit Funding',
@@ -62,6 +70,11 @@ const SHEET_COLUMNS = [
   'Low Income Units',
   'Total State Award'
 ] as const;
+// The three the extract adds, as the workbook names them (the date's name ends in a space). A
+// workbook without one reads it as blank.
+const PIS_COLUMN = 'Placed in Service (PIS) Date ';
+const PARCEL_COLUMN = "Assessor's Parcel Number (APN)";
+const ADDRESS_COLUMN = 'Project Address';
 
 const text = (v: XlsxCell): string => (v === null ? '' : String(v).trim());
 
@@ -84,14 +97,33 @@ function unitsOf(v: XlsxCell, name: string, application: string): number {
   return n;
 }
 
+const optionalText = (v: XlsxCell): string | null => {
+  const s = text(v);
+  return s === '' ? null : s;
+};
+
+/** A day cell: the workbook's day serial (1900 system) or an ISO date, as 'YYYY-MM-DD'. */
+function dayCell(v: XlsxCell, application: string): string | null {
+  if (v === null) return null;
+  const s = text(v);
+  if (s === '') return null;
+  const n = typeof v === 'number' ? v : /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+  if (Number.isFinite(n)) {
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10);
+  }
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(s);
+  if (iso) return iso[1];
+  throw new BuildError(`${application}: unreadable placed-in-service date ${JSON.stringify(v)}`);
+}
+
 /** Every row of the San Francisco sheet with an application number, in workbook order. */
-export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAward[] {
+export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAwardRow[] {
   const header = sheetHeader(xlsx, CTCAC_SHEET);
   for (const c of SHEET_COLUMNS) {
     if (!header.includes(c)) throw new BuildError(`sheet "${CTCAC_SHEET}" has no column "${c}"`);
   }
   const records = sheetRecords(xlsx, CTCAC_SHEET);
-  const out: CtcacAward[] = [];
+  const out: CtcacAwardRow[] = [];
   for (const r of records) {
     const application = text(r['Application Number']);
     if (application === '') continue;
@@ -108,7 +140,10 @@ export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAward[] {
       project: text(r['Project Name']),
       totalUnits: unitsOf(r['Total Units'], 'Total Units', application),
       lowIncomeUnits: unitsOf(r['Low Income Units'], 'Low Income Units', application),
-      stateAward: unitsOf(r['Total State Award'], 'Total State Award', application)
+      stateAward: unitsOf(r['Total State Award'], 'Total State Award', application),
+      placedInService: dayCell(r[PIS_COLUMN] ?? null, application),
+      parcel: optionalText(r[PARCEL_COLUMN] ?? null),
+      address: optionalText(r[ADDRESS_COLUMN] ?? null)
     });
   }
   if (out.length === 0) throw new BuildError(`sheet "${CTCAC_SHEET}" has no award rows`);
@@ -117,11 +152,17 @@ export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAward[] {
 
 const field = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
 
-/** `# original sha256=<hex> <url> retrieved=<YYYY-MM-DD>`, then the column line, then rows. */
-export function ctcacCsv(awards: readonly CtcacAward[], header: CtcacHeader): string {
+/**
+ * `# original sha256=<hex> <url> retrieved=<YYYY-MM-DD>`, then the column line (twelve columns),
+ * then rows. A row without the last three writes them blank.
+ */
+export function ctcacCsv(
+  awards: readonly (CtcacAward & Partial<Omit<CtcacAwardRow, keyof CtcacAward>>)[],
+  header: CtcacHeader
+): string {
   const lines = [
     `# original sha256=${header.sha256} ${header.url} retrieved=${header.retrieved}`,
-    COLUMN_LINE,
+    SITES_COLUMN_LINE,
     ...awards.map((a) =>
       [
         a.application,
@@ -132,7 +173,10 @@ export function ctcacCsv(awards: readonly CtcacAward[], header: CtcacHeader): st
         a.project,
         a.totalUnits,
         a.lowIncomeUnits,
-        a.stateAward
+        a.stateAward,
+        a.placedInService ?? '',
+        a.parcel ?? '',
+        a.address ?? ''
       ]
         .map((v) => field(String(v)))
         .join(',')
@@ -185,33 +229,53 @@ function csvRows(body: string): string[][] {
   return rows;
 }
 
-export function parseCtcacCsv(csv: string): CtcacAward[] {
+function sheetRows(csv: string): { rows: string[][]; sites: boolean } {
   const body = csv
     .split('\n')
     .filter((l, i, all) => !(l.startsWith('#') && all.slice(0, i).every((p) => p.startsWith('#'))))
     .join('\n');
   const [columns, ...rows] = csvRows(body);
-  if (!columns || columns.join(',') !== COLUMN_LINE) {
-    throw new BuildError(`ctcac-sf-awards.csv: columns are not ${COLUMN_LINE}`);
+  const line = columns?.join(',');
+  if (line !== COLUMN_LINE && line !== SITES_COLUMN_LINE) {
+    throw new BuildError(`ctcac-sf-awards.csv: columns are not ${SITES_COLUMN_LINE}`);
   }
-  return rows.map((r) => {
-    if (r.length !== COLUMNS.length) {
+  const width = line.split(',').length;
+  for (const r of rows) {
+    if (r.length !== width) {
       throw new BuildError(
         `ctcac-sf-awards.csv: row ${JSON.stringify(r[0])} has ${r.length} fields`
       );
     }
-    return {
-      application: r[0],
-      year: Number(r[1]),
-      credit: r[2] as '4%' | '9%',
-      construction: r[3],
-      stage: r[4],
-      project: r[5],
-      totalUnits: Number(r[6]),
-      lowIncomeUnits: Number(r[7]),
-      stateAward: Number(r[8])
-    };
-  });
+  }
+  return { rows, sites: line === SITES_COLUMN_LINE };
+}
+
+const nineOf = (r: string[]): CtcacAward => ({
+  application: r[0],
+  year: Number(r[1]),
+  credit: r[2] as '4%' | '9%',
+  construction: r[3],
+  stage: r[4],
+  project: r[5],
+  totalUnits: Number(r[6]),
+  lowIncomeUnits: Number(r[7]),
+  stateAward: Number(r[8])
+});
+
+/** The nine columns of the extract (a twelve-column line is read for its first nine). */
+export function parseCtcacCsv(csv: string): CtcacAward[] {
+  return sheetRows(csv).rows.map(nineOf);
+}
+
+/** The twelve columns; a nine-column extract reads the three as null. */
+export function parseCtcacSites(csv: string): CtcacAwardRow[] {
+  const { rows, sites } = sheetRows(csv);
+  return rows.map((r) => ({
+    ...nineOf(r),
+    placedInService: sites && r[9] !== '' ? r[9] : null,
+    parcel: sites && r[10] !== '' ? r[10] : null,
+    address: sites && r[11] !== '' ? r[11] : null
+  }));
 }
 
 /** The first differing row as a sentence, or null when the rows are equal (header ignored). */
