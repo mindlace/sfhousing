@@ -608,6 +608,19 @@ describe('affordable-links schema', () => {
       /links\[0\]\.b/
     );
   });
+  it('accepts part:<project id> as the second id of a record, and refuses it elsewhere or bare', () => {
+    const part = { a: 'AFF:2016-133', b: 'part:PRJ:2019-021884PRJ', reason: '99 of 513 homes' };
+    expect(parseAffordableLinks({ schema: 1, links: [part] }, L).links).toEqual([part]);
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...part, a: part.b, b: part.a }] }, L),
+      /links\[0\]/,
+      /part:/
+    );
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...part, b: 'part:' }] }, L),
+      /links\[0\]\.b/
+    );
+  });
   it('refuses a link with no reason', () => {
     fails(
       () => parseAffordableLinks({ schema: 1, links: [{ ...link, reason: '' }] }, L),

@@ -9,7 +9,8 @@ import { issueList } from './mohcd-reports-schema';
 /**
  * ids: 'AFF:<City or State id>', 'state:<CA-yy-nnn>', 'mohcd:<project as printed>',
  * 'project:<in-flight id>'. `PROJECT_NONE` as the second id of an 'AFF:' record says the record is
- * none of the projects on its lot (R1).
+ * none of the projects on its lot, and 'part:<project id>' that it is one building of that larger
+ * filing (R1).
  */
 export interface AffordableLink {
   a: string;
@@ -17,6 +18,7 @@ export interface AffordableLink {
   reason: string;
 }
 export const PROJECT_NONE = 'project:none';
+export const PART_PREFIX = 'part:';
 export interface AffordableLinksFile {
   schema: 1;
   links: AffordableLink[];
@@ -24,7 +26,10 @@ export interface AffordableLinksFile {
 
 const linkId = z
   .string()
-  .regex(/^(AFF:\S.*|state:CA-\d{2}-\d{3}|mohcd:\S.*|project:\S.*)$/, 'id is of no known form');
+  .regex(
+    /^(AFF:\S.*|state:CA-\d{2}-\d{3}|mohcd:\S.*|project:\S.*|part:\S.*)$/,
+    'id is of no known form'
+  );
 
 export const AffordableLinksFileSchema = z
   .strictObject({
@@ -41,6 +46,13 @@ export const AffordableLinksFileSchema = z
           code: 'custom',
           path: ['links', i],
           message: `${PROJECT_NONE} is the second id of a link from an AFF: record`
+        });
+      }
+      if (l.a.startsWith(PART_PREFIX) || (l.b.startsWith(PART_PREFIX) && !l.a.startsWith('AFF:'))) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['links', i],
+          message: `${PART_PREFIX}<project> is the second id of a link from an AFF: record`
         });
       }
       if (l.a === l.b) {

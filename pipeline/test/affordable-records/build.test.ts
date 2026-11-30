@@ -2201,4 +2201,39 @@ describe('buildAffordableRecords', () => {
       ]);
     });
   });
+
+  describe('a part: link (ruling project-records-19)', () => {
+    const filing = project({ id: 'PRJ:2019-021884PRJ', parcelIds: ['3580018'], units: 513 });
+    it('gives a record that is one building of a larger filing no inFlightId', () => {
+      const r = byId(
+        build({
+          cityPipeline: [cityRow({ total_project_units: '99' })],
+          projects: [filing],
+          links: {
+            schema: 1,
+            links: [{ a: 'AFF:P1', b: 'part:PRJ:2019-021884PRJ', reason: '99 of 513' }]
+          }
+        }).records,
+        'AFF:P1'
+      );
+      expect(r.inFlightId).toBeNull();
+    });
+    it('fails on a record with two link forms, naming both', () => {
+      for (const other of ['project:none', 'project:PRJ:2019-021884PRJ']) {
+        expect(() =>
+          build({
+            cityPipeline: [cityRow({})],
+            projects: [filing],
+            links: {
+              schema: 1,
+              links: [
+                { a: 'AFF:P1', b: 'part:PRJ:2019-021884PRJ', reason: 'r' },
+                { a: 'AFF:P1', b: other, reason: 'r' }
+              ]
+            }
+          })
+        ).toThrow(/AFF:P1: links decide its project twice: .*part:PRJ:2019-021884PRJ/);
+      }
+    });
+  });
 });

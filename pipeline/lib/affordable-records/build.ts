@@ -5,6 +5,7 @@
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import type { Day } from '../../../src/lib/timelapse/types';
 import {
+  PART_PREFIX,
   PROJECT_NONE,
   parseAffordableLinks,
   type AffordableLink
@@ -198,6 +199,7 @@ function checkLinks(
     if (id.startsWith('state:')) return known.state.has(id.slice('state:'.length));
     if (id.startsWith('mohcd:')) return known.mohcd.has(id.slice('mohcd:'.length));
     if (id === PROJECT_NONE) return true;
+    if (id.startsWith(PART_PREFIX)) return known.project.has(id.slice(PART_PREFIX.length));
     if (id.startsWith('project:')) return known.project.has(id.slice('project:'.length));
     return false;
   };
@@ -690,7 +692,22 @@ function fillRecord(
   const linked = linkedIds
     .filter((x) => x.startsWith('project:') && x !== PROJECT_NONE)
     .map((x) => x.slice('project:'.length));
-  if (linkedIds.includes(PROJECT_NONE)) {
+  // One decision per record: a part: link stands alone (ruling project-records-19).
+  const parts = linkedIds.filter((x) => x.startsWith(PART_PREFIX));
+  if (parts.length > 0) {
+    const others = linkedIds.filter((x) => x === PROJECT_NONE || x.startsWith('project:'));
+    if (parts.length + others.length > 1) {
+      throw new BuildError(
+        `${d.id}: links decide its project twice: ${[...parts, ...others].join(' and ')}; keep one`
+      );
+    }
+  }
+  if (parts.length > 0) {
+    // R1: one building of a larger filing: no inFlightId; the merge loads it apart and lowers the
+    // filing's homes by its own.
+    inFlight = null;
+    quality.push(`one building of the filing ${parts[0].slice(PART_PREFIX.length)}`);
+  } else if (linkedIds.includes(PROJECT_NONE)) {
     // R1: a link says the record is none of the projects on its lot: no inFlightId, whatever
     // holds the lot. The merge refuses one whose resolved lots no project holds: only it resolves
     // a retired lot through parcel lineage.

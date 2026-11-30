@@ -12,6 +12,7 @@ import {
 import { affordableInFlight } from '../../lib/affordable-records/dataset';
 import type { AffordableRecord } from '../../lib/affordable-records/types';
 import {
+  checkUnscheduledNetted,
   mergeAffordable,
   newAffordableProjects,
   orderProject,
@@ -182,6 +183,8 @@ describe('mergeAffordable', () => {
       'projects.affordable.onPhase': 0,
       'projects.affordable.noLot': 1,
       'projects.affordable.notLoaded': 1,
+      'projects.affordable.part': 0,
+      'projects.affordable.partHomes': 0,
       'projects.affordable.unscheduled': 0
     });
     expect(out.file.projects.map((p) => p.id)).toEqual([
@@ -460,14 +463,18 @@ describe('a record on an unscheduled master', () => {
     unscheduled: new Map([['U1', 'CASE:2010.0002PRX']])
   };
 
-  it('with no permit project is not loaded, is listed with its homes, and the build does not fail', () => {
-    const r = rec(1, { lots: ['U1'], inFlightId: null });
-    const out = mergeAffordable(fileWith([unscheduledMaster()]), [r], new Map(), onUnscheduled);
-    expect(out.file.projects.map((p) => p.id)).toEqual(['CASE:2010.0002PRX']);
-    expect(out.file.projects[0].units).toBe(100);
+  it('with no permit project loads as a project of its own, counted (ruling project-records-19)', () => {
+    // Its lot U2 is the master's DA land; derive nets it before phasing, so no phase draws on it.
+    const r = rec(1, { lots: ['U2'], inFlightId: null });
+    const out = mergeAffordable(fileWith([unscheduledMaster()]), [r], new Map(), {
+      ...onUnscheduled,
+      unscheduled: new Map([['U2', 'CASE:2010.0002PRX']])
+    });
+    expect(out.file.projects.map((p) => p.id)).toEqual(['AFF:F-1', 'CASE:2010.0002PRX']);
     expect(out.counts['projects.affordable.unscheduled']).toBe(1);
+    expect(out.counts['projects.affordable.new']).toBe(1);
     expect(out.warnings).toContain(
-      `AFF:F-1 stands on lot U1 of CASE:2010.0002PRX, a master with no schedule, and no permit project is its building; not loaded (${r.homes} homes)`
+      `AFF:F-1 stands on lot U2 of CASE:2010.0002PRX, a master with no schedule, and no permit project is its building: loaded as its own project (${r.homes} homes)`
     );
   });
 
@@ -499,13 +506,25 @@ describe('a record on an unscheduled master', () => {
     ).toThrow(/AFF:F-1 joins PRJ:1, whose lot U1 is a remaining phase's of CASE:2010\.0002PRX/);
   });
 
-  it('is no new project to net from the master', () => {
+  it('is a new project, which nets the master', () => {
     const r = rec(1, { lots: ['U1'], inFlightId: null });
     const resolve = (b: string[]) => [...new Set(b)].sort();
     expect(newAffordableProjects([], [r], resolve)).toEqual([
       { id: 'AFF:F-1', units: r.homes, parcelIds: ['U1'] }
     ]);
-    expect(newAffordableProjects([], [r], resolve, onUnscheduled.unscheduled)).toEqual([]);
+  });
+
+  it('fails where a record on unscheduled land lowers no master, naming both', () => {
+    const made = [{ id: 'AFF:F-1', units: 60, parcelIds: ['U1'] }];
+    const unscheduled = new Map([['U1', 'CASE:2010.0002PRX']]);
+    expect(() =>
+      checkUnscheduledNetted(made, unscheduled, [{ id: 'CASE:2010.0002PRX', by: [] }])
+    ).toThrow(
+      /AFF:F-1 stands on lot U1 of CASE:2010\.0002PRX, a master with no schedule, and lowers no master's homes/
+    );
+    expect(() =>
+      checkUnscheduledNetted(made, unscheduled, [{ id: 'CASE:2010.0002PRX', by: ['AFF:F-1'] }])
+    ).not.toThrow();
   });
 });
 
@@ -531,18 +550,18 @@ describe('a record a link names to none', () => {
     const resolve = (b: string[]) => [...new Set(b)].sort();
     const projects = permits.map((p) => ({ id: p.id, multiPhase: false, parcelIds: p.parcelIds }));
     expect(newAffordableProjects(projects, [r], resolve)).toEqual([]);
-    expect(newAffordableProjects(projects, [r], resolve, undefined, none.linkedToNone)).toEqual([
-      { id: 'AFF:F-1', units: r.homes, parcelIds: ['L1'] }
-    ]);
+    expect(
+      newAffordableProjects(projects, [r], resolve, { linkedToNone: none.linkedToNone })
+    ).toEqual([{ id: 'AFF:F-1', units: r.homes, parcelIds: ['L1'] }]);
   });
-  it('is not loaded on an unscheduled master land, its building none of the projects there', () => {
+  it('loads as its own project on an unscheduled master land, its building none of the projects there', () => {
     const r = rec(1, { lots: ['L1'], inFlightId: null });
     const out = mergeAffordable(fileWith(permits), [r], new Map(), {
       ...none,
       unscheduled: new Map([['L1', 'CASE:2010.0002PRX']])
     });
     expect(out.counts['projects.affordable.unscheduled']).toBe(1);
-    expect(out.file.projects.map((p) => p.id)).toEqual(['BP:969-1', 'BP:969-2']);
+    expect(out.file.projects.map((p) => p.id)).toEqual(['AFF:F-1', 'BP:969-1', 'BP:969-2']);
   });
   it('loads as its own project where its retired lot resolves to a lot permits hold (Block 48)', () => {
     const r = rec(1, { lots: ['OLD1'], inFlightId: null });
@@ -569,6 +588,55 @@ describe('a record a link names to none', () => {
         none
       )
     ).toThrow(/AFF:F-1 shares lot M2 with a remaining phase/);
+  });
+});
+
+describe('a record that is one building of a larger filing (part:)', () => {
+  // Potrero Yard: the City's 99 homes on lot 3971001, in a planning filing of 513.
+  const filing = () => project('PRJ:2019-021884PRJ', { parcelIds: ['3971001'], units: 513 });
+  const part: AffordableMergeCtx = {
+    ...ctx,
+    partOf: new Map([['AFF:F-1', 'PRJ:2019-021884PRJ']])
+  };
+  const yard = () => rec(1, { lots: ['3971001'], inFlightId: null, homes: 99 });
+  it('loads as its own project; the filing keeps the homes left and gains no affordable', () => {
+    const out = mergeAffordable(fileWith([filing()]), [yard()], new Map(), part);
+    const p = out.file.projects.find((x) => x.id === 'AFF:F-1');
+    expect(p).toMatchObject({ units: 99, parcelIds: ['3971001'] });
+    const f = out.file.projects.find((x) => x.id === 'PRJ:2019-021884PRJ')!;
+    expect(f.units).toBe(414);
+    expect(f.affordable).toBeUndefined();
+    expect(out.counts['projects.affordable.part']).toBe(1);
+    expect(out.counts['projects.affordable.joined']).toBe(0);
+  });
+  it('without the link joins the whole filing by its lot', () => {
+    const out = mergeAffordable(fileWith([filing()]), [yard()], new Map(), ctx);
+    const f = out.file.projects.find((x) => x.id === 'PRJ:2019-021884PRJ')!;
+    expect(f.units).toBe(513);
+    expect(f.affordable).toBeDefined();
+  });
+  it("fails where the filing does not hold the record's lot, or has no more homes than it", () => {
+    expect(() =>
+      mergeAffordable(
+        fileWith([filing()]),
+        [rec(1, { lots: ['9999001'], inFlightId: null, homes: 99 })],
+        new Map(),
+        part
+      )
+    ).toThrow(/AFF:F-1 is part of PRJ:2019-021884PRJ, which does not hold its lot/);
+    expect(() =>
+      mergeAffordable(
+        fileWith([filing()]),
+        [rec(1, { lots: ['3971001'], inFlightId: null, homes: 513 })],
+        new Map(),
+        part
+      )
+    ).toThrow(/AFF:F-1 is part of PRJ:2019-021884PRJ, whose 513 homes are not more than its 513/);
+  });
+  it('is no new project to net from a master: its homes come out of the filing', () => {
+    const resolve = (b: string[]) => [...new Set(b)].sort();
+    const projects = [{ id: 'PRJ:2019-021884PRJ', multiPhase: false, parcelIds: ['3971001'] }];
+    expect(newAffordableProjects(projects, [yard()], resolve, { partOf: part.partOf })).toEqual([]);
   });
 });
 
