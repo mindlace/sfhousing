@@ -25,7 +25,8 @@ import { applyLots, joinLine, planLotMonth, spellsOf, type Application } from '.
 import { kindClock } from './clocks';
 import { KIND_AFFORDABLE, KIND_MARKET, fundOf, poolRowOf, spellOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
-import { linePrototype, priceTag, sizedPrototype } from './line-price';
+import { linePrototype } from './line-price';
+import { priceTag, sizedPrototype } from '../sized-price';
 import { policyChanged } from './policy';
 import { moneyIn } from './pools';
 import { admit, federalLimits } from './roster';

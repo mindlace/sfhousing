@@ -35,7 +35,8 @@ import {
   type FundLine
 } from './columns';
 import { beforeChange, isWaiting, leaveRows, noteAdded } from './line-index';
-import { rowPriceTag, sizedPrototype, type PricedPrototype } from './line-price';
+import { rowPriceTag } from './line-price';
+import { sizedPrototype, type PricedPrototype } from '../sized-price';
 import { admit } from './roster';
 
 const KINDS: readonly ProjectKind[] = ['market', 'affordable'];

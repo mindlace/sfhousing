@@ -13,7 +13,7 @@ import {
   type TransitBand
 } from '$lib/sim-page/policy';
 import type { Effect, Policy, SimPolicy4 } from '$lib/timeline/policy4';
-import { bonusModel, withBonus } from './funding/bonus-fixture';
+import { bonusModel, withBonus } from './fixtures/bonus-fixture';
 import { monthOfDay } from './months';
 import { bonusOpenOn, nearTransitOn, rowStaticsOf } from './pipeline';
 import { compileTimeline } from './policy/compile';

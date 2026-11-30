@@ -16,7 +16,7 @@ import type { BonusCohort, BonusModel } from '$lib/sim/choice/types';
 import { P, drawOn, seedHash, streamOf } from '$lib/sim/world/rules/rng';
 import type { ProjectKind } from '$lib/timelapse/types';
 import { lotRow } from './columns';
-import { priceTag, sizedPrototype, type PricedPrototype } from './funding/line-price';
+import { priceTag, sizedPrototype, type PricedPrototype } from './sized-price';
 import { bonusOpenOn, nearTransitOn } from './pipeline';
 import type { PolicyFrame, ZoningView } from './policy/frame';
 import { lotEntity } from './rates';

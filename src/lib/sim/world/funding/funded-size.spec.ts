@@ -24,7 +24,7 @@ import { miniDoc } from '../policy/test/fixtures';
 import { staticsOf } from '../statics';
 import { viewOf } from '../test/timeline';
 import { ORIGIN_SIM } from '../types';
-import { bonusModel, withBonus } from './bonus-fixture';
+import { bonusModel, withBonus } from '../fixtures/bonus-fixture';
 import { bonusArgOf, largestFundedSize, ruleOf, sizeIn, type SizeBonus } from './clocks';
 import { fundedMini, oneMoneyTimeline, runFunded } from './test/fixtures';
 

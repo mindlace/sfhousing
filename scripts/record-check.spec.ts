@@ -44,7 +44,7 @@ import { openEngine, type Engine } from './lib/engine-runner';
 import type { Worlds } from './record-check';
 import { bonusEnvelope, priceStepOf } from '../src/lib/sim/choice/bonus';
 import { capFrom } from '../src/lib/sim/choice/choose';
-import { bonusModel, limitedTo, withBonus } from '../src/lib/sim/world/funding/bonus-fixture';
+import { bonusModel, limitedTo, withBonus } from '../src/lib/sim/world/fixtures/bonus-fixture';
 import { precomputeOf } from '../src/lib/sim/world/input/build';
 import { staticsOf } from '../src/lib/sim/world/statics';
 import { miniInput } from '../src/lib/sim/world/test/mini';

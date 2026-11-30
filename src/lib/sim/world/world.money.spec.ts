@@ -9,7 +9,7 @@ import { addedStoriesOf, affordableBuilding, bonusArgOf, ruleOf, sizeIn } from '
 import { lotRow, revisionsOf } from './columns';
 import { DueList, planCtx, planDue } from './due';
 import golden from './fixtures/world-events-mini-seed1.json';
-import { bonusModel, withBonus } from './funding/bonus-fixture';
+import { bonusModel, withBonus } from './fixtures/bonus-fixture';
 import { precomputeOf } from './input/build';
 import type { SimInput } from './input/types';
 import type { PolicyTimeline } from './policy/frame';

@@ -18,7 +18,8 @@ import type { Application } from './apply';
 import { KIND_AFFORDABLE, type FundLine } from './columns';
 import type { FinanceFrame } from '../policy/frame';
 import type { FrameMoney } from './frame-money';
-import { linePrototype, sizedPrototype } from './line-price';
+import { linePrototype } from './line-price';
+import { sizedPrototype } from '../sized-price';
 
 /**
  * The largest arrival `pool` has on or after `from`: a yearly inflow's yearly dollars when it

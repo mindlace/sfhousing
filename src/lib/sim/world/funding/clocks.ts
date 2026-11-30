@@ -17,7 +17,8 @@ import { logitsAt, oddsStepOf, rateOf } from '../rates';
 import type { Statics } from '../statics';
 import { NO_BTYPE } from '../types';
 import { frameMoney } from './frame-money';
-import { rowPriceTag, type PricedPrototype } from './line-price';
+import { rowPriceTag } from './line-price';
+import type { PricedPrototype } from '../sized-price';
 import {
   addedStoriesOf,
   bonusArgOf,

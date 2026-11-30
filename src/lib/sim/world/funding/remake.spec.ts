@@ -18,7 +18,8 @@ import { withFunding } from '../world';
 import { joinLine, remakeRow } from './apply';
 import { KIND_AFFORDABLE, fundOf, type FundLine } from './columns';
 import { frameMoney } from './frame-money';
-import { priceTag, rowPriceTag, sizedPrototype } from './line-price';
+import { rowPriceTag } from './line-price';
+import { priceTag, sizedPrototype } from '../sized-price';
 import { createFundingSystem } from './system';
 import { financeFrameOf, fundedMini } from './test/fixtures';
 

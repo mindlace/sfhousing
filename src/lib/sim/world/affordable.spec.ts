@@ -11,7 +11,7 @@ import {
   sizeIn
 } from './affordable';
 import { ensureLot } from './columns';
-import { bonusModel, withBonus } from './funding/bonus-fixture';
+import { bonusModel, withBonus } from './fixtures/bonus-fixture';
 import { lotEntity } from './rates';
 import { LOT_DONE, LOT_FREE, LOT_HELD, LOT_LIVE } from './types';
 import { DueList, planCtx } from './due';

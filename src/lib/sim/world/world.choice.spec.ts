@@ -26,7 +26,7 @@ import { horizonMonth, Recorder, runWorld, SEEDS } from './test/run';
 import { changingAt, frameOf, oneFrame, viewOf } from './test/timeline';
 import { ORIGIN_SIM, type World } from './types';
 import { scheduleAt } from './read';
-import { bonusModel, limitedTo, withBonus } from './funding/bonus-fixture';
+import { bonusModel, limitedTo, withBonus } from './fixtures/bonus-fixture';
 import { drawOn, P } from './rules/rng';
 import { fundedMini, oneMoneyTimeline, runFunded } from './funding/test/fixtures';
 
