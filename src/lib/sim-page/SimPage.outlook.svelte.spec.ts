@@ -23,7 +23,8 @@ import {
   FakeTimelineWorker,
   compiledMsg,
   errorMsg,
-  filledMsg
+  filledMsg,
+  refillMsg
 } from '$lib/timeline/test/fake-timeline-worker';
 import { statics as baseStatics } from '$lib/timeline/test/fixtures';
 import { gameWith } from '$lib/timeline/test/game';
@@ -171,6 +172,7 @@ describe('SimPage and the outlook', () => {
     };
     await expect.poll(answer).toBe(2);
     emit(compiledMsg(2, STATICS));
+    emit(refillMsg(2, 0));
     emit(filledMsg(2, 0, LAST + 1));
     const kind = page.getByTestId('tl-kind-money');
     const toggle = kind.getByRole('button', { name: /^Public money/ });
