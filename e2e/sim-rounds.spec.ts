@@ -111,11 +111,12 @@ async function openOutlook(page: Page): Promise<void> {
   await expect(roundDetails(page)).toBeVisible();
 }
 
-/** Closes the inspector if it shows. */
+/** Closes the inspector, which every caller has open: waits for its Close, then presses it. */
 async function closeEditor(page: Page): Promise<void> {
   const editor = page.getByTestId('inspector');
   const close = editor.getByRole('button', { name: 'Close editor' });
-  if (await close.isVisible()) await close.click();
+  await expect(close).toBeVisible();
+  await close.click();
   await expect(editor).toHaveCount(0);
 }
 
@@ -213,6 +214,7 @@ test('a policy published under a round setting opens with it', async ({ page }) 
   // Read-only: the setting in words, no choice.
   await expect(roundDetails(page).getByText(CRUNCH_LABEL, { exact: true })).toBeVisible();
   await expect(roundSelect(page)).toHaveCount(0);
+  await expectNoA11yViolations(page);
 });
 
 test('a project waiting for an award shows where it stands', async ({ page, isMobile }) => {
