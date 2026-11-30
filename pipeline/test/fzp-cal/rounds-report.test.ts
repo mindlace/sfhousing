@@ -194,7 +194,7 @@ describe('roundsReport', () => {
   it("prints the design's figures beside the build's and marks a difference", () => {
     // a bond file of 78 SF applications, 33 awarded, 32 not, 13 undecided, 1 of 21, 32 of 44
     const f = bondFile(12, 13);
-    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    const text = roundsReport(f, compile(f), live, none).join('\n');
     expect(text).toMatch(/applications: build 78, design 77: differs/);
     expect(text).toMatch(/awarded: build 33, design 38: differs/);
     expect(text).toMatch(/not awarded: build 32, design 35: differs/);
@@ -237,7 +237,7 @@ describe('roundsReport', () => {
       round('federal-tax-credits-2023-r2', 19550, null, rows('CA-2023-B', 0, 0, 4))
     ];
     bondOf(f).rulesFrom = 'federal-tax-credits-2022-r2';
-    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    const text = roundsReport(f, compile(f), live, none).join('\n');
     for (const line of [
       'applications: build 77, design 77: matches',
       'awarded: build 38, design 38: matches',
@@ -338,5 +338,12 @@ describe('roundsReport', () => {
     for (const c of CITY_CALLS_LEFT_OUT) expect(liveText).toContain(`${c.call}: ${c.why}`);
     if (CITY_CALLS_LEFT_OUT.length === 0) expect(liveText).toMatch(/City calls left out: none/);
     expect(roundsReport(f, m, ctx, none).join('\n')).not.toMatch(/City calls/);
+  });
+
+  it('prints the design bond figures on a live build only', () => {
+    const f = miniCompileFile();
+    const m = compile(f);
+    expect(roundsReport(f, m, live, none).join('\n')).toMatch(/design/);
+    expect(roundsReport(f, m, ctx, none).join('\n')).not.toMatch(/design/);
   });
 });

@@ -315,7 +315,14 @@ function provenanceOf(
 const PARTS =
   'The rounds and the odds counts are tier 0, from the State’s applicant and award lists; ' +
   'yearly is tier 2, the days of the last year whose every award list is held, repeated; ' +
-  'the caps and the deadline are tier 1, from the State’s regulations and notices.';
+  'the caps and the deadline are tier 1, from the State’s regulations and notices';
+
+/** A cap entry whose source label opens "Tier 2" is an inference, not a notice or regulation. */
+const capInferences = (p: ProgrammeRecord): string =>
+  p.caps
+    .filter((c) => /^tier 2\b/i.test(c.source.label))
+    .map((c) => `, except the cap from ${isoOf(c.from)} is tier 2, an inference`)
+    .join('');
 
 const BOND_CAPS =
   ' The caps end with the rules of December 2025, whose cap is 30% of a project’s cost basis; ' +
@@ -375,7 +382,9 @@ function compileHolder(
     medianLead(p.rounds) === null
       ? `leadDays ${lead} is the bond programme’s: no round gives both days`
       : `leadDays ${lead} is the median of award day less applications due`;
-  const method = `${PARTS} ${oddsLine}. ${leadLine}.` + (p.pool === CLOSING_POOL ? BOND_CAPS : '');
+  const method =
+    `${PARTS}${capInferences(p)}. ${oddsLine}. ${leadLine}.` +
+    (p.pool === CLOSING_POOL ? BOND_CAPS : '');
   return {
     pool: p.pool,
     label: p.label,
@@ -458,7 +467,7 @@ export function compileRounds(
   pools: readonly Pool[],
   ctcac: readonly CtcacAward[],
   ctx: CompileCtx,
-  accepted: readonly AcceptedCase[] = ACCEPTED_CASES
+  accepted: readonly AcceptedCase[]
 ): RoundsModel {
   const problems = roundPoolProblems(file, pools);
   if (problems.length > 0) throw new CalibrationError(`rounds: ${problems.join(' ')}`);
@@ -763,7 +772,8 @@ function bondLines(bond: ProgrammeRecord, model: RoundsModel): string[] {
 
 /**
  * The section's lines; affordable-fit adds the heading and passes
- * check = ctcacCheck(file, rows, ACCEPTED_CASES) (Task 3).
+ * check = ctcacCheck(file, rows, ACCEPTED.live) on a live build, with the live transcription's
+ * rows, or ctcacCheck(file, rows, ACCEPTED.fixture) on a fixture build, with the fixture's rows.
  */
 export function roundsReport(
   file: RoundsFile,
@@ -774,7 +784,7 @@ export function roundsReport(
 ): string[] {
   const lines = file.programmes.flatMap((p) => programmeLines(p, model, notes));
   const bond = file.programmes.find((p) => p.id === CLOSING_POOL);
-  if (bond) lines.push('', ...bondLines(bond, model));
+  if (bond && !ctx.fixture) lines.push('', ...bondLines(bond, model));
   const list = (items: readonly string[]) =>
     items.length === 0 ? ['  - none'] : items.map((s) => `  - ${s}`);
   lines.push(

@@ -333,6 +333,15 @@ describe('the live rounds file', () => {
     );
   });
 
+  it('the method states tier 2 for the housing programme\u2019s last cap and tier 1 for the others', () => {
+    const m = liveModel();
+    const prop1 = m.programmes.find((p) => p.pool === 'state-prop-1-2026')!.provenance.method;
+    expect(prop1).toMatch(/caps and the deadline are tier 1/);
+    expect(prop1).toMatch(/cap from 2026-08-12 is tier 2, an inference/);
+    const bond = m.programmes.find((p) => p.closes)!.provenance.method;
+    expect(bond).not.toMatch(/is tier 2, an inference/);
+  });
+
   it("the housing programme's rounds, the 2026 gap round among them, every list held", () => {
     const prop1 = live().programmes.find((p) => p.id === 'state-prop-1-2026')!;
     expect(prop1.rounds.map((r) => [r.id, r.statewide])).toEqual([
