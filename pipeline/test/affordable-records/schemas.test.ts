@@ -380,6 +380,48 @@ describe('mohcd-reports schema', () => {
       /nope/
     );
   });
+  it("reads a neitherList entry's near matches, each a source, id, homes and why", () => {
+    const blockF = {
+      project: 'Balboa Reservoir - Block F - Educator Housing',
+      kind: 'neitherList',
+      report: report.id,
+      page: 10,
+      addressSearched: '11 Frida Kahlo Way',
+      nearMatch: [
+        {
+          source: 'workbook',
+          id: 'CA-24-670',
+          homes: 128,
+          why: 'a different building at a shared address: 151 homes against 128'
+        },
+        {
+          source: 'pipeline',
+          id: '2020-018',
+          homes: 128,
+          why: 'a different building at a shared address: 151 homes against 128'
+        }
+      ]
+    };
+    expect(parseMohcdReports({ ...mFile(), leftOut: [blockF] }, P).leftOut).toEqual([blockF]);
+    const left = (m: object) => ({ ...mFile(), leftOut: [{ ...blockF, nearMatch: [m] }] });
+    const one = blockF.nearMatch[0];
+    fails(
+      () => parseMohcdReports(left({ ...one, source: 'inclusionary' }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.source/
+    );
+    fails(
+      () => parseMohcdReports(left({ ...one, homes: -1 }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.homes/
+    );
+    fails(
+      () => parseMohcdReports(left({ ...one, why: '' }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.why/
+    );
+    fails(
+      () => parseMohcdReports(left({ source: 'workbook', homes: 1, why: 'x' }), P),
+      /leftOut\[0\]\.nearMatch\[0\]\.id/
+    );
+  });
   it('refuses a leftOut entry of an unknown kind', () => {
     const f = {
       ...mFile(),

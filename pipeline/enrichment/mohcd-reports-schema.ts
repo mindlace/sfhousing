@@ -159,9 +159,21 @@ export type LeftOutProject =
       /** The report and page read. */
       report: string;
       page: number;
-      /** The address searched for, and not found, in both City lists and the State's workbook. */
+      /** The address searched in both City lists and the workbook; any hit is listed in nearMatch. */
       addressSearched: string;
+      /** Each hit of that search, with why it is not this project. */
+      nearMatch?: NearMatch[];
     };
+/**
+ * A row the address search found that is not the project: a City list row (its project id) or a
+ * workbook application (its number), its homes, and what shows it is another.
+ */
+export interface NearMatch {
+  source: 'pipeline' | 'portfolio' | 'workbook';
+  id: string;
+  homes: number;
+  why: string;
+}
 export type LeftOutKind = LeftOutProject['kind'];
 export interface MohcdReportsFile {
   schema: 1;
@@ -277,7 +289,17 @@ const leftOutProject = z.discriminatedUnion('kind', [
     kind: z.literal('neitherList'),
     report: text,
     page: z.number().int().min(1),
-    addressSearched: text
+    addressSearched: text,
+    nearMatch: z
+      .array(
+        z.strictObject({
+          source: z.enum(['pipeline', 'portfolio', 'workbook']),
+          id: text,
+          homes: z.number().int().nonnegative(),
+          why: text
+        })
+      )
+      .optional()
   })
 ]);
 const report = z.strictObject({

@@ -22018,14 +22018,36 @@
       "kind": "neitherList",
       "report": "mohcd-109-3-cy2022-q1",
       "page": 10,
-      "addressSearched": "11 Frida Kahlo Way"
+      "addressSearched": "11 Frida Kahlo Way",
+      "nearMatch": [
+        {
+          "source": "workbook",
+          "id": "CA-24-670",
+          "homes": 128,
+          "why": "a different building at a shared address: 151 homes against 128 (Balboa Reservoir - Building E, parcel 3180-202)"
+        },
+        {
+          "source": "workbook",
+          "id": "CA-25-600",
+          "homes": 159,
+          "why": "a different building at a shared address: 151 homes against 159 (Balboa Reservoir - Building A, parcel 3180-201)"
+        }
+      ]
     },
     {
       "project": "Balboa Reservoir - Building B",
       "kind": "neitherList",
       "report": "mohcd-109-3-cy2022-q4",
       "page": 4,
-      "addressSearched": "Lee Avenue"
+      "addressSearched": "Lee Avenue",
+      "nearMatch": [
+        {
+          "source": "pipeline",
+          "id": "2020-018",
+          "homes": 128,
+          "why": "a different building at a shared address: 90 homes against 128 (Balboa Reservoir Building E, TBD Lee Ave)"
+        }
+      ]
     },
     {
       "project": "2530 18th Street - HPP",
