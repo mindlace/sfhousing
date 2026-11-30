@@ -9,15 +9,15 @@
     <h2>Overview</h2>
     <dl>
       <dt>Goal</dt>
-      <dd>Make the score report what the funding-rounds engine does: rounds with applications and awards, homes waiting for money, the City's pipeline, public money per funded home and a card that shows where a project stands, with the line's, the lapse's and the displacement's fields gone.</dd>
+      <dd>Make the score report what the funding-rounds engine does: rounds with applications and awards, homes waiting for money, the City's pipeline, public money per funded home and a card that shows where a project stood on its day, with the line's, the lapse's and the displacement's fields gone.</dd>
       <dt>Architecture</dt>
-      <dd>The world series (<code>score/series.ts</code>) files the three new events and keeps, per row, the bits it needs for two new prefix-summed fields and per-pool round counts. <code>moneyRowsOf</code>, <code>chunkOf</code> and <code>viewOf</code> carry them to <code>TimelineScore['money']</code>, <code>SeriesChunk</code> and <code>TimelineView</code>. The card's funding is read from the row's columns and a per-row log of its rounds. The readers in <code>src/lib/fzp/</code> and <code>src/lib/timeline/</code> get the least edit that compiles and stays true; the page's new rows are <code>money-page</code>'s.</dd>
+      <dd>The world series (<code>score/series.ts</code>) files the three new events and keeps, per row, the bits it needs for two new prefix-summed fields and per-pool round counts. <code>moneyRowsOf</code>, <code>chunkOf</code> and <code>viewOf</code> carry them to <code>TimelineScore['money']</code>, <code>SeriesChunk</code> and <code>TimelineView</code>. The world keeps a dated log of each affordable row's money steps, <code>World.steps</code> (S1's <code>MoneySteps</code>), written in <code>world.ts</code>; the card reads its day's programmes, lost and standing from that log and the row's dated columns. The readers in <code>src/lib/fzp/</code> and <code>src/lib/timeline/</code> get the least edit that compiles and stays true; the page's new rows are <code>money-page</code>'s.</dd>
       <dt>Tech Stack</dt>
       <dd>SvelteKit 2, Svelte 5, TypeScript, Vitest (server project for <code>*.spec.ts</code>, client project for <code>*.svelte.spec.ts</code>, perf project for <code>*.perf.spec.ts</code>), Playwright.</dd>
       <dt>Spec</dt>
       <dd><a href="../specs/2026-11-29-money-results-design.html"><code>docs/superpowers/specs/2026-11-29-money-results-design.html</code></a> (§sec-if-s1, §sec-design-series, §sec-design-ledger, §sec-design-perhome, §sec-design-card, §sec-design-consumers, §sec-files, §sec-tests; it consumes §sec-if-e1, e3, e4, e7). Package design: <a href="../design/2026-11-28-2254-funding-rounds.html"><code>docs/superpowers/design/2026-11-28-2254-funding-rounds.html</code></a>; build graph row <code>money-results</code> (<code>docs/superpowers/design/2026-11-28-2254-funding-rounds-build-graph.md:14</code>).</dd>
     </dl>
-    <p>Read on the integration tree at <code>fdb355f9</code>. Every file:line below is on that commit.</p>
+    <p>Spec and design read on the integration tree at <code>dcd13520</code> (ruling money-results-1 is in them), merged here as <code>c61a57a4</code>. Code read at <code>fdb355f9</code>; the merge changed none of this unit's source files. Line numbers are anchors at that commit: after an earlier task they move, so find the named code, not the number.</p>
   </section>
 
   <section id="sec-global-constraints">
@@ -49,7 +49,7 @@
           <tr><th scope="row">S1</th><td><code>money-results</code></td><td>Model commitment</td><td>Events, ledger, score series, homes waiting, the card.</td><td>S1</td></tr>
         </tbody>
       </table>
-      <p>S1 Results (contracts design §sec-if-s1 and money-results spec §sec-if-s1, identical):</p>
+      <p>S1 Results (package design, contracts design and money-results spec §sec-if-s1, identical at <code>dcd13520</code>):</p>
       <pre><code data-lang="ts">// src/lib/sim/world/types.ts
 export type LedgerEventKind = 'in' | 'commit' | 'release' | 'spend' | 'repay' | 'loss';
 
@@ -84,10 +84,37 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
 //     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
 //     lost: number;
 //     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
-//   } | null;</code></pre>
+//   } | null;
+
+// src/lib/sim/world/types.ts
+export const STEP_LOADED = 0;
+export const STEP_ROUND = 1;
+export const STEP_COMMITTED = 2;
+export const STEP_AWARD = 3;
+/** The dated money steps of affordable rows, in the order they happened. */
+export interface MoneySteps {
+  n: number;
+  row: Int32Array;
+  day: Int32Array;
+  what: Uint8Array;
+  /** The round's pool id on a STEP_ROUND entry; '' on every other. */
+  pool: string[];
+  /** 1 on a STEP_ROUND entry of an application that won; 0 on every other. */
+  won: Uint8Array;
+  /** The row's `programmes` and `lost` columns just after the step. */
+  programmes: string[];
+  lost: Uint8Array;
+}
+// in World:
+//   steps: MoneySteps;</code></pre>
       <ul>
         <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
-        <li>The card's <code>standing</code> and <code>lost</code> are read from the row's columns on the card's day, never counted from its steps: a recorded row's commitment, award and lost rounds from before the dataset date are in its columns and may have no step.</li>
+        <li>A card is built from the plan's world as it stands, which may be years past the card's day. So what a card says of its day is read from what the world keeps dated: the row's <code>ready</code>, <code>committedOn</code> and <code>awarded</code> days, and <code>World.steps</code>. A column that holds only the latest state, <code>fin</code>, <code>lost</code> or <code>programmes</code>, is never read for a card.</li>
+        <li><code>World.steps</code> gains one <code>STEP_LOADED</code> entry for each affordable row loaded from the dataset, dated the dataset date and written at the end of <code>createWorld</code>, after the money system's <code>create</code>. It gains one entry for each <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> event a step sends, written just after the event is sent, in the order sent.</li>
+        <li>The world writes it where <code>createWorld</code> and the step hand events to their sink. No rule reads it, and it changes no draw. It is part of the world: a copy carries it, and a restored world goes on writing it.</li>
+        <li>A row's <code>programmes</code> and <code>lost</code> on a day are those of its last entry on or before that day; with no such entry, no programme and 0. So a recorded row's rounds lost before the dataset date are in its loaded entry and have no step.</li>
+        <li>On the card's day <code>standing</code> is <code>awarded</code> when the row's <code>awarded</code> day is on or before it; else <code>applied</code> when its <code>lost</code> that day is above 0; else <code>committed</code> when its <code>committedOn</code> is on or before it; else <code>ready</code> when its <code>ready</code> is; else <code>site</code>.</li>
+        <li>The card's <code>round</code> steps are the row's <code>STEP_ROUND</code> entries and its <code>committed</code> step its <code>STEP_COMMITTED</code> entry, each to the card's day. Its <code>award</code> step is on its <code>awarded</code> day, its <code>ready</code> step on its <code>ready</code> day and its <code>site</code> step on its start.</li>
         <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
         <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
         <li><code>fundedHomes</code> counts homes from the bond and credit award, as today. A row loaded in construction is not counted: its public money was spent before the dataset date and is in no ledger event. It is the funded row whose <code>closing</code> is <code>NO_DAY</code> (E1).</li>
@@ -107,8 +134,10 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
     <section id="sec-gc-unit">
       <h3>This unit's bounds</h3>
       <ul>
-        <li>Files this unit may write (build graph row): <code>src/lib/sim/world/score/</code>; <code>score/project-card.ts</code>; <code>src/lib/sim/world/read.ts</code>; S1's events and fields and the <code>'displaced'</code> event's removal in <code>world/types.ts</code>, <code>world/input/types.ts</code>, <code>world/columns.ts</code>, <code>world/world.ts</code>; <code>src/lib/sim/finance/{tiers,index}.ts</code> for <code>DISPLACEMENT_RANGE</code>; least edits in <code>src/lib/fzp/</code> (<code>money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>provenance.ts</code>) and <code>src/lib/timeline/</code> (<code>reveal.ts</code>, <code>activity-view.ts</code>, <code>chunk-log.ts</code>, <code>money-copy.ts</code>), their fixtures and tests; colocated specs; goldens holding score series, regenerated on the merged tree; in the contracts' tests only the removal of the stub's throw assertion.</li>
-        <li>Files outside that list that the change breaks are open question Q2; their edits in Tasks 4 and 5 wait on its answer.</li>
+        <li>Files this unit may write (build graph row): <code>src/lib/sim/world/score/</code>; <code>score/project-card.ts</code>; <code>src/lib/sim/world/read.ts</code>; S1's events and fields (<code>World.steps</code> among them) and the <code>'displaced'</code> event's removal in <code>world/types.ts</code>, <code>world/input/types.ts</code>, <code>world/columns.ts</code>, <code>world/world.ts</code>; <code>src/lib/sim/finance/{tiers,index}.ts</code> for <code>DISPLACEMENT_RANGE</code>; least edits in <code>src/lib/fzp/</code> (<code>money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>provenance.ts</code>) and <code>src/lib/timeline/</code> (<code>reveal.ts</code>, <code>activity-view.ts</code>, <code>chunk-log.ts</code>, <code>money-copy.ts</code>), their fixtures and tests; colocated specs; goldens holding score series, regenerated on the merged tree; in the contracts' tests only the removal of the stub's throw assertion. <code>src/lib/sim/world/fixtures/finance-score-cases.ts</code> counts as a score fixture (pre-flight ruling).</li>
+        <li>Edits to files outside that list that the change breaks are held with open question Q2 (money-results-2): Tasks 4, 5 and 6 mark them.</li>
+        <li>Each task's own <code>npm run check</code> passes before its commit (pre-flight ruling).</li>
+        <li>A whole-run test that asserts over "every X" or at "the completion of Y" first asserts that X or Y exists in the run (pre-flight ruling).</li>
         <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>.</li>
         <li>e2e: 46 known failures on fixture-0 for want of public money belong to <code>closing</code> (money-system unit report §8). Do not fix them; run e2e only for the journeys this unit changes (Task 6).</li>
         <li>"Displaced" means only residents who must move; nothing in this unit counts it.</li>
@@ -120,11 +149,11 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
   <section id="sec-review-focus">
     <h2>Review Focus</h2>
     <ol>
-      <li id="rf-1">The runner may file a step's events live, after the step, or all at the end against the final world (<code>score/test/feed.ts:14-19</code>). Waiting, pipeline, round counts and funded homes must be equal in every mode, so the series may read only facts that never change after the event (fin not <code>FIN_NONE</code>, backing, a loaded award day, closing at completion). Test: Task 2, step <a href="#t2-s1">t2-s1</a> ("live, buffered and after feeds give equal data").</li>
+      <li id="rf-1">The runner may file a step's events live, after the step, or all at the end against the final world (<code>score/test/feed.ts:14-19</code>). Waiting, pipeline, round counts and funded homes must be equal in every mode, so the series may read only facts that never change after the event (fin not <code>FIN_NONE</code>, backing, a loaded award day, closing at completion). Test: Task 2 ("live, buffered and after feeds give equal data").</li>
       <li id="rf-2">Scrubbing back and rewinding restore a series from saved data. A row waiting across the save, and a round in the saved month, must come out as in a series never stopped. Test: Task 2 ("a restored money series stepped on equals one never stopped").</li>
       <li id="rf-3">A run with finance and no rounds (a document published before this package, a frame with no <code>round</code> flags): every pool reads round false with zero applications and awards, and waiting and pipeline still have one entry per filled month. Test: Task 3 ("finance with no rounds").</li>
       <li id="rf-4">The page trims chunks when the playhead moves back (<code>chunksBefore</code>). Waiting, pipeline, applications and awards must stay aligned with the rows. Test: Task 3 ("chunksBefore trims waiting, pipeline and the round counts").</li>
-      <li id="rf-5">A card at a day before the world's month: a row that is awarded and built later shows that day's standing and lost, not today's. Test: Task 5 ("a card dated between a lost round and the award reads applied with that day's lost").</li>
+      <li id="rf-5">A world copied mid-run (rewind, the ensemble's copies) must go on writing <code>World.steps</code> exactly as one never copied, or a card read from the copy differs from one read from the original. Test: Task 5 ("a world copied and stepped on writes the same entries as one never copied").</li>
     </ol>
   </section>
 
@@ -140,9 +169,9 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <tr><th scope="row"><code>src/lib/sim/world/score/series.ts</code></th><td>The three events filed, waiting and pipeline fields, round counts, funded at completion, a loaded award day, displaced removed, layout version 7</td><td>2</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/score/types.ts</code></th><td><code>WorldSeriesData</code>, <code>MoneyRow</code>, <code>MoneyView</code>, <code>SeriesChunk</code>, <code>TimelineView</code></td><td>1, 2, 3, 4</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/score/money.ts</code>, <code>chunk.ts</code>, <code>view.ts</code></th><td>Money rows, chunks and the view in S1's shape</td><td>1, 2, 3, 4</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/score/test/{money-identities,oracles,feed}.ts</code></th><td>Identities for balance and round pools; oracle without displaced</td><td>3, 4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/score/test/{money-identities,oracles,feed}.ts</code></th><td>Identities for balance and round pools; oracle without displaced and with an independent waiting, pipeline and round count</td><td>3, 4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/{types,columns,world}.ts</code></th><td><code>'displaced'</code> and <code>'lapse'</code> out; <code>World.steps</code> declared, allocated and written</td><td>2, 4, 5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/score/card.ts</code>, new <code>score/card-funding.ts</code>, <code>score/project-card.ts</code></th><td>The card's funding in S1's shape</td><td>5</td></tr>
-        <tr><th scope="row"><code>src/lib/sim/world/{types,columns,world}.ts</code></th><td><code>'displaced'</code> and <code>'lapse'</code> out; the per-row round log (Q1)</td><td>2, 4, 5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/input/types.ts</code></th><td><code>TimelineScore['money']</code>, <code>Schedule.funding</code>, <code>ProjectCard.funding</code></td><td>3, 4, 5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/world/read.ts</code></th><td><code>Schedule.funding</code> without <code>displaced</code> and <code>certain</code> (:95-106)</td><td>5</td></tr>
         <tr><th scope="row"><code>src/lib/sim/finance/{tiers,index}.ts</code></th><td><code>DISPLACEMENT_RANGE</code> out (tiers.ts:165-183, index.ts:43)</td><td>4</td></tr>
@@ -156,15 +185,15 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
     <h2>Task 1: Public money per funded home</h2>
     <ul>
       <li>Modify: <code>src/lib/sim/world/score/finance.ts:491-497</code> (the stub)</li>
-      <li>Modify: <code>src/lib/sim/world/score/types.ts:77-80</code> (make both fields required)</li>
-      <li>Modify: <code>src/lib/sim/world/score/view.ts:24-104</code> (<code>moneyViewOf</code> fills them)</li>
+      <li>Modify: <code>src/lib/sim/world/score/view.ts:24-104</code> (<code>moneyViewOf</code> fills <code>perFundedHome</code> and <code>perFundedHomeByMonth</code>); the two <code>MoneyView</code> fields (<code>score/types.ts:77-80</code>) stay optional until Task 4 (pre-flight ruling)</li>
+      <li>Modify: <code>src/lib/sim/world/score/limits.spec.ts:348-357</code> (the expected key list of <code>view.money</code> gains the two keys)</li>
       <li>Delete: <code>src/lib/sim/world/score/per-funded-home.spec.ts</code> (the contracts' stub assertion, its only test)</li>
-      <li>Test: <code>src/lib/sim/world/score/finance.spec.ts</code> (describe 'page helpers', its <code>hand()</code> at :824), <code>src/lib/sim/world/score/view.spec.ts</code></li>
+      <li>Test: <code>src/lib/sim/world/score/finance.spec.ts</code> (describe 'page helpers', its <code>hand()</code> at :824), <code>src/lib/sim/world/score/view.spec.ts</code>, <code>limits.spec.ts</code></li>
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
-      <li>Consumes: <code>cityOf(money: Money, i: number): number</code> (finance.ts:472-478).</li>
-      <li>Produces: <code>perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null</code>; <code>MoneyView.perFundedHome: { all: number | null; city: number | null }</code>; <code>MoneyView.perFundedHomeByMonth: { all: (number | null)[]; city: (number | null)[] }</code>, one entry per filled month.</li>
+      <li>Consumes: <code>cityOf(money: Money, i: number): number</code> (finance.ts:472-478), which counts <code>bank</code> pools as the City's (<code>CITY_POOL_KINDS</code>, finance.ts:462-468). Kept as today (pre-flight ruling); the task report notes for the owner that E7's City tier leaves bank pools out.</li>
+      <li>Produces: <code>perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null</code>; <code>MoneyView.perFundedHome?: { all: number | null; city: number | null }</code>; <code>MoneyView.perFundedHomeByMonth?: { all: (number | null)[]; city: (number | null)[] }</code>, one entry per filled month, always filled by <code>moneyViewOf</code>.</li>
     </ul>
     <ol>
       <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>finance.spec.ts</code>, beside the <code>perAddedHome</code> cases, on its <code>hand()</code> money (spent all [0, 900, 1800], City [0, 300, 600]):
@@ -182,10 +211,10 @@ it('perFundedHome rounds as perAddedHome does', () => {
   m.publicSpent[2] = 5;
   expect(perFundedHome(m, 2, 'all')).toBe(3);
 });</code></pre>
-        In <code>view.spec.ts</code>, on a money view it already builds: every <code>perFundedHomeByMonth.all[i]</code> and <code>.city[i]</code> equals <code>perFundedHome(view.money, i, scope)</code>, and entry <code>filledThrough</code> equals <code>view.money.perFundedHome</code>.</li>
+        In <code>view.spec.ts</code>, on a money view it already builds: every <code>perFundedHomeByMonth!.all[i]</code> and <code>.city[i]</code> equals <code>perFundedHome(view.money, i, scope)</code>, and entry <code>filledThrough</code> equals <code>view.money.perFundedHome</code>. In <code>limits.spec.ts:348-357</code> add <code>perFundedHome</code> and <code>perFundedHomeByMonth</code> to the expected keys.</li>
       <li id="t1-s2"><input type="checkbox"> Delete <code>per-funded-home.spec.ts</code> and run the new tests; they fail with "not implemented: perFundedHome".
-        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/finance.spec.ts src/lib/sim/world/score/view.spec.ts</code></pre></li>
-      <li id="t1-s3"><input type="checkbox"> Implement <code>perFundedHome</code>: <code>fundedHomes[i] &lt;= 0</code> gives null; else <code>Math.round(n / fundedHomes[i])</code>, <code>n</code> being <code>publicSpent[i]</code> or <code>cityOf(money, i)</code>. Make the two <code>MoneyView</code> fields required and fill them in <code>moneyViewOf</code> in the loop that fills <code>perAddedHomeByMonth</code> (:89-93), the scalar the last entry.</li>
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/finance.spec.ts src/lib/sim/world/score/view.spec.ts src/lib/sim/world/score/limits.spec.ts</code></pre></li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>perFundedHome</code>: <code>fundedHomes[i] &lt;= 0</code> gives null; else <code>Math.round(n / fundedHomes[i])</code>, <code>n</code> being <code>publicSpent[i]</code> or <code>cityOf(money, i)</code>. Fill the two fields in <code>moneyViewOf</code> in the loop that fills <code>perAddedHomeByMonth</code> (:89-93), the scalar the last entry.</li>
       <li id="t1-s4"><input type="checkbox"> Run the tests and <code>npm run check</code>; both pass.</li>
       <li id="t1-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add -A src/lib/sim/world/score
@@ -200,9 +229,10 @@ git commit -m "feat(money-results): public money per funded home"</code></pre></
       <li>Modify: <code>src/lib/sim/world/score/types.ts:126-181</code> (<code>WorldSeriesData</code>)</li>
       <li>Modify: <code>src/lib/sim/world/types.ts:199</code> (the <code>'displaced'</code> event out)</li>
       <li>Modify: <code>src/lib/sim/world/score/money.ts:26-73</code> (reads <code>homes()</code>' new shape; writes <code>displacedHomes: 0</code> and <code>displacedHomesCompleted: 0</code>, true now that nothing sends <code>'displaced'</code>, until Task 4 removes the fields)</li>
+      <li>Modify: <code>src/lib/sim/world/score/series.state.spec.ts:125-129</code> (expect version 7; versions 1 to 6 rejected)</li>
       <li>Modify: <code>src/lib/sim/world/order.property.spec.ts:168-169</code> (outside the unit's files: ruling 9 removes the event it maps; drop the mapping, listed in the report)</li>
       <li>Create: <code>src/lib/sim/world/score/series.money.spec.ts</code>; <code>src/lib/sim/world/score/award-order.spec.ts</code> (restated)</li>
-      <li>Test: <code>src/lib/sim/world/score/tiers.spec.ts</code> (restated blocks), <code>series.state.spec.ts</code>, <code>series.spec.ts</code>, <code>series.new-kinds.spec.ts</code> (unchanged, must still pass)</li>
+      <li>Test: <code>src/lib/sim/world/score/tiers.spec.ts</code> (restated blocks), <code>series.spec.ts</code>; <code>series.new-kinds.spec.ts</code> unchanged and must still pass</li>
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
@@ -216,11 +246,11 @@ pipeline(from: number, through: number): number[];
 rounds(from: number, through: number): Record&lt;string, { applications: number[]; awards: number[] }&gt;;</code></pre>
         <code>WorldSeriesData.version: 7</code>; <code>disp</code> replaced by <code>money: Uint8Array</code> per row; new <code>roundPools: string[]</code> and <code>roundCounts: Int32Array</code>.</li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's call</strong> The layout: per-month fields <code>DISPLACED</code> and <code>DISPLACED_DONE</code> become <code>WAITING</code> and <code>CITY_PIPELINE</code> (deltas, prefix-summed like the rest, so restore and <code>sumThrough</code> work unchanged). Per row, <code>money</code> holds bits AFFORDABLE 1, CITY 2, IN_WAITING 4, IN_PIPELINE 8. Round counts are pool-major: pool <code>k</code>'s block is <code>2 × (lastIndex + 1)</code> entries (applications, awards per month), a new pool appending a block, so growth never moves a filed count. Reason: the series must survive <code>structuredClone</code> and restore, and the pools a run names are known only from its events.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> The layout: per-month fields <code>DISPLACED</code> and <code>DISPLACED_DONE</code> become <code>WAITING</code> and <code>CITY_PIPELINE</code> (deltas, prefix-summed like the rest, so restore and <code>sumThrough</code> work unchanged). Per row, <code>money</code> holds bits AFFORDABLE 1, CITY 2, IN_WAITING 4, IN_PIPELINE 8; one helper takes a row out of a field by its bit (used by the award, construction and end handlers). Round counts are pool-major: pool <code>k</code>'s block is <code>2 × (lastIndex + 1)</code> entries (applications, awards per month), a new pool appending a block, so growth never moves a filed count. Reason: the series must survive <code>structuredClone</code> and restore, and the pools a run names are known only from its events.</aside>
     <aside data-kind="question"><strong>Waits on Q3</strong> Whether a recorded row loaded in construction with no bond award is in <code>waiting</code>. The step below writes the recommended rule (not in waiting); change one condition if the answer differs.</aside>
     <ol>
       <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>series.money.spec.ts</code>.
-        <p>On a hand world (<code>emptyWorld(0)</code>, statics and input of <code>money/test/hand.ts</code>, <code>testStatics(input, 120)</code>), row A by <code>affordableRow(world, 40, 8)</code> City-backed and row B the same with <code>backing = BACKING_OWN</code>, each with <code>pushRev</code> on its start day. Days <code>dk = monthFirstDay(asOf, k) + 3</code>. Feed by hand A's 'start' d2, 'enter' 'entitled' d2, 'ready' d4, 'award' d6 (set <code>funded</code> 1 and <code>closing</code> d6 + 120 on the world first), 'enter' 'construction' d8, 'end' 'complete' d10; B's 'start' d2, 'ready' d4, then nothing; <code>stepped(m)</code> through 12. With <code>c(d)</code> the calendar month of day <code>d</code>:</p>
+        <p>On a hand world (<code>emptyWorld(0)</code>, statics and input of <code>money/test/hand.ts</code>, <code>testStatics(input, 120)</code>), row A by <code>affordableRow(world, 40, 8)</code> City-backed and row B the same with <code>backing = BACKING_OWN</code>, each with <code>pushRev</code> on its start day. Days <code>dk = monthFirstDay(asOf, k) + 3</code>. The feed follows what E1 sends: A's 'start' d2 and 'enter' 'filed' d2; 'enter' 'entitled' d4 then 'ready' d4; 'award' d6 (set <code>funded</code> 1 and <code>closing</code> d8 on the world first); 'enter' 'permitFiled' d6, 'enter' 'permitIssued' d7, 'enter' 'construction' d8 (on its closing); 'end' 'complete' d10. B: 'start' d2, 'enter' 'filed' d2, 'enter' 'entitled' d4, 'ready' d4, then nothing. <code>stepped(m)</code> through 12. With <code>c(d)</code> the calendar month of day <code>d</code>:</p>
         <pre><code data-lang="ts">it('a City-backed row moves through pipeline and waiting at the right months', () => {
   // waiting: A and B from c(d4); A leaves at c(d6)
   expect(x.waiting(world, 0, last)[c(d4) - 1]).toBe(0);
@@ -247,24 +277,25 @@ it('a round dated in a final month throws', () => { /* after stepped(m), a 'roun
         <p>On the mini money world (<code>moneyCtx</code> with projects named as below, <code>moneyTimeline(miniDoc(), ctx)</code>, <code>feedFunded</code>):</p>
         <ul>
           <li>'a recorded row waiting at the dataset date is in both from month 0': <code>MINI_PROJECTS.permitFiled</code> (permitOnly, at its ready stage, 2 homes; <code>fixtures/mini-projects.ts:146</code>) with <code>affordable</code> City-backed, no award: <code>waiting[0]</code> and <code>pipeline[0]</code> are 2.</li>
-          <li>'a row loaded in construction adds nothing to funded homes; one loaded awarded and built in the run adds its homes': <code>MINI_PROJECTS.permitIssued</code> set to stage <code>construction</code> with a <code>bondAward</code> before the dataset date, and <code>MINI_PROJECTS.permitFiled</code> with a <code>bondAward</code>; run to the horizon; the first's completion leaves <code>homes().funded</code> unchanged in its month; the second's completion raises it by its net homes.</li>
+          <li>'a row loaded in construction adds nothing to funded homes; one loaded awarded and built in the run adds its homes': <code>MINI_PROJECTS.permitIssued</code> set to stage <code>construction</code> with a <code>bondAward</code> before the dataset date, and <code>MINI_PROJECTS.permitFiled</code> with a <code>bondAward</code>; run to the horizon. First assert that both rows' <code>'end' 'complete'</code> events fall inside the horizon (the precondition); then the first's completion leaves <code>homes().funded</code> unchanged in its month and the second's raises it by its net homes.</li>
           <li>'live, buffered and after feeds give equal data': <code>series.data()</code> equal across the three <code>FeedMode</code>s for seeds 1 to 3 (<a href="#rf-1">Review Focus 1</a>).</li>
           <li>'a restored money series stepped on equals one never stopped': record the run's events with their months (<code>feedFunded</code>'s <code>onEvent</code>), feed one series straight, save <code>data()</code> at month 40 in another, restore it with <code>createWorldSeries(score, saved)</code>, feed it the rest; <code>data()</code>, <code>waiting</code>, <code>pipeline</code>, <code>rounds</code> and <code>homes</code> equal (<a href="#rf-2">Review Focus 2</a>; docs/dev/world-score.md).</li>
         </ul>
         <p>Restated (the cut-over deleted them; money-system unit report §2). Restore each body from <code>git show 53322d63^:&lt;path&gt;</code>, replacing <code>fundedMini</code>, <code>oneMoneyTimeline</code> and <code>runFunded</code> with <code>moneyCtx()</code>, <code>moneyTimeline(miniDoc(), ctx)</code> and <code>moneyRun</code>/<code>feedFunded</code>, assertions unchanged except where a rule of this package changes them:</p>
         <ul>
           <li><code>tiers.spec.ts</code> 'tiers, funded mini' (all eight cases) and 'award-month programme definitions'; 'tiers, funded fixture' becomes 'tiers, funded mini, seeds 1-3: tiers equal tierSeries of the schedules at the horizon'.</li>
-          <li><code>award-order.spec.ts</code>, restated for rounds: 'every funded row's award precedes its completion' (each in-run <code>'award'</code> is sent in an earlier step than its row's <code>'end' 'complete'</code>; <code>unawarded()</code> is 0) and "a funded row completing without its 'award' is counted, not thrown" (the feed drops <code>'award'</code> events: <code>unawarded()</code> &gt; 0 and its tiers are filed by its completion month's definitions).</li>
+          <li><code>award-order.spec.ts</code>, restated for rounds: 'every funded row's award precedes its completion' (first assert at least one in-run award whose row completes in the horizon; each in-run <code>'award'</code> is sent in an earlier step than its row's <code>'end' 'complete'</code>; <code>unawarded()</code> is 0) and "a funded row completing without its 'award' is counted, not thrown" (the feed drops <code>'award'</code> events: <code>unawarded()</code> &gt; 0 and its tiers are filed by its completion month's definitions).</li>
           <li>Not restated: 'tiers, funded bench' and 'tiers, funded live city' (no rounds or affordable model in those fixtures; fixture-0 gets them in <code>closing</code>), and <code>lapse.spec.ts</code> (nothing lapses).</li>
-        </ul></li>
-      <li id="t2-s2"><input type="checkbox"> Run them; they fail (no <code>pipeline</code> or <code>rounds</code> on <code>Extras</code>, waiting 0).
+        </ul>
+        In <code>series.state.spec.ts:125-129</code> expect version 7 and list 6 among the rejected versions.</li>
+      <li id="t2-s2"><input type="checkbox"> Run them; they fail (no <code>pipeline</code> or <code>rounds</code> on <code>Extras</code>, waiting 0, version 6).
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/</code></pre></li>
       <li id="t2-s3"><input type="checkbox"> Implement in <code>series.ts</code>, every per-row fact in the series' own state (<code>series.ts:1-4</code>):
         <ul>
           <li><code>fileStart</code>: <code>money[row]</code> gets AFFORDABLE when <code>w.projects.fin[row] !== FIN_NONE</code> and CITY when <code>backing[row] === BACKING_CITY</code>; a City-backed affordable row adds its units to <code>CITY_PIPELINE</code> on the start day and gets IN_PIPELINE. <code>award[row]</code> is <code>w.projects.awarded[row]</code> when that is not <code>NO_DAY</code> and is at or before <code>asOf</code> (a recorded award, no <code>'award'</code> event comes for it), else <code>NO_DAY</code>.</li>
           <li><code>fileReady</code> (new): an AFFORDABLE row with <code>award[row] === NO_DAY</code>, not IN_WAITING and not in construction by the series' own <code>stage</code> (Q3) adds its units to <code>WAITING</code> on the day and gets IN_WAITING.</li>
-          <li><code>fileAward</code>: as today, and an IN_WAITING row takes its units off <code>WAITING</code> on the award day.</li>
-          <li><code>fileEnter</code>: entering <code>construction</code> takes an IN_PIPELINE row's units off <code>CITY_PIPELINE</code>.</li>
+          <li><code>fileAward</code>: as today, and an IN_WAITING row leaves <code>WAITING</code> on the award day.</li>
+          <li><code>fileEnter</code>: entering <code>construction</code> takes an IN_PIPELINE row out of <code>CITY_PIPELINE</code>.</li>
           <li><code>fileEnd</code>: any end takes the row out of both, if in them. A completion counts funded homes when <code>p.funded[row] === 1 &amp;&amp; p.closing[row] !== NO_DAY</code>.</li>
           <li><code>fileRound</code> (new): one application, and one award when <code>won</code>, in the calendar month of its day, for its pool; a day after the horizon files nothing; a month at or before <code>final</code> throws as <code>bump</code> does.</li>
           <li><code>fileCommitted</code> (new): <code>known(row)</code>, nothing filed.</li>
@@ -286,33 +317,34 @@ git commit -m "feat(money-results): the series files ready, round and committed"
       <li>Modify: <code>src/lib/sim/world/input/types.ts:206-238</code> (<code>round</code>, <code>applications</code>, <code>awards</code>, <code>waiting</code>, <code>pipeline</code> required)</li>
       <li>Modify: <code>src/lib/sim/world/score/types.ts</code> (<code>MoneyRow</code> :27-59, <code>SeriesChunk</code> :90-102, <code>TimelineView</code> :230-248)</li>
       <li>Modify: <code>src/lib/sim/world/score/money.ts</code>, <code>chunk.ts:21-36</code>, <code>view.ts</code> (<code>moneyViewOf</code>, <code>viewOf</code> :118-170, <code>chunksBefore</code> :173-193)</li>
-      <li>Modify: <code>src/lib/sim/world/score/test/money-identities.ts</code> (I4 on balance pools only; I2 with no release on round pools), <code>score/test/oracles.ts:241-285</code> (the new fields)</li>
+      <li>Modify: <code>src/lib/sim/world/score/test/money-identities.ts</code> (I4 on balance pools only; I2 with no release on round pools), <code>score/test/oracles.ts:241-285</code> (the new fields, derived from the world's events and columns, never from the series: pre-flight ruling)</li>
       <li>Modify fixtures that build a money: <code>src/lib/fzp/fixtures/money.ts</code>, <code>src/lib/fzp/fixtures/timeline-score.ts</code>, <code>src/lib/timeline/test/fixtures.ts</code>, <code>src/lib/timeline/chunk-log.ts:62-90</code> (<code>zeroPool</code>, <code>zeroRow</code>), <code>src/lib/sim/world/input/types.spec.ts</code></li>
+      <li>Modify (outside the files; the package's new required fields change the literal; listed in the report): <code>src/lib/timeline/SimDetails.svelte.spec.ts:749-760</code> (the pool literal gains <code>round</code>, <code>applications</code>, <code>awards</code>)</li>
       <li>Create: <code>src/lib/sim/world/score/money.spec.ts</code>, <code>src/lib/sim/world/score/view.perf.spec.ts</code> (restated)</li>
       <li>Test: <code>view.spec.ts</code>, <code>chunk.spec.ts</code>, <code>chunk.perf.spec.ts</code> (restated block)</li>
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
-      <li>Consumes: Task 2's <code>Extras.waiting</code>, <code>pipeline</code>, <code>rounds</code>; <code>MoneyFeed.finance.round</code> (<code>policy/frame.ts:93-94</code>, by pool index; absent means no round pool); <code>poolSeries</code> (finance.ts:347).</li>
+      <li>Consumes: Task 2's <code>Extras.waiting</code>, <code>pipeline</code>, <code>rounds</code>; <code>MoneyFeed.finance.round</code> (<code>policy/frame.ts:93-94</code>, by pool index; absent means no round pool; mapped to ids by <code>pools[q].id</code>); <code>poolSeries</code> (finance.ts:347).</li>
       <li>Produces: <code>MoneyRow.pools[k]</code> gains <code>round: boolean; applications: number; awards: number</code>; <code>MoneyRow</code> gains <code>waiting: number; pipeline: number</code>. <code>TimelineScore['money']</code> as S1. <code>SeriesChunk.waiting?: number[] | null</code> and <code>pipeline?: number[] | null</code>, both from the money rows; <code>TimelineView.waitingMoney?: number[] | null</code> and <code>pipelineMoney?: number[] | null</code>, equal to <code>money.waiting</code> and <code>money.pipeline</code>.</li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's call</strong> A balance pool's <code>applications</code> and <code>awards</code> are arrays of zeros, not absent: S1 types them as required <code>number[]</code>, and "a balance pool has neither" (spec §sec-tests) then reads as no application and no award counted. <code>MoneyRow</code> carries waiting and pipeline so <code>moneyViewOf</code> fills <code>money.waiting</code>/<code>pipeline</code> from the same rows as the pools.</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> A balance pool's <code>applications</code> and <code>awards</code> are arrays of zeros, not absent: S1 types them as required <code>number[]</code>, and "a balance pool has neither" (spec §sec-tests) then reads as no application and no award counted. <code>MoneyRow</code> carries waiting and pipeline so <code>moneyViewOf</code> fills <code>money.waiting</code>/<code>pipeline</code> from the same rows as the pools. A round pool's committed identity is in dollars: commit dollars (an award booked by <code>initPools</code> included) less spent.</aside>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests in <code>money.spec.ts</code> on the mini money world (<code>moneyRun</code> through <code>ctx.windowMonths</code>, its ledger; <code>feedFunded</code> into a series; chunks one per calendar month; <code>viewOf</code>):
         <ul>
-          <li>'applications and awards are the round events of each pool by month': for every pool id and month <code>i</code>, <code>view.money.pools[k].applications[i]</code> equals the count of recorded <code>'round'</code> events of that pool in calendar month <code>i</code>, and <code>awards[i]</code> the won ones; at least one month has two applications of one pool.</li>
-          <li>'a round with no San Francisco application': a round pool whose frame holds a round in some month with no <code>'round'</code> event that month reads round true and 0 there.</li>
+          <li>'applications and awards are the round events of each pool by month': first assert the run has at least one <code>'round'</code> event and one month with two applications of one pool; then for every pool id and month <code>i</code>, <code>view.money.pools[k].applications[i]</code> equals the count of recorded <code>'round'</code> events of that pool in calendar month <code>i</code>, and <code>awards[i]</code> the won ones.</li>
+          <li>'a round with no San Francisco application': first assert that some round pool has a round held (its frame's <code>rounds</code>) in a month with no <code>'round'</code> event of that pool; then that pool reads round true and 0 there.</li>
           <li>'a balance pool has neither': every pool with <code>finance.round[k] !== 1</code> reads round false and all-zero applications and awards.</li>
-          <li>'a round pool's received is 0 and its committed is its awards less its spent': for each round pool, every <code>received[i]</code> is 0, and <code>committed[i]</code> equals the cumulative commit dollars of its ledger less its spent, every month.</li>
+          <li>'a round pool's received, loans and losses are 0 and its committed is its awards less its spent': for each round pool, every <code>received[i]</code>, <code>out[i]</code>, <code>lost[i]</code> and <code>lostCredit[i]</code> is 0, and <code>committed[i]</code> equals the cumulative commit dollars of its ledger less its spent, every month.</li>
           <li>'the balance pools' identities hold over a full run on the mini fixture' (restates <code>funding/ledger-identities.spec.ts</code>): <code>checkMoneyIdentities(view.money, finance.pools, { events: ledger, finance, months, horizon })</code>, with I4 skipped on round pools.</li>
           <li>'finance with no rounds' (<a href="#rf-3">Review Focus 3</a>): the same input with <code>finance.rounds</code> and <code>roundSetting</code> deleted: every pool round false, zero counts; <code>money.waiting.length</code> and <code>money.pipeline.length</code> equal <code>filledThrough + 1</code>.</li>
-          <li>'waiting and pipeline in the view are the series' extras': <code>view.money.waiting</code> equals <code>extras.waiting(world, 0, last)</code>, <code>view.waitingMoney</code> equals <code>view.money.waiting</code>, likewise pipeline.</li>
+          <li>'waiting and pipeline in the view match the oracle': the oracle's waiting, pipeline and round counts, computed from the recorded events and the world's columns (<code>ready</code>, <code>awarded</code>, construction entry, backing), equal <code>view.money.waiting</code>, <code>pipeline</code> and the pool counts every month; <code>view.waitingMoney</code> equals <code>view.money.waiting</code>, likewise pipeline.</li>
         </ul>
         In <code>view.spec.ts</code>: 'chunksBefore trims waiting, pipeline and the round counts' (<a href="#rf-4">Review Focus 4</a>): <code>viewOf(chunksBefore(chunks, k))</code> has <code>k</code> entries in every one of them, equal to the first <code>k</code> of the full view.
-        Restate the two speed specs (bodies from <code>git show 53322d63^</code>; "no bar"): <code>view.perf.spec.ts</code> 'viewOf timing, funded mini city (no bar)' and in <code>chunk.perf.spec.ts</code> 'scoring timing, funded mini city (no bar)'.</li>
+        Restate the two speed specs (bodies from <code>git show 53322d63^</code>; "no bar"): <code>view.perf.spec.ts</code> 'viewOf timing, funded mini city (no bar)' and in <code>chunk.perf.spec.ts</code> 'scoring timing, funded mini city (no bar)'. The bench city has no rounds or affordable model among the fixtures; the mini money world is what the money system makes today.</li>
       <li id="t3-s2"><input type="checkbox"> Run them; they fail.
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/money.spec.ts src/lib/sim/world/score/view.spec.ts</code></pre></li>
-      <li id="t3-s3"><input type="checkbox"> Implement: <code>moneyRowsOf</code> reads <code>extras.waiting</code>, <code>pipeline</code> and <code>rounds</code> once for <code>from..through</code>, sets each pool's <code>round</code> from <code>feed.finance.round?.[q] === 1</code> and its counts from <code>rounds[id]</code> (0 when absent); <code>chunkOf</code> sets <code>waiting</code> and <code>pipeline</code> from the rows; <code>moneyViewOf</code> fills the pool arrays and <code>money.waiting</code>/<code>pipeline</code>; <code>viewOf</code> sets <code>pipelineMoney</code> as it sets <code>waitingMoney</code>; <code>chunksBefore</code> trims <code>pipeline</code>. Add the fields to the fixtures and to <code>zeroPool</code>/<code>zeroRow</code> (round false, 0).</li>
+      <li id="t3-s3"><input type="checkbox"> Implement: <code>moneyRowsOf</code> reads <code>extras.waiting</code>, <code>pipeline</code> and <code>rounds</code> once for <code>from..through</code>, sets each pool's <code>round</code> from <code>feed.finance.round?.[q] === 1</code> and its counts from <code>rounds[id]</code> (0 when absent); <code>chunkOf</code> sets <code>waiting</code> and <code>pipeline</code> from the rows; <code>moneyViewOf</code> fills the pool arrays and <code>money.waiting</code>/<code>pipeline</code>; <code>viewOf</code> sets <code>pipelineMoney</code> as it sets <code>waitingMoney</code>; <code>chunksBefore</code> trims <code>pipeline</code>. Add the fields to the fixtures, to <code>zeroPool</code>/<code>zeroRow</code> (round false, 0) and to the <code>SimDetails.svelte.spec.ts</code> pool literal.</li>
       <li id="t3-s4"><input type="checkbox"> Run the score, fzp and timeline server and client tests and <code>npm run check</code>; all pass.
         <pre><code data-lang="sh">npx vitest run --project server --project client src/lib/sim/world/score src/lib/fzp src/lib/timeline src/lib/sim/world/input &amp;&amp; npm run check</code></pre></li>
       <li id="t3-s5"><input type="checkbox"> Run the two restated perf specs once with <code>npm run test:perf</code> only on a quiet machine; otherwise record "deferred: machine not quiet" in the report.</li>
@@ -324,22 +356,23 @@ git commit -m "feat(money-results): rounds, waiting and pipeline in the money re
 
   <section id="sec-task-4">
     <h2>Task 4: The lapse, the line's and the displacement's fields removed</h2>
-    <aside data-kind="question"><strong>Waits on Q2</strong> for the edits marked (Q2) below, which are outside the unit's named files.</aside>
+    <aside data-kind="question"><strong>Held with Q2</strong> The edits marked (Q2) below are outside the unit's named files; they wait on Q2's answer.</aside>
     <ul>
       <li>Modify: <code>src/lib/sim/world/types.ts:7-8</code> (<code>LedgerEventKind</code> without <code>'lapse'</code>)</li>
       <li>Modify: <code>src/lib/sim/world/input/types.ts:218-227</code> (<code>lapsed</code>, <code>displacedHomes</code> out)</li>
-      <li>Modify: <code>src/lib/sim/world/score/types.ts</code> (<code>MoneyRow</code> without <code>lapsed</code>, <code>closed</code>, <code>shut</code>, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>; <code>MoneyView</code> without <code>displacedHomesCompleted</code>, <code>perAddedHome</code>, <code>displacedShare</code>, <code>perAddedHomeByMonth</code>, <code>displacedShareByMonth</code>, <code>closed</code>, <code>shut</code>; <code>MoneyLapse</code> :199-202 out)</li>
-      <li>Modify: <code>score/finance.ts</code> (lapse in <code>poolSeries</code>; <code>perAddedHome</code> :484-489, <code>displacedShare</code> :500-503 out; <code>DISPLACEMENT_RANGE</code> import :28; <code>MONEY_SOURCES</code> :510-533), <code>score/money.ts</code> (the shut block :36-52), <code>score/view.ts</code>, <code>score/test/money-identities.ts</code> (:36, :55-60, :105), <code>score/test/oracles.ts</code> (:241-285)</li>
+      <li>Modify: <code>src/lib/sim/world/score/types.ts</code> (<code>MoneyRow</code> without <code>lapsed</code>, <code>closed</code>, <code>shut</code>, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>; <code>MoneyView</code> without <code>displacedHomesCompleted</code>, <code>perAddedHome</code>, <code>displacedShare</code>, <code>perAddedHomeByMonth</code>, <code>displacedShareByMonth</code>, <code>closed</code>, <code>shut</code>, and with <code>perFundedHome</code> and <code>perFundedHomeByMonth</code> now required; <code>MoneyLapse</code> :199-202 out)</li>
+      <li>Modify: <code>score/finance.ts</code> (lapse in <code>poolSeries</code>; <code>perAddedHome</code>, <code>displacedShare</code> out; <code>DISPLACEMENT_RANGE</code> import; <code>MONEY_SOURCES</code>), <code>score/money.ts</code> (the shut block), <code>score/view.ts</code>, <code>score/test/money-identities.ts</code> (the lapse reads), <code>score/test/oracles.ts</code> (displaced)</li>
       <li>Modify: <code>src/lib/sim/finance/tiers.ts:165-183</code> (and <code>NBER</code>, <code>SOLTAS</code> if nothing else reads them), <code>src/lib/sim/finance/index.ts:43</code></li>
       <li>Modify: <code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>provenance.ts</code> (:10, :325-339), <code>fzp/fixtures/money.ts</code>, <code>fzp/fixtures/timeline-score.ts</code></li>
       <li>Modify: <code>src/lib/timeline/reveal.ts:103-160</code>, <code>activity-view.ts:29-58, :118-119</code>, <code>chunk-log.ts:62-90</code>, <code>money-copy.ts:7-9, :31-39</code>, <code>timeline/test/fixtures.ts</code></li>
-      <li>Modify (Q2): <code>src/lib/fzp/ProvenanceBody.svelte:12, :133</code>; <code>src/lib/timeline/pool-level.ts:36-64</code>; <code>src/lib/timeline/SimActivity.svelte:158-164</code></li>
-      <li>Test: <code>score/finance.spec.ts</code>, <code>score/limits.spec.ts</code>, <code>score/view.spec.ts</code>, <code>sim/finance/tiers.spec.ts</code>, <code>sim/finance/index.spec.ts</code>, <code>fzp/money-view.spec.ts</code>, <code>fzp/MoneyResults.svelte.spec.ts</code>, <code>fzp/provenance.spec.ts</code>, <code>fzp/fixtures/timeline-score.spec.ts</code>, <code>timeline/reveal.spec.ts</code>, <code>activity-view.spec.ts</code>, <code>chunk-log.spec.ts</code>; outside the files, each a package rule changing what it asserts, listed in the report: <code>timeline/SimDetails.svelte.spec.ts:660-661, :970-974</code>, <code>timeline/SimActivity.svelte.spec.ts:132, :143, :370</code>, <code>timeline/TimelineMode.svelte.spec.ts:2830</code>, <code>timeline/pool-level.spec.ts</code> (Q2)</li>
+      <li>Modify (Q2): <code>src/lib/fzp/ProvenanceBody.svelte:12, :133</code>; <code>src/lib/timeline/pool-level.ts:36-64</code>; <code>src/lib/timeline/SimActivity.svelte:158-164</code>; <code>src/lib/timeline/results.ts:16</code> (a comment naming the removed figures)</li>
+      <li>Test: <code>score/finance.spec.ts</code>, <code>score/limits.spec.ts</code>, <code>score/view.spec.ts</code>, <code>sim/finance/tiers.spec.ts</code>, <code>sim/finance/index.spec.ts</code>, <code>fzp/money-view.spec.ts</code> (with the typed <code>MoneyView</code> literal at :283), <code>fzp/MoneyResults.svelte.spec.ts</code> (with the typed literal at :24), <code>fzp/provenance.spec.ts</code>, <code>fzp/fixtures/timeline-score.spec.ts</code>, <code>timeline/reveal.spec.ts</code>, <code>activity-view.spec.ts</code>, <code>chunk-log.spec.ts</code>, <code>timeline/money-copy.spec.ts</code> (:4-25, cases of the removed copy deleted)</li>
+      <li>Test, outside the files, each a package rule changing what it asserts, listed in the report: <code>timeline/SimDetails.svelte.spec.ts:660-661, :964-965, :970-974</code> (and <code>lapsed</code> out of the :749-760 literal); <code>timeline/SimActivity.svelte.spec.ts:122, :132, :137, :143, :299, :332, :370</code>; <code>timeline/TimelineMode.svelte.spec.ts:2830</code>; <code>timeline/pool-level.spec.ts</code> (Q2)</li>
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
       <li>Consumes: Task 1's <code>perFundedHome</code> and <code>MoneyView.perFundedHomeByMonth</code>.</li>
-      <li>Produces: <code>moneyFigureAt(money: Money, i: number): { perFundedHome: { all: Dollars | null; city: Dollars | null } }</code>; <code>MoneyAt</code> with <code>perFundedHome</code>, <code>cityPerFundedHome</code>, no <code>displacedHomes</code>, pools without <code>lapsed</code>; <code>ActivityTotals.cost: { spent: number; perFundedHome: number | null } | null</code>. Removed: <code>lapsedLine</code>, <code>displacementLine</code>, <code>closedLines</code>, <code>closedPools</code>, <code>PER_HOME_SOURCE</code>, <code>perHomeMethod</code>, <code>DISPLACEMENT_RANGE</code>.</li>
+      <li>Produces: <code>moneyFigureAt(money: Money, i: number): { perFundedHome: { all: Dollars | null; city: Dollars | null } }</code>; <code>MoneyAt</code> with <code>perFundedHome</code>, <code>cityPerFundedHome</code>, no <code>displacedHomes</code>, pools without <code>lapsed</code>; <code>ActivityTotals.cost: { spent: number; perFundedHome: number | null } | null</code>; <code>ACTIVITY_COPY.noneFinished</code> in place of <code>noneAdded</code>. Removed: <code>lapsedLine</code>, <code>displacementLine</code>, <code>closedLines</code>, <code>closedPools</code>, <code>PER_HOME_SOURCE</code>, <code>perHomeMethod</code>, <code>DISPLACEMENT_RANGE</code>.</li>
     </ul>
     <p>Copy fixed by the spec or kept to the least true edit (money-page writes the page's words later):</p>
     <table id="tbl-t4-copy">
@@ -353,14 +386,14 @@ git commit -m "feat(money-results): rounds, waiting and pipeline in the money re
         <tr><th scope="row"><code>money-view.ts</code> per-home figure</th><td><code>${formatDollarsExact(x)} per funded home</code>; null: <code>no funded homes finished yet</code></td></tr>
         <tr><th scope="row"><code>fundedLine</code></th><td><code>Funded homes finished: ${formatCount(m.fundedHomes)}.</code></td></tr>
         <tr><th scope="row"><code>MoneyResults.svelte</code> note (:140-144)</th><td>Per funded home counts the money spent so far, including on homes still being built, against the homes funded projects have finished. It is high early in the forecast and falls as projects finish.</td></tr>
-        <tr><th scope="row"><code>ACTIVITY_COPY</code> (:118-119)</th><td><code>perHome: 'Per funded home'</code>, <code>noneAdded: 'no funded homes finished yet'</code></td></tr>
+        <tr><th scope="row"><code>ACTIVITY_COPY</code> (:118-119)</th><td><code>perHome: 'Per funded home'</code>, <code>noneFinished: 'no funded homes finished yet'</code></td></tr>
       </tbody>
     </table>
     <ol>
-      <li id="t4-s1"><input type="checkbox"> Write the failing tests: <code>MONEY_SOURCES</code> holds the entry above exactly and no entry whose method says "displaced" or "took the place"; <code>money-view.spec.ts</code> lines read per funded home and <code>fundedLine</code> is <code>'Funded homes finished: 3.'</code>; <code>MoneyResults.svelte.spec.ts</code> renders no <code>fzp-money-lapsed</code>, <code>fzp-money-closed</code> or <code>fzp-money-displaced</code> element and <code>fzp-money-funded</code> reads the new line; <code>activity-view.spec.ts</code> <code>cost.perFundedHome</code> equals <code>view.money.perFundedHomeByMonth.all[i]</code>; <code>reveal.spec.ts</code> a change in <code>perFundedHomeByMonth</code> at month i marks the month changed. Delete the tests of removed things (the lapse cases at <code>finance.spec.ts:500-533</code>, the displaced cases :609-641, :857-880, <code>limits.spec.ts:862</code>'s case, the <code>DISPLACEMENT_RANGE</code> describe in <code>tiers.spec.ts:91</code> and its name in <code>index.spec.ts:37</code>, <code>MoneyResults.svelte.spec.ts:89-124</code>'s lapsed and closed cases).</li>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests: <code>MONEY_SOURCES</code> holds the entry above exactly and no entry whose method says "displaced" or "took the place"; <code>money-view.spec.ts</code> lines read per funded home and <code>fundedLine</code> is <code>'Funded homes finished: 3.'</code>; <code>MoneyResults.svelte.spec.ts</code> renders no <code>fzp-money-lapsed</code>, <code>fzp-money-closed</code> or <code>fzp-money-displaced</code> element and <code>fzp-money-funded</code> reads the new line; <code>activity-view.spec.ts</code> <code>cost.perFundedHome</code> equals <code>view.money.perFundedHomeByMonth.all[i]</code>; <code>reveal.spec.ts</code> a change in <code>perFundedHomeByMonth</code> at month i marks the month changed. Delete the tests of removed things (the lapse cases at <code>finance.spec.ts:500-533</code>, the displaced cases :609-641, :857-880, <code>limits.spec.ts:862</code>'s case, the <code>DISPLACEMENT_RANGE</code> describe in <code>tiers.spec.ts:91</code> and its name in <code>index.spec.ts:37</code>, <code>MoneyResults.svelte.spec.ts:89-124</code>'s lapsed and closed cases, <code>money-copy.spec.ts</code>'s cases of <code>PER_HOME_SOURCE</code> and <code>perHomeMethod</code>).</li>
       <li id="t4-s2"><input type="checkbox"> Run them; they fail.
         <pre><code data-lang="sh">npx vitest run --project server --project client src/lib/sim/world/score src/lib/sim/finance src/lib/fzp src/lib/timeline</code></pre></li>
-      <li id="t4-s3"><input type="checkbox"> Remove the fields and functions listed; point every per-home read at <code>perFundedHome</code>/<code>perFundedHomeByMonth</code>; <code>reveal.ts</code>'s <code>POOL_FIELDS</code> drops <code>'lapsed'</code> and its <code>flat</code> reads <code>fundedHomes</code>, <code>publicSpent</code>, <code>perFundedHomeByMonth.all</code> and <code>.city</code>; <code>MoneyResults.svelte</code> drops the lapsed paragraph, the closed lines and the displaced block; <code>provenance.ts</code> drops the displacement entry of <code>MONEY_SOURCE_ENTRY</code>. (Q2) <code>ProvenanceBody.svelte</code> renders <code>line</code>; <code>poolLevel</code> drops the <code>shut</code> and <code>lapsed</code> terms from its formula and comment; <code>SimActivity.svelte</code> reads <code>cost.perFundedHome</code>.</li>
+      <li id="t4-s3"><input type="checkbox"> Remove the fields and functions listed; make the two per-home <code>MoneyView</code> fields required; point every per-home read at <code>perFundedHome</code>/<code>perFundedHomeByMonth</code>; <code>reveal.ts</code>'s <code>POOL_FIELDS</code> drops <code>'lapsed'</code> and its <code>flat</code> reads <code>fundedHomes</code>, <code>publicSpent</code>, <code>perFundedHomeByMonth.all</code> and <code>.city</code>; <code>MoneyResults.svelte</code> drops the lapsed paragraph, the closed lines and the displaced block; <code>provenance.ts</code> drops the displacement entry of <code>MONEY_SOURCE_ENTRY</code>. (Q2) <code>ProvenanceBody.svelte</code> renders <code>line</code>; <code>poolLevel</code> drops the <code>shut</code> and <code>lapsed</code> terms from its formula and comment; <code>SimActivity.svelte</code> reads <code>cost.perFundedHome</code> and <code>noneFinished</code>; <code>results.ts:16</code>'s comment names <code>perFundedHome</code>.</li>
       <li id="t4-s4"><input type="checkbox"> Run the same tests, <code>npm run check</code> and <code>npm run lint</code>; all pass.</li>
       <li id="t4-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git add -A src/lib
@@ -369,72 +402,87 @@ git commit -m "refactor(money-results)!: remove the lapse, closed pools and disp
   </section>
 
   <section id="sec-task-5">
-    <h2>Task 5: The card's funding</h2>
-    <aside data-kind="question"><strong>Waits on Q1 and Q2</strong> Q1: where a row's rounds are kept for the card. Q2: <code>fzp/card.ts</code>, <code>fzp/fixtures/cards.ts</code> and <code>sim-page/funding-view.ts</code> read <code>certain</code>. The steps below follow the recommended answers.</aside>
+    <h2>Task 5: The dated money steps and the card's funding</h2>
+    <aside data-kind="question"><strong>Held with Q2 and Q5</strong> Q2: <code>fzp/card.ts</code>, <code>fzp/fixtures/cards.ts</code>, <code>sim-page/funding-view.ts</code>, <code>fzp/ProjectCardPanel.svelte.spec.ts</code> and <code>timeline/owner.spec.ts</code> are outside the files. Q5: when a lost round's entry takes its <code>lost</code>. The steps follow the recommended answers.</aside>
     <ul>
-      <li>Modify: <code>src/lib/sim/world/input/types.ts:63-77</code> (<code>Schedule.funding</code> without <code>displaced</code>, <code>certain</code>), <code>:146-147</code> (<code>ProjectCard.funding</code> as S1)</li>
+      <li>Modify: <code>src/lib/sim/world/types.ts</code> (<code>STEP_LOADED</code>, <code>STEP_ROUND</code>, <code>STEP_COMMITTED</code>, <code>STEP_AWARD</code>, <code>MoneySteps</code>, <code>World.steps</code>, as S1), <code>columns.ts</code> (<code>emptyWorld</code> :132-140 allocates an empty table; growth by doubling, beside the project columns), <code>world.ts</code> (<code>createWorldWith</code> :154-180 and <code>stepWith</code> :672-, where each takes its sink <code>out</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/input/types.ts:63-77</code> (<code>Schedule.funding</code> without <code>displaced</code>, <code>certain</code>), <code>:146-147</code> (<code>ProjectCard.funding</code> as S1, required)</li>
       <li>Modify: <code>src/lib/sim/world/read.ts:95-106</code></li>
-      <li>Modify (Q1): <code>src/lib/sim/world/types.ts</code> (the round log on <code>ProjectColumns</code>), <code>columns.ts</code> (allocated in <code>emptyProjects</code>, grown on append), <code>world.ts:652-669</code> (<code>moneyTee</code> appends each <code>'round'</code> it forwards)</li>
-      <li>Create: <code>src/lib/sim/world/score/card-funding.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/score/card-funding.ts</code>, <code>src/lib/sim/world/steps.spec.ts</code></li>
       <li>Modify: <code>src/lib/sim/world/score/card.ts:64-81, :145-157</code> (<code>schedulesOn</code> keeps each schedule's row; <code>cardAt</code> sets <code>card.funding</code>), <code>score/project-card.ts:257-259</code> (<code>funding: null</code>)</li>
-      <li>Modify: <code>src/lib/sim/world/fixtures/finance-score-cases.ts:88, :113</code></li>
-      <li>Modify (Q2): <code>src/lib/fzp/card.ts:364-391</code>, <code>src/lib/fzp/fixtures/cards.ts:226-242</code>, <code>src/lib/sim-page/funding-view.ts:1208</code></li>
+      <li>Modify: <code>src/lib/sim/world/fixtures/finance-score-cases.ts:88, :113</code> (a score fixture, pre-flight ruling)</li>
+      <li>Modify (Q2): <code>src/lib/fzp/card.ts:364-391</code>, <code>src/lib/fzp/fixtures/cards.ts</code> (every base card gains <code>funding</code>; :226-242), <code>src/lib/sim-page/funding-view.ts:1208</code>; tests <code>src/lib/fzp/ProjectCardPanel.svelte.spec.ts:600-630</code>, <code>src/lib/timeline/owner.spec.ts:97-122</code></li>
       <li>Test: <code>score/card-funding.spec.ts</code> (new), <code>score/card.spec.ts</code> (restated block), <code>score/project-card.spec.ts:1009-1040</code>, <code>input/types.spec.ts</code>, <code>fzp/card.spec.ts</code></li>
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
-      <li>Consumes: columns <code>fin</code>, <code>backing</code>, <code>ready</code>, <code>committedOn</code>, <code>awarded</code>, <code>lost</code>, <code>programmes</code>; <code>firstDay(w, row)</code> in <code>read.ts</code>; the round log (Q1).</li>
+      <li>Consumes: columns <code>fin</code> (only to tell an affordable row), <code>backing</code>, <code>ready</code>, <code>committedOn</code>, <code>awarded</code>; <code>World.steps</code>; <code>firstDay(w, row)</code> in <code>read.ts</code>. Never <code>fin</code>'s state, <code>lost</code> or <code>programmes</code> for a card (S1).</li>
       <li>Produces:
-        <pre><code data-lang="ts">// src/lib/sim/world/score/card-funding.ts
+        <pre><code data-lang="ts">// src/lib/sim/world/types.ts: S1's MoneySteps and STEP_* as given; World.steps: MoneySteps
+// src/lib/sim/world/columns.ts
+/** Appends one entry to `world.steps`; programmes and lost as given. */
+export function pushStep(s: MoneySteps, row: number, day: Day, what: number, pool: string, won: boolean, programmes: string, lost: number): void;
+// src/lib/sim/world/score/card-funding.ts
 /** Row `row`'s funding on `day`: null on a market row (fin FIN_NONE). Asked only on or after the row's start. */
 export function cardFundingOf(world: World, statics: Statics, row: number, day: Day): ProjectCard['funding'];
-// Q1, recommended: on ProjectColumns, appended in send order by moneyTee for each 'round'
-roundN: number; roundRow: Int32Array; roundDay: Int32Array; roundPool: string[]; roundWon: Uint8Array;
-/** 1 when the round's programme closes (a bond and credit round). */
-roundCloses: Uint8Array;
 // src/lib/fzp/card.ts (Q2)
 export type CardFunding = { kind: 'market' | 'affordable'; programmes: string[] };
 export function fundingLine(names: string[]): string; // "Funded by: …", no "fully/partly funded" tail</code></pre></li>
     </ul>
-    <aside data-kind="decision"><strong>Builder's call</strong> Steps come from the columns and the round log: site on the row's first entered day; ready on <code>ready</code>; each logged round; award on <code>awarded</code>; committed on <code>committedOn</code> only when it is after the dataset date (a commitment the row loaded with has no step). Within one day the order is site, ready, rounds in log order, award, committed: the order the month sends them (<code>money/system.ts:24-31</code>: rounds, then <code>settleGaps</code>, then <code>commitGaps</code>). <code>lost</code> on the card's day is <code>lost[row]</code> less the logged bond-round losses dated after it. <code>programmes</code> is the column as it is, as <code>read.ts:98</code> reads it today (Q1b).</aside>
+    <aside data-kind="decision"><strong>Builder's call</strong> The writer is one sink wrapper in <code>world.ts</code>, laid over <code>out</code> where <code>createWorldWith</code> and <code>stepWith</code> take it, so every <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> any system sends passes it. At the end of <code>createWorldWith</code>, after <code>money.create</code> (:178), it appends one <code>STEP_LOADED</code> entry, dated <code>asOf</code>, for each row whose <code>fin</code> is not <code>FIN_NONE</code>, in row order. A recorded row's award before the dataset date has no entry; its <code>award</code> step comes from <code>awarded</code>. Card steps: site on the row's start; ready on <code>ready</code>; then, in log order, a <code>round</code> per <code>STEP_ROUND</code> entry and the <code>committed</code> step at the <code>STEP_COMMITTED</code> entry; the <code>award</code> step on <code>awarded</code>, placed at its <code>STEP_AWARD</code> entry when it has one; sorted by day, stably, site and ready before entries on their day. That is the send order (<code>money/system.ts:24-31</code>: rounds, then <code>settleGaps</code>, then <code>commitGaps</code>).</aside>
     <ol>
-      <li id="t5-s1"><input type="checkbox"> Write the failing tests in <code>card-funding.spec.ts</code>.
-        <p>On hand rows (<code>applicant</code>, <code>money/test/rounds.ts:118</code>, with an entered day), one per standing:</p>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests for the log in <code>steps.spec.ts</code>, on the mini money world (<code>moneyCtx</code> with <code>MINI_PROJECTS.permitFiled</code> recorded affordable, <code>moneyRun</code>, recorder events):
+        <ul>
+          <li>'one loaded entry for each recorded affordable row and none for a market row': the <code>STEP_LOADED</code> entries are exactly the rows with <code>fin !== FIN_NONE</code> at creation, each dated <code>asOf</code>, with the row's <code>programmes</code> and <code>lost</code> after <code>money.create</code>.</li>
+          <li>'an entry for each round, committed and award event with the row's columns just after it': first assert the run sends at least one of each and one lost round; then the non-loaded entries map one to one, in order, onto those events (row, day, pool, won); a lost bond round's entry holds the row's <code>lost</code> after the loss is counted (Q5); a won round's entry holds the programmes it booked.</li>
+          <li>'a world copied and stepped on writes the same entries as one never copied' (<a href="#rf-5">Review Focus 5</a>): <code>structuredClone</code> the world at month 40, step both on to the window's end with the same due list rebuilt, the two <code>steps</code> tables equal.</li>
+        </ul>
+        That the log changes no draw is checked in step <a href="#t5-s6">t5-s6</a>: the money system's run specs and the world golden pass unchanged.</li>
+      <li id="t5-s2"><input type="checkbox"> Write the failing tests for the card in <code>card-funding.spec.ts</code>.
+        <p>On hand rows (<code>applicant</code>, <code>money/test/rounds.ts:118</code>, with an entered day, and entries pushed by <code>pushStep</code>), one per standing:</p>
         <pre><code data-lang="ts">it('each of the five standings from a row made by hand', () => {
-  expect(cardFundingOf(w, st, site, day)!.standing).toBe('site');        // ready NO_DAY
-  expect(cardFundingOf(w, st, ready, day)!.standing).toBe('ready');      // ready &lt;= day
+  expect(cardFundingOf(w, st, site, day)!.standing).toBe('site');          // ready NO_DAY
+  expect(cardFundingOf(w, st, ready, day)!.standing).toBe('ready');        // ready &lt;= day
   expect(cardFundingOf(w, st, committed, day)!.standing).toBe('committed'); // committedOn &lt;= day
-  expect(cardFundingOf(w, st, applied, day)!.standing).toBe('applied');  // one logged bond loss &lt;= day, lost 1
-  expect(cardFundingOf(w, st, awarded, day)!.standing).toBe('awarded');  // awarded &lt;= day
+  expect(cardFundingOf(w, st, applied, day)!.standing).toBe('applied');    // last entry &lt;= day has lost 1
+  expect(cardFundingOf(w, st, awarded, day)!.standing).toBe('awarded');    // awarded &lt;= day
 });
-it('a recorded row loaded committed is committed with no committed step', () => { /* committedOn = asOf */ });
+it('a recorded row loaded committed is committed with no committed step', () => { /* committedOn = asOf, loaded entry only */ });
 it('a recorded row loaded with two rounds lost is applied with lost 2 and no round step, and 3 after it loses one in the run', () => {
   expect(before).toMatchObject({ standing: 'applied', lost: 2 });
   expect(before.steps.some((s) =&gt; s.what === 'round')).toBe(false);
   expect(after.lost).toBe(3);
 });
-it('a State housing round won leaves the standing as it was', () => { /* logged non-closing win: standing unchanged */ });
+it('a State housing round won leaves the standing as it was', () => { /* a won STEP_ROUND entry with lost unchanged */ });
 it('a round and an award on one day are listed in that order', () => {
   expect(card.steps.slice(-2).map((s) =&gt; s.what)).toEqual(['round', 'award']);
 });
 it('a card dated before the award lists no award', () => { /* day = awarded - 1 */ });
 it("a market row's funding is null", () => { expect(cardFundingOf(w, st, market, day)).toBeNull(); });
-it('a card dated between a lost round and the award reads applied with that day\'s lost', () => { /* Review Focus 5 */ });</code></pre>
-        <p>On the mini money world (<code>moneyRun</code>, recorder events): 'each step in order': for every affordable row started in the run and every card day after its last event, <code>steps</code> map one to one onto that row's <code>'start'</code>, <code>'ready'</code>, <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> events in send order (start read as site, day and pool and won equal).</p>
-        <p>Restated in <code>card.spec.ts</code> from <code>git show 53322d63^</code>, block 'cardAt: funded fields from a funded world', on <code>moneyCtx()</code>, <code>moneyTimeline(miniDoc(), ctx)</code>, <code>moneyRun</code>: 'funding.programmes are programme ids' and 'an affordable funded project carries kind affordable'; the displaced case is not restated (ruling 9). In <code>project-card.spec.ts:1009-1040</code>: <code>projectCard</code> gives <code>funding: null</code> (the builder fills it in <code>cardAt</code>).</p></li>
-      <li id="t5-s2"><input type="checkbox"> Run them; they fail.
-        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/card-funding.spec.ts src/lib/sim/world/score/card.spec.ts src/lib/sim/world/score/project-card.spec.ts</code></pre></li>
-      <li id="t5-s3"><input type="checkbox"> Implement: the round log (Q1) with its <code>closes</code> read from the frame's round of that pool and day; <code>cardFundingOf</code> as the decision above, <code>backing</code> <code>'city'</code> for <code>BACKING_CITY</code> else <code>'own'</code>, standing by S1's order from <code>awarded</code>, logged lost, <code>committedOn</code>, <code>ready</code>; <code>Schedule.funding</code> and <code>ProjectCard.funding</code> to S1; <code>cardAt</code> sets <code>summary.project.funding = cardFundingOf(world, statics, row, day)</code> for the chosen schedule's row; (Q2) <code>cardFunding</code> returns null when <code>card.origin !== 'simulated' || card.funding === null</code> and drops <code>certain</code>, <code>fundingLine(names)</code> ends at the names, its callers follow.</li>
-      <li id="t5-s4"><input type="checkbox"> Run the score, world, fzp and sim-page tests, <code>npm run check</code> and <code>npm run lint</code>; all pass. A world restored by <code>structuredClone</code> keeps the log (the world spec's clone tests still pass).
-        <pre><code data-lang="sh">npx vitest run --project server --project client src/lib/sim/world src/lib/fzp src/lib/sim-page &amp;&amp; npm run check &amp;&amp; npm run lint</code></pre></li>
-      <li id="t5-s5"><input type="checkbox"> Commit. This task delivers the last part of S1. <strong>Delivers row S1</strong>.
+it('a card of an earlier day from a world stepped past it', () => {
+  // the row has since been committed, lost a round and been awarded; its columns hold today's state
+  expect(beforeCommit).toMatchObject({ standing: 'ready', lost: 0, programmes: [] });
+  expect(beforeCommit.steps.map((s) =&gt; s.what)).toEqual(['site', 'ready']);
+  expect(betweenLossAndAward).toMatchObject({ standing: 'applied', lost: 1, programmes: bookedByThen });
+});</code></pre>
+        <p>On the mini money world: 'each step in order': first assert at least one affordable row started in the run applied to a round; then for every affordable row started in the run and a card day after its last event, <code>steps</code> map one to one onto that row's <code>'start'</code>, <code>'ready'</code>, <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> events in send order (start read as site; day, pool and won equal).</p>
+        <p>Restated in <code>card.spec.ts</code> from <code>git show 53322d63^</code>, block 'cardAt: funded fields from a funded world', on <code>moneyCtx()</code>, <code>moneyTimeline(miniDoc(), ctx)</code>, <code>moneyRun</code>: 'funding.programmes are programme ids' (now the programmes of the row's last entry on or before the card's day) and 'an affordable funded project carries kind affordable'; the displaced case is not restated (ruling 9). In <code>project-card.spec.ts:1009-1040</code>: <code>projectCard</code> gives <code>funding: null</code> (the builder fills it in <code>cardAt</code>).</p></li>
+      <li id="t5-s3"><input type="checkbox"> Run them; they fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/steps.spec.ts src/lib/sim/world/score/card-funding.spec.ts src/lib/sim/world/score/card.spec.ts src/lib/sim/world/score/project-card.spec.ts</code></pre></li>
+      <li id="t5-s4"><input type="checkbox"> Implement the log: the types, the empty table in <code>emptyWorld</code>, <code>pushStep</code>, and the writer in <code>world.ts</code> as the decision above. Per Q5's recommended answer, an entry is appended when its event passes the sink and its <code>programmes</code> and <code>lost</code> are copied from the row's columns when the next event passes the sink or the step (or <code>createWorld</code>) returns, whichever is first: so a lost round's entry holds the loss <code>holdRounds</code> counts after sending it (<code>money/rounds.ts:208-217</code>).</li>
+      <li id="t5-s5"><input type="checkbox"> Implement the card: <code>cardFundingOf</code> as S1: <code>backing</code> <code>'city'</code> for <code>BACKING_CITY</code> else <code>'own'</code>; <code>programmes</code> and <code>lost</code> from the row's last entry on or before the day (none and 0 without one); standing by S1's order from <code>awarded</code>, that <code>lost</code>, <code>committedOn</code>, <code>ready</code>; steps as the decision above. <code>Schedule.funding</code> and <code>ProjectCard.funding</code> to S1 (non-null on every affordable row, its standing carrying a row still waiting); <code>cardAt</code> sets <code>summary.project.funding = cardFundingOf(world, statics, row, day)</code> for the chosen schedule's row. (Q2) <code>cardFunding</code> returns null unless <code>card.origin === 'simulated'</code> and <code>card.funding?.standing === 'awarded'</code>, keeping today's funded-only "Funded by" line, and drops <code>certain</code>; <code>fundingLine(names)</code> ends at the names; its callers and the two specs follow.</li>
+      <li id="t5-s6"><input type="checkbox"> Run the world, score, fzp, timeline and sim-page tests, <code>npm run check</code> and <code>npm run lint</code>; all pass. The world's clone and restore specs (<code>runner/ensemble.spec.ts</code>, <code>map-stream.rewind.spec.ts</code>), <code>money/system.run.spec.ts</code> and the world golden tests pass unchanged.
+        <pre><code data-lang="sh">npx vitest run --project server --project client src/lib/sim/world src/lib/fzp src/lib/timeline src/lib/sim-page &amp;&amp; npm run check &amp;&amp; npm run lint</code></pre></li>
+      <li id="t5-s7"><input type="checkbox"> No golden prints the whole world on this tree (<code>git ls-files '*.json' | xargs grep -l '"committedOn"'</code> prints nothing); if the merged tree has one, regenerate it there and check its diff is the new table alone.</li>
+      <li id="t5-s8"><input type="checkbox"> Commit. This task delivers the last part of S1. <strong>Delivers row S1</strong>.
         <pre><code data-lang="sh">git add -A src/lib
-git commit -m "feat(money-results): the card's funding: standing, lost and steps"</code></pre></li>
+git commit -m "feat(money-results): dated money steps and the card's funding"</code></pre></li>
     </ol>
   </section>
 
   <section id="sec-task-6">
     <h2>Task 6: Removed names, goldens and the changed journeys</h2>
+    <aside data-kind="question"><strong>Held with Q2</strong> The guard passes only once Q2's out-of-list files (<code>pool-level.ts</code>, <code>SimActivity.svelte</code>, <code>results.ts</code>) no longer name the removed fields.</aside>
     <ul>
       <li>Create: <code>src/lib/sim/world/score/removed-names.spec.ts</code></li>
       <li>Check: tracked goldens, <code>e2e/fixtures/data/fixture-0</code>, the world golden</li>
@@ -451,7 +499,7 @@ git commit -m "feat(money-results): the card's funding: standing, lost and steps
         <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/score/removed-names.spec.ts</code></pre></li>
       <li id="t6-s3"><input type="checkbox"> Goldens: <code>git ls-files '*.json' | xargs grep -l 'fundedHomes\|publicSpent\|perAddedHome'</code> prints nothing (no golden holds score series on <code>fdb355f9</code>). Regenerate the world golden and expect no diff (it holds market-only events and never held <code>'displaced'</code>):
         <pre><code data-lang="sh">npx tsx src/lib/sim/world/fixtures/build-world-golden.ts &amp;&amp; git diff --stat src/lib/sim/world/fixtures/world-events-mini-seed1.json</code></pre>
-        <code>git diff --stat origin/main -- e2e/fixtures/data pipeline/test/fixtures/mini/golden</code> shows nothing from this branch: the fixture step's output is not moved (no <code>pipeline/</code> file and no fixture input changes). If a golden holding score series appears on the merged tree, regenerate it there, never merge it by hand.</li>
+        <code>git diff --stat origin/main -- e2e/fixtures/data pipeline/test/fixtures/mini/golden</code> shows nothing from this branch: the fixture step's output is not moved (no <code>pipeline/</code> file and no fixture input changes; the fixture manifests carry the fixed version <code>fixture-0</code>). If a golden holding score series appears on the merged tree, regenerate it there, never merge it by hand.</li>
       <li id="t6-s4"><input type="checkbox"> e2e for the journeys this unit changes only (Details' public money, Activity's per-home figure). Port 4173 may belong to another session: never kill it, wait for it.
         <pre><code data-lang="sh">npx playwright test e2e/sim-details.spec.ts e2e/sim-activity.spec.ts e2e/sim-funding.spec.ts e2e/sim.spec.ts</code></pre>
         Expected: the only failures are the known ones of the money-system unit report §8 (<code>sim-details.spec.ts:31</code>, <code>sim-activity.spec.ts:75</code>, <code>sim-funding.spec.ts:477</code>, <code>sim.spec.ts:844</code>, on chromium and mobile); any other failure is this unit's defect.</li>
@@ -464,40 +512,45 @@ git commit -m "test(money-results): no source names the removed money fields"</c
   <section id="sec-open-questions">
     <h2>Open questions</h2>
     <section id="sec-q1">
-      <h3>Q1: Where the card's round history lives (blocks Task 5)</h3>
-      <p>Spec §sec-design-card: "steps are in day order: site on the row's start; ready; one round per application with its pool and outcome; committed; award"; S1: <code>lost</code> is "Bond and credit rounds lost by the card's day". The world holds only the current <code>lost</code> count (<code>world/types.ts:162</code>) and no record of a row's applications; <code>cardAt</code> gets the world, not the series (<code>score/card.ts:103-111</code>, called from <code>world/host.ts:351</code>, not this unit's file). E1 declares no such column.</p>
-      <ul>
-        <li>Recommended: a per-row round log on <code>ProjectColumns</code> (row, day, pool, won, closes), appended by <code>moneyTee</code> (<code>world.ts:652</code>) for each <code>'round'</code>; copied by <code>structuredClone</code>, so a restored world steps and reads identically.</li>
-        <li>Or: the series keeps the steps, and <code>cardAt</code> takes the series (an edit to <code>host.ts</code>).</li>
-      </ul>
-      <p>Q1b: "programmes is the row's programme ids, as its column holds them on the card's day". The column has no history either (bookings only add). Recommended: the column as it is now, as <code>read.ts:98</code> does today; or extend the log to bookings.</p>
+      <h3>Q1: Where the card's round history lives (ruled: money-results-1)</h3>
+      <p>Answered by the spec at <code>dcd13520</code>: <code>World.steps</code> (S1's <code>MoneySteps</code>), written in <code>world.ts</code>; the card reads its day's programmes, lost and standing from the row's last entry on or before that day and the row's dated columns. Q1b (programmes on the card's day) is answered the same way. Task 5 follows it.</p>
     </section>
     <section id="sec-q2">
-      <h3>Q2: Readers outside the named files (blocks parts of Tasks 4 and 5)</h3>
-      <p>Spec §sec-design-consumers names <code>money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>provenance.ts</code>, <code>reveal.ts</code>, <code>activity-view.ts</code>, <code>chunk-log.ts</code> "their fixtures and tests". These also read what S1 removes and stop compiling:</p>
+      <h3>Q2 (money-results-2): Readers outside the named files (holds parts of Tasks 4, 5 and 6)</h3>
+      <p>Spec §sec-design-consumers names <code>money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>provenance.ts</code>, <code>reveal.ts</code>, <code>activity-view.ts</code>, <code>chunk-log.ts</code> "their fixtures and tests". These also read what S1 removes or change with it:</p>
       <ul>
         <li><code>src/lib/fzp/ProvenanceBody.svelte:12, :133</code>: <code>perHomeMethod</code>.</li>
         <li><code>src/lib/timeline/pool-level.ts:36-64</code> (and its spec): <code>lapsed</code> and <code>shut</code>. The unit report gives this file to <code>money-page</code>.</li>
         <li><code>src/lib/timeline/SimActivity.svelte:158-164</code>: <code>cost.perAddedHome</code>.</li>
-        <li><code>src/lib/fzp/card.ts:364-391</code>, <code>src/lib/fzp/fixtures/cards.ts:226-242</code>, <code>src/lib/sim-page/funding-view.ts:1208</code>: the card's <code>certain</code>.</li>
+        <li><code>src/lib/timeline/results.ts:16</code>: a comment naming <code>perAddedHome</code> and <code>displacedShare</code> (the Task 6 guard fails on it).</li>
+        <li><code>src/lib/fzp/card.ts:364-391</code>, <code>src/lib/fzp/fixtures/cards.ts</code>, <code>src/lib/sim-page/funding-view.ts:1208</code>: the card's <code>certain</code>; and <code>cardFunding</code> showing "Funded by" only for an awarded row, since every affordable row's card now carries funding.</li>
+        <li><code>src/lib/fzp/ProjectCardPanel.svelte.spec.ts:600-630</code>, <code>src/lib/timeline/owner.spec.ts:97-122</code>: literals and text with <code>certain</code>.</li>
       </ul>
-      <p>Recommended: the same least edit there (named in Tasks 4 and 5), listed in the report. Otherwise each file's owner makes it before this unit merges.</p>
+      <p>Recommended: the same least edit there (as written in Tasks 4 and 5), listed in the report. Otherwise each file's owner makes it before this unit merges, and the Task 6 guard waits for it.</p>
     </section>
     <section id="sec-q3">
       <h3>Q3: Waiting for a recorded row loaded in construction with no bond award (one condition in Task 2)</h3>
-      <p>Spec §sec-design-series: "waiting[i] is the homes of affordable rows that are ready, hold no bond and credit award, and are not complete". Such a row is ready (<code>pipeline.ts:433-437</code>), holds no award and is <code>FIN_BUILDING</code> (<code>pipeline.ts:384</code>); read literally it is waiting until it completes, though it waits for nothing. Recommended: not in waiting (it is in construction). Or: in waiting as written.</p>
+      <p>Spec §sec-design-series: "waiting[i] is the homes of affordable rows that are ready, hold no bond and credit award, and are not complete". Such a row is ready (<code>pipeline.ts:433-437</code>), holds no award and is <code>FIN_BUILDING</code> (<code>pipeline.ts:384</code>); read literally it is waiting until it completes, though it waits for nothing. Recommended: not in waiting (it is in construction). Or: in waiting as written. The spec at <code>dcd13520</code> does not answer it.</p>
     </section>
     <section id="sec-q4">
-      <h3>Q4: Restatements the cut-over gave this unit outside its files (blocks nothing)</h3>
-      <p>The money-system unit report §2 gives <code>money-results</code> two cases of <code>scripts/lib/funding-checks.spec.ts</code> ('homes waiting adds awarded homes …', 'homes waiting leaves out later awards …') and the unread <code>line</code>/<code>waiting</code> inputs there, and <code>world/host.spec.ts</code>'s money-bit case. Spec §sec-tests restates only the tiers, the card, the award order and the two speed specs, and puts the record check's lines with <code>checks</code> (§sec-out-of-scope); <code>scripts/lib/funding-checks.ts</code> is not this unit's file. Recommended: the funding-checks cases go to <code>checks</code>, which owns how the record check reads <code>waiting</code>; the host case stays deleted, its rule covered at <code>runner/flags.spec.ts:134-161</code>.</p>
+      <h3>Q4: Restatements the cut-over gave this unit outside its files (holds nothing)</h3>
+      <p>The money-system unit report §2 gives <code>money-results</code> two cases of <code>scripts/lib/funding-checks.spec.ts</code> and the unread <code>line</code>/<code>waiting</code> inputs there, and <code>world/host.spec.ts</code>'s money-bit case. Spec §sec-tests restates only the tiers, the card, the award order and the two speed specs, and puts the record check's lines with <code>checks</code> (§sec-out-of-scope). Recommended: the funding-checks cases go to <code>checks</code>; the host case stays deleted, its rule covered at <code>runner/flags.spec.ts:134-161</code>. The spec at <code>dcd13520</code> does not answer it.</p>
+    </section>
+    <section id="sec-q5">
+      <h3>Q5 (new): When a lost round's entry takes its lost count (holds Task 5's log writer)</h3>
+      <p>S1: an entry is "written just after the event is sent" and holds "the row's <code>programmes</code> and <code>lost</code> columns just after the step". <code>holdRounds</code> sends <code>'round'</code> and only then adds the loss to <code>lost</code> (<code>money/rounds.ts:208-217</code>, rounds-engine's file). Copied at the moment the event passes the sink, a lost round's entry holds the count before the loss, so a card would read <code>applied</code> one round late and <code>lost</code> one short; the spec's own test ("3 after it loses one in the run") would fail.</p>
+      <ul>
+        <li>Recommended: the entry is appended at the event and its columns copied when the next event passes the sink or the step returns (all in <code>world.ts</code>; no other file).</li>
+        <li>Or: <code>holdRounds</code> counts the loss before sending <code>'round'</code> (an edit to <code>money/rounds.ts</code>, not this unit's file).</li>
+      </ul>
     </section>
   </section>
 
   <section id="sec-self-review">
     <h2>Self-review</h2>
     <ul>
-      <li>Spec coverage: §sec-if-s1 and §sec-design-series (Task 2, 3), §sec-design-ledger (Task 3 round flags and identities, Task 4 lapse, closed and shut; the limit statements about lapse, closing and the line are already absent from <code>limitStatements</code>, <code>sim/finance/debt.ts:183-287</code>, ids goRate, goCap, goVote, copCap, so nothing is removed there and the guard keeps it so), §sec-design-perhome (Task 1, 4), §sec-design-card (Task 5), §sec-design-consumers (Task 3, 4, 5), §sec-tests (each named test is in a task), §sec-files (all).</li>
-      <li>Types: <code>Extras.waiting(world, from, through)</code>, <code>pipeline(from, through)</code>, <code>rounds(from, through)</code> are used with those signatures in Tasks 2 and 3; <code>MoneyRow</code> fields added in Task 3 and removed in Task 4 do not overlap.</li>
+      <li>Spec coverage: §sec-if-s1 and §sec-design-series (Tasks 2, 3), §sec-design-ledger (Task 3 round flags and identities, Task 4 lapse, closed and shut; the limit statements about lapse, closing and the line are already absent from <code>limitStatements</code>, <code>sim/finance/debt.ts:183-287</code>, ids goRate, goCap, goVote, copCap, so nothing is removed there and the guard keeps it so), §sec-design-perhome (Tasks 1, 4), §sec-design-card with <code>World.steps</code> (Task 5), §sec-design-consumers (Tasks 3, 4, 5), §sec-tests (each named test is in a task, the two new card and log tests in Task 5), §sec-files (all).</li>
+      <li>Types: <code>Extras.waiting(world, from, through)</code>, <code>pipeline(from, through)</code>, <code>rounds(from, through)</code> are used with those signatures in Tasks 2 and 3; <code>MoneyRow</code> fields added in Task 3 and removed in Task 4 do not overlap; the per-home <code>MoneyView</code> fields are optional from Task 1 and required from Task 4.</li>
       <li>Lanes: every task shares a file with another (<code>score/types.ts</code> in 1 to 4; <code>input/types.ts</code> and <code>world/types.ts</code> in 2 to 5), so no group runs apart.</li>
     </ul>
   </section>
