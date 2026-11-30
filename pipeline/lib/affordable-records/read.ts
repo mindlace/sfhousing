@@ -12,6 +12,7 @@ import { BuildError } from '../build-error';
 import type { Day } from '../../../src/lib/timelapse/types';
 import type { Lock } from '../lock';
 import { readRows } from '../raw-rows';
+import { mohcdSourceId } from './build';
 import { PIPELINE_SOURCE, PORTFOLIO_SOURCE } from './city-lists';
 import { listDay } from './list-day';
 import type { AffordableRaw, AffordableRecord } from './types';
@@ -41,18 +42,19 @@ export function separateRecordsOf(f: MultiphaseFile): Set<string> {
   return ids;
 }
 
-/** A record's MOHCD source id, as the build writes it: '<report> p. <page>'. */
 const MOHCD_DATASET = 'mohcd-reports';
-const sourceId = (e: MohcdReportEntry): string => `${e.report} p. ${e.page}`;
 
-/** By record id, the drawn or disbursed column of its latest mohcd-reports.json entry. */
+/**
+ * By record id, the drawn or disbursed column of its latest own mohcd-reports.json entry: each
+ * source names its entry (`mohcdSourceId`), never only its page.
+ */
 export function spentByRecord(
   records: readonly AffordableRecord[],
   mohcdReports: unknown
 ): Map<string, number | null> {
   const file = parseMohcdReports(mohcdReports, 'mohcd-reports.json');
   const period = new Map(file.reports.map((r) => [r.id, r.period]));
-  const entries = new Map(file.entries.map((e) => [sourceId(e), e]));
+  const entries = new Map(file.entries.map((e) => [mohcdSourceId(e), e]));
   const out = new Map<string, number | null>();
   for (const r of records) {
     const mine = r.sources

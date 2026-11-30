@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { BuildError } from '../lib/build-error';
 import { awardedBondWithoutDay, isProgrammeId } from '../lib/affordable-records/programmes';
+import { REPORT_STATUSES } from '../lib/affordable-records/report-statuses';
 import type { LoanKind } from '../lib/affordable-records/types';
 
 /** 'YYYY-MM-DD'. */
@@ -138,8 +139,10 @@ export type LeftOutProject =
       project: string;
       /** A rehabilitation or preservation of a standing building. */
       kind: 'rehabilitation';
-      /** The City pipeline list's project id of the row that gives it as one; the build checks it. */
+      /** The project id of the City list row that gives it as one; the build checks it. */
       cityProject: string;
+      /** The list that row is on: the pipeline list (absent) or the portfolio list. */
+      cityList?: 'pipeline' | 'portfolio';
     }
   | {
       project: string;
@@ -156,9 +159,21 @@ export type LeftOutProject =
       /** The report and page read. */
       report: string;
       page: number;
-      /** The address searched for, and not found, in both City lists and the State's workbook. */
+      /** The address searched in both City lists and the workbook; any hit is listed in nearMatch. */
       addressSearched: string;
+      /** Each hit of that search, with why it is not this project. */
+      nearMatch?: NearMatch[];
     };
+/**
+ * A row the address search found that is not the project: a City list row (its project id) or a
+ * workbook application (its number), its homes, and what shows it is another.
+ */
+export interface NearMatch {
+  source: 'pipeline' | 'portfolio' | 'workbook';
+  id: string;
+  homes: number;
+  why: string;
+}
 export type LeftOutKind = LeftOutProject['kind'];
 export interface MohcdReportsFile {
   schema: 1;
@@ -257,7 +272,12 @@ const entry = z.strictObject({
   planned: z.array(text).optional()
 });
 const leftOutProject = z.discriminatedUnion('kind', [
-  z.strictObject({ project: text, kind: z.literal('rehabilitation'), cityProject: text }),
+  z.strictObject({
+    project: text,
+    kind: z.literal('rehabilitation'),
+    cityProject: text,
+    cityList: z.enum(['pipeline', 'portfolio']).optional()
+  }),
   z.strictObject({
     project: text,
     kind: z.literal('infrastructure'),
@@ -269,7 +289,17 @@ const leftOutProject = z.discriminatedUnion('kind', [
     kind: z.literal('neitherList'),
     report: text,
     page: z.number().int().min(1),
-    addressSearched: text
+    addressSearched: text,
+    nearMatch: z
+      .array(
+        z.strictObject({
+          source: z.enum(['pipeline', 'portfolio', 'workbook']),
+          id: text,
+          homes: z.number().int().nonnegative(),
+          why: text
+        })
+      )
+      .optional()
   })
 ]);
 const report = z.strictObject({
@@ -291,6 +321,13 @@ export const MohcdReportsFileSchema = z
   })
   .superRefine((f, ctx) => {
     const ids = new Set(f.reports.map((r) => r.id));
+    // A rehabilitation entry: under a Rehabilitation or Preservation heading, or listed in leftOut
+    // as one. It needs no award day (R1).
+    const listedRehab = new Set(
+      (f.leftOut ?? []).filter((l) => l.kind === 'rehabilitation').map((l) => l.project.trim())
+    );
+    const rehabilitation = (e: { status: string; project: string }): boolean =>
+      REPORT_STATUSES[e.status]?.heading === true || listedRehab.has(e.project.trim());
     const listed = new Set<string>();
     (f.leftOut ?? []).forEach((l, i) => {
       const name = l.project.trim();
@@ -363,7 +400,7 @@ export const MohcdReportsFileSchema = z
             message: `dollars are not whole (report ${e.report}, page ${e.page})`
           });
         }
-        if (awardedBondWithoutDay(a, e.stage)) {
+        if (awardedBondWithoutDay(a, e.stage, rehabilitation(e))) {
           ctx.addIssue({
             code: 'custom',
             path: ['entries', i, 'applications', j, 'day'],
