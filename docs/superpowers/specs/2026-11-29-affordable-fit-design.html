@@ -282,6 +282,7 @@ export function fitAffordable(
       </dl>
       <ul>
         <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>A table is fitted from the spells as they are given, without the market tables' weighting for completions that have no recorded construction start. An affordable row never exits (E1), so the engine reads a table's times and no share of exits. The <code>construction</code> table's provenance says it is unweighted.</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
         <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
@@ -397,6 +398,7 @@ export interface FundingRecord {
     <h2>Tests</h2>
     <ul>
       <li>Each value on the mini records, against a hand count.</li>
+      <li>The <code>construction</code> table is fitted unweighted from its spells, and its provenance says so.</li>
       <li>A stage with 29 spells is absent, and the report's stage table says so with the count; with 30 it has a table.</li>
       <li><code>yearsToConstruction</code>: the median with 10 records; 6 at tier 1 with 9.</li>
       <li><code>siteDraw</code> null under 30 bought lots, with the report's line reading "an even draw", tier 4, and the count; <code>fitAffordable</code> alone returns it null, and the assembly sets what <code>fitSiteDraw</code> gives.</li>
