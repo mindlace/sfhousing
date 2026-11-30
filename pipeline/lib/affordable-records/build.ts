@@ -69,6 +69,13 @@ import type {
 } from './types';
 
 const MOHCD_DATASET = 'mohcd-reports';
+
+/**
+ * A record's MOHCD source id: its own entry, '<report> p. <page>: <project as printed>'. A page
+ * prints several projects, so the page alone would name another project's entry.
+ */
+export const mohcdSourceId = (e: { report: string; page: number; project: string }): string =>
+  `${e.report} p. ${e.page}: ${e.project}`;
 const STAFF_DATASET = 'staff-reports';
 /** The years the staff reports are read for: a State-only record is awarded in one of them. */
 const STATE_RECORDS_FROM = 2018;
@@ -331,15 +338,20 @@ export function buildAffordableRecords(
       );
     }
     if (l.kind !== 'rehabilitation') continue;
-    const row = pipeline.find((r) => r.projectId === l.cityProject);
+    // The row of whichever City list it names: the pipeline list, else the portfolio list.
+    const onPortfolio = l.cityList === 'portfolio';
+    const what = onPortfolio ? 'portfolio row' : 'City row';
+    const row = onPortfolio
+      ? portfolio.find((r) => r.projectId === l.cityProject)
+      : pipeline.find((r) => r.projectId === l.cityProject);
     if (!row) {
       throw new BuildError(
-        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names City row ${l.cityProject}, which is not on the City pipeline list`
+        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names ${what} ${l.cityProject}, which is not on the ${onPortfolio ? 'portfolio list' : 'City pipeline list'}`
       );
     }
     if (!row.rehabilitation) {
       throw new BuildError(
-        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names City row ${l.cityProject}, which is not marked rehabilitation or preservation`
+        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names ${what} ${l.cityProject}, which is not marked rehabilitation or preservation`
       );
     }
   }
@@ -476,20 +488,33 @@ export function buildAffordableRecords(
       }
     }
   }
+  // One building listed twice: two records on one lot with one status at one address, or where
+  // either has no address. Two addresses on one lot are two buildings, and both stand.
+  const addressOf = new Map(
+    [...drafts.values()].map((d) => [d.id, addressKey(joinableOf(d).address)])
+  );
   for (let i = 0; i < records.length; i++) {
     const lots = new Set(records[i].lots);
     for (let j = i + 1; j < records.length; j++) {
-      if (records[i].status !== records[j].status) continue;
-      if (records[j].lots.some((l) => lots.has(l))) {
+      const [a, b] = [records[i], records[j]];
+      if (a.status !== b.status || !b.lots.some((l) => lots.has(l))) continue;
+      const [x, y] = [addressOf.get(a.id) ?? null, addressOf.get(b.id) ?? null];
+      if (x === null || y === null) {
         throw new BuildError(
-          `${records[i].id} and ${records[j].id} share a lot and the status ${records[i].status}`
+          `${a.id} and ${b.id} share a lot and the status ${a.status}, and one has no address`
+        );
+      }
+      if (x === y) {
+        throw new BuildError(
+          `${a.id} and ${b.id} share a lot, the status ${a.status} and the address ${x}`
         );
       }
     }
   }
   for (const r of records) {
     for (const a of r.applications) {
-      if (awardedBondWithoutDay(a, r.status)) {
+      // A rehabilitation record needs no day: it is not loaded and is in no fit (R1).
+      if (awardedBondWithoutDay(a, r.status, !r.newConstruction)) {
         throw new BuildError(
           `${r.id}: awarded federal-tax-credits application in round ${a.round} has no day; ` +
             `its staff report's meeting, else MOHCD's award date, is needed`
@@ -648,17 +673,35 @@ function fillRecord(
   // record on a master's phase (never named); else a project: link.
   const lotSet = new Set(lots);
   let inFlight: InFlightProject | null;
+  // R1: the one project that holds a lot of the record; among several, the one the links file
+  // names, else a stop naming them; where none holds one, the one the links file names.
   const held = o.projects.filter((p) => !p.multiPhase && p.parcelIds.some((id) => lotSet.has(id)));
-  if (held.length > 0) {
+  const linked = o.links
+    .flatMap((l) => (l.a === d.id ? [l.b] : l.b === d.id ? [l.a] : []))
+    .filter((x) => x.startsWith('project:'))
+    .map((x) => x.slice('project:'.length));
+  if (held.length === 1) {
     inFlight = held[0];
-    if (held.length > 1) {
-      quality.push(`lots held by ${held.map((p) => p.id).join(' and ')}; joined ${held[0].id}`);
+    const other = linked.filter((id) => id !== held[0].id);
+    if (other.length > 0) {
+      quality.push(
+        `lot held by ${held[0].id}; the link to ${other.join(' and ')} does not override it`
+      );
     }
+  } else if (held.length > 1) {
+    const chosen = held.filter((p) => linked.includes(p.id));
+    if (chosen.length > 1) {
+      throw new BuildError(
+        `${d.id}: links name both ${chosen.map((p) => p.id).join(' and ')}, which hold its lots; keep one`
+      );
+    }
+    if (chosen.length === 0) {
+      throw new BuildError(
+        `${d.id}: its lots are held by ${held.map((p) => p.id).join(' and ')}; add a link to decide`
+      );
+    }
+    inFlight = chosen[0];
   } else {
-    const linked = o.links
-      .flatMap((l) => (l.a === d.id ? [l.b] : l.b === d.id ? [l.a] : []))
-      .filter((x) => x.startsWith('project:'))
-      .map((x) => x.slice('project:'.length));
     inFlight = o.projects.find((p) => linked.includes(p.id)) ?? null;
     if (inFlight?.multiPhase) {
       throw new BuildError(
@@ -948,7 +991,7 @@ function fillRecord(
   if (d.portfolio) sources.push({ dataset: PORTFOLIO_SOURCE, id: d.portfolio.projectId });
   for (const a of d.workbook) sources.push({ dataset: CTCAC_PROJECTS_ID, id: a.printed });
   for (const e of entries) {
-    sources.push({ dataset: MOHCD_DATASET, id: `${e.report} p. ${e.page}` });
+    sources.push({ dataset: MOHCD_DATASET, id: mohcdSourceId(e) });
   }
   for (const s of d.staff) sources.push({ dataset: STAFF_DATASET, id: s.application });
 

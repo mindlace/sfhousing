@@ -21940,5 +21940,189 @@
       "constructionStart": null
     }
   ],
-  "notFound": []
+  "notFound": [],
+  "leftOut": [
+    {
+      "project": "HUNTERS VIEW PH III - INFRASTRUCTURE",
+      "kind": "infrastructure",
+      "report": "mohcd-109-3-fy2019-20-q1",
+      "page": 2
+    },
+    {
+      "project": "Sunnydale HOPE SF Phase 3 Infrastructure",
+      "kind": "infrastructure",
+      "report": "mohcd-109-3-cy2024-q2",
+      "page": 3
+    },
+    {
+      "project": "Balboa Reservoir - Phase I Infrastructure",
+      "kind": "infrastructure",
+      "report": "mohcd-109-3-cy2024-q4",
+      "page": 5
+    },
+    {
+      "project": "Hazel Betsey (Bernal Bundle Scattered S",
+      "kind": "rehabilitation",
+      "cityProject": "1995-019"
+    },
+    {
+      "project": "Bernal Bundle Scattered Sites - H Hazel Betsey",
+      "kind": "rehabilitation",
+      "cityProject": "1995-019"
+    },
+    {
+      "project": "Hazel Betsey",
+      "kind": "rehabilitation",
+      "cityProject": "1995-019"
+    },
+    {
+      "project": "Bernal Bundle Scattered Sites Woolsey Apartments",
+      "kind": "rehabilitation",
+      "cityProject": "1993-006"
+    },
+    {
+      "project": "Woolsey Apartments",
+      "kind": "rehabilitation",
+      "cityProject": "1993-006"
+    },
+    {
+      "project": "266 4th Street",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-fy2019-20-q1",
+      "page": 4,
+      "addressSearched": "266 4th Street"
+    },
+    {
+      "project": "88 Bluxome",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-fy2020-21-q4",
+      "page": 4,
+      "addressSearched": "88 Bluxome"
+    },
+    {
+      "project": "725 Harrison",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-fy2020-21-q4",
+      "page": 4,
+      "addressSearched": "725 Harrison"
+    },
+    {
+      "project": "71 Boardman",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-fy2020-21-q4",
+      "page": 4,
+      "addressSearched": "71 Boardman"
+    },
+    {
+      "project": "Balboa Reservoir - Block F - Educator Housing",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2022-q1",
+      "page": 10,
+      "addressSearched": "11 Frida Kahlo Way",
+      "nearMatch": [
+        {
+          "source": "workbook",
+          "id": "CA-24-670",
+          "homes": 128,
+          "why": "a different building at a shared address: 151 homes against 128 (Balboa Reservoir - Building E, parcel 3180-202)"
+        },
+        {
+          "source": "workbook",
+          "id": "CA-25-600",
+          "homes": 159,
+          "why": "a different building at a shared address: 151 homes against 159 (Balboa Reservoir - Building A, parcel 3180-201)"
+        }
+      ]
+    },
+    {
+      "project": "Balboa Reservoir - Building B",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2022-q4",
+      "page": 4,
+      "addressSearched": "Lee Avenue",
+      "nearMatch": [
+        {
+          "source": "pipeline",
+          "id": "2020-018",
+          "homes": 128,
+          "why": "a different building at a shared address: 90 homes against 128 (Balboa Reservoir Building E, TBD Lee Ave)"
+        }
+      ]
+    },
+    {
+      "project": "2530 18th Street - HPP",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2022-q4",
+      "page": 5,
+      "addressSearched": "2530 18th"
+    },
+    {
+      "project": "2530 18th Street - Homeless Prenatal Program",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2023-q1-3",
+      "page": 4,
+      "addressSearched": "2530 18th"
+    },
+    {
+      "project": "2530 18th Homeless Prenatal Program H",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2025-q1-2",
+      "page": 3,
+      "addressSearched": "2530 18th"
+    },
+    {
+      "project": "Pier 70",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2022-q4",
+      "page": 5,
+      "addressSearched": "901 Illinois"
+    },
+    {
+      "project": "650 Divisadero",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2023-q4",
+      "page": 5,
+      "addressSearched": "650 Divisadero"
+    },
+    {
+      "project": "650 Divisadero St",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2025-q1-2",
+      "page": 4,
+      "addressSearched": "650 Divisadero St"
+    },
+    {
+      "project": "2205 Mission",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2023-q4",
+      "page": 6,
+      "addressSearched": "2205 Mission"
+    },
+    {
+      "project": "Casa Adelante - 2205 Mission",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2025-q3-4",
+      "page": 2,
+      "addressSearched": "2205 Mission"
+    },
+    {
+      "project": "3900 Third Street",
+      "kind": "neitherList",
+      "report": "mohcd-109-3-cy2026-q1-2",
+      "page": 5,
+      "addressSearched": "3900 Third Street"
+    },
+    {
+      "project": "Bernal Bundle Scattered Sites Positive Match",
+      "kind": "rehabilitation",
+      "cityProject": "1997-015",
+      "cityList": "portfolio"
+    },
+    {
+      "project": "4042 Fulton",
+      "kind": "rehabilitation",
+      "cityProject": "2015-006d",
+      "cityList": "portfolio"
+    }
+  ]
 }

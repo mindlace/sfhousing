@@ -38,6 +38,8 @@ export interface CityPortfolioRow {
   address: string | null;
   programme: string;
   newConstruction: boolean;
+  /** development_type Rehabilitation, or the Preservation programme */
+  rehabilitation: boolean;
   homes: number | null;
   completed: Day | null;
   site: string | null;
@@ -127,6 +129,9 @@ export function readCityPortfolio(raw: RawRow[]): CityPortfolioRow[] {
     address: textOrNull(r.marketing_address),
     programme: text(r.general_housing_program),
     newConstruction: text(r.development_type) === 'New Construction',
+    rehabilitation:
+      text(r.development_type) === 'Rehabilitation' ||
+      text(r.general_housing_program) === PRESERVATION,
     homes: count(r.total_project_units),
     completed: dayOf(r.estimated_actual_construction),
     site: textOrNull(r.multiphase_or_multisite_project_name)

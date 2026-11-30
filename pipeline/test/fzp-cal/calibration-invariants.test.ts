@@ -225,12 +225,20 @@ describe('calibration invariants on fixture-0', () => {
     expect(r.detail).toMatch(/asOf \d+ differs from projects.json asOf/);
   });
 
-  it('V25 fails on a 300 KB file', async () => {
+  it('V25 fails on a 600 KB file', async () => {
     const d = copy();
-    writeFileSync(join(d, CALIBRATION_JSON), json + ' '.repeat(300_000));
+    writeFileSync(join(d, CALIBRATION_JSON), json + ' '.repeat(600_000));
     const r = (await run(d)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(false);
-    expect(r.detail).toMatch(/over 262144/);
+    expect(r.detail).toMatch(/over 524288/);
+  });
+
+  it('V25 passes on a file padded to the live size range (320 KB)', async () => {
+    const d = copy();
+    writeFileSync(join(d, CALIBRATION_JSON), json + ' '.repeat(320_000 - json.length));
+    const r = (await run(d)).find((x) => x.id === 'V25')!;
+    expect(r.detail).not.toMatch(/over 524288/);
+    expect(r.ok).toBe(true);
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

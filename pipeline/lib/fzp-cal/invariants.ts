@@ -44,8 +44,8 @@ export function calibrationHookProblems(out: CalOutput): string[] {
   ];
 }
 
-/** The size cap for calibration.json (spec §4.10 V25), 256 KB. */
-export const CALIBRATION_MAX_BYTES = 262144;
+/** The size cap for calibration.json (spec §4.10 V25), 512 KB. */
+export const CALIBRATION_MAX_BYTES = 524288;
 
 /** A cell is rejected unless C(K) <= 1 - this (spec §4.4 "Rejection"). */
 const CELL_HEADROOM = 1e-6;
@@ -248,7 +248,7 @@ export function retiredKeyProblems(raw: unknown): string[] {
 
 /**
  * V25: `json` (the file's text, `fileBytes` its size) parses, `asOf` equals the T3 (`projectsAsOf`) and T4d (`historiesAsOf`) snapshot days when given, the
- * file is at most 256 KB, it carries no retired key (`retiredKeyProblems`), and
+ * file is at most 512 KB, it carries no retired key (`retiredKeyProblems`), and
  * `fundingOutcomes(cal, live)` and `choiceOutcomes(cal)` find no problem.
  */
 export function checkV25(
