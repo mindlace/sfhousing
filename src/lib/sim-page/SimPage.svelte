@@ -1338,10 +1338,11 @@
   {readonly}
   onedit={(change, label) => store.apply(change, label)}
   onundoto={(p, w) =>
-    store.undoTo(offeredIn(wholeOf.get(p) ?? p), 'Reverted a change', {
-      world: w,
-      rounds: store.rounds
-    })}
+    store.undoTo(
+      offeredIn(wholeOf.get(p) ?? p),
+      'Reverted a change',
+      limits.whole ? { world: w, rounds: store.rounds } : undefined
+    )}
   {selected}
   onselect={select}
   onadd={startAdd}

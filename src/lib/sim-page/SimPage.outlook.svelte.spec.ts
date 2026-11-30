@@ -150,6 +150,40 @@ describe('SimPage and the outlook', () => {
     expect(storedDoc(mem).world).toEqual(named('tariffs-end'));
   });
 
+  it("a game's rounds: a change the worker rejects is undone and the document keeps its outlook", async () => {
+    const mem = seeded(doc4(named('tariffs-end')));
+    await opened({
+      storage: () => mem,
+      game: gameWith({ phase: 'runs', round: 1, editable: ['housing-bond'] }, { storage: mem })
+    });
+    // The game's offered policies are added after the open: answer that edit, then switch one on.
+    let asked = 0;
+    const answer = () => {
+      for (const q of w().all('resolveBrush').slice(asked)) {
+        emit({
+          type: 'brushLots',
+          reqId: q.reqId,
+          result: { ok: true, lots: [], points: new Float64Array() }
+        });
+        asked++;
+      }
+      return w().lastOf('setPolicy')?.rev;
+    };
+    await expect.poll(answer).toBe(2);
+    emit(compiledMsg(2, STATICS));
+    emit(filledMsg(2, 0, LAST + 1));
+    const kind = page.getByTestId('tl-kind-money');
+    const toggle = kind.getByRole('button', { name: /^Public money/ });
+    if ((await toggle.element().getAttribute('aria-expanded')) === 'false') await toggle.click();
+    await kind.getByTestId('tl-policy').getByRole('switch').click();
+    await expect.poll(answer).toBe(3);
+    emit(errorMsg(3, 'bad-request'));
+    await expect.element(page.getByTestId('tl-alerts')).toBeVisible();
+    // The undone edit is saved, still with the document's outlook.
+    await expect.poll(() => storedDoc(mem).policy).not.toEqual(EMPTY);
+    expect(storedDoc(mem).world).toEqual(named('tariffs-end'));
+  });
+
   it('/s/<id>: its own outlook, read-only, and it runs on it', async () => {
     await opened({
       mode: 'view',
