@@ -1,0 +1,489 @@
+{
+  "schema": 1,
+  "programmes": [
+    {
+      "id": "federal-tax-credits",
+      "label": "Federal tax credits",
+      "pool": "federal-tax-credits",
+      "rounds": [
+        {
+          "id": "federal-tax-credits-2020-r1",
+          "applicationsDue": 18323,
+          "awarded": 18383,
+          "statewide": {
+            "applications": 30,
+            "awards": 10
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-20-101",
+              "name": "Fixture project CA-20-101",
+              "homes": 80,
+              "awarded": true
+            },
+            {
+              "application": "CA-20-102",
+              "name": "Fixture project CA-20-102",
+              "homes": 60,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2020 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2021-r1",
+          "applicationsDue": 18687,
+          "awarded": 18779,
+          "statewide": {
+            "applications": 40,
+            "awards": 10
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-21-201",
+              "name": "Fixture project CA-21-201",
+              "homes": 90,
+              "awarded": true
+            },
+            {
+              "application": "CA-21-202",
+              "name": "Fixture project CA-21-202",
+              "homes": 70,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-203",
+              "name": "Fixture project CA-21-203",
+              "homes": 50,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2021 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2022-r1",
+          "applicationsDue": 19052,
+          "awarded": 19114,
+          "statewide": {
+            "applications": 50,
+            "awards": 25
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-22-301",
+              "name": "Fixture project CA-22-301",
+              "homes": 100,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-302",
+              "name": "Fixture project CA-22-302",
+              "homes": 75,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-303",
+              "name": "Fixture project CA-22-303",
+              "homes": 40,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2022 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2022-r2",
+          "applicationsDue": 19170,
+          "awarded": 19236,
+          "statewide": {
+            "applications": 40,
+            "awards": 20
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-22-401",
+              "name": "Fixture project CA-22-401",
+              "homes": 110,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-402",
+              "name": "Fixture project CA-22-402",
+              "homes": 65,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-403",
+              "name": "Fixture project CA-22-403",
+              "homes": 75,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2022 round 2 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2023-r1",
+          "applicationsDue": 19417,
+          "awarded": 19478,
+          "statewide": {
+            "applications": 50,
+            "awards": 20
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-23-501",
+              "name": "Fixture project CA-23-501",
+              "homes": 120,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-502",
+              "name": "Fixture project CA-23-502",
+              "homes": 55,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2023 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r1",
+          "applicationsDue": 20133,
+          "awarded": 20193,
+          "statewide": {
+            "applications": 60,
+            "awards": 30
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-601",
+              "name": "Fixture project CA-25-601",
+              "homes": 140,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-602",
+              "name": "Fixture project CA-25-602",
+              "homes": 45,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2025 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r2",
+          "applicationsDue": 20284,
+          "awarded": 20346,
+          "statewide": {
+            "applications": 50,
+            "awards": 25
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-701",
+              "name": "Fixture project CA-25-701",
+              "homes": 95,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2025 round 2 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2026-r1",
+          "applicationsDue": 20665,
+          "awarded": 20727,
+          "statewide": null,
+          "sanFrancisco": [
+            {
+              "application": "CA-26-801",
+              "name": "Fixture project CA-26-801",
+              "homes": 85,
+              "awarded": null
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented federal-tax-credits 2026 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 18628,
+          "dollars": 75000000,
+          "source": {
+            "label": "Fixture: invented per-project cap (tier 4)",
+            "url": "https://fixture.invalid/rounds"
+          }
+        }
+      ],
+      "startWithin": {
+        "days": 222,
+        "extension": 90,
+        "source": {
+          "label": "Fixture: invented start deadline (tier 4)",
+          "url": "https://fixture.invalid/rounds"
+        }
+      },
+      "rulesFrom": "federal-tax-credits-2022-r1",
+      "rides": null
+    },
+    {
+      "id": "state-tax-credits",
+      "label": "State tax credits",
+      "pool": "state-tax-credits",
+      "rounds": [],
+      "caps": [],
+      "startWithin": null,
+      "rulesFrom": "federal-tax-credits-2022-r1",
+      "rides": {
+        "on": "federal-tax-credits",
+        "how": "with"
+      }
+    },
+    {
+      "id": "state-ahsc",
+      "label": "State AHSC",
+      "pool": "state-ahsc",
+      "rounds": [
+        {
+          "id": "state-ahsc-2023-r1",
+          "applicationsDue": 19431,
+          "awarded": 19523,
+          "statewide": {
+            "applications": 40,
+            "awards": 20
+          },
+          "sanFrancisco": [
+            {
+              "application": "AHSC-23-1",
+              "name": "Fixture project AHSC-23-1",
+              "homes": 90,
+              "awarded": true
+            },
+            {
+              "application": "AHSC-23-2",
+              "name": "Fixture project AHSC-23-2",
+              "homes": 60,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented state-ahsc 2023 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-ahsc-2024-r1",
+          "applicationsDue": 19858,
+          "awarded": 19957,
+          "statewide": {
+            "applications": 45,
+            "awards": 21
+          },
+          "sanFrancisco": [
+            {
+              "application": "AHSC-24-1",
+              "name": "Fixture project AHSC-24-1",
+              "homes": 70,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented state-ahsc 2024 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-ahsc-2025-r1",
+          "applicationsDue": 20179,
+          "awarded": 20279,
+          "statewide": {
+            "applications": 44,
+            "awards": 22
+          },
+          "sanFrancisco": [
+            {
+              "application": "AHSC-25-1",
+              "name": "Fixture project AHSC-25-1",
+              "homes": 100,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented state-ahsc 2025 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 19358,
+          "dollars": 30000000,
+          "source": {
+            "label": "Fixture: invented per-project cap (tier 4)",
+            "url": "https://fixture.invalid/rounds"
+          }
+        }
+      ],
+      "startWithin": null,
+      "rulesFrom": "state-ahsc-2023-r1",
+      "rides": null
+    },
+    {
+      "id": "state-prop-1-2026",
+      "label": "State Prop 1",
+      "pool": "state-prop-1-2026",
+      "rounds": [
+        {
+          "id": "state-prop-1-2026-2024-r1",
+          "applicationsDue": 19814,
+          "awarded": 19902,
+          "statewide": {
+            "applications": 60,
+            "awards": 30
+          },
+          "sanFrancisco": [
+            {
+              "application": "MHP-24-1",
+              "name": "Fixture project MHP-24-1",
+              "homes": 80,
+              "awarded": true
+            },
+            {
+              "application": "MHP-24-2",
+              "name": "Fixture project MHP-24-2",
+              "homes": 50,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented state-prop-1-2026 2024 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2025-r1",
+          "applicationsDue": 20150,
+          "awarded": 20266,
+          "statewide": {
+            "applications": 50,
+            "awards": 20
+          },
+          "sanFrancisco": [
+            {
+              "application": "MHP-25-1",
+              "name": "Fixture project MHP-25-1",
+              "homes": 110,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "Fixture: invented state-prop-1-2026 2025 round 1 list (tier 4)",
+            "url": "https://fixture.invalid/rounds",
+            "retrieved": "2026-11-29"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 19723,
+          "dollars": 20000000,
+          "source": {
+            "label": "Fixture: invented per-project cap (tier 4)",
+            "url": "https://fixture.invalid/rounds"
+          }
+        }
+      ],
+      "startWithin": null,
+      "rulesFrom": "state-prop-1-2026-2024-r1",
+      "rides": null
+    },
+    {
+      "id": "state-mhp-general-fund-2026",
+      "label": "State MHP general fund",
+      "pool": "state-mhp-general-fund-2026",
+      "rounds": [],
+      "caps": [],
+      "startWithin": null,
+      "rulesFrom": "state-prop-1-2026-2024-r1",
+      "rides": {
+        "on": "state-prop-1-2026",
+        "how": "behind"
+      }
+    }
+  ],
+  "cityCalls": [
+    {
+      "id": "city-call-2023",
+      "issued": 19417,
+      "dollars": 50000000,
+      "perHomeCap": 300000,
+      "minHomes": 20,
+      "maxHomes": 120,
+      "sites": [
+        {
+          "name": "Fixture site",
+          "record": null,
+          "acquisitionDollars": 4000000
+        }
+      ],
+      "source": {
+        "label": "Fixture: invented City call (tier 4)",
+        "url": "https://fixture.invalid/rounds",
+        "retrieved": "2026-11-29"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "today-holds",
+      "label": "Today's rules hold",
+      "line": "Fixture: the odds from the rules in force.",
+      "source": {
+        "label": "Fixture: invented setting (tier 4)",
+        "url": "https://fixture.invalid/rounds"
+      }
+    },
+    {
+      "id": "crunch-2021",
+      "label": "The 2021 crunch returns",
+      "line": "Fixture: the odds before the rules in force.",
+      "source": {
+        "label": "Fixture: invented setting (tier 4)",
+        "url": "https://fixture.invalid/rounds"
+      }
+    }
+  ]
+}

@@ -955,10 +955,11 @@ describe('summaryRows: a given measure', () => {
     (cityGrant(START, base).instrument as { kind: 'grant'; share: number }).share
   );
   const min = String(base.minHomes);
-  const statePool = fb.pools.find((p) => p.kind === 'state')!;
-  const stateFirst = statePool.inflows[0];
   const state = formatDollars(
-    stateFirst.kind === 'once' ? stateFirst.dollars : stateFirst.dollarsPerYear
+    fb.pools
+      .filter((p) => p.kind === 'state')
+      .flatMap((p) => p.inflows)
+      .reduce((s, f) => (f.kind === 'yearly' && f.to === null ? s + f.dollarsPerYear : s), 0)
   );
   const rowsOf = (id: string, asOf: typeof F0.asOf | null = F0.asOf) => {
     const preset = fundingPresets(F0, START).find((p) => p.id === id)!;

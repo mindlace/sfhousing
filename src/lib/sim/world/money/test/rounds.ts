@@ -36,7 +36,7 @@ export const FED = 0,
 export const RDAY: Day = monthFirstDay(asOf, 2) + 14;
 
 /**
- * miniFinance's pools and programmes plus 'renew-state-ahsc' (kind 'state', grant share 0.2),
+ * miniFinance's pools and programmes plus 'u-renew-state-ahsc-1' (kind 'state', grant share 0.2),
  * everything offered; round [1,1,1,1,1,0,0,1]; programmePool [0,1,2,3,2,-1,-1,1]; closing [FED];
  * rounds []; scale 1; terms resolveTerms(MARKET_TERMS). `share` overrides a programme's grant
  * share.
@@ -46,7 +46,11 @@ export function roundFinance(
   share: Record<number, number> = {}
 ): FinanceFrame {
   const mini = miniFinance(asOf);
-  const renew: Pool = { ...mini.pools[1], id: 'renew-state-ahsc', label: 'renew-state-ahsc' };
+  const renew: Pool = {
+    ...mini.pools[1],
+    id: 'u-renew-state-ahsc-1',
+    label: 'u-renew-state-ahsc-1'
+  };
   const pools: Pool[] = [...mini.pools, renew];
   const programmes: Programme[] = pools.map((d, g) => {
     const base = mini.programmes[g] ?? {
@@ -62,7 +66,6 @@ export function roundFinance(
     pools,
     programmes,
     offered: new Uint8Array(programmes.length).fill(1),
-    slope: 0,
     terms: resolveTerms(MARKET_TERMS),
     round: Uint8Array.from([1, 1, 1, 1, 1, 0, 0, 1]),
     programmePool: Int32Array.from([0, 1, 2, 3, 2, -1, -1, 1]),

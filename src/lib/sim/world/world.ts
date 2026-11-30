@@ -1,8 +1,9 @@
-// The world at the dataset date, the month step and the funding hook (spec S2, S12, rules 14-19).
-// Without a funding system in force the step runs systems 1 (policy, when the frame changes: rules
+// The world at the dataset date, the month step and the money hook (spec S2, S12, rules 14-19).
+// Without a money system in force the step runs systems 1 (policy, when the frame changes: rules
 // 7 and 12), 3 (stages due), 4 (lots whose ordinary start falls this month are set aside) and 6
-// (they start). `withFunding(f)` adds the calls into `f` in the months whose frame has `finance`;
-// `withFunding(f, cars)` also runs the car system every month (it only observes housing).
+// (they start). `withMoney(money)` adds the calls into `money` in the months whose frame has
+// `finance` (E1, E2); `withMoney(money, cars)` also runs the car system every month (it only
+// observes housing).
 import * as policyCodecModule from '$lib/data/policy-codec';
 import * as bonusModule from '$lib/sim/choice/bonus';
 import type { BonusEnvelope } from '$lib/sim/choice/bonus';
@@ -15,7 +16,7 @@ import type { Pathway, Stage } from '$lib/timelapse/types';
 import * as columnsModule from './columns';
 import * as holdsModule from './holds';
 import * as dueModule from './due';
-import * as clocksModule from './funding/clocks';
+import * as affordableModule from './affordable';
 import type { planDue } from './due';
 import * as stageModule from './stage';
 import * as monthsModule from './months';
@@ -27,10 +28,9 @@ import type { OrdinaryStart } from './rates';
 import type { Statics } from './statics';
 import * as typesModule from './types';
 import type {
+  AffordableStart,
   CarSystem,
   Due,
-  FundedStart,
-  FundingSystem,
   MoneySystem,
   StepCtx,
   StepSink,
@@ -47,19 +47,41 @@ const { bonusEnvelope, pickBonus, priceStepOf } = bonusModule;
 const { pathwayFrom } = stagesModule;
 const { P, drawOn, seedHash, streamOf } = rngModule;
 const { PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
-const { addProject, emptyWorld, ensureLot, lotRow, pushDisplacement, pushRev } = columnsModule;
+const { addProject, emptyWorld, ensureLot, lotRow, pushRev } = columnsModule;
 const { createHolds } = holdsModule;
-const { addedStoriesOf, bonusArgOf, ruleOf } = clocksModule;
-const { DueList, eachFreeLot, planDueWith, plannedMonth } = dueModule;
+const { addedStoriesOf, bonusArgOf, ruleOf } = affordableModule;
+const { DueList, eachFreeLot, planDueWith } = dueModule;
 const { enterStage, reanchor, rowSpeed } = stageModule;
 const { monthFirstDay, monthLastDay } = monthsModule;
-const { bonusOpenOn, createProjects, dueMonthOf, followProject, rowStaticsOf } = pipelineModule;
+const {
+  bonusOpenOn,
+  createProjects,
+  dueMonthOf,
+  enterConstruction,
+  followProject,
+  markReady,
+  rowStaticsOf,
+  waitsForMoney
+} = pipelineModule;
 const { initDraw, lotEntity, oddsStepOf, ordinaryStart, skipBound } = ratesModule;
-const { END_ALIVE, LOT_DONE, LOT_FREE, LOT_LIVE, NO_DAY, ORIGIN_SIM, RULE_NONE, RULE_SIM } =
-  typesModule;
+const {
+  END_ALIVE,
+  FIN_AWARDED,
+  FIN_BUILDING,
+  FIN_NONE,
+  FIN_SEEKING,
+  LOT_DONE,
+  LOT_FREE,
+  LOT_LIVE,
+  NO_DAY,
+  ORIGIN_SIM,
+  RULE_NONE,
+  RULE_SIM
+} = typesModule;
 
 const S = STAGE_ORDER.length;
 const SI = Object.fromEntries(STAGE_ORDER.map((s, i) => [s, i])) as Record<Stage, number>;
+const PERMIT_ISSUED = SI.permitIssued;
 /** The choice row of one start, grown as needed (one start at a time). */
 let cum = new Float32Array(64);
 
@@ -85,54 +107,31 @@ export function step(
   stepWith(null, null, world, due, statics, timeline, seed, out);
 }
 
-/** The core with the money system plugged in; with `money` null, the world with no public money. */
-export function withMoney(
-  money: MoneySystem | null,
-  cars: CarSystem | null = null
-): {
-  createWorld: typeof createWorld;
-  step: typeof step;
-  planDue: typeof planDue;
-} {
-  void money;
-  void cars;
-  throw new Error('not implemented: withMoney');
-}
-
 /**
- * The core with the funding system `f` plugged in (S12). With `f` null, and in every month whose
- * frame has `finance` null, no hook is called and the world is the unfunded one (rule 18).
+ * The core with the money system plugged in; with `money` null, the world with no public money.
+ * With `money` null, and on a timeline whose frames have `finance` null, no hook is called and the
+ * world is the unfunded one.
  *
- * - `createWorld` ends with `f.create(world, statics, frameAt(1))`.
- * - `step` runs the systems of rule 16: (1) on a frame change, rules 7 and 12, then
- *   `f.policyChanged`; (2) `f.moneyIn`; (3) the stages due, each event passed to
- *   `f.onProjectEvent` after it is sent; (4) the due free lots (those taken, and those system 3
- *   freed) for which `f.planLot` gives this month go to `f.apply` in rank order, those whose
- *   ordinary start falls this month are set aside, and the rest are planned again after `apply`;
- *   (5) `f.serve`; (6) each lot set aside that no project started on this month starts; every
- *   event of systems 5 and 6 (chains included) is passed to `f.onProjectEvent` after it is sent,
- *   except the `'start'` of a project `f` itself started through `ctx.startProject` (funded or
- *   not); (7) `f.shadow`. Hooks get a plain `StepCtx`.
- * - `planDue` plans each free lot at `plannedMonth(ordinary month, f.planLot(ctx, lot), month)`,
- *   `ctx` being `planCtx`'s (month `world.month + 1`, a sink that drops events, `startProject` and
- *   `displace` that throw).
- *
- * Wherever the core plans a free lot in a funded month it asks `planLot`; an answer before the
- * first month in which the lot can still apply (this month before system 4, the next one after) is
- * not counted. A frame change in a month whose frame, or the month before's, has `finance` plans
- * every free lot again.
+ * - `createWorld` ends with `money.create(world, statics, frameAt(1), out)`, `out` the sink it was
+ *   given, when that frame has `finance`; then `cars.create`.
+ * - `step`, in a month whose frame has `finance`: (1) a frame change, replanning as the unfunded
+ *   world does; (2) `moneyIn`; (3) the stages due, then `cars.step`; (4) the lots due, planned as
+ *   the unfunded world plans them; (5) `month`; (6) the lots set aside start, unless a project
+ *   started on the lot this month. Each event of an affordable row (`fin` not `FIN_NONE`) sent by
+ *   systems 3, 5 and 6 goes to `onProjectEvent` just after it is sent, its `'start'` included.
+ *   `startAffordable` and `release` may be called only from `month` (not from a hook it calls
+ *   into, `onProjectEvent` included); elsewhere they throw.
+ * - `planDue` plans as the unfunded world does.
+ * - The car system sees every event, and both `step` and `planDue` run under `cars.timelineOf`.
  *
  * With the car system `cars` (null: none, and the world is the one without cars):
- * - `createWorld` ends with `cars.create(world, statics)`, after `f.create`; the events it sends
- *   are not passed to `cars`.
- * - `step` sends every event of systems 1 to 7 through a sink that passes it to `cars.onEvent`
- *   after it is sent, and runs `cars.step` between systems 3 and 4 every month.
- * - Both `step` and `planDue` lay the views over the base timeline in the same order: first
- *   `cars.timelineOf`, then funding's (`f.beforeStep` in `step`, `f.timelineOf` in `planDue`)
- *   over that, so a rebuilt plan reads the timeline the world steps under (rule 20).
+ * - `createWorld` ends with `cars.create(world, statics)`, after `money.create`; the events it
+ *   sends are not passed to `cars`.
+ * - `step` sends every event of the step through a sink that passes it to `cars.onEvent` after it
+ *   is sent, and runs `cars.step` between systems 3 and 4 every month.
  */
-export function withFunding(
-  f: FundingSystem | null,
+export function withMoney(
+  money: MoneySystem | null,
   cars: CarSystem | null = null
 ): {
   createWorld: typeof createWorld;
@@ -143,36 +142,17 @@ export function withFunding(
     cars === null ? timeline : cars.timelineOf(world, statics, timeline);
   return {
     createWorld: (statics, timeline, seed, out) =>
-      createWorldWith(f, cars, statics, timeline, seed, out),
-    step: (world, due, statics, timeline, seed, out) => {
-      const t = carsOf(world, statics, timeline);
-      stepWith(
-        f,
-        cars,
-        world,
-        due,
-        statics,
-        f?.beforeStep ? f.beforeStep(world, statics, t) : t,
-        seed,
-        out
-      );
-    },
-    planDue: (world, statics, timeline, seed, through) => {
-      const t = carsOf(world, statics, timeline);
-      return planDueWith(
-        world,
-        statics,
-        f?.timelineOf ? f.timelineOf(world, statics, t) : t,
-        seed,
-        through,
-        { skip: true, funding: f }
-      );
-    }
+      createWorldWith(money, cars, statics, timeline, seed, out),
+    step: (world, due, statics, timeline, seed, out) =>
+      stepWith(money, cars, world, due, statics, carsOf(world, statics, timeline), seed, out),
+    planDue: (world, statics, timeline, seed, through) =>
+      planDueWith(world, statics, carsOf(world, statics, timeline), seed, through, { skip: true })
   };
 }
 
+/** The core's `createWorld` with the money hook `money`. */
 function createWorldWith(
-  f: FundingSystem | null,
+  money: MoneySystem | null,
   cars: CarSystem | null,
   statics: Statics,
   timeline: PolicyTimeline,
@@ -189,12 +169,13 @@ function createWorldWith(
     sh: seedHash(seed),
     out,
     rs: rowStaticsOf(statics, frame.view),
-    freed: []
+    freed: [],
+    money: money !== null && frame.finance !== null
   };
   createHolds(w, statics, x.rs);
   createProjects(x);
   if (x.freed.length > 0) throw new Error('createWorld: a lot was freed at the dataset date');
-  if (f !== null && frame.finance !== null) f.create(w, statics, frame);
+  if (money !== null && frame.finance !== null) money.create(w, statics, frame, out);
   cars?.create(w, statics);
   return w;
 }
@@ -241,22 +222,21 @@ interface Step extends StepCtx {
   x: Sys3;
   /** The due list itself; `due` is the guarded view the hooks get. */
   list: Due;
-  /** The funding system plugged in, whether or not it is in force this month. */
-  hook: FundingSystem | null;
-  /** `hook` when this month's frame has `finance`, else null: the one the systems call. */
-  fund: FundingSystem | null;
+  /**
+   * The money system when one is plugged in and this month's frame has `finance`, else null: the
+   * one the systems call.
+   */
+  money: MoneySystem | null;
+  /** True while the money system's `month` runs (and not inside a hook it calls into). */
+  inMonth: boolean;
   /** Lots a start was made on this month (including one refused for want of homes). */
   started: Set<number>;
   /** True once this month has been taken from the due list (system 3 on). */
   taken: boolean;
-  /** True while system 3 follows the stages due: `startProject` throws. */
-  following: boolean;
   /** The `StepCtx` the hooks are handed (S12), and nothing more. */
   pub: StepCtx;
   /** Puts a row at the month it is next due, if any. */
   put(row: number): void;
-  /** The month a free lot whose ordinary month is `ord` (0 = none) is put at, asking `planLot`. */
-  planLot(lot: number, ord: number): number;
   /** Plans every lot in `x.freed` from position `from` on, then forgets them (rule 14). */
   planFreed(from: number): void;
   /** Starts a free lot on its ordinary start `s`, which falls in this month (system 6). */
@@ -264,7 +244,7 @@ interface Step extends StepCtx {
 }
 
 function stepCtx(
-  hook: FundingSystem | null,
+  moneyHook: MoneySystem | null,
   world: World,
   list: Due,
   statics: Statics,
@@ -278,7 +258,7 @@ function stepCtx(
   const firstDay = monthFirstDay(asOf, month);
   const lastDay = monthLastDay(asOf, month);
   const sh = seedHash(seed);
-  const fund = hook !== null && frame.finance !== null ? hook : null;
+  const money = moneyHook !== null && frame.finance !== null ? moneyHook : null;
   const x: Sys3 = {
     w: world,
     statics,
@@ -287,7 +267,8 @@ function stepCtx(
     sh,
     out,
     rs: rowStaticsOf(statics, timeline.frameAt(1).view),
-    freed: []
+    freed: [],
+    money: money !== null
   };
   const started = new Set<number>();
   const put = (row: number) => {
@@ -309,13 +290,6 @@ function stepCtx(
     drop: (entity) => list.drop(entity)
   };
 
-  const planLot = (lot: number, ord: number): number =>
-    plannedMonth(
-      ord,
-      fund === null ? 0 : fund.planLot(ctx.pub, lot),
-      ctx.taken ? month + 1 : month
-    );
-
   /**
    * Plans the lots freed from position `from` of `x.freed` on, inside a chain (rule 14): a start
    * this month is made at once, a later one (or an application) is put.
@@ -328,38 +302,35 @@ function stepCtx(
       if (s !== null && s.month < month)
         throw new Error(`lot ${lot} freed in month ${month} starts in ${s.month}`);
       if (s !== null && s.month === month) {
-        startRow(lot, s.day, s, null, false);
+        startRow(lot, s.day, s, null);
         continue;
       }
-      const m = planLot(lot, s === null ? 0 : s.month);
-      if (m > 0) list.put(lot, m);
+      if (s !== null) list.put(lot, s.month);
     }
   };
 
   /**
-   * Makes the row of a start on `lot`. `byHook` is true for a start the funding system made through
-   * its `StepCtx`: its `'start'` is not passed back to `onProjectEvent` (rule 16 as amended).
+   * Makes the row of a start on `lot`: an ordinary start (`ordinary`) or an affordable one
+   * (`afford`: kind affordable, pathway `streamlined`, certain). An affordable start's `'start'`
+   * goes through `x.out`, so it reaches the money system's `onProjectEvent`.
    */
   const startRow = (
     lot: number,
     day: Day,
     ordinary: OrdinaryStart | null,
-    funded: FundedStart | null,
-    byHook: boolean
+    afford: AffordableStart | null
   ): number => {
+    const who = afford !== null ? 'startAffordable' : 'startOrdinary';
+    const given = afford;
+    const givenKind = 'affordable';
     const l = world.lots;
     const i0 = lotRow(l, lot);
     if (i0 >= 0 && l.state[i0] !== LOT_FREE) {
-      throw new Error(`startProject: lot ${lot} is not free (state ${l.state[i0]})`);
+      throw new Error(`${who}: lot ${lot} is not free (state ${l.state[i0]})`);
     }
-    if (funded !== null) {
+    if (given !== null) {
       if (day < firstDay || day > lastDay) {
-        throw new RangeError(`startProject: day ${day} is outside month ${month}`);
-      }
-      for (const id of funded.programmes) {
-        if (id === '' || id.includes(',')) {
-          throw new Error(`startProject: programme id ${JSON.stringify(id)} is empty or holds ','`);
-        }
+        throw new RangeError(`${who}: day ${day} is outside month ${month}`);
       }
     }
     started.add(lot);
@@ -371,12 +342,11 @@ function stepCtx(
     // Rule 8 and Open question 3: route shares, Local Program and the building from the frame of
     // the model month holding the lot-month's first day (its view and its cost step).
     const from = ordinary === null ? frame : timeline.frameAt(Math.min(ordinary.frameMonth, month));
-    const view = funded === null ? from.view : funded.view;
+    const view = given === null ? from.view : given.view;
     const parcels = view.parcels;
     const existing = l.demolished[li] === 1 ? 0 : parcels.existingUnits[lot];
     // The developer's choice: the options the view's envelope allows, their homes clipped by its
-    // cap, against the homes there now (0 once demolished), at that frame's cost step (as the
-    // funded clocks and the shadows read it).
+    // cap, against the homes there now (0 once demolished), at that frame's cost step.
     const choice = view.pre.choice;
     const t = choice.t;
     const env = parcels.envelopeStories[lot];
@@ -385,15 +355,16 @@ function stepCtx(
     let f: number;
     // The density bonus a start takes (B2). An ordinary start: none when the frame's calibration has
     // no bonus model, the lot takes no bonus (`bonusOpenOn`: a Local Program limit that does not
-    // stack), the lot's envelope does not open, or the start's BONUS draw does not take it. A funded
-    // start: its size (`sizeIn`) drew the bonus when its option is above the limit; its envelope is
+    // stack), the lot's envelope does not open, or the start's BONUS draw does not take it. An
+    // affordable start: its size drew the bonus when its option is above the limit; its envelope is
     // recomputed here, with the near-transit added stories its size was drawn under. `within` is
     // the option the same SIZE draw picks among the in-limit ones.
     let envelope: BonusEnvelope | null = null;
     let within = -1;
     const step = from.choiceStep ?? view.pre.choiceStep;
-    if (funded !== null) {
-      f = funded.f;
+    if (given !== null) {
+      const what = 'affordable';
+      f = given.f;
       if (f >= allowed) {
         const m = from.calibration.bonus;
         if (m !== undefined)
@@ -403,19 +374,19 @@ function stepCtx(
             env,
             cap,
             existing,
-            m.room[funded.kind],
+            m.room[givenKind],
             m.storyRoom,
             priceStepOf(choice, step),
-            addedStoriesOf(bonusArgOf(from, statics, lot, 0, funded.kind))
+            addedStoriesOf(bonusArgOf(from, statics, lot, 0, givenKind))
           );
         if (envelope === null)
           throw new Error(
-            `startProject: lot ${lot}'s funded option ${f} is above its limit with no bonus envelope`
+            `${who}: lot ${lot}'s ${what} option ${f} is above its limit with no bonus envelope`
           );
         if (cum.length < allowed) cum = new Float32Array(allowed);
-        choiceRow(choice, step, lot, allowed, cap, existing, ruleOf(view, funded.kind), cum);
+        choiceRow(choice, step, lot, allowed, cap, existing, ruleOf(view, givenKind), cum);
         const w = pickOption(cum, allowed, drawOn(stream, P.SIZE, 0));
-        if (w < 0) throw new Error(`startProject: lot ${lot}'s funded bonus has no in-limit size`);
+        if (w < 0) throw new Error(`${who}: lot ${lot}'s ${what} bonus has no in-limit size`);
         within = t.offset[lot] + w;
       }
     } else {
@@ -455,7 +426,7 @@ function stepCtx(
     const j = t.offset[lot] + f;
     const cal = from.newCalibration;
     const path: Pathway =
-      funded?.pathway ??
+      (afford !== null ? 'streamlined' : null) ??
       (parcels.localProgram[lot] === 1 ? 'streamlined' : pathwayFrom(cal.pathwayForNew, stream));
     const first: Stage =
       drawOn(stream, P.PPA, 0) < cal.ppaShare[path]
@@ -465,7 +436,7 @@ function stepCtx(
           : 'filed';
     const p = world.projects;
     const row = addProject(p);
-    const certain = funded !== null && funded.certain;
+    const certain = afford !== null;
     p.origin[row] = ORIGIN_SIM;
     p.src[row] = lot;
     p.sub[row] = k;
@@ -476,10 +447,10 @@ function stepCtx(
     p.certain[row] = certain ? 1 : 0;
     p.rule[row] = certain ? RULE_NONE : RULE_SIM;
     const units =
-      funded !== null
-        ? funded.units
+      given !== null
+        ? given.units
         : capHomes(t.homes[j], envelope !== null ? envelope.cap : cap, existing);
-    const stories = funded !== null ? funded.stories : t.stories[j];
+    const stories = given !== null ? given.stories : t.stories[j];
     p.level[row] = f;
     p.btype[row] = t.type[j];
     p.units[row] = units;
@@ -504,22 +475,18 @@ function stepCtx(
     }
     p.entered[row * S + SI[first]] = day;
     pushRev(p, row, day, units, stories, f);
-    if (funded !== null) {
-      p.funded[row] = 1;
-      p.kind[row] = funded.kind === 'affordable' ? 1 : 0;
-      p.applied[row] = funded.applied;
-      p.granted[row] = funded.granted;
-      p.lent[row] = funded.lent;
-      p.guaranteed[row] = funded.guaranteed;
-      p.programmes[row] = funded.programmes.join(',');
+    if (afford !== null) {
+      // Seeking its money: not funded, no funding columns; `ready` and the rest stay NO_DAY.
+      p.kind[row] = 1;
+      p.backing[row] = afford.backing;
+      p.fin[row] = FIN_SEEKING;
     }
     li = lotRow(l, lot);
     l.state[li] = LOT_LIVE;
     l.project[li] = row;
-    // A start the funding system made itself (an award, or an ordinary start it chose to make) is
-    // not passed back to it (rule 16 as amended); every later event of the row goes through `x.out`.
-    (byHook ? out : x.out).event({ kind: 'start', row, day });
+    x.out.event({ kind: 'start', row, day });
     x.out.event({ kind: 'enter', row, day, stage: first });
+    markReady(x, row, SI[first], day);
     // Stage draws and speeds come from the step's frame (rules 10 and 11).
     enterStage(world, row, SI[first], day, 0, frame);
     const mark = x.freed.length;
@@ -541,43 +508,46 @@ function stepCtx(
     lastDay,
     x,
     list,
-    hook,
-    fund,
+    money,
+    inMonth: false,
     started,
     taken: false,
-    following: false,
     pub: null as unknown as StepCtx,
     put,
-    planLot,
     planFreed,
-    startOrdinary: (lot, s) => startRow(lot, s.day, s, null, false),
-    startProject(lot, day, funded) {
-      if (ctx.following) {
-        throw new Error('startProject: no project can start while system 3 follows the stages');
-      }
-      if (funded !== null) return startRow(lot, day, null, funded, true);
-      const s = startOf(world, statics, timeline, month, sh, lot);
-      if (s === null || s.day !== day) {
-        throw new Error(`startProject: day ${day} is not lot ${lot}'s ordinary start`);
-      }
-      return startRow(lot, day, s, null, true);
+    startOrdinary: (lot, s) => startRow(lot, s.day, s, null),
+    startAffordable(lot, day, start) {
+      if (!ctx.inMonth) throw new Error("startAffordable: only from the money system's month");
+      return startRow(lot, day, null, start);
     },
-    displace(row, lot, day, units) {
+    release(row, day) {
+      if (!ctx.inMonth) throw new Error("release: only from the money system's month");
       const p = world.projects;
-      if (!(row >= 0 && row < p.n) || p.funded[row] !== 1 || p.src[row] !== lot) {
-        throw new Error(`displace: row ${row} is not a funded start on lot ${lot}`);
+      if (!(Number.isInteger(row) && row >= 0 && row < p.n) || p.fin[row] === FIN_NONE) {
+        throw new Error(`release: row ${row} is not an affordable row`);
+      }
+      if (!waitsForMoney(world, row)) {
+        throw new Error(`release: row ${row} is not waiting at permitIssued`);
+      }
+      const issued = p.entered[row * S + PERMIT_ISSUED];
+      if (issued > day) {
+        throw new Error(`release: row ${row}'s permit was issued on ${issued}, after day ${day}`);
+      }
+      if (p.fin[row] !== FIN_AWARDED) {
+        throw new Error(`release: row ${row} is not awarded (fin ${p.fin[row]})`);
       }
       if (day < firstDay || day > lastDay) {
-        throw new RangeError(`displace: day ${day} is outside month ${month}`);
+        throw new RangeError(`release: day ${day} is outside month ${month}`);
       }
-      pushDisplacement(p, row, day, units);
-      out.event({ kind: 'displaced', row, lot, day, units });
-    },
-    startAffordable() {
-      throw new Error('not implemented: startAffordable');
-    },
-    release() {
-      throw new Error('not implemented: release');
+      if (day < p.closing[row]) {
+        throw new Error(`release: day ${day} is before row ${row}'s closing ${p.closing[row]}`);
+      }
+      p.fin[row] = FIN_BUILDING;
+      // `x.out` is the money tee here (system 5), so the row's events reach `onProjectEvent`.
+      const mark = x.freed.length;
+      enterConstruction(x, row, day);
+      followProject(x, row, lastDay, put);
+      planFreed(mark);
     }
   };
   // What the hooks get: exactly a `StepCtx`, with nothing of the core's own state behind it.
@@ -592,8 +562,6 @@ function stepCtx(
     out,
     firstDay,
     lastDay,
-    startProject: (lot, day, funded) => ctx.startProject(lot, day, funded),
-    displace: (row, lot, day, units) => ctx.displace(row, lot, day, units),
     startAffordable: (lot, day, start) => ctx.startAffordable(lot, day, start),
     release: (row, day) => ctx.release(row, day)
   };
@@ -604,14 +572,11 @@ function stepCtx(
  * System 1, when the frame differs from last month's.
  *
  * Rule 7: the free lots among `touched(month)` are planned again at their ordinary start read
- * through this month's frame (none when null); every free lot is when `touched` is null, when the
- * market or the cost step moved, or when a funding system is plugged in and this month's frame or
- * the month before's has `finance` (in a funded month, at the earlier of that start and the month
- * `planLot` gives), unless the timeline says the change is in `parking` alone (`parkingOnly`, and
- * the world last stepped the month before's frame): then only `touched`. `take(month)` has not run yet, so
- * every entity still on the due list is due in this month or later: the lots due in a month
- * before this one were taken and started in that month's step (or are no longer free). Rule 6 keeps every lot-month that began before this month on the
- * frame it ran on, so a lot's new ordinary start can never fall before this month; one that did
+ * through this month's frame (none when null); every free lot is when `touched` is null, or when
+ * the market or the cost step moved. `take(month)` has not run yet, so every entity still on the
+ * due list is due in this month or later: the lots due in a month before this one were taken and
+ * started in that month's step (or are no longer free). Rule 6 keeps every lot-month that began
+ * before this month on the frame it ran on, so a lot's new ordinary start can never fall before this month; one that did
  * would mean the due list was out of step, and it throws.
  *
  * The whole-city replan uses the skip shortcut when `due` is a `DueList` (it knows its `through`):
@@ -620,54 +585,42 @@ function stepCtx(
  *
  * Rule 12: every live row whose speed under the new frame differs is re-anchored on the month's
  * first day and put at the month of its new leave (this month when the carried end lands in it,
- * so the row is stepped by system 3 below).
+ * so the row is stepped by system 3 below). An affordable row waiting for money at its permit
+ * (`waitsForMoney`) is skipped: its wait is for money, not for a permit.
  */
 function policyChanged(ctx: Step): void {
-  const { world, list: due, statics, timeline, frame, month, x, hook } = ctx;
+  const { world, list: due, statics, timeline, frame, month, x } = ctx;
   const before = timeline.frameAt(Math.max(1, month - 1));
   let bound: Float64Array | null = null;
-  const replan = (lot: number, r: Day, k: number, rowless: boolean, never: boolean) => {
+  const replan = (lot: number, r: Day, k: number, rowless: boolean) => {
     due.drop(lot);
-    let ord = 0;
-    if (!never && !(bound !== null && rowless && initDraw(statics, x.sh, lot, 0) > bound[lot])) {
-      const s = ordinaryStart(statics, timeline, month, x.sh, lot, r, k);
-      if (s !== null) {
-        if (s.month < month)
-          throw new Error(`lot ${lot} replanned in month ${month} starts in ${s.month}`);
-        ord = s.month;
-      }
-    }
-    const m = ctx.planLot(lot, ord);
-    if (m > 0) due.put(lot, m);
+    if (bound !== null && rowless && initDraw(statics, x.sh, lot, 0) > bound[lot]) return;
+    const s = ordinaryStart(statics, timeline, month, x.sh, lot, r, k);
+    if (s === null) return;
+    if (s.month < month)
+      throw new Error(`lot ${lot} replanned in month ${month} starts in ${s.month}`);
+    due.put(lot, s.month);
   };
   const touched = timeline.touched(month);
-  // A change of parking alone (`world/cars/parking.ts`) moves only the rates of `touched`'s lots:
-  // every other lot keeps its ordinary and funded clocks (their new segment has the old rate and
-  // the same money), so they keep their months, funded month or not.
-  const parkingOnly =
-    touched !== null && before.id === world.frame && timeline.parkingOnly?.(month) === true;
-  const money =
-    hook !== null && !parkingOnly && (frame.finance !== null || before.finance !== null);
   const odds =
     frame.market !== before.market ||
     frame.choiceStep !== before.choiceStep ||
     oddsStepOf(frame) !== oddsStepOf(before);
-  if (touched === null || money || odds) {
+  if (touched === null || odds) {
     if (due instanceof DueList) bound = skipBound(statics, timeline, month, due.through);
-    // With money in force now or last month every free lot is visited, zero-rate lots included:
-    // a lot only `planLot` put on the list must be dropped when the money stops.
-    eachFreeLot(world, statics, timeline, month, replan, money);
+    eachFreeLot(world, statics, timeline, month, replan);
   } else {
     const l = world.lots;
     for (const lot of touched) {
       const i = lotRow(l, lot);
-      if (i < 0) replan(lot, statics.asOf, 0, true, false);
-      else if (l.state[i] === LOT_FREE) replan(lot, l.r[i], l.k[i], false, false);
+      if (i < 0) replan(lot, statics.asOf, 0, true);
+      else if (l.state[i] === LOT_FREE) replan(lot, l.r[i], l.k[i], false);
     }
   }
   const p = world.projects;
   for (let row = 0; row < p.n; row++) {
-    if (p.endKind[row] !== END_ALIVE) continue;
+    // A row waiting for money at its permit is not moved by a speed change (E1).
+    if (p.endKind[row] !== END_ALIVE || waitsForMoney(world, row)) continue;
     const speed = rowSpeed(world, row, frame);
     if (speed === p.speed[row]) continue;
     reanchor(world, row, ctx.firstDay, speed);
@@ -691,18 +644,33 @@ function carTee(out: StepSink, cars: CarSystem, world: World, statics: Statics):
   return sink;
 }
 
-/** A sink that sends each event to `out`, then passes it to `onProjectEvent`. */
-function tee(out: StepSink, fund: FundingSystem, ctx: StepCtx): StepSink {
-  return {
+/**
+ * A sink that sends each event to `out`, then, when its row is an affordable row (`fin` not
+ * `FIN_NONE`), passes it to the money system's `onProjectEvent` (never with `startAffordable` or
+ * `release` open to it); `ledger` is `out`'s own.
+ */
+function moneyTee(out: StepSink, money: MoneySystem, ctx: Step): StepSink {
+  const p = ctx.world.projects;
+  const sink: StepSink = {
     event(e: WorldEvent) {
       out.event(e);
-      fund.onProjectEvent(ctx, e);
+      if (p.fin[e.row] === FIN_NONE) return;
+      const was = ctx.inMonth;
+      ctx.inMonth = false;
+      try {
+        money.onProjectEvent(ctx.pub, e);
+      } finally {
+        ctx.inMonth = was;
+      }
     }
   };
+  if (out.ledger) sink.ledger = out.ledger;
+  return sink;
 }
 
+/** The core's step with the money hook `moneyHook`. */
 function stepWith(
-  hook: FundingSystem | null,
+  moneyHook: MoneySystem | null,
   cars: CarSystem | null,
   world: World,
   due: Due,
@@ -717,24 +685,22 @@ function stepWith(
   const frame = timeline.frameAt(month);
   // Every event of the step, whichever system or hook sends it, reaches the car system.
   if (cars !== null) out = carTee(out, cars, world, statics);
-  const ctx = stepCtx(hook, world, due, statics, timeline, seed, out, month, frame);
-  const { x, put, fund, pub } = ctx;
-  // System 1: policy (rules 7 and 12), then the funding system's.
-  if (frame.id !== world.frame) {
-    policyChanged(ctx);
-    fund?.policyChanged(pub);
-  }
+  const ctx = stepCtx(moneyHook, world, due, statics, timeline, seed, out, month, frame);
+  const { x, put, money, pub } = ctx;
+  // With money in force, the events of affordable rows reach it through this sink.
+  const mout = money === null ? out : moneyTee(out, money, ctx);
+  // System 1: policy (rules 7 and 12). The money system has none: a frame change replans as the
+  // unfunded world does.
+  if (frame.id !== world.frame) policyChanged(ctx);
   // System 2: money in.
-  fund?.moneyIn(pub);
+  money?.moneyIn(pub);
   const entities = due.take(month);
   ctx.taken = true;
   // System 3: projects (entity -1 - row) in ascending row order, the reverse of `take`'s order.
   let lotsFrom = 0;
   while (lotsFrom < entities.length && entities[lotsFrom] < 0) lotsFrom++;
-  if (fund !== null) x.out = tee(out, fund, pub);
-  ctx.following = true;
+  x.out = mout;
   for (let i = lotsFrom - 1; i >= 0; i--) followProject(x, -1 - entities[i], ctx.lastDay, put);
-  ctx.following = false;
   x.out = out;
   // The car system's month: after the stages due, before the lots due.
   cars?.step(pub);
@@ -760,7 +726,6 @@ function stepWith(
   lots.sort((a, b) => rank[a] - rank[b]);
   const aside: number[] = [];
   const asideStart: { s: OrdinaryStart; r: Day; k: number }[] = [];
-  const applying: number[] = [];
   const later: number[] = [];
   const laterOrd: number[] = [];
   const asOf = statics.asOf;
@@ -779,26 +744,28 @@ function stepWith(
       aside.push(lot);
       asideStart.push({ s: s!, r, k });
     } else {
-      // Unfunded, a lot taken this month is due only in the month of its ordinary start.
-      if (fund === null && !freed?.has(lot)) throw new Error('due list out of step');
+      // A lot taken this month is due only in the month of its ordinary start.
+      if (!freed?.has(lot)) throw new Error('due list out of step');
       later.push(lot);
       laterOrd.push(ord);
     }
-    if (fund !== null && fund.planLot(pub, lot) === month) applying.push(lot);
   }
-  fund?.apply(pub, Int32Array.from(applying));
-  // The rest are planned again after `apply`; an application now counts from next month on.
+  // The rest are planned again at their ordinary start.
   for (let j = 0; j < later.length; j++) {
     if (!isFree(world, later[j])) continue;
-    const m = ctx.planLot(later[j], laterOrd[j]);
-    if (m > 0) due.put(later[j], m);
+    if (laterOrd[j] > 0) due.put(later[j], laterOrd[j]);
   }
-  // Systems 5 and 6 (rule 16 as amended): every event of a start made here and of its chain to the
-  // month's end is passed to `onProjectEvent`, except the `'start'` of a start the funding system
-  // made through its `StepCtx` (`startRow` sends that one past the tee).
-  if (fund !== null) x.out = tee(out, fund, pub);
-  // System 5: the funding system serves its line.
-  fund?.serve(pub);
+  // System 5: the money system's month (the only place `startAffordable` and `release` are open),
+  // its starts' events through the money tee.
+  if (money !== null) {
+    x.out = mout;
+    ctx.inMonth = true;
+    try {
+      money.month(pub);
+    } finally {
+      ctx.inMonth = false;
+    }
+  }
   // System 6: each lot set aside starts (rule 2 order), its chain followed to the month's end
   // (rule 14), unless a start was made on it this month.
   // A lot's ordinary start depends only on its attempt and the day it became free: when those are
@@ -817,8 +784,6 @@ function stepWith(
     ctx.startOrdinary(lot, s);
   }
   x.out = out;
-  // System 7: the funding system's shadow starts.
-  fund?.shadow(pub);
   world.month = month;
   world.frame = frame.id;
 }

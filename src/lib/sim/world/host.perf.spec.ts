@@ -139,8 +139,8 @@ vi.mock('./world', async (orig) => {
   const m = await orig<typeof import('./world')>();
   return {
     ...m,
-    withFunding(...args: Parameters<typeof m.withFunding>) {
-      const core = m.withFunding(...args);
+    withMoney(...args: Parameters<typeof m.withMoney>) {
+      const core = m.withMoney(...args);
       return {
         ...core,
         planDue: rec.wrap('planDue', core.planDue),

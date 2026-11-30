@@ -179,7 +179,6 @@ export function ledgerModel(seed: number): LedgerCase {
     pools,
     programmes,
     off,
-    slope: 1,
     terms: { ...TEST_TERMS, lossOnExit: lambda }
   };
 

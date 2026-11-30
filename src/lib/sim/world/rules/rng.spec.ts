@@ -43,8 +43,10 @@ describe('counter-based draws', () => {
     expect(P.STAGE_TIME).toBe(12);
     expect(P.INIT).toBe(1);
     expect(P.PHASE_GAP).toBe(11);
-    expect(P.INIT_AFFORDABLE).toBe(7);
-    expect(P.INIT_DAY_AFFORDABLE).toBe(10);
+    // 7 and 10 were the affordable latent's, retired and never reused
+    expect('INIT_AFFORDABLE' in P).toBe(false);
+    expect('INIT_DAY_AFFORDABLE' in P).toBe(false);
+    for (const id of Object.values(P) as number[]) expect(id === 7 || id === 10).toBe(false);
     expect(P.INIT_DAY).toBe(2);
     expect(P.PATHWAY).toBe(3);
     expect(P.PPA).toBe(4);

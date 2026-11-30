@@ -9,7 +9,14 @@ import * as modelModule from '$lib/timelapse/model';
 import * as timeModule from '$lib/timelapse/time';
 import type { Day } from '$lib/timelapse/time';
 import * as timelapseTypesModule from '$lib/timelapse/types';
-import type { Calibration, Pathway, RevisionModel, Stage } from '$lib/timelapse/types';
+import type {
+  AffordableModel,
+  Calibration,
+  Pathway,
+  RevisionModel,
+  Stage,
+  Transition
+} from '$lib/timelapse/types';
 import * as columnsModule from './columns';
 import type { PolicyFrame } from './policy/frame';
 import * as typesModule from './types';
@@ -23,14 +30,15 @@ const { stepAt } = choiceTypesModule;
 const { MAX_SCALE, MIN_SCALE } = leversTypesModule;
 const { P, drawOn } = rngModule;
 const { revisionRatio } = stagesModule;
-const { sampleAdvance, sampleTransition } = modelModule;
-const { stageMonths } = timeModule;
+const { sampleAdvance, sampleKind, sampleTime, sampleTransition } = modelModule;
+const { MONTH_DAYS, stageMonths } = timeModule;
 const { EXIT_ORDER, PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
 const { pushRev } = columnsModule;
-const { NO_DAY, RULE_NONE, RULE_PIPELINE } = typesModule;
+const { FIN_NONE, NO_DAY, RULE_NONE, RULE_PIPELINE } = typesModule;
 
 type Scale = Partial<Record<Stage, number>>;
 const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
+const PERMIT_ISSUED = STAGE_ORDER.indexOf('permitIssued');
 
 /**
  * The height-band multiplier on a stage's drawn time (building-choice spec, construction time by
@@ -77,9 +85,44 @@ export function rowSpeed(w: World, row: number, frame: PolicyFrame): number {
   return speedOf(frame, PATHWAYS[p.pathway[row]], STAGE_ORDER[p.stage[row]], p.filed[row]);
 }
 
+/** `sampleAdvance`'s day for a transition that never advances: the last event day (model.ts). */
+const NEVER = Math.ceil(Math.floor(16777216 / MONTH_DAYS) * MONTH_DAYS) - 1;
+
+/**
+ * A certain row's time in a stage it has spent `survived` days in already (a loaded row): the
+ * advance time given those days, with no exit drawn; `NEVER` when no advance mass is left.
+ */
+function advanceGiven(t: Transition, u: number, survived: number): number {
+  const tau = stageMonths(survived);
+  // With uKind 0 the first kind with mass left is drawn: advance exactly when it has some.
+  if (sampleKind(t, 0, tau) !== 'advance') return NEVER;
+  return sampleTime(t, 'advance', u, tau);
+}
+
+/**
+ * The transition table a row draws `name` from: the affordable model's when the row is an
+ * affordable row (`fin` not `FIN_NONE`) on the streamlined pathway and the model has one for the
+ * stage, else the market's of the row's pathway: the affordable tables are the ministerial route's,
+ * so an affordable row on another pathway reads the market's. Funded affordable starts (`fin`
+ * `FIN_NONE`) read the market's.
+ */
+function tableOf(
+  cal: Calibration,
+  fin: number,
+  pathway: Pathway,
+  name: Exclude<Stage, 'complete'>
+): Transition | undefined {
+  if (fin !== FIN_NONE && pathway === 'streamlined') {
+    const a = cal.affordable?.transitions[name as keyof AffordableModel['transitions']];
+    if (a !== undefined) return a;
+  }
+  return cal.transitions[pathway][name];
+}
+
 /**
  * Draws stage `stage` of the row, entered on `entered` with `survived` days already spent in it
- * (rules 10, 11 and 15).
+ * (rules 10, 11 and 15). An affordable row (`fin` not `FIN_NONE`) entering `permitIssued` draws
+ * nothing: it waits for money with its leave on `entered` (E1, `waitsForMoney`).
  */
 export function enterStage(
   w: World,
@@ -90,16 +133,29 @@ export function enterStage(
   frame: PolicyFrame
 ): void {
   const p = w.projects;
-  const cal = p.isNew[row] === 1 ? frame.newCalibration : frame.calibration;
   const name = STAGE_ORDER[stage];
   const pathway = PATHWAYS[p.pathway[row]];
-  const t = name === 'complete' ? undefined : cal.transitions[pathway][name];
+  if (stage === PERMIT_ISSUED && p.fin[row] !== FIN_NONE) {
+    // The wait at the permit (E1): an affordable row draws nothing here. No time is left in the
+    // stage, so its leave is the day it entered; only `release` takes it into construction.
+    p.outcome[row] = 0;
+    p.stage[row] = stage;
+    p.used[row] = survived;
+    p.length[row] = survived;
+    p.anchor[row] = entered + survived;
+    p.speed[row] = speedOf(frame, pathway, name, p.filed[row]);
+    p.leave[row] = entered;
+    return;
+  }
+  const cal = p.isNew[row] === 1 ? frame.newCalibration : frame.calibration;
+  const t = name === 'complete' ? undefined : tableOf(cal, p.fin[row], pathway, name);
   if (t === undefined) throw new Error(`calibration has no ${pathway} ${name} transition`);
   const stream = p.stream[row];
   let length: number;
   if (p.certain[row] === 1) {
     p.outcome[row] = 0;
-    length = sampleAdvance(t, drawOn(stream, P.STAGE_TIME, stage)).days;
+    const u = drawOn(stream, P.STAGE_TIME, stage);
+    length = survived > 0 ? advanceGiven(t, u, survived) : sampleAdvance(t, u).days;
   } else {
     const r = sampleTransition(
       t,

@@ -121,6 +121,39 @@ describe('TimelineClient', () => {
     expect('world' in fresh2.posts[0]).toBe(false);
   });
 
+  it('sends rounds on open and setPolicy, no key when absent', () => {
+    const { w, client } = setup();
+    const last = () => w.posts[w.posts.length - 1] as Record<string, unknown>;
+    client.open(MANIFEST, P1, L1, undefined, 'crunch-2021');
+    expect(last()).toMatchObject({ type: 'openTimeline', rounds: 'crunch-2021' });
+    expect('world' in last()).toBe(false);
+    client.setPolicy(P2, L2, undefined, 'today-holds');
+    expect(last()).toMatchObject({ type: 'setPolicy', rounds: 'today-holds' });
+    client.open(MANIFEST, P1, L1);
+    expect('rounds' in last()).toBe(false);
+    client.setPolicy(P2, L2);
+    expect('rounds' in last()).toBe(false);
+  });
+
+  it('restart reopens with the last rounds', () => {
+    const { client } = setup();
+    client.open(MANIFEST, P1, L1);
+    client.setPolicy(P2, L2, undefined, 'crunch-2021');
+    const fresh = fakeWorker();
+    client.restart(fresh);
+    expect(fresh.posts[0]).toMatchObject({ type: 'openTimeline', rounds: 'crunch-2021' });
+  });
+
+  it('setPolicy with no rounds after a named one sends no key', () => {
+    const { w, client } = setup();
+    client.open(MANIFEST, P1, L1, undefined, 'crunch-2021');
+    client.setPolicy(P2, L2);
+    expect('rounds' in w.posts[w.posts.length - 1]).toBe(false);
+    const fresh = fakeWorker();
+    client.restart(fresh);
+    expect('rounds' in fresh.posts[0]).toBe(false);
+  });
+
   it('restart before any open posts nothing', () => {
     const { client } = setup();
     const w2 = fakeWorker();
