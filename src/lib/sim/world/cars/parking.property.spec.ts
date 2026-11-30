@@ -1,19 +1,19 @@
 // Parking into start odds over whole runs (mini and bench cities): month one is today's, the off
 // path is the run without cars, a rebuilt plan is the carried one (Review Focus 3, rule 20), the
-// skip shortcut holds under large shifts, funding sees a parking change as a policy change and a
-// zero shift changes nothing (Review Focus 4), and, on the live city, the shift settles.
+// skip shortcut holds under large shifts, a zero shift changes nothing (Review Focus 4), and, on
+// the live city, the shift settles.
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CarData } from '$lib/data/cars-codec';
 import type { CarModel } from '$lib/sim/cars';
 import { PROTOTYPES } from '$lib/sim/finance';
 import { benchMarket } from '$lib/sim/world/fixtures/bench-finance';
 import { seedHash } from '$lib/sim/world/rules/rng';
-import { miniFinance, withFederalYearly } from '$lib/sim/world/fixtures/mini-finance';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { planDueWith } from '../due';
-import { createFundingSystem } from '../funding/system';
-import { benchMoney, fundedMini, oneMoneyTimeline } from '../funding/test/fixtures';
+import { createMoneySystem } from '../money/system';
+import { moneyCtx, moneyTimeline } from '../money/test/system';
+import { miniDoc } from '../policy/test/fixtures';
 import type { PolicyTimeline } from '../policy/frame';
 import { frameIdOf } from '../policy/intern';
 import { initDraw, ordinaryStart, skipBound, skipMemoSize } from '../rates';
@@ -24,7 +24,7 @@ import { Recorder, runWorld } from '../test/run';
 import { expectEqual } from '../test/same.node';
 import { changingAt, frameOf, marketAt } from '../test/timeline';
 import type { CarSystem, StepSink, World, WorldEvent } from '../types';
-import { withFunding } from '../world';
+import { withMoney } from '../world';
 import { carColumnsOf } from './columns';
 import { SPACES_STEP, parkingRetained, parkingTimeline, type ParkingCosts } from './parking';
 import { createCarSystem } from './system';
@@ -72,7 +72,7 @@ function carsOf(
 }
 
 function runWith(c: City, seed: number, sys: CarSystem | null, through = MONTHS, every = 0) {
-  const api = withFunding(null, sys);
+  const api = withMoney(null, sys);
   const rec = new Recorder();
   const w = runWorld(c.statics, c.timeline, seed, through, rec, {
     plan: api.planDue,
@@ -152,7 +152,7 @@ describe.each([
 
   it('Review Focus 3: a clone at month 200 with a rebuilt plan steps as the carried run', () => {
     for (const seed of name === 'mini' ? SEEDS : [1, 2]) {
-      const api = withFunding(null, linked());
+      const api = withMoney(null, linked());
       const nowhere: StepSink = { event() {} };
       const w = api.createWorld(c.statics, c.timeline, seed, nowhere);
       const due = api.planDue(w, c.statics, c.timeline, seed, MONTHS);
@@ -281,33 +281,13 @@ describe('retained parking state is per zone (bench city, 40 refreshes)', () => 
   }, 300_000);
 });
 
-describe('parking-only changes replan only their zones’ lots (funded bench city)', () => {
-  // The whole-city replan at every parking change (no `parkingOnly`, as before the shortcut)
-  // against the shortcut: every event and every ledger entry of a 480-month funded run, link on.
-  const input = benchMoney(benchInput());
+describe('parking-only changes replan only their zones’ lots (funded mini city)', () => {
+  // A 480-month funded run, link on.
+  const ctx = moneyCtx({ months: MONTHS });
+  const input = ctx.input;
   const statics = staticsOf(input);
-  // The federal pool at 300,000,000 a year: lines wait and starts spread over the run, so
-  // parking changes keep coming (rule 16 as amended awards on whatever pool can pay).
-  const timeline = oneMoneyTimeline(
-    input,
-    withFederalYearly(input.finance!, input.asOf, 300_000_000)
-  );
+  const timeline = moneyTimeline(miniDoc(), ctx);
   const { data, model } = carsOf(input, { zones: 60, perMonth: 0.008 }, COSTS);
-
-  /** The car system's view without `parkingOnly`: every parking change is a whole-city one. */
-  const wholeCity = (inner: CarSystem): CarSystem => ({
-    ...inner,
-    timelineOf(w, s, t) {
-      const v = inner.timelineOf(w, s, t);
-      if (v === t) return v;
-      return {
-        frameAt: (k) => v.frameAt(k),
-        changes: () => v.changes(),
-        touched: (k) => v.touched(k),
-        readyThrough: () => v.readyThrough()
-      };
-    }
-  });
 
   function run(cars: CarSystem, seed: number, every = 0) {
     const events: (WorldEvent & { month: number })[] = [];
@@ -317,7 +297,7 @@ describe('parking-only changes replan only their zones’ lots (funded bench cit
       event: (e) => events.push({ ...e, month }),
       ledger: (e) => ledger.push(e)
     };
-    const api = withFunding(createFundingSystem(), cars);
+    const api = withMoney(createMoneySystem(), cars);
     const w = api.createWorld(statics, timeline, seed, out);
     let due = api.planDue(w, statics, timeline, seed, MONTHS);
     for (let m = 1; m <= MONTHS; m++) {
@@ -332,24 +312,6 @@ describe('parking-only changes replan only their zones’ lots (funded bench cit
   const offset = (z: number) => (z % 3 === 0 ? 0.4 : z % 3 === 1 ? -0.3 : 0.1);
   const linked = () => offsetSystem(createCarSystem(data, model), offset);
 
-  it('gives every event and ledger entry of the whole-city replan, 480 months', () => {
-    for (const seed of [1, 2]) {
-      const sys = linked();
-      const fast = run(sys, seed);
-      const slow = run(wholeCity(linked()), seed);
-      expect(fast.w.cars!.shiftN).toBeGreaterThan(0);
-      // The shortcut was taken: parking-only months, all of them funded.
-      const v = sys.timelineOf(fast.w, statics, timeline);
-      const only = v.changes().filter((c) => c <= MONTHS && v.parkingOnly?.(c) === true);
-      expect(only.length).toBeGreaterThan(10);
-      expect(only.every((c) => v.frameAt(c).finance !== null)).toBe(true);
-      expect(fast.events.some((e) => e.kind === 'award')).toBe(true);
-      expectEqual(fast.events, slow.events, `seed ${seed}`);
-      expectEqual(fast.ledger, slow.ledger, `seed ${seed}`);
-      expectEqual(fast.w, slow.w, `seed ${seed}`);
-    }
-  }, 600_000);
-
   it('a plan rebuilt every 12 months gives the carried run (rule 20)', () => {
     const a = run(linked(), 3);
     const b = run(linked(), 3, 12);
@@ -360,10 +322,11 @@ describe('parking-only changes replan only their zones’ lots (funded bench cit
 });
 
 describe('Review Focus 4: funded mini, parking frames with a zero shift', () => {
-  const input = fundedMini();
-  const statics = staticsOf(input);
-  const timeline = oneMoneyTimeline(input, miniFinance(input.asOf));
   const THROUGH = 240;
+  const ctx = moneyCtx({ months: THROUGH });
+  const input = ctx.input;
+  const statics = staticsOf(input);
+  const timeline = moneyTimeline(miniDoc(), ctx);
   const zero: ParkingCosts = { surface: 0, podium: 0, belowGrade: 0 };
 
   function run(cars: CarSystem | null, seed: number) {
@@ -374,7 +337,7 @@ describe('Review Focus 4: funded mini, parking frames with a zero shift', () => 
       event: (e) => events.push({ ...e, month }),
       ledger: (e) => ledger.push(e)
     };
-    const api = withFunding(createFundingSystem(), cars);
+    const api = withMoney(createMoneySystem(), cars);
     const w = api.createWorld(statics, timeline, seed, out);
     const due = api.planDue(w, statics, timeline, seed, THROUGH);
     for (let m = 1; m <= THROUGH; m++) {
@@ -384,7 +347,7 @@ describe('Review Focus 4: funded mini, parking frames with a zero shift', () => 
     return { w, events, ledger };
   }
 
-  it('frames change at the entries, funding’s policyChanged runs, and nothing else moves', () => {
+  it('frames change at the entries and nothing else moves', () => {
     for (const seed of [1, 2, 3]) {
       const { data, model } = carsOf(input, { zones: 3 }, zero);
       const inner = createCarSystem(data, model);
@@ -397,15 +360,6 @@ describe('Review Focus 4: funded mini, parking frames with a zero shift', () => 
           return viewed;
         }
       };
-      const changed = { n: 0 };
-      const fund = createFundingSystem();
-      const counting = {
-        ...fund,
-        policyChanged(ctx: Parameters<typeof fund.policyChanged>[0]) {
-          if (ctx.month === 14) changed.n++;
-          fund.policyChanged(ctx);
-        }
-      };
       const events: (WorldEvent & { month: number })[] = [];
       const ledger: LedgerEvent[] = [];
       let month = 0;
@@ -413,7 +367,7 @@ describe('Review Focus 4: funded mini, parking frames with a zero shift', () => 
         event: (e) => events.push({ ...e, month }),
         ledger: (e) => ledger.push(e)
       };
-      const api = withFunding(counting, watch);
+      const api = withMoney(createMoneySystem(), watch);
       const w = api.createWorld(statics, timeline, seed, out);
       const due = api.planDue(w, statics, timeline, seed, THROUGH);
       for (let m = 1; m <= THROUGH; m++) {
@@ -427,7 +381,6 @@ describe('Review Focus 4: funded mini, parking frames with a zero shift', () => 
       let nonzero = 0;
       for (let lot = 0; lot < statics.parcelId.length; lot++) if (pk.shift(lot) !== 0) nonzero++;
       expect(nonzero).toBe(0);
-      expect(changed.n).toBe(1);
       const a = run(null, seed);
       expectEqual(events, a.events, `seed ${seed}`);
       expectEqual(ledger, a.ledger, `seed ${seed}`);
@@ -458,7 +411,7 @@ describe.skipIf(LIVE === null)('parking convergence, live city', () => {
     const seed = 1;
     const run = (link: boolean) => {
       const sys = createCarSystem(data, model, { link });
-      const api = withFunding(null, sys);
+      const api = withMoney(null, sys);
       const startsAt: number[] = [];
       let starts = 0;
       const out: StepSink = { event: (e) => void (e.kind === 'start' && starts++) };

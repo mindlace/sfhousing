@@ -38,11 +38,10 @@ import {
   ORIGIN_PIPELINE,
   RULE_NONE,
   RULE_PIPELINE,
-  type FundingSystem,
   type StepSink,
   type World
 } from './types';
-import { createWorld, step, withFunding, withMoney } from './world';
+import { createWorld, step, withMoney } from './world';
 
 // `x.money` as world.ts hands it to system 3: each `createProjects` and `followProject` call's.
 const seen = vi.hoisted(() => ({ create: [] as boolean[], follow: [] as boolean[] }));
@@ -180,16 +179,6 @@ const PERMIT_ISSUED = STAGE_ORDER.indexOf('permitIssued');
 const D1 = miniAffordable();
 const IN_CONSTRUCTION: AffordableInFlight = { ...D1[0], cityCommitted: 0, cityPaid: 500_000 };
 const NOWHERE: StepSink = { event() {} };
-const NOTHING: FundingSystem = {
-  create: () => {},
-  policyChanged: () => {},
-  moneyIn: () => {},
-  onProjectEvent: () => {},
-  apply: () => {},
-  serve: () => {},
-  shadow: () => {},
-  planLot: () => 0
-};
 
 /** D1 on five recorded projects, each with the fields in `over` laid over it. */
 function d1(
@@ -342,11 +331,27 @@ describe('loading a recorded affordable project in a money world', () => {
     expect(loadWith({ [M.construction]: { cityCommitted: 1 } })).toThrow(/cityCommitted/);
     expect(loadWith({ [M.permitFiled]: { lost: 256 } })).toThrow(M.permitFiled);
     expect(loadWith({ [M.permitFiled]: { lost: 256 } })).toThrow(/lost/);
+    for (const v of [-1, 1.5]) {
+      expect(loadWith({ [M.permitFiled]: { lost: v } })).toThrow(M.permitFiled);
+      expect(loadWith({ [M.permitFiled]: { lost: v } })).toThrow(/lost/);
+    }
     const ok = load(affordableInput({ projects: d1({ [M.permitFiled]: { lost: 255 } }) }));
     expect(ok.w.projects.lost[rowOf(ok.w, ok.statics, M.permitFiled)]).toBe(255);
     // outside a money world the loader reads none of it
     const bad = affordableInput({ projects: d1({ [es]: { cityCommitted: 0.5, lost: 999 } }) });
     expect(() => createWorld(staticsOf(bad), financed(bad), SEED, NOWHERE)).not.toThrow();
+  });
+
+  it('a row loaded in construction keeps closing NO_DAY, funded 1 with a bond award', () => {
+    const { w, statics: s } = load(
+      affordableInput({ projects: d1({ [M.construction]: { bondAward: MINI_AS_OF - 400 } }) })
+    );
+    const co = rowOf(w, s, M.construction);
+    expect([w.projects.fin[co], w.projects.closing[co], w.projects.funded[co]]).toEqual([
+      FIN_BUILDING,
+      NO_DAY,
+      1
+    ]);
   });
 
   it('a row loaded awarded gets its closing day, never before the dataset date', () => {
@@ -629,14 +634,13 @@ describe('affordable phases', () => {
 describe('outside a money world nothing changes', () => {
   const keyed = affordableInput({ projects: d1(), phases: { [M.entitled3]: [1] } });
 
-  /** Events of 240 months in the unfunded world, under withFunding(null) and a do-nothing one. */
+  /** Events of 240 months in the unfunded world and under withMoney(null). */
   function runs(input: SimInput) {
     const s = staticsOf(input);
     const tl = financed(input);
     const modes = {
       plain: { create: createWorld, step },
-      fundingNull: withFunding(null),
-      fundingNothing: withFunding(NOTHING)
+      fundingNull: withMoney(null)
     };
     return Object.fromEntries(
       Object.entries(modes).map(([name, api]) => {
@@ -653,13 +657,13 @@ describe('outside a money world nothing changes', () => {
     );
   }
 
-  it('under withFunding and in the unfunded world, D1 projects and an affordable phase give the same events as without the key', () => {
+  it('under withMoney(null) and in the unfunded world, D1 projects and an affordable phase give the same events as without the key', () => {
     const s = staticsOf(keyed);
     expect(s.projects.filter((p) => p.affordable !== undefined)).toHaveLength(5);
     expect(s.projects.find((p) => p.id === M.entitled3)?.phases?.[0].affordable).toBe(true);
     const a = runs(keyed);
     const b = runs(affordableInput());
-    for (const name of ['plain', 'fundingNull', 'fundingNothing']) {
+    for (const name of ['plain', 'fundingNull']) {
       expect(a[name].length).toBeGreaterThan(0);
       expect(a[name]).toEqual(b[name]);
     }
@@ -707,7 +711,6 @@ describe('Sys3.money', () => {
     expect(moneyIn(withMoney(new FakeMoney()), financed)).toEqual({ create: true, follow: [true] });
     expect(moneyIn(withMoney(new FakeMoney()), none)).toEqual({ create: false, follow: [false] });
     expect(moneyIn(withMoney(null), financed)).toEqual({ create: false, follow: [false] });
-    expect(moneyIn(withFunding(NOTHING), financed)).toEqual({ create: false, follow: [false] });
     expect(moneyIn({ createWorld, step }, financed)).toEqual({ create: false, follow: [false] });
   });
 

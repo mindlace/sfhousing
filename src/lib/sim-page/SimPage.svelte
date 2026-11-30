@@ -82,6 +82,7 @@
   import { PolicySync } from '$lib/timeline/policy-sync.svelte';
   import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
   import { worldInPlay } from '$lib/timeline/outlook-view';
+  import { roundsInPlay } from '$lib/timeline/round-setting-view';
   import type { WorldSetting } from '$lib/timeline/world-setting';
   import { isFixedRef } from '$lib/timeline/rows';
   import { openShared, restoreSim4, type SimNotice4 } from '$lib/timeline/session4';
@@ -252,7 +253,8 @@
     datasetVersion,
     ...(title === undefined ? {} : { title }),
     policy: store.policy,
-    ...(store.world === undefined ? {} : { world: store.world })
+    ...(store.world === undefined ? {} : { world: store.world }),
+    ...(store.rounds === undefined ? {} : { rounds: store.rounds })
   });
   /** What Publish sends: the runnable document. One object per change, as PublishButton keys on it. */
   const publishDoc = $derived<SimDoc4>(run === store.policy ? doc : { ...doc, policy: run });
@@ -266,14 +268,14 @@
   let mounted = false;
   let detach: (() => void) | null = null;
 
-  /** Resets the store to `p` and the world setting `world`; in a game, with every policy the game
-   *  offers that `p` lacks added off (no undo step). */
-  function load(p: SimPolicy4, world?: WorldSetting): void {
+  /** Resets the store to `p`, the world setting `world` and the round setting `rounds`; in a game,
+   *  with every policy the game offers that `p` lacks added off (no undo step). */
+  function load(p: SimPolicy4, world?: WorldSetting, rounds?: string): void {
     const offered = untrack(() => {
       const g = game && !game.open ? game : null;
       return g && cal ? offerThrough(p, g.state.round, cal, g.state.editable) : p;
     });
-    store.reset(offered, world);
+    store.reset(offered, world, rounds);
     // The runnable document of what was loaded (in a game, `p` with the offered policies added),
     // as `run` holds it, so the sync effect sees no change.
     const r = run;
@@ -303,7 +305,7 @@
     const before = g.state;
     const done = g.takeWin({ goalMonth: w.goalMonth, on: onKeys(store.policy), datasetVersion });
     if (!done.ok) return false;
-    load(store.policy, store.world);
+    load(store.policy, store.world, store.rounds);
     leave();
     const items = giftItems(before, g.state);
     if (items.length > 0) gift = items;
@@ -332,7 +334,7 @@
     if (openedByRoute !== undefined) {
       title = viewTitle ?? openedByRoute.doc.title;
       notices = openedByRoute.notices;
-      load(openedByRoute.doc.policy, openedByRoute.doc.world);
+      load(openedByRoute.doc.policy, openedByRoute.doc.world, openedByRoute.doc.rounds);
       return;
     }
     if (initialText !== undefined) {
@@ -340,7 +342,7 @@
       if (r.ok) {
         title = viewTitle ?? r.doc.title;
         notices = r.notices;
-        load(r.doc.policy, r.doc.world);
+        load(r.doc.policy, r.doc.world, r.doc.rounds);
       } else {
         notices = [{ id: 'unparsable', text: SIM.unparsable, tone: 'alert' }];
         load(store.policy);
@@ -362,7 +364,7 @@
     autosave = a;
     notices = r.notices;
     title = r.doc.title;
-    load(r.doc.policy, r.doc.world);
+    load(r.doc.policy, r.doc.world, r.doc.rounds);
     saving = true;
     if (mounted) detach = a.attach();
   }
@@ -1320,7 +1322,7 @@
   cards={readonly || tools.tool === 'move'}
   spacePlays={!canPaint(brush, readonly || !limits.open)}
   ownerName={(o) => ownerName4(o, store.policy)}
-  fundingName={(c) => fundingName4(store.policy, cal?.baselineFunding)(c)}
+  fundingName={(c) => fundingName4(store.policy, cal?.baselineFunding, cal?.rounds)(c)}
   {actions}
   layers={layerSwitches}
   status={readonly ? undefined : saveState}
@@ -1336,16 +1338,17 @@
   onlotsretry={() => sync.failed.forEach((k) => sync.retry(k))}
   {readonly}
   onedit={(change, label) => store.apply(change, label)}
-  onundoto={(p, w) =>
+  onundoto={(p, w, r) =>
     store.undoTo(
       offeredIn(wholeOf.get(p) ?? p),
       'Reverted a change',
-      limits.whole ? { world: w } : undefined
+      limits.whole ? { world: w, rounds: r } : undefined
     )}
   {selected}
   onselect={select}
   onadd={startAdd}
   world={worldInPlay(store.world, limits)}
+  rounds={roundsInPlay(store.rounds, limits)}
   inspector={inspectorPart}
   {inspectorOpen}
   {detailKey}

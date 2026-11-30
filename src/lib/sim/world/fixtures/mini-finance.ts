@@ -3,9 +3,10 @@
 import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import { LEGACY_UNCAPPED_DOLLARS, parseCalibration } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
-import type { Calibration, Provenance } from '$lib/timelapse/types';
+import type { Calibration, Provenance, RoundsModel } from '$lib/timelapse/types';
 import type { SimInput } from '../input/types';
 import miniCalibrationJson from './mini-calibration.json';
+import { miniAffordableModel } from './money-mini';
 import { MINI_AS_OF } from './mini-projects';
 
 type Finance = NonNullable<SimInput['finance']>;
@@ -20,12 +21,53 @@ const provenance: Provenance = {
 const TIERS = { veryLow: 0.4, low: 0.4, moderate: 0.2, aboveModerate: 0 };
 
 /**
+ * The mini finance's rounds model (test values): the `federal` pool's bond and credit rounds on
+ * 15 March and 15 September, which close, at odds 1 of 1; one setting. `federal` is also the
+ * programme a State pool a policy adds would join.
+ */
+export function miniFinanceRounds(): RoundsModel {
+  return {
+    programmes: [
+      {
+        pool: 'federal',
+        label: 'Federal tax credits',
+        closes: true,
+        rides: null,
+        recorded: [],
+        yearly: [
+          { month: 3, day: 15 },
+          { month: 9, day: 15 }
+        ],
+        leadDays: 90,
+        odds: { awarded: 1, decided: 1 },
+        caps: [{ from: 0, dollars: null }],
+        startWithin: { days: 222, extension: 90 },
+        provenance
+      }
+    ],
+    addedState: 'federal',
+    settings: {
+      default: 'today-holds',
+      list: [
+        {
+          id: 'today-holds',
+          label: 'Today holds',
+          line: 'Every programme awards at today’s odds.',
+          multiples: {},
+          provenance
+        }
+      ]
+    }
+  };
+}
+
+/**
  * Three pools (`m-city`, yearly 20,000,000 from `asOf`; `m-bank`, a `bank` pool with one
  * 5,000,000 inflow on `asOf + 400` and leverage 0.8; `federal`, yearly ten trillion from `asOf`,
  * `LEGACY_UNCAPPED_DOLLARS`, which no test reaches), and four
  * programmes: a certain affordable grant stack (`m-city` 0.35 and `federal` 0.65, `minHomes` 2),
  * a market loan on `m-bank` and a market guarantee on `m-city`. `m-bank` is off from
- * `asOf + 2000` to `asOf + 2400`.
+ * `asOf + 2000` to `asOf + 2400`. Rounds: `miniFinanceRounds()`, its default setting.
  */
 export function miniFinance(asOf: Day = MINI_AS_OF): Finance {
   return {
@@ -104,8 +146,9 @@ export function miniFinance(asOf: Day = MINI_AS_OF): Finance {
       }
     ],
     off: [{ pool: 'm-bank', from: asOf + 2000, to: asOf + 2400 }],
-    slope: 3,
-    terms: resolveTerms(MARKET_TERMS, { guaranteeRateCut: 0.01 })
+    terms: resolveTerms(MARKET_TERMS, { guaranteeRateCut: 0.01 }),
+    rounds: miniFinanceRounds(),
+    roundSetting: 'today-holds'
   };
 }
 
@@ -125,11 +168,13 @@ export function withFederalYearly(fin: Finance, asOf: Day, dollarsPerYear: numbe
   };
 }
 
-/** The mini calibration with tier 4 `affordableRoutes`. */
+/** The mini calibration with tier 4 `affordableRoutes`, `miniFinanceRounds()` and `miniAffordableModel()`. */
 export function miniCalibrationWithRoutes(): Calibration {
   const cal = parseCalibration(structuredClone(miniCalibrationJson) as unknown);
   return {
     ...cal,
-    affordableRoutes: { discretionary: 0.3, streamlined: 0.67, permitOnly: 0.03, provenance }
+    affordableRoutes: { discretionary: 0.3, streamlined: 0.67, permitOnly: 0.03, provenance },
+    rounds: miniFinanceRounds(),
+    affordable: miniAffordableModel()
   };
 }

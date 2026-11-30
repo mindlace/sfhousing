@@ -217,18 +217,22 @@ describe('scanned', () => {
     };
     expect(monthChanged(side(zeroB), side(onlyA), 5)).toBe(false);
     expect(monthChanged(side(a), side(onlyA), 5)).toBe(true);
-    // A pool's lapsed series moves.
-    const lapsedAt = (v: number) => ({
-      ...a,
-      money: {
-        ...a.money!,
-        pools: a.money!.pools.map((p, j) =>
-          j === 0 ? { ...p, lapsed: p.lapsed.map((x, m) => (m === 5 ? v : x)) } : p
-        )
-      }
-    });
-    expect(monthChanged(side(a), side(lapsedAt(a.money!.pools[0].lapsed[5] + 7)), 5)).toBe(true);
-    expect(monthChanged(side(a), side(lapsedAt(a.money!.pools[0].lapsed[5] + 7)), 4)).toBe(false);
+    // The per funded home figure moves at month 5 alone, all money's or the City's.
+    for (const scope of ['all', 'city'] as const) {
+      const by = a.money!.perFundedHomeByMonth;
+      const perHomeAt = {
+        ...a,
+        money: {
+          ...a.money!,
+          perFundedHomeByMonth: {
+            ...by,
+            [scope]: by[scope].map((x, m) => (m === 5 ? (x ?? 0) + 7 : x))
+          }
+        }
+      };
+      expect(monthChanged(side(a), side(perHomeAt), 5), scope).toBe(true);
+      expect(monthChanged(side(a), side(perHomeAt), 4), scope).toBe(false);
+    }
     // A money series moves.
     const spent = {
       ...a,

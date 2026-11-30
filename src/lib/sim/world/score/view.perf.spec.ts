@@ -1,14 +1,15 @@
 // Wall-clock report for `viewOf` (`npm run test:perf`; never in signoff; no bar). The page calls
-// `viewOf` on every fill, so this times it at a full window on the funded bench city: the plan
-// world's money (pools, homes, rule 12's figures) is the part that grows with the window.
+// `viewOf` on every fill, so this times it at a full window on the funded mini city (the mini money
+// world under rounds: the bench city has no rounds or affordable model among its fixtures): the
+// plan world's money (pools, rounds, homes waiting and in the pipeline, rule 12's figures) is the
+// part that grows with the window.
 //
 // Setup is untimed: `SEEDS` funded worlds run through the window, each fed to one series used as
 // both plan and twin, then one chunk per calendar month (as the runner makes them when each month
 // becomes final). `SFH_PERF_QUIET=1` marks a run made while holding the measurement lock.
 import { describe, expect, it } from 'vitest';
-import type { SimInput } from '$lib/sim/world/input/types';
-import { benchFunded } from '../funding/test/cities.node';
-import { oneMoneyTimeline } from '../funding/test/fixtures';
+import { moneyCtx, moneyTimeline } from '../money/test/system';
+import { miniDoc } from '../policy/test/fixtures';
 import { staticsOf } from '../statics';
 import { chunkOf } from './chunk';
 import { createWorldSeries } from './series';
@@ -20,7 +21,7 @@ const WINDOW = 480;
 const SEEDS = 4;
 const RUNS = 1000;
 const QUIET = process.env.SFH_PERF_QUIET === '1' ? 'quiet (lock held)' : 'not quiet (no lock)';
-const DATASET = 'dataset: bench (synthCity)';
+const DATASET = 'dataset: mini money world (moneyCtx)';
 
 const ms = (x: number) => x.toFixed(3);
 
@@ -30,11 +31,12 @@ function stats(times: number[]) {
   return { median: at(0.5), p90: at(0.9), worst: s[s.length - 1] };
 }
 
-describe('viewOf timing, funded bench city (no bar)', () => {
+describe('viewOf timing, funded mini city (no bar)', () => {
   it(`viewOf at a full ${WINDOW}-month window, ${SEEDS} funded worlds`, () => {
-    const input: SimInput = benchFunded('baseline').input;
+    const ctx = moneyCtx({ months: WINDOW });
+    const input = ctx.input;
     const statics = staticsOf(input);
-    const timeline = oneMoneyTimeline(input, input.finance!);
+    const timeline = moneyTimeline(miniDoc(), ctx);
     const score = timelineStatics(input, timeline, WINDOW);
     const t0 = performance.now();
     const series = [];

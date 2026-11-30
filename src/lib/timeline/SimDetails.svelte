@@ -23,7 +23,7 @@
   import { utcParts } from '$lib/fzp/time';
   import MoneyResults from '$lib/fzp/MoneyResults.svelte';
   import { resolveTerms } from '$lib/sim/finance';
-  import type { ResolvedTerms } from '$lib/timelapse/types';
+  import type { ResolvedTerms, RoundsModel } from '$lib/timelapse/types';
   import { CALCULATING, builtTowardGoalText } from '$lib/fzp/score-view';
   import type { ScoreAt } from '$lib/fzp/types';
   import type { ChartLens } from './chart-lens';
@@ -57,6 +57,8 @@
     pending?: boolean;
     /** The resolved market terms of the shown levers: the lost-grants line reads `lossOnExit`. */
     terms?: ResolvedTerms;
+    /** The rounds model: the money block's round rows read its programmes' labels. */
+    rounds?: RoundsModel;
     /**
      * A policy is in force in the document the numbers on show came from (the chart's own
      * `inForce`): "From your policy" is offered only then, and the table gets its column.
@@ -81,6 +83,7 @@
     stale = false,
     pending = false,
     terms = resolveTerms(),
+    rounds = undefined,
     inForce = false,
     lens = $bindable<ChartLens>('homes'),
     goal,
@@ -249,6 +252,7 @@
         at={score.months[at.monthIndex]}
         {terms}
         {pending}
+        {rounds}
         part="money"
       />
 

@@ -106,12 +106,6 @@ describe('firstDifference (rule 17)', () => {
     expect(firstDifference(a, b)).toBe(m);
   });
 
-  it('is month m when a fund whose span begins in month m is added', () => {
-    const a = tl(miniDoc(RATE_CUT));
-    const b = tl(miniDoc(RATE_CUT, fund(7)));
-    expect(firstDifference(a, b)).toBe(7);
-  });
-
   it("is month m when a programme's setting changes in a span that begins in month m", () => {
     const f = fundingOnly();
     const prog = f.programmes[0];
@@ -124,6 +118,45 @@ describe('firstDifference (rule 17)', () => {
         ])
       );
     expect(firstDifference(tl(fundOf(prog.minHomes)), tl(fundOf(prog.minHomes + 5)))).toBe(10);
+  });
+
+  describe('balance pools of month 1 (E7)', () => {
+    const balanceIds = (t: ReturnType<typeof tl>) => {
+      const f = t.frameAt(1).finance!;
+      return f.pools.filter((_, p) => f.round?.[p] !== 1).map((p) => p.id);
+    };
+    function fundAs(poolId: string, fromMonth: number): Policy {
+      const f = fundingOnly();
+      const pool = { ...f.pools[0], id: poolId };
+      const programmes = f.programmes.map((g) => ({ ...g, id: `${poolId}-prog`, pool: poolId }));
+      return policy(poolId, { tag: 'fund', pool: poolId }, [
+        [fromMonth, null, { tag: 'fund', pool, programmes }]
+      ]);
+    }
+
+    it('is 1 when one adds a pool not yet in force in month 1, whichever is given first', () => {
+      const a = tl(miniDoc(RATE_CUT));
+      const b = tl(miniDoc(RATE_CUT, fundAs('u-pool-x', 7)));
+      expect(balanceIds(b)).toContain('u-pool-x');
+      expect(balanceIds(a)).not.toContain('u-pool-x');
+      expect(firstDifference(a, b)).toBe(1);
+      expect(firstDifference(b, a)).toBe(1);
+    });
+
+    it('is 1 for the same balance pools in a different order', () => {
+      const a = tl(miniDoc(RATE_CUT, fundAs('u-pool-x', 7), fundAs('u-pool-y', 7)));
+      const b = tl(miniDoc(RATE_CUT, fundAs('u-pool-y', 7), fundAs('u-pool-x', 7)));
+      expect([...balanceIds(a)].sort()).toEqual([...balanceIds(b)].sort());
+      expect(balanceIds(a)).not.toEqual(balanceIds(b));
+      expect(firstDifference(a, b)).toBe(1);
+    });
+
+    it('keeps the month for the same balance pools in the same order', () => {
+      const a = tl(miniDoc(RATE_CUT, fundAs('u-pool-x', 20)));
+      const b = tl(miniDoc(RATE_CUT, fundAs('u-pool-x', 7)));
+      expect(balanceIds(a)).toEqual(balanceIds(b));
+      expect(firstDifference(a, b)).toBe(7);
+    });
   });
 
   it('is null when only a label changes, or an added policy is off', () => {
@@ -192,7 +225,6 @@ describe('comparisonOf (rule 22)', () => {
     expect(f.market).toBe(twin.market?.[0].logOdds ?? 0);
     const want = buildFinance(c.input.finance, DEFAULT_LEVERS.finance, c.input.asOf)!;
     expect(f.finance!.terms).toEqual(want.terms);
-    expect(f.finance!.slope).toBe(want.slope);
     expect(f.finance!.pools).toEqual(want.pools);
     expect(f.finance!.programmes).toEqual(want.programmes);
   });

@@ -24,8 +24,7 @@ const zeroPool = (id: string): MoneyRow['pools'][number] => ({
   spent: 0,
   repaid: 0,
   lost: 0,
-  lostCredit: 0,
-  lapsed: 0
+  lostCredit: 0
 });
 
 describe('chunk log', () => {
@@ -115,12 +114,11 @@ describe('chunk log', () => {
     const v = viewOfLog(log)!;
     expect(v.money!.pools.map((p) => p.id)).toEqual(['b1', 'u-new']);
     expect(v.money!.pools[1].received.slice(0, 6)).toEqual([0, 0, 0, 0, 0, 0]);
-    expect(v.money!.pools[1].lapsed.slice(0, 6)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(v.money!.pools[1].label).toBe(poolRow('u-new', 0).label);
     expect(v.money!.pools[0].received.slice(0, 6)).toEqual(
       early.money!.map((r) => r.pools[0].received).concat(mid.money![0].pools[0].received)
     );
-    expect(v.money!.perAddedHome).toEqual(viewOf(alignedByHand, S).money!.perAddedHome);
+    expect(v.money!.perFundedHome).toEqual(viewOf(alignedByHand, S).money!.perFundedHome);
     expect(v).toEqual(viewOf(alignedByHand, S));
     expect(log.entries[0].chunk.money![0].pools).toHaveLength(1);
   });
@@ -136,6 +134,27 @@ describe('chunk log', () => {
     expect(v.money!.pools[0].received.slice(2, 4)).toEqual([0, 0]);
     expect(v.money!.fundedHomes.slice(2, 4)).toEqual([0, 0]);
     expect(v.money!.fundedHomes).toHaveLength(6);
+  });
+
+  it('a round pool stays a round pool when the newest chunks carry no money', () => {
+    const S = statics({ finance: true });
+    const rounds = (c: SeriesChunk): SeriesChunk => ({
+      ...c,
+      money: c.money!.map((r) => ({
+        ...r,
+        pools: r.pools.map((p) => ({ ...p, round: p.id === 'r1' }))
+      }))
+    });
+    let log = logCompiled(EMPTY_LOG, S);
+    log = logFilled(log, rounds(chunk(0, 3, { pools: ['r1', 'b1'] })));
+    log = logFilled(log, chunk(3, 2));
+    const v = viewOfLog(log)!;
+    expect(v.filledThrough).toBe(4);
+    expect(v.money!.pools.map((p) => [p.id, p.round])).toEqual([
+      ['r1', true],
+      ['b1', false]
+    ]);
+    expect(v.money!.pools[0].received.slice(3)).toEqual([0, 0]);
   });
 
   it('strips money when the newest statics has no finance', () => {

@@ -223,6 +223,132 @@ describe('reconcilePolicy4 money', () => {
   });
 });
 
+describe('reconcilePolicy4 market programmes', () => {
+  const AS_OF = A;
+  const docWith = (...m: Policy[]): SimPolicy4 => money(...m);
+  const market = (id: string, poolId: string): Programme => ({
+    ...grant,
+    id,
+    label: id,
+    pool: poolId,
+    reach: 'market',
+    tiers: null
+  });
+  const added = (id: string) => ({ ...pool, id, label: id });
+  const marketOnly = (poolId: string) =>
+    pol('market-only', { tag: 'fund', pool: poolId }, [
+      span(T1, null, { tag: 'fund', pool: added(poolId), programmes: [market('u-mkt-m', poolId)] })
+    ]);
+  const mixed = (poolId: string) => {
+    const programmes = [{ ...grant, id: 'u-aff', pool: poolId }, market('u-mkt-a', poolId)];
+    return pol('mixed', { tag: 'fund', pool: poolId }, [
+      span(T1, E1, { tag: 'fund', pool: added(poolId), programmes }),
+      span(T2, null, { tag: 'fund', pool: added(poolId), programmes })
+    ]);
+  };
+  const marketOnBaseline = (poolId: string) =>
+    pol(`fund-${poolId}`, { tag: 'fund', pool: poolId }, [
+      span(T1, null, { tag: 'fund', pool: null, programmes: [market('mkt-b', poolId)] })
+    ]);
+  // a baseline-paying fund policy whose first span's programme names a pool the data lacks
+  const twoSpans = pol('fund-city-a', { tag: 'fund', pool: 'city-a' }, [
+    span(T1, E1, {
+      tag: 'fund',
+      pool: null,
+      programmes: [{ ...grant, id: 'p-x', pool: 'nope' }]
+    }),
+    span(T2, null, {
+      tag: 'fund',
+      pool: null,
+      programmes: [{ ...grant, id: 'p-a', pool: 'city-a' }]
+    })
+  ]);
+
+  it('a fund policy of market programmes only is gone, its pool with it', () => {
+    const { doc, report } = reconcilePolicy4(docWith(marketOnly('u-m'), mixed('u-a')), cal, AS_OF);
+    expect(doc.kinds.money.map((p) => p.id)).toEqual(['mixed']);
+    expect(JSON.stringify(doc)).not.toContain('"u-m"');
+    // u-mkt-a stands in both of mixed's two spans: reported once
+    expect(report.funding.droppedProgrammes.map((d) => [d.id, d.reason])).toEqual([
+      ['u-mkt-m', 'market'],
+      ['u-mkt-a', 'market']
+    ]);
+  });
+
+  it('one with an affordable programme beside keeps that programme and its pool', () => {
+    const { doc } = reconcilePolicy4(docWith(mixed('u-a')), cal, AS_OF);
+    expect(doc.kinds.money[0].spans[0].what).toMatchObject({
+      pool: { id: 'u-a' },
+      programmes: [{ id: 'u-aff' }]
+    });
+    expect(doc.kinds.money[0].spans[1].what).toMatchObject({ programmes: [{ id: 'u-aff' }] });
+  });
+
+  it('a fund policy paying from a baseline pool with market programmes only is gone', () => {
+    const { doc } = reconcilePolicy4(docWith(marketOnBaseline('city-a')), cal, AS_OF);
+    expect(doc.kinds.money).toEqual([]);
+  });
+
+  it('a span left with none beside a span that keeps one stays', () => {
+    const { doc } = reconcilePolicy4(docWith(twoSpans), cal, AS_OF);
+    expect(
+      doc.kinds.money[0].spans.map((x) => x.what.tag === 'fund' && x.what.programmes.length)
+    ).toEqual([0, 1]);
+  });
+
+  it('drops a market id from every span, a hand-built span that calls it affordable too', () => {
+    const p = mixed('u-a');
+    const aff = { ...grant, id: 'u-mkt-a', pool: 'u-a' };
+    const first = p.spans[0].what as Extract<Effect, { tag: 'fund' }>;
+    const tampered = {
+      ...p,
+      spans: [
+        { ...p.spans[0], what: { ...first, programmes: [first.programmes[0], aff] } },
+        p.spans[1]
+      ]
+    };
+    const { doc, report } = reconcilePolicy4(docWith(tampered), cal, AS_OF);
+    for (const x of doc.kinds.money[0].spans) {
+      expect(x.what.tag === 'fund' && x.what.programmes.map((g) => g.id)).toEqual(['u-aff']);
+    }
+    expect(report.funding.droppedProgrammes.map((d) => [d.id, d.reason])).toEqual([
+      ['u-mkt-a', 'market']
+    ]);
+  });
+
+  it('a fund policy emptied by a market drop and a term drop together is gone', () => {
+    const g = guarantee('u-g', 'u-m');
+    const p = marketOnly('u-m');
+    const w = p.spans[0].what as Extract<Effect, { tag: 'fund' }>;
+    const both = {
+      ...p,
+      spans: [{ ...p.spans[0], what: { ...w, programmes: [...w.programmes, g] } }]
+    };
+    const { doc, report } = reconcilePolicy4(docWith(both), cal, AS_OF);
+    expect(doc.kinds.money).toEqual([]);
+    expect(report.funding.droppedProgrammes.map((d) => d.reason)).toEqual(['market', 'term']);
+  });
+
+  it('keeps a fund policy that had no programme before the reconcile', () => {
+    const bare = pol('bare', { tag: 'fund', pool: 'u-b' }, [
+      span(T1, null, { tag: 'fund', pool: added('u-b'), programmes: [] })
+    ]);
+    const d = docWith(bare);
+    expect(reconcilePolicy4(d, cal, AS_OF).doc).toBe(d);
+  });
+
+  it('reconciling the result again gives the same object and an empty report', () => {
+    const once = reconcilePolicy4(
+      docWith(marketOnly('u-m'), mixed('u-a'), marketOnBaseline('city-a')),
+      cal,
+      AS_OF
+    );
+    const twice = reconcilePolicy4(once.doc, cal, AS_OF);
+    expect(twice.doc).toBe(once.doc);
+    expect(twice.report.funding.droppedProgrammes).toEqual([]);
+  });
+});
+
 describe('reconcilePolicy4 permitting', () => {
   it('re-fits a preset layer that no longer matches, in every span, reporting the policy', () => {
     const set = timingSet('benchmarkPermits');

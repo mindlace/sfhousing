@@ -3,13 +3,7 @@
 // `funding-sources.ts`; this module only places them. Presets carry placeholder ids
 // `u-<presetId>-1`; `addPreset` assigns real ones. `valueSource` says where a stored value of a
 // preset-made item comes from; `pastItems` finds what lies before the simulation starts.
-import {
-  MARKET_TERMS,
-  PROTOTYPES,
-  missingTerms,
-  resolveTerms,
-  uncoveredPerHome
-} from '$lib/sim/finance';
+import { MARKET_TERMS, missingTerms, resolveTerms } from '$lib/sim/finance';
 import { FINANCE_LIMITS, FIRST_DAY, LAST_DAY } from '$lib/sim/levers/finance';
 import type { FinanceLevers } from '$lib/sim/levers/types';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
@@ -26,6 +20,8 @@ import type {
 } from '$lib/timelapse/types';
 import { isGiven } from '$lib/game/limits';
 import type { Effect, Policy } from '$lib/timeline/policy4';
+import { regionalBond, renewalPresets } from './funding-renewals';
+import { cityGrant, nextFiscal, utcYear, yearsAfter } from './funding-grant';
 import { canonicalJson } from './policy';
 import {
   ELECTION_DAYS,
@@ -34,7 +30,6 @@ import {
   type Evidence,
   BOND_PRINCIPAL,
   CITY_GRANT_SHARE_PROVENANCE,
-  CITY_PER_HOME,
   FEDERAL_SUPPORT_AMOUNT_PROVENANCE,
   FEDERAL_SUPPORT_START_PROVENANCE,
   FEDERAL_SUPPORT_TERM_YEARS,
@@ -52,6 +47,8 @@ import {
   REVOLVING_RATE,
   STATE_DOUBLE_TERM_YEARS
 } from './funding-sources';
+
+export { cityGrant, nextFiscal, yearsAfter };
 
 /** A preset before its earliest start is placed. */
 type Unplaced = Omit<FundingPreset, 'earliest'>;
@@ -111,40 +108,8 @@ export function presetStartMonth(preset: FundingPreset, asOf: Day, windowMonths:
   return Math.min(windowMonths, Math.max(1, monthOfDay(asOf, day)));
 }
 
-const round6 = (x: number): number => Math.round(x * 1e6) / 1e6;
-const utcYear = (d: Day): number => new Date(d * 86_400_000).getUTCFullYear();
-
-/** 1 July of the year after `asOf`'s UTC year. Tier 4 default date. */
-export const nextFiscal = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 7, 1);
 /** 1 January of the year after `asOf`'s UTC year. Tier 4 default date. */
 export const nextCalendar = (asOf: Day): Day => dayOf(utcYear(asOf) + 1, 1, 1);
-
-const isLeap = (y: number): boolean => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-
-/** `d` moved `n` years, same month and day; 29 February becomes 28 February in a common year. */
-export function yearsAfter(d: Day, n: number): Day {
-  const at = new Date(d * 86_400_000);
-  const y = at.getUTCFullYear() + n;
-  const m = at.getUTCMonth() + 1;
-  const day = at.getUTCDate();
-  return m === 2 && day === 29 && !isLeap(y) ? dayOf(y, 2, 28) : dayOf(y, m, day);
-}
-
-/**
- * The City's grant toward an affordable home: CITY_PER_HOME over the uncovered cost, from the
- * pool's first arrival, with `minHomes` and `tiers` of the baseline's first affordable programme.
- */
-export function cityGrant(from: Day, base: Programme): Omit<Programme, 'id' | 'label' | 'pool'> {
-  const share = round6(CITY_PER_HOME.value / uncoveredPerHome('affordable', PROTOTYPES[0]));
-  return {
-    reach: 'affordable',
-    instrument: { kind: 'grant', share },
-    from,
-    to: null,
-    minHomes: base.minHomes,
-    tiers: base.tiers === null ? null : { ...base.tiers }
-  };
-}
 
 const firstArrival = (inflows: Inflow[]): Day =>
   Math.min(...inflows.map((f) => (f.kind === 'once' ? f.day : f.from)));
@@ -344,7 +309,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       label,
       description,
       group,
-      () => needsModel() ?? (target === undefined ? `This data has no ${kind} pool.` : null),
+      () => needsModel() ?? (target === undefined ? `This data has no ${kind} source.` : null),
       () => ({
         baselineScale: [
           { pool: entryPool, from, scale },
@@ -432,43 +397,47 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       () => 'In current law (Proposition C, 2026)',
       true
     ),
-    mk(
-      'revolving-fund',
-      'A revolving construction-loan fund',
-      'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.',
-      'city',
-      () => loanTerms(revolvingLoan) ?? needsModel(),
-      () => {
-        const p = pool('revolving-fund', 'generalRevenue', 'Revolving construction-loan fund', [
-          { kind: 'once', day: fiscal, dollars: REVOLVING_FUND_SIZE.value }
-        ]);
-        return {
-          baselineScale: [],
-          pools: [p],
-          programmes: [
-            programme(
-              'revolving-fund',
-              'Revolving fund: construction loan to private projects',
-              p.id,
-              {
-                reach: 'market',
-                instrument: { ...revolvingLoan },
-                from: fiscal,
-                to: null,
-                minHomes: 0,
-                tiers: null
-              }
-            )
-          ],
-          provenance: [
-            REVOLVING_FUND_SIZE.provenance,
-            REVOLVING_RATE.provenance,
-            REVOLVING_COST_SHARE.provenance,
-            startProv
-          ]
-        };
-      }
-    ),
+    {
+      ...mk(
+        'revolving-fund',
+        'A revolving construction-loan fund',
+        'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.',
+        'city',
+        () => loanTerms(revolvingLoan) ?? needsModel(),
+        () => {
+          const p = pool('revolving-fund', 'generalRevenue', 'Revolving construction-loan fund', [
+            { kind: 'once', day: fiscal, dollars: REVOLVING_FUND_SIZE.value }
+          ]);
+          return {
+            baselineScale: [],
+            pools: [p],
+            programmes: [
+              programme(
+                'revolving-fund',
+                'Revolving fund: construction loan to private projects',
+                p.id,
+                {
+                  reach: 'market',
+                  instrument: { ...revolvingLoan },
+                  from: fiscal,
+                  to: null,
+                  minHomes: 0,
+                  tiers: null
+                }
+              )
+            ],
+            provenance: [
+              REVOLVING_FUND_SIZE.provenance,
+              REVOLVING_RATE.provenance,
+              REVOLVING_COST_SHARE.provenance,
+              startProv
+            ]
+          };
+        }
+      ),
+      // Its loans reach market homes, which public money no longer funds (money-page).
+      retired: true
+    },
     mk(
       'public-bank',
       'The SF public bank, as planned',
@@ -519,7 +488,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     mk(
       'state-bond-next',
       'Second state housing bond',
-      'A second state bond the size of Proposition 1 (2026).',
+      'A second state bond the size of Proposition 1 (2026): more State rounds won.',
       'state',
       () => needsModel() ?? (stateBond === undefined ? NO_STATE_BOND : null),
       () => {
@@ -588,7 +557,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       () =>
         needsGrantBase() ??
         (statePool === undefined
-          ? 'This data has no state pool.'
+          ? 'This data has no state source.'
           : stateContinuing === 0
             ? 'This data has no state money without an end.'
             : null),
@@ -631,13 +600,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       start ?? nextCalendar(asOf),
       0
     ),
-    unavailable(
-      'regional-bond',
-      'A regional bond',
-      'A Bay Area housing bond.',
-      'state',
-      'There is no regional measure yet.'
-    )
+    regionalBond(cal, start) ??
+      unavailable(
+        'regional-bond',
+        'A regional bond',
+        'A Bay Area housing bond.',
+        'state',
+        'There is no regional measure yet.'
+      )
   ];
   // Proposition C's dates are set in law: they ignore `start`.
   return list.map((p) => ({
@@ -645,6 +615,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     ...(p.id === 'htf-2026' ? { dates: 'fixed' as const } : {}),
     earliest: EARLIEST[p.id] ?? STARTS_AT_ONCE
   }));
+}
+
+/**
+ * The presets a money choice resolves against: `fundingPresets(cal, start)`, then
+ * `renewalPresets(cal)`. Retired presets stay in it, so a stored policy resolves by its id.
+ */
+export function menuPresets(cal: Calibration, start?: Day): FundingPreset[] {
+  return [...fundingPresets(cal, start), ...renewalPresets(cal)];
 }
 
 /** The least positive n with neither `u-<presetId>-<n>` a pool id nor a programme id in `f`. */
@@ -686,7 +664,7 @@ export function addPreset(f: FinanceLevers, p: FundingPreset): FinanceLevers {
 /** `policy` with its money dated from its first span's start; `policy` itself when nothing moves. */
 export function dateMeasure(policy: Policy, cal: Calibration): Policy {
   if (!isGiven(policy) || policy.spans.length === 0) return policy;
-  const preset = fundingPresets(cal, policy.spans[0].from).find(
+  const preset = menuPresets(cal, policy.spans[0].from).find(
     (p) => p.available && p.id === policy.preset
   );
   if (preset === undefined || preset.dates === 'fixed') return policy;
@@ -741,6 +719,11 @@ export function dateMeasure(policy: Policy, cal: Calibration): Policy {
   });
   return canonicalJson(spans) === canonicalJson(policy.spans) ? policy : { ...policy, spans };
 }
+
+/** A renewal's preset id: `renew-<ending pool id>` (funding-renewals.ts). */
+const RENEW_PREFIX = 'renew-';
+/** A date field of a pool's money-in row or of a programme. */
+const RENEWAL_DATE = /^(inflows\[\d+\]\.(day|from|to)|from|to)$/;
 
 const DATED_KEYS = new Set(['id', 'label', 'day', 'from', 'to']);
 
@@ -815,6 +798,10 @@ function tableSource(
   item: Pool | Programme,
   field: string
 ): Provenance | null {
+  // A renewal continues one baseline source: each value it copies from that source is sourced
+  // there while unchanged. Its dates are the model's, not the source's: no source.
+  if (presetId.startsWith(RENEW_PREFIX))
+    return RENEWAL_DATE.test(field) ? null : (preset.provenance[0] ?? null);
   const isPool = 'inflows' in item;
   const inflow = INFLOW_PATH.exec(field);
   const key = inflow?.[2];

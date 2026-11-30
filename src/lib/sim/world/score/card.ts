@@ -21,6 +21,7 @@ import { lookupsAt, newScale } from '../policy/lookups';
 import { masterAt, scheduleAt } from '../read';
 import type { Statics } from '../statics';
 import { ORIGIN_MASTER, ORIGIN_PHASE, ORIGIN_PIPELINE, ORIGIN_SIM, type World } from '../types';
+import { cardFundingOf } from './card-funding';
 import type { CardDeps } from './types';
 
 const ROWS = new WeakMap<Statics, Map<string, InFlightProject>>();
@@ -60,10 +61,15 @@ function inputOf(statics: Statics, frame: PolicyFrame): SimInput {
   return input;
 }
 
-/** The schedules on `parcelId` read on `day`, by a linear scan of the world's rows. */
-function schedulesOn(world: World, statics: Statics, parcelId: ParcelId, day: Day): Schedule[] {
+/** The schedules on `parcelId` read on `day`, each with its row, by a linear scan of the world's rows. */
+function schedulesOn(
+  world: World,
+  statics: Statics,
+  parcelId: ParcelId,
+  day: Day
+): Map<Schedule, number> {
   const p = world.projects;
-  const out: Schedule[] = [];
+  const out = new Map<Schedule, number>();
   for (let r = 0; r < p.n; r++) {
     const o = p.origin[r];
     let on = false;
@@ -75,7 +81,7 @@ function schedulesOn(world: World, statics: Statics, parcelId: ParcelId, day: Da
     }
     if (!on) continue;
     const s = scheduleAt(world, statics, r, day);
-    if (s !== null) out.push(s);
+    if (s !== null) out.set(s, r);
   }
   return out;
 }
@@ -142,7 +148,8 @@ export function cardAt(
         };
   }
 
-  const chosen = chooseProject(schedulesOn(world, statics, parcelId, day), day, projectId);
+  const rows = schedulesOn(world, statics, parcelId, day);
+  const chosen = chooseProject([...rows.keys()], day, projectId);
   if (chosen === null) return { summary, lookups: null };
   const ctx: CardCtx = {
     asOf: statics.asOf,
@@ -154,6 +161,7 @@ export function cardAt(
     logOnce: deps.logOnce
   };
   const card = projectCard(chosen, day, ctx);
+  card.funding = cardFundingOf(world, statics, rows.get(chosen)!, day);
   summary.project = card;
   // A footprint fallback has no building to describe.
   const m = deps.building(chosen, revisionAt(chosen, day));

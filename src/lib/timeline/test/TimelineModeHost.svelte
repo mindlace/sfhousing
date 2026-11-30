@@ -37,9 +37,10 @@
     | 'readonly'
     | 'onundoto'
     | 'world'
+    | 'rounds'
   >;
   interface Props extends Rest {
-    onundoto?: (p: SimPolicy4, w: WorldSetting | undefined) => void;
+    onundoto?: (p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void;
     withInspector?: boolean;
     face?: 'details' | 'activity';
     readonly?: boolean;
@@ -53,7 +54,10 @@
     initialLots: Lots | null;
     /** The world setting the worker runs (`ctl.setWorld`); none by default. */
     initialWorld?: WorldSetting;
+    /** The round setting the worker runs (`ctl.setRounds`); none by default. */
+    initialRounds?: string;
     ctl: {
+      setRounds?: (r: string | undefined) => void;
       setWorld?: (w: WorldSetting | undefined) => void;
       setSaveStatus?: (s: SaveStatus) => void;
       setPolicy?: (p: SimPolicy4) => void;
@@ -72,6 +76,7 @@
     initialRun = undefined,
     initialLots,
     initialWorld = undefined,
+    initialRounds = undefined,
     ctl,
     onundoto = undefined,
     withInspector = false,
@@ -92,6 +97,7 @@
   let run = $state.raw<SimPolicy4 | undefined>(untrack(() => initialRun));
   let lots = $state.raw<Lots | null>(untrack(() => initialLots));
   let world = $state.raw<WorldSetting | undefined>(untrack(() => initialWorld));
+  let rounds = $state<string | undefined>(untrack(() => initialRounds));
   let lotsFailed = $state(false);
   let selected = $state.raw<SpanRef | null>(null);
   let mode = $state<ReturnType<typeof TimelineMode>>();
@@ -106,6 +112,7 @@
     ctl.setRun = (p) => (run = p);
     ctl.setLots = (l) => (lots = l);
     ctl.setWorld = (w) => (world = w);
+    ctl.setRounds = (r) => (rounds = r);
     ctl.edit = onedit;
     ctl.setLotsFailed = (f) => (lotsFailed = f);
   });
@@ -137,6 +144,7 @@
     {...run ? { run } : {}}
     {lots}
     {world}
+    {rounds}
     {lotsFailed}
     {readonly}
     saveOff={saveOff ?? save === 'off'}
@@ -145,9 +153,10 @@
     {onedit}
     onadd={() => {}}
     onundoto={onundoto ??
-      ((p, w) => {
+      ((p, w, r) => {
         policy = p;
         world = w;
+        rounds = r;
       })}
     inspector={withInspector ? inspector : undefined}
     {...initialSave ? { status: saveState } : {}}

@@ -101,8 +101,10 @@ function advanceGiven(t: Transition, u: number, survived: number): number {
 
 /**
  * The transition table a row draws `name` from: the affordable model's when the row is an
- * affordable row (`fin` not `FIN_NONE`) and the model has one for the stage, else the market's of
- * the row's pathway. Funded affordable starts (`fin` `FIN_NONE`) read the market's.
+ * affordable row (`fin` not `FIN_NONE`) on the streamlined pathway and the model has one for the
+ * stage, else the market's of the row's pathway: the affordable tables are the ministerial route's,
+ * so an affordable row on another pathway reads the market's. Funded affordable starts (`fin`
+ * `FIN_NONE`) read the market's.
  */
 function tableOf(
   cal: Calibration,
@@ -110,7 +112,7 @@ function tableOf(
   pathway: Pathway,
   name: Exclude<Stage, 'complete'>
 ): Transition | undefined {
-  if (fin !== FIN_NONE) {
+  if (fin !== FIN_NONE && pathway === 'streamlined') {
     const a = cal.affordable?.transitions[name as keyof AffordableModel['transitions']];
     if (a !== undefined) return a;
   }

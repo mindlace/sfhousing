@@ -7,7 +7,7 @@ import {
   type BundleItem,
   type Prototype
 } from '$lib/sim/finance';
-import { priceStepOf, sizedPrototype } from '../funding/line-price';
+import { priceStepOf, sizedPrototype } from '../sized-price';
 import type { FinanceFrame } from '../policy/frame';
 import { NO_BTYPE, type StepCtx, type World } from '../types';
 import { moneyOf, type Part } from './pools';

@@ -5,8 +5,10 @@ import { addProject, emptyWorld, ensureLot, lotRow } from '../../columns';
 import { dayOf } from '../../dates';
 import { FIXTURE_PROVENANCE, miniAffordableModel } from '../../fixtures/money-mini';
 import { monthFirstDay, monthOfDay } from '../../months';
-import type { FinanceFrame, PolicyFrame } from '../../policy/frame';
+import type { FinanceFrame, PolicyFrame, PolicyTimeline } from '../../policy/frame';
 import type { Statics } from '../../statics';
+import type { Recorder } from '../../test/run';
+import { frameOf } from '../../test/timeline';
 import {
   BACKING_CITY,
   FIN_AWARDED,
@@ -18,15 +20,18 @@ import {
   ORIGIN_SIM,
   type AffordableStart,
   type LedgerEvent,
+  type MoneySystem,
   type StepCtx,
   type World,
   type WorldEvent
 } from '../../types';
-import { arrive, initPools } from '../pools';
+import { commitGaps, holdSiteCall, lendPredevelopment, settleGaps } from '../city';
+import { arrive, initPools, moneyOnEvent } from '../pools';
 import { affordableRow, asOf, ctxOf, frameWith, input, statics as handStatics } from './hand';
 
 // The City fixture of the money units' specs: test values (tier 4), never dataset figures.
-// Shared and read-only once Task 2 lands: later tasks import it and never edit it.
+// This unit's own test helper, extended by its later tasks (new exports added, existing ones
+// unchanged). It imports other units' helpers and edits none of them.
 
 /** Entries of a row's `entered` columns. */
 const STAGES = STAGE_ORDER.length;
@@ -207,4 +212,50 @@ export function busyWorld(
   cityRow(b.world, 20, { stories: 4, ready: b.ctx.firstDay - 30 });
   cityRow(b.world, 60, { backing: BACKING_CITY, fin: FIN_AWARDED, awarded: second });
   return b;
+}
+
+/**
+ * A test-only money system for whole runs: create is initPools; moneyIn is arrive; onProjectEvent
+ * is moneyOnEvent; month calls holdSiteCall, lendPredevelopment, commitGaps, settleGaps, in that
+ * order. The order is this test's own, not the money system's (the money-system unit owns it).
+ */
+export function cityMoney(): MoneySystem {
+  return {
+    create: (world, statics, frame, out) => initPools(world, statics, frame, out),
+    moneyIn: (ctx) => arrive(ctx),
+    onProjectEvent: (ctx, e) => moneyOnEvent(ctx, e),
+    month(ctx) {
+      holdSiteCall(ctx);
+      lendPredevelopment(ctx);
+      commitGaps(ctx);
+      settleGaps(ctx);
+    }
+  };
+}
+
+/**
+ * frameOf(input, { finance: fin }) in month 1, the same with arrivals [] after: two frame
+ * objects made once, both id 0, so the money of `fin.arrivals` arrives once.
+ */
+export function cityTimeline(input: SimInput, fin: FinanceFrame): PolicyTimeline {
+  const first = frameOf(input, { finance: fin });
+  const rest = frameOf(input, { finance: { ...fin, arrivals: [] } });
+  return {
+    frameAt: (month) => (month <= 1 ? first : rest),
+    changes: () => [],
+    touched: () => new Int32Array(0),
+    readyThrough: () => Number.MAX_SAFE_INTEGER
+  };
+}
+
+/** The 'start' events of rows with origin ORIGIN_SIM and backing BACKING_CITY, as { lot, day, month }. */
+export function citySites(world: World, rec: Recorder): { lot: number; day: Day; month: number }[] {
+  const p = world.projects;
+  const out: { lot: number; day: Day; month: number }[] = [];
+  for (const e of rec.events) {
+    if (e.kind !== 'start') continue;
+    if (p.origin[e.row] !== ORIGIN_SIM || p.backing[e.row] !== BACKING_CITY) continue;
+    out.push({ lot: p.src[e.row], day: e.day, month: e.month });
+  }
+  return out;
 }

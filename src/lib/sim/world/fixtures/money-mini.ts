@@ -236,7 +236,6 @@ export function miniFinance(asOf: Day = 20742): NonNullable<SimInput['finance']>
     pools,
     programmes: pools.map((p) => grant(p.id)),
     off: [],
-    slope: 0,
     terms: resolveTerms(MARKET_TERMS),
     rounds: miniRoundsModel(),
     roundSetting: 'today-holds'

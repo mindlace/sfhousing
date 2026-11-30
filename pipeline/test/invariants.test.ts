@@ -712,7 +712,10 @@ describe('invariants', () => {
       m11.parcelIds = [];
     });
     expect(await failed(d)).toEqual(['V20']);
-    expect((await measuredV20(d)).detail).toMatch(/projects\[12\]\.parcelIds: must be non-empty/);
+    const m11 = f.projects.findIndex((p) => p.id === 'PRJ:2026-000011PRJ');
+    expect((await measuredV20(d)).detail).toMatch(
+      new RegExp(`projects\\[${m11}\\]\\.parcelIds: must be non-empty`)
+    );
     // A score-only master must carry pr.multiphase.score-only (the rule entry dropped with it).
     const e = copy();
     editProjects(e, (j) => {
@@ -724,7 +727,10 @@ describe('invariants', () => {
       );
     });
     expect(await failed(e)).toEqual(['V20']);
-    expect((await measuredV20(e)).detail).toMatch(/projects\[4\]\.parcelIds: must be non-empty/);
+    const m20 = f.projects.findIndex((p) => p.id === 'CASE:2012-000020PRX');
+    expect((await measuredV20(e)).detail).toMatch(
+      new RegExp(`projects\\[${m20}\\]\\.parcelIds: must be non-empty`)
+    );
   });
   it('V20 fails on a missing projects.json, an unknown snapshot day or the size budget', async () => {
     const d = copy();

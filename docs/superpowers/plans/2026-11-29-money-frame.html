@@ -1,0 +1,818 @@
+<article>
+  <header>
+    <h1>Money frame implementation plan</h1>
+    <p>A month's money under rounds, the round calendar, and the round setting in the policy document: rows E6 and P1 of the funding-rounds package.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Replace the stubs <code>roundDays</code>, <code>oddsOf</code>, <code>capOn</code> (<code>src/lib/sim/world/policy/round-days.ts:5-24</code>) and <code>reconcileRoundSetting</code> (<code>src/lib/timeline/round-setting.ts:13-19</code>); make the money track (<code>src/lib/sim/world/policy/money.ts</code>) build E6's frame when the input's finance has <code>rounds</code>; make <code>buildFinance</code> carry the rounds model and the setting; and carry the setting through the document's open with its notice.</dd>
+      <dt>Architecture</dt>
+      <dd>The dataset input gains <code>finance.rounds</code> and <code>finance.roundSetting</code> (the dataset's default) when the calibration has rounds (<code>src/lib/sim/world/input/build.ts:89-99</code>). <code>buildFinance</code> (<code>src/lib/sim/levers/finance.ts:368-413</code>) carries both from the input it is given, takes a setting id in place of the input's, and under rounds drops <code>market</code> programmes. The unit ends at the input: the track reads <code>input.finance.roundSetting</code> alone. <code>createMoneyTrack</code> keeps today's code path untouched when <code>base.rounds</code> is undefined (pinned by a snapshot recorded before any edit) and otherwise builds the round frame from the month's levers, the in-force <code>FinanceIndex</code> and timeline-constant tables built once (round flags, <code>programmePool</code>, recorded yearly inflows). The document side is pure: <code>reconcileRoundSetting</code>, a <code>'rounds-reset'</code> notice beside <code>'outlook-reset'</code> in <code>src/lib/timeline/session4.ts</code>, and the market drop in the reconcile, which removes a fund policy left with no programme.</dd>
+      <dt>Tech Stack</dt>
+      <dd>TypeScript, Vitest project <code>server</code> (<code>vite.config.ts:57-59</code>, includes <code>src/**/*.{test,spec}.ts</code>). Run a spec with <code>npx vitest run --project server &lt;file&gt;</code>.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-29-money-frame-design.html</code> (identical on this branch and in the package worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds</code>, which is the authority). Context: the package design <code>docs/superpowers/design/2026-11-28-2254-funding-rounds.html</code>, M4 and rulings 6.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Every task's requirements include this section. The interface rows and their sections are copied verbatim from the unit spec's Interfaces section; the list after them is the spec's global constraints, then the repository conventions that bind every task.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">C2</th><td><code>round-records</code></td><td>Model commitment</td><td>Programmes with rounds, odds, caps and the odds settings.</td><td><a href="#sec-if-c2">C2</a></td></tr>
+        <tr><th scope="row">E6</th><td><code>money-frame</code></td><td>Decomposition choice</td><td>A month's money frame and the run's money input.</td><td><a href="#sec-if-e6">E6</a></td></tr>
+        <tr><th scope="row">P1</th><td><code>money-frame</code></td><td>Model commitment</td><td>The policy document's money policies under rounds.</td><td><a href="#sec-if-p1">P1</a></td></tr>
+      </tbody>
+    </table>
+    <section id="sec-if-c2">
+      <h3>C2 Programmes with rounds</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface RoundProgramme {
+  /** The baseline pool id whose programmes are awarded by this programme's rounds. */
+  pool: string;
+  label: string;
+  /** True for the bond and credit programme: its award is what construction waits for. */
+  closes: boolean;
+  /** Null when the pool holds its own rounds; else the pool whose rounds it is applied for in, and how. */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+  /** Recorded award days after the dataset date, ascending. */
+  recorded: Day[];
+  /** After the last recorded day, a round is held on each of these days of every year. */
+  yearly: { month: number; day: number }[];
+  /** Days before a round's award day by which a project must be ready. */
+  leadDays: number;
+  /** San Francisco applications awarded over decided, under the rules in force today. */
+  odds: { awarded: number; decided: number };
+  /** The most one application may ask, by round day; null dollars means no cap. */
+  caps: { from: Day; dollars: Dollars | null }[];
+  startWithin: { days: number; extension: number } | null;
+  provenance: Provenance;
+}
+
+export interface RoundSetting {
+  id: string;
+  label: string;
+  line: string;
+  /** A multiple on each programme's odds, by pool id; a pool absent is at 1. */
+  multiples: Record&lt;string, number&gt;;
+  provenance: Provenance;
+}
+
+export interface RoundsModel {
+  programmes: RoundProgramme[];
+  /** The pool id of the programme a State pool a policy adds is a further source of. */
+  addedState: string;
+  settings: { default: string; list: RoundSetting[] };
+}
+
+export interface Calibration {
+  rounds?: RoundsModel;
+}</code></pre>
+      <ul>
+        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year, read only by checks and the page.</li>
+        <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme, and every programme names such a pool. The calibration's parser refuses a calibration where either fails.</li>
+        <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
+        <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
+        <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
+        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds: its own <code>odds</code> are 0 of 0. One application wins at most one award from the two.</li>
+        <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
+        <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the programme's money under the policy (E6), never above 1.</li>
+        <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
+        <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
+        <li>Every programme but one riding behind has <code>odds.decided</code> of at least 1, and <code>odds.awarded</code> from 0 to <code>decided</code>.</li>
+        <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-e6">
+      <h3>E6 The money frame and the run's money input</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/policy/frame.ts
+export interface FrameRound {
+  /** The pool that holds the round, by pool index. */
+  pool: number;
+  /** The pool that pays its award: `pool`, else the first pool riding behind it that pays, else the first added State pool that funds the round. */
+  pays: number;
+  day: Day;
+  /** The days before `day` by which a row must be ready, and a City-backed row committed. */
+  leadDays: number;
+  closes: boolean;
+  /** The odds of one application to this round, at the programme's money on its day. */
+  odds: number;
+  cap: Dollars | null;
+  /** The pools riding with this round that pay this month, each with its odds. */
+  riders: { pool: number; odds: number }[];
+}
+
+export interface FinanceFrame {
+  /** Same ids in the same order in every frame of one timeline. */
+  pools: Pool[];
+  programmes: Programme[];
+  /** 1 when programme g is in force on the month's first day and its pool is not switched off. */
+  offered: Uint8Array;
+  terms: ResolvedTerms;
+  /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
+  round: Uint8Array;
+  /** Money reaching a balance pool on a day of this month. */
+  arrivals: { pool: number; day: Day; dollars: number }[];
+  /** The rounds held this month, ascending by day then pool. */
+  rounds: FrameRound[];
+  /** The policy's scale on each pool this month, by pool index; 1 for none. */
+  scale: Float64Array;
+  /**
+   * The pool whose programme pool p is a source of, by pool index: p itself for a baseline round
+   * pool that rides behind none, the pool it rides behind, the pool an added State pool adds to;
+   * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
+   */
+  programmePool: Int32Array;
+  /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
+  closing: number[];
+}
+
+// src/lib/sim/world/policy/round-days.ts
+/** The award days of `p`'s rounds that fall in model month `month`. */
+export function roundDays(p: RoundProgramme, asOf: Day, month: number): Day[];
+/** The odds of one application: awarded / decided times `multiple`, never above 1. */
+export function oddsOf(p: RoundProgramme, multiple: number): number;
+/** The cap on one application at a round held on `day`; null for none. */
+export function capOn(p: RoundProgramme, day: Day): Dollars | null;
+
+// src/lib/sim/world/input/types.ts, in SimInput:
+//   finance?: {
+//     pools: Pool[];
+//     programmes: Programme[];
+//     off: { pool: string; from: Day; to: Day | null }[];
+//     terms: ResolvedTerms;
+//     rounds: RoundsModel;
+//     /** The round setting's id. */
+//     roundSetting: string;
+//   };</code></pre>
+      <ul>
+        <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
+        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
+        <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
+        <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
+        <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
+        <li>So a source that runs without end has its yearly amount, a bond paid in five yearly runs has their mean, and a closing run of 0 is not counted.</li>
+        <li>A pool with no inflow above 0 has a recorded yearly inflow of 0, and added money then moves its programme's odds by nothing.</li>
+        <li>An added pool's money at a round is its inflows dated in the twelve months ending on the round's day.</li>
+        <li>An added State pool funds a round when it has a programme on offer, is not switched off, and its money at the round is above 0.</li>
+        <li>An added federal pool holds no round and pays no project. It multiplies the odds of each bond and credit round by 1 plus its money at the round over the bond and credit pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>It does so only at a round in a month when it has a programme on offer and is not switched off, as an added State pool funds a round. A policy switched off, or outside its dates, moves no odds.</li>
+        <li>A pool pays in a month when it has a programme on offer, is not switched off, and is not scaled to 0.</li>
+        <li>A round is held for a baseline pool that rides on no other, while it or a pool riding behind it pays, or an added State pool of its programme funds the round.</li>
+        <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
+        <li>A pool riding with a round is listed in its <code>riders</code> only while it pays.</li>
+        <li>A round's <code>leadDays</code> are its pool's programme's.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>.</li>
+        <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
+        <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
+        <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
+        <li>So a policy that scales a pool riding behind moves the odds of the rounds it pays, and a policy that adds State money moves a programme's odds by its dollars: a source the size of the recorded yearly inflow doubles them while a baseline pool pays, and carries them alone once none does.</li>
+        <li>A rider's odds are its own programme's, by the same rule: the rider's scale, plus the money of each added State pool of the rider's programme over the rider's recorded yearly inflow.</li>
+        <li>One application wins at most one award from a programme, whichever of its pools pays.</li>
+        <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days, an added pool's money at a round and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-p1">
+      <h3>P1 The policy document's money policies</h3>
+      <pre><code data-lang="ts">// src/lib/timeline/sim-doc4.ts
+export interface SimDoc4 {
+  schema: 4;
+  kind: 'sim';
+  datasetVersion: string;
+  title?: string;
+  world?: WorldSetting;
+  /** The round setting's id; absent means the dataset's default. */
+  rounds?: string;
+  policy: SimPolicy4;
+}
+
+// src/lib/timeline/round-setting.ts
+export function parseRoundSetting(v: unknown, path: string): string;
+export function reconcileRoundSetting(
+  id: string | undefined,
+  cal: Calibration
+): { rounds: string | undefined; dropped: boolean };</code></pre>
+      <ul>
+        <li>The money policies' shape is unchanged: every document published before this package parses and loads.</li>
+        <li>A <code>scales</code> entry on a round pool scales its odds from that day. On a balance pool it scales arrivals, as today. The entry <code>state</code> names every State round pool, as today.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>state</code> adds money to a State programme, whose odds rise in proportion to its dollars (E6). It holds no balance and no round of its own.</li>
+        <li>A <code>fund</code> policy adding a pool of kind <code>federal</code> raises the bond and credit programme's odds in proportion to its dollars (E6). It pays no project itself.</li>
+        <li>A <code>fund</code> policy adding a pool of any other kind adds a balance pool the City commits from.</li>
+        <li>A programme with <code>reach: 'market'</code> is dropped when a document is reconciled with the dataset. The notice the page gives today for changes to public money its data cannot run lists it on a line of its own: "&lt;label&gt;: removed (public money funds affordable homes only)".</li>
+        <li>A fund policy that drop leaves with no programme in any of its spans is dropped from the document, and the pool it added goes with it.</li>
+        <li>A stored document with no <code>rounds</code> key stays valid. Reconciling turns an id the dataset lacks into absent.</li>
+        <li>The server's codec accepts <code>rounds</code> as <code>parseRoundSetting</code> does, and checks it against no dataset, since it has none.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-design">
+      <h3>The design's global constraints</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-repo">
+      <h3>Repository conventions</h3>
+      <ul>
+        <li>Vitest runs with <code>expect.requireAssertions</code>: every test must call <code>expect</code>.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns (Prettier + ESLint). Descriptive names, never Greek letters.</li>
+        <li>Conventional Commits; no attribution trailers or footers.</li>
+        <li>In the contracts' tests, only the assertion that a stub this unit writes over throws or returns its neutral value is removed; nothing else there changes. Those tests are <code>src/lib/sim/world/policy/round-days.spec.ts:5-10</code> and <code>src/lib/timeline/round-setting.spec.ts:29-35</code>. <code>sim-doc4.rounds.spec.ts</code>, <code>money-mini.spec.ts</code> and <code>input/types.spec.ts</code> are contracts' tests too and are not edited.</li>
+        <li>With no <code>rounds</code> in the input every frame, key and input is today's to the byte; <code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> stay for that path (the cut-over removes them).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec leaves to the builder</h2>
+    <ul>
+      <li><strong>Builder's call:</strong> <code>FinanceFrame.slope</code> is still written under rounds (the type requires it until the cut-over); <code>lapses</code> and <code>rosterHomes</code> are not, since E6's frame lists neither and a round pool holds no balance to lapse.</li>
+      <li><strong>Builder's call:</strong> a pool is <em>added</em> when its id is not among <code>base.pools</code>, not by the <code>u-</code> prefix: game-policies' <code>renew-</code> ids do not start <code>u-</code>.</li>
+      <li><strong>Builder's call:</strong> "the twelve months ending on the round's day" is the days after the same date a year before (29 February a year later read as 28 February) through the round's day, clipped to the dataset date; an added pool's inflows are those of its definition in force this month.</li>
+      <li><strong>Builder's call:</strong> the added federal boost multiplies the round's odds, not a rider's.</li>
+      <li><strong>Builder's call:</strong> <code>closing</code> for a month with no closing round is evaluated on the month's first day; in a month with one, it is that round's <code>pays</code> (the first such round when two fall in one month).</li>
+      <li><strong>Builder's call:</strong> <code>scaleOn</code> takes the latest entry with <code>from</code> on or before the day among the pool's own and, for a baseline pool of kind <code>state</code>, the <code>state</code> entry; on a tie the pool's own entry wins, as the more specific.</li>
+      <li><strong>Builder's call:</strong> the frame key under rounds adds, for each pool with <code>round</code> 1, its id, the setting's multiple and its month's scale as separate numbers, so a changed multiple or scale always changes the id.</li>
+      <li><strong>Builder's call:</strong> <code>buildFinance</code> given a setting id on an input with no <code>rounds</code> throws, as for any id the calibration lacks; with no id it builds today's input. The page never sends one there, since the reconcile turns the id absent.</li>
+      <li><strong>Builder's call:</strong> the input leaves market programmes out only under <code>rounds</code> (baseline ones in <code>input/build.ts</code>, added ones in <code>buildFinance</code>): the spec's "with a calibration that has no rounds it builds today's input". The reconcile's drop has no such condition; the spec states none.</li>
+      <li><strong>Builder's call:</strong> a programme id whose definition is <code>market</code> in any span is dropped from every span of its policy, as <code>dropGapped</code> drops a term gap (<code>src/lib/timeline/reconcile4.ts:217-252</code>): a fund policy's spans must hold the same programme ids (<code>parse4.ts:355-358</code>), so a per-span drop could leave a document strict parse refuses.</li>
+      <li><strong>Builder's call:</strong> <code>roundDays</code>' <code>yearly[].month</code> is 1-based (the fixture's federal rounds are 3 and 9, March and September).</li>
+    </ul>
+  </section>
+
+  <section id="sec-boundaries">
+    <h2>Where this unit ends</h2>
+    <ul>
+      <li>This unit ends at the input. <code>input/build.ts</code> puts <code>finance.rounds</code> and the default <code>finance.roundSetting</code> on the dataset's input; <code>buildFinance</code> carries both and takes an id in place of the input's; the money track reads <code>input.finance.roundSetting</code> alone. Putting the document's setting on the worker's input (the messages, host and runner) is <code>money-system</code>'s (E2); sending it from the page is <code>money-page</code>'s (U1). Nothing in <code>src/lib/sim/world/host.ts</code> changes: the finance input is built in the worker (<code>input/build.ts:89-99</code>) and no message carries it.</li>
+      <li>The document's reconcile is <code>src/lib/sim-page/funding-reconcile.ts</code> (<code>reconcileFunding</code>) and <code>src/lib/timeline/reconcile4.ts</code> (the schema 4 policy, which passes a fund span's programmes with <code>pools: []</code>, <code>reconcile4.ts:132-158</code>); the dropped programme's line is in <code>src/lib/sim-page/funding-copy.ts</code> (<code>fundingNotices</code>, 311-345).</li>
+    </ul>
+  </section>
+
+  <section id="sec-contradictions">
+    <h2>Spec and code</h2>
+    <ul>
+      <li>E6's text says <code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> leave the frame and the input; Out of scope gives that to the cut-over. This plan keeps them on the no-rounds path and writes no <code>lapses</code> or <code>rosterHomes</code> under rounds.</li>
+      <li>The <code>renew-</code> pool ids E6 reads (game-policies' <code>renew-state-ahsc</code>) are refused by today's parser, which requires an added pool id to start <code>u-</code> (<code>src/lib/sim/levers/finance.ts:75-80</code>, used for every fund span by <code>parse4.ts:184-199</code>). The frame handles them; parsing them is for <code>game-policies</code>.</li>
+      <li>The size limit already counts <code>rounds</code>: <code>simDoc4Problems</code> measures <code>serializeSimDoc4(d)</code> (<code>src/lib/timeline/sim-doc4.ts:111-112</code>), which serializes every key. Task 5 pins it with a test; no code changes.</li>
+      <li>The server codec already accepts <code>rounds</code> (<code>sim-doc4.ts:194-200</code>, pinned by <code>sim-doc4.rounds.spec.ts</code>); nothing is planned for it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li>A dataset with no rounds model (today's live data): a reader expects every frame, frame id and finance input unchanged, whatever setting a document names. Pinned by Task 3's today's-frames snapshot and Task 2's <code>'with no rounds it builds today's input'</code>.</li>
+      <li>A month holding two rounds of one programme, or rounds of two programmes on one day: a reader expects one entry per day and pool, ascending by day then pool. Task 3's <code>'rounds are ascending by day then pool'</code>.</li>
+      <li>An added State pool whose policy ends between its inflow and a round: its programme is no longer on offer, so the round is not moved, though the inflow is inside the twelve months. Task 4's <code>'an added pool whose policy has ended no longer funds a round'</code>.</li>
+      <li>A recorded yearly inflow of 0 (a baseline round pool with no inflow above 0): a reader expects odds from the scale alone, never Infinity or NaN. Task 4's <code>'a pool with no recorded yearly inflow takes no added money and no NaN'</code>.</li>
+      <li>A stored document whose setting the dataset lacks, opened twice: the first open drops it with one notice, the second opens quietly. Task 5's <code>'a dropped setting is reported once'</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-files">
+    <h2>File structure</h2>
+    <ul>
+      <li><code>src/lib/sim/world/policy/round-days.ts</code>: the round calendar (Task 1). Spec <code>round-days.spec.ts</code>.</li>
+      <li><code>src/lib/sim/levers/finance.ts</code>: <code>buildFinance</code>'s fourth argument, the market drop, <code>scaleOn</code> (Task 2). Spec <code>finance.spec.ts</code>.</li>
+      <li><code>src/lib/sim/world/input/build.ts</code>: the dataset input's <code>rounds</code> and <code>roundSetting</code> (Task 2). Spec <code>build.spec.ts</code>.</li>
+      <li><code>src/lib/sim/world/policy/money.ts</code>: the round frame (Tasks 3 and 4). Specs: <code>money.today.spec.ts</code> with its snapshot (new, Task 3), <code>money.rounds.spec.ts</code> (new, Tasks 3 and 4); <code>money.spec.ts</code> unchanged.</li>
+      <li><code>src/lib/timeline/round-setting.ts</code>: <code>reconcileRoundSetting</code> (Task 5). Specs <code>round-setting.spec.ts</code>, <code>round-setting.published.spec.ts</code> (new, Task 6).</li>
+      <li><code>src/lib/timeline/session4.ts</code>: the open's <code>'rounds-reset'</code> notice (Task 5). Spec <code>session4.rounds.spec.ts</code> (new).</li>
+      <li><code>src/lib/sim-page/funding-reconcile.ts</code>: reason <code>'market'</code> (Task 6). Spec <code>funding-reconcile.spec.ts</code>.</li>
+      <li><code>src/lib/timeline/reconcile4.ts</code>: a fund policy left with no programme dropped, its added pool with it (Task 6). Spec <code>reconcile4.spec.ts</code>.</li>
+      <li><code>src/lib/sim-page/funding-copy.ts</code>: the <code>'market'</code> line (Task 6). Spec <code>funding-copy.spec.ts</code>.</li>
+    </ul>
+    <p>Order: E6 is on the package's critical path (<code>money-system</code> waits on it alone), so Tasks 1 to 4 deliver it first; P1 is small and independent of the frame, Tasks 5 and 6.</p>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The round calendar</h2>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/policy/round-days.ts</code> (over the stub, lines 5-24)</li>
+      <li>Test: <code>src/lib/sim/world/policy/round-days.spec.ts</code> (remove the stub test at lines 5-10, add the tests below)</li>
+    </ul>
+    <h3 id="t1-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>RoundProgramme</code> (<code>src/lib/timelapse/types.ts</code>, C2); <code>monthFirstDay</code>, <code>monthLastDay</code> (<code>src/lib/sim/world/months.ts:10-17</code>); <code>dayOf</code> (<code>src/lib/sim/world/dates.ts:6</code>).</li>
+      <li>Produces: <code>roundDays(p: RoundProgramme, asOf: Day, month: number): Day[]</code> (ascending), <code>oddsOf(p: RoundProgramme, multiple: number): number</code>, <code>capOn(p: RoundProgramme, day: Day): Dollars | null</code>, signatures exactly as E6.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests, on <code>miniRoundsModel().programmes[0]</code> with <code>recorded</code>, <code>yearly</code>, <code>odds</code> and <code>caps</code> overridden; <code>asOf = 20742</code> (16 October 2026); months by <code>monthOfDay(asOf, day)</code>.
+        <pre><code data-lang="ts">it('gives the recorded days in the month', () =&gt; {
+  const p = prog({ recorded: [dayOf(2026, 11, 3), dayOf(2026, 12, 1)], yearly: [] });
+  expect(roundDays(p, asOf, monthOfDay(asOf, dayOf(2026, 11, 3)))).toEqual([dayOf(2026, 11, 3)]);
+  expect(roundDays(p, asOf, monthOfDay(asOf, dayOf(2026, 12, 1)))).toEqual([dayOf(2026, 12, 1)]);
+});
+it('holds yearly days only after the last recorded day', () =&gt; {
+  const p = prog({ recorded: [dayOf(2027, 6, 1)], yearly: [{ month: 3, day: 15 }] });
+  expect(roundDays(p, asOf, monthOfDay(asOf, dayOf(2027, 3, 15)))).toEqual([]);
+  expect(roundDays(p, asOf, monthOfDay(asOf, dayOf(2028, 3, 15)))).toEqual([dayOf(2028, 3, 15)]);
+});
+it('gives no day on or before the dataset date', () =&gt; {
+  const p = prog({ recorded: [asOf], yearly: [{ month: 10, day: 16 }] });
+  expect(roundDays(p, asOf, 1)).toEqual([]);
+  expect(roundDays(p, asOf, monthOfDay(asOf, dayOf(2027, 10, 16)))).toEqual([dayOf(2027, 10, 16)]);
+});
+it('puts a yearly 29 February on 28 February in a year without it', () =&gt; {
+  const p = prog({ recorded: [], yearly: [{ month: 2, day: 29 }] });
+  expect(roundDays(p, asOf, monthOfDay(asOf, dayOf(2027, 2, 28)))).toEqual([dayOf(2027, 2, 28)]);
+  expect(roundDays(p, asOf, monthOfDay(asOf, dayOf(2028, 2, 29)))).toEqual([dayOf(2028, 2, 29)]);
+});
+it('oddsOf at its edges', () =&gt; {
+  expect(oddsOf(prog({ odds: { awarded: 3, decided: 4 } }), 1)).toBe(0.75);
+  expect(oddsOf(prog({ odds: { awarded: 3, decided: 4 } }), 0.1)).toBeCloseTo(0.075, 12);
+  expect(oddsOf(prog({ odds: { awarded: 3, decided: 4 } }), 2)).toBe(1);
+  expect(oddsOf(prog({ odds: { awarded: 0, decided: 0 } }), 5)).toBe(0);
+  expect(oddsOf(prog({ odds: { awarded: 3, decided: 4 } }), 0)).toBe(0);
+});
+it('capOn takes the last entry on or before the day', () =&gt; {
+  const p = prog({ caps: [{ from: d1, dollars: 30_000_000 }, { from: d2, dollars: null }, { from: d3, dollars: 40_000_000 }] });
+  expect([capOn(p, d1 - 1), capOn(p, d1), capOn(p, d2), capOn(p, d3 + 5)]).toEqual([null, 30_000_000, null, 40_000_000]);
+  expect(capOn(prog({ caps: [] }), d1)).toBeNull();
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail on <code>not implemented</code>.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy/round-days.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement the three functions in <code>round-days.ts</code>: the window is <code>[monthFirstDay(asOf, month), monthLastDay(asOf, month)]</code> (month 1 starts the day after <code>asOf</code>); recorded days in the window, then for each calendar year the window touches, each <code>yearly</code> day (29 February to 28 February when the year has none) that is after the last recorded day and in the window; sorted, no duplicates. <code>oddsOf</code>: <code>decided === 0 ? 0 : Math.min(1, awarded / decided * multiple)</code>. <code>capOn</code>: the <code>dollars</code> of the last entry whose <code>from</code> is on or before the day, null with none.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the spec again and see it pass.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/policy/round-days.ts src/lib/sim/world/policy/round-days.spec.ts
+git commit -m "feat(money-frame): the round calendar"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The run's money input under rounds</h2>
+    <ul>
+      <li>Modify: <code>src/lib/sim/levers/finance.ts</code> (<code>buildFinance</code> at 368-413; a new export <code>scaleOn</code> beside <code>runsOf</code> at 298-310)</li>
+      <li>Modify: <code>src/lib/sim/world/input/build.ts:89-99</code></li>
+      <li>Test: <code>src/lib/sim/levers/finance.spec.ts</code>, <code>src/lib/sim/world/input/build.spec.ts</code></li>
+    </ul>
+    <h3 id="t2-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>RoundsModel</code> (C2); <code>miniFinance</code>, <code>miniRoundsModel</code> (<code>src/lib/sim/world/fixtures/money-mini.ts</code>); <code>LeverFormatError</code>.</li>
+      <li>Produces: <code>buildFinance(base: SimInput['finance'], f: FinanceLevers, asOf: Day, roundSetting?: string): SimInput['finance']</code>. It throws <code>LeverFormatError('rounds', `no round setting ${id} in this data`)</code> for an id not in <code>base.rounds?.settings.list</code> (every id when <code>base</code> has no <code>rounds</code>). With <code>base.rounds</code>: the result carries <code>rounds: base.rounds</code> and <code>roundSetting: roundSetting ?? base.roundSetting</code>, leaves out every added programme with <code>reach: 'market'</code> and every added pool such a drop leaves with no programme (an added pool that had none stays); returns <code>base</code> itself when the levers are empty and the setting is absent or <code>base</code>'s. A programme's pool may be a baseline pool or any pool of <code>f.pools</code> (an added pool, <code>u-</code> or not, such as game-policies' <code>renew-state-ahsc</code>); today's check refuses a non-<code>u-</code> id outside the baseline (<code>finance.ts:385-388</code>). Without <code>base.rounds</code> and with no id: exactly today's.</li>
+      <li>Produces: <code>scaleOn(entries: FinanceLevers['baselineScale'], pool: Pick&lt;Pool, 'id' | 'kind'&gt;, asOf: Day, day: Day): number</code>, the baseline pool's scale on <code>day</code> by <code>runsOf</code> over its own entries and, for kind <code>state</code>, the <code>state</code> entries; 1 with none.</li>
+      <li>Produces: <code>buildSimInput</code>'s <code>finance</code> gains <code>rounds: calibration.rounds</code> and <code>roundSetting: calibration.rounds.settings.default</code> when <code>calibration.rounds</code> is defined, and then leaves out the baseline's <code>market</code> programmes and every baseline pool they leave with no programme (a pool that had none stays), so the base the money track orders from (<code>moneyOrder</code>, <code>money.ts:36-48</code>) has none; no keys and today's pools and programmes otherwise.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>finance.spec.ts</code> (new <code>describe('under rounds')</code>), <code>base = miniFinance(FIXTURE_AS_OF)</code>:
+        <pre><code data-lang="ts">it('carries the rounds model and the dataset default', () =&gt; {
+  const r = buildFinance(base, fundingOnly(), FIXTURE_AS_OF)!;
+  expect(r.rounds).toBe(base.rounds);
+  expect(r.roundSetting).toBe('today-holds');
+  expect(buildFinance(base, fundingOnly(), FIXTURE_AS_OF, 'crunch-2021')!.roundSetting).toBe('crunch-2021');
+  expect(buildFinance(base, EMPTY, FIXTURE_AS_OF, 'crunch-2021')!.roundSetting).toBe('crunch-2021');
+});
+it('throws for a setting the data lacks', () =&gt; {
+  expect(() =&gt; buildFinance(base, EMPTY, FIXTURE_AS_OF, 'gone')).toThrow(LeverFormatError);
+  expect(() =&gt; buildFinance(base, EMPTY, FIXTURE_AS_OF, 'gone')).toThrow(/no round setting gone/);
+});
+it('returns base itself for empty levers and its own setting', () =&gt; {
+  expect(buildFinance(base, EMPTY, FIXTURE_AS_OF)).toBe(base);
+  expect(buildFinance(base, EMPTY, FIXTURE_AS_OF, 'today-holds')).toBe(base);
+});
+it('leaves out added market programmes and an added pool they empty', () =&gt; {
+  // added u-m holds only a market programme; u-a an affordable and a market one
+  const r = buildFinance(base, levers, FIXTURE_AS_OF)!;
+  expect(r.programmes.some((g) =&gt; g.reach === 'market')).toBe(false);
+  expect(r.pools.map((p) =&gt; p.id)).toContain('u-a');
+  expect(r.pools.map((p) =&gt; p.id)).not.toContain('u-m');
+});
+it('takes a programme on an added pool whose id is not u-', () =&gt; {
+  // levers adding pool renew-state-ahsc (kind state) with one affordable grant on it
+  const r = buildFinance(base, renewLevers, FIXTURE_AS_OF)!;
+  expect(r.pools.map((p) =&gt; p.id)).toContain('renew-state-ahsc');
+  expect(r.programmes.map((g) =&gt; g.pool)).toContain('renew-state-ahsc');
+  expect(() =&gt; buildFinance(baselineFixture(FIXTURE_AS_OF).finance, renewLevers, FIXTURE_AS_OF)).not.toThrow();
+});
+it("with no rounds it builds today's input", () =&gt; {
+  const today = baselineFixture(FIXTURE_AS_OF).finance;
+  expect(buildFinance(today, EMPTY, FIXTURE_AS_OF)).toBe(today);
+  expect(() =&gt; buildFinance(today, EMPTY, FIXTURE_AS_OF, 'crunch-2021')).toThrow(/no round setting crunch-2021/);
+  expect('rounds' in buildFinance(today, levers, FIXTURE_AS_OF)!).toBe(false);
+  expect(buildFinance(today, levers, FIXTURE_AS_OF)!.programmes.some((g) =&gt; g.reach === 'market')).toBe(true);
+});
+it('scaleOn: own entries, the state entry, and a tie', () =&gt; {
+  const ahsc = { id: 'state-ahsc', kind: 'state' } as const;
+  const fed = { id: 'federal-tax-credits', kind: 'federal' } as const;
+  const e = [{ pool: 'state', from: d1, scale: 0.5 }, { pool: 'state-ahsc', from: d2, scale: 2 }];
+  expect([scaleOn(e, ahsc, FIXTURE_AS_OF, d1 - 1), scaleOn(e, ahsc, FIXTURE_AS_OF, d1), scaleOn(e, ahsc, FIXTURE_AS_OF, d2)]).toEqual([1, 0.5, 2]);
+  expect(scaleOn(e, fed, FIXTURE_AS_OF, d2)).toBe(1);
+  expect(scaleOn([{ pool: 'state', from: d1, scale: 0.5 }, { pool: 'state-ahsc', from: d1, scale: 3 }], ahsc, FIXTURE_AS_OF, d1)).toBe(3);
+});</code></pre>
+        And in <code>build.spec.ts</code>, beside the roster test at 323-346: <code>'a calibration with rounds puts the model and its default setting in the finance input'</code> (<code>input.finance!.rounds</code> toBe the calibration's <code>rounds</code>, <code>roundSetting</code> <code>'today-holds'</code>, using the test's calibration with <code>rounds: miniRoundsModel()</code> set directly, no parse) and <code>'without rounds there are no rounds keys'</code> (<code>'rounds' in input.finance!</code> and <code>'roundSetting' in input.finance!</code> both false). Also <code>'under rounds the input leaves out baseline market programmes and a pool they empty'</code>: the calibration's <code>baselineFunding</code> holds <code>miniFinance()</code>'s pools and programmes (<code>src/lib/sim/world/fixtures/money-mini.ts</code>) plus a market programme on <code>city-general</code> and a pool <code>city-market</code> whose one programme is market; <code>input.finance!.programmes</code> has no market reach, <code>pools</code> lacks <code>city-market</code> and keeps <code>city-general</code>; the same calibration without <code>rounds</code> keeps both. The table test at 365-391 stays as it is.
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/levers/finance.spec.ts src/lib/sim/world/input/build.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>scaleOn</code> and the <code>buildFinance</code> changes in <code>finance.ts</code>: one body for both cases: check a given setting id first, run today's body (the <code>isEmpty</code> shortcut included, the pool check widened to <code>f.pools</code>' ids), and under rounds only, carry the two keys and filter added market programmes and the added pools they empty last; no second copy of the body. With no <code>rounds</code> and no id the result is today's byte for byte. In <code>build.ts</code>, add the two keys with a spread like the roster's (<code>build.ts:98</code>) and filter the baseline's market programmes and the pools they empty under rounds.</li>
+      <li id="t2-s4"><input type="checkbox"> Run both specs and <code>src/lib/sim/levers/apply.spec.ts</code>; all pass.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/levers/finance.ts src/lib/sim/levers/finance.spec.ts src/lib/sim/world/input/build.ts src/lib/sim/world/input/build.spec.ts
+git commit -m "feat(money-frame): the money input carries rounds and the setting"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The month's frame under rounds: baseline rounds, scale, closing and id</h2>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/policy/money.today.spec.ts</code> and its snapshot <code>src/lib/sim/world/policy/__snapshots__/money.today.spec.ts.snap</code></li>
+      <li>Create: <code>src/lib/sim/world/policy/money.rounds.spec.ts</code></li>
+      <li>Test: <code>src/lib/sim/world/input/build.spec.ts</code> (one test)</li>
+      <li>Modify: <code>src/lib/sim/world/policy/money.ts</code> (<code>createMoneyTrack</code>, 112-210)</li>
+    </ul>
+    <h3 id="t3-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>roundDays</code>, <code>oddsOf</code>, <code>capOn</code>; Task 2's <code>buildFinance(base, levers, asOf, base.roundSetting)</code> and <code>scaleOn</code>; <code>financeIndexOf</code>, <code>isOff</code>, <code>isOffered</code>, <code>inflowArrivals</code> (<code>src/lib/sim/world/rules/funding.ts:44,281,374,383</code>); fixtures <code>baselinePolicy</code>, <code>fundPolicy</code>, <code>miniDoc</code>, <code>off</code>, <code>AS_OF</code> (<code>src/lib/sim/world/policy/test/fixtures.ts</code>), <code>miniFinance(AS_OF)</code> and <code>miniRoundsModel</code> (money-mini).</li>
+      <li>Produces: <code>createMoneyTrack(doc, input)</code>, unchanged signature; with <code>input.finance.rounds</code> every frame has <code>round</code>, <code>rounds</code>, <code>scale</code>, <code>programmePool</code>, <code>closing</code> set, <code>arrivals</code> for balance pools only, and no <code>lapses</code> or <code>rosterHomes</code>. The setting used is <code>input.finance.roundSetting</code> alone. Frame pool indices on <code>miniFinance</code>: <code>FED 0, AHSC 1, PROP1 2, STC 3, MHP 4, CITY_GR 5, CITY_BOND 6</code>, added pools from 7 in document order (as <code>src/lib/sim/world/money/test/rounds.ts</code> names them).</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Before touching <code>money.ts</code>, write <code>money.today.spec.ts</code>: <code>'with no rounds in the input the frames are today\'s'</code>. For each golden policy set, on <code>baselineFixture(AS_OF).finance</code> and on <code>miniFinance(AS_OF)</code> with <code>rounds</code> and <code>roundSetting</code> deleted, step months 1 to 120 in order and <code>expect(frames.map((f) =&gt; [f.key, hashOf(f.frame)])).toMatchSnapshot()</code>, where <code>hashOf</code> is the SHA-256 (<code>node:crypto</code>) of <code>canonicalJson</code> of the frame with typed arrays turned into arrays: the whole frames, with pools and inflows, would make a snapshot of several MB. The golden policies: the empty document; <code>baselinePolicy</code> scaling one City pool, the <code>state</code> entry and the federal pool (one entry at 0, one at 1.5, from month 13); a fund policy adding a pool with a yearly inflow and one grant; the same switched <code>off</code>; a terms policy; a fund policy whose span starts at month 24 and ends at month 60.</li>
+      <li id="t3-s2"><input type="checkbox"> Record the snapshot on the unmodified code and see it written.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy/money.today.spec.ts -u</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Commit the snapshot alone, so the review diff shows it was taken before the change.
+        <pre><code data-lang="sh">git add src/lib/sim/world/policy/money.today.spec.ts src/lib/sim/world/policy/__snapshots__/money.today.spec.ts.snap
+git commit -m "test(money-frame): pin today's money frames"</code></pre>
+      </li>
+      <li id="t3-s4"><input type="checkbox"> Write the failing tests in <code>money.rounds.spec.ts</code>. <code>fin = miniFinance(AS_OF)</code>; a helper <code>frameOn(doc, day, finance = fin)</code> returns the frame and key of <code>monthOfDay(AS_OF, day)</code>; round days: PROP1 1 November, AHSC 1 June, FED 15 March and 15 September.
+        <pre><code data-lang="ts">it('a round pool has rounds and no arrivals; a balance pool the reverse', () =&gt; {
+  const { frame } = frameOn(miniDoc(), dayOf(2026, 11, 1));
+  expect(frame.rounds).toEqual([{ pool: PROP1, pays: PROP1, day: dayOf(2026, 11, 1), leadDays: 90, closes: false, odds: 0.5, cap: 30_000_000, riders: [] }]);
+  expect(frame.arrivals.every((a) =&gt; a.pool === CITY_GR || a.pool === CITY_BOND)).toBe(true);
+  expect(frameOn(miniDoc(), AS_OF + 1).frame.arrivals.map((a) =&gt; a.pool).sort()).toEqual([CITY_GR, CITY_BOND]);
+  expect([...frame.round]).toEqual([1, 1, 1, 1, 1, 0, 0]);
+  expect([...frame.programmePool]).toEqual([0, 1, 2, 3, 2, -1, -1]);
+  expect('lapses' in frame || 'rosterHomes' in frame).toBe(false);
+});
+it('a pool switched off, or scaled to 0, holds no round', () =&gt; {
+  const scaled = miniDoc(baselinePolicy('b', [{ pool: 'state-ahsc', from: AS_OF + 1, scale: 0 }]));
+  expect(frameOn(scaled, dayOf(2026, 6, 1)).frame.rounds.map((r) =&gt; r.pool)).not.toContain(AHSC);
+  const offIn = { ...fin, off: [{ pool: 'state-ahsc', from: AS_OF, to: null }] };
+  expect(frameOn(miniDoc(), dayOf(2026, 6, 1), offIn).frame.rounds).toEqual([]);
+});
+it('a scale of 2 on odds of 0.6 gives 1', () =&gt; {
+  // AHSC's odds 3 of 5
+  const doc = miniDoc(baselinePolicy('b', [{ pool: 'state-ahsc', from: AS_OF + 1, scale: 2 }]));
+  expect(frameOn(doc, dayOf(2026, 6, 1), withOdds('state-ahsc', 3, 5)).frame.rounds[0].odds).toBe(1);
+});
+it('the state scale entry reaches every State round pool', () =&gt; {
+  const doc = miniDoc(baselinePolicy('b', [{ pool: 'state', from: AS_OF + 1, scale: 0.5 }]));
+  const { frame } = frameOn(doc, dayOf(2026, 11, 1));
+  expect([...frame.scale]).toEqual([1, 0.5, 0.5, 0.5, 0.5, 1, 1]);
+  expect(frame.rounds[0].odds).toBe(0.25);
+});
+it("the setting's multiple: crunch-2021 gives the bond round a tenth", () =&gt; {
+  const r = frameOn(miniDoc(), dayOf(2027, 3, 15), { ...fin, roundSetting: 'crunch-2021' }).frame.rounds;
+  expect(r.find((x) =&gt; x.pool === FED)!.odds).toBeCloseTo(0.075, 12);
+});
+it("a round entry's leadDays equals its programme's", () =&gt; {
+  expect(frameOn(miniDoc(), dayOf(2026, 6, 1), withLead('state-ahsc', 120)).frame.rounds[0].leadDays).toBe(120);
+});
+it('rounds are ascending by day then pool', () =&gt; {
+  // FED and AHSC both on 1 June, and PROP1 on 10 June (model month 3 runs 15 May to 14 June 2026), by overridden yearly days
+  expect(frameOn(miniDoc(), dayOf(2026, 6, 1), sameMonth).frame.rounds.map((r) =&gt; [r.day, r.pool])).toEqual([[dayOf(2026, 6, 1), FED], [dayOf(2026, 6, 1), AHSC], [dayOf(2026, 6, 10), PROP1]]);
+});
+it('closing: the bond pool with no round; empty when it pays nothing; the pays of a closing round', () =&gt; {
+  expect(frameOn(miniDoc(), dayOf(2026, 11, 1)).frame.closing).toEqual([FED]);
+  const zero = miniDoc(baselinePolicy('b', [{ pool: 'federal-tax-credits', from: AS_OF + 1, scale: 0 }]));
+  expect(frameOn(zero, dayOf(2026, 11, 1)).frame.closing).toEqual([]);
+  const { frame } = frameOn(miniDoc(), dayOf(2026, 9, 15));
+  expect(frame.closing).toEqual([frame.rounds.find((r) =&gt; r.closes)!.pays]);
+});
+it("the id: same across arrivals, round days and a balance pool's scale; not across a round pool's multiple or scale", () =&gt; {
+  // month 12 holds the city pools' arrivals of 15 March 2027 and FED's round of that day; month 11 neither
+  const city = miniDoc(baselinePolicy('b', [{ pool: 'city-general', from: monthFirstDay(AS_OF, 12), scale: 2 }]));
+  const k = (doc: SimPolicy4, m: number) =&gt; frameOn(doc, monthFirstDay(AS_OF, m)).key;
+  expect(frameOn(city, monthFirstDay(AS_OF, 12)).frame.arrivals.length).toBeGreaterThan(0);
+  expect(frameOn(city, monthFirstDay(AS_OF, 11)).frame.arrivals).toEqual([]);
+  expect(k(city, 12)).toBe(k(city, 11));
+  const ahsc = miniDoc(baselinePolicy('b', [{ pool: 'state-ahsc', from: monthFirstDay(AS_OF, 12), scale: 2 }]));
+  expect(k(ahsc, 12)).not.toBe(k(ahsc, 11));
+});
+it("a changed setting in the input changes the id of every frame in which it changes a round pool's multiple", () =&gt; {
+  // a third setting 'ahsc-one' with multiples { 'state-ahsc': 1 } changes no multiple
+  const keys = (setting: string) =&gt; Array.from({ length: 24 }, (_, k) =&gt; frameOn(miniDoc(), monthFirstDay(AS_OF, k + 1), { ...withSetting('ahsc-one'), roundSetting: setting }).key);
+  const today = keys('today-holds');
+  keys('crunch-2021').forEach((k, i) =&gt; expect(k).not.toBe(today[i]));
+  expect(keys('ahsc-one')).toEqual(today);
+});</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Add to <code>src/lib/sim/world/input/build.spec.ts</code>, beside the roster test that already runs the track (323-346): <code>'under rounds the track runs on a calibration with a baseline market programme'</code>: Task 2's calibration with a market programme on <code>city-general</code> and the market-only pool <code>city-market</code>, <code>rounds: miniRoundsModel()</code>; <code>createMoneyTrack(DEFAULT_POLICY4, input)</code> stepped through months 1 to 24 in order gives a frame every month, with <code>offered.length === programmes.length</code>, no programme of reach market and no pool <code>city-market</code>.</li>
+      <li id="t3-s6"><input type="checkbox"> Run and see them fail (the frame has no <code>rounds</code>).
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy/money.rounds.spec.ts</code></pre>
+      </li>
+      <li id="t3-s7"><input type="checkbox"> Implement in <code>money.ts</code> on one <code>month()</code> path: the pools, programmes, <code>offered</code>, arrivals and key are built by today's code for both cases, and the rounds parts are added where <code>base.rounds</code> is set (arrivals skip round pools, the key gains its <code>rounds</code> member); no copied <code>month()</code>. Under rounds, built once per track: the programme of each pool id; <code>round</code> (a baseline pool a programme names, or an added pool of kind <code>state</code> or <code>federal</code> by its first definition); <code>programmePool</code> as E6 says; the setting's multiples. Per month: <code>scale</code> by <code>scaleOn</code> for baseline pools, 1 for added; a pool <em>pays</em> when some programme on it is <code>offered</code> and its scale is above 0; for each baseline round pool with <code>rides === null</code> and each of its <code>roundDays</code>, an entry when it or a pool riding behind it pays, with <code>pays</code> in E6's order, <code>odds = oddsOf(prog, multiple × money)</code> where money is the paying baseline pool's scale (0 when none pays; Task 4 adds the rest), <code>cap = capOn</code>, <code>leadDays</code> and <code>closes</code> from the programme; <code>riders: []</code> (Task 4); sort by day then pool; <code>closing</code> per the decisions; arrivals skipping pools with <code>round</code> 1; the key as today's plus a <code>rounds</code> member of <code>[id, multiple, scale]</code> for each round pool.</li>
+      <li id="t3-s8"><input type="checkbox"> Run <code>money.rounds.spec.ts</code>, <code>money.today.spec.ts</code> (without <code>-u</code>), <code>money.spec.ts</code> and <code>compile.spec.ts</code>; all pass and the snapshot is unchanged.</li>
+      <li id="t3-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/policy/money.ts src/lib/sim/world/policy/money.rounds.spec.ts src/lib/sim/world/input/build.spec.ts
+git commit -m "feat(money-frame): the month's rounds in the money frame"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Added State and federal pools, and riders</h2>
+    <p>Delivers row E6.</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/policy/money.ts</code></li>
+      <li>Test: <code>src/lib/sim/world/policy/money.rounds.spec.ts</code></li>
+    </ul>
+    <h3 id="t4-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 3's track and per-month tables.</li>
+      <li>Produces: <code>recordedYearly(pool: Pool): number</code>, exported from <code>money.ts</code>: the mean, over the pool's dataset inflows whose dollars are above 0 (before any scale), of each inflow's yearly dollars, a <code>yearly</code> inflow counting once with its <code>dollarsPerYear</code> however long it runs and a <code>once</code> inflow once with its <code>dollars</code>; 0 with none. Built once per track for each baseline round pool from <code>base.pools</code>.</li>
+      <li>Produces: E6 complete: <code>pays</code> falling to an added State pool, the added pools' money in <code>odds</code>, <code>riders</code> with their odds, the added federal boost. Read by <code>money-system</code>, <code>money-page</code>, <code>game-policies</code> and <code>closing</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. Helpers: <code>addState(id, inflows, months?)</code> and <code>addFederal(id, inflows, months?, programme?)</code> are fund policies adding a pool of kind <code>state</code> or <code>federal</code> with one affordable grant on it (so it has a programme on offer; <code>programme</code> overrides the grant's fields, such as <code>to</code>), in force always unless <code>months</code> says otherwise; <code>addBalance(id)</code> adds a <code>goBond</code> pool with one grant; <code>yearly(from, dollars)</code> and <code>once(day, dollars)</code> are inflows. The first added pool is index 7.
+        <pre><code data-lang="ts">it('an added State pool has no round entry and moves its programme by its dollars', () =&gt; {
+  const full = frameOn(miniDoc(addState('u-s', [yearly(AS_OF + 1, 20_000_000)])), dayOf(2026, 11, 1)).frame;
+  expect(full.rounds.map((r) =&gt; r.pool)).toEqual([PROP1]);
+  expect(full.rounds[0].odds).toBe(1);
+  expect([...full.round].slice(7)).toEqual([1]);
+  expect(full.programmePool[7]).toBe(PROP1);
+  const tenth = frameOn(miniDoc(addState('u-s', [yearly(AS_OF + 1, 2_000_000)])), dayOf(2026, 11, 1)).frame;
+  expect(tenth.rounds[0].odds).toBeCloseTo(0.55, 12);
+  const twice = frameOn(miniDoc(addState('u-s', [yearly(AS_OF + 1, 40_000_000)])), dayOf(2026, 11, 1)).frame;
+  expect(twice.rounds[0].odds).toBe(1);
+});
+it('a round before the first inflow, or over twelve months after the last, is not moved', () =&gt; {
+  const doc = miniDoc(addState('u-s', [once(dayOf(2027, 1, 10), 20_000_000)]));
+  expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+  expect(frameOn(doc, dayOf(2027, 11, 1)).frame.rounds[0].odds).toBe(1);
+  expect(frameOn(doc, dayOf(2028, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+});
+it('an added pool whose policy has ended no longer funds a round', () =&gt; {
+  const ends = monthOfDay(AS_OF, dayOf(2027, 6, 1));
+  const doc = miniDoc(addState('u-s', [once(dayOf(2027, 1, 10), 20_000_000)], [[1, ends]]));
+  expect(frameOn(doc, dayOf(2027, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+  expect(frameOn(miniDoc(off(addState('u-s', [yearly(AS_OF + 1, 20_000_000)]))), dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+});
+it('with every baseline pool of the programme off, the added pool pays alone', () =&gt; {
+  const doc = miniDoc(
+    baselinePolicy('b', [{ pool: 'state-mhp-general-fund-2026', from: AS_OF + 1, scale: 0 }, { pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }]),
+    addState('u-s', [yearly(AS_OF + 1, 10_000_000)])
+  );
+  expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds).toEqual([expect.objectContaining({ pool: PROP1, pays: 7, odds: 0.25 })]);
+});
+it('renew-state-ahsc moves state-ahsc's rounds and no other's', () =&gt; {
+  const doc = miniDoc(addState('renew-state-ahsc', [yearly(AS_OF + 1, 20_000_000)]), addFederal('u-f', []), addBalance('u-c'));
+  expect(frameOn(doc, dayOf(2027, 6, 1)).frame.rounds[0]).toMatchObject({ pool: AHSC, odds: 1 });
+  expect(frameOn(doc, dayOf(2026, 11, 1)).frame.rounds[0]).toMatchObject({ pool: PROP1, odds: 0.5 });
+  expect([...frameOn(doc, dayOf(2026, 11, 1)).frame.programmePool]).toEqual([0, 1, 2, 3, 2, -1, -1, 1, -1, -1]);
+});
+it('riders', () =&gt; {
+  const fed = (doc: SimPolicy4) =&gt; frameOn(doc, dayOf(2027, 3, 15)).frame.rounds.find((r) =&gt; r.pool === FED)!;
+  expect(fed(miniDoc()).riders).toEqual([{ pool: STC, odds: 0.25 }]);
+  expect(fed(miniDoc(baselinePolicy('b', [{ pool: 'state-tax-credits', from: AS_OF + 1, scale: 0 }]))).riders).toEqual([]);
+  const leadOff = baselinePolicy('b', [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }]);
+  expect(frameOn(miniDoc(leadOff), dayOf(2026, 11, 1)).frame.rounds[0]).toMatchObject({ pool: PROP1, pays: MHP, odds: 0.5 });
+  const behind = (on: boolean) =&gt; miniDoc(baselinePolicy('b', [
+    { pool: 'state-mhp-general-fund-2026', from: AS_OF + 1, scale: 0.5 },
+    ...(on ? [] : [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }])
+  ]));
+  expect(frameOn(behind(true), dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.5);
+  expect(frameOn(behind(false), dayOf(2026, 11, 1)).frame.rounds[0].odds).toBe(0.25);
+  const all = Array.from({ length: 24 }, (_, k) =&gt; frameOn(miniDoc(), monthFirstDay(AS_OF, k + 1)).frame.rounds).flat();
+  expect(all.some((r) =&gt; r.pool === STC || r.pool === MHP)).toBe(false);
+  const renewRider = miniDoc(addState('renew-state-tax-credits', [yearly(AS_OF + 1, 20_000_000)]));
+  expect(fed(renewRider).riders).toEqual([{ pool: STC, odds: 0.5 }]);
+});
+it('an added federal pool raises the bond round, holds none and gets no arrival', () =&gt; {
+  const small = miniDoc(addFederal('u-f', [once(dayOf(2027, 1, 10), 2_000_000)]));
+  const f = frameOn(small, dayOf(2027, 3, 15)).frame;
+  expect(f.rounds.map((r) =&gt; r.pool)).toEqual([FED]);
+  expect(f.rounds[0].odds).toBeCloseTo(0.825, 12);
+  expect(f.arrivals.some((a) =&gt; a.pool === 7)).toBe(false);
+  expect(frameOn(miniDoc(addFederal('u-f', [once(dayOf(2027, 1, 10), 20_000_000)])), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(1);
+  expect(frameOn(small, dayOf(2028, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+});
+it('the recorded yearly inflow', () =&gt; {
+  const at = (inflows: Inflow[]) =&gt; recordedYearly({ ...fin.pools[PROP1], inflows });
+  // a source without end has its yearly dollars
+  expect(at([yearly(AS_OF + 1, 20_000_000)])).toBe(20_000_000);
+  // five yearly runs their mean; a closing run of 0 is left out
+  const runs = [10, 20, 30, 40, 50].map((x, k) =&gt; ({ kind: 'yearly' as const, from: dayOf(2028 + k, 7, 1), to: dayOf(2028 + k, 7, 1), dollarsPerYear: x * 1_000_000 }));
+  expect(at([...runs, { kind: 'yearly', from: dayOf(2033, 7, 1), to: null, dollarsPerYear: 0 }])).toBe(30_000_000);
+  // a single dated inflow counts once with its dollars
+  expect(at([once(dayOf(2027, 1, 10), 7_000_000), yearly(AS_OF + 1, 20_000_000)])).toBe(13_500_000);
+  // a pool with no inflow above 0 has 0
+  expect(at([once(dayOf(2027, 1, 10), 0)])).toBe(0);
+  expect(at([])).toBe(0);
+});
+it('an added federal pool switched off, or with no programme on offer in the round\'s month, leaves its odds alone', () =&gt; {
+  const inflow = [once(dayOf(2027, 1, 10), 2_000_000)];
+  expect(frameOn(miniDoc(off(addFederal('u-f', inflow))), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+  // in force only to the month before the round: the inflow is in the window, the policy is not
+  const ends = monthOfDay(AS_OF, dayOf(2027, 3, 15)) - 1;
+  expect(frameOn(miniDoc(addFederal('u-f', inflow, [[1, ends]])), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+  // its one programme outside its dates in the round's month
+  expect(frameOn(miniDoc(addFederal('u-f', inflow, undefined, { to: dayOf(2027, 2, 1) })), dayOf(2027, 3, 15)).frame.rounds[0].odds).toBe(0.75);
+});
+it('a pool with no recorded yearly inflow takes no added money and no NaN', () =&gt; {
+  // miniFinance with state-prop-1-2026's inflows emptied
+  const r = frameOn(miniDoc(addState('u-s', [yearly(AS_OF + 1, 20_000_000)])), dayOf(2026, 11, 1), noRecord('state-prop-1-2026')).frame.rounds[0];
+  expect(r.odds).toBe(0.5);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run and see the new tests fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy/money.rounds.spec.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement in <code>money.ts</code>: an added pool's money at a round (its in-force inflows' arrivals in the twelve months ending on the day, by <code>inflowArrivals</code>); an added State pool funds a round of the programme its <code>programmePool</code> names when it has a programme on offer and that money is above 0; the round is also held when one funds it, with <code>pays</code> the first such in frame order; the programme's money adds each funding pool's money over the round's pool's <code>recordedYearly</code>, a term that is 0 when that is 0 (no division by 0); the federal boost multiplies the odds of a round whose programme <code>closes</code> before the cap, counted only in a month when the added federal pool has a programme on offer and is not switched off (its boost is 1 otherwise); each pool riding <code>with</code> the round's pool that pays is a rider, its odds by its own programme, the setting's multiple for its pool, its scale plus the money of added State pools whose <code>programmePool</code> is the rider over the rider's recorded yearly inflow; <code>closing</code> by the same <code>pays</code> rule.</li>
+      <li id="t4-s4"><input type="checkbox"> Run every money spec, <code>compile.spec.ts</code>, <code>roundtrip.spec.ts</code> and the world goldens; all pass, the today's snapshot unchanged.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/policy src/lib/sim/world/world.golden.test.ts src/lib/sim/world/funding/funded.golden.test.ts
+npm run check</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Commit. This completes E6.
+        <pre><code data-lang="sh">git add src/lib/sim/world/policy/money.ts src/lib/sim/world/policy/money.rounds.spec.ts
+git commit -m "feat(money-frame): added State and federal money and riders in the round frame"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The round setting in the document</h2>
+    <ul>
+      <li>Modify: <code>src/lib/timeline/round-setting.ts</code> (over the stub, 12-19)</li>
+      <li>Modify: <code>src/lib/timeline/session4.ts</code> (the notice id union at 30-34, <code>reportNotices</code> at 74-110, <code>withReconciledWorld</code> at 115-121 and its two callers, <code>session4.ts:185</code> and <code>:200</code>)</li>
+      <li>Test: <code>src/lib/timeline/round-setting.spec.ts</code> (remove <code>'reconcile is neutral'</code> at 29-35), <code>src/lib/timeline/session4.rounds.spec.ts</code> (new)</li>
+    </ul>
+    <h3 id="t5-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>miniRoundsModel</code>; <code>simDoc4Problems</code>, <code>serializeSimDoc4</code>, <code>MAX_PLAN_BYTES</code>; <code>openShared</code>, <code>restoreSim4</code>; the test dataset of <code>session4.world.spec.ts:20-28</code> with <code>rounds: miniRoundsModel()</code> added.</li>
+      <li>Produces: <code>reconcileRoundSetting(id, cal)</code> as P1; <code>ROUNDS_RESET_TEXT = 'Rounds reset: this data has no such setting.'</code> exported from <code>session4.ts</code>; <code>SimNotice4['id']</code> gains <code>'rounds-reset'</code>; the open drops the <code>rounds</code> key when reconcile returns absent.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// round-setting.spec.ts; withRounds = { ...cal, rounds: miniRoundsModel() }
+it('reconcile keeps a setting the data has', () =&gt; {
+  expect(reconcileRoundSetting('crunch-2021', withRounds)).toEqual({ rounds: 'crunch-2021', dropped: false });
+});
+it('reconcile drops a setting the data lacks', () =&gt; {
+  expect(reconcileRoundSetting('gone', withRounds)).toEqual({ rounds: undefined, dropped: true });
+});
+it('reconcile of an absent setting is absent', () =&gt; {
+  expect(reconcileRoundSetting(undefined, withRounds)).toEqual({ rounds: undefined, dropped: false });
+});
+it('reconcile on data with no rounds is absent, not dropped', () =&gt; {
+  expect(reconcileRoundSetting('crunch-2021', cal)).toEqual({ rounds: undefined, dropped: false });
+});
+it('the size limit counts rounds', () =&gt; {
+  // d serializes to MAX_PLAN_BYTES - 10 bytes (padding is the builder's call)
+  expect(simDoc4Problems(d)).toEqual([]);
+  expect(simDoc4Problems({ ...d, rounds: 'crunch-2021' }).map((e) =&gt; e.code)).toEqual(['too-large']);
+});
+
+// session4.rounds.spec.ts
+it('drops a setting the data lacks, with one notice', () =&gt; {
+  const r = openShared(serializeSimDoc4({ ...base, rounds: 'gone' }), ds);
+  expect(r.ok).toBe(true);
+  expect(r.ok &amp;&amp; 'rounds' in r.doc).toBe(false);
+  expect(r.ok &amp;&amp; r.notices).toContainEqual({ id: 'rounds-reset', text: 'Rounds reset: this data has no such setting.', tone: 'info' });
+});
+it('keeps a setting the data has, with no notice', () =&gt; {
+  const r = openShared(serializeSimDoc4({ ...base, rounds: 'crunch-2021' }), ds);
+  expect(r.ok &amp;&amp; r.doc.rounds).toBe('crunch-2021');
+  expect(r.ok &amp;&amp; r.notices.map((n) =&gt; n.id)).not.toContain('rounds-reset');
+});
+it('on data with no rounds the key goes quietly', () =&gt; {
+  const r = openShared(serializeSimDoc4({ ...base, rounds: 'crunch-2021' }), dsNoRounds);
+  expect(r.ok &amp;&amp; 'rounds' in r.doc).toBe(false);
+  expect(r.ok &amp;&amp; r.notices).toEqual([]);
+});
+it('a dropped setting is reported once', () =&gt; {
+  const first = openShared(serializeSimDoc4({ ...base, rounds: 'gone' }), ds);
+  const again = first.ok &amp;&amp; openShared(serializeSimDoc4(first.doc), ds);
+  expect(again &amp;&amp; again.ok &amp;&amp; again.notices).toEqual([]);
+});
+it('restores an autosave the same way, after outlook-reset and before upgraded', () =&gt; {
+  // a stored v2 record with world named('gone') and rounds 'gone', restored through restoreSim4
+  expect(notices.map((n) =&gt; n.id)).toEqual(['outlook-reset', 'rounds-reset']);
+  const up = openShared(serializeSimDoc4({ ...base, rounds: 'gone' }), ds, 3);
+  expect(up.ok &amp;&amp; up.notices.map((n) =&gt; n.id)).toEqual(['rounds-reset', 'upgraded']);
+});</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run and see the new behaviour fail. Four tests pass before the change and stay as regression pins: <code>'reconcile keeps a setting the data has'</code>, <code>'reconcile of an absent setting is absent'</code>, <code>'the size limit counts rounds'</code> and <code>'keeps a setting the data has, with no notice'</code>; every other test fails.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline/round-setting.spec.ts src/lib/timeline/session4.rounds.spec.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>reconcileRoundSetting</code> (absent id or no <code>cal.rounds</code>: absent, not dropped; an id in <code>cal.rounds.settings.list</code>: kept; else absent and dropped). In <code>session4.ts</code>, fit <code>rounds</code> beside the world where <code>withReconciledWorld</code> runs (the key left out when absent, the same object when unchanged), and pass the dropped flag to <code>reportNotices</code>, which pushes <code>{ id: 'rounds-reset', text: ROUNDS_RESET_TEXT, tone: 'info' }</code> after <code>'outlook-reset'</code> and before <code>'upgraded'</code>. The notices render in the same list and live region as <code>'outlook-reset'</code>; no Svelte change.</li>
+      <li id="t5-s4"><input type="checkbox"> Run both specs plus <code>session4.spec.ts</code>, <code>session4.world.spec.ts</code> and <code>sim-doc4.rounds.spec.ts</code>; all pass.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/timeline/round-setting.ts src/lib/timeline/round-setting.spec.ts src/lib/timeline/session4.ts src/lib/timeline/session4.rounds.spec.ts
+git commit -m "feat(money-frame): reconcile the document's round setting on open"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Market programmes on reconcile, and the published documents</h2>
+    <p>Delivers row P1.</p>
+    <ul>
+      <li>Modify: <code>src/lib/sim-page/funding-reconcile.ts</code> (<code>FundingLoadReport.droppedProgrammes[].reason</code> at 24, <code>reconcileFunding</code> at 33-67)</li>
+      <li>Modify: <code>src/lib/timeline/reconcile4.ts</code> (<code>reconcileMoneyPools</code> at 132-158, <code>reconcilePolicy4</code> at 254-299)</li>
+      <li>Modify: <code>src/lib/sim-page/funding-copy.ts:325-329</code></li>
+      <li>Test: <code>src/lib/sim-page/funding-reconcile.spec.ts</code>, <code>src/lib/timeline/reconcile4.spec.ts</code>, <code>src/lib/sim-page/funding-copy.spec.ts</code>, <code>src/lib/timeline/round-setting.published.spec.ts</code> (new)</li>
+    </ul>
+    <h3 id="t6-interfaces">Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 2's <code>buildFinance</code>, Tasks 3 and 4's track, Task 5's open; <code>openSimDoc4</code> (<code>src/lib/timeline/sim-doc4.ts</code>), <code>openShared</code> (<code>src/lib/timeline/session4.ts</code>), <code>moneyLeversOf</code>, <code>inForceAt</code> (<code>src/lib/sim/world/policy/combine.ts</code>), <code>miniFinance</code> and <code>miniRoundsModel</code> (<code>src/lib/sim/world/fixtures/money-mini.ts</code>, never <code>fixtures/mini-finance.ts</code>); the stored documents <code>src/lib/sim-page/fixtures/schema2/{painted,profile,default-record}.json</code> and <code>painted4Text()</code> (<code>src/lib/server/test/sim-docs.ts:44</code>).</li>
+      <li>Produces: <code>reason: 'pool' | 'term' | 'market'</code> (<code>term</code> null for market); <code>reconcileFunding</code> drops every <code>reach: 'market'</code> programme with reason <code>'market'</code>, on any calibration; <code>reconcilePolicy4</code> then removes from <code>kinds.money</code> a fund policy left with no programme in any of its spans, whether it added a pool or paid from a baseline one, its added pool going with it, and keeps a span left with none beside a span that keeps one; <code>fundingNotices</code> gives reason <code>'market'</code> the line <code>`${g.label}: removed (public money funds affordable homes only)`</code> in <code>'funding-dropped'</code>, the other reasons' lines unchanged.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// funding-reconcile.spec.ts
+it('drops a market programme with reason market', () =&gt; {
+  const r = reconcileFunding(withMarketProgramme, cal);
+  expect(r.report.droppedProgrammes).toEqual([{ id: 'u-mkt', label: 'Market grant', pool: 'u-a', reason: 'market', term: null }]);
+  expect(r.funding.programmes.map((g) =&gt; g.id)).toEqual(['u-aff']);
+});
+// reconcile4.spec.ts
+it('a fund policy of market programmes only is gone, its pool with it', () =&gt; {
+  const { doc, report } = reconcilePolicy4(docWith(marketOnly('u-m'), mixed('u-a')), cal, AS_OF);
+  expect(doc.kinds.money.map((p) =&gt; p.id)).toEqual(['mixed']);
+  expect(JSON.stringify(doc)).not.toContain('"u-m"');
+  // u-mkt-a stands in both of mixed's two spans: reported once
+  expect(report.funding.droppedProgrammes.map((d) =&gt; [d.id, d.reason])).toEqual([['u-mkt-m', 'market'], ['u-mkt-a', 'market']]);
+});
+it('one with an affordable programme beside keeps that programme and its pool', () =&gt; {
+  const { doc } = reconcilePolicy4(docWith(mixed('u-a')), cal, AS_OF);
+  expect(doc.kinds.money[0].spans[0].what).toMatchObject({ pool: { id: 'u-a' }, programmes: [{ id: 'u-aff' }] });
+});
+it('a fund policy paying from a baseline pool with market programmes only is gone', () =&gt; {
+  const { doc } = reconcilePolicy4(docWith(marketOnBaseline('city-a')), cal, AS_OF);
+  expect(doc.kinds.money).toEqual([]);
+});
+it('a span left with none beside a span that keeps one stays', () =&gt; {
+  // two spans; a 'pool'-reason drop empties the first only (hand-built, bypassing the parser)
+  const { doc } = reconcilePolicy4(docWith(twoSpans), cal, AS_OF);
+  expect(doc.kinds.money[0].spans.map((x) =&gt; x.what.tag === 'fund' &amp;&amp; x.what.programmes.length)).toEqual([0, 1]);
+});
+// funding-copy.spec.ts
+it("a market programme dropped has its own line, not a missing term's", () =&gt; {
+  const n = fundingNotices({ upgradedFrom: null, droppedScales: [], droppedProgrammes: [{ id: 'u-mkt', label: 'Market grant', pool: 'u-a', reason: 'market', term: null }], unusable: false });
+  expect(n[0].details).toEqual(['Market grant: removed (public money funds affordable homes only)']);
+});
+// round-setting.published.spec.ts
+it.each(PUBLISHED)('%s still parses, loads and builds', (_name, text) =&gt; {
+  const opened = openSimDoc4(text, dsRounds);
+  expect(opened.ok).toBe(true);
+  if (!opened.ok) return;
+  const { rounds } = reconcileRoundSetting(opened.value.doc.rounds, dsRounds.calibration);
+  const fin = { ...miniFinance(dsRounds.asOf), roundSetting: rounds ?? 'today-holds' };
+  const track = createMoneyTrack(opened.value.doc.policy, { asOf: dsRounds.asOf, finance: fin });
+  for (let m = 1; m &lt;= 120; m++) {
+    const levers = moneyLeversOf(inForceAt(opened.value.doc.policy, monthFirstDay(dsRounds.asOf, m)));
+    const frame = track.month(m, levers)!.frame;
+    expect(frame.offered.length).toBe(frame.programmes.length);
+    expect(frame.rounds!.every((r) =&gt; frame.round![r.pool] === 1 &amp;&amp; r.odds &gt;= 0 &amp;&amp; r.odds &lt;= 1)).toBe(true);
+  }
+});
+it('a document with a market programme opens without it, with the notice', () =&gt; {
+  const r = openShared(MARKET_DOC_TEXT, dsRounds);
+  const lines = r.ok ? r.notices.find((n) =&gt; n.id === 'funding-dropped')?.details : undefined;
+  expect(lines).toContain('Market grant: removed (public money funds affordable homes only)');
+  expect(lines?.some((l) =&gt; l.includes('market term'))).toBe(false);
+});</code></pre>
+        <code>cal</code> is the calibration of <code>reconcile4.spec.ts</code>, unchanged (the drop has no rounds condition). The <code>'pool'</code> drop is per span (<code>reconcile4.ts:137-156</code>), so <code>twoSpans</code> is a baseline-paying fund policy whose first span's programme names a pool the data lacks. <code>MARKET_DOC_TEXT</code> is the last schema 4 document below. <code>PUBLISHED</code> lists the three schema 2 fixtures (the record's <code>plan</code> for <code>default-record.json</code>), a schema 3 document carrying <code>maxFunding()</code> (<code>simDoc</code>, <code>sim-docs.ts:59</code>), <code>painted4Text()</code>, and a schema 4 document with a <code>state</code> scale entry and a fund policy adding a <code>u-</code> State pool with an affordable and a market programme. <code>dsRounds</code> is an <code>OpenDataset</code> (<code>sim-doc4.ts:52-56</code>): <code>{ asOf: FIXTURE_AS_OF, calibration }</code>, the calibration's <code>baselineFunding</code> holding <code>miniFinance()</code>'s pools and programmes (money-mini, which has no market programme, so <code>miniFinance(asOf)</code> with its setting is the finance <code>buildSimInput</code> would give), with <code>market: miniMarket()</code> and <code>rounds: miniRoundsModel()</code>.
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/funding-reconcile.spec.ts src/lib/timeline/reconcile4.spec.ts src/lib/sim-page/funding-copy.spec.ts src/lib/timeline/round-setting.published.spec.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement: in <code>reconcileFunding</code>, drop a <code>reach: 'market'</code> programme with reason <code>'market'</code> before the pool and term checks; in <code>reconcilePolicy4</code>, drop a market id from every span of its policy, then, after the term-gap drop, remove each fund policy none of whose spans holds a programme; the report lists each dropped programme once per id and reason, by the dedupe <code>reconcilePolicy4</code> already applies (<code>reconcile4.ts:279-281</code>), which the market drops pass through; in <code>fundingNotices</code>, the <code>'market'</code> line before the <code>'term'</code> fallback.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the four specs and every spec under <code>src/lib/timeline</code> and <code>src/lib/sim-page</code> that is not a Svelte spec; all pass. Then <code>npm run check</code> and <code>npm run lint</code>.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timeline src/lib/sim-page</code></pre>
+      </li>
+      <li id="t6-s5"><input type="checkbox"> Commit. This completes P1.
+        <pre><code data-lang="sh">git add src/lib/sim-page/funding-reconcile.ts src/lib/sim-page/funding-reconcile.spec.ts src/lib/timeline/reconcile4.ts src/lib/timeline/reconcile4.spec.ts src/lib/sim-page/funding-copy.ts src/lib/sim-page/funding-copy.spec.ts src/lib/timeline/round-setting.published.spec.ts
+git commit -m "feat(money-frame): drop market programmes and the fund policies they empty on reconcile"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>

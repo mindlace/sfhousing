@@ -15,11 +15,10 @@ import {
   ORIGIN_PIPELINE,
   ORIGIN_SIM,
   type CarSystem,
-  type FundingSystem,
   type StepCtx,
   type World
 } from '../types';
-import { withFunding } from '../world';
+import { withMoney } from '../world';
 import { carSnapshotOf, type CarColumns } from './columns';
 import { createCarSystem } from './system';
 import { carCity } from './test/city';
@@ -37,7 +36,7 @@ const city = carCity(input, { zones: 3, noZoneEvery: 9 });
 const SEED = 4;
 
 function created(sys: CarSystem, st: Statics = statics): World {
-  return withFunding(null, sys).createWorld(st, timeline, SEED, { event() {} });
+  return withMoney(null, sys).createWorld(st, timeline, SEED, { event() {} });
 }
 
 const placedLot = (z: number) => city.data.lotZone.findIndex((v) => v === z);
@@ -192,7 +191,7 @@ describe('the zone month', () => {
 describe('refresh, snapshot and the world', () => {
   it('computes the table and base at create and refreshes them in months 13, 25, ...', () => {
     const sys = createCarSystem(city.data, city.model);
-    const api = withFunding(null, sys);
+    const api = withMoney(null, sys);
     const w = api.createWorld(statics, timeline, SEED, { event() {} });
     const c0 = structuredClone(w.cars!);
     expect(c0.tableMonth).toBe(0);
@@ -222,7 +221,7 @@ describe('refresh, snapshot and the world', () => {
   it('reports totals, NaN-free zones while populated, and spaces per home only in start months', () => {
     expect(carSnapshotOf(runWorld(statics, timeline, SEED, 3))).toBeNull();
     const sys = createCarSystem(city.data, city.model);
-    const api = withFunding(null, sys);
+    const api = withMoney(null, sys);
     const rec = new Recorder();
     const w = api.createWorld(statics, timeline, SEED, rec);
     const due = api.planDue(w, statics, timeline, SEED, 240);
@@ -260,52 +259,6 @@ describe('the timeline views', () => {
     readyThrough: () => base.readyThrough()
   });
 
-  it('lays cars.timelineOf first and funding’s view over it, in step and in planDue', () => {
-    const inner = createCarSystem(city.data, city.model);
-    const seen: { step: string[]; carsGot: PolicyTimeline[] } = { step: [], carsGot: [] };
-    const cars: CarSystem = {
-      create: (w, s) => inner.create(w, s),
-      onEvent: (w, s, e) => inner.onEvent(w, s, e),
-      step(ctx) {
-        seen.step.push((ctx.timeline as { tag?: string }).tag ?? 'base');
-        inner.step(ctx);
-      },
-      timelineOf(_w, _s, t) {
-        seen.carsGot.push(t);
-        return tagged(t, 'cars');
-      }
-    };
-    const got: { before: string[]; plan: string[] } = { before: [], plan: [] };
-    const nothing = () => {};
-    const f: FundingSystem = {
-      create: nothing,
-      policyChanged: nothing,
-      moneyIn: nothing,
-      onProjectEvent: nothing,
-      apply: nothing,
-      serve: nothing,
-      shadow: nothing,
-      planLot: () => 0,
-      beforeStep(_w, _s, t) {
-        got.before.push((t as { tag?: string }).tag ?? 'base');
-        return tagged(t, 'funding');
-      },
-      timelineOf(_w, _s, t) {
-        got.plan.push((t as { tag?: string }).tag ?? 'base');
-        return tagged(t, 'funding');
-      }
-    };
-    const api = withFunding(f, cars);
-    const w = api.createWorld(statics, timeline, SEED, { event() {} });
-    const due = api.planDue(w, statics, timeline, SEED, 3);
-    for (let m = 1; m <= 3; m++) api.step(w, due, statics, timeline, SEED, { event() {} });
-    expect(got.plan).toEqual(['cars']);
-    expect(got.before).toEqual(['cars', 'cars', 'cars']);
-    expect(seen.step).toEqual(['funding', 'funding', 'funding']);
-    expect(seen.carsGot.every((t) => t === timeline)).toBe(true);
-    expect(seen.carsGot).toHaveLength(4);
-  });
-
   it('without funding, the step runs under the car system’s timeline', () => {
     const inner = createCarSystem(city.data, city.model);
     const tags: string[] = [];
@@ -318,7 +271,7 @@ describe('the timeline views', () => {
       },
       timelineOf: (_w, _s, t) => tagged(t, 'cars')
     };
-    const api = withFunding(null, cars);
+    const api = withMoney(null, cars);
     const w = api.createWorld(statics, timeline, SEED, { event() {} });
     const due = api.planDue(w, statics, timeline, SEED, 2);
     for (let m = 1; m <= 2; m++) api.step(w, due, statics, timeline, SEED, { event() {} });

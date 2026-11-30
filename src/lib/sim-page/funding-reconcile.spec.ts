@@ -75,6 +75,41 @@ describe('reconcileFunding', () => {
     expect(reconcileFunding(typed, cal).funding).toBe(typed);
   });
 
+  it('drops a market programme with reason market', () => {
+    const withMarketProgramme = fundingOnly();
+    withMarketProgramme.programmes = [
+      prog({ id: 'u-mkt', label: 'Market grant', pool: 'u-a', reach: 'market', tiers: null }),
+      prog({ id: 'u-aff', label: 'Affordable grant', pool: 'u-a' })
+    ];
+    const r = reconcileFunding(withMarketProgramme, cal);
+    expect(r.report.droppedProgrammes).toEqual([
+      { id: 'u-mkt', label: 'Market grant', pool: 'u-a', reason: 'market', term: null }
+    ]);
+    expect(r.funding.programmes.map((g) => g.id)).toEqual(['u-aff']);
+  });
+
+  it('drops a market programme before its pool and term checks, on any calibration', () => {
+    const f = fundingOnly();
+    f.programmes = [
+      prog({
+        id: 'm',
+        label: 'M',
+        pool: 'nope',
+        reach: 'market',
+        tiers: null,
+        instrument: { kind: 'guarantee', costShare: 0.5, reserve: 0.1 }
+      })
+    ];
+    const { baselineFunding: _b, market: _m, ...bare } = cal;
+    void _b;
+    void _m;
+    for (const c of [cal, bare as Calibration]) {
+      expect(reconcileFunding(f, c).report.droppedProgrammes).toEqual([
+        { id: 'm', label: 'M', pool: 'nope', reason: 'market', term: null }
+      ]);
+    }
+  });
+
   it('is unusable with no market and non-default funding', () => {
     const { market: _m, ...noMarket } = cal;
     void _m;

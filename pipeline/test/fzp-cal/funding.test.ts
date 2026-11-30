@@ -29,6 +29,7 @@ import { BASELINE_ID_RE, checkPool, checkProgramme } from '../../../src/lib/time
 import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import type { Bound } from '../../enrichment/funding-schema';
 import type { IncomeTier, Pool } from '../../../src/lib/timelapse/types';
+import { MOHCD_DAY } from './mini-cal-input';
 
 const LIVE_PATH = resolve(__dirname, '../../enrichment/funding.json');
 const FIXTURE_PATH = resolve(__dirname, '../fixtures/mini/enrichment/funding.json');
@@ -73,10 +74,6 @@ const POOLS: [string, string][] = [
   ['state-tax-credits', 'state'],
   ['federal-tax-credits', 'federal']
 ];
-/** The mini fixture's pools: one yearly and one scheduled state stream. */
-const FIXTURE_POOLS: [string, string][] = POOLS.filter(
-  ([id]) => id !== 'state-mhp-general-fund-2026' && id !== 'state-tax-credits'
-);
 
 const BAND_TIERS: [AmiBand, IncomeTier][] = [
   ['_20_ami', 'veryLow'],
@@ -113,7 +110,7 @@ function mohcdRow(id: string, units: string, bands: Partial<Record<AmiBand, stri
 const PER_BAND: RawRow[] = AMI_BANDS.map((b, i) => mohcdRow(`B${i}`, String(i + 1), { [b]: '1' }));
 
 describe('baselineFunding on the live file', () => {
-  const out = baselineFunding(live, PER_BAND, AS_OF, LIVE_CAL);
+  const out = baselineFunding(live, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY);
   const bf = out.baselineFunding;
 
   it('gives the thirteen expected shares; City, federal and the dropped state slot sum to 1', () => {
@@ -150,9 +147,7 @@ describe('baselineFunding on the live file', () => {
       label: '',
       inflows: [{ kind: 'yearly', from: day('2026-11-10'), to: null, dollarsPerYear: 323_025_732 }],
       debt: null,
-      leverage: 1,
-      lapse: 'yearly',
-      holdYears: 1.7289
+      leverage: 1
     });
     const trust = poolOf(bf.pools, 'city-housing-trust-fund');
     expect(shape(trust)).toEqual({
@@ -219,11 +214,7 @@ describe('baselineFunding on the live file', () => {
     expect(bf.pools.filter((p) => p.debt !== null).map((p) => p.id)).toEqual(['city-debt']);
     expect(bf.pools.every((p) => p.leverage === 1)).toBe(true);
     for (const p of bf.pools) {
-      expect(Object.keys(p)).toEqual(
-        p.id === 'federal-tax-credits' || p.kind === 'state'
-          ? ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse', 'holdYears']
-          : ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']
-      );
+      expect(Object.keys(p)).toEqual(['id', 'kind', 'label', 'inflows', 'debt', 'leverage']);
     }
   });
 
@@ -374,18 +365,12 @@ describe('baselineFunding on the live file', () => {
     const state = bf.provenance[8];
     const ahsc = live.state.streams[0];
     expect(state.tier).toBe(2);
-    expect(state.label).toBe(
-      `${ahsc.label}: $66.0 million a year, at most 1.3 years held (no end)`
-    );
+    expect(state.label).toBe(`${ahsc.label}: $66.0 million a year (no end)`);
     expect(state.method.startsWith(ahsc.method)).toBe(true);
     expect(state.method).toContain('The first inflow is on 2026-11-10');
     expect(state.method).toContain(boundSentence(ahsc.bound, bf.pools[8].inflows, AS_OF, TODAY));
-    expect(state.method).toContain('then yearly on that date. On each arrival date it keeps');
-    expect(
-      state.method.endsWith(
-        "the model's stand-in for statewide rounds, which it does not yet model."
-      )
-    ).toBe(true);
+    expect(state.method).toContain('then yearly on that date.');
+    expect(state.method).not.toContain('holdYears');
     expect(state.sources[state.sources.length - 1]).toEqual({
       label: `${ahsc.bound.cite.label}, ${ahsc.bound.cite.page}`,
       url: ahsc.bound.cite.url
@@ -393,7 +378,7 @@ describe('baselineFunding on the live file', () => {
     const federal = bf.provenance[12];
     expect(federal.tier).toBe(2);
     expect(federal.label).toBe(
-      'Federal: low-income housing tax credits: $323.0 million a year, at most 1.7 years held (no end)'
+      'Federal: low-income housing tax credits: $323.0 million a year (no end)'
     );
     expect(federal.label).not.toContain('uncapped');
     const award =
@@ -402,12 +387,8 @@ describe('baselineFunding on the live file', () => {
     const fedSentence = boundSentence(live.federal.bound, bf.pools[12].inflows, AS_OF, TODAY);
     expect(federal.method.startsWith(`${live.federal.method} ${award} Share: `)).toBe(true);
     expect(federal.method).toContain(` ${fedSentence} The first inflow is on `);
-    expect(federal.method).toContain(' FY2024-25 dollars, not adjusted. On each arrival date ');
-    expect(
-      federal.method.endsWith(
-        "the model's stand-in for statewide rounds, which it does not yet model."
-      )
-    ).toBe(true);
+    expect(federal.method.endsWith(' FY2024-25 dollars, not adjusted.')).toBe(true);
+    expect(federal.method).not.toContain('holdYears');
     expect(federal.method).not.toContain('evidence digest');
     expect(federal.sources).toEqual([
       {
@@ -435,7 +416,7 @@ describe('baselineFunding on the live file', () => {
       }
     ]);
     expect(last.n).toBe(AMI_BANDS.length);
-    expect(last.window).toEqual(['2023-09-30', '2023-09-30']);
+    expect(last.window).toEqual([MOHCD_DAY, MOHCD_DAY]);
     expect(bf.check.provenance.tier).toBe(2);
     expect(bf.check.provenance.label).toBe(
       'Homes a year the baseline funding pays for, against award records'
@@ -480,7 +461,7 @@ describe('inflows from a bound', () => {
     const withEnd = (on: string) => {
       const f: FundingFile = structuredClone(live);
       f.city.sources[5].bound = ends(on);
-      return baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL);
+      return baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY);
     };
     const on = withEnd('2026-11-10');
     expect(poolOf(on.baselineFunding.pools, 'city-housing-trust-fund').inflows).toHaveLength(1);
@@ -508,7 +489,7 @@ describe('inflows from a bound', () => {
     expect(firstYearDollars(under, AS_OF)).toBe(10_000_000);
     const f: FundingFile = structuredClone(live);
     f.city.sources[0].bound = remaining(10_000_000);
-    const row = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL).report.rows[0];
+    const row = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY).report.rows[0];
     expect(row.pool).toBe('city-debt');
     expect(row.firstYear).toBe(10_000_000);
     expect(row.impliedHomesPerYear).toBe(Math.floor(10_000_000 / (row.share * UNCOVERED) + 0.5));
@@ -606,7 +587,7 @@ describe('the MOHCD income mix', () => {
   });
 
   it('gives the fixture mix and leaves the inclusionary row out', () => {
-    const out = baselineFunding(fixture, MOHCD_RAW, AS_OF, FIXTURE_CAL);
+    const out = baselineFunding(fixture, MOHCD_RAW, AS_OF, FIXTURE_CAL, {}, MOHCD_DAY);
     expect(out.report.mix.tiers).toEqual({
       veryLow: 0.428572,
       low: 0.428571,
@@ -622,7 +603,7 @@ describe('the MOHCD income mix', () => {
   it('throws when no row qualifies', () => {
     const inclusionary = MOHCD_RAW.filter((r) => r.general_housing_program !== MOHCD_PROGRAM);
     expect(inclusionary).toHaveLength(1);
-    const run = () => baselineFunding(fixture, inclusionary, AS_OF, FIXTURE_CAL);
+    const run = () => baselineFunding(fixture, inclusionary, AS_OF, FIXTURE_CAL, {}, MOHCD_DAY);
     expect(run).toThrow(CalibrationError);
     expect(run).toThrow(
       'funding: no MOHCD 100% affordable new-construction rows with income bands'
@@ -640,14 +621,16 @@ describe('the City entries', () => {
   it('take their window from city.fiscalYear', () => {
     const f: FundingFile = structuredClone(live);
     f.city.fiscalYear = 'FY2023-24';
-    const prov = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL).baselineFunding.provenance;
+    const prov = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY).baselineFunding
+      .provenance;
     for (const i of f.city.sources.keys()) {
       expect(prov[i].window).toEqual(['2023-07-01', '2024-06-30']);
     }
   });
 
   it('cite the debt page without a quote when the cite has none', () => {
-    const prov = baselineFunding(fixture, MOHCD_RAW, AS_OF, FIXTURE_CAL).baselineFunding.provenance;
+    const prov = baselineFunding(fixture, MOHCD_RAW, AS_OF, FIXTURE_CAL, {}, MOHCD_DAY)
+      .baselineFunding.provenance;
     expect(prov[0].method).toContain(
       "Debt terms: rate 6.0%, 20 years (Exhibit 40), the Analyst's assumption (tier 2); " +
         'repayment is nominal.'
@@ -660,7 +643,7 @@ describe('perHome against the uncovered cost', () => {
     const off: FundingFile = structuredClone(live);
     off.perHome.city += 1;
     off.perHome.other -= 1;
-    const run = () => baselineFunding(off, PER_BAND, AS_OF, LIVE_CAL);
+    const run = () => baselineFunding(off, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY);
     expect(run).toThrow(CalibrationError);
     expect(run).toThrow(
       'funding: perHome city + state + federal 861526 is not the uncovered cost 861525'
@@ -669,7 +652,7 @@ describe('perHome against the uncovered cost', () => {
 });
 
 describe('baselineFunding in a fixture build', () => {
-  const out = baselineFunding(fixture, MOHCD_RAW, AS_OF, FIXTURE_CAL);
+  const out = baselineFunding(fixture, MOHCD_RAW, AS_OF, FIXTURE_CAL, {}, MOHCD_DAY);
   const bf = out.baselineFunding;
 
   it('labels every provenance entry tier 4', () => {
@@ -680,7 +663,7 @@ describe('baselineFunding in a fixture build', () => {
   });
 
   it("takes the federal entry's n and window from the award rows", () => {
-    const federal = bf.provenance[10];
+    const federal = bf.provenance[12];
     expect(federal.n).toBe(2);
     expect(federal.window).toEqual(['2024-01-01', '2025-12-31']);
     expect(federal.sources).toEqual([
@@ -696,16 +679,16 @@ describe('baselineFunding in a fixture build', () => {
       )
     ).toBe(true);
     expect(federal.label).toBe(
-      'Fixture (tier 4): Federal: low-income housing tax credits: $11.1 million a year, at most 1.2 years held (no end)'
+      'Fixture (tier 4): Federal: low-income housing tax credits: $11.1 million a year (no end)'
     );
   });
 
   it('has the funding shape funding-ui needs', () => {
-    expect(bf.pools.map((p) => [p.id, p.kind])).toEqual(FIXTURE_POOLS);
+    expect(bf.pools.map((p) => [p.id, p.kind])).toEqual(POOLS);
     expect(poolOf(bf.pools, 'federal-tax-credits').inflows).toEqual([
       { kind: 'yearly', from: AS_OF, to: null, dollarsPerYear: 11_077_700 }
     ]);
-    expect(bf.programmes).toHaveLength(9);
+    expect(bf.programmes).toHaveLength(11);
     for (const p of bf.programmes) {
       expect(p.instrument.kind).toBe('grant');
       expect(p.reach).toBe('affordable');
@@ -770,7 +753,7 @@ describe('inflows on arrival dates', () => {
         ends: { basis: 'none' as const, cite: { ...cite } }
       }
     };
-    const bf = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, dates).baselineFunding;
+    const bf = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, dates, MOHCD_DAY).baselineFunding;
     const m = bf.provenance[8].method;
     expect(m).toContain(
       'The first inflow is on 2027-07-01, the first 1 July on or after the dataset date, then yearly on that date.'
@@ -799,12 +782,19 @@ describe('inflows on arrival dates', () => {
       }
     });
     const AS = day('2026-11-27');
-    const withOpening = baselineFunding(f, PER_BAND, AS, LIVE_CAL, dates(2e6)).baselineFunding;
+    const withOpening = baselineFunding(
+      f,
+      PER_BAND,
+      AS,
+      LIVE_CAL,
+      dates(2e6),
+      MOHCD_DAY
+    ).baselineFunding;
     const m = withOpening.provenance[8].method;
     expect(m).toContain('An opening amount of $2,000,000 arrives on the dataset date, 2026-11-27.');
     expect(m).not.toContain('The first inflow is on');
     expect(m).not.toContain('then yearly');
-    const without = baselineFunding(f, PER_BAND, AS, LIVE_CAL, dates(0)).baselineFunding;
+    const without = baselineFunding(f, PER_BAND, AS, LIVE_CAL, dates(0), MOHCD_DAY).baselineFunding;
     expect(without.pools[8].inflows).toEqual([]);
     expect(without.provenance[8].method).not.toContain('The first inflow is on');
   });

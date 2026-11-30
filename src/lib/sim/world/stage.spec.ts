@@ -449,6 +449,31 @@ describe('affordable stage tables', () => {
     }
   });
 
+  it("an affordable row on another pathway reads the market's table for its pathway", () => {
+    // the affordable entitled table here is the streamlined market's, so the two readings differ
+    const own = miniAffordableModel();
+    own.transitions.entitled = market.entitled!;
+    const c2: Calibration = { ...frame.calibration, affordable: own };
+    const g = { ...frame, calibration: c2, newCalibration: c2 };
+    const DISCRETIONARY = PATHWAYS.indexOf('discretionary');
+    const other = frame.calibration.transitions.discretionary;
+    let differ = 0;
+    for (let e = 0; e < streams.length; e++) {
+      const draw = drawOn(streams[e], P.STAGE_TIME, ENTITLED);
+      const r = rowOn(DISCRETIONARY, streams[e], { certain: true, isNew: true });
+      r.w.projects.fin[r.row] = FIN_SEEKING;
+      r.w.projects.kind[r.row] = 1;
+      enterStage(r.w, r.row, ENTITLED, 100, 0, g);
+      expect(r.w.projects.length[r.row]).toBe(sampleAdvance(other.entitled!, draw).days);
+      if (sampleAdvance(other.entitled!, draw).days !== sampleAdvance(market.entitled!, draw).days)
+        differ++;
+      const s = affordableRow(streams[e], FIN_SEEKING);
+      enterStage(s.w, s.row, ENTITLED, 100, 0, g);
+      expect(s.w.projects.length[s.row]).toBe(sampleAdvance(own.transitions.entitled!, draw).days);
+    }
+    expect(differ).toBeGreaterThan(0);
+  });
+
   it("a calibration with no affordable model reads the market's throughout", () => {
     const bare: Calibration = { ...frame.calibration };
     delete bare.affordable;

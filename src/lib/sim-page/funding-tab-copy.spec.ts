@@ -64,8 +64,10 @@ describe('groupProvenance', () => {
     const b = fixtureCalibration().baselineFunding!;
     const labels = (g: 'city' | 'state' | 'federal') => groupProvenance(b, g).map((p) => p.label);
     expect(labels('state')).toEqual([
-      'Fixture (tier 4): Fixture: AHSC housing allocation: $3.0 million a year, at most 1.3 years held (no end)',
-      'Fixture (tier 4): Fixture: state housing bond: dated, 2 runs of $5,000,000, lapsing yearly (ends 2029-07-01)',
+      'Fixture (tier 4): Fixture: AHSC housing allocation: $3.0 million a year (no end)',
+      'Fixture (tier 4): Fixture: state housing bond: dated, 2 runs of $5,000,000 (ends 2029-07-01)',
+      'Fixture (tier 4): Fixture: state housing general fund: dated, 2 runs of $2,000,000 (ends 2031-07-01)',
+      'Fixture (tier 4): Fixture: state low-income housing tax credits: $2.0 million a year (no end)',
       "Fixture (tier 4): Income mix and smallest size of the City's 100% affordable new construction",
       'Fixture (tier 4): State money: the group'
     ]);

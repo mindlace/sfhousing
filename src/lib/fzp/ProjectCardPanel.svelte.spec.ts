@@ -9,6 +9,8 @@ import { chanceTable } from '$lib/timelapse/model';
 import type { ProjectCard } from '$lib/sim/protocol';
 import { CHANCE_EXPLANATION, SIMULATED_DISCLAIMER, cardFunding, cardStatus } from './card';
 import type { Pool, Programme } from '$lib/timelapse/types';
+import { miniRoundsModel } from '$lib/sim/world/fixtures/money-mini';
+import { expectNoMoneyJargon } from '$lib/timeline/test/jargon';
 import { fundingName } from '$lib/sim-page/funding-view';
 import { FUND_ASOF, fundingCalibration, policyWith } from '$lib/sim-page/test/funding';
 import {
@@ -534,7 +536,7 @@ describe('layout (spec §4.3)', () => {
   });
 });
 
-describe('funded by (funding-ui 4.13)', () => {
+describe("the card's funding line", () => {
   const fcal = fundingCalibration();
   const baseline = fcal.baselineFunding!;
   const during = { day: FIX_ASOF + 1200 };
@@ -557,10 +559,22 @@ describe('funded by (funding-ui 4.13)', () => {
     minHomes: 20,
     tiers: { veryLow: 0.52, low: 0.31, moderate: 0.17, aboveModerate: 0 }
   });
+  const rounds = (() => {
+    const m = miniRoundsModel();
+    m.programmes = [
+      { ...m.programmes[0], pool: 'federal', label: 'Bonds with 4% federal tax credits' }
+    ];
+    return m;
+  })();
   /** What TimelineMode passes: the page's `fundingName` over the card's funding. */
   const fundedBy = (card: ProjectCard, f = policyWith({}).funding) =>
-    fundingName(f, baseline)(cardFunding(card)!);
+    fundingName(f, baseline, rounds)(cardFunding(card)!);
   const line = () => page.getByTestId('card-funded-by');
+  const recorded: ProjectCard = {
+    ...REAL_ACTUAL,
+    kind: 'affordable',
+    funding: { ...FUNDED_AFFORDABLE.funding!, standing: 'building' }
+  };
 
   it('line text', async () => {
     await page.viewport(1280, 800);
@@ -572,7 +586,7 @@ describe('funded by (funding-ui 4.13)', () => {
     });
     await expect
       .element(line())
-      .toHaveTextContent('Funded by: the City, the state and federal tax credits · fully funded');
+      .toHaveTextContent('City-backed · state, Bonds with 4% federal tax credits · Awarded');
     // After the "Allowed by" line.
     const allowed = page.getByTestId('card-allowed-by').element();
     expect(allowed.compareDocumentPosition(line().element())).toBe(
@@ -580,14 +594,14 @@ describe('funded by (funding-ui 4.13)', () => {
     );
   });
 
-  it('a user programme on a baseline City pool reads the City', async () => {
+  it('a user programme on a baseline City pool names nothing', async () => {
     await page.viewport(1280, 800);
     const f = policyWith({ programmes: [grant('u-prog-1', 'city-gf')] }).funding;
     await setup(project(FUNDED_PARTLY), { ...during, fundedBy: fundedBy(FUNDED_PARTLY, f) });
-    await expect.element(line()).toHaveTextContent('Funded by: the City · partly funded');
+    await expect.element(line()).toHaveTextContent(/^Sponsor's own · Awarded$/);
   });
 
-  it('and 2 more', async () => {
+  it("names are all shown, distinct, in the card's order", async () => {
     await page.viewport(1280, 800);
     const f = policyWith({
       pools: [bond('u-pool-1', 'Bond A'), bond('u-pool-2', 'Bond B'), bond('u-pool-3', 'Bond C')],
@@ -600,30 +614,54 @@ describe('funded by (funding-ui 4.13)', () => {
     const card: ProjectCard = {
       ...FUNDED_AFFORDABLE,
       funding: {
-        programmes: ['u-prog-1', 'u-prog-2', 'city-tax-grant', 'u-prog-3', 'state-grant'],
-        certain: true
+        ...FUNDED_AFFORDABLE.funding!,
+        programmes: ['u-prog-1', 'u-prog-2', 'city-tax-grant', 'u-prog-3', 'state-grant']
       }
     };
     await setup(project(card), { ...during, fundedBy: fundedBy(card, f) });
     await expect
       .element(line())
-      .toHaveTextContent('Funded by: Bond A, Bond B, the City and 2 more · fully funded');
+      .toHaveTextContent('City-backed · Bond A, Bond B, Bond C, state · Awarded');
   });
 
-  it('fully funded and partly funded', async () => {
+  it('the line ends at the standing', async () => {
     await page.viewport(1280, 800);
     const partly: ProjectCard = {
       ...FUNDED_AFFORDABLE,
-      funding: { programmes: ['state-grant'], certain: false }
+      funding: { ...FUNDED_AFFORDABLE.funding!, programmes: ['state-grant'], standing: 'ready' }
     };
     const first = await setup(project(partly), { ...during, fundedBy: fundedBy(partly) });
-    await expect.element(line()).toHaveTextContent('Funded by: the state · partly funded');
+    await expect.element(line()).toHaveTextContent(/^City-backed · state · Ready to apply$/);
     first.view.unmount();
     await setup(project(FUNDED_AFFORDABLE), {
       ...during,
       fundedBy: fundedBy(FUNDED_AFFORDABLE)
     });
-    await expect.element(line()).toHaveTextContent(/· fully funded$/);
+    await expect.element(line()).toHaveTextContent(/ · Awarded$/);
+  });
+
+  it('a recorded affordable card shows the funding line', async () => {
+    await page.viewport(1280, 800);
+    await setup(project(recorded), { fundedBy: fundedBy(recorded) });
+    await expect
+      .element(line())
+      .toHaveTextContent('City-backed · state, Bonds with 4% federal tax credits · Funded earlier');
+  });
+
+  it('the line has no old wording or money jargon and passes axe', async () => {
+    await page.viewport(1280, 800);
+    await setup(project(recorded), { fundedBy: fundedBy(recorded), affordable: true });
+    await expect.element(line()).toBeVisible();
+    const el = panel();
+    expect(el.textContent).not.toMatch(/fully funded|partly funded|Funded by/i);
+    expectNoMoneyJargon(line().element());
+    const r = await axe.run(el, {
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
+      }
+    });
+    expect(r.violations).toEqual([]);
   });
 
   it('100% affordable homes.', async () => {
@@ -640,25 +678,23 @@ describe('funded by (funding-ui 4.13)', () => {
     );
     first.view.unmount();
     // A funded market start has no such line.
-    await setup(project(FUNDED_PARTLY), { ...during, fundedBy: 'Funded by: the City' });
+    await setup(project(FUNDED_PARTLY), { ...during, fundedBy: "Sponsor's own · Awarded" });
     await expect.element(line()).toBeVisible();
     expect(page.getByText('100% affordable homes.').elements()).toHaveLength(0);
   });
 
-  it('no line on a pipeline card or without funding', async () => {
+  it('no line without funding', async () => {
     await page.viewport(1280, 800);
-    // A pipeline card is taken as funded already, whatever the caller passes.
-    const first = await setup(project(REAL_ACTUAL), {
-      fundedBy: 'Funded by: the City · fully funded'
-    });
+    // A recorded card with no funding line to give, or a simulated one with none: no line.
+    const first = await setup(project(REAL_ACTUAL), { fundedBy: null });
     await expect.element(page.getByTestId('card-badge')).toBeVisible();
     expect(document.querySelector('[data-testid="card-funded-by"]')).toBeNull();
     first.view.unmount();
-    // An unfunded simulated card: no funding, no line.
     await setup(project(SIMULATED), { ...during, fundedBy: null });
     await expect.element(page.getByTestId('card-badge')).toBeVisible();
     expect(document.querySelector('[data-testid="card-funded-by"]')).toBeNull();
     expect(cardFunding(SIMULATED)).toBeNull();
+    expect(cardFunding(REAL_ACTUAL)).toBeNull();
   });
 });
 

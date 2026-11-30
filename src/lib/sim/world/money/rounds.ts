@@ -161,9 +161,9 @@ function bookWin(
  * order of rows, the ask of 0 and the cap rule are tier 4, the model's own (rounds-engine spec,
  * E3 and "The ask"); the cap's dollars are the frame's `cap`.
  *
- * A win books the row (`bookWin`) before its 'round' event. A bond and credit win then sets
- * awarded, funded, fin and closing and sends 'award'; a loss adds one to lost, which stops at
- * 255, the most its column holds. A row's first bond and credit application, won or lost, sets
+ * The 'round' event follows the outcome's columns: a win books the row (`bookWin`) and a bond
+ * and credit loss adds one to lost, which stops at 255, the most its column holds, before it. A
+ * bond and credit win then sets awarded, funded, fin and closing and sends 'award'. A row's first bond and credit application, won or lost, sets
  * applied to the round's day; a later one leaves it. These are tier 4, the model's own rules
  * (rounds-engine spec, E3 and "The outcome").
  */
@@ -205,15 +205,15 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void {
       const closing = won && closes ? closingDay(ctx, row, r.day) : NO_DAY;
       if (closes && p.applied[row] === NO_DAY) p.applied[row] = r.day;
       if (won) bookWin(ctx, fin, row, r, set, parts);
+      else if (closes) p.lost[row] = Math.min(255, p.lost[row] + 1);
+      // The 'round' event follows the outcome's columns: a win's bookings, a loss's count.
       ctx.out.event({ kind: 'round', row, day: r.day, pool, won });
-      if (!closes) continue;
-      if (won) {
-        p.awarded[row] = r.day;
-        p.funded[row] = 1;
-        p.fin[row] = FIN_AWARDED;
-        p.closing[row] = closing;
-        ctx.out.event({ kind: 'award', row, day: r.day });
-      } else p.lost[row] = Math.min(255, p.lost[row] + 1);
+      if (!closes || !won) continue;
+      p.awarded[row] = r.day;
+      p.funded[row] = 1;
+      p.fin[row] = FIN_AWARDED;
+      p.closing[row] = closing;
+      ctx.out.event({ kind: 'award', row, day: r.day });
     }
   }
 }
